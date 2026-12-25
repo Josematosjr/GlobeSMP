@@ -1,0 +1,733 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "stick",
+   "name": "Stick",
+   "color": "#8f6a3c",
+   "icon": "stick",
+   "stack": 99,
+   "fuel": 0.5
+  },
+  {
+   "id": "coal",
+   "name": "Coal",
+   "color": "#26262a",
+   "icon": "lump",
+   "stack": 99,
+   "fuel": 8,
+   "groups": [
+    "coal"
+   ]
+  },
+  {
+   "id": "charcoal",
+   "name": "Charcoal",
+   "color": "#3a332e",
+   "icon": "lump",
+   "stack": 99,
+   "fuel": 8,
+   "groups": [
+    "coal"
+   ]
+  },
+  {
+   "id": "emberstone",
+   "name": "Emberstone",
+   "color": "#ff7a2a",
+   "icon": "lump",
+   "stack": 99,
+   "fuel": 8,
+   "groups": [
+    "coal"
+   ]
+  },
+  {
+   "id": "raw_iron",
+   "name": "Raw Iron",
+   "color": "#d8a07a",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "iron_ingot",
+   "name": "Iron Ingot",
+   "color": "#d9dbe0",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "raw_copper",
+   "name": "Raw Copper",
+   "color": "#e0763c",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "copper_ingot",
+   "name": "Copper Ingot",
+   "color": "#c8703f",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "raw_gold",
+   "name": "Raw Gold",
+   "color": "#f7d04a",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "gold_ingot",
+   "name": "Gold Ingot",
+   "color": "#f5cc45",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "raw_aluminium",
+   "name": "Raw Aluminium",
+   "color": "#d59a7d",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "aluminium_ingot",
+   "name": "Aluminium Ingot",
+   "color": "#e6ebef",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "raw_titanium",
+   "name": "Raw Titanium",
+   "color": "#dfe8ee",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "titanium_ingot",
+   "name": "Titanium Ingot",
+   "color": "#b9c9d4",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "raw_tungsten",
+   "name": "Raw Tungsten",
+   "color": "#9fb0a0",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "tungsten_ingot",
+   "name": "Tungsten Ingot",
+   "color": "#7f8d84",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "lumite",
+   "name": "Lumite",
+   "color": "#c65cff",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "helion",
+   "name": "Helion",
+   "color": "#7df0e0",
+   "icon": "gem",
+   "stack": 99,
+   "fuel": 64
+  },
+  {
+   "id": "frostglass",
+   "name": "Frostglass",
+   "color": "#d8fbff",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "raw_rubber",
+   "name": "Raw Rubber",
+   "color": "#efe8d2",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "rubber",
+   "name": "Rubber",
+   "color": "#3a3a3e",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "clay_brick",
+   "name": "Brick",
+   "color": "#a4533f",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "leather",
+   "name": "Leather",
+   "color": "#a0683c",
+   "icon": "generic",
+   "stack": 99
+  },
+  {
+   "id": "wheat",
+   "name": "Wheat",
+   "color": "#e4c455",
+   "icon": "food",
+   "stack": 99
+  },
+  {
+   "id": "wheat_seeds",
+   "name": "Wheat Seeds",
+   "color": "#9cb45a",
+   "icon": "seed",
+   "stack": 99,
+   "places": "wheat_sprout"
+  },
+  {
+   "id": "sungrain",
+   "name": "Sungrain",
+   "color": "#ffcf4a",
+   "icon": "food",
+   "stack": 99
+  },
+  {
+   "id": "sungrain_seeds",
+   "name": "Sungrain Seeds",
+   "color": "#d39a3c",
+   "icon": "seed",
+   "stack": 99,
+   "places": "sungrain_sprout"
+  },
+  {
+   "id": "apple",
+   "name": "Apple",
+   "color": "#d8343a",
+   "icon": "food",
+   "stack": 99,
+   "food": 4
+  },
+  {
+   "id": "berries",
+   "name": "Berries",
+   "color": "#b8324a",
+   "icon": "food",
+   "stack": 99,
+   "food": 2
+  },
+  {
+   "id": "ember_fruit",
+   "name": "Ember Fruit",
+   "color": "#ff8a3a",
+   "icon": "food",
+   "stack": 99,
+   "food": 4
+  },
+  {
+   "id": "bread",
+   "name": "Bread",
+   "color": "#c98f45",
+   "icon": "food",
+   "stack": 99,
+   "food": 6
+  },
+  {
+   "id": "sunbread",
+   "name": "Sunbread",
+   "color": "#f2b742",
+   "icon": "food",
+   "stack": 99,
+   "food": 6
+  },
+  {
+   "id": "raw_meat",
+   "name": "Raw Meat",
+   "color": "#d86a6a",
+   "icon": "food",
+   "stack": 99,
+   "food": 2
+  },
+  {
+   "id": "cooked_meat",
+   "name": "Cooked Meat",
+   "color": "#8c4a2c",
+   "icon": "food",
+   "stack": 99,
+   "food": 8
+  },
+  {
+   "id": "raw_fish",
+   "name": "Raw Fish",
+   "color": "#8fb4c4",
+   "icon": "food",
+   "stack": 99,
+   "food": 2
+  },
+  {
+   "id": "cooked_fish",
+   "name": "Cooked Fish",
+   "color": "#d2a878",
+   "icon": "food",
+   "stack": 99,
+   "food": 6
+  },
+  {
+   "id": "travel_meal",
+   "name": "Travel Meal",
+   "color": "#5cae7a",
+   "icon": "food",
+   "stack": 99,
+   "food": 12
+  },
+  {
+   "id": "wood_pickaxe",
+   "name": "Wooden Pickaxe",
+   "color": "#b58d57",
+   "icon": "pickaxe",
+   "stack": 1,
+   "tool": "pickaxe",
+   "tier": 1,
+   "speed": 2,
+   "damage": 2,
+   "durability": 60
+  },
+  {
+   "id": "wood_axe",
+   "name": "Wooden Axe",
+   "color": "#b58d57",
+   "icon": "axe",
+   "stack": 1,
+   "tool": "axe",
+   "tier": 1,
+   "speed": 2,
+   "damage": 3,
+   "durability": 60
+  },
+  {
+   "id": "wood_shovel",
+   "name": "Wooden Shovel",
+   "color": "#b58d57",
+   "icon": "shovel",
+   "stack": 1,
+   "tool": "shovel",
+   "tier": 1,
+   "speed": 2,
+   "damage": 1,
+   "durability": 60
+  },
+  {
+   "id": "wood_sword",
+   "name": "Wooden Sword",
+   "color": "#b58d57",
+   "icon": "sword",
+   "stack": 1,
+   "tool": "sword",
+   "tier": 1,
+   "speed": 2,
+   "damage": 4,
+   "durability": 60
+  },
+  {
+   "id": "stone_pickaxe",
+   "name": "Stone Pickaxe",
+   "color": "#8a8a90",
+   "icon": "pickaxe",
+   "stack": 1,
+   "tool": "pickaxe",
+   "tier": 2,
+   "speed": 4,
+   "damage": 3,
+   "durability": 140
+  },
+  {
+   "id": "stone_axe",
+   "name": "Stone Axe",
+   "color": "#8a8a90",
+   "icon": "axe",
+   "stack": 1,
+   "tool": "axe",
+   "tier": 2,
+   "speed": 4,
+   "damage": 4,
+   "durability": 140
+  },
+  {
+   "id": "stone_shovel",
+   "name": "Stone Shovel",
+   "color": "#8a8a90",
+   "icon": "shovel",
+   "stack": 1,
+   "tool": "shovel",
+   "tier": 2,
+   "speed": 4,
+   "damage": 2,
+   "durability": 140
+  },
+  {
+   "id": "stone_sword",
+   "name": "Stone Sword",
+   "color": "#8a8a90",
+   "icon": "sword",
+   "stack": 1,
+   "tool": "sword",
+   "tier": 2,
+   "speed": 4,
+   "damage": 5,
+   "durability": 140
+  },
+  {
+   "id": "iron_pickaxe",
+   "name": "Iron Pickaxe",
+   "color": "#d9dbe0",
+   "icon": "pickaxe",
+   "stack": 1,
+   "tool": "pickaxe",
+   "tier": 3,
+   "speed": 6,
+   "damage": 4,
+   "durability": 260
+  },
+  {
+   "id": "iron_axe",
+   "name": "Iron Axe",
+   "color": "#d9dbe0",
+   "icon": "axe",
+   "stack": 1,
+   "tool": "axe",
+   "tier": 3,
+   "speed": 6,
+   "damage": 5,
+   "durability": 260
+  },
+  {
+   "id": "iron_shovel",
+   "name": "Iron Shovel",
+   "color": "#d9dbe0",
+   "icon": "shovel",
+   "stack": 1,
+   "tool": "shovel",
+   "tier": 3,
+   "speed": 6,
+   "damage": 3,
+   "durability": 260
+  },
+  {
+   "id": "iron_sword",
+   "name": "Iron Sword",
+   "color": "#d9dbe0",
+   "icon": "sword",
+   "stack": 1,
+   "tool": "sword",
+   "tier": 3,
+   "speed": 6,
+   "damage": 6,
+   "durability": 260
+  },
+  {
+   "id": "titanium_pickaxe",
+   "name": "Titanium Pickaxe",
+   "color": "#b9c9d4",
+   "icon": "pickaxe",
+   "stack": 1,
+   "tool": "pickaxe",
+   "tier": 4,
+   "speed": 8,
+   "damage": 5,
+   "durability": 1200
+  },
+  {
+   "id": "titanium_axe",
+   "name": "Titanium Axe",
+   "color": "#b9c9d4",
+   "icon": "axe",
+   "stack": 1,
+   "tool": "axe",
+   "tier": 4,
+   "speed": 8,
+   "damage": 6,
+   "durability": 1200
+  },
+  {
+   "id": "titanium_shovel",
+   "name": "Titanium Shovel",
+   "color": "#b9c9d4",
+   "icon": "shovel",
+   "stack": 1,
+   "tool": "shovel",
+   "tier": 4,
+   "speed": 8,
+   "damage": 4,
+   "durability": 1200
+  },
+  {
+   "id": "titanium_sword",
+   "name": "Titanium Sword",
+   "color": "#b9c9d4",
+   "icon": "sword",
+   "stack": 1,
+   "tool": "sword",
+   "tier": 4,
+   "speed": 8,
+   "damage": 7,
+   "durability": 1200
+  },
+  {
+   "id": "tungsten_pickaxe",
+   "name": "Tungsten Pickaxe",
+   "color": "#7f8d84",
+   "icon": "pickaxe",
+   "stack": 1,
+   "tool": "pickaxe",
+   "tier": 4,
+   "speed": 10,
+   "damage": 6,
+   "durability": 2400
+  },
+  {
+   "id": "tungsten_axe",
+   "name": "Tungsten Axe",
+   "color": "#7f8d84",
+   "icon": "axe",
+   "stack": 1,
+   "tool": "axe",
+   "tier": 4,
+   "speed": 10,
+   "damage": 7,
+   "durability": 2400
+  },
+  {
+   "id": "tungsten_shovel",
+   "name": "Tungsten Shovel",
+   "color": "#7f8d84",
+   "icon": "shovel",
+   "stack": 1,
+   "tool": "shovel",
+   "tier": 4,
+   "speed": 10,
+   "damage": 5,
+   "durability": 2400
+  },
+  {
+   "id": "tungsten_sword",
+   "name": "Tungsten Sword",
+   "color": "#7f8d84",
+   "icon": "sword",
+   "stack": 1,
+   "tool": "sword",
+   "tier": 4,
+   "speed": 10,
+   "damage": 8,
+   "durability": 2400
+  },
+  {
+   "id": "circuit",
+   "name": "Circuit",
+   "color": "#4fbf6a",
+   "icon": "part",
+   "stack": 99
+  },
+  {
+   "id": "wiring",
+   "name": "Wiring",
+   "color": "#e0763c",
+   "icon": "part",
+   "stack": 99
+  },
+  {
+   "id": "hull_plate",
+   "name": "Hull Plate",
+   "color": "#c9cfd6",
+   "icon": "plate",
+   "stack": 99
+  },
+  {
+   "id": "light_hull",
+   "name": "Light Hull",
+   "color": "#eef3f6",
+   "icon": "plate",
+   "stack": 99
+  },
+  {
+   "id": "seal",
+   "name": "Rubber Seal",
+   "color": "#3a3a3e",
+   "icon": "part",
+   "stack": 99
+  },
+  {
+   "id": "fuel_cell",
+   "name": "Fuel Cell",
+   "color": "#ffa63d",
+   "icon": "cell",
+   "stack": 99,
+   "boost_seconds": 60
+  },
+  {
+   "id": "helion_cell",
+   "name": "Helion Cell",
+   "color": "#7df0e0",
+   "icon": "cell",
+   "stack": 99,
+   "boost_seconds": 300
+  },
+  {
+   "id": "drive_core",
+   "name": "Drive Core",
+   "color": "#c65cff",
+   "icon": "part",
+   "stack": 99
+  },
+  {
+   "id": "heat_shield",
+   "name": "Heat Shield",
+   "color": "#7f8d84",
+   "icon": "plate",
+   "stack": 99
+  },
+  {
+   "id": "coolant",
+   "name": "Coolant",
+   "color": "#d8fbff",
+   "icon": "cell",
+   "stack": 99
+  },
+  {
+   "id": "pod_core",
+   "name": "Pod Core",
+   "color": "#38c6b8",
+   "icon": "part",
+   "stack": 1,
+   "bound": true,
+   "info": "The heart of your escape pod. It still works."
+  },
+  {
+   "id": "space_helmet",
+   "name": "Space Helmet",
+   "color": "#f2f4f7",
+   "icon": "helmet",
+   "stack": 1,
+   "slot": "head",
+   "breath_seconds": 120,
+   "info": "Lets you breathe under water and on moons."
+  },
+  {
+   "id": "space_suit",
+   "name": "Space Suit",
+   "color": "#f2f4f7",
+   "icon": "suit",
+   "stack": 1,
+   "slot": "body",
+   "armor": 4
+  },
+  {
+   "id": "oxygen_tank",
+   "name": "Oxygen Tank",
+   "color": "#6fc3ff",
+   "icon": "tank",
+   "stack": 1,
+   "slot": "back",
+   "breath_seconds": 600
+  },
+  {
+   "id": "straw_hat",
+   "name": "Straw Hat",
+   "color": "#e2c26a",
+   "icon": "helmet",
+   "stack": 1,
+   "slot": "head"
+  },
+  {
+   "id": "ship_wren",
+   "name": "Wren",
+   "color": "#9fd6df",
+   "icon": "generic",
+   "stack": 1,
+   "info": "Small, quick and yours. Place it on open ground.",
+   "vehicle": {
+    "kind": "ship",
+    "seats": 1,
+    "cargo": 9,
+    "speed_low": 90,
+    "speed_high": 1500,
+    "needs_fuel": false,
+    "boost": true,
+    "high_altitude": 1000
+   }
+  },
+  {
+   "id": "ship_heron",
+   "name": "Heron",
+   "color": "#e8b93a",
+   "icon": "generic",
+   "stack": 1,
+   "info": "Room for a crew.",
+   "vehicle": {
+    "kind": "ship",
+    "seats": 4,
+    "cargo": 27,
+    "speed_low": 110,
+    "speed_high": 2200,
+    "needs_fuel": false,
+    "boost": true,
+    "high_altitude": 1000
+   }
+  },
+  {
+   "id": "ship_pelican",
+   "name": "Pelican",
+   "color": "#ef7f2f",
+   "icon": "generic",
+   "stack": 1,
+   "info": "Slow, huge hold. Built for trade.",
+   "vehicle": {
+    "kind": "ship",
+    "seats": 2,
+    "cargo": 81,
+    "speed_low": 70,
+    "speed_high": 1200,
+    "needs_fuel": false,
+    "boost": true,
+    "high_altitude": 1000
+   }
+  },
+  {
+   "id": "rover",
+   "name": "Rover",
+   "color": "#d8dde2",
+   "icon": "generic",
+   "stack": 1,
+   "info": "Drives on planets and moons.",
+   "vehicle": {
+    "kind": "rover",
+    "seats": 2,
+    "cargo": 18,
+    "speed_mps": 22,
+    "needs_fuel": false,
+    "boost": false
+   }
+  },
+  {
+   "id": "otter",
+   "name": "Otter",
+   "color": "#3fb3ac",
+   "icon": "generic",
+   "stack": 1,
+   "info": "A boat that can dive.",
+   "vehicle": {
+    "kind": "submersible",
+    "seats": 2,
+    "cargo": 9,
+    "speed_mps": 14,
+    "needs_fuel": false,
+    "boost": false
+   }
+  }
+ ]
+}
