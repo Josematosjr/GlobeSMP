@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "lines": [
+  {
+   "t": 0.0,
+   "dur": 4.5,
+   "text": "Ilvane was our home for ten thousand years.",
+   "shot": "Dusk city on a cracked, dry seabed. The sun is swollen and dim."
+  },
+  {
+   "t": 5.0,
+   "dur": 4.5,
+   "text": "Then its sun began to go out.",
+   "shot": "Lights go off across the city, one district at a time."
+  },
+  {
+   "t": 10.0,
+   "dur": 5.0,
+   "text": "We had one old song about a yellow star, and two living worlds beside it.",
+   "shot": "Crowds walk quietly toward rows of pods. A child looks up."
+  },
+  {
+   "t": 15.5,
+   "dur": 4.0,
+   "text": "It was enough. We left.",
+   "shot": "Hundreds of pods rise together. Ilvane goes dark below."
+  },
+  {
+   "t": 20.0,
+   "dur": 5.0,
+   "text": "The song was true. Earth. Oruna. Not one light on either.",
+   "shot": "The pod drops out of the dark. Both planets hang ahead, then the player's choice fills the window."
+  },
+  {
+   "t": 25.5,
+   "dur": 4.0,
+   "text": "Meridian Station should have guided us down.",
+   "shot": "The silent station slides past. Its beacon flickers and fails. The pods scatter."
+  },
+  {
+   "t": 30.0,
+   "dur": 3.0,
+   "text": "Brace.",
+   "shot": "First person inside the pod. Fire on the glass, ground coming up fast."
+  },
+  {
+   "t": 33.5,
+   "dur": 3.5,
+   "text": "No one is coming to build this world for us.",
+   "shot": "Impact, black screen. Slow breathing."
+  },
+  {
+   "t": 37.5,
+   "dur": 2.5,
+   "text": "Good.",
+   "shot": "The hatch opens on the real crash site. Player has control."
+  }
+ ],
+ "total_seconds": 40,
+ "skippable": true,
+ "choose_planet_before": true
+}

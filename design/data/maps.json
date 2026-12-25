@@ -1,0 +1,68 @@
+{
+ "version": 1,
+ "size": [
+  4096,
+  2048
+ ],
+ "sea_level": 96,
+ "metres_per_unit": 1,
+ "source": "Earth coastline: Natural Earth (public domain)",
+ "biome_index": {
+  "earth": [
+   "ocean",
+   "deep_ocean",
+   "coral_reef",
+   "beach",
+   "grassland",
+   "temperate_forest",
+   "taiga",
+   "tundra",
+   "ice_cap",
+   "desert",
+   "savanna",
+   "rainforest",
+   "wetland",
+   "mountains",
+   "red_outback"
+  ],
+  "oruna": [
+   "shallow_sea",
+   "teal_deep",
+   "salt_shore",
+   "amber_plains",
+   "goldleaf_forest",
+   "violet_highlands",
+   "crystal_fields",
+   "rust_desert",
+   "domelands",
+   "pale_cap"
+  ]
+ },
+ "biome_colors": {
+  "ocean": "2f6fb0",
+  "deep_ocean": "1d4a80",
+  "coral_reef": "3fb7c0",
+  "beach": "ead9a0",
+  "grassland": "8fc25a",
+  "temperate_forest": "3f8a3a",
+  "taiga": "2f6650",
+  "tundra": "b7c4b0",
+  "ice_cap": "f2f7fb",
+  "desert": "ecd08a",
+  "savanna": "c3b256",
+  "rainforest": "1f6e2c",
+  "wetland": "5b7d52",
+  "mountains": "8d8a86",
+  "red_outback": "c8622f",
+  "shallow_sea": "3fb3ac",
+  "teal_deep": "1c6f78",
+  "salt_shore": "f0dcc8",
+  "amber_plains": "e08a3c",
+  "goldleaf_forest": "e8b93a",
+  "violet_highlands": "6b4a9a",
+  "crystal_fields": "b04be8",
+  "rust_desert": "c4502a",
+  "domelands": "9c2f45",
+  "pale_cap": "efe6f5"
+ }
+}

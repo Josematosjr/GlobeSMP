@@ -1,0 +1,176 @@
+{
+ "version": 1,
+ "steps": [
+  {
+   "id": "wake",
+   "title": "You made it",
+   "text": "Climb out and look around.",
+   "goal": {
+    "type": "move",
+    "count": 5
+   },
+   "reward": [
+    {
+     "item": "pod_core",
+     "count": 1
+    },
+    {
+     "item": "travel_meal",
+     "count": 2
+    },
+    {
+     "item": "torch",
+     "count": 4
+    }
+   ],
+   "target_seconds": 15
+  },
+  {
+   "id": "wood",
+   "title": "Gather wood",
+   "text": "Your pod's core still works. It needs a new ship. Start with a tree.",
+   "goal": {
+    "type": "collect",
+    "count": 5,
+    "item": "#logs"
+   },
+   "reward": [],
+   "target_seconds": 40
+  },
+  {
+   "id": "bench",
+   "title": "Build a workbench",
+   "text": "Open your inventory and craft planks, then a workbench.",
+   "goal": {
+    "type": "craft",
+    "count": 1,
+    "item": "crafting_table"
+   },
+   "reward": [],
+   "target_seconds": 30
+  },
+  {
+   "id": "pick",
+   "title": "Make a pickaxe",
+   "text": "Place the workbench. Craft sticks and a wooden pickaxe.",
+   "goal": {
+    "type": "craft",
+    "count": 1,
+    "item": "wood_pickaxe"
+   },
+   "reward": [],
+   "target_seconds": 30
+  },
+  {
+   "id": "stone",
+   "title": "Break some stone",
+   "text": "Mine the rocks nearby.",
+   "goal": {
+    "type": "collect",
+    "count": 11,
+    "item": "#cobble"
+   },
+   "reward": [],
+   "target_seconds": 45
+  },
+  {
+   "id": "furnace",
+   "title": "Better tools",
+   "text": "Craft a stone pickaxe, then a furnace, and place the furnace.",
+   "goal": {
+    "type": "place",
+    "count": 1,
+    "item": "furnace"
+   },
+   "reward": [],
+   "target_seconds": 40
+  },
+  {
+   "id": "coal",
+   "title": "Find fuel",
+   "text": "Mine the dark or glowing ore near the crash.",
+   "goal": {
+    "type": "collect",
+    "count": 4,
+    "item": "#coal"
+   },
+   "reward": [],
+   "target_seconds": 30
+  },
+  {
+   "id": "iron",
+   "title": "Smelt iron",
+   "text": "Mine iron ore and put it in the furnace with your fuel.",
+   "goal": {
+    "type": "collect",
+    "count": 6,
+    "item": "iron_ingot"
+   },
+   "reward": [],
+   "target_seconds": 80
+  },
+  {
+   "id": "copper",
+   "title": "Smelt copper",
+   "text": "Same again, with copper.",
+   "goal": {
+    "type": "collect",
+    "count": 3,
+    "item": "copper_ingot"
+   },
+   "reward": [],
+   "target_seconds": 45
+  },
+  {
+   "id": "ship",
+   "title": "Build the Wren",
+   "text": "At the workbench, make 3 hull plates, wiring and a fuel cell. Add the pod core.",
+   "goal": {
+    "type": "craft",
+    "count": 1,
+    "item": "ship_wren"
+   },
+   "reward": [],
+   "target_seconds": 45
+  },
+  {
+   "id": "board",
+   "title": "Climb in",
+   "text": "Place the Wren on open ground and get in.",
+   "goal": {
+    "type": "enter_ship",
+    "count": 1
+   },
+   "reward": [
+    {
+     "item": "space_helmet",
+     "count": 1
+    }
+   ],
+   "target_seconds": 20
+  },
+  {
+   "id": "space",
+   "title": "Go up",
+   "text": "Point at the sky and hold thrust.",
+   "goal": {
+    "type": "reach_space",
+    "count": 1
+   },
+   "reward": [],
+   "target_seconds": 60
+  },
+  {
+   "id": "station",
+   "title": "Dock at Meridian",
+   "text": "Follow the marker and use the Exchange Terminal.",
+   "goal": {
+    "type": "talk",
+    "count": 1,
+    "item": "exchange_terminal"
+   },
+   "reward": [],
+   "target_seconds": 70
+  }
+ ]
+}
