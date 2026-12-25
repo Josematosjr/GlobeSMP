@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'">
+<title>Globe</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="planet" aria-hidden="true"></canvas>
+
+<section id="gate" hidden>
+  <p class="wordmark">Globe</p>
+  <form id="auth" novalidate>
+    <h1 id="auth-title"></h1>
+    <p id="auth-help" class="help"></p>
+    <label>Username<input id="f-user" autocomplete="username" spellcheck="false" autocapitalize="off" maxlength="16" required></label>
+    <label id="l-code">Recovery code<input id="f-code" autocomplete="off" spellcheck="false" maxlength="40"></label>
+    <label><span id="l-pass">Password</span><input id="f-pass" type="password" maxlength="256" required></label>
+    <p id="auth-error" class="error" role="alert"></p>
+    <button id="auth-go" class="block" type="submit"></button>
+    <div class="links">
+      <button type="button" class="link" id="auth-swap"></button>
+      <button type="button" class="link" id="auth-forgot">Forgot password</button>
+      <button type="button" class="link" id="auth-settings">Settings</button>
+    </div>
+  </form>
+</section>
+
+<div id="shell" hidden>
+  <header>
+    <p class="wordmark">Globe</p>
+    <nav aria-label="Main">
+      <button data-page="home">Home</button>
+      <button data-page="map">Map</button>
+      <button data-page="news">News</button>
+    </nav>
+    <button data-page="profile" id="who"></button>
+    <button data-page="settings">Settings</button>
+  </header>
+  <p id="banner" hidden><span></span> <button class="link" id="banner-go">Restart to update</button></p>
+
+  <main id="page-home" hidden>
+    <div class="launch">
+      <h1 id="hello" tabindex="-1"></h1>
+      <p id="server"></p>
+      <button id="play" class="block"></button>
+      <div id="progress" hidden>
+        <progress id="bar" max="1" aria-label="Download progress"></progress>
+        <p><span id="bar-text"></span> <button id="pause" class="link">Pause</button></p>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+    <section id="latest" aria-label="Latest news"></section>
+    <p id="mapped"></p>
+  </main>
+
+  <main id="page-map" hidden>
+    <h1 class="sr" tabindex="-1">Map</h1>
+    <canvas id="map" tabindex="0" aria-label="Map of places you have discovered. Arrow keys move, plus and minus zoom."></canvas>
+    <div id="worlds" role="group" aria-label="World"></div>
+    <div id="map-tools">
+      <button id="zoom-in" aria-label="Zoom in">+</button>
+      <button id="zoom-out" aria-label="Zoom out">−</button>
+      <button id="find-me">Find me</button>
+    </div>
+    <p id="map-note" role="status"></p>
+  </main>
+
+  <main id="page-news" class="sheet" hidden><h1 tabindex="-1">News</h1><div id="posts"></div></main>
+
+  <main id="page-profile" class="sheet" hidden>
+    <h1 id="p-name" tabindex="-1"></h1>
+    <dl id="p-facts"></dl>
+    <div class="row">
+      <button class="plain" id="sign-out">Sign out</button>
+      <button class="plain" id="sign-out-all">Sign out on every computer</button>
+    </div>
+    <p id="p-error" class="error" role="alert"></p>
+  </main>
+
+</div>
+
+<main id="page-settings" class="sheet" hidden>
+  <h1 tabindex="-1">Settings</h1>
+  <section>
+    <h2>Game files</h2>
+    <p id="s-game"></p>
+    <div class="row">
+      <button class="plain" id="repair">Check and repair files</button>
+      <button class="plain" id="open-folder">Open game folder</button>
+    </div>
+  </section>
+  <section>
+    <h2>Globe address</h2>
+    <form id="backend">
+      <label for="f-url">Where the launcher signs in and gets updates. Changing it signs you out.</label>
+      <div class="row"><input id="f-url" spellcheck="false" maxlength="200"><button class="plain">Save address</button></div>
+      <p id="s-note" role="alert"></p>
+    </form>
+  </section>
+  <p id="s-version"></p>
+  <button class="plain" id="settings-back" hidden>Back to sign in</button>
+</main>
+
+<dialog id="code-dialog">
+  <h2>Save your recovery code</h2>
+  <p>If you forget your password, this code is the only way back into your account. It is shown once.</p>
+  <output id="code"></output>
+  <div class="row">
+    <button class="plain" id="copy-code">Copy code</button>
+    <button class="block" id="code-done">I saved it</button>
+  </div>
+</dialog>
+</body>
+</html>
