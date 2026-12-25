@@ -542,7 +542,7 @@ func _slow(dt: float) -> void:
 func _furnace(k: String, f: Dictionary, dt: float) -> void:
 	var s: Array = f.slots # 0 input, 1 fuel, 2 output
 	var r: Dictionary = Game.furnace_recipe(s[0][0]) if s[0] else {}
-	var ok := not r.is_empty() and (s[2] == null or (s[2][0] == r.out.item and s[2][1] + int(r.out.count) <= 99))
+	var ok = not r.is_empty() and (s[2] == null or (s[2][0] == r.out.item and s[2][1] + int(r.out.count) <= 99))
 	if not ok:
 		if f.prog > 0:
 			f.prog = 0.0

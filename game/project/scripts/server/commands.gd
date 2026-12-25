@@ -78,7 +78,7 @@ func run(p: Dictionary, line: String) -> String:
 				else:
 					var c: PackedInt32Array = Data.sites[a[0]]
 					var x := float(c[0]) + 30 if c.size() else 1000.0
-					var z := float(c[1]) if c.size() else Data.planets[b].depth / 2.0
+					var z = float(c[1]) if c.size() else Data.planets[b].depth / 2.0
 					s.teleport(p, b, [x, s.ground(b, x, z), z])
 				return "Welcome to %s." % Data.planets[b].name
 			if a.size() == 3 and p.b >= 0:

@@ -52,6 +52,7 @@ func _layer(pattern: String, color: Color, extra := {}) -> int:
 
 func _load_blocks() -> void:
 	var raw: Array = read_json("blocks").blocks
+	for b in raw: if b.id == "air": b.shape = "air"
 	for b in raw.duplicate():
 		if b.id == "water":
 			for i in range(1, 8):
