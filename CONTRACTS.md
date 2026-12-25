@@ -1,0 +1,76 @@
+# Globe contracts (owned by the game thread)
+
+Status: v2 (planet sizes raised to Jose's 100k diameter), 2026-12-25. Change requests: message the game thread.
+
+## 1. Launcher, sign-in and backend
+`launcher/LAUNCHER_API.md` is adopted as written. Choices it left open:
+
+| Thing | Value |
+|---|---|
+| Windows executable | `Globe.exe` |
+| Linux executable | `Globe.x86_64` |
+| Pack | separate `Globe.pck`, plus the native library `globe_core.*.dll/.so` beside it. All files in the folder belong to the release |
+| Default game port | UDP `24565` |
+| Engine | Godot 4.8 stable |
+| Dedicated server | the same executable: `Globe --headless -- --server` (scripts `run_server.bat` / `run_server.sh` ship in the folder) |
+| Server save folder | `user://server/<server_id>/world.db`, or `-- --server --data <dir>` |
+| Not launched by the launcher | main menu offers "Play on this PC" (starts a local server process) and "Join by address" |
+
+Worlds reported to the backend (`name, width, depth, wraps_x`):
+
+| id | name | width x depth (blocks) | wraps_x |
+|---|---|---|---|
+| earth | Earth | 315392 x 157696 (100,392 across) | true |
+| oruna | Oruna | 315392 x 157696 | true |
+| luna | Luna | 78848 x 39424 | true |
+| ashka | Ashka | 78848 x 39424 | true |
+| mirel | Mirel | 53248 x 26624 | true |
+| meridian | Meridian Station | 256 x 256 | false |
+
+Version: `build.json` in the release folder: `{"version":"0.1.0","protocol":1,"content_hash":"..."}`.
+Client and server must have the same `protocol` and `content_hash`, otherwise joining is refused with "update needed".
+
+## 2. World shape
+- Blocks are 1 m. x = east, z = south, y = up, height 0 to 255, **sea level 96**. x wraps, z does not. The north and south edges are polar ice: on foot they are a solid edge, and a ship that crosses one comes out on the other side of the pole (x + half the width, heading reversed), as on a real globe.
+- Terrain is generated from data plus a seed, identically on client and server; only player changes are saved and sent.
+  So after launch, changing biomes, ores or maps moves terrain under people's buildings. Safe to change freely until launch.
+
+## 3. Design data (`design/data/*.json`, copied into the game by the game thread)
+Every file is `{"version":1, "<name>":[ ... ]}`. Unknown fields are ignored, so add extra design fields freely.
+Ids are lowercase snake_case strings, never reused, never renamed after launch. At most 1000 blocks.
+
+**blocks.json** `blocks[]`
+`{"id":"stone","name":"Stone","color":"#7d7d80","color_top":"#...","color_side":"#...","pattern":"stone","shape":"cube","solid":true,"transparent":false,"light":0,"hardness":1.5,"tool":"pickaxe","tier":1,"drops":[{"item":"cobblestone","count":1,"chance":1.0}]}`
+- `pattern` (the game draws the 16x16 textures from colour + pattern): `plain noise stone cobble brick planks log grass leaves sand ore glass metal panel crystal ice snow wool lamp crate furnace table`. Ores also give `ore_color`.
+- `shape`: `cube`, `cross` (plants), `liquid`. `tier` = lowest tool tier that yields drops (0 hand, 1 wood, 2 stone, 3 iron, 4 best). `hardness` < 0 = unbreakable. `light` 0 to 15.
+- Must exist: `air bedrock stone cobblestone dirt grass_block sand gravel water ice snow_block oak_log oak_leaves oak_planks glass crafting_table furnace chest torch`.
+
+**items.json** `items[]` (every block is automatically an item with the same id; only list extras or overrides)
+`{"id":"iron_pickaxe","name":"Iron Pickaxe","color":"#...","icon":"pickaxe","stack":1,"tool":"pickaxe","tier":3,"speed":6,"damage":4,"durability":250,"food":0,"fuel":0}`
+- `icon`: `pickaxe axe shovel sword hoe ingot lump gem stick food seed plate gear cell tank helmet suit part generic`. `fuel` = items smelted per unit.
+
+**recipes.json** `recipes[]`: `{"id":"stick","station":"hand|crafting_table|furnace","in":[{"item":"oak_planks","count":2}],"out":{"item":"stick","count":4},"time":10}`. `item` may be `"#planks"` or `"#logs"`; items/blocks join a group with `"groups":["planks"]`.
+
+**planets.json** `planets[]`
+`{"id":"earth","name":"Earth","kind":"planet|moon|station","parent":null,"width":16384,"depth":8192,"gravity":1.0,"breathable":true,"day_minutes":20,"sky":{"day":"#...","horizon":"#...","sunset":"#...","night":"#..."},"fog":"#...","water_color":"#...","liquid":"water|null","height_map":"earth_height.png|null","biome_map":"earth_biomes.png|null","biomes":[...],"ores":[...],"space":{"x":0,"y":0,"z":0}}`
+- biome: `{"id":"temperate_forest","name":"Temperate Forest","map_color":"#rrggbb","top":"grass_block","under":"dirt","rock":"stone","roughness":0..1,"trees":[{"kind":"oak|birch|spruce|palm|acacia|cactus|mushroom|crystal|spire|dead","log":"oak_log","leaves":"oak_leaves","density":0..1}],"plants":[{"block":"tall_grass","density":0..1}],"animals":["deer"]}`
+- `map_color` is the exact pixel colour of that biome in `biome_map`. Moons with no maps: the game makes craters and hills and places biomes by noise in the listed order.
+- ore: `{"block":"iron_ore","min_y":8,"max_y":90,"vein":6,"per_chunk":10,"biomes":null}` (per 16x16 column).
+- `space` position in metres, optional; the game fills in good defaults.
+- Height map: 8-bit or 16-bit grayscale, 2048x1024, equirectangular, x from the west edge, north at the top. State the sea level value and metres per unit in `maps.json`.
+
+**crash_sites.json**: 100 per planet as `{"earth":[{"u":0.123,"v":0.456}]}` under `sites`. The game protects 24 blocks around each.
+
+**animals.json** `animals[]`: `{"id":"deer","name":"Deer","planet":"earth","biomes":["temperate_forest"],"size":[w,h,l],"color":"#...","color2":"#...","body":"quadruped|bird|fish|biped|crab","speed":2.0,"health":10,"habitat":"land|water|air","drops":[...],"flees":true}`
+
+**tutorial.json** `steps[]`: `{"id":"wood","title":"...","text":"...","goal":{"type":"collect|craft|place|enter_ship|reach_space|talk|move","item":"#logs","count":4},"reward":[{"item":"...","count":1}]}`. Aim for 10 minutes or less in total; the last step hands over the first ship.
+
+**rules.json**: nation and currency numbers (`starting_credits`, `nation_create_cost`, `claim_cost`, `claim_size` = 32, `claims_per_member`, `tax_max_percent`, `sell_prices` {item: credits}, `buy_prices` {item: credits}).
+
+**intro.json** `lines[]`: `{"t":0.0,"dur":4.0,"text":"..."}`; 40 s or less, always skippable.
+
+## 4. v2 additions
+- Maps are 4096x2048. One pixel is 77 blocks; the game blends heights between pixels and adds its own noise and coast detail.
+- Biome `patches` and `features` (dome) are supported as the design thread proposed.
+- Ship speeds are metres per second (about 90 near the ground, 1500 above 1,000 m, much faster far from any planet).
+- Launcher map: Earth is 4928 x 2464 cells of 64 blocks, so store and draw cells sparsely, and never build one whole-world image from them. An overview image can be made from the design maps.

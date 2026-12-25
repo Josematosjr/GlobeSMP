@@ -1,0 +1,16 @@
+.godot/
+build/
+builds/
+*.o
+*.os
+*.obj
+.sconsign.dblite
+*.so
+*.dll
+*.exe
+*.pck
+*.x86_64
+*.tmp
+__pycache__/
+node_modules/
+.env
