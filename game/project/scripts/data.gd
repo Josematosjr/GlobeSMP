@@ -1,0 +1,207 @@
+extends Node
+## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
+
+const PROTOCOL := 1
+const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const VERSION := "0.1.0"
+
+const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
+const KINDS := {"planet": 0, "moon": 1, "station": 2}
+const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
+## Widths are the design files' source of truth only up to launch; the game rounds nothing.
+const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 256}
+
+var blocks: Array = [] ## index = block number
+var block_id := {} ## name -> number
+var items := {} ## id -> dictionary
+var groups := {} ## "#planks" -> [ids]
+var recipes: Array = []
+var recipe_by_id := {}
+var planets: Array = []
+var planet_index := {}
+var animals: Array = []
+var animal_by_id := {}
+var tutorial: Array = []
+var rules := {}
+var intro: Array = []
+var sites := {} ## planet -> PackedInt32Array x,z
+var content_hash := ""
+var layers: Array = [] ## texture recipes: {pattern, color, ...}
+
+func _ready() -> void:
+	content_hash = FileAccess.get_file_as_string("res://data/content_hash.txt").strip_edges() + "-%d" % WORLDGEN
+	_load_blocks()
+	_load_items()
+	_load_planets()
+	animals = read_json("animals").animals
+	for a in animals: animal_by_id[a.id] = a
+	tutorial = read_json("tutorial").steps
+	rules = read_json("rules")
+	intro = read_json("intro").lines
+
+func read_json(n: String) -> Dictionary:
+	var v = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % n))
+	assert(v is Dictionary, "bad data file " + n)
+	return v
+
+func _layer(pattern: String, color: Color, extra := {}) -> int:
+	var l := {"pattern": pattern, "color": color}
+	l.merge(extra)
+	layers.append(l)
+	return layers.size() - 1
+
+func _load_blocks() -> void:
+	var raw: Array = read_json("blocks").blocks
+	for b in raw.duplicate():
+		if b.id == "water":
+			for i in range(1, 8):
+				var w: Dictionary = b.duplicate()
+				w.id = "water_%d" % i
+				w.level = i
+				raw.append(w)
+	var defs := []
+	for b in raw:
+		var c := Color(b.color)
+		var pat: String = b.pattern
+		var cube: bool = b.shape == "cube" and b.id != "air"
+		var trans: bool = b.get("transparent", false)
+		var top_c := Color(b.get("color_top", b.color))
+		var side_c := Color(b.get("color_side", b.color))
+		var ex := {"id": b.id}
+		if b.has("ore_color"): ex.ore = Color(b.ore_color)
+		var side := 0
+		var top := 0
+		var bottom := 0
+		if b.id != "air" and not b.has("level"):
+			match pat:
+				"grass":
+					ex.top = top_c
+					side = _layer("grass_side", side_c, ex)
+					top = _layer("grass_top", top_c, ex)
+					bottom = _layer("noise", side_c, ex)
+				"log":
+					side = _layer("log", c, ex)
+					top = _layer("log_top", c, ex)
+					bottom = top
+				"table":
+					side = _layer("table", c, ex)
+					top = _layer("table_top", c, ex)
+					bottom = _layer("planks", c, ex)
+				"furnace":
+					side = _layer("furnace", c, ex)
+					top = _layer("stone", c, ex)
+					bottom = top
+				_:
+					side = _layer(("plant" if b.shape == "cross" else pat), c, ex)
+					top = side
+					bottom = side
+		elif b.has("level"):
+			side = defs[block_id["water"]].side
+			top = side
+			bottom = side
+		var num := blocks.size()
+		b.num = num
+		b.solid = b.get("solid", false)
+		blocks.append(b)
+		block_id[b.id] = num
+		var leafy: bool = pat == "leaves" and cube
+		defs.append({"shape": 0 if b.id == "air" else SHAPES[b.shape], "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
+			"falls": b.id in ["sand", "red_sand", "gravel", "ash", "regolith"], "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"top": top, "side": side, "bottom": bottom, "color": top_c})
+		b.layer_top = top
+		b.layer_side = side
+	GlobeWorld.set_blocks(defs)
+
+func _load_items() -> void:
+	for b in blocks:
+		if b.id == "air" or b.has("level"): continue
+		items[b.id] = {"id": b.id, "name": b.name, "color": b.color, "stack": 99, "block": b.num, "places": b.id, "groups": b.get("groups", [])}
+	for i in read_json("items").items:
+		var it: Dictionary = items.get(i.id, {})
+		it.merge(i, true)
+		it.stack = int(it.get("stack", 99))
+		items[i.id] = it
+	for id in items:
+		for g in items[id].get("groups", []):
+			var k: String = "#" + g
+			if not groups.has(k): groups[k] = []
+			groups[k].append(id)
+	recipes = read_json("recipes").recipes
+	for r in recipes: recipe_by_id[r.id] = r
+
+func _load_planets() -> void:
+	planets = read_json("planets").planets
+	var cs: Dictionary = read_json("crash_sites")
+	for i in planets.size():
+		var p: Dictionary = planets[i]
+		p.width = SIZES[p.id]
+		p.depth = p.width if p.kind == "station" else p.width / 2
+		p.index = i
+		p.radius = p.width / TAU
+		planet_index[p.id] = i
+		var s := PackedInt32Array()
+		for q in cs.sites.get(p.id, []):
+			s.append(int(q.u * p.width))
+			s.append(int(q.v * p.depth))
+		sites[p.id] = s
+
+func bid(n) -> int:
+	return block_id.get(n, 0) if n != null else 0
+
+func item(id: String) -> Dictionary:
+	return items.get(id, {})
+
+func matches(want: String, id: String) -> bool:
+	return want == id or (want.begins_with("#") and groups.has(want) and id in groups[want])
+
+func item_name(id: String) -> String:
+	if id.begins_with("#"): return "Any " + id.substr(1).capitalize().to_lower()
+	return items.get(id, {}).get("name", id)
+
+## Builds the terrain generator for one planet or station.
+func make_world(planet: String) -> GlobeWorld:
+	var p: Dictionary = planets[planet_index[planet]]
+	var w := GlobeWorld.new()
+	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
+		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
+		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice"),
+		"st_floor": bid("station_floor"), "st_wall": bid("station_wall"), "st_glass": bid("station_window"), "st_lamp": bid("station_light"),
+		"st_accent": bid("station_trim"), "st_terminal": bid("exchange_terminal")}
+	if planet == "earth": cfg.merge({"s_iron": bid("iron_ore"), "s_copper": bid("copper_ore"), "s_coal": bid("coal_ore"), "s_log": bid("oak_log"), "s_leaves": bid("oak_leaves"), "s_food": bid("berry_bush")})
+	if planet == "oruna": cfg.merge({"s_iron": bid("violet_iron_ore"), "s_copper": bid("violet_copper_ore"), "s_coal": bid("ember_ore"), "s_log": bid("goldleaf_log"), "s_leaves": bid("goldleaf_leaves"), "s_food": bid("ember_bush")})
+	var path := "res://data/%s.map" % planet
+	if FileAccess.file_exists(path):
+		var raw := FileAccess.get_file_as_bytes(path).decompress_dynamic(64000000, FileAccess.COMPRESSION_GZIP)
+		cfg.map_w = raw.decode_u32(0)
+		cfg.map_h = raw.decode_u32(4)
+		var n: int = cfg.map_w * cfg.map_h
+		cfg.height_map = raw.slice(8, 8 + n)
+		cfg.biome_map = raw.slice(8 + n, 8 + n * 2)
+	var bi := {}
+	var bs: Array = p.get("biomes", [])
+	for i in bs.size(): bi[bs[i].id] = i
+	var out := []
+	for b in bs:
+		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "roughness": b.get("roughness", 0.3), "trees": [], "plants": [], "patches": []}
+		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
+		for q in b.get("plants", []): o.plants.append({"block": bid(q.block), "density": q.density})
+		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})
+		for f in b.get("features", []):
+			if f.kind == "dome": o.merge({"dome": bid(f.block), "dome_min": int(f.radius[0]), "dome_max": int(f.radius[1])})
+		out.append(o)
+	cfg.biomes = out
+	var ores := []
+	for o in p.get("ores", []):
+		var mask := -1
+		if o.get("biomes") != null:
+			mask = 0
+			for b in o.biomes: mask |= 1 << int(bi[b])
+		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "biomes": mask})
+	cfg.ores = ores
+	cfg.sites = sites[planet]
+	w.configure(cfg)
+	return w
+
+func biome_info(planet: String, i: int) -> Dictionary:
+	var b: Array = planets[planet_index[planet]].get("biomes", [])
+	return b[i] if i >= 0 and i < b.size() else {}

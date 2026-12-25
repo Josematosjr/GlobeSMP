@@ -1,0 +1,21 @@
+extends Node
+## Starts as a dedicated server with `-- --server`, otherwise as the game.
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	if "--server" in a:
+		var s: Node = load("res://scripts/server/server.gd").new()
+		s.name = "Server"
+		add_child(s)
+	elif "--selftest" in a:
+		var s: Node = load("res://scripts/selftest.gd").new()
+		add_child(s)
+	else:
+		var c: Node = load("res://scripts/client/client.gd").new()
+		c.name = "Client"
+		add_child(c)
+
+static func arg(key: String, def := "") -> String:
+	var a := OS.get_cmdline_user_args()
+	var i := a.find(key)
+	return a[i + 1] if i >= 0 and i + 1 < a.size() else def

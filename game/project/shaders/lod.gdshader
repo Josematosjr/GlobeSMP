@@ -1,0 +1,23 @@
+shader_type spatial;
+render_mode cull_back, ambient_light_disabled, specular_disabled, skip_vertex_transform, shadows_disabled;
+#include "bend.gdshaderinc"
+global uniform vec3 g_ambient;
+global uniform float g_near;
+varying vec3 col;
+varying vec2 flatpos;
+const vec3 N[6] = vec3[](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1));
+void vertex() {
+	col = pow(CUSTOM0.rgb, vec3(2.2));
+	vec3 n = N[int(CUSTOM0.a * 255.0 / 30.0 + 0.5)];
+	vec3 v = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	flatpos = v.xz - g_anchor.xz;
+	bend(v, n);
+	VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
+	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
+}
+void fragment() {
+	if (dot(flatpos, flatpos) < g_near * g_near) discard;
+	ALBEDO = col;
+	EMISSION = col * g_ambient * 0.92;
+}
+void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * LIGHT_COLOR / PI; }
