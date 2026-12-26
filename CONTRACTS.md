@@ -123,6 +123,13 @@ A new feature doesn't edit `server.gd`, `client.gd` or `player_hands.gd`. It is 
 - **Protected land**: `allow()` lets a feature permit what the rules forbid, such as breaking an ore at a crash site during the tutorial.
 - **Crash sites**: `starter.h` lays rocks with ore, trees and food on ground a player can walk to from each pod; `server/part_tutorial.gd` lets learners take them and grows them back when they finish or leave. Another feature that breaks blocks (felling a tree, a drill) asks `s.may_break(...)` for each block and then calls `broken()` of every part, or the block won't grow back. `--selftest starter` checks all sites, `tools/test_camp.sh [earth|oruna]` plays three people at one site.
 
+### Clothes, wardrobes and shops
+Rules both sides share: `scripts/wear.gd`. Goods and prices: `data/wardrobe.json` (lists in the order of `client/look.gd`, 0 = not sold). Test: `game/tools/test_wardrobe.sh`.
+- **The server's picture counts.** The creator is open once, before a player starts. After that `dress()` refuses every picture a game sends, and only the server paints a new one, from the pieces a player puts on. Species, gender, hair, face and skin never change there. A barber will need its own request.
+- **A piece** is `[slot, number, colours...]`. What a player owns is saved in `mine(p).own`; the first time it is what they wear. A picture painted by hand is kept in `mine(p).base`: its head stays, its clothes come back when they are put on again.
+- **Where one changes**: any block with `"dress": true` (`use: "chest"` keeps its slots, `use: "mirror"` has none) and the mirrors of the station's shops. **Where one buys**: within 6 blocks of a seller in `shops` of `station.json`; `shop(kind)` on the client's part opens the screen, kind is `clothes` or `accessories`.
+- **A new piece of clothing**: at the end of its list in `look.gd`, its shape in `figure.gd`, its price in `wardrobe.json`, and in `Look.SHOP_ONLY` if nobody starts with it.
+
 ### Farming, trees and things on the ground
 Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (pictures: `farm_art.py`), run before `build_data.py`. Test: `game/tools/test_farm.sh`. Admins make everything planted near them grow one step with `/grow [blocks]`.
 - **Plants that grow**: `grows_to` and `grow_minutes` on the block; `bed` = only on farmland; `use: "pick"` with `again` = picked by hand, and what stays. `form: "crop"` or `"bush"` draws it as rows or as a full bush. A sapling has `tree: {kind, log, leaves}`.
