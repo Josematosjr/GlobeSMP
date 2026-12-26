@@ -2,7 +2,7 @@ class_name Gusts
 extends MultiMeshInstance3D
 ## Curling white lines of wind around the player, a few at a time, more in a storm. One draw call, moved only by the shader.
 
-const MOST := [3, 5, 8, 10] ## per graphics level, in a storm
+const MOST := [4, 8, 12, 16] ## per graphics level, in a storm
 const PIECES := [24, 36, 48, 48]
 var on := true
 

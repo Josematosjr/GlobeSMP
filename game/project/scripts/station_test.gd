@@ -37,6 +37,27 @@ static func run(ok: Callable) -> void:
 	ok.call("room to stand on both sides of the counter in every shop", info.shops.size() == 4 and cramped.is_empty(), str(cramped))
 	cramped = info.spots.filter(func(p): return p.use != "sit" and not st.can_stand([p.x, p.y, p.z]))
 	ok.call("room for everybody who works, sells or looks", cramped.is_empty(), "%d places, bad: %s" % [info.spots.size(), str(cramped.slice(0, 5))])
+	var life := StationLife.new() # moving things never go through a wall, and leave room above people's heads
+	life._fill()
+	var solid := func(p: Vector3) -> bool:
+		if minf(p.x, p.z) < 0.0 or maxf(p.x, p.z) >= 512.0: return false
+		s.w.ensure(int(p.x) >> 5, int(p.z) >> 5)
+		return Data.blocks[maxi(0, s.w.get_block(int(p.x), int(p.y), int(p.z)))].solid
+	var hit := {}
+	var low := {}
+	for m in life.movers:
+		if m.kind in ["fish", "whale", "koi", "dish"]: continue # made of light, in water, on a roof
+		for i in 160:
+			var x: Transform3D = m.way.call(i * 1.913)
+			var mid := x.origin + Vector3(0, 0.5 if m.kind in ["cleaner", "tug"] else 0.0, 0)
+			for side in [-1, 1]:
+				var p: Vector3 = mid + x.basis.x.normalized() * side * (1.0 if m.kind == "tram" else 0.45)
+				if solid.call(p): hit["%s %s" % [m.kind, Vector3i(p)]] = true
+			if m.kind in ["courier", "tram"]:
+				for d in 3: if solid.call(mid - Vector3(0, 1 + d, 0)): low["%s %s" % [m.kind, Vector3i(mid)]] = true
+	life.free()
+	ok.call("moving things never touch a block", hit.is_empty(), "%d: %s" % [hit.size(), str(hit.keys().slice(0, 14))])
+	ok.call("what flies stays above everybody's head", low.is_empty(), "%d: %s" % [low.size(), str(low.keys().slice(0, 14))])
 	var n := Station.pads().size()
 	var a: Dictionary = s.pilot(0, [256.0, 200.0, 560.0])
 	var b: Dictionary = s.pilot(1, [256.0, 200.0, 562.0])

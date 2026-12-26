@@ -47,6 +47,8 @@ var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
 var _painting := false
 var bag_tab := "craft"
 var hold_name := 0.0
+var ground := Kit.BG ## of the panels of the HUD, with a hint of the land, see tint()
+var edge := Kit.LINE
 
 func setup(client) -> void:
 	c = client
@@ -68,6 +70,18 @@ func put(n: Control, parent: Control, preset: Control.LayoutPreset, off := Vecto
 	return n
 
 # ------------------------------------------------------------------ HUD
+## The land lends the HUD a little of its colour (part_mood.gd). The alpha of tone says how much.
+func tint(tone: Color) -> void:
+	var g := Color(Kit.BG.lerp(Color(tone.r * 0.3, tone.g * 0.3, tone.b * 0.3), tone.a * 0.55), Kit.BG.a)
+	if absf(g.r - ground.r) + absf(g.g - ground.g) + absf(g.b - ground.b) < 0.004: return
+	ground = g
+	edge = Color(Kit.LINE.lerp(tone, tone.a * 0.6), Kit.LINE.a)
+	for q in [[info_box, 0.6], [tut_card, Kit.BG.a]]:
+		var s: StyleBox = q[0].get_theme_stylebox("panel")
+		if s is StyleBoxFlat:
+			s.bg_color = Color(ground, q[1])
+			s.border_color = Color(edge, s.border_color.a)
+
 func _hud() -> void:
 	wet = full(ColorRect.new())
 	wet.color = Color(0.1, 0.3, 0.6, 0.0)
@@ -150,11 +164,11 @@ func _spot(n: Control, preset: Control.LayoutPreset, r: Rect2) -> Control:
 	return n
 
 func _draw_hot() -> void:
-	hot.draw_style_box(Kit.box(Color(Kit.BG, 0.72), 5, 0, Kit.LINE), Rect2(0, 0, 500, 56))
+	hot.draw_style_box(Kit.box(Color(ground, 0.72), 5, 0, edge), Rect2(0, 0, 500, 56))
 	for i in 9:
 		var r := Rect2(4 + i * 55, 4, 52, 48)
 		var on: bool = i == c.player.slot
-		hot.draw_style_box(Kit.box(Color(0.31, 0.66, 1.0, 0.2) if on else Color(0.02, 0.035, 0.09, 0.55), 4, 0, Color(Kit.LINE, 0.5)), r)
+		hot.draw_style_box(Kit.box(Color(0.31, 0.66, 1.0, 0.2) if on else Color(0.02, 0.035, 0.09, 0.55), 4, 0, Color(edge, 0.5)), r)
 		if on:
 			var b := Kit.box(Color.TRANSPARENT, 4, 0, Kit.GLOW)
 			b.set_border_width_all(2)
@@ -173,7 +187,7 @@ func _draw_bars() -> void:
 ## North, east and the things worth finding, across the top.
 func _draw_compass() -> void:
 	var w := compass.size.x
-	compass.draw_style_box(Kit.box(Color(Kit.BG, 0.62), 5, 0, Color(Kit.LINE, 0.6)), Rect2(0, 0, w, 24))
+	compass.draw_style_box(Kit.box(Color(ground, 0.62), 5, 0, Color(edge, 0.6)), Rect2(0, 0, w, 24))
 	var f := Kit.bold()
 	var view_ := deg_to_rad(110.0)
 	var fwd: Vector3 = -c.view.cam.basis.z
@@ -625,7 +639,7 @@ func _portrait() -> Control:
 	vp.add_child(sv)
 	var a := Avatar.new()
 	sv.add_child(a)
-	a.set_skin(c.skin_image().save_png_to_buffer())
+	a.set_skin(c.player.avatar.picture())
 	var id := func(i: int) -> String: return c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()
@@ -1035,7 +1049,7 @@ func _friend_buttons(id: String, state: String) -> Array:
 func _pause() -> void:
 	var p := Kit.panel(24)
 	var v := Kit.col([Kit.head("Menu", 20), Kit.label("The world keeps going.", 13, Kit.DIM)], 9)
-	for q in [["Continue", func(): close()], ["Character", func(): close(false); c.edit_character()], ["Settings", func(): open("settings")], ["Controls", func(): open("help")]]: v.add_child(Kit.sized(Kit.button(q[0], q[1], q[0] == "Continue"), 260, 42))
+	for q in [["Continue", func(): close()], ["Settings", func(): open("settings")], ["Controls", func(): open("help")]]: v.add_child(Kit.sized(Kit.button(q[0], q[1], q[0] == "Continue"), 260, 42))
 	if c.role == "admin": v.add_child(Kit.sized(Kit.button("Server console", func(): open("console")), 260, 42))
 	v.add_child(Kit.sized(Kit.button("Leave" if not c.launched else "Leave and close", func(): c.quit_to_menu()), 260, 42))
 	p.add_child(v)

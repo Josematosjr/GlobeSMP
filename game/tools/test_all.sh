@@ -5,7 +5,9 @@ t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
 	if [ $r = 0 ] && ! grep -q "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log; then echo "ok   $n ($((SECONDS-s)) s)"; else echo "FAIL $n ($L/$n.log)"; grep "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log | head -5; return 1; fi; }
 t lint ./lint.sh || exit 1
 t shaders ./test_shaders.sh || bad=1
+t traffic timeout 100 $G --headless --path ../project -- --selftest traffic || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
+t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
@@ -26,6 +28,8 @@ t camp-oruna env PORT=24935 ./test_camp.sh oruna & c=$!
 t build ./test_build.sh & e=$!
 t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=$!
 t garage ./test_garage.sh & d=$!
-t eat ./test_eat.sh & f=$!
-wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1; wait $f || bad=1
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
+t eat ./test_eat.sh & a=$!
+t wardrobe ./test_wardrobe.sh & b=$!
+wait $a || bad=1; wait $b || bad=1
 exit $bad

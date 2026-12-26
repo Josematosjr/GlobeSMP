@@ -136,6 +136,38 @@ static func _autopilot(ok: Callable) -> void:
 			if not there: lost.append("%s to %s" % [q.id, goal.id])
 	ok.call("holding R flies to every world without coming near another", lost.is_empty() and low > Space.TOP - Space.SEA - 150.0, "%s, closest %d above another world" % [lost, low])
 
+	_home(ok, auto, rng)
+
+## The same for home: around its world and to the edge of the air above it, wherever the ship starts.
+static func _home(ok: Callable, auto: Autopilot, rng: RandomNumberGenerator) -> void:
+	var lost := []
+	var low := INF
+	var far := 0.0
+	for q in Data.planets: for goal in Data.planets:
+		if goal.kind == "station": continue
+		for n in 8:
+			var u := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
+			var at := []
+			for i in 3: at.append(Space.POS[q.id][i] + u[i] * (700.0 if q.kind == "station" else float(q.radius) + Space.TOP - Space.SEA + 30.0))
+			var home := [rng.randf() * goal.width, 100.0, (0.08 + rng.randf() * 0.84) * goal.depth]
+			var there := false
+			var off := -1.0
+			for k in 6000:
+				var to := Autopilot.gate(goal, home, at, 50.0)
+				if Space.altitude(goal, at) < Space.TOP - Space.SEA - 150.0:
+					var f := Space.to_flat(goal, at, 50.0)
+					off = Vector2(Space.wrap_dx(goal, f[0] - home[0]) * sin(PI * home[2] / goal.depth), f[2] - home[2]).length()
+					far = maxf(far, off / goal.radius)
+					there = off < maxf(13000.0, goal.radius * 1.35) # the rest is flown in the air
+					break
+				var go := auto.way(at, goal, to)
+				var room := INF
+				for o in Data.planets: room = minf(room, Space.dist(at, Space.POS[o.id]) - Autopilot.size(o))
+				for i in 3: at[i] += go[i] * clampf(room * 0.03, 20.0, 5000.0)
+				for o in Data.planets: if o.id != goal.id and o.kind != "station": low = minf(low, Space.altitude(o, at))
+			if not there: lost.append("%s to a home on %s, %d away at height %d" % [q.id, goal.id, off, Space.altitude(goal, at)])
+	ok.call("holding R flies home from anywhere", lost.is_empty() and low > Space.TOP - Space.SEA - 150.0, "%s, closest %d above another world, enters the air at most %.2f rad from home" % [lost, low, far])
+
 static func _load(w: GlobeWorld, x: float, z: float, r: float) -> void:
 	for cz in range(int(z - r) >> 5, (int(z + r) >> 5) + 1): for cx in range(int(floor(x - r)) >> 5, (int(floor(x + r)) >> 5) + 1): w.ensure(cx, cz)
 

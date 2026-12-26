@@ -1,5 +1,5 @@
 class_name HomeTest
-## Checks furniture, doors and beds. Run with `-- --selftest home`; `--sheet <file.png>` also draws every shape once.
+## Checks furniture, doors and beds. Run with `-- --selftest home`; `--sheet <file.png>` also draws every shape once, `--only dress` the wardrobes.
 
 const MOST := 700 ## triangles in one shape. LIMITS.md: a furnished house has to fit into the frame of a slow laptop.
 
@@ -22,23 +22,25 @@ static func run(ok: Callable) -> void:
 	if sheet: _sheet(sheet)
 
 static func _sheet(path: String) -> void:
-	var size := 150
+	var only: String = preload("res://scripts/main.gd").arg("--only") # such as "dress": only blocks with this value, and larger
+	var size := 380 if only else 150
 	var list := []
 	var seen := {}
 	for b in Data.blocks:
-		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model): continue
+		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model) or (only and not b.has(only)): continue
 		seen[b.model] = true
 		list.append(b)
-	for id in ["oak_stairs", "stone_brick_slab", "cobblestone_wall", "glass_pane"]: if Data.block_id.has(id): list.append(Data.blocks[Data.bid(id)])
-	var im := Image.create(size * 10, size * ceili(list.size() / 10.0), false, Image.FORMAT_RGBA8)
+	for id in [] if only else ["oak_stairs", "stone_brick_slab", "cobblestone_wall", "glass_pane"]: if Data.block_id.has(id): list.append(Data.blocks[Data.bid(id)])
+	var row := 5 if only else 10
+	var im := Image.create(size * row, size * ceili(float(list.size()) / row), false, Image.FORMAT_RGBA8)
 	im.fill(Color("5a6478"))
 	var t := Time.get_ticks_usec()
 	for i in list.size():
 		var p := Models.icon(list[i].num, size).get_image()
-		im.blend_rect(p, Rect2i(0, 0, size, size), Vector2i(i % 10 * size, i / 10 * size))
+		im.blend_rect(p, Rect2i(0, 0, size, size), Vector2i(i % row * size, i / row * size))
 	print("sheet: %d pictures, %.1f ms each" % [list.size(), (Time.get_ticks_usec() - t) / 1000.0 / list.size()])
 	im.save_png(path)
-	for i in list.size(): print("%d,%d %s" % [i / 10, i % 10, list[i].get("model", list[i].id)])
+	for i in list.size(): print("%d,%d %s" % [i / row, i % row, list[i].get("model", list[i].id)])
 
 ## What a walking person feels: steps, slabs, fences, doors.
 static func _bodies(ok: Callable) -> void:

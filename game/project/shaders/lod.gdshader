@@ -114,6 +114,6 @@ void fragment() {
 }
 void light() {
 	float f = sun_step(dot(NORMAL, LIGHT));
-	DIFFUSE_LIGHT += mix(f * dim, 0.35 + 0.65 * f, sea * (1.0 - g_bend.w)) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += mix(f, 0.35 + 0.65 * f, sea * (1.0 - g_bend.w)) * LIGHT_COLOR / PI;
 }
 #endif

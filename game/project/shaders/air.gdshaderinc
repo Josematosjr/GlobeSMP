@@ -14,8 +14,8 @@ global uniform vec4 g_cloud;  // offset in blocks, height of the underside, how 
 global uniform vec4 g_cloud2; // how much of the sky they cover, how dark their shadows are, how wet the ground is, wind
 global uniform vec3 g_white; // the sunny side of a cloud
 global uniform vec4 g_cave; // colour of the air underground, and how much of it there is
-const float PUFF = 28.0; // blocks per cloud cell
-const float PUFFS = 64.0; // cells until the pattern repeats
+const float PUFF = 14.0; // blocks per cloud cell
+const float PUFFS = 128.0; // cells until the pattern repeats
 
 vec3 air_color(vec3 d) {
 	float h = max(d.y, 0.0);
@@ -47,14 +47,14 @@ vec4 air_between(vec3 to, float eye) {
 vec4 cave_between(vec4 air, vec3 to, float sky) {
 	if (g_cave.a <= 0.0) return air;
 	float len = length(to);
-	float k = (1.0 - exp(-len * 0.012)) * 0.72 * g_cave.a * (1.0 - smoothstep(0.35, 0.95, sky));
+	float k = (1.0 - exp(-len * 0.012)) * 0.52 * g_cave.a * (1.0 - smoothstep(0.35, 0.95, sky));
 	vec3 c = g_cave.rgb * (0.8 + 0.55 * to.y / max(len, 0.01));
 	float a = k + air.a * (1.0 - k);
 	return vec4(mix(air.rgb, c, k / max(a, 1e-4)), a);
 }
 // Clouds are whole cells, there or not there, in three heights
 float cloud_cell(vec2 id, float cover, float mip) {
-	float h = textureLod(g_puffs, (id + 0.5) / PUFFS, 2.0 + mip).r - 1.0 + cover;
+	float h = textureLod(g_puffs, (id + 0.5) / PUFFS, 1.0 + mip).r - 1.0 + cover;
 	return h < 0.0 ? 0.0 : (h < 0.085 ? 0.34 : (h < 0.2 ? 0.67 : 1.0));
 }
 // How much still water mirrors: a little, and more towards the horizon. c: 1 looking straight down

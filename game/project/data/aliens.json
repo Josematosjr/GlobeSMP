@@ -1,0 +1,868 @@
+{
+ "people": [
+  {
+   "id": "tirr",
+   "name": "Tirr",
+   "title": "Station guide",
+   "species": "syrith",
+   "gender": 0,
+   "job": "guide",
+   "spot": [
+    "info",
+    "concourse",
+    180,
+    24.5,
+    "greet"
+   ],
+   "look": {
+    "outfit": 8
+   },
+   "hello": [
+    "Welcome to Meridian. You have the look of someone who has just landed.",
+    "Lost? Good. That is how everybody finds the best places here.",
+    "The big blue globe is Earth. People stare at it for hours. I did."
+   ],
+   "ask": [
+    [
+     "What is this place?",
+     "A station nobody remembers building. When the first pods came up, the lamps were already on and the doors opened for us. So we stayed, and more came."
+    ],
+    [
+     "Who lives here?",
+     "All six peoples. Humanid, Aelari, Vekran, Thoran, Syrith and Kaelor. On the ground we are strangers. Up here we share benches."
+    ],
+    [
+     "What should I do first?",
+     "Walk the ring once. Look out from the deck, eat something on the promenade, and sell what you mined. After that you will know what you want."
+    ]
+   ],
+   "does": "way"
+  },
+  {
+   "id": "toma",
+   "name": "Toma Reyes",
+   "title": "Transit clerk",
+   "species": "humanid",
+   "gender": 0,
+   "job": "guide",
+   "spot": [
+    "console",
+    "transit",
+    207.5,
+    168,
+    "type"
+   ],
+   "look": {
+    "outfit": 2,
+    "head": 6
+   },
+   "hello": [
+    "Transit hall. Ask away, I have time between departures.",
+    "Careful, the blue gates tickle a little.",
+    "Next stop, anywhere you like."
+   ],
+   "ask": [
+    [
+     "How do the gates work?",
+     "Stand in the blue light and press [key:F]. Pick a part of the station and you are there. You will find them in every hall and at every dock."
+    ],
+    [
+     "How do I get back to my ship?",
+     "Go through any dock door, or down to the storage hangar. Press [key:F] there and your ship is brought around. You start just above the station."
+    ],
+    [
+     "Where can I fly?",
+     "Earth, Oruna and three moons. Luna is quiet, Ashka burns and Mirel is frozen. Take a helmet and a tank to the moons."
+    ]
+   ],
+   "does": "way"
+  },
+  {
+   "id": "dobb",
+   "name": "Dobb Alder",
+   "title": "Trader",
+   "species": "humanid",
+   "gender": 0,
+   "job": "seller",
+   "spot": [
+    "counter",
+    "market",
+    32.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 4,
+    "beard": 2,
+    "body": 4
+   },
+   "hello": [
+    "Fair prices, honest scales! Well, honest scales.",
+    "You look like someone with heavy pockets. Let me help with that.",
+    "Ingots, crystals, bread. If you can carry it, I can weigh it."
+   ],
+   "ask": [
+    [
+     "What sells best?",
+     "Tungsten and diamonds bring the most. Fire opals from Ashka and frostglass from Mirel are close behind. Bread always sells, just not for much."
+    ],
+    [
+     "Is there a limit?",
+     "The Exchange buys up to 600 credits of goods from you each day. After that, sell to other people. They pay better anyway."
+    ],
+    [
+     "How is business?",
+     "Louder every week. When I came, there were nine of us and one kettle."
+    ]
+   ],
+   "does": "trade"
+  },
+  {
+   "id": "vessa",
+   "name": "Vessa",
+   "title": "Tailor",
+   "species": "vekran",
+   "gender": 1,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    42.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 4,
+    "neck": 2,
+    "neck_c": 11
+   },
+   "hello": [
+    "Come closer, the cloth does not bite.",
+    "That colour on you? Brave. I respect it.",
+    "Every coat here has a story. Some of them are even true."
+   ],
+   "ask": [
+    [
+     "Where does the cloth come from?",
+     "Wool from Earth, lilac wool from Oruna. I dye it here, behind the stall. That is why my hands look like this."
+    ],
+    [
+     "What do people wear here?",
+     "Whatever tells others where they come from. Vekran like a good shawl. Thoran like pockets. Humanids like to argue about hats."
+    ]
+   ],
+   "does": "clothes"
+  },
+  {
+   "id": "ixa",
+   "name": "Ixa Lun",
+   "title": "Jeweller",
+   "species": "aelari",
+   "gender": 1,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    57.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 13,
+    "ear_gear": 5,
+    "head": 13,
+    "head_c": 9
+   },
+   "hello": [
+    "Small things, well made.",
+    "Gold for the ears, glass for the eyes, and something for the back.",
+    "Take your time. I sorted them by how much they sparkle."
+   ],
+   "ask": [
+    [
+     "What are the pale lines in your skin?",
+     "Star marks. Each Aelari child is born with a different pattern. Mine is said to be a river. My brother says it is a noodle."
+    ],
+    [
+     "What do you like best here?",
+     "The hour when the market lamps come on. They are always on, so it is always that hour."
+    ]
+   ],
+   "does": "accessories"
+  },
+  {
+   "id": "leo",
+   "name": "Leo",
+   "title": "Jacket maker",
+   "species": "humanid",
+   "gender": 0,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    37.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 1,
+    "hair": 5,
+    "hair_c": 2,
+    "neck": 1,
+    "neck_c": 8
+   },
+   "hello": [
+    "Jackets, coats, shirts. All of it survives a crash landing. Mine did.",
+    "Try it on. The wardrobe beside me is free.",
+    "Pockets on the inside. You will thank me one day."
+   ],
+   "ask": [
+    [
+     "Did you really crash here?",
+     "Not here. On Earth, near a lake. I sewed my first jacket out of the parachute. Somebody asked where I bought it, and that was that."
+    ],
+    [
+     "What sells best?",
+     "Orange. Nobody plans to buy orange. Then they see themselves wearing it."
+    ]
+   ],
+   "does": "clothes"
+  },
+  {
+   "id": "nadira",
+   "name": "Nadira",
+   "title": "Robe weaver",
+   "species": "kaelor",
+   "gender": 1,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    52.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 17,
+    "hair": 19,
+    "ear_gear": 5
+   },
+   "hello": [
+    "Long robes for long days. Feel how light this is.",
+    "My mother wove for deserts. I weave for corridors.",
+    "Sit a moment if you like. Good clothes are never bought in a hurry."
+   ],
+   "ask": [
+    [
+     "What are the robes made of?",
+     "Oruna silk, one thread in three. It catches the light of the lamps, so you are easy to find in a crowd."
+    ],
+    [
+     "Is business good?",
+     "People arrive with one set of clothes and a story. After a week they want a second one of each."
+    ]
+   ],
+   "does": "clothes"
+  },
+  {
+   "id": "orrin",
+   "name": "Orrin Thade",
+   "title": "Baker",
+   "species": "thoran",
+   "gender": 0,
+   "job": "seller",
+   "spot": [
+    "counter",
+    "market",
+    62.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 9,
+    "beard": 0
+   },
+   "hello": [
+    "Eat first. Then talk.",
+    "Fresh from the ground this morning. Which ground? Good question.",
+    "Thoran bread. Heavy as a brick, twice as useful."
+   ],
+   "ask": [
+    [
+     "Where does your food grow?",
+     "Wheat on Earth, sungrain on Oruna. Buy a few seeds, turn the soil with a hoe near water, and be patient. Patience is the hard part."
+    ],
+    [
+     "What is a good meal for a long trip?",
+     "Travel meals. They keep, they fill you up, and nobody has ever smiled while eating one."
+    ]
+   ],
+   "does": "trade"
+  },
+  {
+   "id": "maro",
+   "name": "Maro Vant",
+   "title": "Station guard",
+   "species": "kaelor",
+   "gender": 0,
+   "job": "guard",
+   "spot": [
+    "guard",
+    "concourse",
+    90,
+    39,
+    "guard"
+   ],
+   "look": {
+    "outfit": 9,
+    "shoulder": 1
+   },
+   "hello": [
+    "All quiet. I like it that way.",
+    "No running near the fountain. The children do not listen, so I tell everybody else.",
+    "Stay kind and we will get along."
+   ],
+   "ask": [
+    [
+     "Is it safe here?",
+     "Safest place under this sun. Neutral ground. Nobody claims it, nobody fights over it, and nobody takes the benches home."
+    ],
+    [
+     "What is the worst you have seen?",
+     "Someone landed a Pelican and forgot which pad it was on. They walked past it four times."
+    ],
+    [
+     "Where are you from?",
+     "The Kaelor are desert people. I miss the heat. I stand near the lamps on purpose."
+    ]
+   ],
+   "does": "way"
+  },
+  {
+   "id": "rhea",
+   "name": "Rhea Solm",
+   "title": "Dock marshal",
+   "species": "humanid",
+   "gender": 1,
+   "job": "docker",
+   "spot": [
+    "dock",
+    "docks",
+    15,
+    188,
+    "signal"
+   ],
+   "look": {
+    "outfit": 2,
+    "head": 2
+   },
+   "hello": [
+    "Mind the edge, mind the lights, mind the pilots.",
+    "Dock A is mine. The view is the best part of the pay.",
+    "Come in slow and I will like you."
+   ],
+   "ask": [
+    [
+     "How do I land here?",
+     "Fly close and press [key:F]. The autopilot takes you to a free pad. All 46 full? Then we store your ship in the hangar for you."
+    ],
+    [
+     "How do I call my ship on a planet?",
+     "Press [key:G]. It flies to you from wherever it was left. Build a landing pad and it will come down right there."
+    ],
+    [
+     "Any flying advice?",
+     "Aim at a planet and hold [key:R]. The ship does the long boring part and you get to look out of the window."
+    ]
+   ]
+  },
+  {
+   "id": "quill",
+   "name": "Quill",
+   "title": "Scholar",
+   "species": "syrith",
+   "gender": 0,
+   "job": "visitor",
+   "spot": [
+    "lotus",
+    "atrium",
+    98,
+    24.6,
+    "lotus"
+   ],
+   "look": {
+    "outfit": 8,
+    "head": 0
+   },
+   "hello": [
+    "Shh. The tree is thinking.",
+    "I came up here to answer one question. I now have forty.",
+    "Sit. The moss is dry today."
+   ],
+   "ask": [
+    [
+     "What are you studying?",
+     "Who built Meridian. No name on any wall. No portrait, no grave, no note. Only benches, in exactly the right places. Whoever they were, they expected company."
+    ],
+    [
+     "What is this tree?",
+     "Older than the glass above it, I think. The roots go down through the floor. Someone built a station around a tree, not the other way round."
+    ],
+    [
+     "What about the domes on Oruna?",
+     "Same careful hands, perhaps. Or somebody who admired them. If you go there, look at the doors. They are too tall for any of us."
+    ]
+   ]
+  },
+  {
+   "id": "brakka",
+   "name": "Brakka Stonn",
+   "title": "Chief mechanic",
+   "species": "thoran",
+   "gender": 1,
+   "job": "mechanic",
+   "spot": [
+    "crate",
+    "hangar",
+    180,
+    37,
+    "weld"
+   ],
+   "look": {
+    "outfit": 3,
+    "head": 2,
+    "body": 4
+   },
+   "hello": [
+    "If it rattles, I can fix it. If it does not rattle, I am worried.",
+    "Watch the tugs, they have the right of way.",
+    "You brought it back in one piece! Mostly."
+   ],
+   "ask": [
+    [
+     "Which ship should I build first?",
+     "The Wren. One person can make it alone. The bigger ones need metal from both worlds, so make a friend on the other side."
+    ],
+    [
+     "Do ships need fuel?",
+     "Ours never run dry. I have taken a dozen apart to find out why. They still work. I have eleven left-over screws."
+    ],
+    [
+     "Can my ship get stolen?",
+     "Not while I am here. Only you and those you allow can fly it."
+    ]
+   ]
+  },
+  {
+   "id": "juno",
+   "name": "Juno Kesh",
+   "title": "Smith",
+   "species": "kaelor",
+   "gender": 1,
+   "job": "mechanic",
+   "spot": [
+    "bench_work",
+    "workshops",
+    270,
+    158,
+    "hammer"
+   ],
+   "look": {
+    "outfit": 3
+   },
+   "hello": [
+    "Stand back a little. Sparks.",
+    "Good tools make good days.",
+    "Hear that ring? That is good iron."
+   ],
+   "ask": [
+    [
+     "What metal should I look for?",
+     "Iron first, then titanium. The Luna dust hides plenty. Tungsten is the best of all, and it makes you work for it."
+    ],
+    [
+     "Can I use these benches?",
+     "Any of them. They are for everybody. Put your things in order before you leave, or I will."
+    ]
+   ]
+  },
+  {
+   "id": "eluu",
+   "name": "Eluu",
+   "title": "Star reader",
+   "species": "aelari",
+   "gender": 1,
+   "job": "visitor",
+   "spot": [
+    "scope",
+    "deck",
+    356,
+    198,
+    "scope"
+   ],
+   "look": {
+    "outfit": 8,
+    "back": 2,
+    "back_c": 14
+   },
+   "hello": [
+    "Look, there. Earth just turned its night side to us.",
+    "If you see a light down there, someone placed a torch. Isn't that lovely?",
+    "I count the lights every evening. Yesterday there was one more."
+   ],
+   "ask": [
+    [
+     "What can you see from here?",
+     "Earth, right below. Oruna is the amber one, with two moons of its own beside it. Every light on the dark side is somebody's home."
+    ],
+    [
+     "What are the Aelari looking for?",
+     "We read stars the way others read faces. This sun has a kind face. That is why we stopped here."
+    ]
+   ]
+  },
+  {
+   "id": "pell",
+   "name": "Pell",
+   "title": "Fastest on the station",
+   "species": "vekran",
+   "gender": 0,
+   "job": "kid",
+   "spot": [
+    "none"
+   ],
+   "look": {
+    "outfit": 5,
+    "hair": 3
+   },
+   "hello": [
+    "You can't catch me!",
+    "I know a secret about the fountain. It's wet.",
+    "Are you a pilot? A REAL pilot?"
+   ],
+   "ask": [
+    [
+     "What are you playing?",
+     "Meteor! One is the meteor and the others are planets. I am always the meteor because I am the fastest."
+    ],
+    [
+     "What do you want to be?",
+     "A captain. Or a tree. Quill says trees live longer."
+    ]
+   ]
+  },
+  {
+   "id": "sanna",
+   "name": "Sanna Vey",
+   "title": "Singer of the Low Orbit",
+   "species": "vekran",
+   "gender": 1,
+   "job": "band",
+   "spot": [
+    "stage",
+    "promenade",
+    315,
+    173.6,
+    "sing"
+   ],
+   "look": {
+    "outfit": 6,
+    "hair": 13,
+    "neck": 4
+   },
+   "hello": [
+    "This one is for everybody who came up here with nothing.",
+    "We are the Low Orbit. Dance, or at least nod!",
+    "Requests? We know six songs. Pick a number."
+   ],
+   "ask": [
+    [
+     "What do you sing about?",
+     "Home. The one behind us, and the ones down there. Same tune, happier ending."
+    ],
+    [
+     "May I dance?",
+     "May you? You must! Stand in front of the stage. Nobody here counts steps."
+    ]
+   ],
+   "does": "dance"
+  },
+  {
+   "id": "harl",
+   "name": "Old Harl",
+   "title": "Third pod",
+   "species": "thoran",
+   "gender": 0,
+   "job": "visitor",
+   "spot": [
+    "bench",
+    "promenade",
+    297.5,
+    163,
+    "sit"
+   ],
+   "look": {
+    "outfit": 5,
+    "hair": 8,
+    "hair_c": 6,
+    "beard": 3
+   },
+   "hello": [
+    "Sit, sit. My knees remember when this hall was empty.",
+    "I was in the third pod. The third! They should put up a sign.",
+    "The soup was better before. Everything was better before. Except the soup."
+   ],
+   "ask": [
+    [
+     "What was it like at the start?",
+     "Dark, and very clean. We slept in the concourse in a circle. Someone sang. In the morning the lamps over the market were on, and none of us had touched them."
+    ],
+    [
+     "Do you ever go down to a planet?",
+     "Once a year. I plant one tree and come back. There are fourteen now. One of them leans, like me."
+    ]
+   ]
+  },
+  {
+   "id": "nim",
+   "name": "Nim",
+   "title": "Gardener",
+   "species": "aelari",
+   "gender": 0,
+   "job": "gardener",
+   "spot": [
+    "roam",
+    [
+     "homes"
+    ],
+    1.6
+   ],
+   "look": {
+    "outfit": 5,
+    "head": 6,
+    "waist": 1
+   },
+   "hello": [
+    "Good morning, little leaves. Oh, and you.",
+    "Vines like music. Do not tell the band, they will move in.",
+    "Green is a full time job."
+   ],
+   "ask": [
+    [
+     "How do I grow things?",
+     "Turn soil with a hoe, keep water close, and plant seeds. Saplings only need earth and some room above them."
+    ],
+    [
+     "What happens when I cut a tree?",
+     "The whole tree comes down when you cut what holds it up. Take a sapling and plant it again. Please. For me."
+    ]
+   ]
+  }
+ ],
+ "hail": {
+  "visitor": [
+   "Hello there.",
+   "Nice day. It is always a nice day in here.",
+   "First time up here?",
+   "Mind the cleaning robots.",
+   "I could watch that globe all day.",
+   "Have you tried the bread at Orrin's?",
+   "My feet hurt. The ring is longer than it looks.",
+   "Good to see a new face."
+  ],
+  "seller": [
+   "Have a look, looking is free.",
+   "Best on the ring!",
+   "Two for the price of two!",
+   "You break it, you hug it."
+  ],
+  "band": [
+   "Can't talk, playing!",
+   "One, two, three, and..."
+  ],
+  "guard": [
+   "Move along, please. Or stay. Staying is fine too.",
+   "All quiet.",
+   "Good day, pilot."
+  ],
+  "docker": [
+   "Clear the line, please.",
+   "Pad is free!",
+   "Safe flight."
+  ],
+  "sweeper": [
+   "Missed a spot. No, not you.",
+   "They leave crumbs. Always crumbs.",
+   "Watch the wet floor."
+  ],
+  "gardener": [
+   "Shh, it is about to bloom.",
+   "These like it here."
+  ],
+  "porter": [
+   "Coming through!",
+   "Heavy, heavy, heavy.",
+   "This one says fragile. Of course it does."
+  ],
+  "mechanic": [
+   "Pass me the... never mind, got it.",
+   "Nearly done. I said that yesterday.",
+   "Don't touch that. Or do, it is off."
+  ],
+  "patrol": [
+   "Good day.",
+   "Everything in order?"
+  ],
+  "kid": [
+   "Hahaha!",
+   "Again! Again!",
+   "No fair, you have longer legs!"
+  ],
+  "guide": [
+   "Need help finding something?"
+  ]
+ },
+ "bubble": {
+  "chat": [
+   "and then it just took off!",
+   "No! Really?",
+   "I heard Oruna glows at night.",
+   "He landed on the wrong pad again.",
+   "You should see Mirel.",
+   "That is not how bread works.",
+   "Ha!",
+   "Twelve diamonds, I tell you.",
+   "We leave tomorrow.",
+   "I miss the rain.",
+   "Did you hear the band?",
+   "It was THIS big."
+  ],
+  "browse": [
+   "Hmm.",
+   "How much?",
+   "Oh, pretty.",
+   "Is this fresh?"
+  ],
+  "sell": [
+   "Fresh today!",
+   "Best on the ring!",
+   "Have a look!",
+   "Special price!"
+  ],
+  "gaze": [
+   "Beautiful.",
+   "So blue.",
+   "Which one is home?"
+  ],
+  "dance": [
+   "Woo!",
+   "This is my song!",
+   "Hey!"
+  ],
+  "sing": [
+   "La la la...",
+   "Low orbit, low orbit...",
+   "One more time!"
+  ],
+  "wait": [
+   "Is it late?",
+   "Any minute now."
+  ],
+  "play": [
+   "You're it!",
+   "Hahaha!",
+   "Can't catch me!"
+  ],
+  "lean": [
+   "What a view."
+  ],
+  "scope": [
+   "Is that a ship?"
+  ],
+  "cafe": [
+   "Mmm.",
+   "Pass the salt.",
+   "One more cup."
+  ]
+ },
+ "names": {
+  "humanid": [
+   "Ada",
+   "Bram",
+   "Cleo",
+   "Davi",
+   "Edda",
+   "Finn",
+   "Gita",
+   "Hugo",
+   "Ines",
+   "Jonas",
+   "Kaya",
+   "Leon",
+   "Mira",
+   "Noor",
+   "Otis",
+   "Rosa"
+  ],
+  "aelari": [
+   "Aluin",
+   "Ceru",
+   "Eloa",
+   "Iluen",
+   "Luma",
+   "Neri",
+   "Oluu",
+   "Sael",
+   "Uela",
+   "Vael"
+  ],
+  "vekran": [
+   "Azzo",
+   "Drava",
+   "Kiva",
+   "Mezza",
+   "Ravik",
+   "Sorva",
+   "Tavik",
+   "Vorra",
+   "Yezza",
+   "Zavi"
+  ],
+  "thoran": [
+   "Bodd",
+   "Drumma",
+   "Gorr",
+   "Hulda",
+   "Korrin",
+   "Mottar",
+   "Oda",
+   "Rugga",
+   "Stenn",
+   "Thumma"
+  ],
+  "syrith": [
+   "Ael",
+   "Finch",
+   "Hush",
+   "Isk",
+   "Linn",
+   "Moth",
+   "Reed",
+   "Sill",
+   "Wisp",
+   "Yll"
+  ],
+  "kaelor": [
+   "Akka",
+   "Bashir",
+   "Dunya",
+   "Emra",
+   "Kesh",
+   "Naru",
+   "Raka",
+   "Sirra",
+   "Tamar",
+   "Zahn"
+  ]
+ }
+}

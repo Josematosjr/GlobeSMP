@@ -186,6 +186,9 @@ func _items() -> String:
 	if not lost.is_empty(): return "Players own these items, but this version doesn't have them: %s." % ", ".join(lost.keys())
 	return ""
 
+## Parts of a save whose lists only look like items, such as clothes: ["back", 1, 15].
+const NO_ITEMS := ["disc", "seen", "wardrobe"]
+
 static func _rename_items(v: Variant, renamed: Dictionary, lost: Dictionary) -> bool:
 	var changed := false
 	if v is Dictionary:
@@ -194,7 +197,7 @@ static func _rename_items(v: Variant, renamed: Dictionary, lost: Dictionary) -> 
 				v.item = renamed[v.item]
 				changed = true
 			if not Data.items.has(v.item): lost[v.item] = true
-		for k in v: if (v[k] is Dictionary or v[k] is Array) and k not in ["disc", "seen"]: changed = _rename_items(v[k], renamed, lost) or changed
+		for k in v: if (v[k] is Dictionary or v[k] is Array) and k not in NO_ITEMS: changed = _rename_items(v[k], renamed, lost) or changed
 	elif v is Array:
 		if v.size() == 3 and v[0] is String and (v[1] is int or v[1] is float) and (v[2] is int or v[2] is float): # [item, count, wear]
 			if Data.items.has(v[0]): return false
