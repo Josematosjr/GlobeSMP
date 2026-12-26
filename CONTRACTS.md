@@ -261,6 +261,22 @@ One system for everybody who sells, buys or does something for money: station pe
 - The Exchange on Meridian (`rules.json`: `sell_prices`, `buy_prices`, 600 credits a day) stays the place for what every world has.
 - Test: `tools/test_trade.sh` (port 24641).
 
+#### Stalls of players
+- A `trade_counter` is a stall of whoever placed it. Where a town put one it is for rent: 30 credits a day, at most 7 days, one for each person in a town. Rules shared by both sides: `scripts/stall.gd`. Server: `server/part_stalls.gd`. Screen: `client/stall_view.gd`.
+- Messages: act `stall` `[x, y, z, what, …]` with put, price, take, collect, want, unwant, title, leave, rent, buy, sell, close.
+- Money goes straight to the owner, also while they are away. What a stall looks for is paid in advance into `pot:stall:<key>`. On the land of a nation its tax is taken off.
+- A stall with things on it can't be broken by others; goods of a stall that ends come back through the kind `stall_held`.
+- Words for quests, `s.did`: `stall_buy`, `stall_sell`, `stall_rent`.
+
+#### Landing yards
+- `towns.json`: `"yard": [x, y, z, yaw]` at mechanics with room for a ship: the Foundry, Maple Court, Tranquility Base, First Landing. 25 x 25 level blocks, y is the ground, open sky above, things only in the outer 2 blocks, yaw is where the nose points. A mechanic without a yard does small repairs only.
+- `"ship"` on a shop card is what a mechanic can do: 1 a workshop in a town, 2 a shipyard, 3 the station.
+
+#### Clothes of a nation, masks
+- `Look.NATION` names the pieces: uniform (outfit 19), jacket (20), cape (back 6), cap (head 19), crest on the chest (emblem 4). They have no colours of their own in `own` lists: `Wear.crested(look, emblem)` gives them the ones of the nation, and `crest` (0 none, else the shape + 1), `crest_a`, `crest_b` in the Look.
+- Only members buy them, at the station. The server paints them again within a second after joining, leaving or a new emblem (`dress_nation` on the part `wardrobe`). Without a nation they are plain grey.
+- Heads 15 bone mask (no colour), 16 slit mask, 17 hood and mask, 18 fur hat: as `wear` goods in a shop, `["head", "Slit mask", price]`.
+
 ### The black market and bounties
 - **The hall** lies hidden under the station's ring, feet at 90, reached by the stair in the market. Built by `game/tools/station/black.py`; `station.json` has `"black": {"hall": [x0, y0, z0, x1, y1, z1], "boards": [[x, y, z, yaw], ...], "way_in": [x, y, z]}`. Its people have the job `shady` in `aliens.json`: looks under `looks.shady` (`trim` is a dye worn where others have gold), shining eyes under `eyes.shady`. Its dealers are shops in `data/trade.bounty.json`.
 - **A bounty** (`server/part_bounty.gd`, `client/part_bounty.gd`, all numbers in `data/bounty.json`, `"on": false` closes the board): somebody at the board pays 1,000 to 10,000 credits for 10, 15 or 20 minutes. The target and everybody online get a card; up to 5 may hunt and 3 may guard, with J, K and L or at the board. For that time hunters and the target may hurt each other, and hunters and guards, although nobody switched fighting on: `versus()` says 1. Nobody else is touched, and never on the station.

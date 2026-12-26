@@ -46,6 +46,25 @@ func market_counter(m: Models.Maker) -> void:
 		m.part("", q[0])
 		m.bar(q[1] * 8, 0, -6.4, q[1] * 6.6, 12.8, 7.1, OAK)
 
+## Somebody's own shop: a cloth over the front, a box for the coins and a slate for the prices.
+func trade_counter(m: Models.Maker) -> void:
+	m.mat = WOOD
+	m.bar(-7.8, 0, -5.6, 7.8, 1.2, 5.6, BLACK)
+	m.bar(-8, 1.2, -6, 8, 12.8, 6, WALNUT)
+	m.block(-8, 12.8, -7, 8, 14.8, 7, OAK, 0.0)
+	for x in [-1, 1]: m.bar(x * 8, 0, 6, x * 6.4, 12.8, 7, OAK)
+	m.bar(-6.4, 1.2, 6, 6.4, 2.4, 6.8, OAK)
+	m.mat = PLAIN
+	for i in 8: # the cloth, in stripes, with a hem that hangs in points
+		var col := Color("d8493f") if i % 2 == 0 else Color("f4ead6")
+		m.bar(-4.8 + i * 1.2, 14.8, -7.1, -3.6 + i * 1.2, 15.1, 7.2, col)
+		m.bar(-4.8 + i * 1.2, 6.6 if i % 2 == 0 else 7.6, 7.0, -3.6 + i * 1.2, 15.1, 7.4, col)
+	m.mat = PLATE
+	m.block(5, 14.8, -5.4, 7.6, 17, -2.6, Color("caa24a"), 0.3)
+	m.bar(5.8, 17, -4.4, 6.8, 17.25, -3.6, BLACK)
+	m.mat = WOOD
+	m.slab(Vector3(-7.4, 14.8, -4.6), Vector3(-5.2, 14.8, -5.6), 0.3, Vector3(-7.4, 18.4, -5.4), Vector3(-5.2, 18.4, -6.4), 0.3, Color("2b2f3a"), Vector3(0.4, 0, 1))
+
 # ---------------------------------------------------------------- tools of the trades
 func anvil(m: Models.Maker) -> void:
 	m.mat = WOOD
