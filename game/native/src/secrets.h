@@ -451,38 +451,37 @@ template <class S> void hall_blocks(const SecretBrush &w, const Feat &f, uint32_
 	} else { // F_CITY
 		carve([&](float d, float even, int dx, int dz, uint16_t &id, uint16_t &) {
 			const float v = std::fabs(dx * f.uz - dz * f.ux), u = dx * f.ux + dz * f.uz;
-			id = even < 0.4f ? ((dx & 3) && (dz & 3) ? f.b : f.a) : (v < 1.6f || even < 0.44f ? f.b : f.a); // a square with streets to every side
-			return fl + (even > 0.4f && !(u > 0 && v < 3) ? 1 : 0) + int(smooth(0.88f, 1.0f, d) * 2);
+			id = even < 0.4f ? ((dx & 3) && (dz & 3) ? f.b : f.a) : (v < 1.6f || even < 0.44f ? f.b : g.stone); // a square, and streets
+			if (u > 0 && v < 3) return fl + int(smooth(0.88f, 1.0f, d) * 2);
+			return fl + (even > 0.4f) + int(smooth(0.68f, 0.8f, even) * 4.0f); // the upper houses stand on a terrace
 		});
 		g.way_out(b, f, bx, bz, float(fl) + 1.0f, 0.62f, surf, f.a);
 		for (int k = 0; k < 4; k++) { // pillars that carry the roof
 			const int x = (k & 1 ? 1 : -1) * int(f.r * 0.33f), z = (k & 2 ? 1 : -1) * int(f.r * 0.33f);
 			for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) for (int y = 0; y < int(f.H) + 4; y++) if (!(a && c) || y < 3 || y > int(f.H * 0.8f)) w.put(x + a, fl + y, z + c, y == 3 || (y > int(f.H * 0.8f) && a && c) ? f.b : f.a);
-			w.put(x - 2 * (k & 1 ? 1 : -1), fl + 4, z, post, SecretBrush::AIR); w.put(x - 2 * (k & 1 ? 1 : -1), fl + 5, z, f.c, SecretBrush::AIR);
+			for (int s = -1; s <= 1; s += 2) { w.put(x + 2 * s, fl + 6, z, f.b, SecretBrush::AIR); w.put(x + 2 * s, fl + 5, z, f.c, SecretBrush::AIR); w.put(x, fl + 6, z + 2 * s, f.b, SecretBrush::AIR); w.put(x, fl + 5, z + 2 * s, f.c, SecretBrush::AIR); } // lamps on arms
 		}
-		for (int k = 0; k < 8; k++) { // houses round the square, their doors towards it
-			const float *v = ROUND[k * 2];
-			if (v[0] * f.ux + v[1] * f.uz > 0.6f) continue; // the street out
-			const int hx = int(v[0] * f.r * 0.62f), hz = int(v[1] * f.r * 0.62f), up = k & 1 ? 4 : 5 + int(q.luck(k, 48, 0) * 4), e = 3;
+		for (int k = 0; k < 16; k++) { // houses round the square, their doors towards it, and a second ring above them
+			const float *v = ROUND[k];
+			const bool outer = k & 1;
+			if (v[0] * f.ux + v[1] * f.uz > (outer ? 0.9f : 0.6f)) continue; // the street out
+			const int hx = int(v[0] * f.r * (outer ? 0.83f : 0.62f)), hz = int(v[1] * f.r * (outer ? 0.83f : 0.62f)), up = 4 + int(q.luck(k, 48, 0) * 4), e = outer ? 2 : 3, y0 = fl + (outer ? 5 : 1);
 			const bool side = std::abs(hx) >= std::abs(hz);
 			const int px = side ? (hx > 0 ? -1 : 1) : 0, pz = side ? 0 : (hz > 0 ? -1 : 1); // towards the square
 			const bool own = v[0] * f.ux + v[1] * f.uz < -0.95f; // the one with the chest
-			for (int a = -e; a <= e; a++) for (int c = -e; c <= e; c++) {
-				const bool edge = std::abs(a) == e || std::abs(c) == e, corner = std::abs(a) == e && std::abs(c) == e;
-				for (int y = -1; y <= up + 3; y++) {
-					uint16_t id = 0;
-					if (y == -1 || y == 0) id = f.b;
-					else if (y == up) id = f.b;
-					else if (y == up + 1) id = edge && ((a + c) & 1) ? f.a : uint16_t(0);
-					else if (y < up && edge) id = corner ? f.b : q.wall(hx + a, y, hz + c);
-					w.put(hx + a, fl + 1 + y, hz + c, id);
-				}
+			for (int a = -e - 1; a <= e + 1; a++) for (int c = -e - 1; c <= e + 1; c++) {
+				const bool edge = std::abs(a) == e || std::abs(c) == e, corner = std::abs(a) == e && std::abs(c) == e, eaves = std::abs(a) > e || std::abs(c) > e;
+				const int across = std::abs(side ? c : a), ridge = up + e + 1 - across; // the gable looks at the square
+				if (!eaves) for (int y = outer ? -5 : -1; y < ridge; y++) w.put(hx + a, y0 + y, hz + c, y <= 0 ? f.b : (edge ? (corner ? f.b : q.wall(hx + a, y, hz + c)) : uint16_t(0)));
+				w.put(hx + a, y0 + ridge, hz + c, post);
 			}
-			for (int y = 1; y < 3; y++) { w.put(hx + px * e, fl + 1 + y, hz + pz * e, 0); w.put(hx + px * (e + 1), fl + 1 + y, hz + pz * (e + 1), 0); }
-			for (int s = -1; s <= 1; s += 2) w.put(hx + pz * s * e, fl + 3, hz + px * s * e, 0); // windows
-			w.put(hx + px * (e + 1) + pz * 2, fl + 2, hz + pz * (e + 1) + px * 2, post, SecretBrush::AIR); w.put(hx + px * (e + 1) + pz * 2, fl + 3, hz + pz * (e + 1) + px * 2, f.c, SecretBrush::AIR);
-			if (!own) w.put(hx - px * 2 + pz * 2, fl + 2, hz - pz * 2 + px * 2, post);
-			if (up > 6) for (int s = -1; s <= 1; s++) w.put(hx + px * e + pz * s, fl + up - 1, hz + pz * e + px * s, s ? f.b : f.c); // a lit sign
+			for (int y = 1; y < 3; y++) for (int u = e; u <= e + 1; u++) w.put(hx + px * u, y0 + y, hz + pz * u, 0); // the door
+			for (int s = -1; s <= 1; s += 2) { // light behind the windows
+				w.put(hx + px * e + pz * s * (e - 1), y0 + 3, hz + pz * e + px * s * (e - 1), 0);
+				w.put(hx + px * (e - 1) + pz * s * (e - 1), y0 + 3, hz + pz * (e - 1) + px * s * (e - 1), f.c);
+			}
+			if (up > 5) w.put(hx + px * e, y0 + up, hz + pz * e, f.c); // and one in the gable
+			if (!own) for (int s = -1; s <= 1; s++) w.put(hx - px * (e - 1) + pz * s, y0 + 1, hz - pz * (e - 1) + px * s, f.a); // a bench at the back
 		}
 		for (int a = -2; a <= 2; a++) for (int c = -2; c <= 2; c++) { // a well of light in the middle
 			const bool rim = std::abs(a) == 2 || std::abs(c) == 2;

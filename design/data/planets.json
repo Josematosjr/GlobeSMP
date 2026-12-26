@@ -5336,7 +5336,7 @@
      "box": "loot_chest",
      "grows": {
       "kind": "oak",
-      "log": "bookshelf"
+      "log": "blue_roof"
      },
      "people": "The Undertown",
      "a": "stone_bricks",
@@ -10005,7 +10005,7 @@
      "box": "loot_chest",
      "grows": {
       "kind": "oak",
-      "log": "bookshelf"
+      "log": "verdigris"
      },
      "people": "The Quiet City",
      "a": "violet_bricks",
@@ -11329,7 +11329,7 @@
      "box": "loot_chest",
      "grows": {
       "kind": "oak",
-      "log": "bookshelf"
+      "log": "blue_roof"
      },
      "people": "The Listeners",
      "a": "moonstone_bricks",
@@ -12603,7 +12603,7 @@
      "box": "loot_chest",
      "grows": {
       "kind": "oak",
-      "log": "bookshelf"
+      "log": "red_roof"
      },
      "people": "The Kiln People",
      "a": "ash_rock_bricks",
@@ -13943,12 +13943,12 @@
      "box": "loot_chest",
      "grows": {
       "kind": "oak",
-      "log": "bookshelf"
+      "log": "slate_roof"
      },
      "people": "The Winter Choir",
      "a": "frost_rock_bricks",
      "b": "ice_bricks",
-     "c": "azure_lamp"
+     "c": "amber_lamp"
     }
    ],
    "hidden_words": [

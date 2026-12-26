@@ -20,7 +20,7 @@ Every people has its own landscapes, one way of building and a small history in 
 Under the ground, each with a tunnel out:
   mine    a hall with three galleries: a planks, b goods, c the seam they followed, grows: posts and lamps
   pool    a lake with an island: a shore, b water, c crystals, grows: the tree on the island and its leaves
-  city    a square with houses round it: a walls, b floors and trim, c lights, grows: shelves
+  city    a square with houses round it: a walls, b floors and trim, c lights, grows: roofs
 """
 def h(kind, chance, r, tall, biomes, names, say, box="loot_chest", **k):
     grows = k.pop("grows", None)
@@ -106,7 +106,7 @@ def ruins():
                 "river_stones", "water", "azure_crystal", log="quartz_block", vines="citrine"),
             ruin("city", .070, WILD + DRY, "The Undertown", ["%s Below", "The Town of %s", "%s Underhill", "Lower %s"], [
                 "When the Lamplighters went to look for the dark tower, this is what they found, and they stayed.", "They kept the clock on summer all year round. Nobody down here could check.", "The square is swept. Nobody has said by whom."],
-                "stone_bricks", "polished_slate", "lantern", log="bookshelf")],
+                "stone_bricks", "polished_slate", "lantern", log="blue_roof")],
         oruna=[
             ruin("tower", .20, ["glow_marsh", "mushroom_forest", "blue_moss", "lantern_meadow"], "The Lanternkin", ["%s's Glow", "The %s Lantern", "Tower of %s"], [
                 "The Lanternkin planted their lights and waited for them to grow.", "They built up to see over the caps. The caps took it as a challenge.", "No door was ever locked here. The hinges are on both sides."],
@@ -143,7 +143,7 @@ def ruins():
                 "blue_moss_turf", "water", "azure_crystal", log="amethyst_crystal", vines="lumen_rock"),
             ruin("city", .070, OG + ODRY + ["amber_plains"], "The Quiet City", ["%s Below", "The Town of %s", "%s Underhill", "Lower %s"], [
                 "The Dusk Readers moved down here with their books, for the quiet.", "They hung a second sky on the ceiling, and argued about the stars.", "Every door is open. It was a matter of principle."],
-                "violet_bricks", "polished_hexstone", "azure_lamp", log="bookshelf")],
+                "violet_bricks", "polished_hexstone", "azure_lamp", log="verdigris")],
         luna=[
             ruin("arches", .16, ["helion_basin", "moon_seas", "silver_fields", "dust_sea", "glass_fields"], "The Listeners", ["%s's Ear", "The Ear of %s", "The %s Array"], [
                 "The Listeners built an ear and pointed it at Earth.", "They heard music for sixty years, and never once complained.", "The last thing they wrote down was a recipe."],
@@ -159,7 +159,7 @@ def ruins():
                 "metal_panel", "crate", "helion_ore", log="steel_beam", vines="azure_lamp"),
             ruin("city", .07, None, "The Listeners", ["%s Below", "The Town of %s", "%s Underhill", "Lower %s"], [
                 "The Listeners lived down here, where it was quiet enough to hear.", "The children had never seen rain. They asked Earth to describe it.", "They had one window. Everybody got a turn."],
-                "moonstone_bricks", "polished_moonstone", "azure_lamp", log="bookshelf")],
+                "moonstone_bricks", "polished_moonstone", "azure_lamp", log="blue_roof")],
         ashka=[
             ruin("hall", .18, ["ash_plains", "obsidian_flats", "ash_highlands", "sulfur_plains", "violet_veins"], "The Kiln People", ["The Kiln of %s", "%s's Hall", "The Steps of %s"], [
                 "The Kiln People fired their houses like pots, with everybody outside.", "Each pillar was a wedding present. The short ones were quick weddings.", "They were never burnt out. They were finished."],
@@ -175,7 +175,7 @@ def ruins():
                 "crimson_planks", "barrel", "fire_opal_ore", log="petrified_log", vines="amber_lamp"),
             ruin("city", .07, None, "The Kiln People", ["%s Below", "The Town of %s", "%s Underhill", "Lower %s"], [
                 "Down here the floor did the heating.", "They built with the door towards the square, so that nobody ate alone.", "The ovens are cold. The bread was counted before they left."],
-                "ash_rock_bricks", "scoria_bricks", "ember_glass", log="bookshelf")],
+                "ash_rock_bricks", "scoria_bricks", "ember_glass", log="red_roof")],
         mirel=[
             ruin("tower", .18, ["snow_dunes", "ice_flats", "frost_spires", "glacier", "glass_peaks"], "The Winter Choir", ["%s's Bell Tower", "The %s Bell", "Tower of %s"], [
                 "The Winter Choir rang a bell in every storm, so that nobody was lost alone.", "The bell is gone. In a storm you can still tell where it hung.", "The song had forty verses. The forty-first is the wind."],
@@ -194,7 +194,7 @@ def ruins():
                 "packed_snow", "water", "frost_crystal", log="clear_ice", vines="azure_crystal"),
             ruin("city", .07, None, "The Winter Choir", ["%s Below", "The Town of %s", "%s Underhill", "Lower %s"], [
                 "When the storms got long, the whole Choir moved downstairs.", "It is always evening here. They liked evenings.", "Forty houses were planned. They ran out of people first, and were glad of the space."],
-                "frost_rock_bricks", "ice_bricks", "azure_lamp", log="bookshelf")])
+                "frost_rock_bricks", "ice_bricks", "amber_lamp", log="slate_roof")])
 def hidden():
     H = dict(
         earth=[
