@@ -182,6 +182,7 @@ public:
 	godot::PackedByteArray map_tile(int cx, int cz) const;
 	godot::PackedByteArray map_page(int bx, int bz, int step, int n, const godot::PackedByteArray &found) const;
 	godot::PackedByteArray map_live(const godot::PackedByteArray &page, int bx, int bz, int step, int n) const;
+	godot::PackedByteArray map_plan() const; // the station from above, one pixel per block, RGBA. Safe on any thread.
 
 	void set_render(const godot::RID &p_scenario, const godot::TypedArray<godot::RID> &materials);
 	void set_origin(int64_t x, int64_t z);

@@ -28,6 +28,8 @@ const ART := {
 	"bed": ["g        ", "g        ", "gGG rrrr ", "gGGrrrrrr", "grrrrrrrr", "ggggggggg", "g       g", "g       g", "         "],
 	"durability": [" GGGGGGG ", "gGGGGGGGg", "  ggggg  ", "   ggg   ", "   ggg   ", "  ggggg  ", " GGGGGGG ", " GGGGGGG ", "         "],
 	"pin": ["  GGG  ", " GGGGG ", "GG   GG", "GG   GG", " GGGGG ", "  GGG  ", "   G   ", "   G   "],
+	"arrow": ["    c    ", "    c    ", "   cCc   ", "   cCc   ", "  cCCCc  ", "  cCCCc  ", " cCCcCCc ", " cCc cCc ", "cc     cc"],
+	"orbits": ["              ", "    gggggg    ", "  gg      gg  ", " g          c ", "g     yy     g", "g    yOOy    g", "g    yOOy    g", "g     yy     g", " g          g ", "  gg      gg  ", "    gggggg    ", "              "],
 	"m_nature": ["    G    ", "   GGG   ", "   GGG   ", "  lGGgl  ", "  llggl  ", " lllllll ", " lllllll ", "lllllllll", "lllllllll"],
 	"m_town": ["    y    ", "   yyy   ", "  yyyyy  ", " yyyyyyy ", "yyyyyyyyy", " OOOOOOO ", " OOeOeOO ", " OOeOOOO ", " OOeOOOO "],
 	"m_ruin": ["ggggggggg", " GGGGGGG ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " GGGGGGG ", "ggggggggg"],

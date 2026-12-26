@@ -344,6 +344,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 			send(q, "who", card(p))
 	for id in yard.ferries: send(p, "ferry", yard.ferries[id])
 	send(p, "friends", friends.list(p))
+	if not p.spawn.is_empty(): send(p, "home", p.spawn)
 	for q in parts: q.joined(p)
 	tut_push(p)
 	announce("%s joined" % p.name, "#8fd3ff")
@@ -425,6 +426,7 @@ func start_on(p: Dictionary, planet: String) -> void:
 	var y := maxi(w.top_y(x + 3, z), int(Space.SEA)) + 1.0
 	p.pos = [x + 3.5, y, z + 0.5]
 	p.spawn = {"b": b, "pos": p.pos.duplicate()}
+	send(p, "home", p.spawn)
 	p.dirty = true
 	p.seq += 1
 	send(p, "arrive", {"b": b, "pos": p.pos, "site": [x, w.top_y(x, z) + 1, z], "seq": p.seq})
@@ -930,7 +932,6 @@ func _animals(b: int, dt: float) -> void:
 			set_[next_id] = {"kind": Data.animals.find(k), "x": x + i * 0.8, "y": y, "z": z, "yaw": 0.0, "t": 0.0, "go": false, "hp": float(k.health), "hurt": 0.0, "angry": 0.0,
 				"who": p.peer, "dist": 0.0, "wait": 0.0, "still": false}
 
-const HIT_GRACE := 0.07 ## seconds: messages don't all travel equally fast, a full hit should not count as less for that
 func act_hit(p: Dictionary, a: Array) -> void:
 	if p.b < 0 or not beasts.has(p.b) or not beasts[p.b].has(int(a[0])): return
 	var an: Dictionary = beasts[p.b][int(a[0])]
@@ -940,7 +941,7 @@ func act_hit(p: Dictionary, a: Array) -> void:
 	p.hit = t
 	var held = p.inv[p.slot]
 	var it: Dictionary = Data.item(held[0]) if held else {}
-	var ready := Game.charge(it, (t - p.struck) / 1000.0 + HIT_GRACE)
+	var ready := Game.charge(it, (t - p.struck) / 1000.0 + Game.HIT_GRACE)
 	p.struck = t
 	var dmg := Game.hit_damage(it, ready)
 	an.hp -= dmg
@@ -1305,6 +1306,7 @@ func act_use(p: Dictionary, a: Array) -> void:
 		"loot": loot.open(p, x, y, z, Data.blocks[id])
 		"bed":
 			p.spawn = {"b": p.b, "pos": p.pos.duplicate()}
+			send(p, "home", p.spawn)
 			p.dirty = true
 			tell(p, "You will wake up here from now on.", "#9ff0b0")
 		"exchange":

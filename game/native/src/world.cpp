@@ -761,6 +761,39 @@ PackedByteArray GlobeWorld::map_live(const PackedByteArray &page, int bx, int bz
 	return out;
 }
 
+PackedByteArray GlobeWorld::map_plan() const {
+	PackedByteArray out;
+	auto g = gen;
+	const int w = g->W, n = w / CS;
+	if (g->layout.empty()) return out;
+	out.resize(int64_t(w) * w * 4);
+	uint8_t *o = out.ptrw();
+	std::memset(o, 0, size_t(out.size()));
+	std::vector<uint16_t> c(size_t(CS) * CS * WH);
+	std::vector<int> top(size_t(w) * w, -1);
+	for (int cz = 0; cz < n; cz++)
+		for (int cx = 0; cx < n; cx++) {
+			std::fill(c.begin(), c.end(), uint16_t(0));
+			station_column(*g, cx, cz, c.data());
+			for (int z = 0; z < CS; z++)
+				for (int x = 0; x < CS; x++) {
+					int y = WH - 1;
+					while (y >= 0 && !c[sidx(x, y, z)]) y--;
+					if (y < 0) continue;
+					const size_t i = size_t(cz * CS + z) * w + cx * CS + x;
+					const BlockDef &b = REG[c[sidx(x, y, z)]];
+					top[i] = y;
+					o[i * 4] = b.r; o[i * 4 + 1] = b.g; o[i * 4 + 2] = b.b; o[i * 4 + 3] = 255;
+				}
+		}
+	for (int z = 1; z < w; z++)
+		for (int x = 1; x < w; x++) {
+			const size_t i = size_t(z) * w + x;
+			if (top[i] >= 0) hillshade(o + i * 4, float(top[i] - std::max(0, top[i - w - 1])), 4);
+		}
+	return out;
+}
+
 // ---- water currents
 // Which way the water pushes at one spot, in blocks per second. Three things add up: water running downhill from
 // block to block, narrow natural water (rivers, straits) running along its own length, and slow wide sea currents.
@@ -886,7 +919,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
-	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz"); B(map_page, "bx", "bz", "step", "n", "found"); B(map_live, "page", "bx", "bz", "step", "n");
+	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz"); B(map_page, "bx", "bz", "step", "n", "found"); B(map_plan); B(map_live, "page", "bx", "bz", "step", "n");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
 	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
 #ifdef GLOBE_DEV

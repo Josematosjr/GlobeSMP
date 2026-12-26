@@ -53,7 +53,7 @@ func _draw() -> void:
 		var col := Color(Kit.WARM if strong else Color.WHITE, clampf(cross_t * 8, 0, 1))
 		var r := 7.0 if strong else 5.0
 		for i in 4: draw_line(m + Vector2(4, 4).rotated(i * PI / 2), m + Vector2(4 + r, 4 + r).rotated(i * PI / 2), col, 2.5 if strong else 1.5)
-	if not foe.is_empty() and c.now - foe.t < SHOWN and (not on_foe or p.aim_ent.id == foe.id): _health(m + Vector2(0, 51))
+	if not foe.is_empty() and c.now - foe.t < SHOWN and (not on_foe or p.aim_ent.id == foe.id): _health(m + Vector2(0, 45))
 
 func _sword(at: Vector2, k: float, alpha: float, hot: bool) -> void:
 	var w: int = SWORD[2].length()

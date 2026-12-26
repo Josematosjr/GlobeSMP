@@ -21,7 +21,7 @@ static func kind(id: String) -> String:
 	if it.has("block"):
 		var b: Dictionary = Data.blocks[it.block]
 		if b.pattern == "ore": return "Ore"
-		if b.shape == "cross": return "Plant"
+		if b.shape == "cross": return "Light" if int(b.light) > 6 and b.pattern == "leaves" and b.id.ends_with("torch") else "Plant"
 		return "Block"
 	return KINDS.get(it.get("icon", ""), "Item")
 
@@ -54,7 +54,7 @@ static func stats(id: String) -> Array:
 	var num := func(v: float) -> String: return ("%.1f" % v).trim_suffix(".0")
 	if it.has("damage") and float(it.damage) > 0:
 		out.append(["damage", "%s damage" % num.call(float(it.damage))])
-		out.append(["speed", "%s hits a second" % num.call(Game.pace(it))])
+		out.append(["speed", "%s %s a second" % [num.call(Game.pace(it)), "hit" if Game.pace(it) == 1.0 else "hits"]])
 	if it.has("tool") and it.tool != "sword" and float(it.get("speed", 1)) > 1: out.append(["tool", "Breaks %s %s times faster" % [TOOLS.get(it.tool, "some blocks"), num.call(float(it.speed))]])
 	if it.get("tool", "") == "pickaxe" and ores().get(int(it.get("tier", 0)), "") != "": out.append(["star", "Strong enough for %s" % ores()[int(it.tier)]])
 	if float(it.get("food", 0)) > 0: out.append(["food", "Restores %s food" % num.call(float(it.food))])

@@ -217,7 +217,7 @@ static func dist_text(d: float) -> String:
 	return "%d m" % d if d < 1000 else ("%.1f km" % (d / 1000.0) if d < 100000 else "%s km" % Kit.commas(int(d / 1000)))
 
 func step(dt: float) -> void:
-	hud.visible = c.playing_hud() and not c.hide_ui
+	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
 	var p: Player = c.player
 	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"]
 	bars.visible = hot.visible
@@ -403,26 +403,30 @@ const TABS := [["bag", "bag", "Inventory", "E"], ["map", "map", "Map", "M"], ["n
 func center(p: Control) -> void:
 	var cc: CenterContainer = full(CenterContainer.new())
 	if name_ in ["bag", "map", "nation", "players"] and box_key == "":
-		var bar := Kit.row([], 4)
-		bar.alignment = BoxContainer.ALIGNMENT_CENTER
-		for t in TABS:
-			var b := Button.new()
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(150, 44)
-			var on: bool = t[0] == name_
-			b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
-			b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
-			var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[key:%s]" % t[3], 11)], 8))
-			r.alignment = BoxContainer.ALIGNMENT_CENTER
-			for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			b.add_child(r)
-			b.pressed.connect(func(): if name_ != t[0]: open(t[0]))
-			bar.add_child(b)
-		cc.add_child(Kit.col([bar, p], 10))
+		cc.add_child(Kit.col([_tabs(), p], 10))
 	else: cc.add_child(p)
 	screen.add_child(cc)
 
-func title(t: String, extra: Array = []) -> HBoxContainer:
+func _tabs() -> HBoxContainer:
+	var bar := Kit.row([], 4)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	for t in TABS:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(150, 44)
+		var on: bool = t[0] == name_
+		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
+		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
+		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[key:%s]" % t[3], 11)], 8))
+		r.alignment = BoxContainer.ALIGNMENT_CENTER
+		for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.add_child(r)
+		b.pressed.connect(func(): if name_ != t[0]: open(t[0]))
+		bar.add_child(b)
+	return bar
+
+## The button that closes a screen.
+func _esc() -> Button:
 	var x := Button.new()
 	x.focus_mode = Control.FOCUS_NONE
 	x.custom_minimum_size = Vector2(58, 34)
@@ -432,7 +436,10 @@ func title(t: String, extra: Array = []) -> HBoxContainer:
 	x.add_child(k)
 	x.tooltip_text = "Close"
 	x.pressed.connect(func(): close())
-	return Kit.row([Kit.head(t, 19), Kit.space()] + extra + [x], 10)
+	return x
+
+func title(t: String, extra: Array = []) -> HBoxContainer:
+	return Kit.row([Kit.head(t, 19), Kit.space()] + extra + [_esc()], 10)
 
 func inv_changed() -> void: if refresh.is_valid(): refresh.call()
 
@@ -724,14 +731,15 @@ func _fill_creative(list: VBoxContainer) -> void:
 # ------------------------------------------------------------------ map
 func _map() -> void:
 	var m := MapView.new()
+	screen.add_child(m)
 	m.setup(c)
-	m.custom_minimum_size = Vector2(980, 480)
-	var p := Kit.panel()
-	var tabs := []
-	for pl in Data.planets:
-		if pl.kind != "station": tabs.append(Kit.button(pl.name, func(): m.show_planet(pl.id)))
-	p.add_child(Kit.col([title("Map", tabs), m, Kit.keys("Only places you have been are shown.   [key:LMB] Drag to move   [key:Wheel] Zoom", 13, Kit.DIM)], 10))
-	center(p)
+	var bar := _tabs()
+	screen.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.position.y = 14
+	put(_esc(), screen, Control.PRESET_TOP_RIGHT, Vector2(-18, 18))
+	root.move_child(tip_label, -1)
 
 # ------------------------------------------------------------------ nations
 func _nation() -> void:
