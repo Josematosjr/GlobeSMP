@@ -115,20 +115,22 @@ func may(by: Dictionary, q: Dictionary) -> bool:
 	return by.player == q.id or (not p.is_empty() and foes(p, q))
 
 # ------------------------------------------------------------------ whom something can meet
-## Everybody by could harm around a place (ask: false leaves out whether they may): [{"p": player} or {"beast": number, "a": animal}, and "size": half the width and the height].
+## Everybody by could harm around a place (ask: false leaves out whether they may): [{"p": player} or {"beast": number, "a": animal}, and "size": half the width, the height, half the width].
 func around(b: int, pos: Array, r: float, by: Dictionary, own := false, ask := true) -> Array:
 	var out := []
 	if b < 0: return out
+	var me: String = "" if own else by.get("player", "")
 	for q in s.nearby.people(b, pos, r + 1.0):
 		if absf(q.pos[2] - pos[2]) > r + 1.0: continue
-		if not q.ready or not q.started or q.b != b or q.veh != "" or (not own and by.get("player", "") == q.id): continue
-		if shots.gap(b, pos, q.pos).length() < r + 1.0 and (not ask or may(by, q)): out.append({"p": q, "size": BODY})
+		if not q.ready or not q.started or q.b != b or q.veh != "" or me == q.id: continue
+		if shots.gap(b, pos, q.pos).length() < r + 1.0 and (not ask or may(by, q)): out.append({"p": q, "size": PERSON})
 	if by.has("beast") or by.get("only", "") == "players": return out
 	for q in s.part("creatures").near(b, pos, r):
-		var wide: float = s.nearby.half[q[1].kind]
-		out.append({"beast": q[0], "a": q[1], "size": Vector3(wide, s.nearby.tall[q[1].kind], wide)})
+		var i: int = q[1].kind
+		var half: float = s.nearby.half[i]
+		out.append({"beast": q[0], "a": q[1], "size": Vector3(half, s.nearby.tall[i], half)})
 	return out
-const BODY := Vector3(0.3, 1.8, 0.3) ## a player
+const PERSON := Vector3(0.3, 1.8, 0.3)
 ## The same, but only who could get into the way of something that flies from pos along dir in the next moment.
 func ahead(b: int, pos: Array, dir: Vector3, far: float, by: Dictionary) -> Array:
 	var out := []
@@ -146,7 +148,7 @@ func ahead(b: int, pos: Array, dir: Vector3, far: float, by: Dictionary) -> Arra
 		if absf(dx) > reach: continue
 		var to := Vector3(dx, at[1] + 0.9 - mid[1], dz)
 		if (to - dir * clampf(to.dot(dir), -far * 0.5, far * 0.5)).length_squared() > STEP * STEP: continue
-		if q.ready and q.started and q.b == b and q.veh == "" and q.id != mine_: out.append({"p": q, "size": Vector3(0.3, 1.8, 0.3)})
+		if q.ready and q.started and q.b == b and q.veh == "" and q.id != mine_: out.append({"p": q, "size": PERSON})
 	if by.has("beast") or by.get("only", "") == "players": return out
 	for id in s.nearby.beasts(b, mid, reach):
 		var a: Dictionary = s.beasts[b][id]
@@ -154,10 +156,10 @@ func ahead(b: int, pos: Array, dir: Vector3, far: float, by: Dictionary) -> Arra
 		var dx: float = a.x - mid[0]
 		if absf(dx) > wide * 0.5: dx -= signf(dx) * wide
 		if absf(dz) > reach + 6.0 or absf(dx) > reach + 6.0: continue # most are much farther away
-		var k: Dictionary = Data.animals[a.kind]
-		var half := Creatures.half(k)
-		var to := Vector3(dx, a.y + Creatures.tall(k) * 0.5 - mid[1], dz)
-		if (to - dir * clampf(to.dot(dir), -far * 0.5, far * 0.5)).length() < half + Creatures.tall(k) * 0.5 + 1.7: out.append({"beast": id, "a": a, "size": Vector3(half, Creatures.tall(k), half)})
+		var half: float = s.nearby.half[a.kind]
+		var tall: float = s.nearby.tall[a.kind]
+		var to := Vector3(dx, a.y + tall * 0.5 - mid[1], dz)
+		if (to - dir * clampf(to.dot(dir), -far * 0.5, far * 0.5)).length() < half + tall * 0.5 + 1.7: out.append({"beast": id, "a": a, "size": Vector3(half, tall, half)})
 	return out
 func there(e: Dictionary, b: int) -> bool: return (e.p.ready and e.p.b == b and e.p.veh == "") if e.has("p") else s.beasts.get(b, {}).has(e.beast)
 func where(e: Dictionary) -> Array: return e.p.pos if e.has("p") else [e.a.x, e.a.y, e.a.z]
