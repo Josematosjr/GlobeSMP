@@ -76,6 +76,7 @@ func one_ann() -> void:
 	ok("everything stands when a player arrives", missing() == 0, str(missing()))
 	var leaves := tree("_leaves")
 	var wood := tree("_log")
+	Net.act("chat", ["Ann has counted"])
 	await tool_("iron_pickaxe")
 	var soil := Vector3i(at.x + 9, W.top_y(at.x + 9, at.z), at.z)
 	ok("Ann may dig near her pod", await mine(soil), block(soil))
@@ -121,6 +122,7 @@ func one_ann() -> void:
 	await wait(func(): return not Net.online(), 15)
 
 func one_ben() -> void:
+	await wait(func(): return chat.has("Ann has counted"), 6) # or she counts a tree that Ben has already cut
 	await tool_("iron_axe")
 	var foot := trunk()
 	var before := count("#logs")
