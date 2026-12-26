@@ -12,6 +12,7 @@ var steer := 0.0
 var since := 0.0 ## seconds since getting in
 var old_speed := 0.0
 var felt := 0.0
+var on_foot := 0 ## the view to go back to after getting out
 
 func _setup_drive() -> void:
 	flight.p = self
@@ -29,10 +30,15 @@ func board(id: String, is_pilot: bool, air := false) -> void:
 	var s: Dictionary = c.ents.ships.get(id, {})
 	if s.is_empty(): return
 	var fresh := veh != id
+	if veh == "":
+		on_foot = third
+		c.cine.queue.clear() # no discovery shots while at the controls
+		if c.cine.mode == "discover": c.cine.input()
 	veh = id
 	pilot = is_pilot
 	fly = false
 	if fresh:
+		third = 1
 		speed = 0.0
 		cruise = false
 		since = 0.0
@@ -50,7 +56,9 @@ func board(id: String, is_pilot: bool, air := false) -> void:
 	if fresh or is_pilot: flight.enter(air)
 
 func leave() -> void:
-	if veh != "": yaw = atan2(view.cam.basis.z.x, view.cam.basis.z.z)
+	if veh != "":
+		yaw = atan2(view.cam.basis.z.x, view.cam.basis.z.z)
+		third = on_foot
 	veh = ""
 	pilot = false
 	pitch = 0.0

@@ -32,6 +32,10 @@ func _ready() -> void:
 				c.player.yaw = float(a[1])
 				c.player.pitch = float(a[2])
 				c.player.q = Quaternion(Basis(Vector3.UP, c.player.yaw) * Basis(Vector3.RIGHT, c.player.pitch))
+			"aim": # look at a place in the view: aim <expression>
+				var to: Vector3 = _ev(rest) - c.view.cam.position
+				c.player.yaw = atan2(-to.x, -to.z)
+				c.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 			"near": # stand beside the closest animal of a kind: near cow 5
 				var best := {}
 				for i in 900:

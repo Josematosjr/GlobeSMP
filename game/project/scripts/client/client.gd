@@ -368,7 +368,6 @@ func _msg(k: String, d: Variant) -> void:
 		"ship_gone": ents.ship_gone(d)
 		"aboard":
 			boarded = now
-			player.third = 1
 			player.board(d.id, d.pilot, d.get("air", false))
 		"nation":
 			if d[1] == null: nations.erase(d[0])
