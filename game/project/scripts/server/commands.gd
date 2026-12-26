@@ -12,6 +12,7 @@ const HELP := {
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
+	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
 	"grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
@@ -209,6 +210,16 @@ func run(p: Dictionary, line: String) -> String:
 					var st: Dictionary = s.worlds[b].stats()
 					out.append("%s: %d columns, %.1f MB, %d animals, %d water updates" % [Data.planets[b].name, st.columns, st.block_mb, s.beasts[b].size(), st.fluid])
 			return "\n".join(out)
+		"enemies":
+			var c: ServerPart = s.part("creatures")
+			if a.is_empty(): return "Enemies are set to %s." % c.mode
+			return "Enemies are set to %s." % a[0] if c.set_mode(a[0]) else "Use /enemies off|calm|normal|fierce"
+		"summon":
+			if p.is_empty() or p.b < 0: return "Only on a world."
+			if a.is_empty() or not Data.animal_by_id.has(a[0]): return "Use /summon <creature> [count]. Names look like %s." % ", ".join(Data.animals.filter(func(k): return k.temper != "shy").slice(-8).map(func(k): return k.id))
+			return "Here: %d of %s." % [s.part("creatures").summon(p, a[0], clampi(int(a[1]) if a.size() > 1 else 1, 1, 12)), Data.animal_by_id[a[0]].name]
+		"calm":
+			return "%d enemies are gone." % s.part("creatures").clear(p) if p else ""
 		"unclaim":
 			if p.is_empty() or p.b < 0: return ""
 			var k: String = s.nations.ckey(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
