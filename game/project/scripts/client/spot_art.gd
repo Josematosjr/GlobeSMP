@@ -397,7 +397,7 @@ static func _gate(s: Shaper, open: bool) -> void:
 		_b(s, _c("#4e493f"), 0, 3, 12, 5, 0.6, 5)
 
 static func _stand(s: Shaper, which: String, have: String) -> void:
-	var glow: String = {"stones": "#8fd8ff", "plants": "#8fd66a", "sea": "#6fd3ff", "pictures": "#ffd36b", "things": "#ffb27a"}.get(which, "#5ce1ff")
+	var glow: String = {"stones": "#8fd8ff", "plants": "#8fd66a", "sea": "#6fd3ff", "pictures": "#ffd36b", "things": "#ffb27a", "peoples": "#d8a8ff"}.get(which, "#5ce1ff")
 	var full := not have.contains("0")
 	_b(s, _c("#3d4260"), 0, 1.2, 0, 42, 2.4, 20)
 	_b(s, _c("#d9dbe6"), 0, 7, 0, 38, 9.4, 16)
@@ -439,6 +439,34 @@ static func _stand(s: Shaper, which: String, have: String) -> void:
 				_b(s, _c("#8a5a34"), x, y + 4, z, 8.6, 7.6, 1, Vector3(-0.18, 0, 0))
 				_b(s, _c(["#3f7fc8", "#dcecf5", "#7fae5a", "#e0b25a", "#b9a3e8", "#2f8f96"][i]), x, y + 4, z + 0.5, 7, 6, 0.6, Vector3(-0.18, 0, 0))
 				_b(s, _c(["#24466e", "#f8f6ee", "#22242c", "#a8642c", "#f4ecff", "#ff9a4a"][i]), x, y + 3.4, z + 0.9, 3.6, 2.4, 0.4, Vector3(-0.18, 0, 0))
+			"peoples":
+				match i:
+					0: # a keystone with a thumbprint
+						_b(s, _c("#b8a09a"), x, y + 2, z, 4.4, 4, 3.4)
+						_b(s, _c("#c8b2ab"), x, y + 5, z, 6, 2.2, 3.6)
+						_b(s, _c("#7d6862"), x, y + 3, z + 1.8, 1.3, 1.8, 0.3)
+					1: # page nine, under glass
+						_b(s, _c("#a9d8ff", 0.3), x, y + 3.4, z, 5.4, 6.4, 0.5, Vector3(-0.2, 0, 0))
+						_b(s, _c("#eef2f8"), x, y + 3.4, z + 0.5, 4.2, 5.2, 0.3, Vector3(-0.2, 0, 0))
+						for q in 4: _b(s, _c("#5a6478"), x - 0.3 * (q % 2), y + 5 - q * 1.05, z + 0.6 + q * 0.21, 2.9, 0.35, 0.2, Vector3(-0.2, 0, 0))
+					2:
+						_b(s, _c("#6b4426"), x, y + 7.2, z, 7, 0.9, 1.2)
+						for q in [-3.2, 3.2]: _b(s, _c("#6b4426"), x + q, y + 3.6, z, 0.9, 7.2, 1.2)
+						_b(s, _c("#d8a23c"), x, y + 5, z, 2.6, 2.4, 2.6)
+						_b(s, _c("#d8a23c"), x, y + 3.3, z, 4, 1.2, 4)
+						_b(s, _c("#7a5418"), x, y + 2.4, z, 0.9, 1.2, 0.9)
+					3:
+						_b(s, _c("#6a4a9a"), x, y + 1.9, z, 6.4, 0.9, 5, Vector3(0.5, 0, 0))
+						_b(s, _c("#f3ead8"), x, y + 2.6, z, 5.8, 0.9, 4.5, Vector3(0.5, 0, 0))
+						_b(s, _c("#ffd36b"), x + 1.6, y + 2.6, z + 0.6, 0.7, 1.2, 4.6, Vector3(0.5, 0, 0))
+					4: # one hour, the important one
+						_b(s, _c("#b8842c"), x, y + 0.6, z, 6.4, 1.2, 6.4)
+						_b(s, _c("#f0c860"), x, y + 1.4, z, 5.2, 0.5, 5.2, Vector3(0, PI / 4, 0))
+						_b(s, _c("#7a5418"), x, y + 3, z, 0.6, 3.4, 3.4, Vector3(0.6, 0, 0))
+					5:
+						_b(s, _c("#b8542c"), x, y + 3, z, 6, 6, 1, Vector3(-0.25, 0, 0))
+						_b(s, _c("#f3ead8"), x, y + 3, z + 0.5, 4.8, 4.8, 0.4, Vector3(-0.25, 0, 0))
+						for q in [-0.7, 0.7]: _b(s, _c("#c83c4a"), x + q, y + 3.3, z + 0.9, 1.7, 2.6, 0.3, Vector3(-0.25, 0, q * 1.1))
 			_:
 				match i:
 					0:
