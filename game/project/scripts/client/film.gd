@@ -176,6 +176,12 @@ func _ready() -> void:
 						Input.parse_input_event(e)
 					if a.size() < 5: break
 					await get_tree().create_timer(float(a[4]) if v != Vector2.ZERO else 0.05).timeout
+			"pilot": # pilot 1: drives a race by itself, with the keys of a player
+				for n in c.get_children(): if n is RacePilot: n.queue_free()
+				if a[1] == "1":
+					var n := RacePilot.new()
+					n.c = c
+					c.add_child(n)
 			"hold":
 				for down in [true, false]:
 					var e := InputEventKey.new()

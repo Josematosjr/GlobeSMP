@@ -77,7 +77,9 @@ static func no_claim(b: int, x: int, z: int) -> String:
 	if near_site(b, x, z, far): return "Too close to a crash site. Land can be claimed from %d blocks away." % far
 	var size := int(Data.rules.claim_size)
 	var p := touching(b, floori(float(x) / size) * size, floori(float(z) / size) * size, size, size)
-	return "" if p.is_empty() else "%s belongs to everyone. Claim land beside it." % p.name
+	if not p.is_empty(): return "%s belongs to everyone. Claim land beside it." % p.name
+	var road := Race.road(b, floori(float(x) / size) * size, floori(float(z) / size) * size, size, size)
+	return "" if road == "" else "%s is raced here. Claim land beside the course." % road
 
 ## The block id a player or admin put here, or -1 while the spot is as the land was made.
 static func placed(w: GlobeWorld, x: int, y: int, z: int) -> int:
