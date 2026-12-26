@@ -32,6 +32,11 @@ class Server: ## just enough of the real one to ask the station's half
 static func run(ok: Callable) -> void:
 	var s := Server.new()
 	var st := StationServer.new(s)
+	var info := Station.data()
+	var cramped: Array = info.shops.filter(func(p): return not st.can_stand([p.x, p.y, p.z]) or not st.can_stand([p.x - sin(p.yaw) * 3.4, p.y, p.z - cos(p.yaw) * 3.4]))
+	ok.call("room to stand on both sides of the counter in every shop", info.shops.size() == 4 and cramped.is_empty(), str(cramped))
+	cramped = info.spots.filter(func(p): return p.use != "sit" and not st.can_stand([p.x, p.y, p.z]))
+	ok.call("room for everybody who works, sells or looks", cramped.is_empty(), "%d places, bad: %s" % [info.spots.size(), str(cramped.slice(0, 5))])
 	var n := Station.pads().size()
 	var a: Dictionary = s.pilot(0, [256.0, 200.0, 560.0])
 	var b: Dictionary = s.pilot(1, [256.0, 200.0, 562.0])
