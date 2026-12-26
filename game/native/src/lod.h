@@ -32,7 +32,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 	const float S = float(step), sink = 0.45f;
 	float X0, X1, Z0, Z1, P[4][3];
 	uint8_t A[4][4];
-	auto col = [&](const uint8_t *rgb, int f, int light = 0) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30 + light); } }; // light 0 to 15
+	auto col = [&](const uint8_t *rgb, int f, int light = 0) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30 + light); } }; // light 0 to 15, 16: water
 	auto set = [&](int k, float a, float b, float e) { P[k][0] = a; P[k][1] = b; P[k][2] = e; };
 	auto wall = [&](int f, float lo, float y) {
 		switch (f) {

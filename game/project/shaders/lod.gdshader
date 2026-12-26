@@ -17,7 +17,8 @@ varying float shadow;
 global uniform vec3 g_ambient;
 global uniform vec3 g_near; // the player's place in their column, and how far whole columns of blocks are drawn
 varying vec3 col;
-varying float sea;
+varying float sea; // 1 on open water, which looks like the water of the real blocks
+uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec2 flatpos;
 varying float shine; // light of this very spot, and how dark it is there
 varying float night;
@@ -29,8 +30,10 @@ void vertex() {
 	col = pow(CUSTOM0.rgb, vec3(2.2));
 	int face = int(CUSTOM0.a * 255.0 + 0.5);
 	vec3 n = N[face / 30];
-	shine = float(face % 30) / 15.0;
-	sea = smoothstep(0.12, 0.35, col.b - col.r) * step(0.5, n.y);
+	int code = face % 30;
+	sea = code == 16 ? 1.0 : 0.0;
+	shine = code < 16 ? float(code) / 15.0 : 0.0;
+	if (code == 16) col = mix(water_color.rgb, col, smoothstep(60.0, 900.0, g_anchor.y - 96.0)); // depths only show from above
 	vec3 v = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	flatpos = v.xz - g_anchor.xz;
 	// seen from afar, step sides melt into the ground instead of glittering at sunset
@@ -68,22 +71,30 @@ void fragment() {
 	vec3 own = (vec3(1.0, 0.56, 0.2) * (lamp.r * 0.8 + shine * shine * step(0.3, shine) * 0.5) + col * shine * 1.6) * (0.12 + 0.88 * night);
 	vec3 dark = g_ambient * (1.0 - 0.7 * night * g_bend.w); // from high up the night side is dark
 	vec3 mirror = vec3(0.0);
+	float fr = 0.0;
 	if (sea > 0.01) { // the far sea mirrors the sky, with a path of light towards the sun
 		vec3 to = normalize(vec3(flatpos.x, wp.y - g_anchor.y, flatpos.y));
-		vec3 r = normalize(vec3(to.x, abs(to.y) + 0.04, to.z));
-		float fr = 0.03 + 0.97 * pow(1.0 - clamp(r.y, 0.0, 1.0), 5.0);
+		vec3 r = vec3(to.x, abs(to.y) + 0.002, to.z);
+		fr = 0.025 + 0.975 * pow(1.0 - clamp(abs(to.y), 0.0, 1.0), 5.0);
 		vec3 h = normalize(g_sun - to);
-		mirror = air_color(r) * fr * 0.85 + g_glow.rgb * g_glow.a * pow(max(h.y, 0.0), 180.0) * 1.6;
-	}
-	vec3 around = own + cl * 0.92 * dark * (1.0 - 0.5 * sea) + mirror * sea * (1.0 - 0.8 * night * g_bend.w);
 #ifdef SIMPLE
-	ALBEDO = cl * facing * shadow * g_sun_light + around;
+		mirror = air_color(r) * fr + g_glow.rgb * g_glow.a * pow(max(h.y, 0.0), 180.0) * 1.6;
+#else
+		mirror = sky_mirror(wp, r, (g_ambient + g_side * 0.6) * 1.1) * fr + g_glow.rgb * g_glow.a * pow(max(h.y, 0.0), 180.0) * 1.6;
+#endif
+	}
+	vec3 around = own + cl * mix(vec3(0.92), vec3(0.95), sea) * dark * (1.0 - fr) + mirror * sea * (1.0 - 0.8 * night * g_bend.w);
+#ifdef SIMPLE
+	ALBEDO = cl * facing * shadow * g_sun_light * (1.0 - fr) + around;
 	FOG = hz;
 }
 #else
-	ALBEDO = cl * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
+	ALBEDO = cl * cloud_shade(wp) * (1.0 - fr); // only the sun reaches ALBEDO, soft light is in EMISSION
 	EMISSION = around;
 	FOG = hz;
 }
-void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * LIGHT_COLOR / PI; }
+void light() {
+	float f = max(dot(NORMAL, LIGHT), 0.0);
+	DIFFUSE_LIGHT += mix(f, (0.35 + 0.65 * f) * 0.8, sea * (1.0 - g_bend.w)) * LIGHT_COLOR / PI;
+}
 #endif

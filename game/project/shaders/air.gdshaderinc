@@ -39,6 +39,14 @@ vec4 air_between(vec3 to, float eye) {
 	a = 1.0 - exp(-a - min(m, 2.5));
 	return vec4(air_color(normalize(vec3(d.x, max(d.y, 0.0) * 0.5 + 0.015, d.z))), a * g_haze.w);
 }
+// What still water shows of the sky. r: way of the mirrored look, p: the place on the water, cloud: colour of clouds
+vec3 sky_mirror(vec3 p, vec3 r, vec3 cloud) {
+	vec3 sky = air_color(r);
+	if (g_cloud2.y <= 0.0) return sky;
+	vec2 q = p.xz + r.xz / max(r.y, 0.05) * (g_cloud.z - p.y) + g_cloud.xy;
+	float k = clamp((textureLod(g_puffs, q / (PUFF * PUFFS), 0.0).r - 1.0 + g_cloud2.x) * 2.2, 0.0, 1.0);
+	return mix(sky, cloud, k * smoothstep(0.05, 0.25, r.y) * 0.75);
+}
 float puff(vec2 cell_uv, float cover) { return clamp((textureLod(g_puffs, cell_uv, 0.0).r - 1.0 + cover) * 2.2, 0.0, 1.0); }
 // 1 in the sun, less under a cloud. p: position in the view's frame
 float cloud_shade(vec3 p) {

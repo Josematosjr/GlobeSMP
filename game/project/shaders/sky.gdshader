@@ -3,6 +3,7 @@ shader_type sky;
 uniform vec3 sun = vec3(0.0, 1.0, 0.0);
 uniform mat3 stars_basis;
 uniform float air = 1.0; // 0 in space, 1 under a full atmosphere
+uniform vec4 under = vec4(0.0); // the deep sea, seen where its floor is not loaded
 uniform float starry = 0.0;
 uniform float cirrus = 0.0;
 uniform vec3 disc : source_color = vec3(1.0, 0.93, 0.78);
@@ -38,5 +39,5 @@ void sky() {
 	float front = step(0.0, dot(d, sun));
 	float edge = max(abs(p.x), abs(p.y));
 	c += disc * front * (smoothstep(0.0345, 0.0325, edge) * 6.0 + exp(-length(p) * 11.0) * 0.3 * mix(1.6, 1.0, air));
-	COLOR = c;
+	COLOR = mix(c, under.rgb, under.a * smoothstep(-0.04, -0.16, d.y));
 }

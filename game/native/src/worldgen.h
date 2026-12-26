@@ -1615,7 +1615,8 @@ struct Generator {
 	}
 
 	// Colour of the ground seen from far away. Used by distant terrain, globes and the map.
-	// side: colour of a cliff face below this point. Returns the block light shining from the ground, 0 to 15.
+	// side: colour of a cliff face below this point. Returns the block light shining from the ground, 0 to 15,
+	// or for distant terrain (step above 0) 16 where it is open water.
 	int far_sample(int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side = nullptr) const {
 		x = imod(x, W);
 		z = std::min(D - 1, std::max(0, z));
@@ -1633,12 +1634,13 @@ struct Generator {
 		const bool layered = !bd.strata.empty() && h > SEA && !s.wet;
 		if (layered) far_layers(bd, int(h), band);
 		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[s.paint ? s.paint : rock_of(bd, x, z, int(h) - 2)], 0.95f); }
-		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return REG[s.fluid].light; }
+		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return s.fluid ? REG[s.fluid].light : (step ? 16 : 0); }
 		if (has_liquid && h < SEA) {
 			if (ice && (edge_dist(x, z) < D / 26 || (bd.floes && n2(x + 0.5, z + 0.5, 32, 46) > 0.02f))) c = &REG[ice];
 			else {
 				const struct { float r, g, b; } wd = { sea_rgb[0], sea_rgb[1], sea_rgb[2] };
 				float k = clampf((SEA - h) / 34.0f, 0.0f, 1.0f);
+				bool open = step > 0;
 				float r = lerpf(wd.r * 0.95f, wd.r * 0.40f, k), g = lerpf(std::min(255.0f, wd.g * 1.12f), wd.g * 0.55f, k), bl = lerpf(wd.b, wd.b * 0.68f, k);
 				if (bd.sea && k < 0.8f && !bd.heads.empty()) { // reefs shine through
 					const BlockDef &cd = REG[bd.heads[q % bd.heads.size()]];
@@ -1649,10 +1651,11 @@ struct Generator {
 					const BlockDef &land = REG[bd.top];
 					float a = 0.75f * (1.0f - smooth(5.0f, 16.0f, SEA - h));
 					r = lerpf(r, land.r, a); g = lerpf(g, land.g, a); bl = lerpf(bl, land.b, a);
+					open = open && a < 0.3f;
 				}
 				rgb[0] = uint8_t(r); rgb[1] = uint8_t(g); rgb[2] = uint8_t(bl);
 				h = SEA;
-				return 0;
+				return open ? 16 : 0;
 			}
 			h = SEA;
 		} else if (step && bd.canopy > 0.01f && h < bd.rock_y && !s.clear) {

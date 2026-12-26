@@ -9,8 +9,12 @@ uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec3 wpos;
 varying flat float is_top;
 global uniform vec3 g_near;
-// Water hides its ground towards the edge of the real blocks, where the simpler far sea takes over
-float brim(vec3 to) { return smoothstep(0.45, 0.85, length(to.xz) / max(sqrt(g_near.z) * 32.0, 1.0)) * step(1.0, g_near.z); }
+// Water hides what lies behind it where a look through it would reach past the edge of the real blocks,
+// because there is no sea floor any more. The simpler far sea takes over at that edge.
+float brim(vec3 to) {
+	float past = length(to.xz) * (1.0 + clamp(abs(to.y), 14.0, 60.0) / max(abs(to.y), 1.0)) / max(sqrt(g_near.z) * 32.0, 1.0);
+	return smoothstep(0.55, 0.95, past) * step(1.0, g_near.z);
+}
 void vertex() {
 	vec3 n; int f;
 	float la; vec2 u; vec3 sh;
@@ -28,7 +32,7 @@ void vertex() {
 #ifdef SIMPLE
 void fragment() {
 	vec3 to = normalize(wpos - CAMERA_POSITION_WORLD), n = is_top > 0.5 ? vec3(0.0, FRONT_FACING ? 1.0 : -1.0, 0.0) : normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float fres = 0.03 + 0.97 * pow(1.0 - clamp(abs(dot(n, to)), 0.0, 1.0), 4.0);
+	float fres = 0.025 + 0.975 * pow(1.0 - clamp(abs(dot(n, to)), 0.0, 1.0), 5.0);
 	vec3 r = reflect(to, n);
 	r.y = abs(r.y);
 	ALBEDO = water_color.rgb * lit * (1.0 - fres) + (air_color(r) + g_glow.rgb * g_glow.a * pow(max(dot(r, g_sun), 0.0), 90.0) * 2.0) * fres * shade.y;
@@ -65,11 +69,7 @@ void fragment() {
 		float fres = 0.025 + 0.975 * pow(1.0 - face, 5.0);
 		vec3 r = reflect(to, n);
 		r.y = abs(r.y) + 0.002;
-		vec3 sky = air_color(r);
-		// clouds in the mirror, from the same pattern as the real ones
-		vec2 q = wpos.xz + r.xz / max(r.y, 0.05) * (g_cloud.z - wpos.y) + g_cloud.xy;
-		float k = puff(q / (PUFF * PUFFS), g_cloud2.x) * smoothstep(0.05, 0.25, r.y) * step(0.001, g_cloud2.y);
-		sky = mix(sky, (g_ambient + g_side * 0.6) * 1.1, k * 0.75);
+		vec3 sky = sky_mirror(wpos, r, (g_ambient + g_side * 0.6) * 1.1);
 		float glint = pow(max(dot(r, g_sun), 0.0), mix(420.0, 160.0, smoothstep(10.0, 200.0, far)));
 		float sunny_ = cloud_shade(wpos);
 		ALBEDO = c * (1.0 - fres) * sunny_;

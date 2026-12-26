@@ -485,7 +485,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		if g.atmo: g.atmo.set_shader_parameter("dim", 1.0 - air * day)
 	if not outer and pl.get("water_color", "") != sea_now:
 		sea_now = pl.get("water_color", "")
-		mats[2].set_shader_parameter("water_color", Color(sea_now) if sea_now else Color("#2b62ae"))
+		for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now) if sea_now else Color("#2b62ae"))
 	# the light itself
 	sun.light_color = (Color(0.5, 0.62, 1.0) if moon else sun_col.linear_to_srgb())
 	sun.light_energy = 0.2 if moon else power * vis
@@ -500,6 +500,8 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	if underwater: amb = amb * 0.45 + v3.call(m.zen) * 0.75
 	rs.global_shader_parameter_set("g_ambient", amb)
+	var wet := Color(sea_now if sea_now else "#000000").srgb_to_linear()
+	sky_mat.set_shader_parameter("under", Vector4(wet.r * amb.x, wet.g * amb.y, wet.b * amb.z, 0.0 if outer or underwater or sea_now == "" else 1.0 - vac))
 	rs.global_shader_parameter_set("g_ambient_side", 0.0 if outer or underwater else vis)
 	rs.global_shader_parameter_set("g_sun_vis", vis)
 	if simple:
