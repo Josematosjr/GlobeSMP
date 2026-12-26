@@ -147,7 +147,7 @@ func _lobby() -> void:
 	for i in int(g.max): seats.add_child(_seat(r, r.seats[i] if i < r.seats.size() else {}, g))
 	var right := Kit.col([], 10)
 	right.custom_minimum_size.x = 330
-	for o in g.get("options", []): right.add_child(_choice(o.name, o.list, r.options.get(o.id), func(v): Net.act("game", ["option", o.id, v])))
+	for o in g.get("options", []): right.add_child(_choice(o.name, Games.choices(o), r.options.get(o.id), func(v): Net.act("game", ["option", o.id, v])))
 	right.add_child(_choice("Bet of each player", g.get("stakes", [0]).map(func(n): return [n, "For fun" if int(n) == 0 else Kit.money(int(n))]), r.stake, func(v): Net.act("game", ["stake", int(v)])))
 	var who := "The winner gets it all."
 	if r.options.get("mode", "") == "cup" and r.seats.size() > 3: who = "The winner gets 70 percent, the other one in the final the rest."
