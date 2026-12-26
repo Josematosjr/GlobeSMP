@@ -129,7 +129,7 @@ func states(d: Array) -> void: # time, players, animals
 		if a[6] > x.hurt + 0.5:
 			x.node.hurt()
 			var big: Array = Data.animals[a[1]].size
-			if x.node.visible: pops.star(x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0), clampf(float(big[1]) * 0.3, 0.22, 0.6))
+			if x.node.visible: pops.star(x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0), clampf(float(big[1]) * 0.26, 0.2, 0.45))
 		x.hurt = a[6]
 		x.look = int(a[7]) if a.size() > 7 else 0 # see Beast: shorn, eating, young
 		x.b = view.body
