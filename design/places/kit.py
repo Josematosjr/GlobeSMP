@@ -96,15 +96,21 @@ class Piece:
             q &= (np.abs((self.X[:, 0, :] - cx) / (r * k)) ** squash + np.abs((self.Z[:, 0, :] - cz) / ((rz or r) * k)) ** squash) > 1
         self.v[:, max(0, y0):y1 + 1, :][np.broadcast_to(q[:, None, :], (self.w, len(range(self.h)[max(0, y0):y1 + 1]), self.d))] = self._i(name)
 
+    def near(self, cx, cy, cz, r, ry=None):
+        """The part of the box within r of a point: its slices and its X, Y, Z."""
+        ry = ry or r
+        s = tuple(slice(max(0, int(c - q) - 1), max(0, min(n, int(c + q) + 3))) for c, q, n in ((cx, r, self.w), (cy, ry, self.h), (cz, r, self.d)))
+        return s, self.X[s[0]], self.Y[:, s[1]], self.Z[:, :, s[2]]
+
     def dome(self, cx, cy, cz, r, name, ry=None, shell=0, up=True):
         """Half ball (or whole with up=False). shell: wall thickness, 0 for solid."""
         ry = ry or r
-        q = ((self.X - cx) / r) ** 2 + ((self.Y - cy) / ry) ** 2 + ((self.Z - cz) / r) ** 2
+        s, X, Y, Z = self.near(cx, cy, cz, r, ry)
+        q = ((X - cx) / r) ** 2 + ((Y - cy) / ry) ** 2 + ((Z - cz) / r) ** 2
         m = q <= 1
-        if shell: m &= (((self.X - cx) / (r - shell)) ** 2 + ((self.Y - cy) / max(1, ry - shell)) ** 2 + ((self.Z - cz) / (r - shell)) ** 2) > 1
-        if up: m &= self.Y >= cy
-        self.v[m] = self._i(name)
-        return m
+        if shell: m &= (((X - cx) / (r - shell)) ** 2 + ((Y - cy) / max(1, ry - shell)) ** 2 + ((Z - cz) / (r - shell)) ** 2) > 1
+        if up: m &= Y >= cy
+        self.v[s][m] = self._i(name)
 
     def cone(self, cx, y0, cz, r, y1, name, r1=0.0, square=False):
         """Tapers from r at y0 to r1 at y1."""
@@ -338,17 +344,19 @@ class Piece:
             q = 0 if k == 0 else r.random() * 2.2 * size
             cx, cz, cy = x + math.cos(a) * q, z + math.sin(a) * q, y + h + (1 if k == 0 else r.random() * 2.4 * size - 1.6 * size)
             rr = (2.2 + r.random() * 1.0) * size
-            m = ((self.X - cx) / rr) ** 2 + ((self.Y - cy) / (rr * 0.72)) ** 2 + ((self.Z - cz) / rr) ** 2 <= 1
-            m &= (self.v < 2) & (((self.X * 7 + self.Y * 13 + self.Z * 5 + k) % 11) > 0)
-            self.v[m] = lf
+            s, X, Y, Z = self.near(cx, cy, cz, rr)
+            m = ((X - cx) / rr) ** 2 + ((Y - cy) / (rr * 0.72)) ** 2 + ((Z - cz) / rr) ** 2 <= 1
+            m &= (self.v[s] < 2) & (((X * 7 + Y * 13 + Z * 5 + k) % 11) > 0)
+            self.v[s][m] = lf
 
     def pine(self, x, y, z, h=12, log="spruce_log", leaves="spruce_leaves"):
         for k in range(h // 5, h + 1):
             t = (h - k) / h
             q = max(0, round(t * h * 0.3 + (0.9 if (h - k) % 3 else -0.6)))
-            m = np.abs(np.arange(self.w) - x)[:, None] + np.abs(np.arange(self.d) - z)[None, :] <= q
+            x0, z0 = max(0, x - q), max(0, z - q)
+            m = np.abs(np.arange(x0, min(self.w, x + q + 1)) - x)[:, None] + np.abs(np.arange(z0, min(self.d, z + q + 1)) - z)[None, :] <= q
             if y + k < self.h:
-                s = self.v[:, y + k]
+                s = self.v[x0:x + q + 1, y + k, z0:z + q + 1]
                 s[m & (s < 2)] = self._i(leaves)
         self.box(x, y, z, x, y + h - 1, z, log)
 
@@ -391,11 +399,13 @@ class Place:
         self.x, self.z, self.turn, self.lights = int(round(x)) + shift[0], int(round(z)) + shift[1], turn, lights
         self.pal, self.pieces, self.pads, self.chests = ["keep", "air"], [], [], []
         self.more = dict(more)
+        self.fill = self.more.pop("fill", "stone" if planet == "earth" else None)
         if protect is not None: self.more["protect"] = protect
         ALL.append(self)
 
     def num(self, name):
         if name not in self.pal:
+            assert name in colors(), f"no block called {name} ({self.id})"
             assert len(self.pal) < 250, "too many kinds of block in " + self.id
             self.pal.append(name)
         return self.pal.index(name)
@@ -428,6 +438,19 @@ class Place:
             self.pad(far + 2, max(12, far // 3))
         head, body = b"GPL1", []
         self.blocks = 0
+        if self.fill:  # blocks nobody can see become one kind: smaller files, and truer colours far away
+            seen = np.array([True, True] + [n not in opaque() for n in self.pal[2:]])
+            self.pal.append(self.fill)
+            self.more["fill"] = len(self.pal) - 1
+            for q in self.pieces:
+                shut = ~seen[q.v]
+                hid = shut.copy()
+                for ax in range(3):
+                    lo, hi = [slice(None)] * 3, [slice(None)] * 3
+                    lo[ax], hi[ax] = slice(1, None), slice(None, -1)
+                    hid[tuple(lo)] &= shut[tuple(hi)]; hid[tuple(hi)] &= shut[tuple(lo)]
+                    for e in (0, -1): lo[ax] = e; hid[tuple(lo)] = False
+                q.v[hid] = self.more["fill"]
         for q in self.pieces:
             v = np.ascontiguousarray(q.v.transpose(2, 0, 1)).reshape(-1, q.h)  # z, x, then height
             n = len(v)
@@ -467,13 +490,30 @@ def save_index(which):
 _col = None
 
 
+def block_files():
+    """The game's block lists. GLOBE_BLOCKS can name another data folder to read first, such as one with newer blocks."""
+    dirs = [d for d in (os.environ.get("GLOBE_BLOCKS"), DATA) if d]
+    names = {f: d for d in reversed(dirs) for f in os.listdir(d) if f.startswith("blocks") and f.endswith(".json")}
+    return [os.path.join(names[f], f) for f in sorted(names)]
+
+
+_opaque = None
+
+
+def opaque():
+    global _opaque
+    if _opaque is None:
+        _opaque = set()
+        for f in block_files(): _opaque |= {b["id"] for b in json.load(open(f))["blocks"] if b["shape"] == "cube" and not b.get("transparent")}
+    return _opaque
+
+
 def colors():
     global _col
     if _col is None:
         _col = {}
-        for f in sorted(os.listdir(DATA)):
-            if f.startswith("blocks") and f.endswith(".json"):
-                for b in json.load(open(os.path.join(DATA, f)))["blocks"]:
+        for f in block_files():
+            for b in json.load(open(f))["blocks"]:
                     c = b.get("color_top", b["color"])
                     a = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
                     if b.get("moss"):

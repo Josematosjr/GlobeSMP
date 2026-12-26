@@ -1,7 +1,7 @@
 """The Golden Gate at just under half size: red towers, sagging cables, a deck with one span fallen into the strait."""
 from kit import *
 
-p = Place("earth_golden_gate", "Golden Gate Bridge", "earth", lat=37.8199, lon=-122.4783, r=300, kind="ruin", loot="city",
+p = Place("earth_golden_gate", "Golden Gate Bridge", "earth", lat=37.8199, lon=-122.4783, shift=(30, 240), r=300, kind="ruin", loot="city",
           text="The middle of the road is gone. The towers do not seem to have noticed.")
 W, D, H = 200, 610, 128
 G = 24  # layer of the water surface
@@ -128,4 +128,7 @@ for k in range(150):
     if h[x, z] > G + 3 and sl[x, z] < 1.4 and abs(x - cx) > 13:
         if k % 3 == 0: a.pine(x, h[x, z] + 1, z, int(r.integers(7, 14)))
         else: a[x, h[x, z] + 1, z] = ["tall_grass", "fern", "berry_bush", "wildflower"][k % 4]
-p.pad(110, 60, y=97, at=(0, -215)); p.pad(110, 60, y=97, at=(0, 215)); p.pad(105, 60, y=97, at=(0, -70)); p.pad(105, 60, y=97, at=(0, 70))
+for x in (-175, 175):
+    for z in (-90, 60): p.pad(85, 40, y=84, flags="seabed", at=(x, z))
+p.pad(100, 40, y=86, flags="seabed", at=(300, -110))  # the bay behind it
+p.pad(95, 50, y=97, at=(0, -290)); p.pad(95, 50, y=97, at=(0, 290))
