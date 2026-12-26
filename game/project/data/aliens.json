@@ -87,7 +87,7 @@
    "spot": [
     "counter",
     "market",
-    42.5,
+    32.5,
     161,
     "sell"
    ],
@@ -125,9 +125,9 @@
    "gender": 1,
    "job": "seller",
    "spot": [
-    "counter",
+    "shop",
     "market",
-    47.5,
+    42.5,
     161,
     "sell"
    ],
@@ -161,15 +161,17 @@
    "gender": 1,
    "job": "seller",
    "spot": [
-    "counter",
+    "shop",
     "market",
-    37.5,
+    57.5,
     161,
     "sell"
    ],
    "look": {
-    "outfit": 8,
-    "ear_gear": 2
+    "outfit": 13,
+    "ear_gear": 5,
+    "head": 13,
+    "head_c": 9
    },
    "hello": [
     "Small things, well made.",
@@ -189,6 +191,80 @@
    "does": "accessories"
   },
   {
+   "id": "leo",
+   "name": "Leo",
+   "title": "Jacket maker",
+   "species": "humanid",
+   "gender": 0,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    37.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 1,
+    "hair": 5,
+    "hair_c": 2,
+    "neck": 1,
+    "neck_c": 8
+   },
+   "hello": [
+    "Jackets, coats, shirts. All of it survives a crash landing. Mine did.",
+    "Try it on. The mirror is free.",
+    "Pockets on the inside. You will thank me one day."
+   ],
+   "ask": [
+    [
+     "Did you really crash here?",
+     "Not here. On Earth, near a lake. I sewed my first jacket out of the parachute. Somebody asked where I bought it, and that was that."
+    ],
+    [
+     "What sells best?",
+     "Orange. Nobody plans to buy orange. Then they see themselves in the mirror."
+    ]
+   ],
+   "does": "clothes"
+  },
+  {
+   "id": "nadira",
+   "name": "Nadira",
+   "title": "Robe weaver",
+   "species": "kaelor",
+   "gender": 1,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    52.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 17,
+    "hair": 19,
+    "ear_gear": 5
+   },
+   "hello": [
+    "Long robes for long days. Feel how light this is.",
+    "My mother wove for deserts. I weave for corridors.",
+    "Sit a moment if you like. Good clothes are never bought in a hurry."
+   ],
+   "ask": [
+    [
+     "What are the robes made of?",
+     "Oruna silk, one thread in three. It catches the light of the lamps, so you are easy to find in a crowd."
+    ],
+    [
+     "Is business good?",
+     "People arrive with one set of clothes and a story. After a week they want a second one of each."
+    ]
+   ],
+   "does": "clothes"
+  },
+  {
    "id": "orrin",
    "name": "Orrin Thade",
    "title": "Baker",
@@ -198,7 +274,7 @@
    "spot": [
     "counter",
     "market",
-    57.5,
+    62.5,
     161,
     "sell"
    ],

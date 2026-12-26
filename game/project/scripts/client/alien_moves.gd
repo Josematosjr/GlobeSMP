@@ -209,10 +209,10 @@ func _pose(m: String, t: float) -> void:
 		"walk_talk":
 			step(t, 2.9, 0.75, 0.3, 0.0, 2.0)
 			right(Vector3(0.75 + 0.22 * w(t, 2), 0, 0.12), Vector3(1.1 + 0.3 * w(t, 2, 0.2), 0, 0.35 * w(t, 1)), 0.85)
-			p[D] = Vector3(0.05 * w(t, 2), 0.5 + 0.1 * w(t), 0.04 * w(t, 2))
+			p[D] = Vector3(0.05 * w(t, 2), 0.1 * w(t), 0.04 * w(t, 2))
 		"walk_listen":
 			step(t, 2.9, 0.75, 0.34, 0.0, 2.0)
-			p[D] = Vector3(0.09 * up(t, 0.2, 0.75) * w(t, 4), -0.5, 0)
+			p[D] = Vector3(0.09 * up(t, 0.2, 0.75) * w(t, 4), 0, 0)
 		"walk_read":
 			step(t, 2.5, 0.65, 0.22, 0.05, 2.0)
 			_tablet(t)
@@ -458,7 +458,7 @@ func _pose(m: String, t: float) -> void:
 		"sit_talk":
 			sit(t)
 			_gesture(t)
-			p[D].y = 0.45 + 0.12 * w(t)
+			p[D].y = 0.12 * w(t)
 		"sit_tell":
 			sit(t)
 			var k := up(t, 0.18, 0.66, 0.16)
@@ -467,7 +467,7 @@ func _pose(m: String, t: float) -> void:
 			p[D] = Vector3(0.12 * k, 0.35 * w(t), 0)
 		"sit_nod":
 			sit(t)
-			p[D] = Vector3(-0.04 + 0.16 * w(t, 2) * up(t, 0.1, 0.9), -0.4, 0.05)
+			p[D] = Vector3(-0.04 + 0.16 * w(t, 2) * up(t, 0.1, 0.9), 0, 0.05)
 			p[T].x = -0.12
 		"sit_laugh":
 			sit(t)

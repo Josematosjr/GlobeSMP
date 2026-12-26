@@ -31,18 +31,18 @@ class Notes(decor.Decor):
     """Places the furniture as usual and writes down what people can do with it."""
     def __init__(self, V):
         super().__init__(V)
-        self.spots, self.low, self.group = [], [], 0
+        self.notes, self.low, self.group = [], [], 0
 
     def box(self, x, y, z, w, h, d, col, glow=0.0, tilt=0.0, solid=False, roll=0.0):
         super().box(x, y, z, w, h, d, col, glow, tilt, solid, roll)
         q = self.g[self.part][-1][0]
         self.low.append((q[:, 1].min(), q[:, 1].max(), q[:, [0, 2]]))
 
-    def spot(self, kind, x, z, face, near, group=-1, y=0.0):
+    def note(self, kind, x, z, face, near, group=-1, y=0.0):
         """x, z and near in the furniture's own frame; face: the way a person looks, 0 is the front."""
         p, n = self.world((x, y, z)), self.world((near[0], y, near[1]))
         f = self.world((math.sin(face), 0, math.cos(face))) - self.o
-        self.spots.append({"kind": kind, "p": (p[0], p[2]), "y": p[1], "yaw": math.atan2(-f[0], -f[2]), "near": (n[0], n[2]), "group": group})
+        self.notes.append({"kind": kind, "p": (p[0], p[2]), "y": p[1], "yaw": math.atan2(-f[0], -f[2]), "near": (n[0], n[2]), "group": group})
 
     def new(self):
         self.group += 1
@@ -51,7 +51,7 @@ class Notes(decor.Decor):
     def bench(self, x=0.0, z=0.0, w=2.6):
         super().bench(x, z, w)
         g = self.new()
-        for s in (-1, 1): self.spot("bench", x + s * w * 0.24, z + 0.16, 0, (x + s * w * 0.24, z + 1.15), g)
+        for s in (-1, 1): self.note("bench", x + s * w * 0.24, z + 0.16, 0, (x + s * w * 0.24, z + 1.15), g)
 
     def table(self, x, z, chairs=4, turn=0.4):
         super().table(x, z, chairs, turn)
@@ -59,24 +59,29 @@ class Notes(decor.Decor):
         for i in range(chairs):
             a = turn + i * math.tau / chairs
             b = a + 0.62
-            self.spot("chair", x + math.sin(a) * 1.52, z + math.cos(a) * 1.52, a + math.pi, (x + math.sin(b) * 2.15, z + math.cos(b) * 2.15), g)
+            self.note("chair", x + math.sin(a) * 1.52, z + math.cos(a) * 1.52, a + math.pi, (x + math.sin(b) * 2.15, z + math.cos(b) * 2.15), g)
 
     def stall(self, k):
         super().stall(k)
-        self.spot("counter", 0.6 * (1 if k % 2 else -1), -0.25, 0, (0, -0.25), k)
-        for x in (-1.5, 0.2, 1.8): self.spot("browse", x, 2.45, math.pi, (x, 3.1), k)
+        self.note("counter", 0.6 * (1 if k % 2 else -1), -0.25, 0, (0, -0.25), k)
+        for x in (-1.5, 0.2, 1.8): self.note("browse", x, 2.45, math.pi, (x, 3.1), k)
+
+    def shop(self, kind, look):
+        super().shop(kind, look)
+        self.note("shop", 0, -0.35, 0, (0, -0.35), 500 + look)
+        for x in (-2.7, 0, 2.7): self.note("browse", x, 2.75, math.pi, (x, 3.4), 500 + look)
 
     def gate(self, name, part):
         super().gate(name, part)
-        self.spot("gate", 0, 0, 0, (0, 1.3))
+        self.note("gate", 0, 0, 0, (0, 1.3))
 
     def crate(self, x, y, z, s, col=decor.WOODC, solid=True):
         super().crate(x, y, z, s, col, solid)
-        if solid and y == 0: self.spot("crate", x, z + s / 2 + 0.62, math.pi, (x, z + s / 2 + 1.0))
+        if solid and y == 0: self.note("crate", x, z + s / 2 + 0.62, math.pi, (x, z + s / 2 + 1.0))
 
     def rail(self, w, z=0.0, posts=3, glow=False):
         super().rail(w, z, posts, glow)
-        if glow and self.part == "deck": self.spot("rail", 0, z - 0.8, 0, (0, z - 1.4))
+        if glow and self.part == "deck": self.note("rail", 0, z - 0.8, 0, (0, z - 1.4))
 
 
 def places_by_hand(d):
@@ -86,9 +91,9 @@ def places_by_hand(d):
         x, z = at(ang, r, lat)
         ox, oz = out(ang + face)
         n = at(ang, *(near or (r, lat)))
-        d.spots.append({"kind": kind, "p": (x, z), "y": y, "yaw": math.atan2(-ox, -oz), "near": n, "group": group})
+        d.notes.append({"kind": kind, "p": (x, z), "y": y, "yaw": math.atan2(-ox, -oz), "near": n, "group": group})
     for i in range(24):                                   # looking up at the hologram, and the great tree
-        add("gaze", i * 15 + 4, 17.6 + 1.1 * (i % 3), 0, 180)
+        add("gaze", i * 15 + 4, 17.3 + 0.5 * (i % 3), 0, 180)
         if min(abs((i * 15 + 4 - q + 180) % 360 - 180) for q in range(0, 360, 90)) > 9: add("pool", i * 15 + 4, 20.4, 0, 180, y=ATRIUM_FLOOR)
     for i in range(8): add("lotus", i * 45 + 8, 24.6, 0, 180, y=ATRIUM_FLOOR)
     for k in range(4): add("console", 45 + 90 * k, 21 - 1.25, 2.5, 0, (21 - 1.9, 2.5))
@@ -118,7 +123,7 @@ def places_by_hand(d):
         for i in range(n):
             t = i * math.tau / n + ang
             w = wide * (0.72 + 0.1 * n)
-            d.spots.append({"kind": "circle", "p": (x + math.sin(t) * w, z + math.cos(t) * w), "y": y, "yaw": math.atan2(math.sin(t), math.cos(t)), "near": (x + math.sin(t) * (w + 0.5), z + math.cos(t) * (w + 0.5)), "group": g})
+            d.notes.append({"kind": "circle", "p": (x + math.sin(t) * w, z + math.cos(t) * w), "y": y, "yaw": math.atan2(math.sin(t), math.cos(t)), "near": (x + math.sin(t) * (w + 0.5), z + math.cos(t) * (w + 0.5)), "group": g})
     for i in range(12): ring_of(2 + i % 3, i * 30 + 12, 27.6 if i % 2 else 35.6)
     for i in range(6): ring_of(2 + (i + 1) % 3, i * 60 + 10, 37.6 if i % 2 else 23.0, y=ATRIUM_FLOOR)
     for i in range(9): ring_of(2 + i % 3, 17 + i * 7.5, 168 + (3.0 if i % 2 else -3.2))
@@ -415,16 +420,16 @@ def main():
     d = Notes(V)
     d.all()
     places_by_hand(d)
-    print("station %.0f s, %d places to be" % (time.time() - t, len(d.spots)))
+    print("station %.0f s, %d places to be" % (time.time() - t, len(d.notes)))
     W = Ways(V, d.low)
     good = []
-    for s in d.spots:                                     # only what can be reached and stood at
+    for s in d.notes:                                     # only what can be reached and stood at
         lev = level_of(s["y"])
         if s["y"] not in LEVELS.values() and s["kind"] != "stage": continue
         s["p"], s["near"] = tuple(map(float, s["p"])), tuple(map(float, s["near"]))
-        seat = s["kind"] in ("bench", "chair", "gate", "stage", "counter")
+        seat = s["kind"] in ("bench", "chair", "gate", "stage", "counter", "shop")
         if not seat and W.room(lev, s["p"]) < 0.3: continue
-        if s["kind"] != "stage" and s["kind"] != "counter":
+        if s["kind"] not in ("stage", "counter", "shop"):
             c = W.cell(lev, s["near"])
             if c is None: continue
             home = {"main": (C, C + 26.0), "atrium": (C, C + 34.0), "hangar": (C - 28.0, C + 4)}[lev]
@@ -448,8 +453,6 @@ def main():
         i = P.best(j[0], j[1], door(j[2], j[3]))
         if i < 0 or not P.stay(p, i, j[4]): print("NO PLACE for", q["id"])
     n0 = len(P.folk)
-    st = json.load(open(DATA + "station.json"))
-    for q in st.get("shops", []): print("shop", q)
     for area, n in (("market", 13),):                     # the other sellers
         for i in range(n):
             k = P.best("counter", area, door(45, 168))
