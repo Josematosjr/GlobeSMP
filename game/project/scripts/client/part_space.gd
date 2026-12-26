@@ -158,7 +158,7 @@ func _lifts() -> void:
 		var taken := false
 		for e in c.ents.ships.values():
 			taken = taken or e.get("yard", "") == q.id
-			own = own or e.owner == c.my_id and e.get("yard", "") == "" and Ships.is_ship(e.item) and e.pilot == 0
+			own = own or e.owner == c.my_id and e.get("yard", "") == "" and Ships.is_ship(e.item) and not e.has("lent") and e.pilot == 0
 		if own and not taken and mine().is_empty(): free_lift = q.id
 
 ## A flat round platform with a lit ring, low enough to walk over.

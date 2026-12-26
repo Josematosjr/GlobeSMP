@@ -55,6 +55,7 @@ var closing := false
 var managed := false ## started by the server program (server/), which makes the backups and stops us by closing stdin
 var land: Land
 var nearby: Nearby ## who is close to a place
+var regrow_every := 60.0 * float(Data.read_json("crash_sites").starter_ring.regrow_minutes) ## seconds
 var until_empty := false
 var alone := 0
 var visited := false
@@ -150,6 +151,7 @@ func stop() -> void:
 		await get_tree().create_timer(2.0).timeout
 		save_all(true)
 	for p in players.values(): send(p, "kick", "The server is closing. Your progress is saved." if save_fails == 0 else "The server is closing.")
+	Net.deliver_all()
 	say("Saved. Goodbye." if save_fails == 0 else "Closing WITHOUT saving the changes since %s: %s" % [Time.get_datetime_string_from_unix_time(saved_at, true), store.trouble])
 	await get_tree().create_timer(0.4).timeout
 	Net.leave()
@@ -158,12 +160,26 @@ func stop() -> void:
 
 # ------------------------------------------------------------------ sending
 func send(p: Dictionary, kind: String, data: Variant = null) -> void:
-	if p.peer in multiplayer.get_peers():
+	if not players.has(p.peer): return
+	if not p.ready: # perhaps an older game that has to be told so
 		Net._s_msg.rpc_id(p.peer, kind, data)
-		Meter.weigh(kind, data)
+		return
+	var m := var_to_bytes([kind, data])
+	Net.post(p.peer, m)
+	Meter.count(kind, m.size())
+## The same for several, packed once. to: numbers of players (peer).
+func send_to(to: Array, kind: String, data: Variant) -> void:
+	if to.is_empty(): return
+	var m := var_to_bytes([kind, data])
+	var n := 0
+	for peer in to:
+		if players.has(peer) and players[peer].ready:
+			Net.post(peer, m)
+			n += 1
+	Meter.count(kind, m.size(), n)
 func tell(p: Dictionary, text: String, color := "") -> void: send(p, "chat", ["", text, color])
 func broadcast(kind: String, data: Variant) -> void:
-	for p in players.values(): if p.ready: send(p, kind, data)
+	send_to(players.keys(), kind, data)
 ## An admin's weather, the same everywhere, for ten minutes.
 func set_sky(kind: String) -> void:
 	sky = kind
@@ -212,7 +228,10 @@ func save_all(everything := false) -> bool:
 		if worlds[b] == null: continue
 		var d: PackedInt32Array = worlds[b].take_dirty()
 		for i in range(0, d.size(), 2): unsaved[[b, Vector2i(d[i], d[i + 1])]] = true
+	var t := Meter.now()
 	store.begin()
+	Meter.add("  saving: start", t)
+	t = Meter.now()
 	for u in unsaved:
 		var w: GlobeWorld = worlds[u[0]]
 		var body: String = Data.planets[u[0]].id
@@ -223,8 +242,9 @@ func save_all(everything := false) -> bool:
 			store.write("INSERT INTO chunks VALUES(?,?,?,?) ON CONFLICT(body,cx,cz) DO UPDATE SET data=excluded.data", [body, k.x, k.y, e.to_byte_array()])
 			land.save_column(w, body, k)
 	land.save_fresh()
+	Meter.add("  saving land", t)
 	var now := Time.get_ticks_msec()
-	var t := Meter.now()
+	t = Meter.now()
 	var who := players.values().filter(func(p): return p.ready and (everything or p.dirty))
 	if not everything: # those who only walked, a few at a time
 		var walked := players.values().filter(func(p): return p.ready and not p.dirty and p.moved and now - p.wrote > MOVED_EVERY)
@@ -314,7 +334,7 @@ func fresh_player() -> Dictionary:
 		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(), "seat": {}, "more": {},
 		# not saved
 		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "struck": 0, "hit": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0, "back": {},
-		"loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
+		"awake": 0, "loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
 
 # ------------------------------------------------------------------ joining
 func _on_join(peer: int) -> void:
@@ -373,6 +393,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 		elif store.db.error() != "":
 			refuse(p, "The server can't read its save right now. Try again in a minute.")
 			return
+	while p.inv.size() < Game.EQUIP: p.inv.append(null) # saved before there was a place for a shield
 	p.id = who.player_id
 	p.name = who.username
 	if who.role == "admin": p.role = "admin"
@@ -430,12 +451,17 @@ func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
 	return w.overlaps(ox, oz, Vector3(p.pos[0] - ox, p.pos[1] + 0.05, p.pos[2] - oz), 0.29, 1.7)
 
 func card(p: Dictionary) -> Dictionary:
-	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
+	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else "", "off": p.inv[39][0] if p.inv[39] else ""}
 	for q in parts: q.card(p, d)
 	return d
 
-## Something about a player changed that everybody sees: their badge, title or gear.
-func recard(p: Dictionary) -> void: if p.ready: broadcast("who", card(p))
+## Something about a player changed that everybody sees: their badge, title or gear. Their skin is many times larger than
+## all the rest and everybody has it already, so it stays out; who changes a skin sends card() itself.
+func recard(p: Dictionary) -> void:
+	if not p.ready: return
+	var d := card(p)
+	d.erase("skin")
+	broadcast("who", d)
 
 func set_skin(p: Dictionary, png: PackedByteArray) -> void:
 	if png.size() > 65536: return
@@ -448,6 +474,8 @@ func _on_leave(peer: int) -> void:
 	if not players.has(peer): return
 	var p: Dictionary = players[peer]
 	players.erase(peer)
+	if peer in multiplayer.get_peers(): Net.deliver(peer) # why they have to go is their last message
+	Net.mail.erase(peer)
 	if not p.ready: return
 	look_into(p, "")
 	for q in parts: q.left(p)
@@ -578,7 +606,7 @@ func _process(dt: float) -> void:
 		t = Meter.now()
 		save_all()
 		Meter.add("saving", t)
-	if acc.regrow >= 60.0 * float(Data.read_json("crash_sites").starter_ring.regrow_minutes):
+	if acc.regrow >= regrow_every:
 		acc.regrow = 0.0
 		_regrow()
 	if acc.day >= 6 * 3600.0:
@@ -595,6 +623,9 @@ func _process(dt: float) -> void:
 			p.stat_dirty = false
 			send(p, "stats", {"hp": p.hp, "food": p.food, "air": p.air, "credits": p.credits, "mode": p.mode})
 	Meter.add("bags and health", t)
+	t = Meter.now()
+	Net.deliver_all()
+	Meter.add("sending messages", t)
 	Meter.add(Meter.WHOLE, began)
 	if Meter.turn() and Meter.print_it: print(Meter.line())
 
@@ -610,54 +641,52 @@ func _send_states() -> void:
 		Meter.weigh("(people and animals)", m[1])
 	Meter.add("sending positions", t)
 
-func states() -> Array: # [player, what they are told]
+func states() -> Array: # [player, [time, people, animals]], packed as in report.gd
 	turn += 1
-	var list := []
+	var who := PackedFloat64Array() # peer, body, x, z, how wide the world is, 1 flies or drives + 2 not seen by others
+	var text := PackedByteArray()
+	var ends := PackedInt32Array()
+	var arms: ServerPart = part("combat")
+	var wide := Data.planets.map(func(q): return 0 if Space.flat(q) else q.width)
 	for p in players.values():
 		if not p.ready or not p.started: continue
-		var s: Dictionary = ships.get(p.veh, {})
-		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings, p.get("eats", false), part("combat").bits(p)])
-	var herds := _herds() if ticks != told else {}
+		var riding: bool = p.veh != ""
+		Report.put_person(text, [p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if riding else [], riding and ships.get(p.veh, {}).get("pilot", 0) == p.peer, p.body_yaw, p.swings, p.get("eats", false), arms.bits(p)])
+		ends.append(text.size())
+		who.append_array([p.peer, p.b, p.pos[0], p.pos[2], wide[p.b] if p.b >= 0 else 0, int(riding) + (2 if unseen.has(p.peer) else 0)])
+	var people := GlobeWorld.share_out(who, text, ends, turn)
+	var near := _animals_for(who) if ticks != told else []
 	told = ticks
 	var out := []
-	for p in players.values(): if p.ready and p.started: out.append([p.peer, [time, _people_for(p, list), _animals_for(p, herds)]])
+	for i in people.size(): out.append([int(who[i * 6]), [time, people[i], near[i] if near else PackedByteArray()]])
 	return out
 
-func _people_for(p: Dictionary, list: Array) -> Array:
-	var near := []
-	for e in list:
-		if e[0] == p.peer or (unseen.has(e[0]) and not unseen.has(p.peer)): continue
-		if e[1] == p.b and p.b >= 0:
-			var d := maxf(absf(Space.wrap_dx(Data.planets[p.b], e[2] - p.pos[0])), absf(e[4] - p.pos[2]))
-			if d > 4000 and turn % 15: continue # hardly a dot: once a second is enough
-			if d > 200 and e[9] == "" and (turn + e[0]) % 3: continue # far away and on foot
-			near.append(e)
-		elif e[1] == p.b or e[1] < 0 or p.b < 0 or turn % 15 == 0: near.append(e)
-	return near
-
-## Animals that have news, sorted into squares of 128 blocks: planet -> square -> list.
-func _herds() -> Dictionary:
-	var out := {}
+## Animals that have news, for everybody within 90 blocks of them.
+func _animals_for(who: PackedFloat64Array) -> Array:
+	var out := []
+	out.resize(who.size() / 6)
+	out.fill(PackedByteArray())
 	for b in beasts:
-		var squares := {}
-		var n: int = Data.planets[b].width >> 7
+		var here := PackedInt32Array()
+		var eyes := PackedFloat64Array()
+		for i in out.size():
+			if int(who[i * 6 + 1]) != b: continue
+			here.append(i)
+			eyes.append_array([who[i * 6 + 2], who[i * 6 + 3]])
+		if here.is_empty(): continue
+		var at := PackedFloat64Array()
+		var text := PackedByteArray()
+		text.resize(beasts[b].size() * Report.BEAST)
+		var n := 0
 		for id in beasts[b]:
 			var a: Dictionary = beasts[b][id]
 			if (a.still or a.wait > 0) and (ticks + id) % 3: continue
-			var k := Vector2i(posmod(int(floor(a.x)) >> 7, n), int(a.z) >> 7)
-			if not squares.has(k): squares[k] = []
-			squares[k].append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt, a.get("look", 0)])
-		out[b] = squares
-	return out
-
-func _animals_for(p: Dictionary, herds: Dictionary) -> Array:
-	var out := []
-	if not herds.has(p.b): return out
-	var pl: Dictionary = Data.planets[p.b]
-	for z in range(int(p.pos[2] - 90) >> 7, (int(p.pos[2] + 90) >> 7) + 1):
-		for x in range(int(p.pos[0] - 90) >> 7, (int(p.pos[0] + 90) >> 7) + 1):
-			for e in herds[p.b].get(Vector2i(posmod(x, pl.width >> 7), z), []):
-				if absf(Space.wrap_dx(pl, e[2] - p.pos[0])) < 90 and absf(e[4] - p.pos[2]) < 90: out.append(e)
+			Report.put_beast(text, n * Report.BEAST, id, a)
+			at.append(a.x)
+			at.append(a.z)
+			n += 1
+		var got := GlobeWorld.share_near(eyes, at, text, Report.BEAST, Data.planets[b].width, 90.0)
+		for i in here.size(): out[here[i]] = got[i]
 	return out
 
 func _tick(dt: float) -> void:
@@ -716,8 +745,7 @@ func send_blocks(b: int, ch: PackedInt32Array) -> void:
 			var k := Vector2i(ch[i] >> 5, ch[i + 2] >> 5)
 			if current.has(k): mine.append_array(ch.slice(i, i + 4))
 		if not mine.is_empty():
-			Net._s_blocks.rpc_id(p.peer, b, mine)
-			Meter.weigh("(blocks)", mine)
+			tell_blocks(p, b, mine)
 
 ## Sends the changed columns around a player that they don't have in the latest version.
 func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
@@ -741,6 +769,7 @@ func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
 	for k in close:
 		if p.sent.get([b, k], 0) == v[k]: continue
 		p.sent[[b, k]] = v[k]
+		Net.deliver(p.peer)
 		Net._s_column.rpc_id(p.peer, b, k.x, k.y, w.get_edits(k.x, k.y, false))
 
 func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
@@ -830,6 +859,8 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 		if not q.is_empty(): # its name comes first, the land around it can wait
 			see(p, "place:" + q.id, q.name, q.get("text", ""), "place")
 			return
+		var h := Hidden.found(p.b, w, p.pos)
+		if not h.is_empty(): see(p, h.key, h.title, h.text, "hidden")
 		var bi: Dictionary = Data.biome_info(pl.id, w.biome(int(floor(p.pos[0])), int(floor(p.pos[2]))))
 		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
 	for q in Data.places[pl.id]:
@@ -1025,15 +1056,17 @@ func spill(p: Dictionary, id: String, n: int, dur := -1) -> int:
 	tell(p, "Your bag is full.", "#ffd27a")
 	return n
 
-func wear(p: Dictionary) -> void:
-	var s = p.inv[p.slot]
+func wear(p: Dictionary, at := -1) -> void: # what is in the hand, or in another place of the bag
+	if at < 0: at = p.slot
+	var s = p.inv[at]
 	if s == null or s[2] <= 0 or p.mode == "creative": return
 	s[2] -= 1
 	if s[2] <= 0 and Data.item(s[0]).has("tank"): # an empty tank is no reason to throw a tool away
-		if not Gear.refill(p.inv, p.slot): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
+		if not Gear.refill(p.inv, at): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
 	elif s[2] <= 0:
-		p.inv[p.slot] = null
+		p.inv[at] = null
 		send(p, "broke", s[0])
+		if at >= Game.INV: broadcast("who", card(p))
 	p.inv_dirty = true
 
 func slots_for(p: Dictionary, i: int) -> Array: # [array, index]
@@ -1088,7 +1121,7 @@ func _moved(p: Dictionary, from: int, to: int, id: String, n: int) -> void:
 			mark("ship", p.box.substr(5))
 			send(p, "box", [p.box, {"type": "ship", "slots": ships[p.box.substr(5)].cargo}])
 	if from >= 100 and to < 100 and boxes.has(p.box) and boxes[p.box].type == "furnace" and from == 102: tut(p, "collect", id, n)
-	if (from >= Game.INV and from < 100) or (to >= Game.INV and to < 100): broadcast("who", card(p))
+	if (from >= Game.INV and from < 100) or (to >= Game.INV and to < 100): recard(p)
 
 func act_quick(p: Dictionary, a: Array) -> void: # shift-click
 	var i := int(a[0])
@@ -1295,9 +1328,14 @@ func gone(b: int, x: int, y: int, z: int, id: int) -> void:
 		lights.changed(b, ch[0], ch[2], ch[3])
 		send_blocks(b, ch)
 
+func tell_blocks(p: Dictionary, b: int, ch: PackedInt32Array) -> void:
+	var m := var_to_bytes(["", b, ch])
+	Net.post(p.peer, m)
+	Meter.count("(blocks)", m.size())
+
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
-	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
+	if id >= 0: tell_blocks(p, p.b, PackedInt32Array([x, y, z, id]))
 
 func act_break(p: Dictionary, a: Array) -> void: # x, y, z, and for big tools the side that is hit, see gear.gd
 	var at := Vector3i(int(a[0]), int(a[1]), int(a[2]))
@@ -1331,7 +1369,7 @@ func _still_there(p: Dictionary, list: Array[Vector3i]) -> void:
 	for c in list:
 		var id := world(p.b).get_block(c.x, c.y, c.z)
 		if id > 0: ch.append_array([c.x, c.y, c.z, id])
-	if not ch.is_empty(): Net._s_blocks.rpc_id(p.peer, p.b, ch)
+	if not ch.is_empty(): tell_blocks(p, p.b, ch)
 
 ## One block goes into the player's bag, with everything that belongs to it. Whether they may is asked before.
 func _take(p: Dictionary, at: Vector3i, held: Dictionary) -> void:
@@ -1623,6 +1661,7 @@ func _on_act(peer: int, kind: String, a: Array) -> void:
 		if a.size() == 1 and a[0] is Dictionary: hello(p, a[0])
 		return
 	if not p.ready: return
+	if kind in ["idle_here", "chat", "command"]: p.awake = Time.get_ticks_msec() # somebody is there, see part_idle.gd
 	match kind:
 		"start": if a.size() == 1: start_on(p, str(a[0]))
 		"skin":

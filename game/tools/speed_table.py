@@ -33,6 +33,7 @@ def row(name, ms, limit, calls="", longest=""):
 row("everything counted", total, limits["everything"] * share)
 row("processor, network included", ticks * 10.0 / seconds, limits["processor"] * share)
 known = limits["parts"]
+row("work that no row weighs", (use[whole][0] - sum(v[0] for k, v in use.items() if k != whole and not k.startswith(("> ", "  ")))) / n, limits["not weighed"])
 for k, v in sorted(use.items(), key=lambda e: -e[1][0]):
 	if k == whole: continue
 	limit = known.get(k, limits["any part"] if k.startswith("part ") else limits["any request"] if k.startswith("> ") else None)
@@ -43,6 +44,7 @@ if use[whole][2] > limits["longest frame"] * slack:
 net = json.loads(next(l for l in bots.splitlines() if l.startswith("NET "))[4:])
 print("sent to a player each second: %.1f KB on average, %.1f KB at most (limit %d)%s" % (net["average"], net["most"], limits["KB sent"], "   OVER" if net["most"] > limits["KB sent"] else ""))
 bad += net["most"] > limits["KB sent"]
+print("enemies around the players at the end: %d" % net.get("foes", 0))
 print("before packing: " + ", ".join("%s %.1f KB" % (k, v / n / 1024 / players) for k, v in sorted(sent.items(), key=lambda e: -e[1])[:8]))
 mb = int(marks[1][5]) / 1024
 print("memory of the server %.0f MB (limit %d)%s" % (mb, limits["memory"], "   OVER" if mb > limits["memory"] else ""))

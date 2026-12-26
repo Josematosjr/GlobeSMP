@@ -127,6 +127,56 @@ func play() -> void:
 	click(MOUSE_BUTTON_LEFT, false)
 	await rest(0.4)
 	ok("the drill digs a passage two high", at(0, Y, Z - 4) == 0 and at(0, Y + 1, Z - 4) == 0 and at(0, Y + 2, Z - 4) > 0, [count("cobblestone") + count("stone") - had, p.area])
+	# --- free fall
+	await go(0.5, Y + 0.05, Z + 4.5)
+	cmd("heal")
+	p.pitch = 0.0
+	p.yaw = 0.0
+	await go(0.5, Y + 150, Z + 4.5)
+	await wait(func(): return p.falls, 5)
+	var drop := p.seq
+	key(KEY_D, true)
+	await rest(1.6)
+	ok("falling free they spread their arms", p.falls and p.anim() == Avatar.FALL and p.vel.y < -28.0 and p.vel.y > -37.0, p.vel)
+	ok("and steer", p.vel.x > 6.0, p.vel)
+	key(KEY_D, false)
+	await tap(KEY_SPACE)
+	ok("Space with nothing on the back is a flip", p.anim() == Avatar.FLIP, p.anim())
+	await rest(0.9)
+	p.pitch = -1.3
+	key(KEY_W, true)
+	await wait(func(): return p.vel.y < -46.0, 4)
+	ok("looking down they dive", p.dive > 0.7 and p.vel.y < -46.0, [p.dive, p.vel])
+	key(KEY_W, false)
+	ok("the server believes it", p.seq == drop)
+	await go(0.5, Y + 0.05, Z + 4.5) # before the ground comes
+	await wait(func(): return p.ground, 5)
+	cmd("heal")
+	# --- grappling hook
+	cmd("gamemode creative")
+	cmd("fill 6 %d %d 9 %d %d stone" % [Y, Z + 6, Y + 11, Z + 9])
+	await wait(func(): return at(6, Y + 11, Z + 6) == Data.bid("stone"))
+	cmd("gamemode survival")
+	await take("grappling_hook")
+	await go(-6.5, Y + 0.05, Z + 7.5)
+	await wait(func(): return p.ground, 4)
+	drop = p.seq
+	p.yaw = -PI / 2
+	p.pitch = atan2(9.9, 12.5) # just under the edge
+	await rest(0.4)
+	click(MOUSE_BUTTON_RIGHT, true)
+	await wait(func(): return p.aloft == "hook", 2)
+	click(MOUSE_BUTTON_RIGHT, false)
+	ok("the hook holds on", p.aloft == "hook", p.rope)
+	await wait(func(): return p.ground and p.pos()[1] > Y + 11.5, 6)
+	ok("and pulls them up over the edge", p.ground and p.pos()[1] > Y + 11.5, [p.pos()[1] - Y, p.pos()[0]])
+	ok("the server lets it, too", p.seq == drop)
+	ok("each throw wears it once", c.inv[p.slot] and int(c.inv[p.slot][2]) == int(Data.item("grappling_hook").durability) - 1, c.inv[p.slot])
+	Net.act("hook", [300, Y, Z, 300.0, Y, Z]) # the message of a game that throws further than it may
+	await rest(0.6)
+	ok("nothing out of reach", int(c.inv[p.slot][2]) == int(Data.item("grappling_hook").durability) - 1, c.inv[p.slot])
+	cmd("fill 6 %d %d 9 %d %d air" % [Y, Z + 6, Y + 11, Z + 9])
+	await rest(0.4)
 	# --- parachute
 	await go(0.5, Y + 0.05, Z + 4.5)
 	await put_on("parachute", 2)
@@ -170,8 +220,13 @@ func play() -> void:
 	await tap(KEY_SPACE)
 	await rest(0.25)
 	key(KEY_SPACE, true)
-	await rest(3.0)
-	ok("the jetpack climbs", p.aloft == "jet" and p.l.y - low > 12.0, "%.1f blocks in 3 seconds" % (p.l.y - low))
+	await rest(0.15)
+	ok("the jetpack kicks", p.aloft == "jet" and p.vel.y > 5.0 and p.recoil.length() > 0.0, p.vel)
+	await rest(1.9)
+	ok("and climbs", p.aloft == "jet" and p.l.y - low > 12.0, "%.1f blocks in 2 seconds" % (p.l.y - low))
+	await wait(func(): return p.hot, 3)
+	await rest(0.5)
+	ok("until it is too hot, then it hovers", p.hot and p.vel.y < 0.0 and p.vel.y > -4.0, [p.heat, p.vel])
 	key(KEY_SPACE, false)
 	ok("and drinks from its tank", c.inv[38] and int(c.inv[38][2]) < 585, c.inv[38])
 	await wait(func(): return p.vel.y < -8.0 and p.l.y - low < 9.0, 9)
@@ -240,10 +295,13 @@ func watch() -> void:
 	print("BEN READY")
 	var seen := {}
 	var view_of := {}
+	var ropes := {}
 	await wait(func():
 		for q in c.ents.people.values(): if q.has("card") and q.card.name == "Ann":
 			seen[q.anim] = true
 			if q.node.visible and q.node._gear_view and q.node._gear_view.visible: view_of[q.node._gear_view.kind] = true
-		return seen.has(Avatar.JET) and view_of.has("jet"), 75)
-	ok("others see her fly", seen.has(Avatar.GLIDE) and seen.has(Avatar.CHUTE) and seen.has(Avatar.JET), seen.keys())
+		if c.part("gear").fx.ropes.size(): ropes["seen"] = true
+		return seen.has(Avatar.JET) and view_of.has("jet"), 95)
+	ok("others see her fall and fly", [Avatar.FALL, Avatar.FLIP, Avatar.HOOK, Avatar.GLIDE, Avatar.CHUTE, Avatar.JET].all(func(a): return seen.has(a)), seen.keys())
+	ok("and the rope of her hook", ropes.size() == 1)
 	ok("with an open canopy, a wing and flames", view_of.size() == 3, view_of.keys())

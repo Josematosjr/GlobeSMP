@@ -15,6 +15,7 @@
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -195,6 +196,7 @@ public:
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
 	godot::PackedFloat32Array rocks() const;
+	godot::PackedInt32Array hidden_near(int64_t x, int64_t z, int r) const;
 	int cave_at(int64_t x, int y, int64_t z) const; // the block that gives the cave here its colour, 0 in plain rock
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
@@ -246,6 +248,8 @@ public:
 	int64_t bench(int cx, int cz, int n);
 	static int64_t process_memory();
 	static void tidy_memory();
+	static godot::Array share_out(const godot::PackedFloat64Array &who, const godot::PackedByteArray &text, const godot::PackedInt32Array &ends, int turn);
+	static godot::Array share_near(const godot::PackedFloat64Array &eyes, const godot::PackedFloat64Array &at, const godot::PackedByteArray &text, int size, double width, double r);
 	godot::Dictionary survey(int cx, int cz, int n) const;
 };
 
@@ -253,6 +257,12 @@ class GlobeDB : public godot::RefCounted {
 	GDCLASS(GlobeDB, godot::RefCounted)
 	sqlite3 *db = nullptr;
 	godot::String err;
+	std::string where;
+	std::thread tidier;
+	std::mutex tidy_lock;
+	std::condition_variable tidy_wake;
+	bool tidy_stop = false, tidy_due = false;
+	void tidy_loop(std::string path);
 protected:
 	static void _bind_methods();
 public:

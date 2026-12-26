@@ -1,4 +1,4 @@
-GLOBE prototype 0.7.0
+GLOBE prototype 0.8.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -22,15 +22,23 @@ KEYS
   Left mouse break    Right mouse place, use, wear, hold it to eat    E inventory and crafting
   Q drop what you hold    Shift + right mouse place against a door or chest
   F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
+  J K L answer a call or an alert    O quests    B group games    I look at a player's profile
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways
   (roll in space), Shift boost, R hold speed, V cockpit, F land. The mouse turns the ship;
-  hold a mouse button and drag to look around. Aim at a planet, a moon, the station
+  hold the right mouse button to look around. Aim at a planet, a moon, the station
   or the small house that marks your home, and hold R to fly there by itself.
+  W and S change the speed on the way, steering takes over.
   G calls your ship from 300 blocks away or more, once a minute.
   It comes down on your landing pad when one is near, and F close to a landing pad lands you on it.
   A rover, hovercraft or submarine comes with its own pad. Leave it anywhere: it is gone while you are away
   and back in the same spot when you return. At the pad, F brings it back and P packs both up.
+
+FIGHTING
+  Left mouse strikes: hold it to draw back, let go for a heavy blow. Right mouse raises a shield or aims.
+  X dodges    R reloads a blaster, or locks on to an opponent with a blade in hand
+  At the controls of a ship, left mouse shoots and holding the right mouse button looks around.
+  Players can only hurt each other when both have switched it on in the menu, or in a bounty or a game.
 
 STATION
   F talks to the people who live there, 1 to 9 choose an answer.
@@ -38,6 +46,10 @@ STATION
 CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
+
+AWAY FROM THE KEYBOARD
+  After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,
+  and a minute later you leave the server. Everything is saved and you come back to the same place, also in your ship.
 
 ADMIN
   Open the console with F10. Creative on/off, teleport, time, give items and more are buttons there.

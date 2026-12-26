@@ -5,7 +5,7 @@ extends RefCounted
 ## The menu pictures are drawn once with tools/bake_tools.sh into data/tools.art.map (run it
 ## after adding or changing a tool); a tool missing there is drawn when needed, about 0.04 seconds each.
 
-const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill"]
+const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill", "hook", "rod", "camera"]
 const PACKS := ["chute", "glider", "jet"] ## worn on the back, see gear.gd; here is what the hand and the menus show
 const MOTOR := ["saw", "drill"] ## these run instead of swinging
 const PIC := 64
@@ -24,6 +24,8 @@ static var _baked: Variant ## id -> png
 
 static func kind_of(id: String) -> String:
 	var it: Dictionary = Data.item(id) if id != "" else {}
+	var arm := ArmArt.kind_of(it)
+	if arm: return arm
 	for k in ["art", "tool", "icon"]: if it.get(k, "") in KINDS: return it[k]
 	if it.get("gear", "") in PACKS: return it.gear
 	return "shears" if id == "shears" else ""
@@ -43,6 +45,11 @@ static func get_tool(id: String) -> Array:
 		_made[id] = [Shaper.mesh(s.arrays(false)), mat]
 	return _made[id]
 
+## The colour of the streak behind it.
+static func streak(id: String) -> Color:
+	var made := id.get_slice("_", 0)
+	return Color((MADE.get(made, MADE.iron) as Array)[1])
+
 static func _flat(c: Color, glow := 0.0, more := {}) -> Dictionary: return {"c": c, "tone": 0.045, "shine": [0.0, 0.35, glow]}.merged(more, true)
 ## Rows of [x, y, z, width, height] in dots, as in BeastShapes.
 static func _taper(s: Shaper, st: Dictionary, rows: Array, o := {}) -> void:
@@ -51,7 +58,7 @@ static func _b(s: Shaper, st: Dictionary, x: float, y: float, z: float, w: float
 	s.box(st, Vector3(x, y + h * 0.5, z) * DOT, Vector3(w, h, l) * DOT, 0, turn)
 
 ## Every new kind of tool gets a branch here and its name in KINDS.
-static func shape(id: String) -> Shaper:
+static func shape(id: String, picture := false) -> Shaper:
 	var made := id.get_slice("_", 0)
 	if made == "wooden": made = "wood"
 	var m: Array = MADE.get(made, MADE.iron)
@@ -159,6 +166,45 @@ static func shape(id: String) -> Shaper:
 					var turned := Transform3D(Basis(Vector3.UP, i * 0.42), Vector3(0, 0, 0.4) * DOT)
 					_taper(s, pale if i % 2 else grey, [[0, 13.6 + i * 3.2, 0, wide * 0.72, wide * 0.72], [0, 14.6 + i * 3.2, 0, wide, wide], [0, 16.9 + i * 3.2, 0, wide * 0.7, wide * 0.7]], {"up": Vector3.BACK, "xf": turned})
 				_taper(s, pale, [[0, 29.4, 0.4, 2.0, 2.0], [0, 32.6, 0.4, 0.3, 0.3]], up_)
+		"hook": # a launcher with a drum of rope and three claws at its mouth
+			var body := _flat(Color("#5b6679"))
+			var dark := _flat(Color("#343b48"))
+			var cord := _flat(Color("#e8c07a"), 0.0, {"marks": [["rl", 0.6, 0.0, 1.2, 9.0, Color("#c79a55")]]})
+			var claw := _flat(Color("#dbe2ee"))
+			_b(s, dark, 0, -4.6, 1.2, 3.0, 8.6, 3.6, Vector3(-0.2, 0, 0))
+			_b(s, body, 0, 3.4, 0, 6.4, 9.6, 6.4)
+			_b(s, _flat(Color("#f28a2e")), 0, 11.0, 0, 7.0, 2.0, 7.0)
+			_b(s, dark, 0, 13.0, 0, 4.4, 4.6, 4.4)
+			for w in [-1.0, 1.0]: _b(s, cord, w * 4.6, 4.4, 0, 2.8, 6.6, 6.8)
+			for w in [-1.0, 1.0]: _b(s, dark, w * 6.4, 3.8, 0, 1.0, 7.8, 8.0)
+			_b(s, claw, 0, 17.0, 0, 2.2, 3.4, 2.2)
+			for i in 3: _taper(s, claw, [[0, 19.4, 0.4, 1.8, 2.2], [0, 21.0, 4.0, 1.7, 2.1], [0, 17.6, 6.6, 1.4, 1.8], [0, 14.4, 6.2, 0.5, 0.7]], {"xf": Transform3D(Basis(Vector3.UP, i * TAU / 3.0 + PI), Vector3.ZERO)})
+		"rod":
+			var cork := _flat(Color("#d9a066"))
+			var red_ := _flat(Color("#e9533c"))
+			var cane := _flat(Color("#b06f3c"), 0.0, {"marks": [["rlse", 0, 16, 0, 17.4, Color("#7d4a26")], ["rlse", 0, 26, 0, 27.4, Color("#7d4a26")]]})
+			_taper(s, cork, [[0, -9.0, 0, 2.0, 2.0], [0, 4.0, 0, 1.8, 1.8]], up_)
+			_b(s, _flat(Color("#53301e")), 0, -10.0, 0, 2.4, 1.4, 2.4)
+			_b(s, red_, 0, 4.0, 0, 2.2, 1.2, 2.2)
+			_taper(s, cane, [[0, 5.0, 0, 1.3, 1.3], [0, 24.0, -0.6, 1.0, 1.0], [0, 44.0, -3.0, 0.6, 0.6]], up_)
+			_b(s, _flat(Color("#aab4c4")), 1.8, 5.0, -1.2, 2.2, 4.4, 4.4)
+			_b(s, _flat(Color("#3c4350")), 3.4, 6.2, -1.2, 1.4, 1.8, 1.8)
+			for y in [16.0, 29.0, 42.0]: _b(s, _flat(Color("#dcdee9")), 0, y, -1.3 - (y - 14.0) * 0.08, 0.6, 1.1, 1.1)
+			_b(s, red_, 0, 40.0, -3.4, 1.0, 1.6, 1.0)
+		"camera":
+			var shell := _flat(Color("#e6ecf5"))
+			var skin := _flat(Color("#c4772f"))
+			var black := _flat(Color("#2c3140"))
+			s.box(shell, Vector3(0, 0, 0) * DOT, Vector3(17, 11, 6) * DOT, 0, Vector3.ZERO, {"bev": 0.4})
+			_b(s, skin, 0, -4.4, 0, 17.4, 6.6, 6.4)
+			_b(s, shell, 0, 5.0, 0, 7, 3.0, 5.4)
+			_b(s, _flat(Color("#e9533c")), 5.6, 5.2, 0, 2.8, 1.6, 2.8)
+			_b(s, _flat(Color("#aab4c4")), -5.8, 5.2, 0, 3.6, 1.2, 3.6)
+			_b(s, black, 0, -5.0, -4.4, 9.4, 9.4, 3.4)
+			_b(s, _flat(Color("#aab4c4")), 0, -4.4, -6.4, 8.2, 8.2, 1.2)
+			_b(s, _flat(Color("#3fa8e8"), 0.35), 0, -3.0, -7.0, 5.4, 5.4, 0.8)
+			_b(s, _flat(Color("#ffffff"), 0.6), -1.2, -0.4, -7.5, 1.4, 1.4, 0.4)
+			_b(s, _flat(Color("#fff3c4"), 0.5), -5.8, 1.6, -3.2, 3.2, 2.2, 0.8)
 		"chute":
 			var bag := _flat(Color("#f28a2e"))
 			var strap := _flat(Color("#3a4252"))
@@ -203,6 +249,7 @@ static func shape(id: String) -> Shaper:
 			_b(s, _flat(Color(MADE.iron[2])), 0, -1.2, 0, 1.9, 1.8, 4.6)
 			var inside := _flat(Color("#3fa4f2"), 0.12, {"marks": [["e", 1.4, 5.6, 4.0, 6.6, Color("#8fd4ff")], ["e", 4.6, 2.0, 7.0, 3.0, Color("#8fd4ff")]]}) if id.begins_with("water") else _flat(Color("#7f8498"))
 			_b(s, inside, 0, -5.0 if id.begins_with("water") else -5.3, 0, 8.4, 0.9 if id.begins_with("water") else 0.8, 8.4)
+		_: if kind in ArmArt.KINDS: ArmArt.shape(s, id, kind, picture)
 	s.finish()
 	return s
 
@@ -225,7 +272,7 @@ static func bake() -> int:
 
 ## Draws a tool without a graphics card: seen from the side, turned a little, with a dark line around it.
 static func draw(id: String) -> Image:
-	var s := shape(id)
+	var s := shape(id, true)
 	var paint := Coat.new().paint(s)
 	const K := 3 ## drawn larger, then made smaller
 	var w := PIC * K
@@ -233,6 +280,10 @@ static func draw(id: String) -> Image:
 	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind not in ["shovel", "spade"] else 1.2))
 	if kind in PACKS: view = Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, 0.55) if kind != "glider" else Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.95) * Basis(Vector3.UP, PI + 0.35)
 	if kind == "bucket": view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, PI * 0.25)
+	if kind == "gun": view = Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.3) * Basis(Vector3.UP, -PI * 0.5 + 0.35)
+	elif kind == "shield": view = Basis(Vector3.RIGHT, 0.12) * Basis(Vector3.UP, PI - 0.45)
+	elif kind in ["bomb", "cell"]: view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, 0.7)
+	elif kind == "bow": view = Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.1) * Basis(Vector3.UP, -PI * 0.5 + 0.3)
 	var pts := PackedVector3Array()
 	var lo := Vector2(9, 9)
 	var hi := -lo

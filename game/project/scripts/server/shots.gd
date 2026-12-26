@@ -27,13 +27,14 @@ func shoot(b: int, from: Array, v: Vector3, what: String, by := {}, more := {}) 
 	var o := [floorf(from[0]), 0.0 if b >= 0 else floorf(from[1]), floorf(from[2])]
 	var sh := {"id": next, "b": b, "kind": what, "k": k, "by": by, "from": from, "o": o, "p0": Vector3(from[0] - o[0], from[1] - o[1], from[2] - o[2]), "v": v, "g": Arms.pull(k, b), "t": 0.0, "all": 0.0,
 		"hit": float(more.get("hit", by.get("hit", k.get("hit", 0)))), "item": more.get("item", k.get("item", "")), "near": [], "look": 0, "stop": INF, "wall": {}, "seen": []}
+	if more.has("free"): sh.free = true
 	next += 1
 	_aim(sh)
 	for p in s.players.values():
 		if p.ready and p.b == b and gap(b, p.pos, from).length() < (Arms.SEEN if b >= 0 else 4000.0): sh.seen.append(p.peer)
 	air[sh.id] = sh
 	var who: Dictionary = s.by_id.get(by.get("player", ""), {})
-	_tell(sh, "shot", [sh.id, what, b, from, v, who.get("peer", 0), more.get("n", 0)])
+	_tell(sh, "shot", [sh.id, what, b, from, v, who.get("peer", 0), more.get("n", 0)] + ([more.drift] if more.has("drift") else []))
 	return sh.id
 
 ## Something that flies straight can only meet one wall, so it is looked for once.
@@ -52,7 +53,7 @@ func gap(b: int, a: Array, z: Array) -> Vector3: # from a to z, the short way ro
 func place(sh: Dictionary, p: Vector3) -> Array:
 	return [fposmod(sh.o[0] + p.x, Data.planets[sh.b].width) if sh.b >= 0 and not Space.flat(Data.planets[sh.b]) else sh.o[0] + p.x, sh.o[1] + p.y, sh.o[2] + p.z]
 func _tell(sh: Dictionary, kind: String, d: Array) -> void:
-	for peer in sh.seen: if s.players.has(peer): s.send(s.players[peer], kind, d)
+	s.send_to(sh.seen, kind, d)
 
 func frame(dt: float) -> void:
 	if smoke and smoke[0].until < s.time: smoke.pop_front()
@@ -118,7 +119,8 @@ func _fly(sh: Dictionary) -> void:
 			if sh.v.length() < 2.2 and n.y > 0.5:
 				sh.v = Vector3.ZERO
 				sh.g = 0.0
-			sh.all += sh.t
+			elif sh.v.length() < 0.6: sh.v = Vector3.ZERO # caught at a wall: straight down
+			sh.all += sh.t + Arms.TICK # also when it is stuck in a corner, or the fuse would never end
 			sh.t = 0.0
 			_tell(sh, "shot_turn", [sh.id, place(sh, sh.p0), sh.v])
 		else: return _end(sh, stop, 1, wall.normal)
@@ -149,7 +151,7 @@ func _end(sh: Dictionary, at: Vector3, how: int, normal := Vector3.UP) -> void:
 	air.erase(sh.id)
 	var here := place(sh, at)
 	_tell(sh, "shot_end", [sh.id, here, how, normal])
-	if sh.k.has("burst"): boom(sh.b, place(sh, at + normal * 0.15), float(sh.k.burst[0]), float(sh.k.burst[1]), sh.k.burst[2], sh.by)
+	if sh.k.has("burst"): boom(sh.b, place(sh, at + normal * 0.15), float(sh.k.burst[0]), float(sh.k.burst[1]) * (Fighters.MIGHT if sh.by.has("beast") else 1.0), sh.k.burst[2], sh.by)
 	if how > 0 and sh.b >= 0 and sh.k.has("stays") and sh.by.has("player") and not sh.has("free") and randf() < float(sh.k.stays):
 		var d := at + normal * 0.3
 		s.part("drops").lay(sh.b, Vector3i(int(floor(sh.o[0] + d.x)), int(floor(d.y)), int(floor(sh.o[2] + d.z))), sh.item, 1)
@@ -160,7 +162,7 @@ func boom(b: int, pos: Array, r: float, hit: float, what: String, by := {}) -> v
 	if what == "smoke":
 		smoke.append({"b": b, "pos": pos, "r": r, "until": s.time + SMOKE})
 		smoke.sort_custom(func(x, y): return x.until < y.until)
-	for p in s.players.values(): if p.ready and p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN: s.send(p, "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
+	s.send_to(s.players.values().filter(func(p): return p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN).map(func(p): return p.peer), "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
 	for q in s.parts: q.boom(b, pos, r, what, by)
 	if what == "smoke" or b < 0: return
 	var w: GlobeWorld = s.world(b)

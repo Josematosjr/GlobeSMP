@@ -133,7 +133,7 @@ func _taken() -> Dictionary:
 func _own() -> Dictionary:
 	var best := {}
 	for s in c.ents.ships.values():
-		if s.owner == c.my_id and Ships.is_ship(s.item) and (best.is_empty() or s.b == c.view.body): best = s
+		if s.owner == c.my_id and Ships.is_ship(s.item) and not s.has("lent") and (best.is_empty() or s.b == c.view.body): best = s
 	return best
 
 # ------------------------------------------------------------------ keys

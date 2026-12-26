@@ -735,6 +735,7 @@ func _input(e: InputEvent) -> void:
 			if mouse_is_free: mouse_free(false)
 			elif player.veh == "" and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: pick(posmod(player.slot + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 9))
 			elif e.button_index == MOUSE_BUTTON_LEFT: player.use_wait = maxf(player.use_wait, 0)
+			if e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: player.tapped |= int(e.button_index)
 		return
 	if not e is InputEventKey: return
 	var k: Key = e.physical_keycode if e.physical_keycode else e.keycode

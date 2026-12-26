@@ -44,7 +44,23 @@ func join(host_name: String, port: int) -> int:
 		multiplayer.multiplayer_peer = peer
 	return e
 
+## Handing a message to the network costs ten times as much as packing it, however small it is. So what the server has to
+## say to a player within one frame goes out as one message, in the same order: post() keeps it, deliver() sends it.
+var mail := {} ## player -> [messages as bytes]
+func post(to: int, m: PackedByteArray) -> void:
+	if mail.has(to): mail[to].append(m)
+	else: mail[to] = [m]
+## Before anything reliable that does not go through post(), or it would overtake what was said before.
+func deliver(to: int) -> void:
+	if not mail.has(to): return
+	_u_mail.rpc_id(to, mail[to])
+	mail.erase(to)
+func deliver_all() -> void:
+	for to in mail: _u_mail.rpc_id(to, mail[to])
+	mail.clear()
+
 func leave() -> void:
+	mail.clear()
 	if peer:
 		peer.close()
 		peer = null
@@ -67,7 +83,7 @@ func _c_state(s: Array) -> void:
 @rpc("authority", "call_remote", "reliable", 0)
 func _s_msg(kind: String, data: Variant) -> void: message.emit(kind, data)
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
-func _s_states(d: Array) -> void: states.emit(d)
+func _s_states(d: Array) -> void: states.emit([d[0], Report.people(d[1]), Report.beasts(d[2])])
 @rpc("authority", "call_remote", "reliable", 0)
 func _s_blocks(body: int, d: PackedInt32Array) -> void: blocks.emit(body, d)
 @rpc("authority", "call_remote", "reliable", 0)
@@ -76,3 +92,9 @@ func _s_column(body: int, cx: int, cz: int, d: PackedInt32Array) -> void: column
 ## name that sorts last keeps the numbers of the others: older games still understand "update needed".
 @rpc("authority", "call_remote", "reliable", 0)
 func _t_land(body: int, cx: int, cz: int, d: PackedByteArray) -> void: kept_land.emit(body, cx, cz, d)
+@rpc("authority", "call_remote", "reliable", 0)
+func _u_mail(l: Array) -> void:
+	for m in l:
+		var d: Array = bytes_to_var(m)
+		if d[0] == "": blocks.emit(d[1], d[2])
+		else: message.emit(d[0], d[1])

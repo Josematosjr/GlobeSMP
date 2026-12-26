@@ -155,7 +155,7 @@ func move(p: Dictionary, pos: Array, yaw: float, text := "") -> void:
 func own_ship(p: Dictionary) -> Dictionary:
 	var best := {}
 	for q in s.ships.values():
-		if q.owner != p.id or not Ships.is_ship(q.item): continue
+		if q.owner != p.id or not Ships.is_ship(q.item) or q.has("lent"): continue # a taxi goes back to its office
 		if best.is_empty() or (q.b == body) and best.b != body or q.id == p.ship and (q.b == body or best.b != body): best = q
 	return best
 

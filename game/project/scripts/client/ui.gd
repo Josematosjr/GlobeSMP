@@ -236,7 +236,8 @@ static func dist_text(d: float) -> String:
 func step(dt: float) -> void:
 	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
 	var p: Player = c.player
-	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"]
+	var game: GameView = c.part("games").view # a group game may need neither the hotbar nor the name of the land
+	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
@@ -245,7 +246,7 @@ func step(dt: float) -> void:
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and (p.third == 0 or p.shoulder > 0.5) and screen == null
+	cross.visible = p.veh == "" and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -271,7 +272,7 @@ func step(dt: float) -> void:
 		if p.aim_ent.get("kind") == "ship":
 			a = "%s of %s" % [p.aim_ent.name, p.aim_ent.owner]
 			h = "[key:F] Get in    [key:H] Hold    [key:P] Pack up"
-		elif p.aim_ent.get("kind") == "animal":
+		elif p.aim_ent.get("kind") in ["animal", "player"]:
 			a = p.aim_ent.name
 			h = "[key:LMB] Hit"
 		elif p.target.has("id"):
@@ -283,17 +284,19 @@ func step(dt: float) -> void:
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
+		if game and not game.bag(): h = ""
 		for q in c.parts:
 			var own: String = q.says(p.target, p.held())
 			if own != "":
 				h = own
 				break
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
-	aim_label.text = a
+	aim_label.text = a if game == null or game.bag() else ""
 	hint.text = h
 	flight.text = _flight(p)
 	var v: View = c.view
-	if v.body >= 0:
+	if game and game.place(): _info(game.place())
+	elif v.body >= 0:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()
 		var tod := Space.local_time(pl, q[0], v.time) * 24.0
@@ -540,7 +543,7 @@ func grid(from: int, n: int, cols: int, all: Array) -> GridContainer:
 func _bag() -> void:
 	var slots := []
 	var equip := Kit.col([], 5)
-	for q in [["space_helmet", 36], ["space_suit", 37], ["oxygen_tank", 38]]:
+	for q in [["space_helmet", 36], ["space_suit", 37], ["oxygen_tank", 38], ["iron_shield", 39]]:
 		var s := Slot.new(self, q[1])
 		s.ghost = q[0]
 		slots.append(s)
@@ -641,7 +644,7 @@ func near_bench() -> bool:
 	return false
 
 ## The player as others see them, turning slowly.
-func _portrait() -> Control:
+func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
 	var vp := SubViewportContainer.new()
 	vp.stretch = true
 	vp.custom_minimum_size = Vector2(170, 190)
@@ -653,8 +656,8 @@ func _portrait() -> Control:
 	vp.add_child(sv)
 	var a := Avatar.new()
 	sv.add_child(a)
-	a.set_skin(c.player.avatar.picture())
-	var id := func(i: int) -> String: return c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
+	a.set_skin(card.skin if card else c.player.avatar.picture())
+	var id := func(i: int) -> String: return card[["head", "body", "back"][i - 36]] if card else c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()
 	cam.fov = 28
@@ -673,10 +676,11 @@ func _portrait() -> Control:
 	sv.add_child(we)
 	vp.draw.connect(func(): vp.draw_style_box(Kit.box(Color(0.02, 0.035, 0.09, 0.6), 4, 0, Color(Kit.LINE, 0.5)), Rect2(Vector2.ZERO, vp.size)))
 	var tick := func():
-		var now: Array = [id.call(36), id.call(37), id.call(38)]
+		var now: Array = [id.call(36), id.call(37), id.call(38), id.call(39)]
 		if str(now) != worn[0]:
 			worn[0] = str(now)
 			a.set_gear(now[0], now[1], now[2])
+			a.set_off(now[3])
 		a.rotation.y = sin(c.now * 0.5) * 0.6
 		a.animate(sv.get_process_delta_time(), 0, 0)
 	var t := Timer.new()
@@ -933,7 +937,7 @@ func console_line(t: String) -> void:
 func _players() -> void:
 	var p := Kit.panel()
 	var body := Kit.col([], 7)
-	body.custom_minimum_size.x = 640
+	body.custom_minimum_size.x = 760
 	p.add_child(body)
 	center(p)
 	refresh = func():
@@ -941,7 +945,7 @@ func _players() -> void:
 		body.add_child(title("Players"))
 		var how := {}
 		for f in c.friends: how[f[0]] = f
-		body.add_child(_person(c.my_name, "you", Kit.ACCENT, []))
+		body.add_child(_person(c.my_name, "you", Kit.ACCENT, [Kit.button("Profile", func(): c.part("plate").show_of(""))]))
 		var online := {}
 		for q in c.ents.people.values():
 			if not q.has("card"): continue
@@ -953,15 +957,17 @@ func _players() -> void:
 			if not m.is_empty():
 				where = "in space" if m.b < 0 else Data.planets[m.b].name
 				if m.b == c.view.body and m.b >= 0: where += ", " + dist_text(Space.dist([Space.wrap_dx(Data.planets[m.b], m.pos[0] - c.player.pos()[0]), m.pos[1], m.pos[2]], [0.0, c.player.pos()[1], c.player.pos()[2]])) + " away"
-			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _friend_buttons(id, state)))
+			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
+		body.add_child(c.part("combat").switch())
 		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet.", 13, Kit.DIM, true))
 	refresh.call()
 
-func _person(who: String, where: String, col: Color, buttons: Array) -> Control:
+func _person(who: String, where: String, col: Color, buttons: Array, card := {}) -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 8, Color(Kit.LINE, 0.4)))
-	p.add_child(Kit.row([Kit.icon(Glyph.tex("people"), 20), Kit.label(who, 16, col), Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
+	var fame: Array = card.get("rep", [])
+	p.add_child(Kit.row([Kit.icon(Glyph.tex(Repute.paths[fame[0]].icon if fame else "people"), 20), Kit.label(who, 16, col)] + ([Kit.label(Repute.title(fame[0], fame[1]), 13, Color(Repute.paths[fame[0]].color))] if fame else []) + [Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
 	return p
 
 func _friend_buttons(id: String, state: String) -> Array:

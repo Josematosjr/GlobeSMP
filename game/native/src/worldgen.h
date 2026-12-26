@@ -66,9 +66,10 @@ struct Rock {
 	std::vector<Gem> gems; float x = 0, y = 0, z = 0, r = 0, rx = 0, ry = 0, rz = 0, flat = 0, pit[6][4]; int kind = 0; uint32_t seed = 0; bool hollow = false; };
 enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM, T_CRYSTAL, T_SPIRE, T_DEAD,
 	T_JUNGLE, T_REDWOOD, T_CHERRY, T_MAPLE, T_BAMBOO, T_MANGROVE, T_CYPRESS, T_BUSH, T_LOG, T_PUFF, T_FLAT,
-	T_BOULDER, T_HOODOO, T_CORAL, T_TUBES, T_VENT, T_BERG, T_ICESPIKE, T_SHARDS, T_FANPILE, T_LAST };
+	T_BOULDER, T_HOODOO, T_CORAL, T_TUBES, T_VENT, T_BERG, T_ICESPIKE, T_SHARDS, T_FANPILE,
+	T_WILLOW, T_PINE, T_BAOBAB, T_COIL, T_LAST };
 // Leafy kinds colour the distant land, the rest are props.
-inline bool leafy(int k) { return k <= T_ACACIA || k == T_MUSHROOM || (k >= T_JUNGLE && k <= T_CYPRESS) || k == T_PUFF || k == T_FLAT; }
+inline bool leafy(int k) { return k <= T_ACACIA || k == T_MUSHROOM || (k >= T_JUNGLE && k <= T_CYPRESS) || k == T_PUFF || k == T_FLAT || (k >= T_WILLOW && k < T_LAST); }
 
 struct Surface {
 	float h = 0; int biome = 0; float land = 99, bank = 1, crack = 0; uint8_t volcano = 0;
@@ -77,13 +78,15 @@ struct Surface {
 	uint16_t paint = 0; // ground block chosen by a natural wonder
 	bool solid = false, clear = false; // no caves below; no trees and rocks on top
 	bool plants = true;
+	uint8_t crown = 0; // a giant tree here reaches this high, for the view from afar
 };
 // Land above the ground: domes, floating islands and rock arches.
 enum OverKind { O_DOME, O_ISLE, O_ARCH };
 struct Over { int kind, x, z, biome; float rad, base, H, thick, ux, uz; uint32_t q; };
 
 // ---- natural wonders, listed in planets.json or scattered by chance
-enum FeatKind { F_REGION, F_PEAK, F_VOLCANO, F_CRATER, F_TABLE, F_FALLS, F_SPRINGS, F_ARCH, F_LAKE, F_RIFT, F_SPIRES, F_CAVERN, F_LAST };
+enum FeatKind { F_REGION, F_PEAK, F_VOLCANO, F_CRATER, F_TABLE, F_FALLS, F_SPRINGS, F_ARCH, F_LAKE, F_RIFT, F_SPIRES, F_CAVERN,
+	F_GIANT, F_SINK, F_GARDEN, F_HEART, F_BONES, F_STAR, F_RING, F_LAST }; // from F_GIANT on: hidden places, see secrets.h
 struct Feat {
 	int kind = F_REGION, x = 0, z = 0, biome = -1;
 	float r = 100, H = 0, len = 0, ux = 1, uz = 0; // radius, height or depth, half length and direction of a rift
@@ -91,6 +94,9 @@ struct Feat {
 	int y = 0; // middle of a cavern, water level of a lake. 0: from the land
 	uint16_t a = 0, b = 0, c = 0; // blocks, see each kind
 	bool sharp = false;
+	int hidden = -1; // hidden places: which one of the world's list
+	uint16_t box = 0; // and the chest in it
+	TreeDef tree; // and what grows there
 };
 struct ScatterDef { Feat f; uint64_t biomes = ~0ULL; float chance = 0, r2 = 0, H2 = 0; int y2 = 0; };
 // ---- level ground for built places
@@ -132,6 +138,9 @@ struct CellIndex {
 	}
 };
 
+} // namespace globe
+#include "grove.h"
+namespace globe {
 struct Generator;
 // Built places. One subclass per file, see places.h.
 inline std::atomic<int> far_cells{ 4 }, far_least{ 2 }; // cells of a distant building per step of the land around it, fewer on Low and Medium; the smallest cell, in blocks
@@ -147,6 +156,10 @@ struct Builder {
 inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
 inline void rock_column(const Generator &g, int cx, int cz, uint16_t *out); // rocks.h
 inline void place_rocks(Generator &g);
+inline float secret_reach(const Feat &f); // these four: secrets.h
+inline void secret_ground(const Generator &g, const Feat &f, float dx, float dz, float d, double fx, double fz, float &h, Surface &s);
+template <class S> void secret_blocks(const Generator &g, std::vector<uint16_t> &b, const Feat &f, int bx, int bz, S surf);
+inline void scatter_secrets(Generator &g);
 struct StarterPlans;
 inline void starter_ring(const Generator &g, std::vector<uint16_t> &b, int sx, int sz, int lx, int lz); // starter.h
 struct Generator {
@@ -181,14 +194,14 @@ struct Generator {
 	std::shared_ptr<StarterPlans> starters;
 
 	std::vector<Feat> feats;
-	std::vector<ScatterDef> scatter;
+	std::vector<ScatterDef> scatter, hidden;
 	std::vector<Pad> pads;
 	std::vector<Over> arches; // the big fixed ones
 	std::vector<std::shared_ptr<Builder>> builders;
 	CellIndex feat_at, pad_at;
 
 	int gap_x(int a, int b) const { int d = imod(a - b, W); return d > W / 2 ? d - W : d; } // shortest way from b to a
-	static float reach(const Feat &f) { return f.kind == F_RIFT ? f.len + f.r * 6 : (f.kind == F_CAVERN ? f.r + 420.0f : f.r * 1.7f); }
+	static float reach(const Feat &f) { return f.kind >= F_GIANT ? secret_reach(f) : f.kind == F_RIFT ? f.len + f.r * 6 : (f.kind == F_CAVERN ? f.r + 420.0f : f.r * 1.7f); }
 	void add_pad(const Pad &p) { if (pads.size() < 65000) pads.push_back(p); }
 	float ground(int x, int z) const { return shape(imod(x, W), z).h; }
 	// Is something already here? Regions do not count, they are only names and nature.
@@ -266,6 +279,7 @@ struct Generator {
 			if (p.y == 0) { p.y = int(shape(p.x, p.z).h); if (has_liquid && !(p.flags & PAD_SEABED)) p.y = std::max(p.y, SEA + 2); }
 		}
 		index_pads();
+		scatter_secrets(*this); // these need the land as it is, with all that is built on it
 		for (auto &b : builders) b->ready(*this);
 	}
 
@@ -662,7 +676,7 @@ struct Generator {
 				if (f.a && p * k > 3) s.paint = f.a;
 			} break;
 			case F_CAVERN: if (d < 1.1f) s.land = std::max(s.land, 5.0f); break;
-			default: break;
+			default: if (f.kind >= F_GIANT) secret_ground(*this, f, dx, dz, d, fx, fz, h, s);
 		}
 	}
 	void level_pads(int x, int z, float &h, Surface &s) const {
@@ -955,310 +969,8 @@ struct Generator {
 			if (c && id && (force ? !REG[*c].opaque : (*c == 0 || (wet && REG[*c].shape != SHAPE_CUBE)))) *c = id;
 		}
 	};
-	// x, y, z: the block above the ground. No part may reach further than 8 blocks sideways.
-	void tree(const Brush &w, int x, int y, int z, const TreeDef &t, Rng r) const {
-		const uint16_t lg = t.log, lf = t.leaves;
-		auto trunk = [&](int h, int wide = 1) {
-			for (int i = -1; i < h; i++)
-				for (int a = 0; a < wide; a++)
-					for (int c = 0; c < wide; c++) w.put(x + a, y + i, z + c, lg, true);
-		};
-		// A chunky crown: a rounded box with a few corners missing, so no two look alike.
-		auto crown = [&](int cx, int cy, int cz, int rad, int up, int down) {
-			for (int dy = -down; dy <= up; dy++) {
-				float k = dy > 0 ? float(dy) / (up + 0.7f) : float(-dy) / (down + 0.9f);
-				int q = rad - (k > 0.55f) - (k > 0.85f);
-				for (int dz = -q; dz <= q; dz++)
-					for (int dx = -q; dx <= q; dx++) {
-						int ax = std::abs(dx), az = std::abs(dz);
-						if (ax == q && az == q && q > 0) continue;
-						if (ax + az >= q * 2 - 1 && q > 1 && (r.next() & 3) == 0) continue;
-						if ((ax == q || az == q) && (hash3(cx + dx, cy + dy, cz + dz, 9) & 7) == 0) continue;
-						w.put(cx + dx, cy + dy, cz + dz, lf, false);
-					}
-			}
-		};
-		static const int D8[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
-		auto limb = [&](int from, int dir, int len, int rise, int &ex, int &ey, int &ez) {
-			ex = x; ey = y + from; ez = z;
-			for (int i = 0; i < len; i++) {
-				ex += D8[dir][0]; ez += D8[dir][1];
-				if (i < rise) ey++;
-				w.put(ex, ey, ez, lg, true);
-			}
-		};
-		int h, ex, ey, ez;
-		switch (t.kind) {
-			case T_BIRCH:
-				h = 7 + r.range(5);
-				crown(x, y + h - 2, z, 2, 3, 2);
-				trunk(h);
-				break;
-			case T_SPRUCE: {
-				h = 9 + r.range(9);
-				int bare = 1 + r.range(3);
-				for (int i = bare; i <= h; i++) {
-					int left = h - i, rad = std::min(4, (left + 2) / 3);
-					rad -= (left % 3 == 1) + (left % 3 == 2 && rad > 2);
-					if (left < 2) rad = left; // the tip
-					for (int dz = -rad; dz <= rad; dz++)
-						for (int dx = -rad; dx <= rad; dx++)
-							if (std::abs(dx) + std::abs(dz) <= rad + rad / 2) w.put(x + dx, y + i, z + dz, lf, false);
-				}
-				w.put(x, y + h + 1, z, lf, false);
-				trunk(h);
-			} break;
-			case T_PALM: {
-				h = 7 + r.range(6);
-				int dir = r.range(4), bend = 1 + r.range(3), cx = x, cz = z;
-				for (int i = -1; i < h; i++) {
-					if (i > h / 2 && bend && (i & 1)) { cx += D8[dir][0]; cz += D8[dir][1]; bend--; w.put(cx, y + i - 1, cz, lg, true); }
-					w.put(cx, y + i, cz, lg, true);
-				}
-				for (auto &d : D8) {
-					int len = d[0] && d[1] ? 3 : 4;
-					for (int i = 1; i <= len; i++) w.put(cx + d[0] * i, y + h - (i > 2) - (i > 3), cz + d[1] * i, lf, false);
-				}
-				w.put(cx, y + h, cz, lf, false); w.put(cx, y + h + 1, cz, lf, false);
-			} break;
-			case T_ACACIA: {
-				h = 5 + r.range(3);
-				trunk(h - 1);
-				int n = 2 + r.range(2), d0 = r.range(4);
-				for (int k = 0; k < n; k++) {
-					limb(h - 3 + k, (d0 + k * 2 + (k == 2)) % 8, 2 + r.range(2), 3, ex, ey, ez);
-					int rad = 3 + (k == 0);
-					for (int dz = -rad; dz <= rad; dz++)
-						for (int dx = -rad; dx <= rad; dx++) {
-							if (std::abs(dx) + std::abs(dz) > rad + rad / 2) continue;
-							w.put(ex + dx, ey + 1, ez + dz, lf, false);
-							if (std::abs(dx) < rad - 1 && std::abs(dz) < rad - 1) w.put(ex + dx, ey + 2, ez + dz, lf, false);
-						}
-				}
-			} break;
-			case T_CACTUS:
-				h = 3 + r.range(4);
-				for (int i = 0; i < h; i++) w.put(x, y + i, z, lg, true);
-				for (int k = 0; k < 2; k++)
-					if (h > 3 && r.range(3)) {
-						int d = k * 2 + r.range(2), at = 1 + r.range(h - 3);
-						w.put(x + D8[d][0], y + at, z + D8[d][1], lg, true);
-						for (int i = 0; i < 2; i++) w.put(x + D8[d][0] * 2, y + at + i, z + D8[d][1] * 2, lg, true);
-					}
-				if (lf && r.range(2)) w.put(x, y + h, z, lf, false);
-				break;
-			case T_MUSHROOM: {
-				h = 6 + r.range(10);
-				int rad = 3 + r.range(3);
-				trunk(h);
-				if (h > 11) for (auto &d : D8) if (!(d[0] && d[1])) for (int i = -1; i < 2; i++) w.put(x + d[0], y + i, z + d[1], lg, true);
-				for (int dy = 0; dy < 4; dy++) {
-					int q = dy == 0 || dy == 1 ? rad : (dy == 2 ? rad - 1 : rad - 3);
-					for (int dz = -q; dz <= q; dz++)
-						for (int dx = -q; dx <= q; dx++) {
-							int d = dx * dx + dz * dz;
-							if (d > q * q + 1 || (dy == 0 && d < (q - 1) * (q - 1))) continue;
-							w.put(x + dx, y + h - 1 + dy, z + dz, lf, false);
-						}
-				}
-			} break;
-			case T_CRYSTAL: case T_SHARDS: {
-				// leaning prisms from one root
-				int n = t.kind == T_CRYSTAL ? 3 + r.range(4) : 2 + r.range(2);
-				for (int k = 0; k < n; k++) {
-					int len = t.kind == T_CRYSTAL ? (k ? 4 + r.range(6) : 8 + r.range(9)) : 2 + r.range(3);
-					float lx = k ? (r.f() - 0.5f) * 1.1f : 0.1f, lz = k ? (r.f() - 0.5f) * 1.1f : 0.1f;
-					bool fat = k == 0 && len > 8;
-					for (int i = -1; i < len; i++) {
-						int px = x + int(std::floor(lx * i + 0.5f)), pz = z + int(std::floor(lz * i + 0.5f));
-						uint16_t m = (k & 1) && lf ? lf : lg;
-						w.put(px, y + i, pz, m, true);
-						if (fat && i < len - 3) { w.put(px + 1, y + i, pz, m, true); w.put(px, y + i, pz + 1, m, true); }
-						if (fat && i < len / 2) w.put(px + 1, y + i, pz + 1, m, true);
-					}
-				}
-			} break;
-			case T_SPIRE: case T_HOODOO: case T_ICESPIKE: {
-				h = t.kind == T_HOODOO ? 6 + r.range(9) : 9 + r.range(17);
-				for (int i = -3; i < h; i++) {
-					int rad = t.kind == T_HOODOO ? (i > h - 4 && i < h - 1 ? 2 : (i < 1 ? 2 : 1)) : (i < h / 4 ? 2 : (i < h * 2 / 3 ? 1 : 0));
-					for (int dz = -rad; dz <= rad; dz++)
-						for (int dx = -rad; dx <= rad; dx++)
-							if (std::abs(dx) + std::abs(dz) <= rad + 1) w.put(x + dx, y + i, z + dz, (lf && (t.kind == T_HOODOO ? (i / 2) % 2 == 0 : i >= h - 2)) ? lf : lg, true);
-				}
-			} break;
-			case T_DEAD:
-				h = 4 + r.range(4);
-				trunk(h);
-				for (int k = 0; k < 3; k++) limb(h - 1 - k, r.range(8), 1 + r.range(3), 2, ex, ey, ez);
-				break;
-			case T_JUNGLE: {
-				h = 13 + r.range(10);
-				int d = r.range(4);
-				limb(h - 6, d, 4, 2, ex, ey, ez);
-				crown(ex, ey + 1, ez, 3, 1, 1);
-				limb(h - 9, d ^ 1, 3, 2, ex, ey, ez);
-				crown(ex, ey + 1, ez, 2, 1, 1);
-				crown(x, y + h, z, 5, 2, 1);
-				crown(x, y + h + 2, z, 3, 1, 0);
-				trunk(h, 2);
-				for (int k = 0; k < 4; k++) for (int i = -1; i < 2 - (k & 1); i++) w.put(x + (k < 2 ? -1 : 2) * (k & 1 ? 1 : 0) + (k & 1 ? 0 : k / 2), y + i, z + (k & 1 ? k / 2 : (k ? 2 : -1)), lg, true);
-			} break;
-			case T_REDWOOD: {
-				h = 24 + r.range(16);
-				for (int i = h / 3; i <= h + 1; i++) {
-					int left = h + 1 - i, rad = std::min(5, 1 + left / 4);
-					rad -= left % 3;
-					if (rad < 1) rad = left ? 1 : 0;
-					for (int dz = -rad; dz <= rad + 1; dz++)
-						for (int dx = -rad; dx <= rad + 1; dx++) {
-							int ax = dx > 0 ? dx - 1 : -dx, az = dz > 0 ? dz - 1 : -dz;
-							if (ax + az <= rad + rad / 2) w.put(x + dx, y + i, z + dz, lf, false);
-						}
-				}
-				trunk(h, 2);
-				for (int i = -1; i < 3; i++) { w.put(x - 1, y + i, z, lg, true); w.put(x + 2, y + i, z + 1, lg, true); w.put(x + 1, y + i, z - 1, lg, true); w.put(x, y + i, z + 2, lg, true); }
-			} break;
-			case T_CHERRY: {
-				h = 5 + r.range(3);
-				trunk(h);
-				int d = r.range(4);
-				for (int k = 0; k < 3; k++) {
-					limb(h - 2 + (k == 2), k == 2 ? 4 + r.range(4) : d ^ k, 2 + r.range(2), 2, ex, ey, ez);
-					crown(ex, ey + 1, ez, 3, 1, 1);
-					for (int j = 0; j < 5; j++) { // hanging sprays
-						int px = ex + r.range(7) - 3, pz = ez + r.range(7) - 3, n = 1 + r.range(3);
-						for (int i = 0; i < n; i++) w.put(px, ey - 1 - i, pz, lf, false);
-					}
-				}
-				crown(x, y + h + 1, z, 3, 2, 1);
-			} break;
-			case T_MAPLE:
-				h = 5 + r.range(4);
-				crown(x, y + h, z, 3, 3, 2);
-				limb(h - 3, r.range(4), 3, 2, ex, ey, ez);
-				crown(ex, ey + 1, ez, 2, 1, 1);
-				trunk(h + 1);
-				break;
-			case T_BAMBOO:
-				h = 9 + r.range(9);
-				for (int i = -1; i < h; i++) w.put(x, y + i, z, lg, true);
-				for (int i = h / 2; i <= h; i += 2) { int d = r.range(4); w.put(x + D8[d][0], y + i, z + D8[d][1], lf, false); if (i > h - 4) w.put(x + D8[d ^ 1][0], y + i, z + D8[d ^ 1][1], lf, false); }
-				w.put(x, y + h, z, lf, false);
-				break;
-			case T_MANGROVE: {
-				h = 7 + r.range(4);
-				for (int i = 3; i < h; i++) w.put(x, y + i, z, lg, true);
-				for (int k = 0; k < 4; k++) {
-					int px = x, pz = z;
-					for (int i = 3; i >= -4; i--) { if (i == 2 || i == 0) { px += D8[k][0]; pz += D8[k][1]; } w.put(px, y + i, pz, lg, true); }
-				}
-				crown(x, y + h, z, 4, 2, 1);
-			} break;
-			case T_CYPRESS:
-				h = 8 + r.range(6);
-				for (int i = 1; i <= h; i++) {
-					int rad = i > h - 3 ? 0 : 1;
-					for (int dz = -rad; dz <= rad; dz++) for (int dx = -rad; dx <= rad; dx++) if (std::abs(dx) + std::abs(dz) < 2 || (i > 2 && i < h - 5)) w.put(x + dx, y + i, z + dz, lf, false);
-				}
-				trunk(h - 2);
-				break;
-			case T_BUSH:
-				w.put(x, y, z, lg, true);
-				crown(x, y + r.range(2), z, 1 + r.range(2), 1, 0);
-				break;
-			case T_LOG: {
-				int d = r.range(2) * 2, len = 4 + r.range(4);
-				for (int i = 0; i < len; i++) {
-					w.put(x + D8[d][0] * i, y, z + D8[d][1] * i, lg, false);
-					if (lf && r.range(3) == 0) w.put(x + D8[d][0] * i, y + 1, z + D8[d][1] * i, lf, false);
-				}
-			} break;
-			case T_PUFF: {
-				// flat slabs of blossom on thick limbs, the shape of the second planet
-				h = 3 + r.range(4);
-				trunk(h + 1);
-				int n = 2 + r.range(3), d0 = r.range(4);
-				for (int k = 0; k < n; k++) {
-					int wx = 2 + r.range(3), wz = 2 + r.range(3), tall = 1 + r.range(2);
-					if (k == 0) { ex = x; ey = y + h; ez = z; } else limb(h - 2 + r.range(2), (d0 + k) % 4, 3 + r.range(2), 1 + r.range(3), ex, ey, ez);
-					for (int dy = 0; dy <= tall; dy++)
-						for (int dz = -wz; dz <= wz; dz++)
-							for (int dx = -wx; dx <= wx; dx++) {
-								if ((std::abs(dx) == wx && std::abs(dz) == wz) || (dy == tall && (std::abs(dx) == wx || std::abs(dz) == wz))) continue;
-								w.put(ex + dx, ey + 1 + dy, ez + dz, lf, false);
-							}
-				}
-			} break;
-			case T_FLAT: {
-				h = 7 + r.range(6);
-				int d = r.range(4), cx = x, cz = z;
-				for (int i = -1; i < h; i++) {
-					if (i == h / 3 || i == h * 2 / 3) { cx += D8[d][0]; cz += D8[d][1]; w.put(cx, y + i - 1, cz, lg, true); }
-					w.put(cx, y + i, cz, lg, true);
-					if (i < h / 2) { w.put(cx + 1, y + i, cz, lg, true); w.put(cx, y + i, cz + 1, lg, true); }
-				}
-				for (int k = 0; k < 3; k++) {
-					int rad = k == 0 ? 5 : (k == 1 ? 4 : 2);
-					for (int dz = -rad; dz <= rad; dz++)
-						for (int dx = -rad; dx <= rad; dx++)
-							if (dx * dx + dz * dz <= rad * rad + 1 && !(k == 0 && dx * dx + dz * dz < 4) && (hash3(cx + dx, k, cz + dz, 3) & 7)) w.put(cx + dx, y + h - 1 + k, cz + dz, lf, false);
-				}
-				for (int k = 0; k < 7; k++) { int px = cx + r.range(9) - 4, pz = cz + r.range(9) - 4; for (int i = 0, n = 1 + r.range(3); i < n; i++) w.put(px, y + h - 2 - i, pz, lf, false); }
-			} break;
-			case T_BOULDER: {
-				int a = 1 + r.range(3), c = 1 + r.range(3), e = 1 + r.range(3);
-				for (int dy = -1; dy <= e; dy++)
-					for (int dz = -c; dz <= c; dz++)
-						for (int dx = -a; dx <= a; dx++) {
-							float q = float(dx * dx) / (a * a + 0.5f) + float(dz * dz) / (c * c + 0.5f) + float(dy * dy) / (e * e + 0.5f);
-							if (q < 1.15f) w.put(x + dx, y + dy, z + dz, lf && (hash3(x + dx, y + dy, z + dz, 4) & 3) == 0 ? lf : lg, dy < 0);
-						}
-			} break;
-			case T_CORAL: // branching
-				for (int k = 0; k < 4; k++) {
-					int px = x, pz = z, py = y, len = 3 + r.range(5);
-					for (int i = 0; i < len; i++) {
-						w.put(px, py, pz, (k & 1) && lf ? lf : lg, false);
-						if (i & 1 || r.range(3) == 0) { px += D8[k][0]; pz += D8[k][1]; w.put(px, py, pz, (k & 1) && lf ? lf : lg, false); }
-						py++;
-					}
-				}
-				break;
-			case T_TUBES:
-				for (int k = 0; k < 5; k++) { int px = x + r.range(4), pz = z + r.range(4); for (int i = 0, n = 2 + r.range(5); i < n; i++) w.put(px, y + i, pz, (k & 1) && lf ? lf : lg, false); }
-				break;
-			case T_FANPILE: {
-				int d = r.range(2), wide = 2 + r.range(2);
-				for (int dy = 0; dy <= wide + 1; dy++)
-					for (int i = -wide; i <= wide; i++)
-						if (i * i + (dy - 1) * (dy - 1) <= wide * wide + 1 && (dy > 1 || std::abs(i) < 2)) w.put(x + (d ? i : 0), y + dy, z + (d ? 0 : i), lg, false);
-			} break;
-			case T_VENT:
-				h = 3 + r.range(5);
-				for (int i = -1; i < h; i++)
-					for (auto &d : D8) if (!(d[0] && d[1]) || i < h / 2) w.put(x + d[0], y + i, z + d[1], lg, true);
-				for (int i = -1; i < h - 1; i++) w.put(x, y + i, z, lf ? lf : lg, true);
-				break;
-			case T_BERG: {
-				int rad = 4 + r.range(4), up = 3 + r.range(9);
-				for (int dy = -rad; dy <= up; dy++) {
-					float q = dy >= 0 ? rad * (1.0f - float(dy) / (up + 1)) : rad * (1.0f - float(dy * dy) / float((rad + 1) * (rad + 1)));
-					for (int dz = -rad; dz <= rad; dz++)
-						for (int dx = -rad; dx <= rad; dx++)
-							if (std::abs(dx) + std::abs(dz) * 1.2f <= q * 1.25f) w.put(x + dx, SEA + 1 + dy, z + dz, dy == up || (dy > 0 && std::abs(dx) + std::abs(dz) * 1.2f > q * 0.9f) ? (lf ? lf : lg) : lg, false);
-				}
-			} break;
-			default: {
-				bool big = r.range(5) == 0;
-				h = big ? 8 + r.range(4) : 5 + r.range(3);
-				crown(x, y + h, z, big ? 4 : 3, 2, 2);
-				if (big) for (int k = 0; k < 3; k++) { limb(h - 4 + k, r.range(8), 3, 2, ex, ey, ez); crown(ex, ey, ez, 2 + (k & 1), 1, 1); }
-				else if (r.range(2)) crown(x + r.range(3) - 1, y + h + 2, z + r.range(3) - 1, 2, 1, 0);
-				trunk(h + 1);
-			}
-		}
-	}
+	// The trees themselves are in grove.h. x, y, z: the block above the ground.
+	void tree(const Brush &w, int x, int y, int z, const TreeDef &t, Rng r, const Stand &at = Stand()) const { grow_tree(w, x, y, z, t, r, at); }
 	ColPtr finish(std::vector<uint16_t> &b) const {
 		auto c = std::make_shared<Column>();
 		for (int s = 0; s < SECS; s++) c->sec[s] = Section::pack(&b[size_t(s) * CS * CS * CS]);
@@ -1366,14 +1078,22 @@ struct Generator {
 						}
 					}
 				}
-				// the way out
-				float u = dx * f.ux + dz * f.uz - f.r * 0.7f, w = std::fabs(dx * f.uz - dz * f.ux + n2(fx, fz, 64, 125) * 12 * smooth(0, 30, u));
-				if (u > 0 && w < 4.5f && surf(x, z).wet == 0) {
-					float y = low + f.H * 0.15f + 1 + u * 0.55f;
-					if (y > h + 2 || (has_liquid && h < SEA + 2)) continue;
-					float r2 = 1 - w * w / 20.0f;
-					for (int k = std::max(5, int(y)); k <= int(y + 2.5f + 3.5f * r2) && k <= h; k++) b[sidx(x, k, z)] = 0;
-				}
+			}
+		way_out(b, f, bx, bz, low + f.H * 0.15f + 1, 0.55f, surf);
+	}
+	// A tunnel from the edge of a hall up to the surface, in the direction of the hall. y0: its floor at the hall.
+	template <class F> void way_out(std::vector<uint16_t> &b, const Feat &f, int bx, int bz, float y0, float climb, F surf, uint16_t bed = 0) const {
+		for (int z = 0; z < CS; z++)
+			for (int x = 0; x < CS; x++) {
+				float dx = float(gap_x(imod(bx + x, W), f.x)), dz = float(bz + z - f.z), u = dx * f.ux + dz * f.uz - f.r * 0.7f;
+				if (u <= 0) continue;
+				float w = std::fabs(dx * f.uz - dz * f.ux + n2(imod(bx + x, W) + 0.5, bz + z + 0.5, 64, 125) * 12 * smooth(0, 30, u));
+				if (w >= 4.5f || surf(x, z).wet != 0) continue;
+				const int h = int(surf(x, z).h);
+				float y = y0 + u * climb, r2 = 1 - w * w / 20.0f;
+				if (y > h + 2 || (has_liquid && h < SEA + 2)) continue;
+				for (int k = std::max(5, int(y)); k <= int(y + 2.5f + 3.5f * r2) && k <= h; k++) b[sidx(x, k, z)] = 0;
+				if (bed && y > 8 && y <= h) for (int k = int(y) - 1; k > int(y) - 4; k--) if (!REG[b[sidx(x, k, z)]].solid) b[sidx(x, k, z)] = bed; // across caves
 			}
 	}
 
@@ -1584,11 +1304,13 @@ struct Generator {
 					}
 				}
 		}
+		// Hidden places, after ores and geodes, so that nothing runs through them.
+		for (uint16_t i : feat_at.at(imod(bx, W), bz)) if (feats[i].kind >= F_GIANT) secret_blocks(*this, b, feats[i], bx, bz, [&](int x, int z) -> const Surface & { return S(x, z); });
 		// Trees and rocks. Worked out for neighbours too, so crowns cross column borders.
-		auto pick = [&](const BiomeDef &bd, float roll, int lx, int y, int lz, Rng r, bool wet) {
+		auto pick = [&](const BiomeDef &bd, float roll, int lx, int y, int lz, Rng r, bool wet, const Stand &at = Stand()) {
 			for (const TreeDef &t : bd.trees) {
 				if (roll >= t.density) { roll -= t.density; continue; }
-				tree(Brush{ b, wet }, lx, y, lz, t, r);
+				tree(Brush{ b, wet }, lx, y, lz, t, r, at);
 				return;
 			}
 		};
@@ -1609,7 +1331,11 @@ struct Generator {
 					if (!inside) { int bi = s.biome; s = shape(wx, wz); s.biome = bi; }
 					int h = int(s.h);
 					bool wet = has_liquid && h < SEA;
-					if (!s.clear && s.wet <= h && bd.sea == wet && (!wet || h < SEA - 7) && h < bd.rock_y + 6 && s.crack < 0.2f && s.volcano == 0) pick(bd, roll, lx, h + 1, lz, r, wet);
+					if (!s.clear && s.wet <= h && bd.sea == wet && (!wet || h < SEA - 7) && h < bd.rock_y + 6 && s.crack < 0.2f && s.volcano == 0) {
+						// Near the tree line and on bare heights the west wind bends trees and keeps them small.
+						float high = smooth(bd.rock_y - 22.0f, bd.rock_y + 4.0f, s.h);
+						pick(bd, roll, lx, h + 1, lz, r, wet, Stand{ high * 0.3f, high * 0.12f, high > 0.55f });
+					}
 				}
 				for (const Over &o : overs) {
 					if (o.kind != O_ISLE) continue;
@@ -1741,15 +1467,18 @@ struct Generator {
 				return open ? 16 : (step ? 18 : 0); // 18: water that melts into its banks
 			}
 			h = SEA;
+		} else if (step && s.crown && step <= 16) { // one giant tree
+			for (const TreeDef &k : bd.trees) if (leafy(k.kind) && k.leaves) { c = &REG[k.leaves]; break; }
+			h += s.crown;
 		} else if (step && bd.canopy > 0.01f && h < bd.rock_y && !s.clear) {
-			float cover = std::min(0.92f, bd.canopy * 2.6f), roll = h01(mix32((step == 4 ? hash2(x >> 3, z >> 3, 99) : q) + 5)); // close by, a crown is two cells wide
+			float cover = std::min(0.92f, bd.canopy * 3.6f), roll = h01(mix32((step == 4 ? hash2(x >> 3, z >> 3, 99) : q) + 5)); // close by, a crown is two cells wide
 			if (roll < cover) {
 				float w = roll / cover * bd.canopy;
 				const TreeDef *t = nullptr;
 				for (const TreeDef &k : bd.trees) { if (!leafy(k.kind)) continue; t = &k; if (w < k.density) break; w -= k.density; }
 				c = &REG[t->leaves ? t->leaves : t->log];
 				if (side) tint(side, *c, 0.8f);
-				if (step <= 16) h += t->kind == T_JUNGLE ? 15 : (t->kind == T_REDWOOD ? 26 : (t->kind == T_SPRUCE ? 10 : 6));
+				if (step <= 16) h += crown_height(t->kind);
 				shade *= 0.9f;
 			}
 		} else if (!step && bd.canopy > 0.01f && h < bd.rock_y) {
@@ -1757,7 +1486,7 @@ struct Generator {
 			const TreeDef *t = nullptr;
 			for (const TreeDef &k : bd.trees) if (leafy(k.kind) && (!t || k.density > t->density)) t = &k;
 			const BlockDef &l = REG[t->leaves ? t->leaves : t->log];
-			float a = std::min(0.8f, bd.canopy * 2.2f), k = shade * 0.94f;
+			float a = std::min(0.8f, bd.canopy * 3.2f), k = shade * 0.94f;
 			rgb[0] = uint8_t(clampf(lerpf(c->r, l.r, a) * k, 0, 255)); rgb[1] = uint8_t(clampf(lerpf(c->g, l.g, a) * k, 0, 255)); rgb[2] = uint8_t(clampf(lerpf(c->b, l.b, a) * k, 0, 255));
 			return std::max(int(c->light * (1 - a)), int(l.light * a));
 		}
@@ -1769,3 +1498,4 @@ struct Generator {
 };
 
 } // namespace globe
+#include "secrets.h"

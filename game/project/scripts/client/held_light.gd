@@ -39,6 +39,8 @@ func step() -> void:
 		if p.veh == "" and c.inv.size() > p.slot and c.inv[p.slot]:
 			on_hand = glow(c.inv[p.slot][0])
 			if on_hand > 0.0: _add(p.eye() + Vector3(cos(p.yaw), -0.6, -sin(p.yaw)) * 0.3, on_hand)
+		for b in c.part("games").boards.values(): # the lantern on a table people play at
+			if b.visible and spots.size() < MOST and b.position.distance_squared_to(eye) < 40.0 * 40.0: _add(b.position + Vector3(0, 1.25, 0), 0.75)
 		var mine := spots.size()
 		for id in c.ents.people:
 			var q: Dictionary = c.ents.people[id]
