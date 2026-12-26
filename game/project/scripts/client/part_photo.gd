@@ -42,7 +42,7 @@ func reset() -> void:
 
 func _down() -> void:
 	zoom = -1
-	c.player.zoom = 1.0
+	c.player.lens = 1.0
 	finder.visible = false
 	hint.visible = false
 
@@ -63,7 +63,7 @@ func use(_t: Dictionary, item: Dictionary) -> bool:
 		finder.visible = true
 		Kit.clear(hint)
 		hint.add_child(Kit.keys("[key:F] Take the picture   [key:RMB] " + ("Closer" if zoom < 2 else "Put it down"), 14))
-		c.player.zoom = Photos.ZOOM[zoom] * tan(deg_to_rad(c.opt.fov) * 0.5) / tan(deg_to_rad(Photos.FOV) * 0.5)
+		c.player.lens = Photos.ZOOM[zoom] * tan(deg_to_rad(c.opt.fov) * 0.5) / tan(deg_to_rad(Photos.FOV) * 0.5)
 	c.sfx.play("click", -8, 1.3)
 	return true
 
