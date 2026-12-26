@@ -36,15 +36,23 @@ var address := ""
 var own_server := false
 var retry := 0
 var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
-	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false}
+	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false,
+	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
+var tuner := Tuner.new()
+var news := "" ## something to tell the player as soon as there is a place for it
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	var f := ConfigFile.new()
 	if f.load("user://settings.cfg") == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
-	Quality.start(opt)
-	if Quality.is_level(preload("res://scripts/main.gd").arg("--quality")): Quality.use(opt, preload("res://scripts/main.gd").arg("--quality"))
+	tuner.setup(self)
+	Quality.start(opt, tuner.m)
+	if Quality.is_level(preload("res://scripts/main.gd").arg("--quality")):
+		Quality.use(opt, preload("res://scripts/main.gd").arg("--quality"))
+		opt.auto = false
+	news = tuner.begin(opt)
+	add_child(tuner)
 	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
@@ -68,6 +76,7 @@ func _ready() -> void:
 	Net.column.connect(_column)
 	Net.connected.connect(_hello)
 	Net.failed.connect(_failed)
+	get_window().size_changed.connect(func(): Quality.fit(opt, get_viewport()))
 	apply_options()
 	launched = OS.get_environment("GLOBE_LAUNCHED") != ""
 	var Main := preload("res://scripts/main.gd")
@@ -85,10 +94,23 @@ func save_options() -> void:
 	for k in opt: f.set_value("game", k, opt[k])
 	f.save("user://settings.cfg")
 
-## One value moved on the settings screen.
-func option_changed(key: String) -> void:
+## One value changed on the settings page.
+func change_option(key: String, x: Variant) -> void:
+	var old := Tuner.pick(opt)
+	opt[key] = x
 	Quality.changed(opt, key)
+	if key in Tuner.KEYS: tuner.change(old)
 	apply_options()
+
+## Everything back to how it was.
+func restore_options(o: Dictionary) -> void:
+	tuner.change(Tuner.pick(opt))
+	opt.merge(o, true)
+	apply_options()
+
+func tell(t: String) -> void:
+	if state == "play": ui.say("", t, "#ffcf8a")
+	else: news = t
 
 func apply_options() -> void:
 	opt.invert = -1.0 if opt.flip else 1.0
@@ -153,6 +175,14 @@ func main_menu(problem := "") -> void:
 	var ver := Kit.label("Prototype " + Data.VERSION, 13, Color(1, 1, 1, 0.45))
 	r.add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 18)
+	if news != "":
+		var np := Kit.panel(14)
+		np.add_child(Kit.sized(Kit.label(news, 15, Kit.TEXT, true), 380, 66))
+		r.add_child(np)
+		np.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		np.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		np.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+		news = ""
 	show_menu(r)
 
 func _named() -> bool:
@@ -165,7 +195,7 @@ func _named() -> bool:
 func menu_settings() -> void:
 	var r := page()
 	var p := Kit.panel(24)
-	p.add_child(Kit.col([Kit.row([Kit.head("Settings", 20), Kit.space(), Kit.button("Back", func(): main_menu())]), ui.settings_body()], 16))
+	p.add_child(Kit.col([Kit.row([Kit.head("Settings", 20), Kit.space(), Kit.button("Back", func(): main_menu())]), ui.settings_body()], 12))
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(p)
@@ -295,6 +325,7 @@ func quit_to_menu() -> void:
 	else: main_menu()
 
 func quit() -> void:
+	tuner.fine(opt, tuner.well > 20.0)
 	save_options()
 	Net.leave()
 	await get_tree().create_timer(0.15).timeout
@@ -341,6 +372,7 @@ func _forget_land() -> void:
 
 func _msg(k: String, d: Variant) -> void:
 	match k:
+		"lights": view.more_lights(d)
 		"welcome":
 			if Data.leave_out(d.off): _forget_land()
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
@@ -479,7 +511,8 @@ func bench() -> void:
 	var again := func(): bench()
 	var better := Bench.advice(r)
 	var use := func():
-		Quality.use(opt, better)
+		opt.quality = better
+		Quality.changed(opt, "quality")
 		apply_options()
 		main_menu()
 	var g := GridContainer.new()
@@ -583,8 +616,12 @@ func _process(dt: float) -> void:
 				view.render(dt, view.cam.position)
 				ents.step(dt)
 				flows.step(dt)
+				if news != "" and not cine.holds_player():
+					tell(news)
+					news = ""
 	cine.step(dt)
 	ui.step(dt)
+	tuner.step(dt)
 	player.fx.sound(dt, state == "play")
 
 var orbit := 0.0

@@ -70,7 +70,7 @@ func _hand(dt: float) -> void:
 			hand.add_child(m)
 		else:
 			var m := Avatar.held_mesh(id, 0.24)
-			if m.mesh is QuadMesh: m.rotation = Vector3(0.05, 0.75, 0.15)
+			if not m.mesh is BoxMesh: m.rotation = Vector3(0.05, 0.75, 0.15)
 			else: m.rotation = Vector3(0.1, 0.6, 0)
 			hand.add_child(m)
 	for ch in hand.get_children():

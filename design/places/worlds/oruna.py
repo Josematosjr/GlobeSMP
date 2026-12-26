@@ -36,7 +36,8 @@ fit("oruna_amber_harbor", "Amber Harbor", "oruna", 309927, 45936, new2.amber_har
 fit("oruna_glasshouses", "The Glasshouses", "oruna", 242769, 19852, new2.glasshouses(), "settlement",
     "Bread for three worlds grew here. The harvest went on without anybody.", lights=2,
     chests=[((0, 1, -18), "farm", "chest"), ((-16, 1, -42), "farm", "crate"), ((11, 1, 38), "settlement", "crate")])
-fit("oruna_long_spiral", "The Long Spiral", "oruna", 280889, 112577, f.long_spiral(), "ruin",
+# moved after a release: the new id makes every save look for player builds at the new spot first (place_guard.gd)
+fit("oruna_spiral_tower", "The Long Spiral", "oruna", 280660, 114765, f.long_spiral(), "ruin",
     "A shell as tall as a hill. The path winds up between its ribs to a light that nobody lit.",
     chests=[((8, 1, 7), "ancient", "chest"), ((-6, 67, 3), "ancient", "chest")])
 fit("oruna_bottle_kilns", "The Bottle Kilns", "oruna", 299935, 30405, f.bottle_kilns(), "industrial",

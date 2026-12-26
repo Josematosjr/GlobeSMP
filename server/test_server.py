@@ -265,7 +265,7 @@ def case_power_cuts():
 def case_full_disk():
     m = os.path.join(TMP, "disk")
     os.makedirs(m)
-    size = 900
+    size = 1000
     if subprocess.run(["mount", "-t", "tmpfs", "-o", f"size={size}m", "tmpfs", m], capture_output=True).returncode:
         return print("skip  full disk: not allowed to mount")
     atexit.register(subprocess.run, ["umount", "-l", m], capture_output=True)

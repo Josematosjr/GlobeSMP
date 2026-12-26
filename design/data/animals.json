@@ -787,7 +787,7 @@
    ],
    "color": "#7c93a8",
    "color2": "#dfe7ec",
-   "body": "fish",
+   "body": "shark",
    "speed": 4.2,
    "health": 14,
    "habitat": "water",
@@ -811,7 +811,7 @@
    ],
    "color": "#5a7a4a",
    "color2": "#c9b87a",
-   "body": "fish",
+   "body": "turtle",
    "speed": 1.2,
    "health": 14,
    "habitat": "water",
@@ -833,7 +833,7 @@
    ],
    "color": "#4a6f92",
    "color2": "#a9bfd0",
-   "body": "fish",
+   "body": "shark",
    "speed": 1.6,
    "health": 120,
    "habitat": "water",
@@ -1128,7 +1128,8 @@
    ],
    "flees": true,
    "priority": 1,
-   "variant_of": "salmon"
+   "variant_of": "salmon",
+   "glow": 0.4
   },
   {
    "id": "sail_ray",
@@ -1146,7 +1147,7 @@
    ],
    "color": "#1c6f78",
    "color2": "#ff8a3a",
-   "body": "fish",
+   "body": "ray",
    "speed": 2.0,
    "health": 14,
    "habitat": "water",
@@ -1259,7 +1260,8 @@
    "habitat": "water",
    "drops": [],
    "flees": true,
-   "priority": 2
+   "priority": 2,
+   "glow": 0.25
   },
   {
    "id": "squid",
@@ -1397,7 +1399,8 @@
    "habitat": "water",
    "drops": [],
    "flees": true,
-   "priority": 1
+   "priority": 1,
+   "glow": 0.75
   },
   {
    "id": "ember_eel",
@@ -1426,7 +1429,8 @@
     }
    ],
    "flees": true,
-   "priority": 2
+   "priority": 2,
+   "glow": 0.5
   }
  ]
 }

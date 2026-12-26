@@ -367,7 +367,7 @@ func open(n: String) -> void:
 	screen = full(Control.new())
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
-		dim.color = Color(0.01, 0.015, 0.03, 0.45)
+		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" else 0.45) # settings show what they change
 		dim.mouse_filter = Control.MOUSE_FILTER_STOP
 		screen.add_child(dim)
 	root.add_child(screen)
@@ -986,52 +986,12 @@ func _help() -> void:
 
 func _settings() -> void:
 	var p := Kit.panel(24)
-	p.add_child(Kit.col([title("Settings"), settings_body()], 16))
-	center(p)
+	p.add_child(Kit.col([title("Settings"), settings_body()], 12))
+	var side: HBoxContainer = full(HBoxContainer.new()) # to the left, so the world shows every change
+	side.offset_left = 28
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	side.add_child(p)
+	screen.add_child(side)
 
-func settings_body() -> Control:
-	var g := GridContainer.new()
-	g.columns = 3
-	g.add_theme_constant_override("h_separation", 18)
-	g.add_theme_constant_override("v_separation", 10)
-	var slide := func(t: String, key: String, lo: float, hi: float, st: float, fmt: Callable):
-		var s := HSlider.new()
-		s.min_value = lo; s.max_value = hi; s.step = st; s.value = c.opt[key]
-		s.custom_minimum_size = Vector2(260, 24)
-		s.focus_mode = Control.FOCUS_NONE
-		var v := Kit.label(fmt.call(c.opt[key]), 14, Kit.DIM)
-		v.custom_minimum_size.x = 90
-		s.value_changed.connect(func(x): c.opt[key] = x; v.text = fmt.call(x); c.option_changed(key))
-		for n in [Kit.label(t, 15), s, v]: g.add_child(n)
-	var pct := func(x): return "%d%%" % roundi(x * 100)
-	slide.call("View distance", "view", 4, 24, 1, func(x): return "%d blocks" % (int(x) * 32))
-	slide.call("Picture sharpness", "scale", 0.5, 1.0, 0.05, pct)
-	slide.call("Field of view", "fov", 60, 100, 1, func(x): return "%d" % int(x))
-	slide.call("Mouse speed", "sens", 0.2, 3.0, 0.05, pct)
-	slide.call("Volume", "vol", 0.0, 1.0, 0.05, pct)
-	var checks := GridContainer.new()
-	checks.columns = 2
-	checks.add_theme_constant_override("h_separation", 8)
-	checks.add_theme_constant_override("v_separation", 6)
-	for q in [["Shadows", "shadows"], ["Simple lighting", "simple"], ["Clouds", "clouds"], ["Glow around lights", "bloom"], ["Low-resolution textures", "lowtex"], ["Limit frames to the screen", "vsync"], ["Full screen", "full"], ["Discovery cameras", "cine"], ["Walking sway", "bob"], ["Show frame rate", "fps"], ["Show coordinates", "coords"], ["Mouse up looks down", "flip"]]:
-		if not c.opt.has(q[1]): continue
-		var b := CheckButton.new()
-		b.text = q[0]
-		b.focus_mode = Control.FOCUS_NONE
-		b.button_pressed = c.opt[q[1]]
-		b.custom_minimum_size.x = 250
-		b.toggled.connect(func(x): c.opt[q[1]] = x; c.option_changed(q[1]))
-		checks.add_child(b)
-	var top := Kit.row([], 6)
-	if c.opt.has("quality"): # filled in by quality.gd
-		top.add_child(Kit.sized(Kit.label("Graphics", 15), 130))
-		for q in ["low", "medium", "high", "ultra"]:
-			top.add_child(Kit.button(q.capitalize(), func():
-				c.opt.quality = q
-				c.option_changed("quality")
-				if name_ == "settings": open("settings")
-				else: c.menu_settings(), c.opt.quality == q))
-		top.add_child(Kit.space())
-		if c.has_method("bench"): top.add_child(Kit.button("Test speed", func(): c.bench()))
-		top.get_child(-1).tooltip_text = "Leaves the world and plays the same scenes on every computer, for about a minute"
-	return Kit.col([top, g, checks], 14)
+func settings_body() -> Control: return SettingsPage.new().setup(c)

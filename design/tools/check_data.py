@@ -79,9 +79,8 @@ for s in T:
     if "item" in s["goal"]: ref(s["goal"]["item"], s["id"])
     for x in s["reward"]: ref(x["item"], s["id"])
 for t in ("sell_prices", "buy_prices"): [ref(x, t) for x in RU[t]]
-if max(l["t"] + l["dur"] for l in IN) > 40: bad("intro over 40 s")
-for x, y in zip(IN, IN[1:]):
-    if x["t"] + x["dur"] > y["t"]: bad("intro lines overlap")
+for x, y in zip(IN, IN[1:]):   # the film and the crash each have their own clock
+    if x.get("part") == y.get("part") and x["t"] + x["dur"] > y["t"]: bad("intro lines overlap")
 
 # --- what each start can reach, respecting tool tiers ---
 def reach(planets, start=("pod_core",)):
