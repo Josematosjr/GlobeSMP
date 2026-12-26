@@ -7,7 +7,7 @@ const CROWD := [280, 560, 860, 1300] ## people on the seats, for each graphics l
 const CLOTH := ["#B4322C", "#D9A441", "#E8DCC4", "#4C6FA8", "#7A4E8C", "#5B8A5A", "#C66A3A", "#8C2F39", "#D8C49A"]
 const FIRES := 64
 
-var crowd := MultiMeshInstance3D.new()
+var crowd: MultiMeshInstance3D
 var folk := ShaderMaterial.new()
 var ring := MultiMeshInstance3D.new()
 var fires := MultiMeshInstance3D.new()
@@ -33,7 +33,11 @@ func step(dt: float, bored: float) -> void:
 
 # ------------------------------------------------------------------ people
 func _people() -> void:
-	var all := Arena.seats()
+	crowd = crowd_on(Arena.seats(), CROWD[Quality.level], folk, Arena.yaw)
+	add_child(crowd)
+
+## The people on these places [place, row, how far round], at most so many. turn: Callable(place) says where they look.
+static func crowd_on(all: Array, most: int, folk: ShaderMaterial, turn: Callable) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in range(all.size() - 1, 0, -1): # the same people always, fewer of them on a weak computer
@@ -41,7 +45,7 @@ func _people() -> void:
 		var x = all[i]
 		all[i] = all[j]
 		all[j] = x
-	var n := mini(all.size(), CROWD[Quality.level])
+	var n := mini(all.size(), most)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -50,14 +54,15 @@ func _people() -> void:
 	mm.instance_count = n
 	for i in n:
 		var at: Vector3 = all[i][0]
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Arena.yaw(at)).scaled(Vector3.ONE * rng.randf_range(1.12, 1.32)), at))
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn.call(at)).scaled(Vector3.ONE * rng.randf_range(1.12, 1.32)), at))
 		mm.set_instance_color(i, Color(CLOTH[rng.randi() % CLOTH.size()]).srgb_to_linear())
 		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), all[i][2] / TAU))
 	folk.shader = preload("res://shaders/crowd.gdshader")
-	crowd.multimesh = mm
-	crowd.material_override = folk
-	crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(crowd)
+	var out := MultiMeshInstance3D.new()
+	out.multimesh = mm
+	out.material_override = folk
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out
 
 ## A small seated person of a few boxes, looking to -z.
 static func _person() -> ArrayMesh:
@@ -83,13 +88,18 @@ static func _person() -> ArrayMesh:
 
 # ------------------------------------------------------------------ banners
 func _banners() -> void:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/arena_banner.gdshader")
-	m.set_shader_parameter("cloth", ImageTexture.create_from_image(cloth()))
 	var list := []
 	for i in 24: # between the arches of the gallery, looking at the sand
 		if i % 2 == 0: list.append([Arena.toward(TAU * (i + 0.5) / 24.0, 37.3, Arena.TOP - 5.2), Vector2(2.2, 6.4)])
 	for i in 4: for k in [-1, 1]: list.append([Arena.toward(i * PI / 2 + k * 0.19, Arena.FLOOR - 0.12, 3.6), Vector2(1.5, 3.2)]) # beside the gates
+	for e in list: e.append(Arena.yaw(e[0]) + PI)
+	add_child(hang(list, cloth()))
+
+## Banners: [[middle, size, where they look]], all in one draw.
+static func hang(list: Array, picture: Image) -> MultiMeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/arena_banner.gdshader")
+	m.set_shader_parameter("cloth", ImageTexture.create_from_image(picture))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -99,19 +109,18 @@ func _banners() -> void:
 	mm.mesh = q
 	mm.instance_count = list.size()
 	for i in list.size():
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Arena.yaw(list[i][0]) + PI) * Basis.from_scale(Vector3(list[i][1].x, list[i][1].y, 1.0)), list[i][0]))
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, list[i][2]) * Basis.from_scale(Vector3(list[i][1].x, list[i][1].y, 1.0)), list[i][0]))
 		mm.set_instance_custom_data(i, Color(fposmod(i * 0.37, 1.0), 0, 0, 0))
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.material_override = m
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.extra_cull_margin = 2.0
-	add_child(n)
+	return n
 
 ## Crimson with a gold edge, a sword over a round shield, and two tails.
-static func cloth() -> Image:
+static func cloth(red := Color("#A3202A")) -> Image:
 	var im := Image.create(48, 128, false, Image.FORMAT_RGBA8)
-	var red := Color("#A3202A")
 	var gold := Color("#E8B54C")
 	for y in 128: for x in 48:
 		var u := absf(x - 23.5)
@@ -121,7 +130,7 @@ static func cloth() -> Image:
 		if e >= 2.0 and e < 4.5: c = gold.darkened(0.1 * float(y % 3 == 0))
 		var p := Vector2(x - 23.5, y - 52.0)
 		var r := p.length()
-		if r < 16.0: c = gold if r > 13.4 or r < 4.2 or (r > 7.8 and r < 9.0) else Color("#7C1620")
+		if r < 16.0: c = gold if r > 13.4 or r < 4.2 or (r > 7.8 and r < 9.0) else red.darkened(0.25)
 		var blade := u < 2.6 and y > 24 and y < 84 or u < 1.4 and y >= 84 and y < 90
 		if blade: c = Color("#FFF1CC") if x < 24 else Color("#D9C28E")
 		if y >= 30 and y < 34 and u < 9.0 or y > 17 and y <= 24 and u < 2.0 or absf(y - 16.0) + u < 4.0: c = gold.lightened(0.2)

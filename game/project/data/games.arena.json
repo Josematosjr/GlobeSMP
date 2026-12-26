@@ -6,5 +6,11 @@
   {"id": "mode", "name": "Fight", "list": [["ffa", "All against all"], ["teams", "Two teams"], ["waves", "Together against the gates"]], "use": 0},
   {"id": "goal", "name": "Length", "list": [[2, "Short"], [3, "Normal"], [5, "Long"]], "use": 1},
   {"id": "kits", "name": "Weapons", "list": [["own", "Everybody chooses"], ["same", "The same for all, new each round"]], "use": 0}],
- "stakes": [0, 50, 200, 1000], "split": [1.0], "reward": {"play": 10, "win": 50}}
+ "stakes": [0, 50, 200, 1000], "split": [1.0], "reward": {"play": 10, "win": 50}},
+{"id": "training", "name": "Training yard", "tag": "Drills", "color": "#E0A03A", "icon": "training", "min": 1, "max": 4, "fill": 1, "where": "stage", "watch": true, "late": true, "bots": false, "dead_win": false, "win_alone": false,
+ "text": "Six drills, one for each way to fight. Alone against your own record, or side by side with up to three others.",
+ "how": ["Everybody has a court of their own and the same course.", "Quick is worth more than slow. A drill has 1,000 points and three medals.", "Medals are for you and your name. They never make a weapon stronger."],
+ "options": [
+  {"id": "drill", "name": "Drill", "list": [["blade", "Sword"], ["shield", "Shield"], ["bow", "Bow"], ["blaster", "Blaster"], ["dagger", "Dagger"], ["fists", "Bare hands"], ["all", "All six"]], "use": 0}],
+ "stakes": [0, 50, 200], "split": [1.0], "reward": {"play": 5, "win": 15}}
 ]}

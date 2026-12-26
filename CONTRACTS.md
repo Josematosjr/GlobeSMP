@@ -393,10 +393,14 @@ Fighting inside a game: `versus`, `soften` and `downed` of the hub ask the round
 
 The Colosseum (owner: `combat`) is the example of such an arena. `scripts/arena.gd`: the building, places, the six kits, what the crowd likes. `server/round_arena.gd`: the match (all against all, two teams, or waves from the gates), the favour of the crowd, gifts, the ring of fire. `client/game_arena.gd` and `client/arena_props.gd`: what one sees. Everybody has the same health and no armour, so the own equipment never decides. A new kind of enemy for the gates is an entry in `WAVES`; for other arenas, `creatures.spawn` with `only`, `target`, `home`, `gone` and `loot: false` is all it takes. Tests: `--selftest arena`, `tools/test_arena.sh`. `tools/arena_cost.sh 8` weighs a full match (0.5 ms a second for the match, 2 to 5 for the fighting).
 
+The training yard (owner: `combat`): `scripts/training.gd` (six drills as data, points, medals, the building), `server/round_training.gd`, `client/game_training.gd`, `client/training_props.gd`. Everybody has a court of their own with the same course; a drill is always worth 1,000 points. A new drill is one entry in `DRILLS`. Its targets are creatures with `"post": true` (`data/animals.arena.json`, looks in `client/dummy_shapes.gd`): they never move by themselves, so blows, shots and shields work on them as on anything else; `rail` and `gaze` of the creature slide and turn it, `creatures.fire_at` lets one shoot. Records are `train_<drill>` in the hub's `best`; `s.did(p, "medal", drill)` comes once for each new medal. `"win_alone": false` in a game's entry: a win counts for the name only with somebody else in it. Tests: `--selftest training`, `tools/test_training.sh`; `tools/arena_cost.sh 4 yard` weighs a full yard (0.5 ms a second, and 1 to 3 for the fighting).
+
+`lend` also loads every weapon it gives and keeps the player's own rounds out of it.
+
 What came with it for every game on a stage:
 - `GameView.camera(dt)` is called just before the land is drawn and may move `c.view.cam`: flights at the beginning, the winner at the end.
 - `c.view.scene = {"planet", "up", "sun"}` gives a stage the sky of a world instead of open space, without its weather. `{}` puts it back. Do that in `done()`.
-- `clashed(p, how, o)` of a server part and of a round: what somebody did in a fight (`hit`, `parried`, `dodged`, `broken`; `o.way`, `o.what`, `o.move`).
+- `clashed(p, how, o)` of a server part and of a round: what somebody did in a fight (`hit`, `parried`, `blocked`, `dodged`, `broken`; `o.way`, `o.what`, `o.move`).
 
 Speed: nothing runs while nobody plays. A game sends events and plans, not places: whatever moves on a path is worked out from the server's clock on both sides.
 
