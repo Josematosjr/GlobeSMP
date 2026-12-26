@@ -100,6 +100,31 @@ func one_ann() -> void:
 	ok("into exactly that", Wear.pieces(now) == [["outfit", 16, 11, 11, 9], ["head", 11, 10]], str(Wear.pieces(now)))
 	ok("and is still the same person", FACE.all(func(k): return now[k] == me[k]))
 	print("SCENE dressed")
+	# clothes of a nation
+	cmd("credits Ann 9000")
+	await to_shop("clothes")
+	var many: int = got.wardrobe.own.size()
+	had = stats.credits
+	Net.act("wardrobe_buy", ["clothes", ["outfit", 19]])
+	await rest(0.6)
+	ok("without a nation there is no uniform", got.wardrobe.own.size() == many and stats.credits == had)
+	Net.act("nation", ["create", "Auria", "AUR", "Republic", 2, 10, 0])
+	ok("she founds a nation", await wait(func(): return stats.credits < had, 3))
+	Net.act("wardrobe_buy", ["clothes", ["outfit", 19]])
+	Net.act("wardrobe_buy", ["clothes", ["back", 6]])
+	ok("its uniform and cape are hers", await wait(func(): return got.wardrobe.own.size() == many + 2, 3), str(got.wardrobe.own))
+	await home_again()
+	await open(0, 0, 0)
+	ok("she puts them on", await put_on([["outfit", 19], ["back", 6]]))
+	now = seen("Ann")
+	ok("in the colours of the nation, with its emblem", [now.outfit, now.crest, now.crest_a, now.crest_b, now.c1, now.c3, now.back_c] == [19, 3, 10, 0, 10, 0, 10], str(now))
+	Net.act("nation", ["set", "emblem", 4, 15, 9])
+	ok("a new emblem is on her clothes at once", await wait(func(): return seen("Ann").crest == 5, 4) and seen("Ann").c1 == 15 and seen("Ann").c3 == 9, str(seen("Ann")))
+	Net.act("nation", ["leave"])
+	ok("who leaves wears plain grey", await wait(func(): return seen("Ann").crest == 0, 4) and seen("Ann").c1 == 2 and seen("Ann").outfit == 19, str(seen("Ann")))
+	await rest(1.1)
+	await open(0, 0, 0)
+	ok("and changes back", await put_on([["outfit", 16, 11, 11, 9], ["head", 11, 10]]) and Wear.pieces(seen("Ann")) == [["outfit", 16, 11, 11, 9], ["head", 11, 10]])
 
 func one_ben() -> void:
 	ok("Ben sees Ann in her new clothes", await wait(func(): return seen("Ann").get("outfit") == 16, 60))
@@ -129,4 +154,4 @@ func one_ben() -> void:
 func two_ann() -> void:
 	ok("she comes back dressed as she was", SkinArt.open(got.welcome.skin)[1].outfit == 16)
 	await go(0, 0, 3)
-	ok("and still owns everything", (await open(0, 0, 0)).size() == Wear.pieces(Look.of(1, 1)).size() + 2, str(got.get("wardrobe")))
+	ok("and still owns everything", (await open(0, 0, 0)).size() == Wear.pieces(Look.of(1, 1)).size() + 4, str(got.get("wardrobe")))

@@ -90,9 +90,48 @@ def seats(wood):
     return {"w": 3, "d": 1, "blocks": b, "spots": [["bench", 0, 0, "s"], ["bench", 1, 0, "s"]]}
 
 
+def rent(wood):
+    """An empty stall that a player can rent, see game/project/scripts/server/part_stalls.gd."""
+    w, d, b = 3, 3, []
+    roof(b, w, d, "white")
+    posts(b, wood, [(0, 0), (2, 0), (0, 2), (2, 2)])
+    for x, y, z, n in [(1, 0, 2, "trade_counter"), (1, 0, 0, "crate"), (1, 1, 0, "lantern"), (0, 2, 3, "sign_coin")]: b.append([x, y, z, n, "n"])
+    return {"w": w, "d": d, "blocks": b, "spots": []}
+
+
+YARD = 25
+
+
+def yard(deck, rim, box):
+    """Where a ship is worked on: level ground of 25 by 25 under the open sky, open to the south. Everything that stands
+    there stays in the outer two rows, so the ship has 21 by 21. y 0 is the first free block, the ground lies at -1."""
+    b, n = [], YARD
+    for x in range(n):
+        for z in range(n):
+            e = min(x, z, n - 1 - x, n - 1 - z)
+            c = max(abs(x - 12), abs(z - 12))
+            line = (c == 8 and (abs(x - 12) > 4 and abs(z - 12) > 4)) or (x == 12 and z in (3, 4, 5)) or (z == 4 and x in (11, 13)) or (z == 5 and x in (10, 14)) # corners, and an arrow for the nose
+            b.append([x, -1, z, "pad_lamp" if e == 2 and (x - 2) % 5 == 0 and (z - 2) % 5 == 0 else rim if e == 1 else "hazard_stripe" if e == 2 else "orange_trim" if line else deck, "n"])
+            for y in range(16): b.append([x, y, z, "air", "n"])
+    put = lambda x, y, z, name, k="n": b.append([x, y, z, name, k])
+    for x in (0, 24): # masts with lamps at the corners
+        for z in (0, 24):
+            for y in range(6): put(x, y, z, "girder_steel")
+            put(x, 6, z, "amber_lamp")
+    for x in range(3, 7):
+        for y in range(2): put(x, y, 0, box); put(x, y, 1, box)      # a container and the parts beside it
+    for x, y, name in [(8, 0, "crate"), (9, 0, "crate"), (8, 1, "goods_parts"), (10, 0, "barrel"), (15, 0, "market_counter"), (16, 0, "market_counter"), (17, 0, "market_counter"), (15, 1, "goods_parts"), (17, 1, "lantern"),
+                       (19, 0, "barrel"), (20, 0, "barrel"), (21, 0, "crate")]: put(x, y, 0, name)
+    for x in range(14, 19): put(x, 1, 0, "tool_rack") if x in (16,) else None
+    for z, name in [(5, "crate"), (6, "barrel"), (13, "anvil"), (14, "grindstone")]: put(0, 0, z, name, "w")
+    for z, name in [(7, "barrel"), (8, "barrel"), (16, "crate"), (17, "crate")]: put(24, 0, z, name, "e")
+    put(24, 1, 16, "goods_parts", "e")
+    return {"w": n, "d": n, "blocks": b, "spots": []}
+
+
 def plan(shop, wood="oak"):
     if shop in SHOPS: return stall(shop, wood)
-    return {"smith": smithy, "tailor": tailor, "barber": barber, "tavern": tavern, "bench": seats}[shop](wood)
+    return {"smith": smithy, "tailor": tailor, "barber": barber, "tavern": tavern, "bench": seats, "rent": rent}[shop](wood)
 
 
 def turned(p, t):

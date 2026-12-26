@@ -14,6 +14,7 @@ func setup() -> void: pass ## it starts, or this player came in the middle. d an
 func news(_k: String, _d: Dictionary) -> void: pass ## what the server's Round tells: tell() and say()
 func changed() -> void: pass ## round_ is new: somebody left, came back, the countdown is over
 func step(_dt: float) -> void: pass ## every frame
+func camera(_dt: float) -> void: pass ## every frame before the land is drawn: a game in the world may move c.view.cam, for a flight or a last picture
 func key(_k: Key) -> bool: return false ## a key while no screen is open. True: it was used.
 func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## a hint for the right button or a key
 func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right click. True: done.

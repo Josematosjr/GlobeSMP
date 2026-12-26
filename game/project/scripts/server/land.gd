@@ -49,7 +49,7 @@ static func around(body: String, k: Vector2i) -> Array:
 		for x in range(k.x - MARGIN, k.x + MARGIN + 1): out.append(Vector2i(posmod(x, n.x), z))
 	return out
 
-static func is_station(body: String) -> bool: return Data.planets[Data.planet_index[body]].kind == "station"
+static func is_station(body: String) -> bool: return Space.flat(Data.planets[Data.planet_index[body]])
 
 ## Runs inside the transaction that opens the save. Returns "" or what went wrong.
 func prepare() -> String:

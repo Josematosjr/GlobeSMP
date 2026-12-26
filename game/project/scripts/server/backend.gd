@@ -16,11 +16,13 @@ var want := {} ## world -> {Vector2i: true}
 func _ready() -> void:
 	if not active: return
 	for p in Data.planets:
-		queue.append([HTTPClient.METHOD_PUT, "/v1/server/worlds/" + p.id, {"name": p.name, "width": p.width, "depth": p.depth, "wraps_x": p.kind != "station", "order": p.index + 1}])
+		if p.kind == "belt": continue # the launcher does not know them yet
+		queue.append([HTTPClient.METHOD_PUT, "/v1/server/worlds/" + p.id, {"name": p.name, "width": p.width, "depth": p.depth, "wraps_x": not Space.flat(p), "order": p.index + 1}])
 	var bodies := []
 	for p in Data.planets:
+		if p.kind == "belt": continue
 		var o := {"id": p.id, "name": p.name, "kind": p.kind, "parent": p.get("parent"), "radius": float(p.get("radius", 60.0)), "pos": Space.POS[p.id], "day_minutes": p.day_minutes}
-		if p.breathable and p.kind != "station": o.air = p.sky.day
+		if p.breathable and not Space.flat(p): o.air = p.sky.day
 		bodies.append(o)
 	queue.append([HTTPClient.METHOD_PUT, "/v1/server/universe", {"sun": [Space.SUN.x, Space.SUN.y, Space.SUN.z], "bodies": bodies}])
 	_orbits.call_deferred()
@@ -33,7 +35,7 @@ func _orbits() -> void:
 	while true:
 		for b in Data.planets.size():
 			var p: Dictionary = Data.planets[b]
-			if p.kind == "station": continue
+			if Space.flat(p): continue
 			var placed: PackedInt32Array = server.lights.pack(b, server.lights.cells[b].keys())
 			placed.sort()
 			var land: String = Data.content_hash + url

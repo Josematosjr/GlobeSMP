@@ -223,7 +223,10 @@ func _draw_compass() -> void:
 func _draw_marks() -> void:
 	if not c.playing_hud(): return
 	var f := marks.get_theme_default_font()
-	for m in c.markers():
+	var list: Array = c.markers()
+	list.sort_custom(func(a, b): return a.get("main", false) and not b.get("main", false))
+	var taken: Array[Rect2] = [] # what the important signs say; nothing else is written over that
+	for m in list:
 		var at: Vector3 = m.at
 		if c.view.cam.is_position_behind(at): continue
 		var p: Vector2 = c.view.cam.unproject_position(at)
@@ -235,6 +238,9 @@ func _draw_marks() -> void:
 		else: marks.draw_circle(p, 3.0, Color(col, 0.8))
 		var t: String = m.name + "  " + dist_text(m.dist)
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var r := Rect2(p.x - w / 2, p.y + 16, w, 14)
+		if m.get("main", false): taken.append(r)
+		elif taken.any(func(o: Rect2) -> bool: return o.intersects(r)): continue
 		marks.draw_string_outline(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.6))
 		marks.draw_string(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 0.92))
 
@@ -279,7 +285,7 @@ func step(dt: float) -> void:
 	if p.veh == "":
 		if p.aim_ent.get("kind") == "ship":
 			a = "%s of %s" % [p.aim_ent.name, p.aim_ent.owner]
-			h = "[key:F] Get in    [key:H] Hold    [key:P] Pack up"
+			h = "[key:F] Get in" + ("" if p.aim_ent.get("lent", false) else "    [key:H] Hold    [key:P] Pack up") # a taxi has neither
 		elif p.aim_ent.get("kind") in ["animal", "player"]:
 			a = p.aim_ent.name
 			h = "[key:LMB] Hit"
@@ -308,9 +314,9 @@ func step(dt: float) -> void:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()
 		var tod := Space.local_time(pl, q[0], v.time) * 24.0
-		var bi := Data.biome_info(pl.id, v.here().biome(int(q[0]), int(q[2]))) if p.l.y < 900 and pl.kind != "station" else {}
+		var bi := Data.biome_info(pl.id, v.here().biome(int(q[0]), int(q[2]))) if p.l.y < 900 and not Space.flat(pl) else {}
 		var cl: String = c.land_name(q)
-		_info([pl.name, bi.get("name", ""), "%02d:%02d" % [int(tod), int(fmod(tod, 1.0) * 60)] if pl.kind != "station" else "", cl])
+		_info([pl.name, bi.get("name", "") if pl.kind != "belt" else c.part("rocks").here(), "%02d:%02d" % [int(tod), int(fmod(tod, 1.0) * 60)] if not Space.flat(pl) else "", cl])
 	else: _info(["Open space", "", "", ""])
 
 func _info(t: Array) -> void:
@@ -341,7 +347,7 @@ func _flight(p: Player) -> String:
 	var kind: String = p.veh_info().get("kind", "ship")
 	var s := "%d m/s" % absf(p.speed) if absf(p.speed) < 3000 else "%.1f km/s" % (absf(p.speed) / 1000.0)
 	var up := ""
-	if kind == "ship" and c.view.body >= 0 and Data.planets[c.view.body].kind != "station": up = "     altitude " + dist_text(maxf(0, p.l.y - Space.SEA))
+	if kind == "ship" and c.view.body >= 0 and not Space.flat(Data.planets[c.view.body]): up = "     altitude " + dist_text(maxf(0, p.l.y - Space.SEA))
 	var keys := {"ship": "[pad:ls] Steer   [key:W] Fly   [key:Shift] Boost   [key:R] Cruise   [key:S] Brake   [key:Space][key:C] Up and down   [key:F] Land", "rover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:F] Get out", "hover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:Shift] Faster   [key:F] Get out", "submersible": "[pad:ls] Steer   [key:W] Go   [key:Space][key:C] Up and down   [key:F] Get out"}.get(kind, "") as String
 	if not p.pilot: keys = "Passenger   [key:F] Get out"
 	return s + ("  cruise" if p.cruise else "") + up + "\n" + (keys if c.now - c.boarded < 25 else "")
@@ -461,7 +467,7 @@ func _tabs() -> HBoxContainer:
 		var on: bool = t[0] == name_
 		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
 		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
-		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[kb:%s]" % t[3], 11)], 8))
+		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14)] + ([KeyText.make("[kb:%s]" % t[3], 11)] if t[3] else []), 8))
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.add_child(r)

@@ -51,7 +51,7 @@ func _aim(sh: Dictionary) -> void:
 func gap(b: int, a: Array, z: Array) -> Vector3: # from a to z, the short way round
 	return Vector3(Space.wrap_dx(Data.planets[b], z[0] - a[0]) if b >= 0 else z[0] - a[0], z[1] - a[1], z[2] - a[2])
 func place(sh: Dictionary, p: Vector3) -> Array:
-	return [fposmod(sh.o[0] + p.x, Data.planets[sh.b].width) if sh.b >= 0 and Data.planets[sh.b].kind != "station" else sh.o[0] + p.x, sh.o[1] + p.y, sh.o[2] + p.z]
+	return [fposmod(sh.o[0] + p.x, Data.planets[sh.b].width) if sh.b >= 0 and not Space.flat(Data.planets[sh.b]) else sh.o[0] + p.x, sh.o[1] + p.y, sh.o[2] + p.z]
 func _tell(sh: Dictionary, kind: String, d: Array) -> void:
 	s.send_to(sh.seen, kind, d)
 
@@ -85,9 +85,9 @@ func _fly(sh: Dictionary) -> void:
 	# who is in the way
 	if sh.look <= beat:
 		sh.look = beat + 4
-		var half: float = sh.v.length() * Arms.TICK * 2.5 # only along the way until it looks again, and nobody gets far in that time
-		if sh.k.has("fuse"): sh.near = c.around(sh.b, place(sh, a), half * 2.0 + 4.0, sh.by, false, false) # it may turn round
-		else: sh.near = c.around(sh.b, place(sh, Arms.at(sh.p0, sh.v, sh.g, sh.t + Arms.TICK * 2.5)), half + 4.0, sh.by, false, false)
+		if sh.b < 0: sh.near = []
+		elif sh.k.has("fuse"): sh.near = c.around(sh.b, place(sh, a), sh.v.length() * Arms.TICK * 5.0 + 4.0, sh.by, false, false) # it may turn round
+		else: sh.near = c.ahead(sh.b, place(sh, a), dir, sh.v.length() * Arms.TICK * 4.0, sh.by) # only until it looks again
 	var best := far
 	var found := {}
 	for e in sh.near:

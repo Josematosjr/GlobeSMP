@@ -1,11 +1,10 @@
 // Distant terrain: one height and one colour per cell, straight from the generator.
 #pragma once
-#include "mesher.h"
+#include "rocks.h"
 
 namespace globe {
-
-constexpr int LN = 32; // cells per distant tile side
 inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, float &ymin, float &ymax, int cells = LN) {
+	if (g.kind == BELT) return mesh_rocks(g, tx, tz, step, out, ymin, ymax);
 	int bx = tx * LN * step, bz = tz * LN * step;
 	step *= LN / cells; // fewer cells on the same ground, for planets seen from high up
 	const int M = cells + 2;

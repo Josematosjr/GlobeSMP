@@ -54,7 +54,7 @@ static func run(ok: Callable) -> void:
 		for n in 30:
 			var u := Vector3(r.randfn(), r.randfn(), r.randfn()).normalized()
 			var pos := []
-			for i in 3: pos.append(Space.POS[q.id][i] + u[i] * ((2500.0 if q.kind == "station" else float(q.radius) + Space.TOP) + r.randf() * 30000.0))
+			for i in 3: pos.append(Space.POS[q.id][i] + u[i] * ((2500.0 if q.kind == "station" else 3000.0 if q.kind == "belt" else float(q.radius) + Space.TOP) + r.randf() * 30000.0))
 			var fast := n % 2 == 1
 			var v := Vector3(r.randfn(), r.randfn(), r.randfn()).normalized() * r.randf_range(100.0, 5000.0) if fast else Vector3.ZERO
 			var p := Traffic.space({"pos": pos, "vel": v, "look": Vector3(r.randfn(), r.randfn(), r.randfn()).normalized(), "yaw": 0.0}, Traffic.pick(r), r)
@@ -64,7 +64,7 @@ static func run(ok: Callable) -> void:
 			p.t0 = 0.0
 			var e := _follow(p, func(o: Dictionary, _s: Dictionary) -> bool:
 				for i in 3: o.pos[i] += v[i] * o.t
-				for g in Data.planets: if Space.altitude(g, o.pos) < (250.0 if g.kind == "station" else 5400.0): return true
+				for g in Data.planets: if Space.altitude(g, o.pos) < (250.0 if Space.flat(g) else 5400.0): return true
 				return false, func(o: Dictionary) -> float: return Vector3(o.pos[0] - pos[0] - v.x * o.t, o.pos[1] - pos[1] - v.y * o.t, o.pos[2] - pos[2] - v.z * o.t).length())
 			if e.hits > 0: bad.append(q.id)
 			most = maxf(most, e.near)

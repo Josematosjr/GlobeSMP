@@ -21,7 +21,7 @@ func _climb_out(dt: float) -> void:
 	if trap_t <= 0:
 		trap_t = 0.5
 		trapped = false
-		if veh == "" and view.body >= 0 and planet().kind != "station" and not can_fly and world().is_loaded(int(floor(pos()[0])), int(floor(pos()[2]))):
+		if veh == "" and view.body >= 0 and not Space.flat(planet()) and not can_fly and world().is_loaded(int(floor(pos()[0])), int(floor(pos()[2]))):
 			var p := pos()
 			var x := int(floor(p[0]))
 			var z := int(floor(p[2]))
@@ -53,7 +53,7 @@ func step(dt: float) -> void:
 	var s := view.recentre(l)
 	l -= s
 	if s != Vector3.ZERO: c.ents.shift(s)
-	if view.body >= 0 and planet().kind != "station" and veh == "":
+	if view.body >= 0 and not Space.flat(planet()) and veh == "":
 		var z := view.oz + l.z
 		if z < 0.31 or z > planet().depth - 0.31: l.z = clampf(z, 0.31, planet().depth - 0.31) - view.oz
 	_camera(dt)

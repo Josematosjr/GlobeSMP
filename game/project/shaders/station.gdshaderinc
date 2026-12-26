@@ -3,6 +3,8 @@
 #include "screen.gdshaderinc"
 uniform vec3 origin; // station coordinates of this frame's zero point
 
+uniform vec3 open_air = vec3(0.0); // the soft light of a sky, for a stage that stands under one. Black: open space
+
 const vec3 EARTH_DIR = vec3(0.17, -0.34, -0.92);
 
 float falloff(vec3 d, float reach) { return 1.0 / (1.0 + dot(d, d) / (reach * reach)); }
@@ -10,6 +12,10 @@ float facing(vec3 d, vec3 n) { return 0.45 + 0.55 * max(dot(normalize(d), n), 0.
 
 // p: station coordinates, n: normal, corner: 0 in a corner to 1 in the open, sky and lamp: 0 to 1
 vec3 station_light(vec3 p, vec3 n, float corner, float sky, float lamp) {
+	if (open_air.g > 0.0) { // soft light of that sky, warm lamps, never black
+		vec3 o = open_air * (0.32 + 0.58 * sky) * (0.92 + 0.16 * n.y - 0.10 * abs(n.x)) + vec3(1.0, 0.56, 0.24) * (0.75 * lamp * lamp + 0.7 * pow(lamp, 6.0));
+		return o * mix(0.62, 1.0, corner);
+	}
 	float s = sky * sky;
 	vec3 c = p - vec3(256.0, 0.0, 256.0);
 	float r = length(c.xz);

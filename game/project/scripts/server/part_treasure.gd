@@ -21,7 +21,7 @@ func draw(p: Dictionary, _what = null, far := [320, 900]) -> bool:
 	if m.maps.size() >= MOST: return false
 	var b: int = p.b
 	var from := [p.pos[0], p.pos[2]]
-	if b < 0 or Data.planets[b].kind == "station": # drawn far from here
+	if b < 0 or Space.flat(Data.planets[b]): # drawn far from here
 		b = 0
 		var l: Array = Data.places.get(Data.planets[0].id, [])
 		if l.is_empty(): return false

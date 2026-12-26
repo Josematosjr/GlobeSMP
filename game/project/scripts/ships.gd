@@ -24,7 +24,7 @@ static func radius(item: String) -> float:
 ## First free height at a column: on top of the highest solid block, or on the water. -1 when it isn't loaded.
 static func floor_at(w: GlobeWorld, pl: Dictionary, x: int, z: int) -> float:
 	var t := w.top_y(x, z)
-	if t < 0: return -1.0
+	if t < 0 or t == 0 and pl.get("kind", "") == "belt": return -1.0 # nothing below, between the rocks of a belt
 	if not pl.get("liquid"): return t + 1.0
 	if t < 254 and Data.watery(w.get_block(x, t + 1, z)): # a sea, or a lake in the hills
 		var y := maxi(t + 1, int(Space.SEA))
@@ -95,7 +95,7 @@ static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, u
 			var cz := int(floor(z)) + o.y
 			var h := floor_at(w, pl, cx, cz)
 			if h < 0: return -1.0
-			if h > w.height(cx, cz) + 3.0 and h > Space.SEA + 1 and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
+			if pl.kind != "belt" and h > w.height(cx, cz) + 3.0 and h > Space.SEA + 1 and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
 			if not wet and pl.get("liquid") and (h < Space.SEA + 0.95 or h - floorf(h) > 0.5): return -1.0
 			lo = minf(lo, h)
 			hi = maxf(hi, h)

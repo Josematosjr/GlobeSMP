@@ -19,8 +19,12 @@ func msg(kind: String, d: Variant) -> bool:
 			stand = Trade.Stand.from(d)
 			if _open(): view.news(stand)
 		"shop_done":
-			c.sfx.play({"meal": "eat", "round": "chime", "room": "soft"}.get(d, "craft"), -4)
+			c.sfx.play({"meal": "eat", "round": "chime", "room": "soft", "order": "chime"}.get(d, "craft"), -4)
 			if d == "hair" and _sits(): chair.done()
+		"orders":
+			if _open():
+				view.board = d
+				view.fill()
 		"shop_cheer": if c.part("aliens"): c.part("aliens").cheer()
 		_: return false
 	return true

@@ -6,7 +6,7 @@ extends RefCounted
 const D := 1.0 / 16.0
 const WOOD := "#a8703c"
 const DARK := "#6b4426"
-const BIG := {"stand": 1.5, "rune": 1.3, "gate": 1.8, "courier": 6.5, "salvager": 3.4, "survivor": 1.25, "hut": 3.0, "dome": 2.8, "heart": 1.7, "page": 1.6, "derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
+const BIG := {"stand": 1.5, "peril": 1.5, "rune": 1.3, "gate": 1.8, "courier": 6.5, "salvager": 3.4, "survivor": 1.25, "hut": 3.0, "dome": 2.8, "heart": 1.7, "page": 1.6, "derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
 static var _made := {}
 
 ## [mesh, material], shared by all of a kind
@@ -35,7 +35,19 @@ static func _c(hex: String, glow := 0.0) -> Dictionary: return {"c": Color(hex),
 static func _b(s: Shaper, st: Dictionary, x: float, y: float, z: float, wide: float, high: float, long: float, turn := Vector3.ZERO) -> void: ## x, y, z: its middle
 	s.box(st, Vector3(x, y, z) * D, Vector3(wide, high, long) * D, 0, turn)
 
+## The banner of Meridian: navy, a gold edge, the M, and a point at the bottom. For meshes made with Hull. Looks to -z.
+static func banner(h: Hull, at: Vector3, w: float, high: float) -> void:
+	for q in [[1.0, 0.0, "e3b04b"], [0.9, -0.04, "1d2463"]]:
+		var k: float = q[0]
+		var z: float = at.z + q[1]
+		h.face([Vector3(at.x - w * 0.5 * k, at.y + high * 0.5 * k, z), Vector3(at.x + w * 0.5 * k, at.y + high * 0.5 * k, z), Vector3(at.x + w * 0.5 * k, at.y - high * 0.3 * k, z), Vector3(at.x, at.y - high * 0.5 * k, z), Vector3(at.x - w * 0.5 * k, at.y - high * 0.3 * k, z)], Vector3(0, 0, -1), Color(q[2]))
+	h.box(Vector3(at.x, at.y + high * 0.5, at.z), Vector3(w * 1.12, 0.14, 0.2), Color("e3b04b"), 0.03)
+	h.t = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(at.x, at.y + high * 0.06, at.z - 0.07))
+	TaxiShips.letter(h, Vector3.ZERO, high * 0.42, Color("f3e3bf"))
+	h.t = Transform3D()
+
 static func _shape(s: Shaper, kind: String) -> bool:
+	if kind.begins_with("peril:"): return PerilArt.shape(s, kind.trim_prefix("peril:"))
 	if kind.begins_with("fish:"): # fish:<colour>
 		var c := Color(kind.substr(5))
 		_b(s, _c("#" + c.to_html(false)), 0, 0, 0, 5, 9, 18)
@@ -55,6 +67,39 @@ static func _shape(s: Shaper, kind: String) -> bool:
 		_gate(s, kind.get_slice(":", 1) == "1")
 		return true
 	match kind:
+		"office": # a counter under a lit roof, the banner with the M behind it, a screen and a lamp
+			_b(s, _c("#3a3f58"), 0, 0.8, -4, 58, 1.6, 34)
+			for x in [-27, 27]:
+				_b(s, _c("#4a4d68"), x, 24, -18, 4, 46, 4)
+				_b(s, _c("#ffa63d", 0.9), x * 0.93, 24, -15.8, 1, 38, 0.6)
+			_b(s, _c("#2b2f48"), 0, 23, -19, 52, 44, 2)
+			_b(s, _c("#d6d3cf"), 0, 47.4, -11, 62, 3, 22)
+			_b(s, _c("#e07a2c"), 0, 47.4, 0.4, 62.4, 3.4, 1.4)
+			_b(s, _c("#ffd27a", 0.95), 0, 45.6, -6, 44, 0.8, 3)
+			# banner
+			_b(s, _c("#e3b04b"), 0, 40.6, -17.2, 20, 1.6, 1.8)
+			_b(s, _c("#1d2463"), 0, 31, -17.4, 17.6, 18, 1)
+			_b(s, _c("#1d2463"), 0, 22, -17.4, 12.4, 12.4, 1, Vector3(0, 0, PI / 4))
+			for x in [-8.4, 8.4]: _b(s, _c("#e3b04b"), x, 31, -17, 0.8, 18, 0.8)
+			for x in [-4.6, 4.6]: _b(s, _c("#ffe2a8", 0.55), x, 30, -16.6, 1.9, 12, 0.8)
+			for x in [-1, 1]: _b(s, _c("#ffe2a8", 0.55), x * 2.3, 32.2, -16.6, 1.9, 7.6, 0.8, Vector3(0, 0, x * -0.6))
+			# counter
+			_b(s, _c("#d6d3cf"), 0, 9, 3, 44, 15, 9)
+			_b(s, _c("#34333e"), 0, 17.4, 3.4, 47, 2, 11.4)
+			_b(s, _c("#e07a2c"), 0, 11, 7.7, 44.2, 2.2, 0.6)
+			_b(s, _c("#5ce1ff", 0.85), 0, 5, 7.7, 30, 0.8, 0.6)
+			for x in [-20.6, 20.6]: _b(s, _c("#34333e"), x, 9, 3, 3, 15.2, 9.6)
+			# screen, papers, lamp
+			_b(s, _c("#34333e"), -10, 23.4, 1.6, 14, 9.4, 1.4, Vector3(-0.2, 0.18, 0))
+			_b(s, _c("#5ce1ff", 0.7), -10, 23.5, 2.5, 12.4, 7.8, 0.5, Vector3(-0.2, 0.18, 0))
+			_b(s, _c("#ffa63d", 0.9), -11.6, 23.2, 3.0, 4.6, 1.2, 0.4, Vector3(-0.2, 0.18, 0))
+			_b(s, _c("#f3ead8"), 7, 18.8, 4, 5, 0.6, 6.4, Vector3(0, 0.3, 0))
+			_b(s, _c("#ffb052", 1.0), 17, 21, 2, 3.4, 4.4, 3.4)
+			_b(s, _c("#34333e"), 17, 23.8, 2, 4.4, 1.2, 4.4)
+			for x in [-24, 24]:
+				_b(s, _c("#8a5a34"), x, 4.4, 8, 6, 6, 6)
+				_b(s, _c("#4f7f3f"), x, 10, 8, 7.4, 6, 7.4, Vector3(0, 0.6, 0))
+				_b(s, _c("#6f9f4c"), x + 1, 13.4, 7.4, 4.4, 3.6, 4.4, Vector3(0, 0.2, 0.2))
 		"board":
 			for x in [-15, 15]:
 				_b(s, _c(DARK), x, 18, 0, 3.4, 36, 3.4)
@@ -396,7 +441,7 @@ static func _gate(s: Shaper, open: bool) -> void:
 		_b(s, _c("#4e493f"), 0, 3, 12, 5, 0.6, 5)
 
 static func _stand(s: Shaper, which: String, have: String) -> void:
-	var glow: String = {"stones": "#8fd8ff", "plants": "#8fd66a", "sea": "#6fd3ff", "pictures": "#ffd36b", "things": "#ffb27a"}.get(which, "#5ce1ff")
+	var glow: String = {"stones": "#8fd8ff", "plants": "#8fd66a", "sea": "#6fd3ff", "pictures": "#ffd36b", "things": "#ffb27a", "peoples": "#d8a8ff"}.get(which, "#5ce1ff")
 	var full := not have.contains("0")
 	_b(s, _c("#3d4260"), 0, 1.2, 0, 42, 2.4, 20)
 	_b(s, _c("#d9dbe6"), 0, 7, 0, 38, 9.4, 16)
@@ -438,6 +483,34 @@ static func _stand(s: Shaper, which: String, have: String) -> void:
 				_b(s, _c("#8a5a34"), x, y + 4, z, 8.6, 7.6, 1, Vector3(-0.18, 0, 0))
 				_b(s, _c(["#3f7fc8", "#dcecf5", "#7fae5a", "#e0b25a", "#b9a3e8", "#2f8f96"][i]), x, y + 4, z + 0.5, 7, 6, 0.6, Vector3(-0.18, 0, 0))
 				_b(s, _c(["#24466e", "#f8f6ee", "#22242c", "#a8642c", "#f4ecff", "#ff9a4a"][i]), x, y + 3.4, z + 0.9, 3.6, 2.4, 0.4, Vector3(-0.18, 0, 0))
+			"peoples":
+				match i:
+					0: # a keystone with a thumbprint
+						_b(s, _c("#b8a09a"), x, y + 2, z, 4.4, 4, 3.4)
+						_b(s, _c("#c8b2ab"), x, y + 5, z, 6, 2.2, 3.6)
+						_b(s, _c("#7d6862"), x, y + 3, z + 1.8, 1.3, 1.8, 0.3)
+					1: # page nine, under glass
+						_b(s, _c("#a9d8ff", 0.3), x, y + 3.4, z, 5.4, 6.4, 0.5, Vector3(-0.2, 0, 0))
+						_b(s, _c("#eef2f8"), x, y + 3.4, z + 0.5, 4.2, 5.2, 0.3, Vector3(-0.2, 0, 0))
+						for q in 4: _b(s, _c("#5a6478"), x - 0.3 * (q % 2), y + 5 - q * 1.05, z + 0.6 + q * 0.21, 2.9, 0.35, 0.2, Vector3(-0.2, 0, 0))
+					2:
+						_b(s, _c("#6b4426"), x, y + 7.2, z, 7, 0.9, 1.2)
+						for q in [-3.2, 3.2]: _b(s, _c("#6b4426"), x + q, y + 3.6, z, 0.9, 7.2, 1.2)
+						_b(s, _c("#d8a23c"), x, y + 5, z, 2.6, 2.4, 2.6)
+						_b(s, _c("#d8a23c"), x, y + 3.3, z, 4, 1.2, 4)
+						_b(s, _c("#7a5418"), x, y + 2.4, z, 0.9, 1.2, 0.9)
+					3:
+						_b(s, _c("#6a4a9a"), x, y + 1.9, z, 6.4, 0.9, 5, Vector3(0.5, 0, 0))
+						_b(s, _c("#f3ead8"), x, y + 2.6, z, 5.8, 0.9, 4.5, Vector3(0.5, 0, 0))
+						_b(s, _c("#ffd36b"), x + 1.6, y + 2.6, z + 0.6, 0.7, 1.2, 4.6, Vector3(0.5, 0, 0))
+					4: # one hour, the important one
+						_b(s, _c("#b8842c"), x, y + 0.6, z, 6.4, 1.2, 6.4)
+						_b(s, _c("#f0c860"), x, y + 1.4, z, 5.2, 0.5, 5.2, Vector3(0, PI / 4, 0))
+						_b(s, _c("#7a5418"), x, y + 3, z, 0.6, 3.4, 3.4, Vector3(0.6, 0, 0))
+					5:
+						_b(s, _c("#b8542c"), x, y + 3, z, 6, 6, 1, Vector3(-0.25, 0, 0))
+						_b(s, _c("#f3ead8"), x, y + 3, z + 0.5, 4.8, 4.8, 0.4, Vector3(-0.25, 0, 0))
+						for q in [-0.7, 0.7]: _b(s, _c("#c83c4a"), x + q, y + 3.3, z + 0.9, 1.7, 2.6, 0.3, Vector3(-0.25, 0, q * 1.1))
 			_:
 				match i:
 					0:

@@ -1,0 +1,40 @@
+{
+"about": "Asteroid belts: boxes of 4096 by 4096 blocks full of floating rocks, bodies like the station. at: the middle, in space. rocks: fill (chance of a rock in each square of 192 blocks), size (smallest and largest radius), kinds with their share, stone, gem (crystals on top, in gems of 1 squares; hollow: chance of a crystal room inside a big one) and ores as [block, chance in each cube of 6 blocks, size of the lump, how deep at least]. A belt nobody is in drifts on after it was mined: scripts/server/part_rocks.gd. New belts at the end, and in Data.SIZES.",
+"drift": {"empty_minutes": 45, "mined": 40},
+"belts": [
+{"id": "quarry", "name": "The Quarry", "at": [42000, 16000, 98000], "map_color": "#a99f8f", "tagline": "Plain rock and honest metal, close to home.", "discover_text": "The Quarry. Dig here, and let the hills be hills.",
+ "rarity": "Common ores, and plenty of them", "rocks": {"fill": 0.42, "size": [12, 54], "kinds": [
+	{"name": "Stony asteroid", "share": 6, "rock": "stone", "vein": "andesite", "crust": "moonstone", "ores": [["iron_ore", 0.138, 1.7], ["copper_ore", 0.127, 1.7], ["coal_ore", 0.138, 1.8], ["tin_ore", 0.081, 1.6], ["quartz_ore", 0.069, 1.6], ["gold_ore", 0.014, 1.4, 6]]},
+	{"name": "Metal asteroid", "share": 2, "rock": "slate", "vein": "basalt", "crust": "iron_crust", "ores": [["slate_iron_ore", 0.276, 2.0], ["slate_copper_ore", 0.161, 1.8], ["slate_tin_ore", 0.115, 1.7], ["slate_silver_ore", 0.034, 1.5, 4], ["bauxite_ore", 0.081, 1.7]]},
+	{"name": "Icy asteroid", "share": 1, "rock": "frost_rock", "vein": "striped_ice", "crust": "clear_ice", "ores": [["ice_copper_ore", 0.115, 1.7], ["ice_silver_ore", 0.046, 1.5]]}]}},
+{"id": "lantern", "name": "Lantern Reef", "at": [205000, 40000, 215000], "map_color": "#a07fe0", "tagline": "Crystals that light their own way.", "discover_text": "Lantern Reef. Somebody left the lights on.",
+ "rarity": "Crystals and gems", "rocks": {"fill": 0.3, "size": [14, 58], "kinds": [
+	{"name": "Violet crystal asteroid", "share": 3, "rock": "hexstone", "vein": "deep_violet", "crust": "hexstone", "gem": "amethyst_crystal", "gems": 0.5, "hollow": 0.6, "ores": [["moon_quartz_ore", 0.266, 1.8], ["moon_silver_ore", 0.133, 1.6], ["lumite_ore", 0.027, 1.4, 4]]},
+	{"name": "Blue crystal asteroid", "share": 2, "rock": "moon_basalt", "vein": "shale", "crust": "moonstone", "gem": "azure_crystal", "gems": 0.5, "hollow": 0.6, "ores": [["moon_quartz_ore", 0.19, 1.7], ["sapphire_ore", 0.057, 1.4, 3], ["emerald_ore", 0.034, 1.4, 5]]},
+	{"name": "Rose crystal asteroid", "share": 1, "rock": "plum_rock", "vein": "hexstone", "crust": "plum_rock", "gem": "rose_quartz", "gems": 0.6, "hollow": 0.8, "ores": [["moon_quartz_ore", 0.304, 1.8], ["ruby_ore", 0.057, 1.4, 3]]},
+	{"name": "Stony asteroid", "share": 2, "rock": "moonstone", "vein": "anorthosite", "crust": "moonstone", "ores": [["moon_iron_ore", 0.228, 1.7], ["moon_silver_ore", 0.114, 1.6]]}]}},
+{"id": "cinder", "name": "Cinder Run", "at": [-470000, 90000, 1050000], "map_color": "#d0623a", "tagline": "Still warm. Mind your feet.", "discover_text": "Cinder Run. Whatever broke here broke hot.",
+ "rarity": "Hard metals and fire stones", "rocks": {"fill": 0.3, "size": [14, 56], "kinds": [
+	{"name": "Ember asteroid", "share": 3, "rock": "basalt", "vein": "magma_rock", "crust": "ash_rock", "gem": "ember_glass", "gems": 0.35, "hollow": 0.35, "ores": [["ash_ember_ore", 0.192, 1.8], ["ash_sulfur_ore", 0.128, 1.7], ["fire_opal_ore", 0.035, 1.4, 4], ["tungsten_ore", 0.016, 1.3, 9]]},
+	{"name": "Rusty asteroid", "share": 3, "rock": "basalt", "vein": "scoria", "crust": "iron_crust", "ores": [["ash_iron_ore", 0.32, 1.9], ["rust_titanium_ore", 0.072, 1.5, 4], ["rust_copper_ore", 0.16, 1.7], ["tungsten_ore", 0.029, 1.4, 8]]},
+	{"name": "Glass asteroid", "share": 1, "rock": "obsidian", "vein": "basalt", "crust": "ash_rock", "gem": "amber_crystal", "gems": 0.5, "hollow": 0.7, "ores": [["ruby_ore", 0.064, 1.5, 3], ["fire_opal_ore", 0.08, 1.5, 3]]}]}},
+{"id": "frostfall", "name": "Frostfall", "at": [-930000, 48000, 1010000], "map_color": "#8fd0ea", "tagline": "A comet that never finished falling.", "discover_text": "Frostfall. Quiet, blue, and older than the moons.",
+ "rarity": "Ice, silver and frostglass", "rocks": {"fill": 0.27, "size": [16, 60], "kinds": [
+	{"name": "Ice asteroid", "share": 4, "rock": "blue_ice", "vein": "teal_ice", "crust": "clear_ice", "gem": "frost_crystal", "gems": 0.45, "hollow": 0.5, "ores": [["frostglass_ore", 0.051, 1.5, 3], ["ice_silver_ore", 0.17, 1.7], ["ice_sapphire_ore", 0.06, 1.5, 3]]},
+	{"name": "Frozen stone asteroid", "share": 3, "rock": "frost_rock", "vein": "slate", "crust": "violet_ice", "ores": [["ice_copper_ore", 0.238, 1.7], ["ice_silver_ore", 0.204, 1.7], ["slate_diamond_ore", 0.02, 1.3, 8]]}]}},
+{"id": "drift", "name": "The Far Drift", "at": [-330000, 150000, 600000], "map_color": "#e0c060", "tagline": "A long way out, and worth it.", "discover_text": "The Far Drift. Few rocks, and nobody to share them with.",
+ "rarity": "Few rocks, the rarest finds", "rocks": {"fill": 0.12, "size": [22, 62], "kinds": [
+	{"name": "Ancient asteroid", "share": 3, "rock": "slate", "vein": "obsidian", "crust": "ash_rock", "gem": "lumite_crystal", "gems": 0.16, "hollow": 0.4, "ores": [["slate_gold_ore", 0.16, 1.7], ["slate_diamond_ore", 0.07, 1.4, 4], ["helion_ore", 0.06, 1.4, 4], ["sunstone_ore", 0.04, 1.4, 6], ["emerald_ore", 0.06, 1.4, 4]]},
+	{"name": "Heavy asteroid", "share": 2, "rock": "slate", "vein": "basalt", "crust": "vent_rock", "ores": [["titanium_ore", 0.18, 1.7], ["tungsten_ore", 0.07, 1.5, 6], ["slate_gold_ore", 0.12, 1.6], ["lumite_ore", 0.06, 1.4, 4]]}]}}
+],
+"loose": {"about": "Smaller rocks in open space that a ship's blaster breaks (scripts/drifters.gd, no blocks, no landing). Every belt has some around it; these are the others: at (middle, in space), r (how far they spread), n (how many), like (the belt whose kinds of rock they are). health: r of the rock x this, squared for large ones; back: minutes until a broken one is there again.",
+ "around_belts": 130, "size": [9, 34], "health": [30, 0.45], "back": 25, "bump": 45,
+ "swarms": [
+	{"id": "loose_meridian", "name": "Harbor Stones", "at": [-7500, 11500, 71500], "r": 1900, "n": 70, "like": "quarry"},
+	{"id": "loose_earth", "name": "The Stragglers", "at": [-72000, 27000, -46000], "r": 2600, "n": 90, "like": "quarry"},
+	{"id": "loose_luna", "name": "Moon Crumbs", "at": [186000, 27000, 160000], "r": 2400, "n": 80, "like": "lantern"},
+	{"id": "loose_oruna", "name": "Red Trail", "at": [-770000, 70000, 1200000], "r": 2600, "n": 90, "like": "cinder"},
+	{"id": "loose_ashka", "name": "Cinder Crumbs", "at": [-560000, 80000, 1087000], "r": 2400, "n": 80, "like": "cinder"},
+	{"id": "loose_mirel", "name": "Glass Hail", "at": [-834000, 24000, 1103000], "r": 2400, "n": 80, "like": "frostfall"},
+	{"id": "loose_far", "name": "Old Companions", "at": [-330000, 45000, 560000], "r": 2200, "n": 60, "like": "drift"}]}
+}

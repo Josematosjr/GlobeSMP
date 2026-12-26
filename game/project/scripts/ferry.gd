@@ -62,6 +62,24 @@ static func make(w: GlobeWorld, pl: Dictionary, id: String, item: String, from: 
 	p.time = p.spool + (pos.size() - 1) * DT + SPOOL
 	return p
 
+## A short flight along given points [Vector3 in the world], the last one where it lands: into the station's hangar and out
+## again. v: speed at the start, 0 to lift off from where it stands facing yaw.
+static func along(pl: Dictionary, id: String, item: String, pts: Array, now: float, v := 0.0, yaw := 0.0) -> Dictionary:
+	var to: Vector3 = pts[-1]
+	var line := PackedVector3Array()
+	for q: Vector3 in pts: line.append(q - to)
+	var way := _timed(_round(_round(_even(line), 3), 3), v, true, v <= 0.0, 14.0, 7.0) # calmly, there are people
+	var p := {"id": id, "b": pl.index, "item": item, "t0": now, "from": [pts[0].x, pts[0].y, pts[0].z], "to": [to.x, to.y, to.z], "air": v > 0.0, "sky": false, "hold": 0.0, "cut": 0, "pos": way}
+	if v > 0.0: yaw = atan2(-(pts[1].x - pts[0].x), -(pts[1].z - pts[0].z))
+	_turns(p, yaw)
+	p.wait = 0
+	for i in range(way.size() - 1, -1, -1):
+		p.wait = i
+		if way[i].y > WAIT: break
+	p.spool = SPOOL if v <= 0.0 else 0.0
+	p.time = p.spool + (way.size() - 1) * DT + SPOOL
+	return p
+
 # ------------------------------------------------------------------ the curve on the map
 ## Turning angle on the map of a yaw: 0 is east, a quarter turn is south.
 static func _angle(yaw: float) -> float: return atan2(-cos(yaw), -sin(yaw))
@@ -243,7 +261,7 @@ static func _round(l: PackedVector3Array, most: int) -> PackedVector3Array:
 
 # ------------------------------------------------------------------ how fast
 ## Points DT seconds apart: as fast as the turns allow, soft at the ground.
-static func _timed(l: PackedVector3Array, v0: float, lands: bool, lifts: bool) -> PackedVector3Array:
+static func _timed(l: PackedVector3Array, v0: float, lands: bool, lifts: bool, top := SPEED, acc := ACC) -> PackedVector3Array:
 	var n := l.size()
 	if n < 2: l.append(l[0]); n = 2
 	var s := PackedFloat32Array([0.0])
@@ -251,7 +269,7 @@ static func _timed(l: PackedVector3Array, v0: float, lands: bool, lifts: bool) -
 	var all := s[n - 1]
 	var v := PackedFloat32Array()
 	for i in n:
-		var most := SPEED
+		var most := top
 		var k := mini(4, mini(i, n - 1 - i))
 		if k > 0:
 			var bend := (l[i] - l[i - k]).angle_to(l[i + k] - l[i])
@@ -266,8 +284,8 @@ static func _timed(l: PackedVector3Array, v0: float, lands: bool, lifts: bool) -
 			most = minf(most, 4.0 + absf(left - WAIT) * 1.6)
 		v.append(most)
 	if not lifts: v[0] = minf(v[0], maxf(v0, 2.0))
-	for i in range(1, n): v[i] = minf(v[i], sqrt(v[i - 1] * v[i - 1] + 2.0 * ACC * (s[i] - s[i - 1])))
-	for i in range(n - 2, -1, -1): v[i] = minf(v[i], sqrt(v[i + 1] * v[i + 1] + 2.0 * ACC * (s[i + 1] - s[i])))
+	for i in range(1, n): v[i] = minf(v[i], sqrt(v[i - 1] * v[i - 1] + 2.0 * acc * (s[i] - s[i - 1])))
+	for i in range(n - 2, -1, -1): v[i] = minf(v[i], sqrt(v[i + 1] * v[i + 1] + 2.0 * acc * (s[i + 1] - s[i])))
 	var out := PackedVector3Array()
 	var t := 0.0
 	var next := 0.0

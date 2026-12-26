@@ -66,6 +66,7 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 				mine(p).met.append(q.id)
 				p.dirty = true
 				s.send(p, "aliens_met", mine(p).met)
+				s.did(p, "met", q.id)
 			if q.id != "":
 				_present(p, q)
 				remember(p, q.id, "", "", 1)

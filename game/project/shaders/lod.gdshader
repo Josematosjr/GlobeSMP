@@ -30,6 +30,7 @@ varying float night;
 uniform sampler2D lights : filter_linear_mipmap, repeat_enable, hint_default_black; // lamps, and what shines in nature
 uniform vec4 here = vec4(0.0); // the view on that picture, and how much of it one block is
 uniform vec3 sun = vec3(0.0, 1.0, 0.0);
+uniform float steep = 0.0; // 1 for asteroids, which are round from every side
 const vec3 N[6] = vec3[](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1));
 void vertex() {
 	col = pow(CUSTOM0.rgb, vec3(2.2));
@@ -44,7 +45,7 @@ void vertex() {
 	vec3 v = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	flatpos = v.xz - g_anchor.xz;
 	// seen from afar, step sides melt into the ground instead of glittering at sunset
-	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.92 * smoothstep(500.0, 3500.0, length(flatpos) + g_anchor.y)));
+	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.92 * (1.0 - steep) * smoothstep(500.0, 3500.0, length(flatpos) + g_anchor.y)));
 	vec3 fv = v;
 	wp = fv;
 #ifdef SIMPLE
@@ -55,7 +56,7 @@ void vertex() {
 	night = 1.0 - smoothstep(-0.12, 0.12, dot(n, sun));
 	VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
-	dim = mix(face_step(n), 1.0, 0.6 * smoothstep(300.0, 2500.0, length(flatpos)));
+	dim = mix(face_step(n), 1.0, 0.6 * (1.0 - steep) * smoothstep(300.0, 2500.0, length(flatpos)));
 #ifdef SIMPLE
 	facing = sun_face(n, dot(n, g_sun_dir));
 #endif

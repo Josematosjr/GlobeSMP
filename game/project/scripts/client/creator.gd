@@ -202,7 +202,7 @@ func _fill() -> void:
 			var have := _free("outfit")
 			_cards("Clothes", have.map(func(i): return Look.OUTFITS[i]), have.find(look.outfit), func(i): return _worn({}, have[i]), func(i): Look.dress(look, have[i]); _redo(), 86, true)
 			for q in [["Main colour", "c1"], ["Second colour", "c2"], ["Accent", "c3"]]: _dots(q[0], q[1], Look.DYES)
-			_words("Badge", "emblem", Look.EMBLEMS)
+			_words("Badge", "emblem", _free("emblem").map(func(i): return Look.EMBLEMS[i]))
 		"Accessories":
 			side.add_child(Kit.label("Helmets, suits and hats go on top. You find or craft those in the game.", 13, Kit.DIM, true))
 			_pick("Head", "head", Look.HEADS)

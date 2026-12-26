@@ -1,0 +1,43 @@
+# Ben meets an ember vent and a puffcap. Run by tools/test_perils.sh.
+until c.state in ['choose','story']
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd time noon
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp earth 138708 21996
+until v.body == 0 and abs(v.absolute(p.l)[2] - 21996) < 9 and c.playing()
+until p.world().is_loaded(138708, 21996)
+cmd tp 138710.0 99.1 21996.5
+until abs(v.absolute(p.l)[0] - 138710.0) < 0.6 and abs(p.l.y - 99) < 1.5
+gd p.set('fly', false)
+until str(c.part('perils').here).contains('embers')
+cmd heal
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 0.4
+gd c.set_meta('y', p.l.y)
+until c.part('combat').fx.has('burn')
+gd print(['FAIL','ok  '][int(c.part('combat').fx.has('burn'))], ' the ember vent burns whoever stands beside it')
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp earth 247837 81326
+until v.body == 0 and abs(v.absolute(p.l)[2] - 81326) < 9 and c.playing()
+until p.world().is_loaded(247837, 81326)
+cmd tp 247839.5 99.1 81326.5
+until abs(v.absolute(p.l)[0] - 247839.5) < 0.6 and abs(p.l.y - 99) < 1.5
+gd p.set('fly', false)
+until str(c.part('perils').here).contains('spores')
+cmd heal
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 0.4
+gd c.set_meta('y', p.l.y)
+until c.part('combat').fx.has('poison')
+gd print(['FAIL','ok  '][int(c.part('combat').fx.has('poison'))], ' the cloud of a puffcap makes people ill')
