@@ -257,7 +257,9 @@ func cold_ben() -> void:
 	use(-2, 0, 0)
 	ok("looking elsewhere shuts it", await wait(func(): return lids == [[1, 2], [0, 2]], 3), str(lids))
 	await wait(func(): return got.has("box") and got.box[1].type == "furnace" and got.box[1].slots[0] != null, 3)
+	var had := count("raw_copper")
 	Net.act("quick", [100])
+	await wait(func(): return count("raw_copper") > had, 3) # the bag may come after the dark furnace
 	ok("a furnace that is emptied goes dark", await now(-2, 0, 0, "furnace~2"), see(-2, 0, 0))
 	var n := count("raw_copper")
 	await smash(-2, 0, 0)
