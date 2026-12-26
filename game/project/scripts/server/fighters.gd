@@ -38,6 +38,7 @@ func _begin(b: int, id: int, a: Dictionary, sec: float) -> Dictionary:
 	var f := duel(a)
 	f.busy = s.time + sec
 	f.begun += 1
+	f.draw = false
 	if f.up > 0: _lower(a)
 	return f
 func _show(b: int, id: int, a: Dictionary, move: int) -> void: c.near(b, [a.x, a.y, a.z], 64.0, "beast_move", [id, move, a.get("held", ""), bits(a)])
@@ -45,7 +46,7 @@ func _later(sec: float, b: int, id: int, a: Dictionary, what: Callable) -> void:
 
 # ------------------------------------------------------------------ blows
 ## A blow with the weapon in its hand, the way it looks (a.yaw). move: 0 goes on with the row of three; LUNGE, SLAM and
-## SWEEP of Arms cost strength like a player's.
+## SWEEP of Arms cost strength like a player's, and so does HEAVY, which it draws back first for all to see.
 func strike(b: int, id: int, move := 0) -> float:
 	var a := one(b, id)
 	if not _can(a): return 0.0
@@ -54,6 +55,7 @@ func strike(b: int, id: int, move := 0) -> float:
 	var f := duel(a)
 	if move in [Arms.LUNGE, Arms.SLAM, Arms.SWEEP]:
 		if not _spend(a, float(Arms.MOVES[move].cost)): move = 0
+	elif move == Arms.HEAVY and Arms.heavy(it) and _spend(a, float(Arms.heavy(it).cost)): return _heavy(b, id, a, it)
 	else: move = 0
 	if move == 0:
 		f.row = f.row % 3 + 1 if s.time - f.busy < Arms.CHAIN else 1
@@ -65,9 +67,22 @@ func strike(b: int, id: int, move := 0) -> float:
 	_later(wind, b, id, a, _land.bind(it, move))
 	return all
 
+func _heavy(b: int, id: int, a: Dictionary, it: Dictionary) -> float:
+	var back := float(Arms.heavy(it).draw) + 0.3
+	var wind := float(Arms.style(it).wind)
+	var f := _begin(b, id, a, back + wind + 0.7)
+	f.row = 0
+	f.draw = true
+	_show(b, id, a, 0)
+	_later(back, b, id, a, func(b_, id_, a_):
+		duel(a_).draw = false
+		_show(b_, id_, a_, Arms.HEAVY)
+		_later(wind, b_, id_, a_, _land.bind(it, Arms.HEAVY)))
+	return back + wind + 0.7
+
 func _land(b: int, id: int, a: Dictionary, it: Dictionary, move: int) -> void:
 	var st := Arms.style(it)
-	var m: Dictionary = Arms.MOVES[move]
+	var m: Dictionary = Arms.move(it, move)
 	var reach := Arms.reach(it, move)
 	var ox := int(floor(a.x)); var oz := int(floor(a.z))
 	var from := _eye(a)
@@ -89,7 +104,7 @@ func _land(b: int, id: int, a: Dictionary, it: Dictionary, move: int) -> void:
 		if i > 0 and st.share <= 0 and not m.has("round"): break
 		var n: float = float(it.get("damage", 1.5)) * float(m.hit) * might(a) * (1.0 if i == 0 else maxf(st.share, 0.5 if m.has("round") else 0.0))
 		var push := Vector3(hits[i][2].x, 0, hits[i][2].z).normalized() * (2.0 + 1.6 * float(it.get("breaks", 1.0))) * float(m.get("push", 1.0))
-		var how: String = c.strike(b, hits[i][1], n, "animal", by, {"way": "melee", "what": it.get("id", ""), "pos": [a.x, a.y, a.z], "push": push + Vector3(0, 2.0, 0), "breaks": float(it.get("breaks", 1.0)), "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
+		var how: String = c.strike(b, hits[i][1], n, "animal", by, {"way": "melee", "what": it.get("id", ""), "pos": [a.x, a.y, a.z], "push": push + Vector3(0, 2.0, 0), "breaks": float(it.get("breaks", 1.0)) * float(m.get("breaks", 1.0)), "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
 		if how == "parried": return daze(b, id, a, 1.5)
 func might(a: Dictionary) -> float: return MIGHT * float(a.get("power", 1.0))
 
@@ -98,6 +113,7 @@ func daze(b: int, id: int, a: Dictionary, sec: float) -> void:
 	var f := duel(a)
 	f.busy = s.time + sec
 	f.begun += 1
+	f.draw = false
 	f.row = 0
 	if f.up > 0: _lower(a)
 	c.harm(b, id, 0.0, {}, {"stun": sec})
@@ -202,8 +218,8 @@ func dodge(b: int, id: int) -> float:
 
 func _wind(a: Dictionary) -> float:
 	var f := duel(a)
-	var from := maxf(f.calc, f.spent + Arms.REST)
-	if s.time > from: f.wind = minf(Arms.WIND, f.wind + Arms.WIND_BACK * (0.4 if f.up > 0 else 1.0) * (s.time - from))
+	var from: float = f.calc if f.up > 0 else maxf(f.calc, f.spent + Arms.REST)
+	if s.time > from: f.wind = Arms.wind_after(f.wind, s.time - from, f.up > 0)
 	f.calc = s.time
 	return f.wind
 func _spend(a: Dictionary, n: float) -> bool:

@@ -192,6 +192,15 @@ func inside(at: Vector3) -> bool:
 	for m in smoke: if m.b == view.body and _place(m.b, m.pos).distance_to(at) < m.r * 0.8: return true
 	return false
 
+## Is there smoke between the eyes and this place?
+func clouded(at: Vector3) -> bool:
+	var from := view.cam.position
+	for m in smoke:
+		if m.b != view.body: continue
+		var mid: Vector3 = _place(m.b, m.pos)
+		if Geometry3D.get_closest_point_to_segment(mid, from, at).distance_to(mid) < m.r * 0.8: return true
+	return false
+
 func sound(at: Vector3, what: String, vol: float, pitch := 1.0) -> void:
 	var near := at.distance_to(view.cam.position)
 	if near < 70.0: c.sfx.play(what, vol - near * 0.42 - 3.0, pitch * randf_range(0.95, 1.06))

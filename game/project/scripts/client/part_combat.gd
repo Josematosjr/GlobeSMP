@@ -4,8 +4,10 @@ extends ClientPart
 ## arms.gd. How it looks: fight_moves.gd (people), shots_view.gd (what flies), fight_mark.gd (screen), player_hold.gd (own hand).
 ##
 ## One rule for the buttons: left strikes or shoots. Right holds something up or aims, and what is drawn or thrown flies
-## when the button is let go.
+## when the button is let go. A click is a light blow; holding on after it draws back the heavy one, which strikes when
+## the button is let go. The reload key keeps the eyes on an opponent while there is a blade in the hand (_lock).
 
+const LOCK_FAR := 16.0 ## blocks
 const STANCE := 6.0 ## seconds somebody stays ready after the last thing that happened
 
 var mark := FightMark.new()
@@ -30,6 +32,10 @@ var with := ""
 var with_at := 0.0
 var dodge_at := -9.0
 var kick := 0.0
+var pressed := 0.0 ## since when the left button is down
+var go := false ## the heavy blow strikes as soon as it is drawn back
+var told_full := false
+var lock := {} ## whom the eyes follow: {"kind", "id", "lost"}
 var zoom := 1.0
 var others := false ## the right button does something else until it is let go
 var hunted := false ## somebody dangerous is close
@@ -56,6 +62,7 @@ func reset() -> void:
 	guard = false
 	aim = 0.0
 	draw = 0.0
+	lock = {}
 	air.clear()
 
 func kind() -> String: return Arms.kind(c.player.held())
@@ -65,6 +72,8 @@ func off() -> Dictionary:
 func drawn() -> float:
 	if draw <= 0.0: return 0.0
 	var it: Dictionary = c.player.held()
+	var hard := Arms.heavy(it)
+	if hard and not Arms.throws(it): return clampf((c.now - draw) / float(hard.draw), 0.0, 1.0)
 	return Arms.drawn(it, c.now - draw) if Arms.bow(it) else clampf((c.now - draw) / 0.45, 0.0, 1.0)
 func mag() -> Dictionary: return me.mag.get(c.player.held().get("id", ""), {"ammo": "", "n": 0})
 func aimed() -> bool: return aim > 0.0 and c.now - aim > Arms.AIM_TIME
@@ -84,10 +93,71 @@ func wire() -> int: return bits() + (move * Arms.MOVE if c.now - move_at < 0.6 e
 
 func make(m: int) -> void:
 	move = m
+	if m in [Arms.HEAVY, Arms.SLAM] and kind() == "hammer": _quake(m)
 	move_at = c.now
 	c.player.avatar.make(m)
 	c.player.swings = (c.player.swings + 1) & 255
 	alert = c.now + STANCE
+
+## The ground shakes where a hammer comes down.
+func _quake(m: int) -> void:
+	await get_tree().create_timer(FightMoves.wind("hammer", m)).timeout
+	if move != m or c.player.veh != "": return
+	var at: Vector3 = c.player.l
+	c.player.shake = maxf(c.player.shake, 0.1)
+	c.sfx.play("thump", -4, 0.7)
+	if c.player.third == 0: FightRing.burst(c.player.get_parent(), at, 3.4 if m == Arms.HEAVY else 2.6)
+	if c.player.ground: c.player.call("_puff", c.player.world(), 12)
+
+# ------------------------------------------------------------------ keeping an eye on somebody
+func _feet(q: Dictionary) -> Array: # [place, height] or [] when they are gone
+	var e: Dictionary = (c.ents.beasts if q.kind == "animal" else c.ents.people).get(q.id, {})
+	if e.is_empty() or not e.node.visible or e.has("fall"): return []
+	return [e.node.position, float(Data.animals[e.kind].size[1]) if q.kind == "animal" else 1.8]
+
+## Whoever is closest to where the eyes look, within reach of a few steps and in plain sight.
+func _pick_foe(not_him := {}) -> Dictionary:
+	var best := {}
+	var least := 0.6 # radians
+	var list := []
+	for id in c.ents.beasts: list.append({"kind": "animal", "id": id, "lost": 0.0})
+	for id in foes: list.append({"kind": "player", "id": id, "lost": 0.0})
+	for q in list:
+		if q.kind == not_him.get("kind", "") and q.id == not_him.get("id"): continue
+		var at := _feet(q)
+		if at.is_empty() or at[0].distance_to(c.player.l) > LOCK_FAR or not _seen(at): continue
+		var a: float = (at[0] + Vector3(0, at[1] * 0.6, 0) - c.player.eye()).angle_to(c.player.look())
+		if q.kind == "animal" and Data.animals[c.ents.beasts[q.id].kind].get("temper", "") not in ["hunter", "proud"]: a += 0.25 # sheep last
+		if a < least:
+			least = a
+			best = q
+	return best
+func _seen(at: Array) -> bool:
+	var from: Vector3 = c.player.eye()
+	var to: Vector3 = at[0] + Vector3(0, at[1] * 0.75, 0) - from
+	return not air.clouded(from + to) and Arms.wall(c.player.world(), c.view.ox, c.view.oz, from, to.normalized(), maxf(0.1, to.length() - 0.4)).is_empty()
+
+## Only blades and shields: bows and blasters are aimed by hand.
+func _may_lock() -> bool:
+	var it: Dictionary = c.player.held()
+	return c.player.veh == "" and Arms.melee(it) and (Game.is_weapon(it) or off().get("arm", "") == "shield")
+func _locking(dt: float) -> void:
+	if lock.is_empty(): return
+	var at := _feet(lock)
+	if at.is_empty() or not _may_lock() or at[0].distance_to(c.player.l) > LOCK_FAR * 1.3:
+		lock = _pick_foe(lock) if at.is_empty() and _may_lock() else {} # the next one
+		return
+	if look_t < 0.0:
+		lock.lost = 0.0 if _seen(at) else lock.lost + 0.25
+		if lock.lost > 1.0: lock = {}
+	if lock.is_empty(): return
+	var p: Player = c.player
+	var from: Vector3 = p.view.cam.position if p.third == 1 else p.eye()
+	var to: Vector3 = at[0] + Vector3(0, at[1] * 0.6, 0) - from
+	if Vector2(to.x, to.z).length() < 0.8: return
+	var k := 1.0 - exp(-10.0 * dt)
+	p.yaw = lerp_angle(p.yaw, atan2(-to.x, -to.z), k)
+	p.pitch = lerpf(p.pitch, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.2, 1.2), k * 0.6)
 
 # ------------------------------------------------------------------ the hands
 ## Called by player_hands.gd before mining and using. True: the buttons were for fighting.
@@ -113,8 +183,10 @@ func hands() -> bool:
 	if Arms.throws(it):
 		_throwing(it, right_ or (left_ and it.arm == "bomb"))
 		if it.arm == "bomb": return not others
-	elif draw > 0.0 or aim > 0.0: rest()
+	elif aim > 0.0 or draw > 0.0 and Arms.heavy(it).is_empty(): rest()
+	if left_ and not p.was_down: pressed = c.now
 	_guarding(right_ and (it.is_empty() or Game.is_weapon(it)) and not Arms.throws(it) and not Arms.guard(it, off()).is_empty() and not fx.has("jam"))
+	if _heavy(it, left_): return true
 	if _blow(it, left_, left_ and not p.was_down): return true
 	return guard or draw > 0.0
 
@@ -129,11 +201,15 @@ func _armed(it: Dictionary) -> void:
 	row = 0
 	shot_at = maxf(shot_at, c.now - 1.0 / Game.pace(it) + 0.25) # no shot before it is up
 
+func rest_arm() -> void:
+	draw = 0.0
+	Net.act("combat_draw", [false])
+
 func rest() -> void:
 	_guarding(false)
 	_aiming(false)
 	if draw > 0.0:
-		if Arms.bow(c.player.held()): Net.act("combat_draw", [false])
+		if not Arms.throws(c.player.held()): Net.act("combat_draw", [false])
 		draw = 0.0
 		air.path(Vector3.ZERO, Vector3.ZERO, 0.0)
 
@@ -151,6 +227,7 @@ func _guarding(on: bool) -> void:
 	guard = on
 	Net.act("combat_guard", [on])
 	if on:
+		if draw > 0.0: rest_arm() # a heavy blow that was only a feint
 		guard_at = c.now
 		alert = c.now + STANCE
 		c.sfx.play("soft", -13, 1.3)
@@ -161,12 +238,51 @@ func _aiming(on: bool) -> void:
 	if on: alert = c.now + STANCE
 	Net.act("combat_aim", [on])
 
+## The heavy blow: true while it is drawn back.
+func _heavy(it: Dictionary, down: bool) -> bool:
+	var hard := Arms.heavy(it)
+	if hard.is_empty() or Arms.throws(it) or guard: return false
+	var p: Player = c.player
+	if draw <= 0.0:
+		if not down or pressed < with_at or c.now - pressed < 0.2 or move == 0 and c.now - p.struck > 3.0: return false
+		if p.charge() < 1.0: return true
+		if vigor < float(hard.cost):
+			if mark.short <= 0.0: mark.short = 0.3
+			return false # light ones instead
+		draw = c.now
+		go = false
+		told_full = false
+		alert = c.now + STANCE
+		Net.act("combat_draw", [true])
+		c.sfx.play("creak", -16, 1.5)
+		return true
+	if not down: go = true
+	var k := drawn()
+	if k >= 1.0 and not told_full:
+		told_full = true
+		c.sfx.play("ting", -13, 1.25)
+		if p.third > 0: c.ents.pops.star(p.avatar.muzzle(), 0.22, FightTrail.tint(with), 4)
+	if k < 1.0 or p.charge() < 1.0 or not (go or c.now - draw > float(hard.draw) + 1.6): return true
+	draw = 0.0
+	row = 0
+	p.hit_wait = 0.1
+	p.struck = c.now
+	pressed = c.now # held on: the next one is drawn
+	if hard.has("reach") and p.ground: p.rush(p.look() * Vector3(1, 0, 1), 9.0, 0.16)
+	make(Arms.HEAVY)
+	kick = 0.0
+	c.sfx.play("swish", -6, {"dagger": 1.0, "hammer": 0.5, "axe": 0.62}.get(kind(), 0.75))
+	var foe: Dictionary = p.aim_ent if p.aim_ent.get("kind") in ["animal", "player"] else {}
+	Net.act("combat_hit", [0 if foe.is_empty() else (1 if foe.kind == "animal" else 2), 0 if foe.is_empty() else absi(foe.id), p.yaw, p.pitch, Arms.HEAVY])
+	if foe.get("kind") == "animal": for q in c.parts: q.attack(foe, it)
+	return true
+
 ## Blows. A click strikes at once, holding the button strikes each time the weapon is ready.
 func _blow(it: Dictionary, down: bool, click: bool) -> bool:
 	var p: Player = c.player
 	var foe: Dictionary = p.aim_ent if p.aim_ent.get("kind") in ["animal", "player"] else {}
 	var weapon := Game.is_weapon(it)
-	if foe.is_empty() and not (weapon and (hunted or not p.target.has("x"))): return false
+	if foe.is_empty() and not (weapon and (hunted or it.has("arm") or not p.target.has("x"))): return false
 	if not down: return not foe.is_empty() and not p.use_now
 	var k := p.charge()
 	if p.hit_wait > 0.0 or not (k >= 1.0 or click): return true
@@ -333,6 +449,13 @@ func key(k: Key) -> bool:
 	match k:
 		KEY_R:
 			var it: Dictionary = c.player.held()
+			if _may_lock():
+				if lock: lock = {}
+				else:
+					lock = _pick_foe()
+					if lock.is_empty(): mark.no("Nobody to watch")
+				c.sfx.play("click", -9, 1.3 if lock else 0.9)
+				return true
 			if not it.has("ammo") or load: return false
 			if Arms.bow(it) and _any(it) == "": mark.no("No arrows")
 			else: _reload(it, "")
@@ -413,7 +536,7 @@ func _clash(d: Array) -> void:
 func step(dt: float) -> void:
 	var p: Player = c.player
 	for e in fx.keys(): if fx[e] < c.now: fx.erase(e)
-	if c.now - spent > Arms.REST: vigor = minf(Arms.WIND, vigor + Arms.WIND_BACK * (0.4 if guard else 1.0) * dt)
+	if guard or c.now - spent > Arms.REST: vigor = Arms.wind_after(vigor, dt, guard)
 	if move and c.now - move_at > FightMoves.long(kind(), move) and not (move == Arms.RELOAD and load): move = 0
 	kick = maxf(0.0, kick - dt * 7.0)
 	if load and c.now > load.to + 0.8: load = {}
@@ -437,6 +560,7 @@ func step(dt: float) -> void:
 	air.step(dt)
 	mark.step(dt)
 	look_t -= dt
+	_locking(dt)
 	if look_t < 0.0:
 		look_t = 0.25
 		hunted = _hunted()
@@ -483,7 +607,7 @@ func says(_target: Dictionary, it: Dictionary) -> String:
 	if Arms.bow(it): return "Hold [key:RMB] and let go to shoot   [key:R] Other arrows"
 	if it.get("arm") == "bomb": return "Hold [key:RMB] to aim, let go to throw"
 	if it.get("arm") == "throw": return "[key:LMB] Strike   [key:RMB] Hold and let go to throw"
-	if it.has("arm") and Game.is_weapon(it): return "[key:LMB] Strike   [key:RMB] Guard   [key:X] Dodge"
+	if it.has("arm") and Game.is_weapon(it): return "[key:LMB] Strike, hold for a heavy one   [key:RMB] Guard   [key:R] Lock on"
 	return ""
 
 ## A line for the screen with all players: fighting between players is off until both have switched it on.
