@@ -165,6 +165,14 @@ Rules both sides share: `scripts/quests.gd`, `scripts/repute.gd`. Test: `game/to
 - **A group leaves room to breathe**: at most two strike at the same player, and after a blow nothing wild starts another for a second (`pace`).
 - **Messages** to everybody within 90 blocks: `beast_mood` [id, mood, peer], `beast_does` [id, attack, seconds of warning], `beast_goes` [id, from, to, seconds, height, attack] (empty places: a charge straight on), `beast_lands` [id, attack], `beast_gone` [id], `boss` [id, kind, health, full].
 
+- **How a creature is built** (`client/beast_shapes.gd`, the sea in `sea_shapes.gd`; one mesh, one draw, bones move it):
+  - `b(paint, x, y, z, w, h, l, bone, o)` is a box standing on y; `taper(paint, [[x, y, z, w, h, bone, second bone, share] ...], o)` a body with a cut at each row, so it can swell and narrow; `eyes()`. `{"twin": 1}` makes the other side too. Paint: `flat`, `coat`, `glow`.
+  - **Layers**: `plate(paint, rows, "t" | "b" | "r", from z, to z, from, to, thick at the start, at the end)` lays a plate on the top, belly or side of a tapered body and follows its shape. Neighbours differ in tone and thickness: that is what makes a shape read. Never two at the same height, they flicker.
+  - **Fins and wings**: `taper` with `"wing": 1` (depth and thickness at any slant) or `2` (broad ones whose pieces must meet).
+  - **Near and far**: what is added inside `detail(func() -> void: ...)` is only drawn from near, inside `afar(...)` only from far. The engine changes over by the size on the screen. Limits: 900 triangles near and 350 far, one giant per place 1,300 and 400 (`LIMITS.md`).
+  - **Joints**: legs have shoulder or hip, knee, hock and hoof (`F1` to `F3`, `B1` to `B4`), heads a `JAW`. `FORM` says how a four-legged figure differs (waist, haunches, legs), `GAIT` how it walks, stands, calls and looks. A new four-legged animal is a line in `QUAD`, `FORM`, `GAIT` and `LOOK` plus what only it has in `_head_parts` and `_body_parts`.
+  - **A picture of it**: `beasts=wolf:-2:g:6:140:1.5` in a line for `game/tools/vista.sh` puts it into any landscape, `film=5` makes it walk.
+
 
 ### Clothes, wardrobes and shops
 Rules both sides share: `scripts/wear.gd`. Goods and prices: `data/wardrobe.json` (lists in the order of `client/look.gd`, 0 = not sold). Test: `game/tools/test_wardrobe.sh`.
