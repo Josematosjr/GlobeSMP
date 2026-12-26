@@ -269,7 +269,8 @@ One system for everybody who sells, buys or does something for money: station pe
 - Messages: act `stall` `[x, y, z, what, …]` with put, price, take, collect, want, unwant, title, leave, rent, buy, sell, close.
 - Money goes straight to the owner, also while they are away. What a stall looks for is paid in advance into `pot:stall:<key>`. On the land of a nation its tax is taken off.
 - A stall with things on it can't be broken by others; goods of a stall that ends come back through the kind `stall_held`.
-- Words for quests, `s.did`: `stall_buy`, `stall_sell`, `stall_rent`.
+- **Meals by the serving**: `"m": {dish: price}` of a stall, act `menu` `[dish, price]`, 0 stops it. Dishes on tables within `Stall.TABLES` blocks on the same land cost that much for everybody but the owner, also while the owner is away. An empty dish is replaced from the goods of the stall. `part("stalls").till(p, at, dish)` says what a player has to pay, `[]` for nothing; `part_meals.gd` asks it before anybody eats.
+- Words for quests, `s.did`: `stall_buy`, `stall_sell`, `stall_rent`, `stall_meal` (the guest, dish), `stall_serve` (the owner, dish).
 
 #### Orders of towns
 - Every shop in a town orders one thing a day, `Stand.order()` = `[item, how many, credits for each]`. It follows from the day and the shop, so both sides know it without a message. The lists are `orders` in `data/trade.json`: ore, dishes, furniture and what is made of them.

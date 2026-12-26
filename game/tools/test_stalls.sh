@@ -9,7 +9,9 @@ bot Ben away
 kill -9 $S; wait $S 2>/dev/null
 serve 2
 bot Ann two
+bot Ann meal & A=$!; bot Ben meal & B=$!; wait $A $B
+bot Ann paid
 kill $S; wait $S 2>/dev/null
-grep -h "^ok\|^FAIL\|^RESULT\|last mess\|SCRIPT ERROR" $D/{one-Ann,one-Ben,away-Ben,two-Ann}.log | cut -c1-240
+grep -h "^ok\|^FAIL\|^RESULT\|last mess\|SCRIPT ERROR" $D/{one-Ann,one-Ben,away-Ben,two-Ann,meal-Ann,meal-Ben,paid-Ann}.log | cut -c1-240
 grep -h -A2 "ERROR" $D/server*.log | head -20
-! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 4 ] && echo "STALLS PASSED" || { echo "STALLS FAILED ($D)"; exit 1; }
+! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 7 ] && echo "STALLS PASSED" || { echo "STALLS FAILED ($D)"; exit 1; }
