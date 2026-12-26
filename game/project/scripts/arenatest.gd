@@ -6,6 +6,8 @@ var folk := {} ## peer -> [x, y, z]
 var beasts := {} ## number -> [x, y, z]
 var news_ := {} ## what the round told, the last of each kind
 var yaw := 0.0
+var since := 0 ## when the fight began
+var pose := 0 ## 0 stands, 2 runs
 
 func _ready() -> void:
 	Net.states.connect(func(d: Array) -> void:
@@ -14,11 +16,13 @@ func _ready() -> void:
 		for a in d[2]: beasts[a[0]] = [a[2], a[3], a[4]])
 	Net.message.connect(func(k: String, d: Variant) -> void:
 		if k == "game":
+			if d[0] == "state" and int(d[1].state) == Arena.FIGHT and st() != Arena.FIGHT: since = Time.get_ticks_msec()
 			news_[d[0]] = d[1]
 			if d[0] == "facts" and d[1].game == "arena": news_.state = d[1].s)
 	super()
 
-func _process(_dt: float) -> void: if P.has("pos") and got.has("welcome"): Net.send_state([P.seq, P.b, P.pos[0], P.pos[1], P.pos[2], yaw, 0.0, 0, 0])
+func _process(_dt: float) -> void: if P.has("pos") and got.has("welcome"): Net.send_state([P.seq, P.b, P.pos[0], P.pos[1], P.pos[2], yaw, 0.0, pose, 0])
+func fight_for() -> float: return (Time.get_ticks_msec() - since) / 1000.0
 func st() -> int: return int(news_.get("state", {}).get("state", -1))
 func floor_y() -> float: return Stage.MID.y + 1.0
 
@@ -116,3 +120,46 @@ func gates() -> void: # Ann alone
 	g("leave")
 	await rest(0.5)
 	ok("nobody is left behind in the arena", beasts.is_empty(), str(beasts))
+
+## Fills an arena that somebody else opened: joins, chooses a kit by its name, circles the nearest foe and strikes now
+## and then. For pictures and to measure many fighters. --calm: seconds between two blows, --peace: seconds without any.
+func spar() -> void:
+	var calm := float(preload("res://scripts/main.gd").arg("--calm", "2.0"))
+	var peace := float(preload("res://scripts/main.gd").arg("--peace", "0"))
+	g("look", [true])
+	if not await wait(func(): return rounds.any(func(r): return r.game == "arena"), 120): return ok("there is an arena", false)
+	g("join", [rounds.filter(func(r): return r.game == "arena")[0].id])
+	await wait(func(): return phase() == Games.LOBBY, 5)
+	var t := Time.get_ticks_msec()
+	while phase() == Games.LOBBY and Time.get_ticks_msec() - t < 90000: # whoever opened it may still change something
+		if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
+		await rest(0.5)
+	await wait(func(): return on_stage() and phase() == Games.PLAY, 60)
+	g("do", ["kit", Arena.KITS[absi(hash(who)) % 4].id])
+	var mine: int = rnd.seats.find_custom(func(q): return q.name == who)
+	var last := Time.get_ticks_msec() + randi() % 1500
+	var side := 1.0 if hash(who) % 2 else -1.0
+	while phase() == Games.PLAY and Net.online():
+		await get_tree().process_frame
+		pose = 0
+		if news_.has("fell") and st() == Arena.BETWEEN: peace = 0.0
+		if st() != Arena.FIGHT or not news_.state.alive[mine]: continue
+		var dt := minf(get_process_delta_time(), 0.1)
+		var at := Vector3.ZERO
+		var id := 0
+		for i in rnd.seats.size():
+			if news_.state.team[i] == news_.state.team[mine] or not news_.state.alive[i] or not folk.has(int(rnd.seats[i].peer)): continue
+			var to := Vector3(folk[int(rnd.seats[i].peer)][0] - P.pos[0], 0, folk[int(rnd.seats[i].peer)][2] - P.pos[2])
+			if id == 0 or to.length() < at.length(): id = int(rnd.seats[i].peer); at = to
+		if id == 0: continue
+		yaw = atan2(-at.x, -at.z)
+		var out := Vector3(P.pos[0] - Stage.MID.x, 0, P.pos[2] - Stage.MID.z - Stage.APART * int(news_.facts.slot))
+		var go := at.normalized() * (4.6 if at.length() > 2.4 else (-2.0 if at.length() < 1.6 else 0.0)) + at.normalized().cross(Vector3.UP) * side * (1.4 if at.length() < 6.0 else 0.0)
+		if out.length() > 17.0: go -= out.normalized() * 2.0
+		P.pos = [P.pos[0] + go.x * dt, floor_y(), P.pos[2] + go.z * dt]
+		pose = 2 if go.length() > 3.0 else int(go.length() > 0.3)
+		if at.length() < 2.9 and fight_for() > peace and Time.get_ticks_msec() - last > calm * 1000:
+			last = Time.get_ticks_msec() + randi() % 400
+			Net.act("combat_hit", [2, id, yaw, 0.0, Arms.ONE])
+	ok("sparred to the end", phase() == Games.RESULTS)
+	g("leave")

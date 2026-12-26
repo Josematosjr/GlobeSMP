@@ -20,6 +20,7 @@ var fell := {} ## seat -> [place, yaw, when]
 var salutes := {} ## seat -> when
 var roar_at := 0.0
 var orbit := 0.0
+var stands := 0.0 ## seconds since the building is here
 
 func setup() -> void:
 	if world == null:
@@ -61,6 +62,7 @@ func news(k: String, x: Dictionary) -> void:
 			w.alive[x.i] = false
 			_love(0.8)
 			var by: String = seat(x.by).get("name", str(x.name).capitalize()) if x.by >= 0 or x.name else "the fire"
+			if x.i == my_seat(): c.player.pitch = -0.32 # from the box down to the sand
 			if x.i == my_seat(): _say("You have fallen", "to %s" % by if x.by != x.i else "", RED)
 			else: c.ui.tip("%s has fallen to %s." % [seat(x.i).get("name", ""), by])
 		"gift":
@@ -125,6 +127,9 @@ func step(dt: float) -> void:
 	world.position = pos(Vector3.ZERO)
 	world.step(dt, clampf(0.12 + 0.003 * float(w.favour.max() if w.favour else 0), 0.0, 0.4) if w.state == Arena.FIGHT else 0.35)
 	world.fly(c.view.time)
+	if stands < 1.0:
+		var mid := Stage.at(d.slot, Vector3.ZERO)
+		if c.view.core(Data.planets[Station.body()].id).get_block(floori(mid[0]), floori(mid[1]), floori(mid[2])) > 0: stands += dt
 	var sec: float = c.view.time - w.began
 	world.close_in(Arena.ring(sec) if w.state == Arena.FIGHT and w.mode != "waves" and sec > Arena.RING_AFTER - 4.0 else 0.0)
 	if w.state == Arena.INTRO and flight() >= 1.0:
@@ -172,8 +177,10 @@ func camera(dt: float) -> void:
 	elif w.state == Arena.END and w.won:
 		_look_on()
 		orbit += dt * 0.35
-		var p := pos(_where(w.won[int(orbit / 1.4) % w.won.size()]))
-		cam.transform = Transform3D(Basis(), p + Vector3(sin(orbit) * 4.2, 1.1, cos(orbit) * 4.2)).looking_at(p + Vector3(0, 1.45, 0))
+		var i: int = w.won[int(orbit / 1.4) % w.won.size()]
+		var p := pos(_where(i))
+		var a: float = orbit + 0.4 + PI + (c.player.yaw if i == my_seat() else float(c.ents.people.get(int(seat(i).get("peer", 0)), {}).get("yaw", 0.0))) # from the front
+		cam.transform = Transform3D(Basis(), p + Vector3(sin(a) * 4.2, 1.1, cos(a) * 4.2)).looking_at(p + Vector3(0, 1.45, 0))
 		cam.fov = 52.0
 	else: _own_eyes()
 
@@ -213,10 +220,10 @@ func _paint() -> void:
 		var wide := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		bar.draw_string_outline(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
 		bar.draw_string(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
-	if w.state == Arena.INTRO and flight() < 1.0: # as in a film
-		var k := smoothstep(0.0, 0.12, flight()) * (1.0 - smoothstep(0.9, 1.0, flight()))
+	if w.state == Arena.INTRO and (flight() < 1.0 or stands < 0.5): # as in a film
+		var k := smoothstep(0.0, 0.12, flight()) * (1.0 - smoothstep(0.9, 1.0, flight())) if stands >= 0.5 else 1.0
 		for y in [0.0, s.y - s.y * 0.1 * k]: bar.draw_rect(Rect2(0, y, s.x, s.y * 0.1 * k), Color(0.01, 0.01, 0.015))
-		bar.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.015, 1.0 - smoothstep(0.0, 0.1, flight()))) # until everything stands
+		bar.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.015, 1.0 - smoothstep(0.0, 0.1, flight()) * smoothstep(0.4, 1.0, stands))) # until everything stands
 		mid.call("THE COLOSSEUM", s.x / 2, s.y * 0.44, 58, Color(GOLD, k), Kit.wide())
 		mid.call({"ffa": "All against all", "teams": "Red against blue", "waves": "Together against the gates"}[w.mode], s.x / 2, s.y * 0.44 + 40, 21, Color(1, 1, 1, k))
 		return
@@ -226,7 +233,7 @@ func _paint() -> void:
 		if w.mode == "waves": mid.call("%d left" % w.left, s.x / 2, 118, 17, Kit.TEXT)
 		elif sec > Arena.RING_AFTER - 5.0: mid.call("The fire closes in", s.x / 2, 118, 18, Kit.WARM.lerp(RED, 0.5 + 0.5 * sin(c.now * 5.0)))
 		var i := my_seat()
-		if up(i): _favour(Rect2(s.x / 2 - 110, 130 if w.mode == "waves" or sec > Arena.RING_AFTER - 5.0 else 102, 220, 7), float(w.favour[i]), mid)
+		if up(i): _favour(Rect2(s.x / 2 - 110, s.y - 104, 220, 7), float(w.favour[i]), mid)
 		elif i >= 0: mid.call("You fight again in the next round" if w.mode != "waves" else "You fight again in the next wave", s.x / 2, s.y - 60, 17, Kit.DIM)
 	if choosing(): _kits(s, mid)
 	var t: float = c.now - title[2]
@@ -234,8 +241,9 @@ func _paint() -> void:
 	if title[0] != "" and t < long:
 		var a := clampf(minf(t * 8.0, (long - t) * 3.0), 0.0, 1.0)
 		var px := int(lerpf(96.0, 64.0, 1.0 - pow(1.0 - clampf(t * 5.0, 0.0, 1.0), 3.0)))
-		mid.call(str(title[0]).to_upper(), s.x / 2, s.y * 0.34, px, Color(title[3], a), Kit.wide())
-		if title[1]: mid.call(title[1], s.x / 2, s.y * 0.34 + 38, 20, Color(1, 1, 1, a))
+		var y := s.y * (0.34 if w.state != Arena.END else 0.2)
+		mid.call(str(title[0]).to_upper(), s.x / 2, y, px, Color(title[3], a), Kit.wide())
+		if title[1]: mid.call(title[1], s.x / 2, y + 38, 20, Color(1, 1, 1, a))
 
 ## Everybody who fights, with what they have won.
 func _heads(s: Vector2, mid: Callable) -> void:
@@ -259,7 +267,7 @@ func _heads(s: Vector2, mid: Callable) -> void:
 func _favour(r: Rect2, v: float, mid: Callable) -> void:
 	bar.draw_rect(r.grow(2), Color(0.03, 0.02, 0.05, 0.75))
 	bar.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v / Arena.GIFT, 0.0, 1.0), r.size.y)), GOLD.lerp(Color.WHITE, 0.4 * float(v > 80.0) * (0.5 + 0.5 * sin(c.now * 9.0))))
-	mid.call("Favour of the crowd", r.get_center().x, r.end.y + 16, 12, Color(1, 1, 1, 0.7))
+	mid.call("Favour of the crowd", r.get_center().x, r.position.y - 7, 12, Color(1, 1, 1, 0.75))
 
 func _kits(s: Vector2, mid: Callable) -> void:
 	var n := Arena.KITS.size()
