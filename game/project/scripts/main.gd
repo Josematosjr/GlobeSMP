@@ -15,6 +15,7 @@ func _ready() -> void:
 		get_tree().quit()
 	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
 	elif "--combattest" in a: add_child(load("res://scripts/combattest.gd").new())
+	elif "--bountytest" in a: add_child(load("res://scripts/bountytest.gd").new())
 	elif "--bots" in a: add_child(load("res://scripts/botcrowd.gd").new())
 	elif "--farmtest" in a: add_child(load("res://scripts/farmtest.gd").new())
 	elif "--reel" in a: add_child(load("res://scripts/client/intro/render.gd").new())
