@@ -48,6 +48,8 @@ def main():
     lost = [i for i, b in blocks.items() if i not in have and b.get("hardness", 0) >= 0 and any(d["item"] == i for d in b.get("drops", []))]
     lost += [i for i in items if i not in have and i not in blocks and not items[i].get("nobody")]
     known = set(json.load(open(f"{DATA}/loot.json")).get("only_here", []))
+    if "bucket" in have: known.add("water_bucket")          # filled at any water, see part_farm.gd
+    if "rubber_log" in have: known.add("rubber_sapling")     # from the leaves of a felled rubber tree, see part_farm.gd
     lost = [i for i in lost if i not in known]
     print(f"nobody can get: {', '.join(lost)}" if lost else f"everybody can get all {len(have)} things")
     return len(lost)
