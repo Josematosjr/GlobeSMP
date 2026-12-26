@@ -55,10 +55,7 @@ func news(d: Trade.Stand) -> void:
 
 func _tabs() -> void:
 	Kit.clear(tabs)
-	var does: Array = stand.card().get("does", [])
-	if stand.card().has("wear") and "fitting" not in does: does = does + ["fitting"]
-	if stand.order().size(): does = does + ["orders"]
-	does = does.filter(func(w): return Trade.data().services.has(w))
+	var does := stand.does().filter(func(w): return Trade.data().services.has(w))
 	tabs.visible = not does.is_empty()
 	var list := [["", "Buy and sell", ""]] if stand.goods().size() + stand.card().get("buys", []).size() else []
 	for w in does: list.append([w, Trade.data().services[w].name, Trade.data().services[w].get("text", "")])

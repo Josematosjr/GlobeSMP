@@ -285,7 +285,7 @@ One system for everybody who sells, buys or does something for money: station pe
 #### Clothes of a nation, masks
 - `Look.NATION` names the pieces: uniform (outfit 19), jacket (20), cape (back 6), cap (head 19), crest on the chest (emblem 4). They have no colours of their own in `own` lists: `Wear.crested(look, emblem)` gives them the ones of the nation, and `crest` (0 none, else the shape + 1), `crest_a`, `crest_b` in the Look.
 - Only members buy them, at the station. The server paints them again within a second after joining, leaving or a new emblem (`dress_nation` on the part `wardrobe`). Without a nation they are plain grey.
-- Heads 15 bone mask (no colour), 16 slit mask, 17 hood and mask, 18 fur hat: as `wear` goods in a shop, `["head", "Slit mask", price]`.
+- Heads 15 bone mask (no colour), 16 slit mask, 17 hood and mask, 18 fur hat: as `wear` goods in a shop, `["head", "Slit mask", price]`. A shop with `wear` has the service `fitting` by itself (`Trade.Stand.does()`). The black market sells the masks.
 
 ### The black market and bounties
 - **The hall** lies hidden under the station's ring, feet at 90, reached by the stair in the market. Built by `game/tools/station/black.py`; `station.json` has `"black": {"hall": [x0, y0, z0, x1, y1, z1], "boards": [[x, y, z, yaw], ...], "way_in": [x, y, z]}`. Its people have the job `shady` in `aliens.json`: looks under `looks.shady` (`trim` is a dye worn where others have gold), shining eyes under `eyes.shady`. Its dealers are shops in `data/trade.bounty.json`.

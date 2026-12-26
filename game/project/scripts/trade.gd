@@ -103,6 +103,12 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 	var _goods: Array = []
 	func key() -> String: return "%s@%s" % [id, place if place else world]
 	func card() -> Dictionary: return Trade.shop(id)
+	## The services it has, for the screen and for the server. Who sells clothes lets people try them on, and some shops order things.
+	func does() -> Array:
+		var out: Array = card().get("does", []).duplicate()
+		if (card().has("wear") or card().has("rare")) and "fitting" not in out: out.append("fitting")
+		if order().size(): out.append("orders")
+		return out
 	func purse_key() -> String: return place if place else key()
 	func purse() -> int: return int(card().get("purse", Trade.rate("purse") if place else Trade.rate("shop_purse")))
 	func left() -> int: return maxi(0, purse() - paid)
