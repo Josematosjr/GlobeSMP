@@ -4734,6 +4734,614 @@
      },
      "b": "packed_snow",
      "c": "frost_crystal"
+    },
+    {
+     "kind": "arches",
+     "chance": 0.24,
+     "r": [
+      15,
+      19
+     ],
+     "h": [
+      13,
+      18
+     ],
+     "biomes": [
+      "savanna",
+      "steppe",
+      "grassland"
+     ],
+     "names": [
+      "%s's Ribs",
+      "The Ribs of %s",
+      "The %s Vault"
+     ],
+     "say": [
+      "The Ribwrights built the roof last, and ran out of century.",
+      "Every rib is signed with a thumb. One thumb is very small.",
+      "They measured the sky here, and found it too big to cover."
+     ],
+     "box": "loot_chest",
+     "people": "The Ribwrights",
+     "a": "granite_bricks",
+     "b": "polished_granite",
+     "c": "amber_lamp"
+    },
+    {
+     "kind": "tower",
+     "chance": 0.2,
+     "r": [
+      11,
+      13
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "biomes": [
+      "temperate_forest",
+      "autumn_forest",
+      "redwood_forest",
+      "taiga"
+     ],
+     "names": [
+      "%s's Lamp",
+      "The %s Light",
+      "Watch of %s"
+     ],
+     "say": [
+      "The Lamplighters kept a flame in every tower, each in sight of the next.",
+      "One night a tower stayed dark. They all went to look.",
+      "The last keeper left the lamp burning, and a note: back soon."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "stone_bricks",
+      "leaves": "vines"
+     },
+     "people": "The Lamplighters",
+     "a": "stone_bricks",
+     "b": "mossy_bricks",
+     "c": "lantern"
+    },
+    {
+     "kind": "home",
+     "chance": 0.22,
+     "r": [
+      14,
+      15
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "flower_meadow",
+      "cherry_grove",
+      "wetland",
+      "scrubland"
+     ],
+     "names": [
+      "%s's Place",
+      "The House of %s",
+      "%s's Rest"
+     ],
+     "say": [
+      "The Beekeepers paid for everything in honey, and owed nobody.",
+      "They told the bees all their news. The bees moved first.",
+      "The table is laid for four. The well is still sweet."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "mossy_cobblestone",
+      "leaves": "bluebell"
+     },
+     "people": "The Beekeepers",
+     "a": "oak_planks",
+     "b": "spruce_log",
+     "c": "lantern"
+    },
+    {
+     "kind": "hall",
+     "chance": 0.24,
+     "r": [
+      14,
+      18
+     ],
+     "h": [
+      8,
+      11
+     ],
+     "biomes": [
+      "desert",
+      "oasis",
+      "canyonlands",
+      "red_outback",
+      "salt_flat"
+     ],
+     "names": [
+      "The Court of %s",
+      "%s's Hall",
+      "The Seat of %s"
+     ],
+     "say": [
+      "The Sun Court held its meetings at noon, so that nobody would talk for long.",
+      "They kept the water in the south hall and the arguments in the north.",
+      "When the river moved, the Court voted on it. The river did not attend."
+     ],
+     "box": "loot_chest",
+     "people": "The Sun Court",
+     "a": "sandstone_bricks",
+     "b": "carved_sandstone",
+     "c": "citrine"
+    },
+    {
+     "kind": "hall",
+     "chance": 0.22,
+     "r": [
+      14,
+      18
+     ],
+     "h": [
+      8,
+      11
+     ],
+     "biomes": [
+      "rainforest",
+      "karst_forest",
+      "mangrove"
+     ],
+     "names": [
+      "The Steps of %s",
+      "%s's Landing",
+      "The Hall of %s"
+     ],
+     "say": [
+      "The River Mothers settled quarrels by sending both sides fishing.",
+      "One step for every flood they had outlived.",
+      "The forest asked for its hall back, politely, one root at a time."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "mossy_bricks",
+      "leaves": "vines"
+     },
+     "people": "The River Mothers",
+     "a": "mossy_bricks",
+     "b": "polished_jadestone",
+     "c": "glowworm_rock"
+    },
+    {
+     "kind": "tower",
+     "chance": 0.2,
+     "r": [
+      11,
+      13
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "biomes": [
+      "tundra",
+      "ice_cap",
+      "mountains"
+     ],
+     "names": [
+      "Warden %s's Post",
+      "The %s Watch",
+      "Cold %s"
+     ],
+     "say": [
+      "The Snow Wardens counted travellers in and counted them out.",
+      "On the last page the two numbers are the same. They closed the book and went home.",
+      "They burned the doors for heat, and then had no reason to stay in."
+     ],
+     "box": "loot_chest",
+     "people": "The Snow Wardens",
+     "a": "slate_bricks",
+     "b": "polished_slate",
+     "c": "lantern"
+    },
+    {
+     "kind": "arches",
+     "chance": 0.24,
+     "r": [
+      15,
+      19
+     ],
+     "h": [
+      13,
+      18
+     ],
+     "biomes": [
+      "volcanic",
+      "basalt_coast"
+     ],
+     "names": [
+      "The Choir of %s",
+      "%s's Echo",
+      "The %s Ribs"
+     ],
+     "say": [
+      "The Ash Singers sang to the mountain so it would sleep.",
+      "It slept for three hundred years. Then somebody had a cold.",
+      "Stand in the middle and hum. The stones remember the second voice."
+     ],
+     "box": "loot_chest",
+     "people": "The Ash Singers",
+     "a": "basalt_bricks",
+     "b": "polished_basalt",
+     "c": "amber_lamp"
+    },
+    {
+     "kind": "home",
+     "chance": 0.3,
+     "r": [
+      14,
+      15
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "beach"
+     ],
+     "names": [
+      "%s's Hut",
+      "The Last House of %s",
+      "%s's Harbour"
+     ],
+     "say": [
+      "The Shore Folk built one house for each boat, and one more for the sea.",
+      "They went out on a calm morning. It must have been a good one.",
+      "The shells on the sill are sorted by size, then by who found them."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "limestone",
+      "leaves": "wild_wheat"
+     },
+     "people": "The Shore Folk",
+     "a": "palm_planks",
+     "b": "palm_log",
+     "c": "lantern"
+    },
+    {
+     "kind": "wreck",
+     "chance": 0.24,
+     "r": [
+      15,
+      20
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "ocean",
+      "coral_reef",
+      "sea_shelf",
+      "kelp_forest"
+     ],
+     "names": [
+      "The %s",
+      "The Good Ship %s",
+      "%s's Folly",
+      "The Patient %s"
+     ],
+     "say": [
+      "Nineteen ships of the Long Fleet set out. The other eighteen sent letters.",
+      "Her cargo was bells. On quiet days you may hear why she sank.",
+      "The captain's log ends in the middle of a joke."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "oak_planks",
+      "leaves": "wool"
+     },
+     "people": "The Long Fleet",
+     "a": "oak_planks",
+     "b": "spruce_log",
+     "c": "glow_sponge",
+     "sharp": true
+    },
+    {
+     "kind": "wreck",
+     "chance": 0.24,
+     "r": [
+      15,
+      20
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "deep_ocean",
+      "frozen_sea"
+     ],
+     "names": [
+      "The %s",
+      "The Good Ship %s",
+      "%s's Folly",
+      "The Patient %s"
+     ],
+     "say": [
+      "They followed a whale for a year, and were starting to like it.",
+      "The ice let her go in spring, straight down.",
+      "Everybody got off in time. The cat went back for the ship."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "spruce_planks",
+      "leaves": "light_grey_wool"
+     },
+     "people": "The Ice Whalers",
+     "a": "spruce_planks",
+     "b": "redwood_log",
+     "c": "glow_sponge",
+     "sharp": true
+    },
+    {
+     "kind": "bones",
+     "chance": 0.14,
+     "r": [
+      26,
+      34
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "deep_ocean",
+      "ocean"
+     ],
+     "names": [
+      "%s's Rest",
+      "The Quiet of %s",
+      "Old %s, Asleep"
+     ],
+     "say": [
+      "It sank slowly, and a whole town moved in.",
+      "It sang on the way down. Something still answers.",
+      "Everything here is somebody's house now."
+     ],
+     "box": "loot_chest",
+     "a": "bone_block",
+     "c": "glow_sponge",
+     "sharp": true
+    },
+    {
+     "kind": "mine",
+     "chance": 0.075,
+     "r": [
+      12,
+      15
+     ],
+     "h": [
+      9,
+      11
+     ],
+     "biomes": [
+      "mountains",
+      "taiga",
+      "temperate_forest",
+      "redwood_forest",
+      "autumn_forest",
+      "grassland",
+      "steppe"
+     ],
+     "names": [
+      "%s's Claim",
+      "The %s Diggings",
+      "Old %s Mine",
+      "%s's Luck"
+     ],
+     "say": [
+      "The Tin Company dug for tin, found gold, and apologised to the shareholders.",
+      "Gallery three was dug by mistake. It is the best one.",
+      "On the last shift they left the lamps burning, in case somebody was still coming."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "spruce_log",
+      "leaves": "lantern"
+     },
+     "people": "The Tin Company",
+     "a": "spruce_planks",
+     "b": "crate",
+     "c": "gold_ore"
+    },
+    {
+     "kind": "mine",
+     "chance": 0.085,
+     "r": [
+      12,
+      15
+     ],
+     "h": [
+      9,
+      11
+     ],
+     "biomes": [
+      "desert",
+      "savanna",
+      "red_outback",
+      "canyonlands",
+      "scrubland"
+     ],
+     "names": [
+      "%s's Claim",
+      "The %s Diggings",
+      "Old %s Mine",
+      "%s's Luck"
+     ],
+     "say": [
+      "Two partners, one shovel. The books say they stayed friends.",
+      "They stopped a hand's width before the good part.",
+      "The heat stayed outside. So, in the end, did they."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "acacia_log",
+      "leaves": "lantern"
+     },
+     "people": "The Ruby Partners",
+     "a": "acacia_planks",
+     "b": "barrel",
+     "c": "ruby_ore"
+    },
+    {
+     "kind": "pool",
+     "chance": 0.085,
+     "r": [
+      25,
+      31
+     ],
+     "h": [
+      19,
+      25
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "taiga",
+      "autumn_forest",
+      "redwood_forest",
+      "karst_forest",
+      "rainforest",
+      "cherry_grove",
+      "scrubland",
+      "mountains"
+     ],
+     "names": [
+      "%s's Mirror",
+      "The Lake of %s",
+      "The %s Tree",
+      "Still %s"
+     ],
+     "say": [
+      "No wind has ever been here. The water has never moved.",
+      "The tree is made of crystal, and grows one leaf in a hundred years.",
+      "Speak softly. The far shore answers."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "quartz_block",
+      "leaves": "rose_quartz"
+     },
+     "people": "",
+     "a": "moss_block",
+     "b": "water",
+     "c": "amethyst_crystal"
+    },
+    {
+     "kind": "pool",
+     "chance": 0.085,
+     "r": [
+      25,
+      31
+     ],
+     "h": [
+      19,
+      25
+     ],
+     "biomes": [
+      "desert",
+      "savanna",
+      "red_outback",
+      "canyonlands",
+      "steppe",
+      "scrubland",
+      "tundra",
+      "taiga",
+      "ice_cap"
+     ],
+     "names": [
+      "%s's Mirror",
+      "The Lake of %s",
+      "The %s Tree",
+      "Still %s"
+     ],
+     "say": [
+      "All the rain that never fell up there is down here.",
+      "The tree has no roots. It does not seem to know.",
+      "Somebody laid the stones to the island. They are one step apart, for a short person."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "quartz_block",
+      "leaves": "citrine"
+     },
+     "people": "",
+     "a": "river_stones",
+     "b": "water",
+     "c": "azure_crystal"
+    },
+    {
+     "kind": "city",
+     "chance": 0.07,
+     "r": [
+      29,
+      34
+     ],
+     "h": [
+      20,
+      25
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "taiga",
+      "autumn_forest",
+      "redwood_forest",
+      "karst_forest",
+      "rainforest",
+      "cherry_grove",
+      "scrubland",
+      "mountains",
+      "desert",
+      "savanna",
+      "red_outback",
+      "canyonlands",
+      "steppe",
+      "scrubland"
+     ],
+     "names": [
+      "%s Below",
+      "The Town of %s",
+      "%s Underhill",
+      "Lower %s"
+     ],
+     "say": [
+      "When the Lamplighters went to look for the dark tower, this is what they found, and they stayed.",
+      "They kept the clock on summer all year round. Nobody down here could check.",
+      "The square is swept. Nobody has said by whom."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "blue_roof"
+     },
+     "people": "The Undertown",
+     "a": "stone_bricks",
+     "b": "polished_slate",
+     "c": "lantern"
     }
    ],
    "hidden_words": [
@@ -8943,6 +9551,466 @@
      },
      "b": "pale_rock",
      "c": "amber_crystal"
+    },
+    {
+     "kind": "tower",
+     "chance": 0.2,
+     "r": [
+      11,
+      13
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "biomes": [
+      "glow_marsh",
+      "mushroom_forest",
+      "blue_moss",
+      "lantern_meadow"
+     ],
+     "names": [
+      "%s's Glow",
+      "The %s Lantern",
+      "Tower of %s"
+     ],
+     "say": [
+      "The Lanternkin planted their lights and waited for them to grow.",
+      "They built up to see over the caps. The caps took it as a challenge.",
+      "No door was ever locked here. The hinges are on both sides."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "teal_rock_bricks",
+      "leaves": "glow_vine"
+     },
+     "people": "The Lanternkin",
+     "a": "teal_rock_bricks",
+     "b": "polished_teal_rock",
+     "c": "lumen_rock"
+    },
+    {
+     "kind": "arches",
+     "chance": 0.24,
+     "r": [
+      15,
+      19
+     ],
+     "h": [
+      13,
+      18
+     ],
+     "biomes": [
+      "copper_highlands",
+      "redstone_mountains",
+      "mesa_lands",
+      "rust_desert"
+     ],
+     "names": [
+      "The Choir of %s",
+      "%s's Chord",
+      "The %s Ribs"
+     ],
+     "say": [
+      "When the wind came from the west, the whole valley was in tune.",
+      "The Copper Choir tuned each rib with a hammer and a lot of patience.",
+      "One rib is a little flat. They argued about it for forty years."
+     ],
+     "box": "loot_chest",
+     "people": "The Copper Choir",
+     "a": "ochre_bricks",
+     "b": "verdigris",
+     "c": "amber_lamp"
+    },
+    {
+     "kind": "hall",
+     "chance": 0.22,
+     "r": [
+      14,
+      18
+     ],
+     "h": [
+      8,
+      11
+     ],
+     "biomes": [
+      "amber_plains",
+      "goldleaf_forest",
+      "domelands",
+      "crimson_grove"
+     ],
+     "names": [
+      "%s's Court",
+      "The Golden Hall of %s",
+      "The Steps of %s"
+     ],
+     "say": [
+      "The Amber Court wrote its laws on leaves, so that no law lasted longer than a year.",
+      "Every guest left a stone from home. The floor is made of guests.",
+      "The last harvest feast was so good that everybody moved closer to the kitchen."
+     ],
+     "box": "loot_chest",
+     "people": "The Amber Court",
+     "a": "ochre_rock",
+     "b": "ochre_bricks",
+     "c": "amber_lamp"
+    },
+    {
+     "kind": "hall",
+     "chance": 0.22,
+     "r": [
+      14,
+      18
+     ],
+     "h": [
+      8,
+      11
+     ],
+     "biomes": [
+      "violet_highlands",
+      "bloom_thicket",
+      "blackwood",
+      "purple_swamp"
+     ],
+     "names": [
+      "The Library of %s",
+      "%s's Reading Room",
+      "The Quiet Hall of %s"
+     ],
+     "say": [
+      "The Dusk Readers read by the light of one crystal, and passed it round.",
+      "They lent out every book they had. This is a building full of trust.",
+      "Whispering was allowed. Turning pages loudly was not."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "violet_bricks",
+      "leaves": "glow_vine"
+     },
+     "people": "The Dusk Readers",
+     "a": "violet_bricks",
+     "b": "plum_bricks",
+     "c": "amethyst_crystal"
+    },
+    {
+     "kind": "arches",
+     "chance": 0.24,
+     "r": [
+      15,
+      19
+     ],
+     "h": [
+      13,
+      18
+     ],
+     "biomes": [
+      "glass_desert",
+      "petrified_forest",
+      "sulfur_basin",
+      "hex_barrens",
+      "crystal_fields"
+     ],
+     "names": [
+      "%s's Lens",
+      "The Eye of %s",
+      "The %s Circle"
+     ],
+     "say": [
+      "The Glass Tribe held a lens up here, as wide as a house, and wrote on the ground with the sun.",
+      "The last word they wrote is under your feet.",
+      "They sold the lens to a cloud, the story goes, and were paid in rain."
+     ],
+     "box": "loot_chest",
+     "people": "The Glass Tribe",
+     "a": "hexstone_bricks",
+     "b": "polished_hexstone",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "home",
+     "chance": 0.24,
+     "r": [
+      14,
+      15
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "sky_isles",
+      "pale_forest",
+      "glassleaf_wood"
+     ],
+     "names": [
+      "%s's Fold",
+      "The House of %s",
+      "%s's Pasture"
+     ],
+     "say": [
+      "The Cloud Herders brought the clouds down for shearing, twice a year.",
+      "The door faces up the hill, because that is where the flock was.",
+      "They followed one that got away. It was a very fine cloud."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "pale_rock",
+      "leaves": "lantern_flower"
+     },
+     "people": "The Cloud Herders",
+     "a": "whorl_stone_bricks",
+     "b": "goldleaf_log",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "tower",
+     "chance": 0.22,
+     "r": [
+      11,
+      13
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "biomes": [
+      "ember_fields",
+      "obsidian_highlands"
+     ],
+     "names": [
+      "%s's Forge",
+      "The %s Chimney",
+      "Anvil of %s"
+     ],
+     "say": [
+      "The Ember Smiths borrowed their fire from the ground, and always gave it back.",
+      "They made one perfect nail and retired.",
+      "It was never cold here, and never quiet."
+     ],
+     "box": "loot_chest",
+     "people": "The Ember Smiths",
+     "a": "basalt_bricks",
+     "b": "polished_basalt",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "home",
+     "chance": 0.26,
+     "r": [
+      14,
+      15
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "salt_shore",
+      "pale_cap"
+     ],
+     "names": [
+      "%s's House",
+      "The White House of %s",
+      "%s's Store"
+     ],
+     "say": [
+      "The Salt Folk built with what they had, and then it rained.",
+      "They kept summer in jars. Two jars are missing.",
+      "The well was dug for company as much as for water."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "pale_rock",
+      "leaves": "glass_reed"
+     },
+     "people": "The Salt Folk",
+     "a": "limestone_bricks",
+     "b": "glowcap_log",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "wreck",
+     "chance": 0.24,
+     "r": [
+      15,
+      20
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "shallow_sea",
+      "teal_deep",
+      "glow_reef"
+     ],
+     "names": [
+      "The %s",
+      "The Good Ship %s",
+      "%s's Folly",
+      "The Patient %s"
+     ],
+     "say": [
+      "The Tide Merchants never bought a map. They sold them.",
+      "She was built for smooth seas and brave passengers, and got neither.",
+      "The hold was full of lamps. The fish have not slept since."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "duskwood_planks",
+      "leaves": "gold_awning"
+     },
+     "people": "The Tide Merchants",
+     "a": "duskwood_planks",
+     "b": "goldleaf_log",
+     "c": "lumen_coral",
+     "sharp": true
+    },
+    {
+     "kind": "mine",
+     "chance": 0.085,
+     "r": [
+      12,
+      15
+     ],
+     "h": [
+      9,
+      11
+     ],
+     "biomes": [
+      "violet_highlands",
+      "copper_highlands",
+      "redstone_mountains",
+      "hex_barrens",
+      "amber_plains",
+      "mesa_lands",
+      "domelands"
+     ],
+     "names": [
+      "%s's Claim",
+      "The %s Diggings",
+      "Old %s Mine",
+      "%s's Luck"
+     ],
+     "say": [
+      "The Amber Court paid its miners in days off. They were very rich.",
+      "The seam hummed, so they hummed back, and dug towards it.",
+      "One lamp for each miner. All the lamps are here."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "goldleaf_log",
+      "leaves": "amber_lamp"
+     },
+     "people": "The Amber Court",
+     "a": "goldleaf_planks",
+     "b": "crate",
+     "c": "sunstone_ore"
+    },
+    {
+     "kind": "pool",
+     "chance": 0.09,
+     "r": [
+      25,
+      31
+     ],
+     "h": [
+      19,
+      25
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood",
+      "lantern_meadow",
+      "amber_plains",
+      "crystal_fields"
+     ],
+     "names": [
+      "%s's Mirror",
+      "The Lake of %s",
+      "The %s Tree",
+      "Still %s"
+     ],
+     "say": [
+      "The tree lights the lake, and the lake lights the tree. Neither started it.",
+      "The water is warm, and a little bit pleased to see you.",
+      "Every leaf rings a different note. Best not to touch all of them."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "amethyst_crystal",
+      "leaves": "lumen_rock"
+     },
+     "people": "",
+     "a": "blue_moss_turf",
+     "b": "water",
+     "c": "azure_crystal"
+    },
+    {
+     "kind": "city",
+     "chance": 0.07,
+     "r": [
+      29,
+      34
+     ],
+     "h": [
+      20,
+      25
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood",
+      "lantern_meadow",
+      "rust_desert",
+      "mesa_lands",
+      "hex_barrens",
+      "glass_desert",
+      "ember_fields",
+      "domelands",
+      "petrified_forest",
+      "copper_highlands",
+      "sulfur_basin",
+      "amber_plains"
+     ],
+     "names": [
+      "%s Below",
+      "The Town of %s",
+      "%s Underhill",
+      "Lower %s"
+     ],
+     "say": [
+      "The Dusk Readers moved down here with their books, for the quiet.",
+      "They hung a second sky on the ceiling, and argued about the stars.",
+      "Every door is open. It was a matter of principle."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "verdigris"
+     },
+     "people": "The Quiet City",
+     "a": "violet_bricks",
+     "b": "polished_hexstone",
+     "c": "azure_lamp"
     }
    ],
    "hidden_words": [
@@ -10100,6 +11168,173 @@
      },
      "b": "moon_basalt",
      "c": "moon_glass"
+    },
+    {
+     "kind": "arches",
+     "chance": 0.16,
+     "r": [
+      15,
+      19
+     ],
+     "h": [
+      13,
+      18
+     ],
+     "biomes": [
+      "helion_basin",
+      "moon_seas",
+      "silver_fields",
+      "dust_sea",
+      "glass_fields"
+     ],
+     "names": [
+      "%s's Ear",
+      "The Ear of %s",
+      "The %s Array"
+     ],
+     "say": [
+      "The Listeners built an ear and pointed it at Earth.",
+      "They heard music for sixty years, and never once complained.",
+      "The last thing they wrote down was a recipe."
+     ],
+     "box": "loot_chest",
+     "people": "The Listeners",
+     "a": "moonstone_bricks",
+     "b": "polished_moonstone",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "tower",
+     "chance": 0.16,
+     "r": [
+      11,
+      13
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "biomes": [
+      "moon_highlands",
+      "rille_lands",
+      "silent_mountains",
+      "shadow_ice"
+     ],
+     "names": [
+      "%s's Station",
+      "The %s Post",
+      "Tower of %s"
+     ],
+     "say": [
+      "Two Listeners lived in each tower, and took turns being quiet.",
+      "The steps are worn on one side only. They were polite people.",
+      "From the top you can see Earth. That was the point of the top."
+     ],
+     "box": "loot_chest",
+     "people": "The Listeners",
+     "a": "anorthosite_bricks",
+     "b": "polished_moonstone",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "crash",
+     "chance": 0.1,
+     "r": [
+      15,
+      18
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Old %s",
+      "Flight of %s",
+      "%s's Second Try",
+      "The Almost %s"
+     ],
+     "say": [
+      "The First Flyers came here on a dare, and stayed for the view.",
+      "A hundred years ago somebody walked away from it. The footprints are still sharp.",
+      "The manual says: landing, see page nine. There is no page nine."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "orange_trim"
+     },
+     "people": "The First Flyers",
+     "a": "hull_panel",
+     "b": "dark_dust",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "mine",
+     "chance": 0.09,
+     "r": [
+      12,
+      15
+     ],
+     "h": [
+      9,
+      11
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Claim",
+      "The %s Diggings",
+      "Old %s Mine",
+      "%s's Luck"
+     ],
+     "say": [
+      "The Helion Works promised light for every home on Earth. They managed a street.",
+      "The canteen served soup in low gravity. It is still on the ceiling.",
+      "Shift report: quiet, quiet, quiet, very quiet."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "steel_beam",
+      "leaves": "azure_lamp"
+     },
+     "people": "The Helion Works",
+     "a": "metal_panel",
+     "b": "crate",
+     "c": "helion_ore"
+    },
+    {
+     "kind": "city",
+     "chance": 0.07,
+     "r": [
+      29,
+      34
+     ],
+     "h": [
+      20,
+      25
+     ],
+     "biomes": null,
+     "names": [
+      "%s Below",
+      "The Town of %s",
+      "%s Underhill",
+      "Lower %s"
+     ],
+     "say": [
+      "The Listeners lived down here, where it was quiet enough to hear.",
+      "The children had never seen rain. They asked Earth to describe it.",
+      "They had one window. Everybody got a turn."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "blue_roof"
+     },
+     "people": "The Listeners",
+     "a": "moonstone_bricks",
+     "b": "polished_moonstone",
+     "c": "azure_lamp"
     }
    ],
    "hidden_words": [
@@ -11205,6 +12440,174 @@
       "leaves": "amethyst_crystal"
      },
      "b": "ash_rock",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "hall",
+     "chance": 0.18,
+     "r": [
+      14,
+      18
+     ],
+     "h": [
+      8,
+      11
+     ],
+     "biomes": [
+      "ash_plains",
+      "obsidian_flats",
+      "ash_highlands",
+      "sulfur_plains",
+      "violet_veins"
+     ],
+     "names": [
+      "The Kiln of %s",
+      "%s's Hall",
+      "The Steps of %s"
+     ],
+     "say": [
+      "The Kiln People fired their houses like pots, with everybody outside.",
+      "Each pillar was a wedding present. The short ones were quick weddings.",
+      "They were never burnt out. They were finished."
+     ],
+     "box": "loot_chest",
+     "people": "The Kiln People",
+     "a": "ash_rock_bricks",
+     "b": "scoria_bricks",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "arches",
+     "chance": 0.18,
+     "r": [
+      15,
+      19
+     ],
+     "h": [
+      13,
+      18
+     ],
+     "biomes": [
+      "basalt_columns",
+      "ember_rifts",
+      "cinder_cones",
+      "ember_mountains",
+      "red_glass_plains"
+     ],
+     "names": [
+      "The Bellows of %s",
+      "%s's Chimneys",
+      "The %s Ribs"
+     ],
+     "say": [
+      "The Kiln People caught the hot wind here and sent it down to the ovens.",
+      "On feast days the ribs glowed, and you could read by them.",
+      "They let the fire go out on purpose, once, to hear what the mountain sounded like."
+     ],
+     "box": "loot_chest",
+     "people": "The Kiln People",
+     "a": "basalt_bricks",
+     "b": "brimstone_bricks",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "crash",
+     "chance": 0.1,
+     "r": [
+      15,
+      18
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Old %s",
+      "Flight of %s",
+      "%s's Second Try",
+      "The Almost %s"
+     ],
+     "say": [
+      "The First Flyers packed fire extinguishers. They used them all.",
+      "Whoever flew it walked away a hundred years ago, quickly.",
+      "The hull has been warm ever since. Nobody has asked why."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "orange_trim"
+     },
+     "people": "The First Flyers",
+     "a": "hull_panel",
+     "b": "cinder",
+     "c": "amber_lamp"
+    },
+    {
+     "kind": "mine",
+     "chance": 0.09,
+     "r": [
+      12,
+      15
+     ],
+     "h": [
+      9,
+      11
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Claim",
+      "The %s Diggings",
+      "Old %s Mine",
+      "%s's Luck"
+     ],
+     "say": [
+      "The Kiln People dug until the wall was warm, and then went home.",
+      "The opals were for the children. The digging was for the grown-ups.",
+      "The planks came from another world, and cost more than the ore."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "petrified_log",
+      "leaves": "amber_lamp"
+     },
+     "people": "The Kiln People",
+     "a": "crimson_planks",
+     "b": "barrel",
+     "c": "fire_opal_ore"
+    },
+    {
+     "kind": "city",
+     "chance": 0.07,
+     "r": [
+      29,
+      34
+     ],
+     "h": [
+      20,
+      25
+     ],
+     "biomes": null,
+     "names": [
+      "%s Below",
+      "The Town of %s",
+      "%s Underhill",
+      "Lower %s"
+     ],
+     "say": [
+      "Down here the floor did the heating.",
+      "They built with the door towards the square, so that nobody ate alone.",
+      "The ovens are cold. The bread was counted before they left."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "red_roof"
+     },
+     "people": "The Kiln People",
+     "a": "ash_rock_bricks",
+     "b": "scoria_bricks",
      "c": "ember_glass"
     }
    ],
@@ -12340,6 +13743,212 @@
      },
      "b": "packed_snow",
      "c": "frost_crystal"
+    },
+    {
+     "kind": "tower",
+     "chance": 0.18,
+     "r": [
+      11,
+      13
+     ],
+     "h": [
+      20,
+      28
+     ],
+     "biomes": [
+      "snow_dunes",
+      "ice_flats",
+      "frost_spires",
+      "glacier",
+      "glass_peaks"
+     ],
+     "names": [
+      "%s's Bell Tower",
+      "The %s Bell",
+      "Tower of %s"
+     ],
+     "say": [
+      "The Winter Choir rang a bell in every storm, so that nobody was lost alone.",
+      "The bell is gone. In a storm you can still tell where it hung.",
+      "The song had forty verses. The forty-first is the wind."
+     ],
+     "box": "loot_chest",
+     "people": "The Winter Choir",
+     "a": "rime_rock_bricks",
+     "b": "ice_bricks",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "home",
+     "chance": 0.2,
+     "r": [
+      14,
+      15
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "crevasse_fields",
+      "aurora_gardens",
+      "white_mountains",
+      "frozen_forest"
+     ],
+     "names": [
+      "%s's House",
+      "The Warm House of %s",
+      "%s's Hearth"
+     ],
+     "say": [
+      "Whoever knocked was let in. That was the whole of the law.",
+      "They kept one chair by the fire for somebody who was late.",
+      "The bed under the snow grew turnips, and one rose, for no reason."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "rime_rock",
+      "leaves": "frost_bloom"
+     },
+     "people": "The Winter Choir",
+     "a": "frost_rock_bricks",
+     "b": "petrified_log",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "crash",
+     "chance": 0.1,
+     "r": [
+      15,
+      18
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Old %s",
+      "Flight of %s",
+      "%s's Second Try",
+      "The Almost %s"
+     ],
+     "say": [
+      "The First Flyers brought ice for the drinks. They were embarrassed for years.",
+      "It ran out of fuel, then of road, then of hurry.",
+      "A hundred winters have been at it, and it still looks surprised."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "orange_trim"
+     },
+     "people": "The First Flyers",
+     "a": "hull_panel",
+     "b": "permafrost",
+     "c": "azure_lamp"
+    },
+    {
+     "kind": "mine",
+     "chance": 0.09,
+     "r": [
+      12,
+      15
+     ],
+     "h": [
+      9,
+      11
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Claim",
+      "The %s Diggings",
+      "Old %s Mine",
+      "%s's Luck"
+     ],
+     "say": [
+      "The Winter Choir dug for sapphires, to have something blue in winter.",
+      "They sang while they worked. The ice kept the low notes.",
+      "It is warmer in here. That was half the reason."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "petrified_log",
+      "leaves": "azure_lamp"
+     },
+     "people": "The Winter Choir",
+     "a": "spruce_planks",
+     "b": "crate",
+     "c": "ice_sapphire_ore"
+    },
+    {
+     "kind": "pool",
+     "chance": 0.09,
+     "r": [
+      25,
+      31
+     ],
+     "h": [
+      19,
+      25
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Mirror",
+      "The Lake of %s",
+      "The %s Tree",
+      "Still %s"
+     ],
+     "say": [
+      "Under all that ice, one lake forgot to freeze.",
+      "The tree gives no warmth, only the idea of it.",
+      "Drop a pebble in. The rings come back."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "clear_ice",
+      "leaves": "azure_crystal"
+     },
+     "people": "",
+     "a": "packed_snow",
+     "b": "water",
+     "c": "frost_crystal"
+    },
+    {
+     "kind": "city",
+     "chance": 0.07,
+     "r": [
+      29,
+      34
+     ],
+     "h": [
+      20,
+      25
+     ],
+     "biomes": null,
+     "names": [
+      "%s Below",
+      "The Town of %s",
+      "%s Underhill",
+      "Lower %s"
+     ],
+     "say": [
+      "When the storms got long, the whole Choir moved downstairs.",
+      "It is always evening here. They liked evenings.",
+      "Forty houses were planned. They ran out of people first, and were glad of the space."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "slate_roof"
+     },
+     "people": "The Winter Choir",
+     "a": "frost_rock_bricks",
+     "b": "ice_bricks",
+     "c": "amber_lamp"
     }
    ],
    "hidden_words": [
