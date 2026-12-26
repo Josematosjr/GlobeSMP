@@ -66,6 +66,7 @@ func _walk(dt: float) -> void:
 	var sneak := crouching() and not in_water
 	var sp := SPRINT if sprinting else WALK
 	if sneak: sp = SNEAK
+	sp *= pace
 	if c.stats.get("food", 20) <= 3 and sprinting and not can_fly: sp = WALK
 	var dir := Basis(Vector3.UP, yaw) * Vector3(r, 0, -f)
 	if dir.length() > 1: dir = dir.normalized()
@@ -94,7 +95,13 @@ func _walk(dt: float) -> void:
 		if aloft == "jet": sp = 8.0 if sprinting else 6.5
 		var going := dir.length_squared() > 0.01
 		var k := (12.0 if going else 15.0) if ground else (4.2 if going else 0.9) # keeps its momentum in the air
+		if slip > 0.0:
+			slip -= dt
+			k = 2.5
 		var hv := Vector3(vel.x, 0, vel.z).lerp(dir * sp * (1.12 if not ground and sprinting else 1.0), 1.0 - exp(-k * dt))
+		if _rush_t > 0.0:
+			_rush_t -= dt
+			hv = _rush
 		vel.x = hv.x
 		vel.z = hv.z
 		vel.y = maxf(vel.y - GRAVITY * g * dt, -60.0)
@@ -210,7 +217,7 @@ func _walk_camera(dt: float) -> Transform3D:
 
 func _walk_fov() -> float:
 	if aloft == "glider": return clampf((wing.length() - 11.0) * 0.7, 0.0, 10.0)
-	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0)
+	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0) - (c.opt.fov - rad_to_deg(2.0 * atan(tan(deg_to_rad(c.opt.fov) * 0.5) / zoom)))
 
 ## The eyes lead. Standing still, the head turns first and the body only follows once it has to, all the way until the
 ## head is straight again. Moving, the body faces the way it walks while the head keeps looking.
@@ -220,15 +227,16 @@ func _turn_body(dt: float) -> float:
 		body_yaw = sit.yaw
 		return 0.0
 	var side := angle_difference(body_yaw, yaw)
+	var set_: bool = fight != null and fight.bits() & Arms.READY != 0 # ready to fight: the chest faces where they look
 	var flat := Vector2(vel.x, vel.z).length()
 	if flat > 0.7 or fly or (in_water and not ground):
 		var v := vel.rotated(Vector3.UP, -yaw)
 		var off := clampf(atan2(v.x, absf(v.z) + 0.25 * flat) * smoothstep(0.7, 2.0, flat), -0.8, 0.8)
-		off *= 1.0 - 0.6 * shoulder # with a weapon up, the chest stays towards the crosshair
+		off *= (0.25 if set_ else 1.0) * (1.0 - 0.6 * shoulder) # with a weapon up, the chest stays towards the crosshair
 		body_yaw = lerp_angle(body_yaw, yaw - (off if v.z < 0.3 * flat else -off), 1.0 - exp(-11.0 * dt))
 		_turning = false
 	else:
-		if absf(side) > (NECK if avatar.swing <= 0.0 and shoulder < 0.5 else 0.3): _turning = true
+		if absf(side) > (0.06 if set_ else (NECK if avatar.swing <= 0.0 and shoulder < 0.5 else 0.3)): _turning = true
 		if _turning:
 			body_yaw = lerp_angle(body_yaw, yaw, 1.0 - exp(-7.5 * dt))
 			if absf(side) < 0.05: _turning = false

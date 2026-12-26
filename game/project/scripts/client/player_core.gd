@@ -41,6 +41,12 @@ var shake := 0.0
 var fov_now := 75.0
 var smooth_y := 0.0
 var pos_ok := false
+var fight ## part_combat.gd: stance, guard, aiming
+var pace := 1.0 ## how fast they can walk with what they do: behind a shield, aiming, stunned
+var zoom := 1.0 ## aiming brings things closer
+var slip := 0.0 ## seconds in which a push carries them on
+var _rush := Vector3.ZERO ## a lunge or a dodge: this speed for so long
+var _rush_t := 0.0
 
 ## Vehicle state lives here because the camera, the display and the network all read it.
 var q := Quaternion.IDENTITY ## vehicle attitude in the current frame
@@ -65,6 +71,10 @@ func low() -> float: return 0.36 if not sit.is_empty() else (0.2 if crouching() 
 func crouching() -> bool: return veh == "" and not fly and Controls.down(KEY_SHIFT) > 0 and c.playing()
 
 func look() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
+
+func rush(way: Vector3, fast: float, sec: float) -> void:
+	_rush = Vector3(way.x, 0, way.z).normalized() * fast
+	_rush_t = sec
 
 func held() -> Dictionary:
 	var s = c.inv[slot] if c.inv.size() > slot else null
@@ -94,7 +104,7 @@ func send() -> void:
 	if view.body >= 0 and planet().kind != "station": p[0] = fposmod(p[0], planet().width)
 	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
 	a.append(attitude() if veh != "" else [])
-	a.append_array([body_yaw, swings, meal > 0.0])
+	a.append_array([body_yaw, swings, meal > 0.0, fight.wire() if fight else 0])
 	Net.send_state(a)
 
 func attitude() -> Array: return [q.x, q.y, q.z, q.w]

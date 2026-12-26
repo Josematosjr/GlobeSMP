@@ -55,6 +55,7 @@ var closing := false
 var managed := false ## started by the server program (server/), which makes the backups and stops us by closing stdin
 var land: Land
 var nearby: Nearby ## who is close to a place
+var regrow_every := 60.0 * float(Data.read_json("crash_sites").starter_ring.regrow_minutes) ## seconds
 var until_empty := false
 var alone := 0
 var visited := false
@@ -202,7 +203,10 @@ func save_all(everything := false) -> bool:
 		if worlds[b] == null: continue
 		var d: PackedInt32Array = worlds[b].take_dirty()
 		for i in range(0, d.size(), 2): unsaved[[b, Vector2i(d[i], d[i + 1])]] = true
+	var t := Meter.now()
 	store.begin()
+	Meter.add("  saving: start", t)
+	t = Meter.now()
 	for u in unsaved:
 		var w: GlobeWorld = worlds[u[0]]
 		var body: String = Data.planets[u[0]].id
@@ -213,8 +217,9 @@ func save_all(everything := false) -> bool:
 			store.write("INSERT INTO chunks VALUES(?,?,?,?) ON CONFLICT(body,cx,cz) DO UPDATE SET data=excluded.data", [body, k.x, k.y, e.to_byte_array()])
 			land.save_column(w, body, k)
 	land.save_fresh()
+	Meter.add("  saving land", t)
 	var now := Time.get_ticks_msec()
-	var t := Meter.now()
+	t = Meter.now()
 	var who := players.values().filter(func(p): return p.ready and (everything or p.dirty))
 	if not everything: # those who only walked, a few at a time
 		var walked := players.values().filter(func(p): return p.ready and not p.dirty and p.moved and now - p.wrote > MOVED_EVERY)
@@ -363,6 +368,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 		elif store.db.error() != "":
 			refuse(p, "The server can't read its save right now. Try again in a minute.")
 			return
+	while p.inv.size() < Game.EQUIP: p.inv.append(null) # saved before there was a place for a shield
 	p.id = who.player_id
 	p.name = who.username
 	if who.role == "admin": p.role = "admin"
@@ -419,7 +425,7 @@ func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
 	return w.overlaps(ox, oz, Vector3(p.pos[0] - ox, p.pos[1] + 0.05, p.pos[2] - oz), 0.29, 1.7)
 
 func card(p: Dictionary) -> Dictionary:
-	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
+	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else "", "off": p.inv[39][0] if p.inv[39] else ""}
 	for q in parts: q.card(p, d)
 	return d
 
@@ -567,7 +573,7 @@ func _process(dt: float) -> void:
 		t = Meter.now()
 		save_all()
 		Meter.add("saving", t)
-	if acc.regrow >= 60.0 * float(Data.read_json("crash_sites").starter_ring.regrow_minutes):
+	if acc.regrow >= regrow_every:
 		acc.regrow = 0.0
 		_regrow()
 	if acc.day >= 6 * 3600.0:
@@ -599,54 +605,52 @@ func _send_states() -> void:
 		Meter.weigh("(people and animals)", m[1])
 	Meter.add("sending positions", t)
 
-func states() -> Array: # [player, what they are told]
+func states() -> Array: # [player, [time, people, animals]], packed as in report.gd
 	turn += 1
-	var list := []
+	var who := PackedFloat64Array() # peer, body, x, z, how wide the world is, 1 flies or drives + 2 not seen by others
+	var text := PackedByteArray()
+	var ends := PackedInt32Array()
+	var arms: ServerPart = part("combat")
+	var wide := Data.planets.map(func(q): return 0 if q.kind == "station" else q.width)
 	for p in players.values():
 		if not p.ready or not p.started: continue
-		var s: Dictionary = ships.get(p.veh, {})
-		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, "dish:" + p.dish if p.get("eats", false) and p.get("dish", "") else p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings, p.get("eats", false), part("combat").bits(p)])
-	var herds := _herds() if ticks != told else {}
+		var riding: bool = p.veh != ""
+		Report.put_person(text, [p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, "dish:" + p.dish if p.get("eats", false) and p.get("dish", "") else p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if riding else [], riding and ships.get(p.veh, {}).get("pilot", 0) == p.peer, p.body_yaw, p.swings, p.get("eats", false), arms.bits(p)])
+		ends.append(text.size())
+		who.append_array([p.peer, p.b, p.pos[0], p.pos[2], wide[p.b] if p.b >= 0 else 0, int(riding) + (2 if unseen.has(p.peer) else 0)])
+	var people := GlobeWorld.share_out(who, text, ends, turn)
+	var near := _animals_for(who) if ticks != told else []
 	told = ticks
 	var out := []
-	for p in players.values(): if p.ready and p.started: out.append([p.peer, [time, _people_for(p, list), _animals_for(p, herds)]])
+	for i in people.size(): out.append([int(who[i * 6]), [time, people[i], near[i] if near else PackedByteArray()]])
 	return out
 
-func _people_for(p: Dictionary, list: Array) -> Array:
-	var near := []
-	for e in list:
-		if e[0] == p.peer or (unseen.has(e[0]) and not unseen.has(p.peer)): continue
-		if e[1] == p.b and p.b >= 0:
-			var d := maxf(absf(Space.wrap_dx(Data.planets[p.b], e[2] - p.pos[0])), absf(e[4] - p.pos[2]))
-			if d > 4000 and turn % 15: continue # hardly a dot: once a second is enough
-			if d > 200 and e[9] == "" and (turn + e[0]) % 3: continue # far away and on foot
-			near.append(e)
-		elif e[1] == p.b or e[1] < 0 or p.b < 0 or turn % 15 == 0: near.append(e)
-	return near
-
-## Animals that have news, sorted into squares of 128 blocks: planet -> square -> list.
-func _herds() -> Dictionary:
-	var out := {}
+## Animals that have news, for everybody within 90 blocks of them.
+func _animals_for(who: PackedFloat64Array) -> Array:
+	var out := []
+	out.resize(who.size() / 6)
+	out.fill(PackedByteArray())
 	for b in beasts:
-		var squares := {}
-		var n: int = Data.planets[b].width >> 7
+		var here := PackedInt32Array()
+		var eyes := PackedFloat64Array()
+		for i in out.size():
+			if int(who[i * 6 + 1]) != b: continue
+			here.append(i)
+			eyes.append_array([who[i * 6 + 2], who[i * 6 + 3]])
+		if here.is_empty(): continue
+		var at := PackedFloat64Array()
+		var text := PackedByteArray()
+		text.resize(beasts[b].size() * Report.BEAST)
+		var n := 0
 		for id in beasts[b]:
 			var a: Dictionary = beasts[b][id]
 			if (a.still or a.wait > 0) and (ticks + id) % 3: continue
-			var k := Vector2i(posmod(int(floor(a.x)) >> 7, n), int(a.z) >> 7)
-			if not squares.has(k): squares[k] = []
-			squares[k].append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt, a.get("look", 0)])
-		out[b] = squares
-	return out
-
-func _animals_for(p: Dictionary, herds: Dictionary) -> Array:
-	var out := []
-	if not herds.has(p.b): return out
-	var pl: Dictionary = Data.planets[p.b]
-	for z in range(int(p.pos[2] - 90) >> 7, (int(p.pos[2] + 90) >> 7) + 1):
-		for x in range(int(p.pos[0] - 90) >> 7, (int(p.pos[0] + 90) >> 7) + 1):
-			for e in herds[p.b].get(Vector2i(posmod(x, pl.width >> 7), z), []):
-				if absf(Space.wrap_dx(pl, e[2] - p.pos[0])) < 90 and absf(e[4] - p.pos[2]) < 90: out.append(e)
+			Report.put_beast(text, n * Report.BEAST, id, a)
+			at.append(a.x)
+			at.append(a.z)
+			n += 1
+		var got := GlobeWorld.share_near(eyes, at, text, Report.BEAST, Data.planets[b].width, 90.0)
+		for i in here.size(): out[here[i]] = got[i]
 	return out
 
 func _tick(dt: float) -> void:
@@ -1011,15 +1015,17 @@ func spill(p: Dictionary, id: String, n: int, dur := -1) -> int:
 	tell(p, "Your bag is full.", "#ffd27a")
 	return n
 
-func wear(p: Dictionary) -> void:
-	var s = p.inv[p.slot]
+func wear(p: Dictionary, at := -1) -> void: # what is in the hand, or in another place of the bag
+	if at < 0: at = p.slot
+	var s = p.inv[at]
 	if s == null or s[2] <= 0 or p.mode == "creative" or Data.item(s[0]).has("serving"): return # the servings of a dish are no wear
 	s[2] -= 1
 	if s[2] <= 0 and Data.item(s[0]).has("tank"): # an empty tank is no reason to throw a tool away
-		if not Gear.refill(p.inv, p.slot): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
+		if not Gear.refill(p.inv, at): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
 	elif s[2] <= 0:
-		p.inv[p.slot] = null
+		p.inv[at] = null
 		send(p, "broke", s[0])
+		if at >= Game.INV: broadcast("who", card(p))
 	p.inv_dirty = true
 
 func slots_for(p: Dictionary, i: int) -> Array: # [array, index]

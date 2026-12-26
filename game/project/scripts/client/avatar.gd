@@ -29,6 +29,15 @@ var hand_id := "-"
 var fig: Figure
 var extra := {} ## bone name -> Vector3 of angles added on top, for acted scenes
 var swing := 0.0
+var fight := {"kind": "", "off": false, "ready": 0.0, "guard": 0.0, "aim": 0.0, "move": 0, "t": 9.0, "kick": 0.0} ## see fight_moves.gd
+var bits := 0 ## what they are doing in a fight, see Arms
+var draw_time := 1.0 ## seconds to draw the bow in their hand
+var hand_l := Node3D.new() ## the left fist: a bow
+var arm_l := Node3D.new() ## and its forearm: a shield
+var off_id := ""
+var bow: BowRig
+var _drawn := 0.0
+var _trail: FightTrail
 var _hangs := false ## a bucket hangs straight down from the hand
 var distance := 0.0 ## from the viewer, set by whoever moves this person; far people move in fewer steps
 var _picture := ""
@@ -67,6 +76,11 @@ func _init() -> void:
 	skel.add_child(at)
 	at.bone_name = "fore_r"
 	at.add_child(hand)
+	var left := BoneAttachment3D.new()
+	skel.add_child(left)
+	left.bone_name = "fore_l"
+	left.add_child(hand_l)
+	left.add_child(arm_l)
 	_blink = randf() * 5.0
 	_time = randf() * 60.0
 	_p.resize(Figure.BONES)
@@ -185,6 +199,8 @@ func _build() -> void:
 	near_mesh.skin = sk
 	far_mesh.skin = sk
 	hand.position = Vector3(0, -fig.d.al * (1.0 - Figure.ELBOW) + 1.2, -fig.d.ad * 0.5) * S
+	hand_l.position = hand.position
+	arm_l.position = Vector3(-fig.d.ad * 0.5 - 0.9, -fig.d.al * (1.0 - Figure.ELBOW) * 0.55, 0) * S
 	if visor:
 		visor.get_parent().queue_free()
 		visor = null
@@ -220,12 +236,50 @@ func hold(id: String) -> void:
 	if id == hand_id: return
 	hand_id = id
 	_hangs = ToolArt.kind_of(id) == "bucket"
-	hand.rotation.x = 0.0
+	hand.rotation = Vector3.ZERO
 	for c in hand.get_children(): c.queue_free()
+	if bow:
+		bow.queue_free()
+		bow = null
 	if plate: plate.get_parent().queue_free()
 	plate = null
+	var it: Dictionary = Data.item(id) if id else {}
+	fight.kind = Arms.kind(it) if id == "" or Game.is_weapon(it) or it.get("arm", "") == "bomb" else ""
+	fight.off = off_id != "" and not Arms.two_hands(it) and not Dining.is_dish(id)
+	arm_l.visible = fight.off
 	if Dining.is_dish(id): return _dine(Dining.of(id))
-	if id != "": hand.add_child(held_mesh(id, 0.35 if ToolArt.has(id) else 0.26)) # tools are bold, blocks fit the hand
+	if fight.kind == "bow":
+		draw_time = float(it.draw)
+		bow = BowRig.new()
+		bow.take(id, 0.35 / 0.26)
+		bow.rotation.x = -PI * 0.5
+		hand_l.add_child(bow)
+	elif id != "": hand.add_child(held_mesh(id, 0.35 if ToolArt.has(id) else 0.26)) # tools are bold, blocks fit the hand
+
+## Where a shot leaves the weapon in the hand.
+func muzzle() -> Vector3:
+	if hand.get_child_count() == 0 or not hand.get_child(-1) is MeshInstance3D: return hand.global_position
+	var m: MeshInstance3D = hand.get_child(-1)
+	return m.global_transform * Vector3(0, ToolArt.DOT, m.mesh.get_aabb().position.z) if m.mesh else hand.global_position
+
+## The shield on the left arm, or "".
+func set_off(id: String) -> void:
+	if id == off_id: return
+	off_id = id
+	for c in arm_l.get_children(): c.queue_free()
+	if id != "":
+		var m := held_mesh(id, 0.32)
+		m.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.32 / 0.26), Vector3.ZERO)
+		arm_l.add_child(m)
+	var had := hand_id
+	hand_id = "-"
+	hold(had if had != "-" else "")
+
+## A blow, a shot, a throw, a dodge: one of the moves of Arms, from its beginning.
+func make(move: int) -> void:
+	fight.move = move
+	fight.t = 0.0
+	if move == Arms.SHOOT: fight.kick = 1.0
 
 ## A fork in the right hand and a plate in the left, see dining.gd.
 func _dine(dish: String) -> void:
@@ -266,7 +320,7 @@ static func _held_mesh(id: String, size: float) -> MeshInstance3D:
 		m.mesh = t[0]
 		m.material_override = t[1]
 		m.scale = Vector3.ONE * size / 0.26
-		m.rotation = Vector3(0.0 if ToolArt.kind_of(id) == "bucket" else -1.05, 0, 0) # a bucket just hangs
+		m.rotation = Vector3({"bucket": 0.0, "gun": -PI * 0.5, "bomb": -PI * 0.5, "cell": -PI * 0.5, "shield": -PI * 0.5}.get(ToolArt.kind_of(id), -1.05), 0, 0) # a bucket just hangs, a barrel points along the arm
 		if ToolArt.kind_of(id) in ToolArt.PACKS: # carried in front, to be put on
 			var size_ := m.mesh.get_aabb().size
 			m.scale = Vector3.ONE * size * 1.15 / maxf(size_.x, maxf(size_.y, size_.z))
@@ -466,6 +520,25 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		var pose := {Figure.LEG_R: Vector3(1.5, 0, 0.08), Figure.SHIN_R: Vector3(-1.4, 0, 0), Figure.LEG_L: Vector3(1.5, 0, -0.08), Figure.SHIN_L: Vector3(-1.4, 0, 0), Figure.ARM_R: Vector3(0.6, 0, 0.1), Figure.FORE_R: Vector3(0.85, 0, 0),
 			Figure.ARM_L: Vector3(0.6, 0, -0.1), Figure.FORE_L: Vector3(0.85, 0, 0), Figure.TORSO: Vector3(0.04 + sin(_time * 1.7) * 0.012, 0, 0), Figure.HIPS: Vector3.ZERO}
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _sit)
+	# ---- a fight
+	var weapon := -INF
+	var turned := 0.0
+	var fighting := _fight(dt, anim, pitch) and _swim < 0.5 and _sit < 0.5
+	if fighting:
+		var twist := _p[Figure.TORSO].y
+		var how := FightMoves.pose(_p, fight, clampf(pitch, -1.2, 1.2), 1.0 - _move)
+		weapon = how[0]
+		turned = how[1]
+		if how[2] > 0.0:
+			for i in 2:
+				_p[Figure.LEG_R + i * 2].x += 0.85 * how[2]
+				_p[Figure.SHIN_R + i * 2].x -= 1.3 * how[2]
+			low = maxf(low, how[2])
+		hand.rotation = Vector3((weapon - _p[Figure.ARM_R].x - _p[Figure.FORE_R].x - PI + 1.05) if weapon > -9.0 else 0.0, 0, how[3])
+		_twist = _p[Figure.TORSO].y - twist
+	else:
+		_twist = 0.0
+		if not _hangs: hand.rotation = Vector3.ZERO
 	# feet stay on the ground: the hips ride on whichever leg reaches lower
 	var l1: float = fig.d.ll * Figure.ELBOW
 	var l2: float = fig.d.ll - l1
@@ -483,8 +556,9 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 
 	# ---- holding and swinging
 	swing = maxf(0.0, swing - dt * 3.4)
-	_p[Figure.ARM_R].x = lerpf(_p[Figure.ARM_R].x, _p[Figure.ARM_R].x * 0.55 + 0.28, _hold * (1.0 - _sit))
-	_p[Figure.FORE_R].x += 0.45 * _hold * (1.0 - _run) * (1.0 - _sit)
+	if not fighting:
+		_p[Figure.ARM_R].x = lerpf(_p[Figure.ARM_R].x, _p[Figure.ARM_R].x * 0.55 + 0.28, _hold * (1.0 - _sit))
+		_p[Figure.FORE_R].x += 0.45 * _hold * (1.0 - _run) * (1.0 - _sit)
 
 	# ---- swimming
 	var tip := -clampf(speed / 30.0, 0, 1) * 1.1 * _fly * dirf
@@ -511,7 +585,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_p[Figure.TORSO].y += _head.y * 0.22
 	_s[Figure.TORSO].y += _head.y * 0.1
 	var hx := clampf(ph, -1.3, 1.15)
-	_p[Figure.HEAD] = Vector3(hx, _head.y * 0.78 + sw * 0.14, 0)
+	_p[Figure.HEAD] = Vector3(hx, clampf(_head.y * 0.78 + sw * 0.14 - _twist, -1.35, 1.35), 0) + (_p[Figure.HEAD] if fighting else Vector3.ZERO)
 	_s[Figure.HEAD] = Vector3(hx, _head.y * 0.9, 0)
 
 	# ---- whatever hangs loose lags behind
@@ -564,12 +638,18 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, hit * 0.2)
 		skel.set_bone_pose_rotation(b, q)
 	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), Dining.of(hand_id))
-	hand.rotation.x = -1.0 * _eat.x # what is eaten stands on the fist
+	if not fighting or eating: hand.rotation.x = -1.0 * _eat.x # what is eaten stands on the fist
 	if plate: plate.basis = (skel.get_bone_global_pose(Figure.FORE_L).basis.orthonormalized().inverse()).scaled(Vector3.ONE * Dining.SCALE) # stays level
 	if _hangs: hand.rotation.x = -skel.get_bone_pose_rotation(Figure.ARM_R).get_euler().x - skel.get_bone_pose_rotation(Figure.FORE_R).get_euler().x
+	if fight.off: # flat against the arm, or up in front of the body with its face ahead
+		var raised: float = maxf(fight.guard, fight.ready * 0.35)
+		var lying := Quaternion(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)))
+		arm_l.quaternion = lying if raised < 0.01 else lying.slerp(skel.get_bone_global_pose(Figure.FORE_L).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(0.12, 0.16, 0.06)), raised)
+	if fight.aim > 0.01 and fight.kind in ["blaster", "rifle", "cannon"]: # the barrel looks where they look
+		hand.quaternion = Quaternion.IDENTITY.slerp(skel.get_bone_global_pose(Figure.FORE_R).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(clampf(pitch, -1.2, 1.2) + 0.1 * fight.kick + PI * 0.5, 0, 0)), fight.aim)
 	var hip: Vector3 = fig.rest[Figure.HIPS]
 	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
-	var tb := Basis(Vector3.BACK, _bend * _aloft) * Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz)
+	var tb := Basis(Vector3.BACK, _bend * _aloft) * Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz + turned)
 	var bob := Vector3(0, sin(_time * 2.1) * 0.05 * (1.0 - _prone) * _swim + sin(_time * 1.4) * 0.06 * _fly, 0)
 	skel.transform = Transform3D(tb.scaled(Vector3.ONE * fig.d.tall), PIVOT - tb * PIVOT + bob + Vector3(0, 0.12 * _swim * _prone * (1.0 - _dive), 0))
 
@@ -577,6 +657,37 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_blink -= dt
 	if _blink < 0.0: _blink = 2.2 + randf() * 3.6
 	mat.set_shader_parameter("blink", clampf(1.0 - absf(_blink - 0.09) / 0.09, 0, 1) if layers and _mood != "asleep" and distance < 12.0 else 0.0)
+
+var _twist := 0.0 ## how far the shoulders are turned by a stance: the head turns back by that much
+## Moves stance, guard and aim along. False when there is nothing of a fight to show.
+func _fight(dt: float, anim: int, _pitch: float) -> bool:
+	var f := fight
+	var before: float = f.t
+	f.t += dt
+	if f.kind == "hammer" and f.move in [Arms.HEAVY, Arms.SLAM] and distance < 60.0:
+		var w := FightMoves.wind(f.kind, f.move)
+		if before < w and f.t >= w: FightRing.burst(get_parent(), global_position, 3.4 if f.move == Arms.HEAVY else 2.6)
+	f.kick = maxf(0.0, f.kick - dt * 7.0)
+	var up: bool = f.kind != "" and not eating
+	f.ready = near(f.ready, 1.0 if up and bits & Arms.READY and anim != FLY else 0.0, 11, dt)
+	f.guard = near(f.guard, 1.0 if bits & Arms.GUARD else 0.0, 26, dt)
+	f.aim = near(f.aim, 1.0 if up and bits & Arms.AIM else 0.0, 18, dt)
+	if bits & Arms.STUNNED and f.move != Arms.BROKEN and f.t > 0.4: make(Arms.BROKEN)
+	if not bits & Arms.STUNNED and f.move == Arms.BROKEN: f.move = 0
+	if bits & Arms.LOADING and f.move != Arms.RELOAD and f.t > 0.2: make(Arms.RELOAD)
+	if not bits & Arms.LOADING and f.move == Arms.RELOAD: f.move = 0
+	if bow:
+		_drawn = minf(1.0, _drawn + dt / draw_time) if bits & Arms.AIM else 0.0
+		bow.pull(_drawn if f.aim > 0.4 else 0.0, bits & Arms.AIM != 0)
+	var blow: bool = f.move != 0 and f.t < FightMoves.long(f.kind, f.move)
+	if blow and distance < 40.0 and Arms.strikes(f.move) and hand.get_child_count():
+		if _trail == null:
+			_trail = FightTrail.new()
+			add_child(_trail)
+		_trail.color = FightTrail.tint(hand_id)
+		_trail.at(self, f, dt)
+	elif _trail and _trail.visible: _trail.fade(dt)
+	return blow or f.ready > 0.01 or f.guard > 0.01 or f.aim > 0.01 or f.kick > 0.01
 
 ## How high the arm is while hitting: quickly up, faster down and a little too far, then it settles.
 static func _chop(k: float) -> float:

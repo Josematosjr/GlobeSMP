@@ -3,8 +3,8 @@ class_name Game
 
 const HOTBAR := 9
 const INV := 36 ## 0-8 hotbar, 9-35 bag
-const EQUIP := 39 ## 36 head, 37 body, 38 back
-const SLOT_OF := {"head": 36, "body": 37, "back": 38}
+const EQUIP := 40 ## 36 head, 37 body, 38 back, 39 the left arm: a shield
+const SLOT_OF := {"head": 36, "body": 37, "back": 38, "off": 39}
 const REACH := 6.0
 const EYE := 1.62
 const HEIGHT := 1.8
@@ -27,6 +27,8 @@ const MEAL := 1.4 ## seconds the button is held to eat one thing
 const HIT_GRACE := 0.07 ## seconds: messages don't all travel equally fast, a full hit should not count as less for that
 static func pace(item: Dictionary) -> float: return clampf(float(item.get("attack_speed", PACE.get(item.get("tool", ""), HAND_PACE))), 0.25, 8.0)
 static func is_weapon(item: Dictionary) -> bool: return item.get("weapon", item.get("tool", "") in ["sword", "axe"])
+## The same for quick weapons, where so many seconds would be worth much more: at most a twentieth of a blow.
+static func grace(item: Dictionary) -> float: return minf(HIT_GRACE, 0.05 / pace(item))
 ## How ready the next hit is, 0 to 1, this many seconds after the last one.
 static func charge(item: Dictionary, since: float) -> float: return clampf(since * pace(item), 0.0, 1.0)
 ## A full hit does all the damage, half ready does a third. Never more in total than waiting for the full hit gives.
