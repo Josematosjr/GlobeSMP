@@ -86,7 +86,7 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR # colours stay as they are painted, see STYLE.md
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.14
+	env.adjustment_saturation = 1.06
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.0
@@ -639,7 +639,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var deep_sea := Color(sea_now if sea_now else "#000000").srgb_to_linear()
 	sky_mat.set_shader_parameter("under", Vector4(deep_sea.r * amb.x, deep_sea.g * amb.y, deep_sea.b * amb.z, 0.0 if outer or underwater or sea_now == "" else 1.0 - vac))
 	rs.global_shader_parameter_set("g_cave", Vector4(cave_col.r, cave_col.g, cave_col.b, cave))
-	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.7 + Vector3(0.13, 0.13, 0.15), cave))
+	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.8 + Vector3(0.2, 0.2, 0.225), cave))
 	rs.global_shader_parameter_set("g_white", v3.call(m.white))
 	rs.global_shader_parameter_set("g_sun_vis", vis)
 	if simple:
