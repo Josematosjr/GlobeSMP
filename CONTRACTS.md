@@ -159,3 +159,11 @@ Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (picture
 - Fighting: `Game.charge(item, seconds since the last hit)` is 0 to 1, `Game.hit_damage(item, charge)` the damage. The server works both out itself (`act_hit`); the client only draws the marker (`client/part_combat.gd`). To the one who hits: `struck` [animal id, damage, health left, full health, was it a full hit].
 - `home` {b, pos}: where the player wakes up, sent on joining and when it changes. Shown on the map.
 - Map (`client/map_view.gd`, `shaders/map.gdshader`): signs come from `_marks()`. Ground close up only from squares in `disc`, places only from `seen`. The 3D world is not drawn while it is open.
+
+## 8. What it costs
+- **The cost meter** (`scripts/meter.gd`) is always on and weighs every part by itself: `step`, `slow`, `did` and its requests on the server, `step` in the game. Admins type `/cost` (it shows the last ten seconds), `--cost 10` prints it every ten seconds, for the game too. Weigh something of your own with `var t := Meter.now()` before and `Meter.add("part x: turrets", t)` after.
+- **`tools/test_speed.sh [players] [seconds]`** starts a server and 40 players with real connections who walk, dig, build, fight, craft and talk, and compares with `tools/speed_limits.json`. It belongs to `test_all.sh`. A part without a line of its own may use 10 ms in each second.
+- **Make the 40 players use your part**: `scripts/bots/bot_<part>.gd` with `static func begin(b: BotCrowd.Bot)` and `static func busy(b: BotCrowd.Bot, n: int)` (twice a second). `b.act(kind, values)` sends a request, `b.cmd("give ...")` an admin command. A part that nobody uses in the test is not tested.
+- Changing blocks: `s.set_block()` for one, for several the world first and then `s.send_blocks(b, list)` once.
+- **Two games on one computer**: `--share 2` goes to both games (and the game passes it to the server it starts). `Quality.share()` says how many there are.
+- Limits for drawing, people, shots and everything else: `LIMITS.md` in the toolchain folder.

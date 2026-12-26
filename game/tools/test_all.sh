@@ -1,5 +1,5 @@
 #!/bin/bash
-# Everything a merge has to pass, about four minutes. Prints one line per check and keeps the logs.
+# Everything a merge has to pass, about seven minutes. Prints one line per check and keeps the logs.
 cd "$(dirname "$0")"; G=${GODOT:-/home/claude/godot48}; L=$(mktemp -d); bad=0
 t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
 	if [ $r = 0 ] && ! grep -q "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log; then echo "ok   $n ($((SECONDS-s)) s)"; else echo "FAIL $n ($L/$n.log)"; grep "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log | head -5; return 1; fi; }
@@ -32,4 +32,5 @@ wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e 
 t eat ./test_eat.sh & a=$!
 t wardrobe ./test_wardrobe.sh & b=$!
 wait $a || bad=1; wait $b || bad=1
+t speed ./test_speed.sh || bad=1 # alone: it measures time
 exit $bad
