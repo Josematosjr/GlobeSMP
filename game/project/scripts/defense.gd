@@ -20,7 +20,7 @@ const SPREAD := 0.022 ## how badly it aims, in radians
 const SPEED := 70.0
 const WARNING := 8.0 ## seconds between the warning and the first shot at a person
 const MAX_AMMO := 150
-const CELLS := {"fuel_cell": 30, "helion_cell": 120} ## item -> shots
+const CELLS := {"energy_cell": 12, "fuel_cell": 30, "helion_cell": 120} ## item -> shots
 
 const HP := {TURRET: 60.0, SENSOR: 30.0, BARRIER: 40.0}
 const OUT := 120.0 ## seconds a shot-down turret or sensor is out of order

@@ -150,7 +150,7 @@ func changed(b: int, x: int, y: int, z: int, id: int) -> void:
 	s.mark("defense", g.id)
 
 func placed(p: Dictionary, x: int, y: int, z: int, id: int) -> void:
-	if ids[id] == 1: s.send(p, "tip", "Load the turret with fuel cells: hold one and press [key:RMB].")
+	if ids[id] == 1: s.send(p, "tip", "Load the turret with energy cells or fuel cells: hold one and press [key:RMB].")
 
 func broken(p: Dictionary, x: int, _y: int, z: int, id: int, _held: Dictionary) -> void:
 	if ids[id] in [1, 2]: note(s.nations.plots.owner(p.b, x, z), "less", "%s took down a %s." % [p.name, Data.blocks[id].name.to_lower()])
