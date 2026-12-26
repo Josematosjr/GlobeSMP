@@ -427,6 +427,11 @@ What came with it for every game on a stage:
 - `c.view.scene = {"planet", "up", "sun"}` gives a stage the sky of a world instead of open space, without its weather. `{}` puts it back. Do that in `done()`.
 - `clashed(p, how, o)` of a server part and of a round: what somebody did in a fight (`hit`, `parried`, `blocked`, `dodged`, `broken`; `o.way`, `o.what`, `o.move`).
 
+Races (`"where": "world"`: a game in the open world, on real land). `data/races.json` holds the courses: a world, a kind (`air`, `sea`, `land`) and a closed loop of gates as x and z; heights, line, starting places, times for medals and the rivals come from `scripts/race.gd`, the same on both sides. `server/round_race.gd` lends everybody the same craft, a vehicle in `s.ships` whose id begins with `game:`. Such a craft has no owner, burns no fuel, takes no damage, can't be boarded, is never a seat to come back to, and is gone after the race or a stop of the server. Whoever goes through all ships and acts on them has to leave those ids alone.
+- A new course is one entry in the file and in the list of the game's option. `--selftest games` checks that the way is free, that no protected place is near and that its gates can be passed. Then drive it once: `pilot 1` in a film steers with the keys of a player.
+- The ground of a course can't be claimed or built on: `Race.road(b, x, z, w, d)` gives its name, `Places.no_claim` and `can_build` ask it.
+- `GameView.driving(keys)` may change the keys shown to somebody at the controls.
+
 Speed: nothing runs while nobody plays. A game sends events and plans, not places: whatever moves on a path is worked out from the server's clock on both sides.
 
 ## 11. Land, nations and who may do what where (owned by the nations thread)

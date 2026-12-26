@@ -1201,6 +1201,10 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, fine := fa
 	if not place.is_empty() and not fine and not nations.claimed(b, x, z): # land claimed before the place was added stays its owner's
 		if not quiet: tell(p, Places.KEEP % place.name, "#ffd27a")
 		return false
+	var road := Race.road(b, x, z)
+	if road != "" and not nations.claimed(b, x, z):
+		if not quiet: tell(p, "%s is raced here. Build a little further away." % road, "#ffd27a")
+		return false
 	if not nations.may_build(p, b, x, z):
 		if not quiet: tell(p, "This land belongs to %s." % nations.owner_name(b, x, z), "#ffd27a")
 		return false
