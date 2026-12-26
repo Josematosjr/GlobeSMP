@@ -6,6 +6,7 @@ const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worl
 const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
+const PARTS := ["station", "ships", "characters", "ui"] ## extra data files, read after the main one
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
@@ -43,6 +44,10 @@ func _ready() -> void:
 func read_json(n: String) -> Dictionary:
 	var v = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % n))
 	assert(v is Dictionary, "bad data file " + n)
+	# Each area can keep its own additions in its own file, such as blocks.station.json.
+	for e in PARTS:
+		var path := "res://data/%s.%s.json" % [n, e]
+		if v.has(n) and FileAccess.file_exists(path): v[n].append_array(JSON.parse_string(FileAccess.get_file_as_string(path))[n])
 	return v
 
 func _layer(pattern: String, color: Color, extra := {}) -> int:
