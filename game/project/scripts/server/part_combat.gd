@@ -42,6 +42,7 @@ func state(p: Dictionary) -> Dictionary:
 func held(p: Dictionary) -> Dictionary: return Data.item(p.inv[p.slot][0]) if p.inv[p.slot] else {}
 func off(p: Dictionary) -> Dictionary: return Data.item(p.inv[Game.SLOT_OF.off][0]) if p.inv[Game.SLOT_OF.off] else {}
 func fighting(p: Dictionary) -> bool: return p.has("fight") and s.time - maxf(p.fight.last_at, p.fight.gave) < FIGHT
+func midway(p: Dictionary) -> Dictionary: return {"stay": "You are in a fight, so you stay in the world until it is over."} if fighting(p) else {}
 func tell_mine(p: Dictionary) -> void: s.send(p, "combat", mine(p))
 
 func act(p: Dictionary, kind: String, a: Array) -> void:

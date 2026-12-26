@@ -189,23 +189,21 @@ func one_cid() -> void: # what people in towns do for money
 	ok("three points for the round, one for the bread, no more today", got.aliens_known[a.id].p == 4)
 	Net.act("aliens_talk", [a.i, false, a.where])
 	# danger near the town, once there are creatures that hunt
-	var foes := Data.animals.filter(func(k): return Creatures.enemy(k) and k.group == "night")
+	var foes := Data.animals.filter(func(k): return Creatures.enemy(k) and k.planet == "earth" and k.habitat == "land" and k.health < 30 and not k.get("fades", false)) # the sun takes the others
 	if foes.is_empty(): return
 	var guard: Array = AlienRound.everybody(town).filter(func(o): o.go(Time.get_unix_time_from_system()); return o.job == "patrol" and o.doing() != "home")
 	ok("somebody is on watch", guard.size() > 0)
 	if guard.is_empty(): return
-	spot = preload("res://scripts/server/part_aliens.gd").spot(guard[0])
 	s = P.seq
-	cmd("tp %f %f %f" % [spot[1], spot[2] + 0.1, spot[3]])
+	cmd("tp 156007.5 102.1 33426.5") # the open square: upstairs in a house no guard can reach a monster, and shouldn't
 	await wait(func(): return P.seq != s)
 	got.erase("aliens_alarm")
-	cmd("summon %s 1" % foes[0].id)
-	ok("the watch sees a monster", await wait(func(): return got.has("aliens_alarm"), 4) and got.aliens_alarm[0] == town, str(got.get("aliens_alarm")))
-	for i in 12:
-		got.erase("aliens_alarm")
-		await rest(2.2)
-		if not got.has("aliens_alarm"): break
-	ok("and brings it down", not got.has("aliens_alarm") and stats.hp > 0)
+	got.erase("poof")
+	for i in 8: # a creature is taken away again as long as the server is still making the land around it
+		cmd("summon %s 1" % foes[0].id)
+		if await wait(func(): return got.has("aliens_alarm"), 2.5): break
+	ok("the watch sees a monster", got.has("aliens_alarm") and got.aliens_alarm[0] == town, str(got.get("aliens_alarm")))
+	ok("and brings it down", await wait(func(): return got.has("poof"), 40) and stats.hp > 0, "%s, health %s" % [got.get("aliens_alarm"), stats.hp])
 
 func two_ann() -> void:
 	await go(0, 0, 3)

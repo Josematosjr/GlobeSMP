@@ -1,0 +1,639 @@
+{
+ "about": "Short histories of camps that somebody left (event \"camp\", server/part_events.gd). Three pages lie around, whoever has read all of them has the story in the journal for good and finds what was left behind. where: landscapes it belongs to, empty means anywhere on that world. Another one is one more entry; an id is kept for good once it shipped.",
+ "stories": [
+  {
+   "id": "long_shift",
+   "world": "earth",
+   "where": [
+    "mountains",
+    "canyonlands",
+    "karst_forest"
+   ],
+   "title": "The long shift",
+   "camp": "A miners' shelter",
+   "look": "hut",
+   "pages": [
+    "Day 9. Eleven of us, one pump, and Old Berrin sings while he digs. The vein goes down and to the left. Berrin says that is the way veins go when they do not want company.",
+    "Day 23. The pump stopped at noon. We heard somebody knocking on the far side of the rock, three slow and two quick. We knocked back. That was polite of us and possibly a mistake.",
+    "Day 24. We are leaving by the east side, all eleven, walking. Berrin counted twelve. Nobody wants to count again. The good stones are under the box, we are not carrying weight."
+   ],
+   "gift": [
+    "silver_ingot",
+    3
+   ]
+  },
+  {
+   "id": "last_watch",
+   "world": "earth",
+   "where": [
+    "basalt_coast",
+    "beach",
+    "mountains",
+    "volcanic"
+   ],
+   "title": "The last watch",
+   "camp": "A guard post",
+   "look": "hut",
+   "pages": [
+    "Post 14. My orders are to watch the road until I am relieved. It is a good road. Nothing on it today.",
+    "Post 14, second winter. Still no relief. I have written to the captain. I have also taught a crow to say \"Halt\". It is better at it than I am.",
+    "The relief came. She walked up in the rain, saluted, and asked where the road was. It washed away in spring, I had not noticed. We are going home together to report it."
+   ],
+   "gift": [
+    "iron_ingot",
+    5
+   ]
+  },
+  {
+   "id": "seed_house",
+   "world": "earth",
+   "where": [
+    "grassland",
+    "flower_meadow",
+    "steppe",
+    "savanna",
+    "scrubland"
+   ],
+   "title": "The seed house",
+   "camp": "A farmer's hut",
+   "look": "hut",
+   "pages": [
+    "Marta says that wheat hears you. So I talk to it. I told it about my brother, and it has come up crooked on the side where I told the worst of it.",
+    "No rain for sixty days. We drew lots for who goes to the river with the cart. Everybody wrote their own name on every piece of paper. That is the kind of village this is.",
+    "It rained the night we packed. We stood in it like cattle. We still go: the well is salt now. I leave the seeds, dry and in the dark, for somebody who starts again."
+   ],
+   "gift": [
+    "wheat_seeds",
+    12
+   ]
+  },
+  {
+   "id": "three_maps",
+   "world": "earth",
+   "where": [
+    "desert",
+    "oasis",
+    "salt_flat",
+    "red_outback"
+   ],
+   "title": "Three maps",
+   "camp": "A traveller's camp",
+   "look": "hut",
+   "pages": [
+    "I own three maps of this desert. They agree about the edges.",
+    "Today I met a man who sells the third map. He was lost. I sold him the first one. We parted as friends, in the same direction, which neither of us mentioned.",
+    "There is water here after all, on none of the three. I have drawn a fourth map. It is only this camp, with an arrow that says: stop looking."
+   ],
+   "gift": [
+    "glass",
+    12
+   ]
+  },
+  {
+   "id": "quiet_reader",
+   "world": "earth",
+   "where": [
+    "temperate_forest",
+    "autumn_forest",
+    "redwood_forest"
+   ],
+   "title": "The quiet reader",
+   "camp": "A scholar's tent",
+   "look": "hut",
+   "pages": [
+    "I came to the forest to finish my book, for the quiet. A woodpecker has the same plan and an earlier start.",
+    "Chapter nine is about loneliness and it will not come. The baker's girl walks up here every second day with bread, and then we talk, and then the day is gone.",
+    "I burned chapter nine. It kept us warm. The book ends with chapter eight and a recipe for bread. We have gone down to the village to see if anybody objects."
+   ],
+   "gift": [
+    "book",
+    2
+   ]
+  },
+  {
+   "id": "tide_table",
+   "world": "earth",
+   "where": [
+    "beach",
+    "mangrove"
+   ],
+   "title": "The tide table",
+   "camp": "A fisher's shack",
+   "look": "hut",
+   "pages": [
+    "The sea here comes up at six and at half past six. I have written to the office. They say that is not how the sea works. I have sent them my wet trousers.",
+    "I put out bread at six and it is gone at half past. Whatever comes in between is large, tidy, and prefers rye.",
+    "It brought something back today. A brass lamp, polished. I think that it is moving house and I was the neighbour. Tomorrow there will be one tide like everywhere else, and I shall miss the other."
+   ],
+   "gift": [
+    "cooked_fish",
+    6
+   ]
+  },
+  {
+   "id": "ice_school",
+   "world": "earth",
+   "where": [
+    "tundra",
+    "ice_cap",
+    "taiga",
+    "frozen_sea"
+   ],
+   "title": "The ice school",
+   "camp": "A research hut",
+   "look": "hut",
+   "pages": [
+    "Four students, one stove, and a hole in the ice eleven metres deep. The professor says that the ice remembers every summer. It has little to remember.",
+    "At nine metres there is a layer of soot, then a layer of pollen, then a wooden button. The professor sat down when she saw the button.",
+    "The ship is early and we take the ice with us in boxes. The button stays here. It is somebody's, and they may come back for it. That is what the professor says, and she has stopped smiling at us when she does."
+   ],
+   "gift": [
+    "coal",
+    20
+   ]
+  },
+  {
+   "id": "bell_seven",
+   "world": "earth",
+   "where": [
+    "wetland",
+    "mangrove",
+    "rainforest"
+   ],
+   "title": "Bell number seven",
+   "camp": "A ferryman's landing",
+   "look": "hut",
+   "pages": [
+    "Ring once for the ferry, twice for the big ferry, three times if you are the doctor. Nobody has a big ferry. It is good for people to have something to hope for.",
+    "The river moved in the night. It does that. In the morning my landing was forty steps from the water, looking foolish. I moved it. I have moved it six times now.",
+    "The seventh time the river went round the other side of the hill and did not come back. I sat for a week. Then I took the bell and went after it. If you hear one ring at night, ring twice."
+   ],
+   "gift": [
+    "leather",
+    3
+   ]
+  },
+  {
+   "id": "paint_well",
+   "world": "earth",
+   "where": [
+    "canyonlands",
+    "red_outback",
+    "scrubland",
+    "savanna"
+   ],
+   "title": "The painter's wall",
+   "camp": "A painter's camp",
+   "look": "hut",
+   "pages": [
+    "The wall has pictures of animals on it that nobody has seen here. My job is to copy them all before the wind does the opposite.",
+    "Copied forty. Counted them again this morning: forty one. The new one is a person at a small table, drawing.",
+    "I have finished. I left a good clean space beside the last one and a pot of red. It seemed rude to take the paint away while somebody was still working."
+   ],
+   "gift": [
+    "red_dye",
+    6
+   ]
+  },
+  {
+   "id": "cherry_debt",
+   "world": "earth",
+   "where": [
+    "cherry_grove",
+    "flower_meadow"
+   ],
+   "title": "The cherry debt",
+   "camp": "A tea house, once",
+   "look": "hut",
+   "pages": [
+    "My grandmother lent this grove to a neighbour for one season. That was in writing. It did not say which season.",
+    "Four families have paid each other rent for the same trees for ninety years. It is always the same coins. I know them by sight.",
+    "Today we all met here, and nobody could say who owed whom. We drank the good tea, buried the coins, and closed the account. You may have one, if you found this. Then you owe us a visit."
+   ],
+   "gift": [
+    "gold_ingot",
+    1
+   ]
+  },
+  {
+   "id": "radio_hill",
+   "world": "earth",
+   "where": [
+    "steppe",
+    "grassland",
+    "tundra",
+    "scrubland"
+   ],
+   "title": "Radio hill",
+   "camp": "A listening post",
+   "look": "hut",
+   "pages": [
+    "We listen from here to all of the sky, one slice each night. So far the sky has said \"shhhh\".",
+    "Slice 212 said it differently. Olena has played it for me forty times. She hears four beats and a breath. I hear \"shhhh\" with an opinion.",
+    "They have closed the station and moved us to a better hill. Before we switched it off, Olena said good night to slice 212. It stopped until she had finished. We did not put that in the report."
+   ],
+   "gift": [
+    "wiring",
+    4
+   ]
+  },
+  {
+   "id": "snow_goat",
+   "world": "earth",
+   "where": [
+    "mountains",
+    "taiga",
+    "tundra"
+   ],
+   "title": "The rope team",
+   "camp": "A climbers' bivouac",
+   "look": "hut",
+   "pages": [
+    "Five on one rope: me, Ivo, the twins, and the goat. Nobody invited the goat. It is ahead of me and it is better.",
+    "Storm. We sat on the ledge for two nights. The goat lay across the twins. In the morning it stood up, looked at us, and went left. We had wanted to go right. The right side was gone.",
+    "All of us are down. We argued about who should get the medal and hung it on the goat. It ate the ribbon. We left the gear for the next ones: go left."
+   ],
+   "gift": [
+    "leather",
+    4
+   ]
+  },
+  {
+   "id": "glass_harbour",
+   "world": "earth",
+   "where": [
+    "basalt_coast",
+    "volcanic",
+    "beach"
+   ],
+   "title": "The glass harbour",
+   "camp": "A glassblower's workshop",
+   "look": "hut",
+   "pages": [
+    "The mountain makes the heat and the beach makes the sand, so I only have to stand between them and blow.",
+    "The mountain has a cough. My shelves ring at night. I have tuned them, so that it is at least a tune.",
+    "It was not the big one. It was only loud enough to finish everything I had made in nine years, in one note. It was a very good note. I have gone inland to try to make it again."
+   ],
+   "gift": [
+    "glass",
+    16
+   ]
+  },
+  {
+   "id": "bamboo_post",
+   "world": "earth",
+   "where": [
+    "rainforest",
+    "karst_forest",
+    "wetland"
+   ],
+   "title": "The slow letter",
+   "camp": "A courier's rest",
+   "look": "hut",
+   "pages": [
+    "I carry one letter. It is addressed to \"The person who lives where the path ends\". They pay by the day. I am in no hurry to find a mistake in that.",
+    "The path ends at a waterfall. I waited. Nobody lives here. I read the letter, I am sorry. It says: \"Is it nice there?\"",
+    "I built this shelter and I have answered it: \"Yes. Come and see.\" I am walking back with it now. Whoever reads this, you are living at the end of the path for the moment. Is it nice?"
+   ],
+   "gift": [
+    "paper",
+    6
+   ]
+  },
+  {
+   "id": "amber_census",
+   "world": "oruna",
+   "where": [
+    "amber_plains",
+    "goldleaf_forest",
+    "domelands",
+    "salt_shore"
+   ],
+   "title": "The amber census",
+   "camp": "A counting station",
+   "look": "hut",
+   "pages": [
+    "I was sent to count the deer. There are two hundred and eleven. I was sent back to count them again.",
+    "I believe that they are counting me as well. Every evening a different one comes, looks for a while, and leaves. I am always one. They still check.",
+    "Final numbers: deer two hundred and twelve, counters none. The last sheet has a hoof print where my signature should be. I am going south with them for the winter, they seemed to expect it."
+   ],
+   "gift": [
+    "goldleaf_log",
+    8
+   ]
+  },
+  {
+   "id": "violet_choir",
+   "world": "oruna",
+   "where": [
+    "violet_highlands",
+    "crystal_fields",
+    "hex_barrens",
+    "glassleaf_wood",
+    "sky_isles"
+   ],
+   "title": "The violet choir",
+   "camp": "A singers' camp",
+   "look": "hut",
+   "pages": [
+    "The crystals up here hold a note for about an hour. If you sing a round, you have to live with it until tea.",
+    "Somebody sang out of tune on Tuesday. We are eleven people who love one another, and nobody has spoken since.",
+    "We have found the note that makes them all quiet at once. It is very low and has to be sung together. We do it at sunset. It is the best thing that we ever wrote and there is nothing to hear."
+   ],
+   "gift": [
+    "amethyst_crystal",
+    3
+   ]
+  },
+  {
+   "id": "moss_doctor",
+   "world": "oruna",
+   "where": [
+    "blue_moss",
+    "mushroom_forest",
+    "glow_marsh",
+    "purple_swamp"
+   ],
+   "title": "The moss doctor",
+   "camp": "A healer's hut",
+   "look": "hut",
+   "pages": [
+    "Blue for fever, green for cuts, purple for people who only want somebody to ask how they are. I use a lot of purple.",
+    "A man came in from the marsh with no name and no shoes. I gave him purple. He stayed to chop wood. In the evening the frogs go quiet when he walks past.",
+    "He has remembered what he was called and it was not a person's name. He was very polite about it. I walked him back to the water. The moss there now grows in the shape of a hut."
+   ],
+   "gift": [
+    "glow_shroom",
+    5
+   ]
+  },
+  {
+   "id": "rust_race",
+   "world": "oruna",
+   "where": [
+    "rust_desert",
+    "mesa_lands",
+    "copper_highlands",
+    "redstone_mountains"
+   ],
+   "title": "The rust race",
+   "camp": "A mechanics' tent",
+   "look": "hut",
+   "pages": [
+    "Two teams, two sand cars, one spare wheel between us. We have agreed to be sportsmanlike about the wheel.",
+    "Day two. They have the wheel. We have their map. Nobody is moving, but both teams believe that they are ahead.",
+    "We put both cars together into one good one. It has five wheels. It won, there was nobody left to race. If you find the other half of either car, it is yours."
+   ],
+   "gift": [
+    "copper_ingot",
+    8
+   ]
+  },
+  {
+   "id": "lantern_night",
+   "world": "oruna",
+   "where": [
+    "lantern_meadow",
+    "bloom_thicket",
+    "crimson_grove",
+    "pale_forest"
+   ],
+   "title": "Lantern night",
+   "camp": "A festival ground",
+   "look": "hut",
+   "pages": [
+    "One lantern for everybody who is far away. We have hung ninety. The hill looks like a town that is having a better time than ours.",
+    "Something in the meadow has started to hang its own. They are smaller, and they are not all the same height above the ground, and they blink.",
+    "We asked who they were for. The whole meadow lit up at once, very briefly, as if it had been waiting for somebody to ask. We have left ours where they are. It would be rude to stop first."
+   ],
+   "gift": [
+    "torch",
+    24
+   ]
+  },
+  {
+   "id": "sulfur_cook",
+   "world": "oruna",
+   "where": [
+    "sulfur_basin",
+    "ember_fields",
+    "obsidian_highlands"
+   ],
+   "title": "The sulfur kitchen",
+   "camp": "A cook's camp",
+   "look": "hut",
+   "pages": [
+    "Everything here boils by itself. I put the pot down where the ground is orange and go for a walk. I have not paid for wood in four years.",
+    "A critic came all the way from the coast. He said that it tasted of matches. I said that this was the starter.",
+    "The orange ground has moved under the dining tent. All guests left in good time and one of them paid. I am opening again further west, look for the smell. The good pan is yours."
+   ],
+   "gift": [
+    "coal",
+    16
+   ]
+  },
+  {
+   "id": "glass_walker",
+   "world": "oruna",
+   "where": [
+    "glass_desert",
+    "hex_barrens",
+    "rust_desert"
+   ],
+   "title": "Steps in the glass",
+   "camp": "A surveyor's shade",
+   "look": "hut",
+   "pages": [
+    "You can see your own steps in the glass here for years. Mine come from the east. There is also a set that begins in the middle of nothing.",
+    "I followed the other steps for two days. Whoever it was carried something heavy, put it down often, and once danced.",
+    "The steps end where mine began. I have thought about that. I am walking home backwards, so that the next one has something to think about as well."
+   ],
+   "gift": [
+    "quartz",
+    8
+   ]
+  },
+  {
+   "id": "copper_school",
+   "world": "oruna",
+   "where": [
+    "copper_highlands",
+    "mesa_lands",
+    "petrified_forest"
+   ],
+   "title": "The bell foundry",
+   "camp": "A bell founder's yard",
+   "look": "hut",
+   "pages": [
+    "A bell for the town of Hessel, two tons, ordered by the mayor so that everybody can hear when it is noon.",
+    "Cast it, cooled it, struck it. Beautiful. The mayor writes that the town has bought a clock.",
+    "I hung it here. At noon I ring it for the stones, the goats, and a family that walks an hour to hear it. I have never had a better audience. We took it down when the children had learned the time."
+   ],
+   "gift": [
+    "bronze_ingot",
+    4
+   ]
+  },
+  {
+   "id": "pale_mail",
+   "world": "oruna",
+   "where": [
+    "pale_cap",
+    "pale_forest",
+    "blackwood"
+   ],
+   "title": "Letters to the snow",
+   "camp": "A post hut",
+   "look": "hut",
+   "pages": [
+    "Post is collected here twice a year. In between I read the addresses. It is almost like having company.",
+    "One letter comes back each time, \"not known here\". Same hand, same blue ink. I have started to put it on the shelf by the stove so that it gets warm.",
+    "This spring somebody came in out of the snow, stamped her boots and asked if there was anything for her. There were fourteen. She read them all aloud. I have closed the hut, she needed help carrying."
+   ],
+   "gift": [
+    "berry_pie",
+    4
+   ]
+  },
+  {
+   "id": "black_orchard",
+   "world": "oruna",
+   "where": [
+    "blackwood",
+    "purple_swamp",
+    "petrified_forest"
+   ],
+   "title": "The black orchard",
+   "camp": "A gardener's shed",
+   "look": "hut",
+   "pages": [
+    "They said that nothing grows here. That is not true. Nothing grows here that wants to be eaten.",
+    "Planted forty trees in a row. In the morning they stood in a circle. I have planted people in rows as well, when I was a teacher, and with the same result.",
+    "I gave up the rows and sat down in the middle with a chair. One of them has made an apple. It is black, and it is sweet, and I think that I am being thanked. I took one and left thirty nine."
+   ],
+   "gift": [
+    "glowroot",
+    5
+   ]
+  },
+  {
+   "id": "luna_garden",
+   "world": "luna",
+   "where": [],
+   "title": "The dust garden",
+   "camp": "A gardener's dome",
+   "look": "dome",
+   "pages": [
+    "You cannot grow a rose on the moon. I have it in writing from four people, one of whom sells roses.",
+    "The rose has a leaf. I have not told anybody. I turn my chair so that it is not alone when the dust settles.",
+    "One flower, white, and it opened when the Earth came up. I have taken it home. The pot stays: it knows how now."
+   ],
+   "gift": [
+    "moon_glass",
+    6
+   ]
+  },
+  {
+   "id": "luna_shift",
+   "world": "luna",
+   "where": [],
+   "title": "Helion night shift",
+   "camp": "A drill crew's shelter",
+   "look": "dome",
+   "pages": [
+    "Fourteen days of light, then fourteen of dark. The union says that a night shift is eight hours. We are discussing it.",
+    "In the long dark, Pell plays cards by radio with somebody who gave a wrong name and is very good. We are the only crew on this side.",
+    "Relief ship tomorrow. Pell lost everything, down to his boots. In the morning the boots stood outside the lock, cleaned. No steps in the dust but his."
+   ],
+   "gift": [
+    "helion_crystal",
+    1
+   ]
+  },
+  {
+   "id": "luna_flag",
+   "world": "luna",
+   "where": [],
+   "title": "The second flag",
+   "camp": "A surveyor's dome",
+   "look": "dome",
+   "pages": [
+    "We are the first people ever on this plain. We have put up the flag. It was a solemn moment, and then Joost tripped over the other flag.",
+    "It is very old, there is no country on it that we know, and it was put up properly, with stones round the foot. We have tidied the stones.",
+    "We have taken ours down again. It did not seem to be needed. Joost has left his sandwich box at the foot of the old one, in case they come back hungry."
+   ],
+   "gift": [
+    "titanium_ingot",
+    2
+   ]
+  },
+  {
+   "id": "ashka_smith",
+   "world": "ashka",
+   "where": [],
+   "title": "The smith without a fire",
+   "camp": "A smith's shelter",
+   "look": "dome",
+   "pages": [
+    "A smith who does not pay for fire is a rich smith. That was the idea. The mountain does the fire.",
+    "It also does the hammering, mostly at night. This morning there was something on my anvil that I had not made. It is a very good hinge.",
+    "I made the door for it. It took me a year, it is my best work. We hung it on the rock, the mountain and I, and it fits. I have not opened it. I have gone to fetch somebody braver."
+   ],
+   "gift": [
+    "steel_ingot",
+    4
+   ]
+  },
+  {
+   "id": "ashka_walk",
+   "world": "ashka",
+   "where": [],
+   "title": "The warm road",
+   "camp": "A pilgrims' stop",
+   "look": "dome",
+   "pages": [
+    "We walk the warm road barefoot, as our mothers did. Our mothers did not mention the first mile.",
+    "There is a stone here on which each of us puts down one thing we no longer need. I put down my map. Dov put down his boots, but he had not understood.",
+    "We have reached the end and the end is only a warm place to sit. That is all it ever was, they said, and why did you think it would be more? We have sat for three days. Take what is on the stone, none of us needs it."
+   ],
+   "gift": [
+    "obsidian",
+    6
+   ]
+  },
+  {
+   "id": "mirel_choir",
+   "world": "mirel",
+   "where": [],
+   "title": "The aurora watch",
+   "camp": "A watcher's dome",
+   "look": "dome",
+   "pages": [
+    "My task is to write down the colour of the sky every hour. Green. Green. Green. A very small amount of pink, which I report with joy.",
+    "I have begun to draw instead. When I put the sheets side by side it is a handwriting. The same three shapes, again and again, and then a gap where a fourth would go.",
+    "Last night I held up a lamp in the gap. The whole sky went white, then green, then wrote something long. I cannot read it. But I know what it looks like when somebody has waited for an answer."
+   ],
+   "gift": [
+    "azure_crystal",
+    3
+   ]
+  },
+  {
+   "id": "mirel_sled",
+   "world": "mirel",
+   "where": [],
+   "title": "The last sled",
+   "camp": "A sled driver's shelter",
+   "look": "dome",
+   "pages": [
+    "Nine dogs, one sled, and a stove for the hospital at Frostgate. I sleep in the middle of the dogs. It is the best bed that I have ever had.",
+    "Lost the trail. The dogs voted. I was against it.",
+    "The dogs were right. The stove is there and it is lit and they have named a child after the third dog. We came back this way to fetch the tent and there is no reason to hurry now."
+   ],
+   "gift": [
+    "wool",
+    8
+   ]
+  }
+ ]
+}

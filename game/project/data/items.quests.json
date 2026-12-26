@@ -1,0 +1,4 @@
+{"items": [
+{"id": "fishing_rod", "name": "Fishing Rod", "color": "#c4772f", "icon": "generic", "art": "rod", "stack": 1, "info": "Throw the line into water with [key:RMB]. When the float dips, press again, then hold to reel in."},
+{"id": "camera", "name": "Camera", "color": "#e6ecf5", "icon": "generic", "art": "camera", "stack": 1, "info": "[key:RMB] raises it and zooms, [key:F] takes the picture. New animals and places go into your field guide."}
+]}
