@@ -65,7 +65,7 @@ func step(dt: float) -> void:
 		send()
 
 func mouse(rel: Vector2) -> void:
-	var k: float = 0.0022 * c.opt.sens
+	var k: float = 0.0022 * c.opt.sens / (zoom if veh == "" else 1.0)
 	if veh != "" and _drive_mouse(rel, k): return
 	yaw = wrapf(yaw - rel.x * k, -PI, PI)
 	pitch = clampf(pitch - rel.y * k * c.opt.invert, -1.55, 1.55)
@@ -98,7 +98,7 @@ func key(k: Key) -> void:
 			var id: String = c.ents.nearest_ship(l, 8.0)
 			if id != "": Net.act("pack", [id])
 		KEY_W:
-			if tap_w > 0: sprinting = true
+			if tap_w > 0 and not Controls.pad: sprinting = true
 			tap_w = 0.28
 		KEY_SPACE:
 			if can_fly and veh == "":

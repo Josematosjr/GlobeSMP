@@ -139,7 +139,9 @@ def case_new_terrain():
     s.kill()
     # and back to this version's terrain: only what 0.1.0 made differently still needs its stored ground
     c = check(d)
-    ok("the terrain of this version again", c["ok"] and c["counts"]["kept_differs"] == check(world("straight"))["counts"]["kept_differs"] <= n["kept"], str(c["counts"]["kept_differs"]))
+    # (its claim of 32 by 32 grew into a plot of 64 while the other terrain was there, so that much more ground was stored then)
+    more, grown = c["counts"]["kept_differs"] - check(world("straight"))["counts"]["kept_differs"], c["counts"]["kept"] - n["kept"]
+    ok("the terrain of this version again", c["ok"] and 0 <= more <= grown <= 16 and c["counts"]["land"] == 4, f"{more} of {grown} new areas, land {c['counts']['land']}")
 
 
 def case_new_places():

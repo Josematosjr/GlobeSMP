@@ -4,10 +4,12 @@ extends RefCounted
 ## name in NAMES and needs no line in server.gd. Every function here may be left out; the comments say when
 ## each is called. CONTRACTS.md section 6 has the rules.
 
-const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature"] ## a name without a file on one side is fine
+const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
+	"bank", "news", "land", "creatures", "trade", "quests", "rep", "spots", "calls", "events", "treasure", "photo", "fish", "museum", "plate", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "idle", "pad"] ## a name without a file on one side is fine. Hooks are asked in this order.
 
 var s ## the server
 var name := ""
+var tag := "" ## its name in the cost meter
 
 static func all(server) -> Array:
 	var out := []
@@ -17,6 +19,7 @@ static func all(server) -> Array:
 		var p: ServerPart = load(path).new()
 		p.s = server
 		p.name = n
+		p.tag = "part " + n
 		out.append(p)
 	return out
 
@@ -49,3 +52,18 @@ func closed(_p: Dictionary, _key: String) -> void: pass ## and no longer does, a
 func burning(_key: String, _on: bool) -> void: pass ## a furnace starts or stops smelting. After a start of the server it is called once for every furnace, so a picture that was saved while it burned can be put right. s.lit knows them all.
 func dress(_p: Dictionary, _png: PackedByteArray) -> bool: return true ## the game sent this character picture. False: the player keeps the one they have. A new player (not p.started) chooses freely.
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.
+func serve(_p: Dictionary, _stand: Trade.Stand, _what: String, _args: Array) -> bool: return false ## a player asks for a service of the shop they stand at (its "does"). They are near and the shop offers it. Money: s.part("trade").charge(p, cost, why). True: it was yours.
+func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
+func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
+func versus(_p: Dictionary, _q: Dictionary) -> int: return 0 ## may player p hurt player q? 0 no opinion, 1 yes (a bounty), -1 no; 2 and -2 only for matches, they win over everything. One no beats one yes. With no opinion both must have switched it on and stand on free land. Keep it fast.
+func soften(_p: Dictionary, n: float, _why: String, _by: Dictionary) -> float: return n ## what is left of this damage, after shield and armor. 0: nothing happens.
+func downed(_p: Dictionary, _by: Dictionary, _why: String) -> bool: return false ## no health left. True: this part takes care of it, they keep standing where they are with full health and nobody counts it.
+func felled(_p: Dictionary, _by: Dictionary, _why: String) -> void: pass ## and nobody did, so they lose and wake up elsewhere. They are still where it happened. by: see CONTRACTS.md, {} when nobody was to blame.
+func frame(_dt: float) -> void: pass ## every frame of the server, only for things that fly. Everything else belongs in step or slow.
+func in_way(_b: int, _from: Array, _dir: Vector3, _far: float, _shot: Dictionary) -> Dictionary: return {} ## does a shot meet something of this part within far blocks? {"dist", "what"}: then shot_hit(what, ...) is called. Asked 20 times a second for every shot. b is -1 in space.
+func shot_hit(_what: Variant, _shot: Dictionary, _at: Array) -> void: pass ## shot.hit is the damage, shot.by who, shot.kind what
+func boom(_b: int, _pos: Array, _r: float, _what: String, _by: Dictionary) -> void: pass ## something burst: "fire", "plasma", "pulse" (stops machines for 5 seconds) or "smoke". Players and creatures are taken care of.
+func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd
+func loaded(_p: Dictionary) -> void: pass ## a player's save was read, before they are put into the world and told about it
+func stops(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a request of a player ("break", "drop", "trade", ...) before anybody deals with it. True: it doesn't happen. Call s.undo() for blocks.
+func tied(_p: Dictionary) -> String: return "" ## why this player can't be taken elsewhere now (a game, a fight, a hunt), as a sentence for them. "": nothing against it.

@@ -8,6 +8,9 @@ var part ## part_aliens.gd
 var who ## its Body
 var card: Dictionary
 var line: Label
+var knows := Kit.label("", 13, Kit.GOOD)
+var day := 0
+var _told := 0
 var list: VBoxContainer
 var foot: KeyText
 var picks: Array[Callable] = []
@@ -28,7 +31,7 @@ func start(p, body, first: bool) -> void:
 	line.custom_minimum_size = Vector2(WIDE, 78)
 	line.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	list = Kit.col([], 6)
-	box.add_child(Kit.col([Kit.row([Kit.head(card.name, 22, Kit.WARM), Kit.label(card.title, 15, Kit.DIM), Kit.space(), Kit.keys("[key:Esc] Goodbye", 14, Kit.DIM)], 12), line, list], 12))
+	box.add_child(Kit.col([Kit.row([Kit.head(card.name, 22, Kit.WARM), Kit.label(card.title, 15, Kit.DIM), knows, Kit.space(), Kit.keys("[key:Esc] Goodbye", 14, Kit.DIM)], 12), line, list], 12))
 	add_child(box)
 	box.anchor_left = 0.52 # beside whoever speaks, see _process
 	box.anchor_right = 0.52
@@ -42,8 +45,18 @@ func start(p, body, first: bool) -> void:
 	tw.tween_property(box, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(box, "modulate:a", 1.0, 0.12)
 	part.c.show_menu(self)
-	say(card.hello[0] if first else card.hello[randi() % card.hello.size()])
+	day = int(Time.get_unix_time_from_system() / 86400)
+	var k: Dictionary = part.known.get(card.id, {})
+	var l := Gossip.level(k)
+	knows.text = Gossip.level_name(l)
+	var again := Gossip.hello(card.id, k, part.c.opt.name, day) # they remember
+	say(again if again != "" else card.hello[0] if first else card.hello[randi() % card.hello.size()])
 	_ask()
+
+## A friend had something put aside.
+func gift(item: String) -> void:
+	say(line.text + " " + Gossip.data().gift[posmod(hash(card.id + item), 3)].format({"thing": Data.item_name(item).to_lower()}))
+	part.c.sfx.play("chime", -8.0, 1.1)
 
 func say(text: String) -> void:
 	line.text = text
@@ -61,34 +74,83 @@ func move(doing: String) -> String:
 func _options(o: Array) -> void: ## [[text, what happens, stands out], ...]
 	Kit.clear(list)
 	picks.clear()
-	for q in o:
-		picks.append(q[1])
-		var b := Kit.button("%d   %s" % [picks.size(), q[0]], q[1], q.size() > 2 and q[2])
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(WIDE, 38)
-		b.focus_mode = Control.FOCUS_NONE
-		list.add_child(b)
+	for q in o: _option(q)
+func _option(q: Array) -> void:
+	picks.append(q[1])
+	var b := Kit.button("%d   %s" % [picks.size(), q[0]], q[1], q.size() > 2 and q[2])
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(WIDE, 38)
+	b.focus_mode = Control.FOCUS_NONE
+	list.add_child(b)
 
 func _ask() -> void:
 	var o := []
 	match card.get("does", ""):
 		"trade": o.append(["Show me what you buy and sell.", _trade, true])
 		"clothes", "accessories": if _shop(): o.append(["Let me try something on.", func(): var s = _shop(); var kind: String = card.does; close(); s.shop(kind), true])
+		"bounty": if part.c.part("bounty"): o.append(["I want to put a price on somebody.", func(): var q = part.c.part("bounty"); close(); q.open(), true])
+		"shop": o.append([{"barber": "Can you do my hair?", "tavern": "What have you got tonight?", "tailor": "Show me your cloth and clothes."}.get(card.get("shop", ""), "What do you buy and sell?"), _trade, true])
 		"way": o.append(["Which way is...", _places, true])
+		"around": o.append(["What is worth seeing around here?", _around, true])
 		"dance": o.append(["Play something loud!", _loud, true])
 	for i in card.ask.size(): if not asked.has(i): o.append([card.ask[i][0], _answer.bind(i)])
+	if not asked.has("how"): o.append(["How are things?", _how])
+	if _told < 2: o.append(["What should I know about this place?" if _told == 0 else "Anything else?", _news])
+	if not asked.has("story") and Gossip.story(who.who.where) != "" and card.get("job", who.who.job) in ["tavern", "scholar", "guide", "barber", "baker", "fisher", "miner"] or who.who.where == AlienRound.STATION and not asked.has("story") and card.get("does", "") in ["way", "shop"]: o.append(["What happened here, long ago?", _story])
+	for q in part.c.parts: for l in q.ask(part.info(who.who)): o.append([l[0], _more.bind(l[1])] + l.slice(2))
 	o.append(["Goodbye.", close])
 	_options(o)
+
+## A line that another part of the game added. What it returns is said.
+func _more(f: Callable) -> void:
+	var text = f.call()
+	if part == null: return
+	if text is String and text != "": say(text)
+	_ask()
 
 func _answer(i: int) -> void:
 	asked[i] = true
 	say(card.ask[i][1])
 	_ask()
 
+func _how() -> void:
+	asked.how = true
+	var t := Gossip.tie(card.id)
+	say(Gossip.how(card.id, day) + (" " + t[1] if t.size() else ""))
+	_ask()
+	if t.is_empty(): return
+	var other := Gossip.person(t[0])
+	var b: AlienRound = null
+	for a in part.people: if a.id == t[0]: b = a
+	if b == null or b.doing() == "home": return
+	var at: Dictionary = part.info(b)
+	picks.pop_back() # goodbye stays last
+	var bye: Node = list.get_child(-1)
+	list.remove_child(bye)
+	bye.queue_free()
+	_option(["Where do I find %s?" % other.name, func(): part.point_at(other.name, [at.pos.x, at.pos.y + 2.0, at.pos.z]); say("Over there. Say hello from me."); _ask()])
+	_option(["Goodbye.", close])
+
+## What they heard today: who needs what, where to go, what to look out for.
+func _news() -> void:
+	var at: Dictionary = part.info(who.who)
+	var all := Gossip.news(card.id, at.b, Vector2(at.pos.x, at.pos.z), day)
+	if _told < all.size():
+		var n: Array = all[_told]
+		say(n[0])
+		if n.size() > 1: part.point_at(n[1], [n[2], at.pos.y + 10.0, n[3]])
+	_told += 1
+	_ask()
+
+func _story() -> void:
+	asked.story = true
+	say(Gossip.story(who.who.where))
+	_ask()
+
 func _trade() -> void:
 	var i: int = who.who.i
 	close()
-	Net.act("aliens_trade", [i])
+	Net.act("aliens_trade", [i, who.who.where])
 
 func _shop() -> Node: ## the wardrobe part, if this version has it
 	var w: Node = part.c.get_node_or_null("part_wardrobe")
@@ -104,6 +166,28 @@ func _places() -> void:
 	for id in ["concourse", "market", "promenade", "deck", "atrium", "transit", "workshops"]:
 		var p := Station.place(id)
 		o.append([p.name, func(): _show(id)])
+	o.append(["Never mind.", func(): say("Ask any time."); _ask()])
+	_options(o)
+
+## A guide in a town: the shops, and the closest places outside.
+func _around() -> void:
+	var at: Dictionary = part.info(who.who)
+	var p: Dictionary = Data.planets[at.b]
+	var list := []
+	for q in Data.places[p.id]:
+		if q.id == at.where or Data.places_off.has(q.id): continue
+		var d := Vector2(Space.wrap_dx(p, q.x - at.pos.x), q.z - at.pos.z)
+		list.append([d.length(), q, d])
+	list.sort_custom(func(x, y): return x[0] < y[0])
+	say("Plenty, if you like walking. Pick one and I will show you the way.")
+	var o := []
+	for l in list.slice(0, 4):
+		var d: Vector2 = l[2]
+		var side: String = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][posmod(roundi(atan2(d.y, d.x) / (PI / 4)), 8)]
+		o.append(["%s, %s %s" % [l[1].name, Ui.dist_text(l[0]), side], func():
+			part.point_at(l[1].name, [float(l[1].x), at.pos.y + 10.0, float(l[1].z)])
+			say("%s. %s" % [l[1].name, l[1].text if str(l[1].get("text", "")) != "" else "You will know it when you see it."])
+			_ask()])
 	o.append(["Never mind.", func(): say("Ask any time."); _ask()])
 	_options(o)
 

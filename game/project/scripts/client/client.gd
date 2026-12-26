@@ -8,6 +8,8 @@ var ents := Ents.new()
 var held_light := HeldLight.new()
 var parts: Array = [] ## features in their own files, see part.gd
 var ui := Ui.new()
+var split: Split ## null without split screen
+var controls := Controls.new() ## keyboard, mouse and controller, see controls.gd
 var cine := Cine.new()
 var sfx := Sfx.new()
 var state := "menu" ## menu, connect, choose, intro, play
@@ -26,7 +28,8 @@ var disc := {}
 var seen := {}
 var home := {} ## {b, pos}: where this player wakes up
 var nations := {}
-var claims := {}
+var land := Plots.new() ## whose land is where, as far as this player has seen it
+var homes := {} ## player id -> the settings of their own plot, for the owners in `land`
 var looted := {} ## body -> {column: {spot: opened block}}: loot chests that are open for this player only
 var friends: Array = [] ## [id, name, "friend" | "asked" | "wants"]
 var mates := {} ## peer -> {b, pos}: friends and nation members online
@@ -40,15 +43,18 @@ var own_server := false
 var retry := 0
 var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
-	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
+	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
+	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	var f := ConfigFile.new()
-	if f.load("user://settings.cfg") == OK:
+	Split.first_options(f)
+	if f.has_section("game") or f.load(Split.store("settings.cfg")) == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
+	GlobeWorld.set_share(Quality.share()) # before the first world starts its threads
 	tuner.setup(self)
 	Quality.start(opt, tuner.m)
 	if Quality.is_level(preload("res://scripts/main.gd").arg("--quality")):
@@ -56,7 +62,7 @@ func _ready() -> void:
 		opt.auto = false
 	news = tuner.begin(opt)
 	add_child(tuner)
-	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
+	if opt.name == "" or Split.number and OS.get_environment("GLOBE_PLAYER_NAME") != "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
 	view.storms.sfx = sfx
@@ -74,7 +80,14 @@ func _ready() -> void:
 	player.setup(self)
 	ui.setup(self)
 	parts = ClientPart.all(self)
+	for q in parts: ui.more.merge(q.screens())
 	cine.setup(self)
+	add_child(controls)
+	controls.setup(self)
+	if Split.number:
+		split = Split.new()
+		add_child(split)
+		split.setup(self)
 	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
@@ -95,12 +108,13 @@ func _ready() -> void:
 	if "--bench" in OS.get_cmdline_user_args(): bench()
 	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
+	if "--join" in OS.get_cmdline_user_args() and preload("res://scripts/main.gd").own_test(OS.get_cmdline_user_args()) != "": add_child(load(preload("res://scripts/main.gd").own_test(OS.get_cmdline_user_args())).new()) # --geartest is geartest.gd
 
 # ------------------------------------------------------------------ settings
 func save_options() -> void:
 	var f := ConfigFile.new()
 	for k in opt: f.set_value("game", k, opt[k])
-	f.save("user://settings.cfg")
+	f.save(Split.store("settings.cfg"))
 
 ## One value changed on the settings page.
 func change_option(key: String, x: Variant) -> void:
@@ -127,12 +141,12 @@ func apply_options() -> void:
 	if DisplayServer.get_name() != "headless" and not "--windowed" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
 		var m := DisplayServer.WINDOW_MODE_FULLSCREEN if opt.full else DisplayServer.WINDOW_MODE_WINDOWED
-		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != opt.full: DisplayServer.window_set_mode(m)
+		if not Split.number and (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != opt.full: DisplayServer.window_set_mode(m)
 	save_options()
 
 func skin_image() -> Image:
 	var im := Image.new()
-	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == im.get_height():
+	if FileAccess.file_exists(Creator.file()) and im.load(Creator.file()) == OK and im.get_width() == im.get_height():
 		# pictures from the first versions are painted again in the new style, unless they were made by hand
 		if im.get_width() == SkinArt.W or (im.get_width() in [64, 128] and opt.custom_skin): return im
 	return SkinArt.paint(opt.get("look", Look.DEFAULT))
@@ -207,6 +221,7 @@ func menu_settings() -> void:
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(p)
 	r.add_child(cc)
+	r.set_meta("back", func(): main_menu())
 	show_menu(r)
 
 ## Once, in the story of a new player. Later only clothes change, at a wardrobe: part_wardrobe.gd.
@@ -258,7 +273,7 @@ func choose_world() -> void:
 
 func mouse_free(v: bool) -> void:
 	mouse_is_free = v
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if v else Input.MOUSE_MODE_CAPTURED
+	Controls.mouse_free(v)
 
 # ------------------------------------------------------------------ connecting
 func join(a: String) -> void:
@@ -277,7 +292,7 @@ func play_here() -> void:
 	retry = 40
 	var args := PackedStringArray(["--headless"])
 	if OS.has_feature("editor") or not OS.has_feature("template"): args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--", "--server", "--until-empty", "--data", OS.get_user_data_dir().path_join("my_world")])
+	args.append_array(["--", "--server", "--until-empty", "--share", str(Quality.share()), "--data", OS.get_user_data_dir().path_join("my_world")])
 	for k in ["GLOBE_BACKEND_URL", "GLOBE_SERVER_KEY"]: OS.unset_environment(k)
 	OS.create_process(OS.get_executable_path(), args)
 	notice("Starting your world...")
@@ -333,6 +348,7 @@ func quit_to_menu() -> void:
 func quit() -> void:
 	tuner.fine(opt, tuner.well > 20.0)
 	save_options()
+	if split: split.leave()
 	Net.leave()
 	await get_tree().create_timer(0.15).timeout
 	get_tree().quit()
@@ -341,7 +357,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: quit()
 	elif what == NOTIFICATION_EXIT_TREE:
 		for s in [Beast, ToolArt, Avatar]: s.clear()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and (Controls.alone or split.uses == Split.KEYS) and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
 
 # ------------------------------------------------------------------ server messages
 func _blocks(b: int, d: PackedInt32Array) -> void:
@@ -393,7 +409,7 @@ func _msg(k: String, d: Variant) -> void:
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
 			view.time = d.time
 			view.forced = d.get("sky", "")
-			disc = d.disc; seen = d.seen; nations = d.nations; claims = d.claims
+			disc = d.disc; seen = d.seen; nations = d.nations; land.news(-1, d.land); homes = d.land.homes
 			player.seq = d.seq
 			player.can_fly = d.mode == "creative"
 			player.avatar.set_skin(d.skin)
@@ -450,7 +466,7 @@ func _msg(k: String, d: Variant) -> void:
 			ui.flash.color.a = 0.32
 			player.shake = maxf(player.shake, 0.12)
 			sfx.play("hurt")
-		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back."}.get(d, "You woke up at your spawn point."))
+		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "You lost that fight. Your things are still with you."}.get(d, "You woke up at your spawn point."))
 		"box": ui.open_box(d[0], d[1], d.size() > 2)
 		"looted": _looted(d[0], d[1], d.size() > 2)
 		"loot_reset":
@@ -480,13 +496,18 @@ func _msg(k: String, d: Variant) -> void:
 			if d[1] == null: nations.erase(d[0])
 			else: nations[d[0]] = d[1]
 			if ui.name_ == "nation": ui.inv_changed()
-		"claim":
-			if d[1] == null: claims.erase(d[0])
-			else: claims[d[0]] = d[1]
+		"land":
+			if d[0] < 0: homes = d[1].homes
+			else: homes.merge(d[2], true)
+			land.news(d[0], d[1])
 			if ui.name_ == "nation": ui.inv_changed()
-		"invite":
-			ui.invites[d[0]] = [d[1], d[2]]
-			ui.tip("%s invited you to join %s. Press [key:N]." % [d[2], d[1]])
+		"land_odd":
+			land.set_shared(d[0], d[1], d[2])
+			homes.merge(d[3], true)
+		"plot":
+			if d[1] == null: homes.erase(d[0])
+			else: homes[d[0]] = d[1]
+			if ui.name_ == "nation": ui.inv_changed()
 		"friends":
 			friends = d
 			if ui.name_ == "players": ui.inv_changed()
@@ -554,6 +575,7 @@ func bench() -> void:
 	cc.add_child(p)
 	var pg := page()
 	pg.add_child(cc)
+	pg.set_meta("back", func(): main_menu())
 	show_menu(pg)
 
 func intro_done() -> void:
@@ -563,19 +585,26 @@ func intro_done() -> void:
 
 # ------------------------------------------------------------------ facts for the screens
 func creative() -> bool: return stats.get("mode", "") == "creative"
+## A feature by its name, such as part("trade"). null when it isn't there.
+func part(id: String) -> ClientPart:
+	for q in parts: if q.name == "part_" + id: return q
+	return null
 func playing() -> bool: return state == "play" and ui.name_ == "" and menu == null and not mouse_is_free
 func playing_hud() -> bool: return state == "play" and menu == null and not cine.holds_player()
 func my_nation() -> Dictionary:
 	for n in nations.values(): if n.members.has(my_id): return n
 	return {}
+func land_color(o: String) -> Color:
+	if o.begins_with("n:"): return Color(holder(o).get("color", "#8fa3c8")).lightened(0.15)
+	return Kit.GOOD if o.substr(2) == my_id else Kit.WARM
+## The nation or the plot settings behind an owner of land ("n:<id>" or "p:<id>").
+func holder(o: String) -> Dictionary: return nations.get(o.substr(2), {}) if o.begins_with("n:") else homes.get(o.substr(2), {})
 func land_name(p: Array) -> String:
 	if view.body < 0: return ""
 	var pl: Dictionary = Data.planets[view.body]
 	if pl.kind == "station": return "Neutral ground"
-	var k := "%d:%d:%d" % [view.body, posmod(int(floor(p[0])), pl.width) >> 5, int(floor(p[2])) >> 5]
-	var cl: Dictionary = claims.get(k, {})
-	if cl.has("nation") and nations.has(cl.nation): return nations[cl.nation].name
-	if cl.has("name"): return cl.name + "'s land"
+	var o := land.owner(view.body, int(floor(p[0])), int(floor(p[2])))
+	if o != "": return Access.label(o, holder(o))
 	return Places.at(view.body, int(floor(p[0])), int(floor(p[2]))).get("name", "")
 
 ## Says why this block can't be broken here, before the hand even starts.
@@ -588,7 +617,7 @@ func guarded(t: Dictionary) -> String:
 		if ui.tut == null: return "Crash sites are protected. Dig and build at least 24 blocks away."
 		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
-	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
+	if p.is_empty() or land.owner(view.body, int(t.x), int(t.z)) != "" or Places.may_take(view.here(), t.x, t.y, t.z): return ""
 	return Places.KEEP % p.name
 
 func markers() -> Array:
@@ -626,30 +655,48 @@ func markers() -> Array:
 		if q.has("card") and q.veh != "" and q.b == v.body:
 			var at := v.loc(q.pos) + Vector3(0, 3, 0)
 			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
+	for q in parts: out.append_array(q.marks())
 	return out
 
 # ------------------------------------------------------------------ frame
+var tidy_at := 0.0
 func _process(dt: float) -> void:
+	var began := Meter.now()
 	now += dt
+	if now > tidy_at and state == "play": # what loading needed goes back to the computer
+		tidy_at = now + 45.0
+		GlobeWorld.tidy_memory()
 	match state:
 		"menu", "connect", "choose": _backdrop(dt)
 		"play":
 			if player.pos_ok:
 				player.step(dt)
 				cine.camera()
+				Meter.add("player", began)
+				var t := Meter.now()
 				view.render(dt, view.cam.position)
+				Meter.add("land", t)
+				t = Meter.now()
 				ents.step(dt)
+				Meter.add("people, animals, ships", t)
 				flows.step(dt)
-				for q in parts: q.step(dt)
+				for q: ClientPart in parts:
+					t = Meter.now()
+					q.step(dt)
+					Meter.add(q.tag, t)
 				ents.flyby.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""
 	held_light.step()
 	cine.step(dt)
+	var u := Meter.now()
 	ui.step(dt)
+	Meter.add("screens", u)
 	tuner.step(dt)
 	player.fx.sound(dt, state == "play")
+	Meter.add(Meter.WHOLE, began)
+	if Meter.turn() and Meter.print_it: print(Meter.line())
 
 var orbit := 0.0
 var look_id := "earth"
@@ -685,6 +732,7 @@ func _input(e: InputEvent) -> void:
 			if mouse_is_free: mouse_free(false)
 			elif player.veh == "" and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: pick(posmod(player.slot + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 9))
 			elif e.button_index == MOUSE_BUTTON_LEFT: player.use_wait = maxf(player.use_wait, 0)
+			if e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: player.tapped |= int(e.button_index)
 		return
 	if not e is InputEventKey: return
 	var k: Key = e.physical_keycode if e.physical_keycode else e.keycode
@@ -703,11 +751,16 @@ func _input(e: InputEvent) -> void:
 	if state != "play" or menu != null: return
 	var typing: bool = get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
 	if ui.name_ != "":
-		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation") or (k == KEY_TAB and ui.name_ == "players"))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
+		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation") or (k == KEY_TAB and ui.name_ == "players") or (k != KEY_NONE and k == int(ui.more.get(ui.name_, {}).get("key", 0))))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
 			ui.close()
 			get_viewport().set_input_as_handled()
 		return
 	for q in parts: if q.key(k): return
+	for n in ui.more:
+		if int(ui.more[n].get("key", 0)) == k and k != KEY_NONE:
+			ui.open(n)
+			get_viewport().set_input_as_handled()
+			return
 	match k:
 		KEY_ESCAPE: ui.open("pause")
 		KEY_E: if player.veh == "": ui.open("bag")

@@ -46,7 +46,7 @@ func _status() -> String:
 		Flight.LIFT: return "LIFTING OFF"
 		Flight.LAND: return "LANDING"
 	if f.auto.on: return ("ARRIVING AT " if f.auto.stopping else "FLYING " if f.auto.to == Autopilot.HOME else "FLYING TO ") + Autopilot.title(f.auto.to).to_upper()
-	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON, THE STATION OR HOME"
+	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON, THE STATION OR HOME TO FLY THERE"
 	if f.warned > 0.4: return "TERRAIN"
 	if p.fx.warp > 0.35: return "WARP"
 	if p.fx.heat > 0.3: return "ENTERING THE ATMOSPHERE" if p.vel.y < 0 else "LEAVING THE ATMOSPHERE"
@@ -65,9 +65,9 @@ func _keys() -> Array:
 		Flight.GROUND: return [["Space", "Lift off"], ["V", "View"], ["F", "Get out"]]
 		Flight.LIFT: return []
 		Flight.LAND: return [["W", "Stop landing"]] if p.planet().get("kind", "") != "station" else []
-	if p.flight.auto.on: return [["S", "Take over"], ["V", "View"]]
-	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["R", "Hold speed, or fly there"], ["V", "View"]]
-	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["R", "Hold speed, or fly there"], ["V", "View"], ["F", "Land"]]
+	if p.flight.auto.on: return [["W S", "Speed"], ["A D", "Take over"], ["V", "View"]]
+	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"]]
+	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"], ["F", "Land"]]
 
 func _word(at: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	var f := get_theme_default_font()
@@ -119,6 +119,7 @@ func _draw() -> void:
 			for e in [-0.2, 0.2]: draw_line(o + Vector2.from_angle(s + e) * r, o + Vector2.from_angle(s + e) * (r - 9), Color(LINE, 0.55), 2.0, true)
 		_reticle()
 		if p.pilot:
+			_arms(Vector2(m.x, y), r)
 			_home()
 			_target()
 			_pad()
@@ -148,6 +149,23 @@ func _reticle() -> void:
 			for s in [-1.0, 1.0]: draw_line(o + d * s * 48, o + d * s * 92, Color(LINE, 0.5), 2.0, true)
 	var s: Vector2 = p.flight.stick
 	if s.length() > 0.05: draw_circle(o + Vector2(s.x, -s.y) * r * 1.4, 3.0, Color(WARM, 0.8))
+
+## How hot the guns are, on the inside of the brackets, and what is left of shield and hull once something hit the ship.
+func _arms(o: Vector2, r: float) -> void:
+	var a: ClientPart = p.c.part("space")
+	if a == null: return
+	if a.heat > 0.02:
+		var hot := Color(1.0, 0.35, 0.25) if a.stuck else WARM
+		if a.stuck: hot.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.02)
+		draw_arc(o, r - 7.0, 0.2, 0.2 - 0.4 * a.heat, 16, Color(hot, hot.a * 0.95), 4.0, true)
+	if a.stuck: _word(Vector2(o.x + r - 130, o.y + 52), "TOO HOT", 13, Color(1.0, 0.5, 0.4), HORIZONTAL_ALIGNMENT_RIGHT, 120)
+	if not a.left.has(p.veh): return
+	var have: Array = a.left[p.veh]
+	draw_arc(o, r - 7.0, PI - 0.2, PI - 0.2 + 0.4, 16, Color(LINE, 0.18), 4.0, true)
+	draw_arc(o, r - 7.0, PI - 0.2, PI - 0.2 + 0.4 * have[1], 16, Color(LINE, 0.95), 4.0, true)
+	draw_arc(o, r - 13.0, PI - 0.2, PI - 0.2 + 0.4, 16, Color(1, 1, 1, 0.14), 4.0, true)
+	draw_arc(o, r - 13.0, PI - 0.2, PI - 0.2 + 0.4 * have[0], 16, Color(Color(1.0, 0.35, 0.25) if have[0] < 0.3 else TEXT, 0.95), 4.0, true)
+	_word(Vector2(o.x - r + 14, o.y + 52), "Shield %d%%   Hull %d%%" % [roundi(have[1] * 100), roundi(have[0] * 100)], 13, Color(TEXT, 0.9))
 
 ## The little house that says where home is. Aim at it and hold the key to fly there.
 func _home() -> void:

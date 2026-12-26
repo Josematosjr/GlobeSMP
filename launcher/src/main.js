@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Account, ApiError, checkBackendUrl, testAddress } from './account.js';
 import { SIMPLE, afterwards, noted, noteFile } from './safestart.js';
+import { canSplit, freePorts, halfArgs, tooSmall } from './split.js';
 import { Updater, UpdateError, hashFile, newer, writeAtomic } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +24,7 @@ if (testing) app.setPath('userData', path.join(app.getPath('userData'), `test-${
 app.commandLine.appendSwitch('disable-component-update'); // no background calls to Google
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
-let win = null, account, game, launcherUpdate, child = null, job = null, launcherReady = null, quitting = false;
+let win = null, account, second, game, launcherUpdate, playing = false, job = null, launcherReady = null, quitting = false;
 let update = { phase: 'checking' };
 let notice = null; // how the game ended last time, if it ended badly
 const send = (channel, value) => { if (win && !win.isDestroyed()) win.webContents.send(channel, value); };
@@ -71,10 +72,10 @@ async function orbitPicture(sha) {
 // "basic_text" means Linux has no key store, and the text would be readable by anyone with the file.
 const canSeal = () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
 
-function describe(m) { return m && { version: m.version, build: m.build, notes: m.notes, released: m.released }; }
+function describe(m) { return m && { version: m.version, build: m.build, notes: m.notes, released: m.released, split: canSplit(m) }; }
 
 async function checkForUpdate() {
-  if (job || child) return;
+  if (job || playing) return;
   const have = await game.installed();
   setUpdate({ phase: 'checking', installed: describe(have) });
   try {
@@ -91,7 +92,7 @@ async function checkForUpdate() {
 }
 
 function install(repair = false) {
-  if (job || child) return;
+  if (job || playing) return;
   const stop = new AbortController();
   job = { stop };
   (async () => {
@@ -138,35 +139,56 @@ const simpleFile = () => path.join(app.getPath('userData'), 'simple-graphics.jso
 const simpleBuild = async () => { try { return JSON.parse(await fs.readFile(simpleFile(), 'utf8')).build; } catch { return null; } };
 const setSimple = (build) => (build ? writeAtomic(simpleFile(), JSON.stringify({ build })) : fs.rm(simpleFile(), { force: true })).catch((e) => console.error('simple graphics:', e.message));
 
-async function play() {
-  if (child || job) throw new ApiError(0, 'busy', 'Globe is already starting.');
+/** Who plays the right half of split screen, or null. It has to be somebody else than the player who is signed in. */
+const guest = () => (second.signedIn && second.username !== account.username ? second.username : null);
+async function enterSecond(how, username, password) {
+  if (username.trim().toLowerCase() === account.username?.toLowerCase()) throw new ApiError(0, 'same', 'The second player needs their own account.');
+  if (second.signedIn) await second.signOut();
+  return second[how](username, password);
+}
+
+function start(m, p, { env, simple, half, ports, ended }) {
+  const started = Date.now();
+  const child = spawn(game.exePath(m), [...(simple ? SIMPLE : []), ...(half ? halfArgs(half, ports) : [])], {
+    cwd: game.versionDir(m), stdio: 'ignore', detached: true,
+    env: { ...env, GLOBE_LAUNCHED: '1', GLOBE_SERVER: p.address, GLOBE_SERVER_ID: p.server_id, GLOBE_PLAY_TOKEN: p.play_token,
+      GLOBE_PLAYER_ID: p.player_id, GLOBE_PLAYER_NAME: p.username, GLOBE_BUILD: String(m.build) },
+  });
+  child.once('error', (e) => ended(`Globe couldn't start (${e.code ?? e.message}). Try repairing the files in Settings.`));
+  child.once('exit', async (code, signal) => {
+    const ms = Date.now() - started, ran = await noted(noteFile(platform, env, os.homedir(), half), started - 1000);
+    const next = afterwards({ code, signal, ms, ran, simple });
+    if (next.simple !== simple) await setSimple(next.simple && m.build);
+    ended(next.message);
+  });
+  child.once('spawn', () => { send('game', { running: true }); win?.minimize(); });
+  child.unref();
+}
+
+/** Starts the game, or two of them for split screen, each with the pass of its own player. */
+async function play(split) {
+  if (playing || job) throw new ApiError(0, 'busy', 'Globe is already starting.');
   const m = await game.installed();
   if (!m) throw new ApiError(0, 'not_installed', 'Install Globe first.');
+  if (split && !canSplit(m)) throw new ApiError(0, 'old', 'Update Globe to play in split screen.');
+  if (split && !guest()) throw new ApiError(0, 'second', 'Sign in the second player first.');
   job = { stop: new AbortController() };
   try {
     if (!(await game.verify(m))) {
       setUpdate({ phase: 'damaged', installed: describe(m), message: "Some game files are missing or changed. Repair them to play." });
       return;
     }
-    const p = await account.call('POST', '/v1/play', {});
-    const exe = game.exePath(m);
-    const simple = (await simpleBuild()) === m.build, started = Date.now(), env = gameEnv();
-    notice = null;
-    child = spawn(exe, simple ? SIMPLE : [], {
-      cwd: game.versionDir(m), stdio: 'ignore', detached: true,
-      env: { ...env, GLOBE_LAUNCHED: '1', GLOBE_SERVER: p.address, GLOBE_SERVER_ID: p.server_id, GLOBE_PLAY_TOKEN: p.play_token,
-        GLOBE_PLAYER_ID: p.player_id, GLOBE_PLAYER_NAME: p.username, GLOBE_BUILD: String(m.build) },
-    });
-    const ended = (message) => { child = null; notice = message; send('game', { running: false, message }); win?.restore(); checkForUpdate(); };
-    child.once('error', (e) => ended(`Globe couldn't start (${e.code ?? e.message}). Try repairing the files in Settings.`));
-    child.once('exit', async (code, signal) => {
-      const ms = Date.now() - started, ran = await noted(noteFile(platform, env, os.homedir()), started - 1000);
-      const next = afterwards({ code, signal, ms, ran, simple });
-      if (next.simple !== simple) await setSimple(next.simple && m.build);
-      ended(next.message);
-    });
-    child.once('spawn', () => { send('game', { running: true }); win?.minimize(); });
-    child.unref();
+    const passes = [];
+    for (const who of split ? [account, second] : [account]) passes.push(await who.call('POST', '/v1/play', {}));
+    const simple = (await simpleBuild()) === m.build, ports = split ? await freePorts() : null, env = gameEnv();
+    let left = passes.length;
+    notice = null; playing = true;
+    const ended = (message) => {
+      notice ??= message;
+      if (--left) return; // the other half plays on
+      playing = false; send('game', { running: false, message: notice }); win?.restore(); checkForUpdate();
+    };
+    passes.forEach((p, i) => start(m, p, { env, simple, half: split ? i + 1 : 0, ports, ended }));
   } finally { job = null; }
 }
 
@@ -208,7 +230,7 @@ const text = (v, max = 300) => { if (typeof v !== 'string' || v.length > max) th
 const api = {
   start: async () => ({
     signedIn: account.signedIn, username: account.username, remembers: canSeal(), update, launcher: launcherReady && { version: launcherReady.version },
-    running: !!child, version: app.getVersion(), testing, space,
+    running: playing, version: app.getVersion(), testing, space,
   }),
   signIn: (u, p) => account.signIn(text(u), text(p)),
   register: (u, p) => account.register(text(u), text(p)),
@@ -219,12 +241,16 @@ const api = {
   me: async () => { const m = await account.call('GET', '/v1/me'); await keepSpace({ globe: m.globe ?? null, ship: m.ship ?? null }); return m; },
   space: fetchSpace,
   worlds: () => account.call('GET', '/v1/me/map'),
-  map: (world, since) => account.call('GET', `/v1/me/map/${encodeURIComponent(text(world))}?since=${Number(since) || 0}`),
+  map: (world, since, stamp) => account.call('GET', `/v1/me/map/${encodeURIComponent(text(world))}?since=${Number(since) || 0}&stamp=${encodeURIComponent(text(stamp))}`),
   checkForUpdate: () => checkForUpdate(),
   install: () => install(),
   repair: () => install(true),
   pause: () => { job?.stop.abort(); },
-  play,
+  play: (split) => play(split === true),
+  split: async () => ({ second: guest(), weak: tooSmall({ threads: os.availableParallelism(), memory: os.totalmem(), gpus: (await app.getGPUInfo('basic').catch(() => null))?.gpuDevice ?? [] }) }),
+  signInSecond: (u, p) => enterSecond('signIn', text(u), text(p)),
+  registerSecond: (u, p) => enterSecond('register', text(u), text(p)),
+  signOutSecond: () => second.signOut(),
   applyLauncher: async () => { if (launcherReady) { await applyLauncher(true); app.quit(); } },
   openGameFolder: async () => { await fs.mkdir(game.dir, { recursive: true }); await shell.openPath(game.dir); },
   openLink: async (url) => { if (/^https:\/\//i.test(text(url, 2000))) await shell.openExternal(new URL(url).href); },
@@ -273,13 +299,14 @@ app.whenReady().then(async () => {
   session.defaultSession.setSpellCheckerEnabled(false);
   await loadSpace();
   const data = app.getPath('userData');
-  account = new Account({
-    file: path.join(data, 'session.json'), baseUrl,
+  const person = (file, onSignedOut) => new Account({
+    file: path.join(data, file), baseUrl, onSignedOut,
     seal: (t) => (canSeal() ? safeStorage.encryptString(t) : null),
     unseal: (b) => { if (!canSeal()) throw new Error('no key store'); return safeStorage.decryptString(b); },
-    onSignedOut: (message) => send('signed-out', { message }),
   });
-  await account.load();
+  account = person('session.json', (message) => send('signed-out', { message }));
+  second = person('session-2.json', (message) => send('second', { message })); // plays the right half of split screen
+  await Promise.all([account.load(), second.load()]);
   game = new Updater({ dir: path.join(data, 'game'), baseUrl, publicKeys: config.publicKeys, platform });
   launcherUpdate = new Updater({ dir: path.join(data, 'launcher-update'), baseUrl, publicKeys: config.publicKeys, platform, product: 'launcher' });
 

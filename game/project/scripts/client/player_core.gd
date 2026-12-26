@@ -38,6 +38,12 @@ var shake := 0.0
 var fov_now := 75.0
 var smooth_y := 0.0
 var pos_ok := false
+var fight ## part_combat.gd: stance, guard, aiming
+var pace := 1.0 ## how fast they can walk with what they do: behind a shield, aiming, stunned
+var zoom := 1.0 ## aiming brings things closer
+var slip := 0.0 ## seconds in which a push carries them on
+var _rush := Vector3.ZERO ## a lunge or a dodge: this speed for so long
+var _rush_t := 0.0
 
 ## Vehicle state lives here because the camera, the display and the network all read it.
 var q := Quaternion.IDENTITY ## vehicle attitude in the current frame
@@ -56,16 +62,20 @@ func pos() -> Array: return view.absolute(l)
 
 func eye() -> Vector3: return l + Vector3(0, Game.EYE - (0.2 if crouching() else 0.0), 0)
 
-func crouching() -> bool: return veh == "" and not fly and Input.is_physical_key_pressed(KEY_SHIFT) and c.playing()
+func crouching() -> bool: return veh == "" and not fly and Controls.down(KEY_SHIFT) > 0 and c.playing()
 
 func look() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
+
+func rush(way: Vector3, fast: float, sec: float) -> void:
+	_rush = Vector3(way.x, 0, way.z).normalized() * fast
+	_rush_t = sec
 
 func held() -> Dictionary:
 	var s = c.inv[slot] if c.inv.size() > slot else null
 	return Data.item(s[0]) if s else {}
 
 func veh_info() -> Dictionary:
-	return Data.item(c.ents.ships[veh].item).vehicle if veh != "" and c.ents.ships.has(veh) else {}
+	return Refit.vehicle(c.ents.ships[veh]) if veh != "" and c.ents.ships.has(veh) else {}
 
 func place_at(b: int, p: Array) -> void:
 	view.set_frame(b, p)
@@ -75,14 +85,15 @@ func place_at(b: int, p: Array) -> void:
 	smooth_y = 0.0
 	pos_ok = true
 
-func down(k: Key) -> float: return 1.0 if c.playing() and Input.is_physical_key_pressed(k) else 0.0
+## How far a key, or the same button of a controller, is pressed: 0 to 1.
+func down(k: Key) -> float: return Controls.down(k) if c.playing() else 0.0
 
 func send() -> void:
 	var p := pos()
 	if view.body >= 0 and planet().kind != "station": p[0] = fposmod(p[0], planet().width)
 	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
 	a.append(attitude() if veh != "" else [])
-	a.append_array([body_yaw, swings, meal > 0.0])
+	a.append_array([body_yaw, swings, meal > 0.0, fight.wire() if fight else 0])
 	Net.send_state(a)
 
 func attitude() -> Array: return [q.x, q.y, q.z, q.w]

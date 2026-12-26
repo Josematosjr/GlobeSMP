@@ -21,8 +21,8 @@ func _ready() -> void:
 
 ## [id, count, uses left] under the mouse, or null.
 func under() -> Variant:
-	if ui.screen == null or not ui.carry.is_empty() or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE: return null
-	var n: Node = get_viewport().gui_get_hovered_control()
+	if (ui.screen == null and ui.c.menu == null) or not ui.carry.is_empty() or not Controls.pointing(): return null
+	var n: Node = Controls.pointed(get_viewport())
 	for i in 4: # a label or picture inside a button counts as the button
 		if n == null or n == ui.root: return null
 		if n is Slot: return n.item()
@@ -42,10 +42,12 @@ func step() -> void:
 	visible = true
 	size = get_combined_minimum_size()
 	var room: Vector2 = ui.root.size
-	var m: Vector2 = ui.root.get_local_mouse_position()
+	var m: Vector2 = Controls.mouse(ui.root)
+	var on := Controls.pointed(get_viewport())
+	if Controls.pad and on: m.x += on.size.x * 0.5 # beside what is chosen, not over it
 	var p := m + Vector2(18, 14)
-	if p.x + size.x > room.x - 6: p.x = m.x - size.x - 12
-	p.y = minf(p.y, room.y - size.y - 6)
+	if p.x + size.x > room.x - 6: p.x = m.x - size.x - 12 - (on.size.x if Controls.pad and on else 0.0)
+	p.y = minf(p.y, room.y - size.y - (52 if Controls.pad else 6)) # a controller has a line with its buttons down there
 	position = Vector2(maxf(6, p.x), maxf(6, p.y)).round()
 
 func _build(id: String, left: int) -> void:
@@ -64,15 +66,16 @@ func _build(id: String, left: int) -> void:
 		var l := Kit.col([], 3)
 		for s in stats: l.add_child(ItemInfo.line(s))
 		v.add_child(l)
+	if it.get("numbered", false) and left > 0: v.add_child(ItemInfo.line(["key", "Number %d" % left]))
 	var full := int(it.get("durability", 0))
 	if full > 0:
-		if left <= 0: left = full
+		if left < 0 or (left == 0 and not it.has("tank")): left = full
 		bar_k = float(left) / full
 		var bar := Kit.sized(Control.new(), WIDE, 4)
 		bar.draw.connect(func():
 			bar.draw_rect(Rect2(0, 0, WIDE, 4), Color(1, 1, 1, 0.12))
 			bar.draw_rect(Rect2(0, 0, WIDE * bar_k, 4), Color.from_hsv(bar_k * 0.33, 0.75, 0.95)))
-		v.add_child(Kit.col([ItemInfo.line(["durability", "%s of %s uses left" % [Kit.commas(left), Kit.commas(full)]]), bar], 4))
+		v.add_child(Kit.col([ItemInfo.line(["fuel" if it.has("tank") else "durability", "%s left" % ItemInfo.amount(it, left) if it.has("tank") or it.has("gear") else "%s of %s uses left" % [Kit.commas(left), Kit.commas(full)]]), bar], 4))
 	if ui.c.stats.get("mode") == "creative" or ui.c.role == "admin": v.add_child(Kit.label(id, 11, Color(Kit.DIM, 0.6)))
 	_quiet(v)
 	add_child(v)

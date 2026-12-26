@@ -7,13 +7,14 @@ extends PlayerDrive
 const FIST := Vector3(-0.06, 0.07, -0.08) ## where the fist is, seen from the hand node
 const SHOULDER := Vector3(0.23, -0.07, 0.3) ## the arm comes from here, outside the picture, so its end never shows
 const SIZE := 0.58 ## of the arm compared to the body
-const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0} ## of tools in the own hand, others 0.9
+const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88} ## of tools in the own hand, others 0.9
 
 var hand: Node3D
 var rig: HandRig
 var hand_lamp: OmniLight3D ## a soft light from the eyes, so hand and tool stay readable in the shade
 var hand_id := "?"
 var hand_swing := 0.0
+var digs := false ## at work on a block right now
 var swing_time := 0.3 ## seconds for one swing; whoever starts a swing may set it for the item in the hand
 var _hand_look := Vector2.ZERO
 var _sway := Vector2.ZERO
@@ -29,13 +30,24 @@ class HandRig extends Node3D:
 	var item := Node3D.new()
 	var trail := MeshInstance3D.new() ## a flat streak behind a fast tool
 	var streak := Color.WHITE
+	var _flat: Material
 	var lean := Basis() ## how the tool stands in the fist
 	var lift := Vector3.ZERO ## a bucket hangs under the fist, so the arm is held higher
 	var fist := Vector3.ZERO
+	var long := 1.0 ## the arm of this body
+	var _reached := Vector3.INF
+	var run := 0.0 ## 0 to 1: how fast the motor of a saw or drill turns
+	var _shake := 0.0
 	var kind := "" ## empty, tool kinds, block, food, thing
 	var worn := "?"
+	var tool_id := ""
 	var thing: MeshInstance3D ## what is held
 	var base := Transform3D() ## its place in the fist
+	var bow: BowRig
+	var shell: MeshInstance3D ## a shield on the other arm, left in the picture
+	var shell_id := ""
+	var other: Node3D ## the arm behind the shield
+	var cell: MeshInstance3D ## what goes into a blaster while it is filled
 
 	func _init() -> void:
 		add_child(item)
@@ -49,6 +61,7 @@ class HandRig extends Node3D:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
+		_flat = m
 		trail.material_override = m
 
 	## Only the lamp of the hand shines on this layer.
@@ -61,17 +74,24 @@ class HandRig extends Node3D:
 		worn = now
 		if arm: arm.queue_free()
 		arm = a.arm()
+		_reached = Vector3.INF
+		long = a.fig.d.al * Figure.S
+		_reach(SHOULDER)
 		var y := (SHOULDER - FIST).normalized()
-		var x := (Vector3.RIGHT - y * y.x).normalized()
-		var l: float = a.fig.d.al * Figure.S
-		var reach := FIST.distance_to(SHOULDER) * 1.12 # every arm is long enough to leave the picture
-		arm.basis = Basis(x * SIZE, y * reach / l, x.cross(y) * SIZE)
-		arm.position = FIST + y * reach
 		_mark(arm)
 		add_child(arm)
 		fist = FIST + y * 0.045
 		item.position = fist
 		_fist(_skin(a))
+
+	## The arm runs from the fist to this place, seen from the rig. It is always long enough to leave the picture.
+	func _reach(to: Vector3) -> void:
+		if arm == null or to.is_equal_approx(_reached): return
+		_reached = to
+		var y := (to - FIST).normalized()
+		var x := (Vector3.RIGHT - y * y.x).normalized()
+		var reach := FIST.distance_to(to) * 1.12
+		arm.transform = Transform3D(Basis(x * SIZE, y * reach / long, x.cross(y) * SIZE), FIST + y * reach)
 
 	## The colour at the end of the arm: skin, a glove or a suit.
 	func _skin(a: Avatar) -> Color:
@@ -116,18 +136,33 @@ class HandRig extends Node3D:
 		hold.basis = Basis.from_euler(Vector3(-0.3, 0.55, 0.14))
 
 	func take(id: String) -> void:
+		tool_id = id
 		for ch in item.get_children(): if ch != hold: ch.queue_free()
 		kind = ToolArt.kind_of(id)
 		lift = Vector3(-0.03, 0.2, -0.06) if kind == "bucket" else Vector3.ZERO
 		thing = null
+		bow = null
+		cell = null
 		if id == "": return
+		if kind == "bow":
+			bow = BowRig.new()
+			bow.mark = 1 | 4
+			bow.take(id, 0.92)
+			bow.rotation = Vector3(0.0, 0.06, -0.16)
+			item.add_child(bow)
+			return
 		var m := Avatar.held_mesh(id, 0.24)
 		var it: Dictionary = Data.item(id)
 		if kind == "bucket": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.9, 0.0)).scaled(Vector3.ONE * 0.85), Vector3(0, -0.02, 0))
+		elif kind == "gun": m.transform = Transform3D(Basis.from_euler(Vector3(0.02, 0.05, 0.0)).scaled(Vector3.ONE * (0.68 if it.get("arm") == "cannon" else 0.8)), Vector3(0, 0.1, -0.02))
+		elif kind in ["bomb", "cell", "shield", "arrow"]: m.transform = Transform3D(Basis.from_euler({"shield": Vector3(0.1, 0.5, 0.1), "arrow": Vector3(-0.9, 0.4, 0.2)}.get(kind, Vector3(-0.15, 0.6, 0.1))).scaled(Vector3.ONE * (0.66 if kind in ["bomb", "cell"] else 0.8)), Vector3(0, 0.1, 0))
+		elif kind in ToolArt.PACKS:
+			kind = "thing"
+			m.transform = Transform3D(Basis.from_euler(Vector3(0.15, 0.5, 0)) * Basis.from_scale(m.scale * 1.35), Vector3(-0.03, 0.2, -0.05))
 		elif kind != "": # upright in the fist, leaning ahead, seen a little from the side
 			var made: Array = ToolArt.MADE.get(id.get_slice("_", 0), ToolArt.MADE.iron)
 			streak = Color(made[1])
-			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
+			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spade": Vector3(-0.4, 0.3, 0.16), "saw": Vector3(-0.95, 0.42, 0.2), "drill": Vector3(-1.2, 0.4, 0.12), "spear": Vector3(-0.62, 0.34, 0.12), "javelin": Vector3(-0.55, 0.34, 0.12), "dagger": Vector3(-0.62, 0.5, 0.22), "knife": Vector3(-0.62, 0.5, 0.22)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
 			var small := kind == "shears"
 			m.transform = Transform3D(lean.scaled(Vector3.ONE * BIG.get(kind, 0.9)), lean.y * (0.13 if small else 0.03))
 		elif m.mesh is BoxMesh:
@@ -165,7 +200,12 @@ class HandRig extends Node3D:
 			"pickaxe", "axe", "hoe":
 				turn = Vector3(-hit * 1.3, hit * 0.34, wide * 0.12)
 				go = Vector3(-hit * 0.17, wide * 0.09 - hit * 0.03, -hit * 0.14)
-			"shovel":
+			"hammer": # slow and heavy: it comes from far up
+				turn = Vector3(-hit * 1.5, hit * 0.3, wide * 0.1)
+				go = Vector3(-hit * 0.18, wide * 0.15 - hit * 0.05, -hit * 0.16)
+			"saw": go = Vector3(-0.1 - 0.05 * sin(_shake * 0.11), 0.05, -0.1) * run + Vector3(sin(_shake), cos(_shake * 1.3), 0) * 0.005 * run
+			"drill": go = Vector3(-0.12, 0.05, -0.16 - 0.02 * sin(_shake * 0.17)) * run + Vector3(sin(_shake), cos(_shake * 1.3), 0) * 0.006 * run
+			"shovel", "spade":
 				turn = Vector3(-hit * 0.95, hit * 0.3, 0)
 				go = Vector3(-hit * 0.14, -hit * 0.02, -hit * 0.26)
 			"":
@@ -188,17 +228,112 @@ class HandRig extends Node3D:
 			to = Transform3D(Basis.from_euler(turn), to.origin + Vector3(-0.25, 0.03 + bite * 0.04, 0.09 + bite * 0.08) * mouth)
 		if thing and kind in ["food", "thing", "block"]: thing.transform = Transform3D(Basis.from_scale(Vector3.ONE * (Meal.left(meal) if meal > 0.0 else 1.0)), Vector3.ZERO) * base
 		transform = to
+		_reach(SHOULDER)
 		_streak(k, to)
+
+	## A blow of FightMoves in the own hand. Returns true while there is one.
+	func fight(arm_kind: String, move: int, t: float, high: Array) -> void:
+		var o: Array = high
+		if move > 0 and t < FightMoves.long(arm_kind, move):
+			o = FightMoves.own(arm_kind, move, t)
+			o = [o[0] + high[0], o[1] + high[1]]
+		var b := Basis.from_euler((o[1] as Vector3) * 0.3)
+		item.basis = Basis.from_euler((o[1] as Vector3) * 0.8)
+		transform = Transform3D(b, SHOULDER - b * SHOULDER + o[0] + lift)
+		_reach(transform.affine_inverse() * SHOULDER)
+		_fight_streak(arm_kind, move, t, high)
+
+	func _fight_streak(arm_kind: String, move: int, t: float, high: Array) -> void:
+		var im: ImmediateMesh = trail.mesh
+		im.clear_surfaces()
+		var w := FightMoves.wind(arm_kind, move)
+		trail.visible = Arms.strikes(move) and thing != null and t > w * 0.65 and t < w + 0.16
+		if not trail.visible: return
+		var top: float = thing.mesh.get_aabb().end.y * thing.basis.get_scale().y
+		var from := maxf(w * 0.62, t - 0.15)
+		var fade := clampf((w + 0.16 - t) / 0.1, 0.0, 1.0)
+		var back := transform.affine_inverse()
+		trail.material_override = FightTrail.glow()
+		var glow := FightTrail.tint(tool_id).srgb_to_linear()
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in 11:
+			var q := i / 10.0
+			var o := FightMoves.own(arm_kind, move, lerpf(from, t, q))
+			o = [o[0] + high[0], o[1] + high[1]]
+			var b := Basis.from_euler((o[1] as Vector3) * 0.3)
+			var place := back * Transform3D(b, SHOULDER - b * SHOULDER + o[0] + lift) * Transform3D(Basis.from_euler((o[1] as Vector3) * 0.8), fist)
+			im.surface_set_color(Color(glow, q * fade))
+			im.surface_set_uv(Vector2(0, 0))
+			im.surface_add_vertex(place * (lean * Vector3(0, top * 1.04, 0)))
+			im.surface_set_uv(Vector2(0, 1))
+			im.surface_add_vertex(place * (lean * Vector3(0, top * 0.45, 0)))
+		im.surface_end()
+
+	## A cell comes from below and goes into the weapon. k: how far, 0 to 1.
+	func fill(id: String, k: float) -> void:
+		if id == "" or k > 0.64:
+			if cell: cell.queue_free()
+			cell = null
+			return
+		if cell == null:
+			cell = Avatar.held_mesh(id, 0.26)
+			_mark(cell)
+			item.add_child(cell)
+		var q := smoothstep(0.22, 0.6, k)
+		cell.visible = k > 0.2
+		cell.transform = Transform3D(Basis.from_euler(Vector3(0.2, 0.6, 0)).scaled(Vector3.ONE * 0.42), Vector3(-0.3, -0.42, 0.1).lerp(Vector3(-0.02, 0.02, -0.14), q))
+
+	## The shield on the other arm. up: 0 low at the edge of the picture, 1 raised.
+	func shield(id: String, up: float) -> void:
+		if id != shell_id:
+			shell_id = id
+			if shell: shell.queue_free()
+			if other: other.queue_free()
+			shell = null
+			other = null
+			if id:
+				shell = Avatar.held_mesh(id, 0.26)
+				_mark(shell)
+				get_parent().add_child(shell)
+		if shell == null: return
+		var low := Transform3D(Basis.from_euler(Vector3(0.25, 0.55, 0.3)), Vector3(-0.93, -0.36, -0.12))
+		var high := Transform3D(Basis.from_euler(Vector3(0.06, 0.2, 0.07)), Vector3(-0.54, -0.06, -0.2))
+		var now := low.interpolate_with(high, up)
+		shell.transform = now.scaled_local(Vector3.ONE * 0.74)
+		if other == null and arm: # the same sleeve and fist as on the right
+			other = Node3D.new()
+			for m: MeshInstance3D in [arm, hold]:
+				var copy := MeshInstance3D.new()
+				copy.mesh = m.mesh
+				copy.material_override = m.material_override
+				copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_mark(copy)
+				other.add_child(copy)
+			get_parent().add_child(other)
+		if other:
+			var grip := now * Vector3(0.0, -0.03, 0.1)
+			var y := (Vector3(-0.72, -0.5, 0.36) - grip).normalized()
+			var x := (Vector3.RIGHT - y * y.x).normalized()
+			(other.get_child(0) as Node3D).transform = Transform3D(Basis(x * SIZE, y * 0.62 / long, x.cross(y) * SIZE), grip + y * 0.62)
+			(other.get_child(1) as Node3D).transform = Transform3D(now.basis * Basis.from_euler(Vector3(0, 0, PI * 0.5)), grip)
+
+	## The front end of a blaster and the top of it, both seen from the node this rig hangs on.
+	func gun(front: bool) -> Vector3:
+		if thing == null: return Vector3.ZERO
+		var a := thing.mesh.get_aabb()
+		if front: return transform * item.transform * thing.transform * Vector3(0, 1.0 * ToolArt.DOT, a.position.z)
+		return base * Vector3(0, a.end.y, 0) + fist
 
 	## A crescent in three flat steps, along the way the tip has just gone.
 	func _streak(k: float, now: Transform3D) -> void:
 		var im: ImmediateMesh = trail.mesh
 		im.clear_surfaces()
-		trail.visible = kind in ["sword", "axe", "pickaxe", "shovel", "hoe"] and k > 0.24 and k < 0.6
+		trail.visible = kind in ["sword", "axe", "pickaxe", "shovel", "hoe", "hammer", "spade"] and k > 0.24 and k < 0.6
 		if not trail.visible: return
 		var from := maxf(0.17, k - 0.2 + maxf(0.0, k - 0.42) * 1.2)
 		var to := minf(k, 0.42)
 		if to - from < 0.02: return
+		trail.material_override = _flat
 		var tip: float = 0.79 * BIG.get(kind, 0.9)
 		var back := now.affine_inverse()
 		var fade := clampf((0.6 - k) / 0.16, 0.0, 1.0)
@@ -228,7 +363,7 @@ func _setup_hold() -> void:
 	view.cam.add_child(hand_lamp)
 
 func _hand(dt: float) -> void:
-	hand.visible = veh == "" and third == 0 and not c.hide_ui
+	hand.visible = veh == "" and third == 0 and not c.hide_ui and not busy_hands()
 	hand_lamp.visible = hand.visible
 	if not hand.visible: return
 	hand_lamp.light_energy = 0.02 if view.old_gpu else 0.08
@@ -239,7 +374,11 @@ func _hand(dt: float) -> void:
 		hand_id = id
 		rig.take(id)
 	_mouth = Beast.spring(_mouth, 1.0 if meal > 0.0 and meal < Game.MEAL - 0.12 else 0.0, 19.0, 0.55, minf(dt, 0.1))
-	rig.swing(1.0 - hand_swing if hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
+	rig.run = lerpf(rig.run, 1.0 if digs and rig.kind in ToolArt.MOTOR else 0.0, 1.0 - exp(-9.0 * dt))
+	rig._shake = fposmod(rig._shake + dt * 95.0, TAU * 1000.0)
+	var o: Array = _fighting(dt)
+	if o: rig.fight(o[0], o[1], o[2], o[3])
+	else: rig.swing(1.0 - hand_swing if rig.kind not in ToolArt.MOTOR and hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
 	# the hand lags a little behind the eyes, walks along with the steps and dips when the item changes
 	var turn := Vector2(angle_difference(_hand_look.x, yaw), pitch - _hand_look.y) / maxf(dt, 0.004)
 	_hand_look = Vector2(yaw, pitch)
@@ -254,7 +393,63 @@ func _hand(dt: float) -> void:
 	var a := _amp * (1.0 if c.opt.bob else 0.0)
 	hand.position = Vector3(0.36 + sin(bob * 1.75) * 0.02 * a + _sway.x, -0.3 - absf(cos(bob * 1.75)) * 0.024 * a - _sway.y - _raise.x * 0.35 - _ready_low * 0.07 + clampf(_dip, -0.1, 0.05) * 0.4 + sin(c.now * 1.6) * 0.003, -0.56)
 	hand.rotation = Vector3(-_sway.y * 0.9 - _ready_low * 0.12 - _raise.x * 0.4, _sway.x * 1.4, -_sway.x * 0.9)
+	if _sight > 0.001: # the top of the weapon comes up to just under the middle of the picture
+		var top := rig.gun(false)
+		hand.position = hand.position.lerp(Vector3(-top.x, -0.042 - top.y, -0.52), _sight)
+		hand.rotation.y -= 0.05 * _sight
 	if in_water and not ground and id == "" and vel.length() > 1.0: # a swimming stroke
 		var t: float = c.now * 3.4
 		hand.position += Vector3(-0.1 + sin(t) * 0.16, cos(t) * 0.05, -0.12 * cos(t))
 		hand.rotation += Vector3(0, sin(t) * 0.5, 0)
+
+var _sight := 0.0 ## 0 at the side, 1 a blaster before the eyes
+var _up := 0.0 ## a guard
+var _back := 0.0 ## the arm drawn back to throw
+
+## What a fight does with the own hand: [kind of weapon, move, seconds into it, [place, turn] it is held at], or [] for nothing.
+func _fighting(dt: float) -> Array:
+	if fight == null or meal > 0.0 or hand_swing > 0.0: return []
+	var it := held()
+	var arm := Arms.kind(it)
+	var near := 1.0 - exp(-16.0 * dt)
+	var shield: String = fight.off().get("id", "") if not Arms.two_hands(it) else ""
+	_sight = lerpf(_sight, 1.0 if fight.aim > 0.0 and rig.kind == "gun" and not fight.load else 0.0, near)
+	_up = lerpf(_up, 1.0 if fight.guard else 0.0, 1.0 - exp(-24.0 * dt))
+	_back = lerpf(_back, fight.drawn() if fight.draw > 0.0 and not rig.bow else 0.0, near)
+	rig.shield(shield, _up)
+	var t: float = c.now - fight.move_at
+	var place := Vector3.ZERO
+	var turn := Vector3.ZERO
+	if _up > 0.01 and shield == "":
+		place += Vector3(-0.08, 0.13, -0.06) * _up
+		turn += Vector3(0.1, 0.35, 0.62) * _up
+	if fight.move == Arms.HEAVY and fight.draw <= 0.0: _back = 0.0
+	if _back > 0.01 and Arms.heavy(it):
+		var o: Array = FightMoves.OWN[FightMoves.blow(arm, Arms.HEAVY)][0]
+		place += (o[0] as Vector3) * _back
+		turn += (o[1] as Vector3) * _back
+		if _back > 0.97: place += Vector3(sin(c.now * 37.0), cos(c.now * 31.0), 0) * 0.003
+	elif _back > 0.01:
+		place += Vector3(0.05, 0.2, 0.2) * _back
+		turn += Vector3(0.75, -0.1, -0.1) * _back
+	if rig.bow:
+		var k: float = fight.drawn()
+		rig.bow.load_arrow_if(fight._any(it))
+		rig.bow.pull(k, fight.draw > 0.0)
+		var up := clampf(k * 3.0, 0.0, 1.0)
+		place += Vector3(-0.17, 0.12, -0.08) * up
+		turn += Vector3(0.0, 0.0, 0.2) * up # leaning a little, so the arrow is seen
+		if k >= 1.0: place += Vector3(sin(c.now * 31.0), cos(c.now * 27.0), 0) * 0.0025 # held with all one's strength
+	if fight.kick > 0.0:
+		place += Vector3(0, 0.02, 0.1) * fight.kick * (0.5 if rig.bow else 1.0)
+		turn += Vector3(0.16, 0, 0) * fight.kick
+	if fight.load:
+		var k := clampf((c.now - fight.load.from) / maxf(0.1, fight.load.to - fight.load.from), 0.0, 1.0)
+		var over := smoothstep(0.0, 0.16, k) * (1.0 - smoothstep(0.86, 1.0, k))
+		place += Vector3(-0.12, 0.0 - 0.05 * sin(clampf((k - 0.56) / 0.12, 0.0, 1.0) * PI), 0.04) * over
+		turn += Vector3(0.35, 0.3, 0.75) * over
+		rig.fill(fight.load.ammo, k)
+	elif rig.cell: rig.fill("", 1.0)
+	var blow: bool = fight.move > 0 and (Arms.strikes(fight.move) or fight.move == Arms.THROW) and t < FightMoves.long(arm, fight.move)
+	if not blow and place == Vector3.ZERO and turn == Vector3.ZERO: return []
+	return [arm, fight.move if blow else 0, t, [place, turn]]

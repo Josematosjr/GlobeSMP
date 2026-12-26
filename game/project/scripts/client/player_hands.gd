@@ -13,9 +13,16 @@ var struck := -9.0 ## when the last hit landed
 var armed := "?" ## what the marker is getting ready
 var down_now := false ## the left mouse button, now and in the frame before
 var was_down := false
+var tapped := 0 ## buttons pressed since the last frame, so a click shorter than a frame counts too
 var outline: MeshInstance3D
-var crack: MeshInstance3D
+var crack: MultiMeshInstance3D ## cracks on every block that is about to go
 var cracks: Array = []
+var box_line: ImmediateMesh ## the outline of one block, and of all a big tool takes
+var wide_line := ImmediateMesh.new()
+var area: Array[Vector3i] = [] ## the blocks the next blow takes, see Gear.cells
+var area_side := -1
+var area_key := []
+var area_t := 0.0
 var dig_sound := 0.0
 var meal_id := "" ## what is being eaten
 var use_now := false ## the right mouse button, now and in the frame before
@@ -34,6 +41,7 @@ func _setup_hands() -> void:
 		im.surface_add_vertex(p)
 		im.surface_add_vertex(p + d)
 	im.surface_end()
+	box_line = im
 	outline.mesh = im
 	var om := StandardMaterial3D.new()
 	om.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -41,8 +49,12 @@ func _setup_hands() -> void:
 	om.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	outline.material_override = om
 	add_child(outline)
-	crack = MeshInstance3D.new()
-	crack.mesh = BoxMesh.new()
+	crack = MultiMeshInstance3D.new()
+	crack.multimesh = MultiMesh.new()
+	crack.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	crack.multimesh.mesh = BoxMesh.new()
+	crack.multimesh.instance_count = 81
+	crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for t in Tex.cracks():
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -71,22 +83,24 @@ func charge() -> float: return Game.charge(held(), c.now - struck)
 func _aim(dt: float) -> void:
 	was_down = down_now
 	use_was = use_now
-	use_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	down_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	use_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or tapped & MOUSE_BUTTON_RIGHT != 0
+	down_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or tapped & MOUSE_BUTTON_LEFT != 0
+	tapped = 0
 	var id: String = c.inv[slot][0] if c.inv.size() > slot and c.inv[slot] else ""
 	if id != armed:
 		armed = id
 		struck = c.now
-		swing_time = {"axe": 0.38, "sword": 0.3, "pickaxe": 0.34}.get(held().get("tool", ""), 0.3)
+		swing_time = {"axe": 0.38, "sword": 0.3, "pickaxe": 0.34, "hammer": 0.55, "spade": 0.5}.get(held().get("art", held().get("tool", "")), 0.3)
 	wait -= dt
 	use_wait -= dt
 	hit_wait -= dt
 	hand_swing = maxf(0, hand_swing - dt / swing_time)
 	target = {}
 	aim_ent = {}
+	digs = false
 	outline.visible = false
 	crack.visible = false
-	if veh != "" or view.body < 0 or not c.playing():
+	if veh != "" or view.body < 0 or not c.playing() or busy_hands():
 		meal = 0.0
 		return
 	var from := eye()
@@ -99,6 +113,7 @@ func _aim(dt: float) -> void:
 		dig = 0.0
 		_eat(dt)
 		return
+	if fight and fight.hands(): return
 	if not aim_ent.is_empty():
 		_use_entity()
 		return
@@ -106,9 +121,12 @@ func _aim(dt: float) -> void:
 		var o := Vector3(Space.wrap_dx(planet(), float(target.x) - view.ox), target.y, float(target.z) - view.oz)
 		outline.visible = not c.hide_ui
 		var edge: AABB = Pieces.bounds(world(), target)
-		outline.position = o + edge.position - Vector3.ONE * 0.002
-		outline.scale = edge.size + Vector3.ONE * 0.004
 		target.at = o
+		_find_area()
+		var many := area.size() > 1
+		outline.mesh = wide_line if many else box_line
+		outline.position = o if many else o + edge.position - Vector3.ONE * 0.002
+		outline.scale = Vector3.ONE if many else edge.size + Vector3.ONE * 0.004
 	_mine(dt)
 	_use()
 
@@ -150,6 +168,60 @@ func _eat(dt: float) -> void:
 	_raise = Vector2(0.8, 0.0) # the next piece comes up
 	Net.act("eat", [])
 
+## Which blocks go with the next blow. Looked up again when something about it changes, and now and then.
+func _find_area() -> void:
+	var at := Vector3i(target.x, target.y, target.z)
+	var s = c.inv[slot] if c.inv.size() > slot else null
+	var it := Gear.working(s)
+	area_side = -1
+	if it.has("area") and not crouching():
+		area_side = Gear.side_of(target.normal)
+		if it.area == "tunnel" and target.normal.y == 0 and at.y < l.y + 0.9: area_side += Gear.UPWARD # the block at the feet: the head needs room too
+	var key := [at, area_side, slot, target.id]
+	area_t -= get_process_delta_time()
+	if key == area_key and area_t > 0: return
+	area_t = 0.25
+	var was := area
+	area = Gear.cells(world(), at, area_side, it)
+	if area.size() > 1: # what may not be broken stays out of it
+		area = area.filter(func(q): return q == at or c.guarded({"x": q.x, "y": q.y, "z": q.z, "id": world().get_block(q.x, q.y, q.z)}) == "")
+	if key == area_key and was == area: return
+	area_key = key
+	if area.size() < 2: return
+	for i in area.size(): crack.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 1.006), Vector3(area[i] - at)))
+	_draw_area(at)
+
+## Lines around all blocks together, seen from the first: an edge between two of them that lie flat is left out.
+func _draw_area(at: Vector3i) -> void:
+	var have := {}
+	for q in area: have[q - at] = true
+	var edges := {}
+	for q in have: for a in 3: for i in 2: for j in 2:
+		var u := Vector3i.ZERO
+		u[(a + 1) % 3] = i
+		u[(a + 2) % 3] = j
+		edges[[q + u, a]] = true
+	wide_line.clear_surfaces()
+	wide_line.surface_begin(Mesh.PRIMITIVE_LINES)
+	for e in edges:
+		var n := 0
+		var first := -1
+		var last := -1
+		for k in 4:
+			var u := Vector3i.ZERO
+			u[(int(e[1]) + 1) % 3] = -(k & 1)
+			u[(int(e[1]) + 2) % 3] = -(k >> 1)
+			if have.has(e[0] + u):
+				n += 1
+				if first < 0: first = k
+				last = k
+		if n == 4 or (n == 2 and first + last != 3): continue
+		var d := Vector3.ZERO
+		d[e[1]] = 1.0
+		wide_line.surface_add_vertex(Vector3(e[0]))
+		wide_line.surface_add_vertex(Vector3(e[0]) + d)
+	wide_line.surface_end()
+
 func _mine(dt: float) -> void:
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		dig = 0.0
@@ -171,9 +243,10 @@ func _mine(dt: float) -> void:
 		c.ui.tip(no)
 		return
 	var bl: Dictionary = Data.blocks[target.id]
-	var t := Game.break_time(bl, held(), c.creative())
+	var t := Gear.cells_time(world(), area, Gear.working(c.inv[slot] if c.inv.size() > slot else null), c.creative())
 	if t == INF: return
 	dig += dt / maxf(t, 0.001)
+	digs = true
 	dig_sound -= dt
 	if dig_sound <= 0:
 		dig_sound = 0.22
@@ -184,16 +257,23 @@ func _mine(dt: float) -> void:
 	if dig < 1.0:
 		crack.visible = true
 		crack.position = target.at + Vector3.ONE * 0.5
-		crack.scale = Vector3.ONE * 1.006
+		if area.size() < 2: crack.multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 1.006), Vector3.ZERO))
+		crack.multimesh.visible_instance_count = area.size()
 		crack.material_override = cracks[clampi(int(dig * 6), 0, 5)]
 		return
 	dig = 0.0
 	wait = 0.2 if c.creative() else 0.06
 	c.sfx.play(Sfx.block_sound(bl), -3)
-	c.ents.burst(target.at + Vector3.ONE * 0.5, Data.color_of(target.id))
-	c.ents.nature.broke(target.x, target.y, target.z, target.id)
-	world().set_block(target.x, target.y, target.z, Data.after(maxi(0, world().get_block(target.x, target.y, target.z))))
-	Net.act("break", [target.x, target.y, target.z])
+	for q in area:
+		var id := maxi(0, world().get_block(q.x, q.y, q.z))
+		c.ents.burst(target.at + Vector3(q - at) + Vector3.ONE * 0.5, Data.color_of(id), 7 if area.size() < 3 else 3)
+		c.ents.nature.broke(q.x, q.y, q.z, id)
+		world().set_block(q.x, q.y, q.z, Data.after(id))
+	if area_side >= 0:
+		c.sfx.play(Sfx.block_sound(bl), -5, 0.6)
+		shake = maxf(shake, 0.035)
+	area_key = []
+	Net.act("break", [at.x, at.y, at.z] if area_side < 0 else [at.x, at.y, at.z, area_side])
 
 func _use() -> void:
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or use_wait > 0: return
@@ -247,16 +327,6 @@ func _use() -> void:
 	Net.act("place", [p.x, p.y, p.z, turn])
 
 func _use_entity() -> void:
-	var ready := charge()
-	# every click hits at once, holding the button hits each time the marker is full
-	if aim_ent.kind == "animal" and down_now and hit_wait <= 0 and (ready >= 1.0 or not was_down):
-		hit_wait = 0.1
-		hand_swing = 1.0
-		avatar.swing = 1.0
-		c.sfx.play("swish", lerpf(-22, -9, ready), lerpf(1.5, 1.0, ready))
-		Net.act("hit", [aim_ent.id])
-		struck = c.now
-		for q in c.parts: q.attack(aim_ent, held())
 	if aim_ent.kind == "animal" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0 and held().has("apply"):
 		use_wait = 0.3
 		hand_swing = 1.0

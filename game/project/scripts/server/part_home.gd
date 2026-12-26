@@ -11,7 +11,7 @@ var noise := {} ## player id -> when they last made a sound
 var lids := {} ## box -> [body, place] of chests that somebody has open
 var falling: Array = [] ## [body, place] of torches whose wall or floor went away
 
-func acts() -> Dictionary: return {"home_place": 5, "home_sit": 3, "home_up": 0, "home_note": 4}
+func acts() -> Dictionary: return {"home_place": 5, "home_sit": 3, "home_up": 0, "home_note": 4, "home_key": 0}
 
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	if p.b < 0 or p.veh != "": return
@@ -19,6 +19,7 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 		"home_place": _place(p, Vector3i(int(a[0]), int(a[1]), int(a[2])), posmod(int(a[3]), 4), 1 if int(a[4]) else 0)
 		"home_sit": _sit(p, int(a[0]), int(a[1]), int(a[2]))
 		"home_up": _up(p)
+		"home_key": _cut_key(p)
 		"home_note": _note(p, int(a[0]), int(a[1]), int(a[2]), int(a[3]))
 
 func key(b: int, at: Vector3i) -> String: return "%d:%d:%d:%d" % [b, posmod(at.x, Data.planets[b].width), at.y, at.z]
@@ -35,6 +36,9 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 		if how.is_empty(): return s.undo(p, at.x, at.y, at.z)
 		turn = how[0]
 		flip = how[1]
+	if b.get("lock", "") == "nation" and p.nation == "":
+		s.tell(p, "A nation chest needs a nation. Press [key:N] to join or found one.", "#ffd27a")
+		return s.undo(p, at.x, at.y, at.z)
 	var cells := Pieces.plan(b.id, at, turn, flip)
 	var old := w.get_block(at.x, at.y, at.z)
 	if b.has("slab") and old > 0 and Data.blocks[old].get("of") == b.id: cells = [[at, Data.bid(b.cut)]] # the other half
@@ -61,7 +65,9 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 		for q in cells: s.undo(p, q[0].x, q[0].y, q[0].z)
 		return
 	for q in cells: s.set_block(p.b, q[0].x, q[0].y, q[0].z, q[1])
-	if b.get("use", "") in ["chest", "furnace"]: _box(p.b, at, b)
+	if b.get("use", "") in ["chest", "furnace"]:
+		var k := _box(p.b, at, b)
+		if b.has("lock"): _lock(p, s.boxes[k], b.lock)
 	if p.mode != "creative":
 		Game.take_slot(p.inv, p.slot, 1)
 		p.inv_dirty = true
@@ -86,6 +92,24 @@ func _box(b: int, at: Vector3i, d: Dictionary) -> String:
 		s.boxes[k] = {"type": d.use, "slots": list, "burn": 0.0, "prog": 0.0}
 		s.mark("box", k)
 	return k
+
+## Whoever puts down a chest with a lock owns it. Who it opens for: access.gd.
+func _lock(p: Dictionary, box: Dictionary, kind: String) -> void:
+	box.merge({"lock": kind, "owner": p.id, "by": p.name}, true)
+	match kind:
+		"nation": box.merge({"nation": p.nation, "nation_name": s.nations.all[p.nation].name}, true)
+		"key":
+			s.next_id += 1
+			box.number = s.next_id
+			s.give(p, "chest_key", 1, box.number)
+
+## Another key for the key chest somebody looks into, from a blank one.
+func _cut_key(p: Dictionary) -> void:
+	var box: Dictionary = s.boxes.get(p.box, {})
+	if not box.has("number") or not s.access.opens(p, box): return
+	if Game.count_of(p.inv, "blank_key") < 1: return s.tell(p, "You need a blank key. Two are made from an iron ingot.", "#ffd27a")
+	Game.take_from(p.inv, "blank_key", 1)
+	s.give(p, "chest_key", 1, box.number)
 
 ## One part of a larger piece was broken: the rest goes too, with whatever was inside.
 func broken(p: Dictionary, x: int, y: int, z: int, id: int, _held: Dictionary) -> void:
@@ -124,10 +148,10 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 	var at := Vector3i(x, y, z)
 	match d.use:
 		"door", "lamp":
-			if not _may(p, at): return true
+			if not _may(p, at, "use"): return true
 			_toggle(p, at, id)
 		"chest", "furnace":
-			if not _may(p, at): return true
+			if not _may(p, at, "open"): return true
 			if d.has("lid") and Pieces.covered(s.world(p.b), at):
 				s.tell(p, "The lid can't open. There is a block on top of it.", "#ffd27a")
 				return true
@@ -192,9 +216,10 @@ func _fall(p: Dictionary) -> void:
 		if p.is_empty(): s.part("drops").lay(q[0], at, Data.base(id), 1)
 		elif p.mode != "creative": for d in s.loot_of(p, id, {}): s.give(p, d[0], d[1])
 
-func _may(p: Dictionary, at: Vector3i) -> bool:
-	if p.role == "admin" or s.nations.may_build(p, p.b, at.x, at.z): return true
-	s.tell(p, "This belongs to %s." % s.nations.owner_name(p.b, at.x, at.z), "#ffd27a")
+func _may(p: Dictionary, at: Vector3i, what: String) -> bool:
+	if p.role == "admin" or (s.access.may_open(p, p.b, at.x, at.y, at.z) if what == "open" else s.access.may(p, what, p.b, at.x, at.z)): return true
+	var box: Dictionary = s.boxes.get(key(p.b, at), {}) if what == "open" else {}
+	s.tell(p, "Locked. " + Access.lock_says(box) if box.has("lock") else "This belongs to %s." % s.nations.owner_name(p.b, at.x, at.z), "#ffd27a")
 	return false
 
 func _toggle(p: Dictionary, at: Vector3i, id: int) -> void:
@@ -240,6 +265,7 @@ func _bed(p: Dictionary, at: Vector3i) -> void:
 	if Data.planets[p.b].kind == "station": return
 	var m := mine(p)
 	_forget(p)
+	if s.part("trade"): s.part("trade").leave_room(p)
 	m.bed = {"b": p.b, "x": posmod(at.x, Data.planets[p.b].width), "y": at.y, "z": at.z}
 	p.dirty = true
 	_know(p)
@@ -303,6 +329,7 @@ func changed(b: int, x: int, y: int, z: int, id: int) -> void: # keep it fast: i
 
 ## Beside the bed, or on it when there is no room.
 func wake(p: Dictionary) -> Dictionary:
+	if s.part("trade") and s.part("trade").room(p).size(): return {} # they slept in a tavern since
 	var d: Dictionary = mine(p).get("bed", {})
 	if d.is_empty(): return {}
 	if not _stands(d):

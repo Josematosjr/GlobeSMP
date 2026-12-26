@@ -16,7 +16,7 @@ static func _fight(ok: Callable) -> void:
 	for id in Data.items:
 		var it: Dictionary = Data.items[id]
 		if not it.has("damage"): continue
-		for t in [0.09, 0.2, 0.4]: worst = maxf(worst, Game.hit_damage(it, Game.charge(it, t + Game.HIT_GRACE)) / t / (Game.hit_damage(it, 1.0) * Game.pace(it)))
+		for t in [0.09, 0.2, 0.4]: worst = maxf(worst, Game.hit_damage(it, Game.charge(it, t + Game.grace(it))) / t / (Game.hit_damage(it, 1.0) * Game.pace(it)))
 	ok.call("clicking wildly never beats waiting for the marker", worst < 1.0, "at most %d%% of the damage" % roundi(worst * 100))
 	ok.call("bare hands are quick and weak", Game.pace({}) == Game.HAND_PACE and Game.hit_damage({}, 1.0) == 1.0)
 

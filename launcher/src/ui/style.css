@@ -76,6 +76,7 @@ header button[aria-current] { color: #fff; border-color: var(--cyan); }
 #hello { overflow-wrap: anywhere; font-size: 44px; }
 #server { margin: 8px 0 28px; font-size: 18px; color: var(--soft); }
 #play { font-size: 26px; padding: 15px 60px; border-radius: 12px; }
+#split { display: block; margin-top: 14px; }
 #status { margin-top: 16px; max-width: 360px; color: var(--soft); }
 #progress { width: 340px; margin-top: 6px; }
 #progress p { display: flex; justify-content: space-between; margin-top: 8px; font-variant-numeric: tabular-nums; }
@@ -129,13 +130,21 @@ progress::-webkit-progress-value { background: repeating-linear-gradient(90deg, 
 .tag.body { translate: -50% 0; pointer-events: auto; }
 .tag.body:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .tag.body.here span::after { content: ''; display: inline-block; margin-left: 5px; border: 4px solid transparent; border-bottom: 8px solid var(--cyan); border-top: 0; }
-.tag.place, .tag.you { margin-top: -10px; }
-.tag.place span, .tag.you span { margin-left: 12px; }
+.tag:not(.body) { margin-top: -10px; }
+.tag:not(.body) span { margin-left: 12px; }
 .tag.place i { width: 9px; height: 9px; left: -5px; top: 5px; rotate: 45deg; background: var(--amber); box-shadow: 0 0 0 1.5px #1a1405, 0 0 10px #ffb14a99; }
 .tag.you { z-index: 2; color: #fff; }
 .tag.you i { left: -9px; top: -1px; width: 18px; height: 20px; background: var(--cyan); clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); }
 .tag.you::before { content: ''; position: absolute; left: -17px; top: -7px; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(#6fd6ff66, #6fd6ff00 68%); }
-.tag.left span { position: absolute; right: 12px; margin: 0; }
+.tag.bed { z-index: 1; color: #fff; }
+.tag.bed i { left: -9px; top: 0; width: 18px; height: 18px; background: #ffe08a; clip-path: polygon(50% 0, 100% 46%, 84% 46%, 84% 100%, 16% 100%, 16% 46%, 0 46%); }
+.tag.plot i { left: -5px; top: 1px; width: 14px; height: 18px; background: #e8923c; clip-path: polygon(0 0, 100% 0, 74% 28%, 100% 56%, 16% 56%, 16% 100%, 0 100%); }
+.tag.mine i { background: #5fd08a; }
+.tag.nation i { left: -12px; top: -2px; width: 24px; height: 24px; filter: drop-shadow(0 0 3px var(--space)); }
+.tag.nation canvas { width: 24px; height: 24px; image-rendering: pixelated; }
+.tag.nation:not(.body) span { margin-left: 17px; }
+.tag:not(.body).left span { position: absolute; right: 12px; margin: 0; }
+.tag.nation:not(.body).left span { right: 17px; margin: 0; }
 .tag.bare span { display: none; }
 
 /* ---- reading pages ---- */
@@ -164,6 +173,17 @@ article li::marker { color: var(--cyan); }
 dialog { border: 1px solid var(--line); border-radius: 18px; padding: 30px; max-width: 460px; background: #0a1430; color: var(--ink); }
 dialog::backdrop { background: #05070fb3; }
 dialog > * + * { margin-top: 14px; }
+#split-dialog { width: 640px; max-width: 94vw; }
+/* The two halves of the screen, as they will be. */
+#halves { display: grid; grid-template-columns: 1fr 1.35fr; background: #050b1d; border: 1px solid var(--line); }
+#halves section { padding: 18px 20px 20px; min-width: 0; }
+#halves section + section { border-left: 1px solid var(--line); }
+#halves h3 { color: var(--cyan); font-size: 17px; }
+#d-one, #d-two { font: 500 24px/1.3 Jost, sans-serif; overflow-wrap: anywhere; margin-top: 6px; }
+#d-change { margin-top: 10px; }
+#d-form { display: grid; gap: 12px; margin-top: 10px; }
+#d-form label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+#d-weak { color: var(--amber); }
 #code { display: block; background: #050b1d; border: 1px solid var(--line); padding: 14px; font-size: 21px; font-weight: 700; letter-spacing: .04em; text-align: center; user-select: text; }
 
 @media (max-width: 1000px) { #dock button { width: 64px; } .moons button { width: 54px !important; } #map-tools { bottom: 122px; } }

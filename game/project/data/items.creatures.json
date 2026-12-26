@@ -1,0 +1,9 @@
+{"items": [
+	{"id": "fang", "name": "Fang", "color": "#f0e4c8", "icon": "gem", "stack": 99, "info": "From beasts with a bite. Good tips for arrows."},
+	{"id": "shell_plate", "name": "Shell Plate", "color": "#a8683c", "icon": "gem", "stack": 99, "info": "From crawlers, scorpions and crabs. Makes seals without rubber."},
+	{"id": "dark_shard", "name": "Dark Shard", "color": "#8a4dd8", "icon": "gem", "stack": 99, "info": "Left by creatures of the night. Burns well in fuel cells."},
+	{"id": "golem_core", "name": "Golem Core", "color": "#4fd8e8", "icon": "gem", "stack": 99, "info": "The heart of a golem. Makes circuits without gold."},
+	{"id": "old_bone", "name": "Old Bone", "color": "#e6dfcc", "icon": "gem", "stack": 99, "info": "From skeletons. Grinds down to white dye."},
+	{"id": "pearl", "name": "Pearl", "color": "#f2e6f4", "icon": "gem", "stack": 99, "info": "From the deep. Traders pay well for it."},
+	{"id": "great_scale", "name": "Great Scale", "color": "#3f6cae", "icon": "gem", "stack": 99, "info": "From the giants of the sea. Strong enough for a heat shield."}
+]}

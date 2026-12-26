@@ -181,7 +181,8 @@ func _controls() -> void:
 	holder.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 	holder.grow_horizontal = GROW_DIRECTION_BOTH
 	holder.grow_vertical = GROW_DIRECTION_BEGIN
-	holder.offset_top = -16; holder.offset_bottom = -16
+	holder.offset_top = -58 if Controls.pad else -16 # above the line with the buttons
+	holder.offset_bottom = holder.offset_top
 	# all of them, then each planet with its moons and what floats nearby
 	var groups := [[ALL]]
 	for q in Data.planets:
@@ -382,7 +383,7 @@ func _process(dt: float) -> void:
 		if spots_n != c.seen.size(): _title()
 		_params() # the sun moves on
 		marks.queue_redraw()
-		_point(get_local_mouse_position())
+		_point(Controls.mouse(self))
 
 func _params() -> void:
 	mat.set_shader_parameter("size", size)
@@ -550,16 +551,40 @@ func _draw_level(l: int, z: float, ask: bool) -> void:
 func _draw_claims(z: float) -> void:
 	if z < 0.04: return
 	var b: int = Data.planet_index[planet]
-	for k in c.claims:
-		var q: PackedStringArray = k.split(":")
-		if int(q[0]) != b: continue
-		var at := at_block(int(q[1]) * 32, int(q[2]) * 32)
-		var box := Rect2(at, Vector2.ONE * maxf(3, 32 * z))
+	var side := Vector2.ONE * maxf(3, Plots.SIZE * z)
+	var all: Dictionary = c.land.by[b]
+	for k in all:
+		var box := Rect2(at_block(Plots.px(k) * Plots.SIZE, Plots.pz(k) * Plots.SIZE), side)
 		if not Rect2(Vector2.ZERO, size).intersects(box): continue
-		var cl: Dictionary = c.claims[k]
-		var col := Color(c.nations[cl.nation].color) if cl.has("nation") and c.nations.has(cl.nation) else Kit.WARM
-		ground.draw_rect(box, Color(col, 0.28))
-		ground.draw_rect(box, Color(col, 0.8), false, 1.0)
+		var o: String = all[k]
+		var col: Color = c.land_color(o)
+		ground.draw_rect(box, Color(col, 0.34))
+		# a line only where the land ends, so a nation reads as one shape
+		for e in [[1, 0, Vector2(side.x, 0), Vector2(side.x, side.y)], [-1, 0, Vector2.ZERO, Vector2(0, side.y)], [0, 1, Vector2(0, side.y), Vector2(side.x, side.y)], [0, -1, Vector2.ZERO, Vector2(side.x, 0)]]:
+			var n := Plots.beside(b, k, e[0], e[1])
+			if n >= 0 and all.get(n, "") == o: continue
+			ground.draw_line(box.position + e[2], box.position + e[3], Color(0.02, 0.04, 0.1, 0.55), 4.0)
+			ground.draw_line(box.position + e[2], box.position + e[3], col.lightened(0.25), 2.0)
+	for k in c.land.odd[b]: # plots that two owners share since the days of 32 by 32
+		for i in 4:
+			var o: String = c.land.odd[b][k][i]
+			if o == "": continue
+			var box := Rect2(at_block(Plots.px(k) * Plots.SIZE + (i & 1) * 32, Plots.pz(k) * Plots.SIZE + (i >> 1) * 32), side / 2)
+			var col: Color = c.land_color(o)
+			ground.draw_rect(box, Color(col, 0.34))
+			ground.draw_rect(box, Color(col, 0.95), false, 1.0)
+	if z < 0.12: return
+	for o in c.land.own: # its emblem in the middle of a nation's land
+		if o[0] != "n": continue
+		var ks: PackedInt32Array = c.land.land(o, b)
+		if ks.is_empty(): continue
+		var mean := Vector2.ZERO
+		for k in ks: mean += Vector2(Plots.px(k), Plots.pz(k))
+		mean /= ks.size()
+		var best := ks[0]
+		for k in ks: if mean.distance_squared_to(Vector2(Plots.px(k), Plots.pz(k))) < mean.distance_squared_to(Vector2(Plots.px(best), Plots.pz(best))): best = k
+		var w := clampf(side.x * 0.7, 16.0, 48.0)
+		ground.draw_texture_rect(Crest.tex_of(c.holder(o)), Rect2(at_block(Plots.px(best) * Plots.SIZE, Plots.pz(best) * Plots.SIZE) + (side - Vector2.ONE * w) / 2, Vector2.ONE * w), false, Color(1, 1, 1, 0.9))
 
 # ------------------------------------------------------------------ marks
 func _spots() -> Array:
@@ -649,7 +674,7 @@ func _draw_marks() -> void:
 func _point(at: Vector2) -> void:
 	var best: Dictionary = {}
 	var near := 15.0
-	var inside: bool = get_viewport().gui_get_hovered_control() == self
+	var inside: bool = (Controls.pointed(get_viewport()) == self or Controls.pad and Controls.me.pointer.roam)
 	if inside: for q in on_screen: if q[0].distance_to(at) < near:
 		near = q[0].distance_to(at)
 		best = q[1]
@@ -718,7 +743,7 @@ func _draw_worlds() -> void:
 	worlds.draw_circle(m, 40, Color(1.0, 0.55, 0.16), true, -1, true)
 	worlds.draw_circle(m, 34, Color(1.0, 0.72, 0.3), true, -1, true)
 	worlds.draw_circle(m, 25, Color(1.0, 0.86, 0.52), true, -1, true)
-	var over := _disc_at(get_local_mouse_position())
+	var over := _disc_at(Controls.mouse(self))
 	var in_space: String = Space.nearest(c.player.pos()).id if c.view.body < 0 and c.player.pos_ok else ""
 	for id in discs:
 		var d: Dictionary = discs[id]
@@ -740,6 +765,26 @@ func _draw_worlds() -> void:
 func _disc_at(at: Vector2) -> String:
 	for id in discs: if discs[id].at.distance_to(at) < discs[id].r + 10: return id
 	return ALL
+
+# ------------------------------------------------------------------ controller
+## The left stick moves over the map, the triggers and the right stick go closer. Between the worlds the pointer moves instead.
+func pad_help() -> String: return "[pad:ls] Move   [pad:rs] Zoom"
+
+func pad_sticks(ls: Vector2, rs: Vector2, dt: float) -> bool:
+	var q: Pointer = Controls.me.pointer
+	if planet != ALL:
+		var by := -rs.y + float(Controls.me.held.get("rt", 0.0)) - float(Controls.me.held.get("lt", 0.0))
+		if absf(by) > 0.05: zoom_by(exp(by * 2.2 * dt), size / 2)
+	if ls == Vector2.ZERO: return q.roam
+	if planet == ALL:
+		if not q.roam: q.spot = size / 2 if q.on == null else q.spot
+		q.spot = (q.spot + ls * 620.0 * dt).clamp(Vector2(20, 20), size - Vector2(20, 20))
+		return true
+	goal = null
+	hold = null
+	mid += Vector2(ls.x / lerpf(maxf(0.25, cos(mid.y)), 1.0, flat_k), -ls.y) * 640.0 * dt / r
+	q.spot = size / 2
+	return true
 
 # ------------------------------------------------------------------ mouse
 func _gui_input(e: InputEvent) -> void:

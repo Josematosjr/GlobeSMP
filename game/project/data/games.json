@@ -1,0 +1,14 @@
+{"version": 1,
+"daily": 400,
+"games": [
+{"id": "orbit", "name": "Orbit", "tag": "Card table", "color": "#8B5CF6", "icon": "orbit", "min": 2, "max": 6, "fill": 4, "where": "table", "watch": true, "late": true,
+ "text": "Match the world or the number and be the first with no cards left.",
+ "how": ["Play a card of the same world or the same number as the top one.", "Eclipse skips, Retrograde turns the direction, Gravity makes the next one draw two.", "Wormhole fits on everything, and you choose the world that comes next.", "One card left? Call Last Light, or somebody catches you and you draw two."],
+ "options": [{"id": "goal", "name": "Play to", "list": [[1, "1 round"], [100, "100 points"], [200, "200 points"]], "use": 1}, {"id": "stack", "name": "Gravity can be passed on", "list": [[0, "No"], [1, "Yes"]], "use": 1}],
+ "stakes": [0, 25, 100, 500], "split": [1.0], "reward": {"play": 4, "win": 16}},
+{"id": "stowaway", "name": "Stowaway", "tag": "Hidden role", "color": "#5CE1FF", "icon": "stowaway", "min": 4, "max": 10, "fill": 6, "where": "stage", "watch": true, "late": true,
+ "text": "One of the crew doesn't belong on this freighter. Do your jobs and find out who.",
+ "how": ["Hands do the jobs on their list. When all jobs are done, the crew wins.", "The Stowaway ices people when nobody looks, breaks things and slips through the ducts.", "Found somebody in the ice? Call a Muster. Everybody talks and votes who goes ashore.", "Whoever is iced goes on as a ghost and can still do jobs."],
+ "options": [{"id": "jobs", "name": "Jobs for each", "list": [[4, "4"], [6, "6"], [8, "8"]], "use": 1}, {"id": "talk", "name": "Time at a Muster", "list": [[45, "45 seconds"], [60, "60 seconds"], [90, "90 seconds"]], "use": 1}],
+ "stakes": [0, 25, 100, 500], "split": [1.0], "reward": {"play": 8, "win": 16}}
+]}

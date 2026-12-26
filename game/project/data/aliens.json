@@ -297,7 +297,47 @@
      "Travel meals. They keep, they fill you up, and nobody has ever smiled while eating one."
     ]
    ],
-   "does": "trade"
+   "does": "shop",
+   "shop": "baker"
+  },
+  {
+   "id": "sorrel",
+   "name": "Sorrel",
+   "title": "Barber",
+   "species": "humanid",
+   "gender": 1,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    67.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 4,
+    "hair": 19,
+    "hair_c": 9,
+    "neck": 2,
+    "neck_c": 3
+   },
+   "hello": [
+    "Sit down. No, the other chair. That one spins.",
+    "Hair grows back. Regret fades. What shall we do?",
+    "Seven kinds of people on this station, and everybody asks for a little off the sides."
+   ],
+   "ask": [
+    [
+     "Can you do any style?",
+     "If it is on your head, I can move it. If it isn't, I can put it there. I won't ask where you lost it."
+    ],
+    [
+     "What do people tell you?",
+     "Everything. A person in a barber's chair can't leave and can't see me smile. I never repeat a word. Except to other customers."
+    ]
+   ],
+   "does": "shop",
+   "shop": "barber"
   },
   {
    "id": "maro",
@@ -412,7 +452,9 @@
      "What about the domes on Oruna?",
      "Same careful hands, perhaps. Or somebody who admired them. If you go there, look at the doors. They are too tall for any of us."
     ]
-   ]
+   ],
+   "does": "shop",
+   "shop": "scholar"
   },
   {
    "id": "brakka",
@@ -451,7 +493,9 @@
      "Can my ship get stolen?",
      "Not while I am here. Only you and those you allow can fly it."
     ]
-   ]
+   ],
+   "does": "shop",
+   "shop": "mechanic"
   },
   {
    "id": "juno",
@@ -484,7 +528,9 @@
      "Can I use these benches?",
      "Any of them. They are for everybody. Put your things in order before you leave, or I will."
     ]
-   ]
+   ],
+   "does": "shop",
+   "shop": "smith"
   },
   {
    "id": "eluu",
@@ -657,6 +703,227 @@
      "The whole tree comes down when you cut what holds it up. Take a sapling and plant it again. Please. For me."
     ]
    ]
+  },
+  {
+   "id": "nox",
+   "name": "Nox",
+   "title": "Broker",
+   "species": "kaelor",
+   "gender": 1,
+   "job": "shady",
+   "spot": [
+    "counter",
+    "black",
+    0,
+    0,
+    "sell"
+   ],
+   "look": {
+    "outfit": 17,
+    "c1": 4,
+    "c2": 11,
+    "head": 4,
+    "head_c": 4,
+    "back": 2,
+    "back_c": 4,
+    "neck": 4,
+    "eyes": 6,
+    "c3": 11,
+    "trim": 11
+   },
+   "hello": [
+    "You found the stairs. Good. Then you know not to ask who built them.",
+    "Names cost money here. So does forgetting them.",
+    "Sit, or don't. The price is the same."
+   ],
+   "ask": [
+    [
+     "How does a bounty work?",
+     "You pick a name, a sum and ten to twenty minutes. Everybody hears about it, the name first of all. Whoever fells them gets four fifths. If nobody does, they keep half, and I keep my share."
+    ],
+    [
+     "Will they know it was me?",
+     "No. That is what my share is for."
+    ],
+    [
+     "And if somebody pays for me?",
+     "You get a minute's head start. Then run, fight, or bring friends to guard you. Going down costs you nothing you carry, and lasting to the end pays."
+    ],
+    [
+     "Why can't I name just anybody?",
+     "Nobody new, nobody asleep, nobody twice within the hour. I run a business, not a grudge."
+    ]
+   ],
+   "does": "bounty"
+  },
+  {
+   "id": "vex",
+   "name": "Vex",
+   "title": "Tools for hunters",
+   "species": "vekran",
+   "gender": 0,
+   "job": "shady",
+   "spot": [
+    "counter",
+    "black",
+    1,
+    0,
+    "sell"
+   ],
+   "look": {
+    "outfit": 7,
+    "c1": 3,
+    "c2": 10,
+    "head": 3,
+    "head_c": 10,
+    "shoulder": 1,
+    "waist": 1,
+    "neck": 3,
+    "neck_c": 4,
+    "c3": 10,
+    "trim": 10
+   },
+   "hello": [
+    "Everything on this table fell off a ship. Slowly. Into my hands.",
+    "Touch the hook and you have bought the hook."
+   ],
+   "ask": [
+    [
+     "What do you sell?",
+     "Smoke, tracks and patience. The first two are for sale."
+    ],
+    [
+     "Any advice for a hunter?",
+     "They run in circles, always. Find the circle, stand on it, wait."
+    ]
+   ],
+   "does": "shop",
+   "shop": "black_tools"
+  },
+  {
+   "id": "mirabel",
+   "name": "Mirabel",
+   "title": "Masks and hoods",
+   "species": "aelari",
+   "gender": 1,
+   "job": "shady",
+   "spot": [
+    "counter",
+    "black",
+    2,
+    0,
+    "sell"
+   ],
+   "look": {
+    "outfit": 16,
+    "c1": 13,
+    "c2": 4,
+    "head": 4,
+    "head_c": 13,
+    "neck": 5,
+    "ear_gear": 5,
+    "c3": 12,
+    "trim": 12
+   },
+   "hello": [
+    "A new face, and it is still the old one. We can help with that.",
+    "Do look at them. They look back."
+   ],
+   "ask": [
+    [
+     "Why masks?",
+     "Because upstairs everybody smiles, and down here nobody has to."
+    ],
+    [
+     "Does a mask hide me from a bounty?",
+     "From a crowd, darling, not from a hunter. Hunters look at how you walk."
+    ]
+   ],
+   "does": "shop",
+   "shop": "black_masks"
+  },
+  {
+   "id": "oddo",
+   "name": "Oddo",
+   "title": "Curiosities",
+   "species": "thoran",
+   "gender": 0,
+   "job": "shady",
+   "spot": [
+    "counter",
+    "black",
+    3,
+    0,
+    "sell"
+   ],
+   "look": {
+    "outfit": 4,
+    "c1": 5,
+    "c2": 8,
+    "beard": 3,
+    "head": 1,
+    "body": 4,
+    "neck": 2,
+    "neck_c": 5,
+    "c3": 5,
+    "trim": 5
+   },
+   "hello": [
+    "Different things every day. I never ask where they come from. Don't make me start.",
+    "Careful, that jar is awake."
+   ],
+   "ask": [
+    [
+     "What is in the cage?",
+     "It was like that when I bought it. It likes bread."
+    ],
+    [
+     "Is any of this real?",
+     "It is all real. Some of it is even what I say it is."
+    ]
+   ],
+   "does": "shop",
+   "shop": "black_odd"
+  },
+  {
+   "id": "hush",
+   "name": "Hush",
+   "title": "Sells what people say",
+   "species": "syrith",
+   "gender": 0,
+   "job": "shady",
+   "spot": [
+    "chair",
+    "black",
+    4,
+    0,
+    "sit"
+   ],
+   "look": {
+    "outfit": 8,
+    "c1": 4,
+    "c2": 14,
+    "head": 4,
+    "head_c": 3,
+    "back": 2,
+    "back_c": 3,
+    "c3": 14,
+    "trim": 14
+   },
+   "hello": [
+    "Shh. Sit. The table listens less than the walls.",
+    "You walk loudly. Everybody down here already knows you came."
+   ],
+   "ask": [
+    [
+     "What do you know?",
+     "That the station only counts eleven halls on its plans. Count again."
+    ],
+    [
+     "Where do the hunters meet?",
+     "At the red screens. The drop ship leaves from there, once there is somebody to drop on."
+    ]
+   ]
   }
  ],
  "hail": {
@@ -720,6 +987,16 @@
   ],
   "guide": [
    "Need help finding something?"
+  ],
+  "shady": [
+   "You saw nothing.",
+   "Keep walking.",
+   "Wrong table, friend.",
+   "Who sent you?",
+   "Not so loud.",
+   "I was never here.",
+   "Are you buying or staring?",
+   "Ask Nox. Everybody asks Nox."
   ]
  },
  "bubble": {
@@ -783,6 +1060,46 @@
    "Mmm.",
    "Pass the salt.",
    "One more cup."
+  ],
+  "lurk": [
+   "...",
+   "Hm.",
+   "Not here.",
+   "Someone followed you.",
+   "Psst."
+  ],
+  "shady:chat": [
+   "Keep your voice down.",
+   "Half now, half later.",
+   "It fell off a ship.",
+   "He never paid.",
+   "Three moons from here.",
+   "Nobody checks dock nine.",
+   "That name again."
+  ],
+  "shady:sell": [
+   "No questions.",
+   "Cash only.",
+   "Last one. Again.",
+   "You didn't get it from me."
+  ],
+  "shady:cafe": [
+   "To absent friends.",
+   "Don't turn around.",
+   "Red screen. Look."
+  ],
+  "shady:sit": [
+   "Don't turn around.",
+   "I count four exits."
+  ],
+  "shady:browse": [
+   "Is it hot?",
+   "Does it bite?",
+   "How much, really?"
+  ],
+  "shady:guard": [
+   "Hands where I see them.",
+   "In or out."
   ]
  },
  "names": {
@@ -863,6 +1180,113 @@
    "Sirra",
    "Tamar",
    "Zahn"
+  ]
+ },
+ "looks": {
+  "shady": [
+   {
+    "head": 4,
+    "back": 2,
+    "outfit": 7,
+    "c1": 4,
+    "c2": 3,
+    "head_c": 4,
+    "back_c": 4,
+    "c3": 11,
+    "trim": 11
+   },
+   {
+    "head": 4,
+    "back": 2,
+    "outfit": 17,
+    "c1": 3,
+    "c2": 11,
+    "head_c": 3,
+    "back_c": 11,
+    "c3": 4,
+    "trim": 4
+   },
+   {
+    "head": 4,
+    "head_c": 13,
+    "outfit": 8,
+    "c1": 4,
+    "c2": 13,
+    "back": 1,
+    "back_c": 13,
+    "c3": 13,
+    "trim": 13
+   },
+   {
+    "head": 12,
+    "head_c": 4,
+    "outfit": 4,
+    "c1": 4,
+    "c2": 5,
+    "back": 2,
+    "back_c": 4,
+    "neck": 3,
+    "neck_c": 4,
+    "c3": 5,
+    "trim": 5
+   },
+   {
+    "head": 4,
+    "head_c": 4,
+    "outfit": 1,
+    "c1": 3,
+    "c2": 4,
+    "neck": 1,
+    "neck_c": 10,
+    "waist": 1,
+    "c3": 10,
+    "trim": 10
+   },
+   {
+    "head": 4,
+    "back": 2,
+    "outfit": 17,
+    "c1": 4,
+    "c2": 13,
+    "head_c": 4,
+    "back_c": 3,
+    "c3": 13,
+    "trim": 13
+   },
+   {
+    "head": 3,
+    "head_c": 10,
+    "outfit": 9,
+    "c1": 4,
+    "c2": 10,
+    "shoulder": 1,
+    "back": 0,
+    "c3": 10,
+    "trim": 10
+   },
+   {
+    "head": 4,
+    "back": 2,
+    "outfit": 13,
+    "c1": 11,
+    "c2": 4,
+    "head_c": 11,
+    "back_c": 4,
+    "c3": 4,
+    "trim": 4
+   }
+  ]
+ },
+ "eyes": {
+  "shady": [
+   "#ffe34d",
+   "#ff3b5c",
+   "#ffe34d",
+   "#ff8a2b",
+   "#c86bff",
+   "#ffe34d",
+   "#ff3b5c",
+   "#7cff5e"
   ]
  }
 }

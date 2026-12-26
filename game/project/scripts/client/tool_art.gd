@@ -5,7 +5,9 @@ extends RefCounted
 ## The menu pictures are drawn once with tools/bake_tools.sh into data/tools.art.map (run it
 ## after adding or changing a tool); a tool missing there is drawn when needed, about 0.04 seconds each.
 
-const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket"]
+const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill"]
+const PACKS := ["chute", "glider", "jet"] ## worn on the back, see gear.gd; here is what the hand and the menus show
+const MOTOR := ["saw", "drill"] ## these run instead of swinging
 const PIC := 64
 const BAKED := "res://data/tools.art.map"
 const DOT := 0.031 ## blocks; all shapes below are written in dots
@@ -14,6 +16,7 @@ const DOT := 0.031 ## blocks; all shapes below are written in dots
 const MADE := {
 	"wood": ["#a8917f", "#cdb7a4", "#c4772f", "#96531f", "#dba05c", 0.0, 0.0], "stone": ["#8f8d9c", "#bbbac8", "#b06f3c", "#7d4a26", "#a9a8b8", 0.0, 0.0],
 	"iron": ["#dcdee9", "#ffffff", "#c06f2c", "#8a4a1e", "#c3c7d6", 0.0, 0.0], "titanium": ["#25c8f4", "#a4f6ff", "#3fb4de", "#8d6b5c", "#6fe8ff", 0.45, 0.25],
+	"steel": ["#93a4ba", "#d5e0ee", "#7c4a2c", "#53301e", "#f08a2c", 0.0, 0.0],
 	"tungsten": ["#9b57f2", "#d9b6ff", "#96507e", "#6b3259", "#b98aff", 0.42, 0.0]}
 
 static var _made := {} ## id -> [mesh, material]
@@ -21,7 +24,10 @@ static var _baked: Variant ## id -> png
 
 static func kind_of(id: String) -> String:
 	var it: Dictionary = Data.item(id) if id != "" else {}
-	for k in ["tool", "icon"]: if it.get(k, "") in KINDS: return it[k]
+	var arm := ArmArt.kind_of(it)
+	if arm: return arm
+	for k in ["art", "tool", "icon"]: if it.get(k, "") in KINDS: return it[k]
+	if it.get("gear", "") in PACKS: return it.gear
 	return "shears" if id == "shears" else ""
 
 ## Before the graphics are shut down.
@@ -39,6 +45,11 @@ static func get_tool(id: String) -> Array:
 		_made[id] = [Shaper.mesh(s.arrays(false)), mat]
 	return _made[id]
 
+## The colour of the streak behind it.
+static func streak(id: String) -> Color:
+	var made := id.get_slice("_", 0)
+	return Color((MADE.get(made, MADE.iron) as Array)[1])
+
 static func _flat(c: Color, glow := 0.0, more := {}) -> Dictionary: return {"c": c, "tone": 0.045, "shine": [0.0, 0.35, glow]}.merged(more, true)
 ## Rows of [x, y, z, width, height] in dots, as in BeastShapes.
 static func _taper(s: Shaper, st: Dictionary, rows: Array, o := {}) -> void:
@@ -47,11 +58,12 @@ static func _b(s: Shaper, st: Dictionary, x: float, y: float, z: float, w: float
 	s.box(st, Vector3(x, y + h * 0.5, z) * DOT, Vector3(w, h, l) * DOT, 0, turn)
 
 ## Every new kind of tool gets a branch here and its name in KINDS.
-static func shape(id: String) -> Shaper:
+static func shape(id: String, picture := false) -> Shaper:
 	var made := id.get_slice("_", 0)
 	if made == "wooden": made = "wood"
 	var m: Array = MADE.get(made, MADE.iron)
 	var kind := kind_of(id)
+	if kind == "glider": return GearView.shape(kind)
 	var s := Shaper.new()
 	s.px = DOT
 	s.unit = DOT * 0.42
@@ -103,6 +115,79 @@ static func shape(id: String) -> Shaper:
 			_taper(s, light, [[0, 10.4, -10.6, 8.2, 2.1], [0, 8.4, -11.2, 7.8, 1.0]])
 			_b(s, trim, 0, 13.6, 0.4, 3.8, 4.8, 3.6)
 			_b(s, rod, 0, 18.0, 0, 2.6, 1.2, 2.8)
+		"hammer": # a block of metal as big as a head, held by two straps
+			_b(s, rod, 0, -7.4, 0, 2.9, 23.0, 3.1)
+			_b(s, trim, 0, -8.8, 0, 3.9, 2.4, 4.1)
+			_b(s, trim, 0, 8.6, 0, 4.2, 2.2, 4.4)
+			for w in [-1.0, 1.0]:
+				_taper(s, head, [[0, 16.4, w * 1.6, 6.6, 7.4], [0, 16.4, w * 6.4, 7.0, 7.8], [0, 16.4, w * 8.2, 8.6, 9.6]], {"caps": "end"})
+				_taper(s, light, [[0, 16.4, w * 7.8, 9.0, 10.0], [0, 16.4, w * 10.0, 9.0, 10.0], [0, 16.4, w * 11.2, 7.2, 8.0]])
+				_b(s, trim, 0, 12.1, w * 4.0, 7.8, 8.6, 1.9)
+			_b(s, light, 0, 11.8, 0, 7.2, 9.2, 3.8)
+			_b(s, trim, 0, 21.0, 0, 3.8, 1.8, 3.4)
+		"spade": # twice as wide as a shovel, square, with a thick edge
+			_b(s, rod, 0, -8.0, 0, 2.9, 17.4, 2.9)
+			_b(s, trim, 0, -10.6, 0, 2.6, 2.4, 8.6)
+			for w in [-1.0, 1.0]: _b(s, trim, 0, -9.0, w * 3.4, 2.4, 3.4, 1.8)
+			_b(s, trim, 0, 8.6, 0, 4.0, 3.4, 4.0)
+			_taper(s, head, [[0, 11.0, 0.0, 9.0, 2.7], [0, 12.6, 0.0, 14.0, 2.7], [0, 23.4, 0.0, 14.6, 2.3], [0, 26.0, 0.0, 12.6, 1.8]], up_)
+			_taper(s, light, [[0, 23.2, 0.0, 15.4, 2.9], [0, 25.6, 0.0, 14.6, 2.4], [0, 27.8, 0.0, 10.4, 1.0]], up_)
+			_b(s, light, 0, 11.6, 0, 2.4, 10.0, 3.8)
+			for w in [-1.0, 1.0]: _b(s, light, w * 7.0, 13.0, 0, 1.5, 10.4, 3.3)
+		"saw", "drill": # motor tools: the same orange body with a dark grip
+			var body := _flat(Color("#f0862b"), 0.0, {"marks": [["rl", 1.0, 1.0, 3.0, 2.0, Color("#ffc07a")]]})
+			var dark := _flat(Color("#3c4350"))
+			var grey := _flat(Color("#aab4c4"))
+			var pale := _flat(Color("#e6ecf5"))
+			var glow := _flat(Color("#6fe3ff"), 0.9)
+			_b(s, dark, 0, -3.4, 0, 3.0, 6.8, 3.4)
+			_b(s, dark, 0, -5.0, 1.4, 3.6, 2.2, 7.2)
+			_b(s, dark, 0, -4.4, 5.2, 3.2, 8.4, 2.4)
+			if kind == "saw":
+				_b(s, body, 0, 3.0, 0.8, 7.4, 8.4, 11.6)
+				_b(s, pale, 0, 9.6, 0.4, 6.4, 2.8, 9.6)
+				_b(s, dark, 4.0, 4.8, 1.4, 1.2, 4.6, 6.0)
+				_b(s, glow, -4.0, 5.6, 1.4, 0.9, 3.0, 3.0)
+				_b(s, dark, 0, 9.4, 6.2, 9.4, 1.8, 1.8)
+				for w in [-1.0, 1.0]: _b(s, dark, w * 4.2, 5.4, 6.2, 1.6, 5.0, 1.8)
+				_taper(s, grey, [[0, 12.0, -0.6, 1.3, 5.4], [0, 28.0, -0.6, 1.3, 5.2], [0, 30.0, -0.6, 1.2, 3.0]], up_)
+				_taper(s, dark, [[0, 12.0, -0.6, 0.9, 7.4], [0, 28.4, -0.6, 0.9, 7.2], [0, 31.4, -0.6, 0.9, 3.4]], up_)
+				for i in 7: for w in [-1.0, 1.0]: _b(s, pale, 0, 12.6 + i * 2.5, -0.6 + w * 4.2, 1.6, 1.4, 1.3, Vector3(w * 0.5, 0, 0))
+				_b(s, pale, 0, 30.6, -0.6, 1.6, 1.4, 1.4)
+			else:
+				_b(s, body, 0, 2.8, 0.4, 8.2, 9.0, 9.6)
+				_b(s, pale, 0, 4.6, -4.8, 5.4, 5.2, 1.6)
+				_b(s, glow, 4.2, 5.4, 0.4, 0.9, 3.6, 3.6)
+				_b(s, glow, -4.2, 5.4, 0.4, 0.9, 3.6, 3.6)
+				_b(s, dark, 0, 11.4, 0.4, 9.2, 2.4, 9.2)
+				_b(s, body, 0, 7.0, 6.2, 2.4, 2.4, 3.6)
+				for i in 5: # the bit: rings that get smaller, each turned a little
+					var wide := 9.4 - i * 1.75
+					var turned := Transform3D(Basis(Vector3.UP, i * 0.42), Vector3(0, 0, 0.4) * DOT)
+					_taper(s, pale if i % 2 else grey, [[0, 13.6 + i * 3.2, 0, wide * 0.72, wide * 0.72], [0, 14.6 + i * 3.2, 0, wide, wide], [0, 16.9 + i * 3.2, 0, wide * 0.7, wide * 0.7]], {"up": Vector3.BACK, "xf": turned})
+				_taper(s, pale, [[0, 29.4, 0.4, 2.0, 2.0], [0, 32.6, 0.4, 0.3, 0.3]], up_)
+		"chute":
+			var bag := _flat(Color("#f28a2e"))
+			var strap := _flat(Color("#3a4252"))
+			s.box(bag, Vector3(0, 0, 0) * DOT, Vector3(14, 16, 6.6) * DOT, 0, Vector3.ZERO, {"bev": 0.4})
+			_b(s, _flat(Color("#f3f5fa")), 0, -1.0, 3.3, 9.6, 6.4, 1.0)
+			for y in [4.4, -6.6]: _b(s, strap, 0, y, 0, 14.6, 1.7, 7.2)
+			_b(s, _flat(Color("#ffd05a")), 0, -4.4, 3.6, 3.2, 1.8, 1.2)
+			for w in [-1.0, 1.0]: _b(s, strap, w * 4.2, -7.4, -4.0, 2.2, 15.4, 1.4)
+		"jet":
+			var hull := _flat(Color("#f3f5fa"))
+			var steel_ := _flat(Color("#aab4c4"))
+			var band := _flat(Color("#f28a2e"))
+			var glow_ := _flat(Color("#63d4ff"), 0.9)
+			_b(s, _flat(Color("#3a4252")), 0, -5.6, -1.6, 9.0, 12.4, 3.4)
+			for w in [-1.0, 1.0]:
+				s.box(hull, Vector3(w * 5.0, 0.4, 1.0) * DOT, Vector3(7.8, 13.6, 7.8) * DOT, 0, Vector3.ZERO, {"bev": 0.5})
+				_taper(s, steel_, [[w * 5.0, 7.0, 1.0, 5.6, 5.6], [w * 5.0, 9.6, 1.0, 3.4, 3.4]], up_)
+				_b(s, band, w * 5.0, 2.8, 1.0, 8.4, 1.9, 8.4)
+				_b(s, glow_, w * 5.0, -4.2, 4.9, 3.2, 5.4, 0.8)
+				_taper(s, steel_, [[w * 5.0, -6.2, 1.0, 4.0, 4.0], [w * 5.0, -9.4, 1.0, 5.8, 5.8]], up_)
+				_b(s, glow_, w * 5.0, -9.9, 1.0, 4.4, 0.7, 4.4)
+			_b(s, glow_, 0, 2.4, 0.8, 3.0, 2.6, 2.6)
 		"shears":
 			var red := _flat(Color("#e9533c"))
 			for w in [-1.0, 1.0]:
@@ -125,6 +210,7 @@ static func shape(id: String) -> Shaper:
 			_b(s, _flat(Color(MADE.iron[2])), 0, -1.2, 0, 1.9, 1.8, 4.6)
 			var inside := _flat(Color("#3fa4f2"), 0.12, {"marks": [["e", 1.4, 5.6, 4.0, 6.6, Color("#8fd4ff")], ["e", 4.6, 2.0, 7.0, 3.0, Color("#8fd4ff")]]}) if id.begins_with("water") else _flat(Color("#7f8498"))
 			_b(s, inside, 0, -5.0 if id.begins_with("water") else -5.3, 0, 8.4, 0.9 if id.begins_with("water") else 0.8, 8.4)
+		_: if kind in ArmArt.KINDS: ArmArt.shape(s, id, kind, picture)
 	s.finish()
 	return s
 
@@ -147,13 +233,18 @@ static func bake() -> int:
 
 ## Draws a tool without a graphics card: seen from the side, turned a little, with a dark line around it.
 static func draw(id: String) -> Image:
-	var s := shape(id)
+	var s := shape(id, true)
 	var paint := Coat.new().paint(s)
 	const K := 3 ## drawn larger, then made smaller
 	var w := PIC * K
 	var kind := kind_of(id)
-	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind != "shovel" else 1.2))
+	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind not in ["shovel", "spade"] else 1.2))
+	if kind in PACKS: view = Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, 0.55) if kind != "glider" else Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.95) * Basis(Vector3.UP, PI + 0.35)
 	if kind == "bucket": view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, PI * 0.25)
+	if kind == "gun": view = Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.3) * Basis(Vector3.UP, -PI * 0.5 + 0.35)
+	elif kind == "shield": view = Basis(Vector3.RIGHT, 0.12) * Basis(Vector3.UP, PI - 0.45)
+	elif kind in ["bomb", "cell"]: view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, 0.7)
+	elif kind == "bow": view = Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.1) * Basis(Vector3.UP, -PI * 0.5 + 0.3)
 	var pts := PackedVector3Array()
 	var lo := Vector2(9, 9)
 	var hi := -lo

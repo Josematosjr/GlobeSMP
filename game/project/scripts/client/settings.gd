@@ -23,6 +23,7 @@ func setup(client) -> SettingsPage:
 	custom_minimum_size.x = WIDE
 	var top := Kit.row([], 6)
 	for q in TABS: top.add_child(Kit.button(q[1], func(): tab = q[0]; build(), false))
+	set_meta("turn", func(by: int): tab = TABS[posmod(TABS.map(func(q): return q[0]).find(tab) + by, TABS.size())][0]; build())
 	top.add_child(Kit.space())
 	rate = Kit.label("", 14, Kit.DIM)
 	rate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -30,6 +31,7 @@ func setup(client) -> SettingsPage:
 	add_child(top)
 	body = Kit.col([], 10)
 	body.custom_minimum_size.y = 462 # the page keeps its size on every tab
+	body.set_meta("first", true)
 	add_child(body)
 	undo = Kit.button("Undo changes", back)
 	var foot := Kit.row([undo, Kit.space()], 8)
@@ -59,7 +61,7 @@ func build() -> void:
 	match tab:
 		"graphics": _graphics()
 		"screen":
-			check("Full screen", "Off puts the game in a window.", "full")
+			if Split.number == 0: check("Full screen", "Off puts the game in a window.", "full")
 			check("Match the screen's speed", "Stops the picture from tearing and keeps the computer cooler.", "vsync")
 			slide("Field of view", "Higher shows more at the sides.", "fov", 60, 100, 1, func(x): return "%d" % int(x))
 			check("Walking sway", "The view moves a little with every step.", "bob")
@@ -74,6 +76,10 @@ func build() -> void:
 			slide("Mouse speed", "How far you turn when you move the mouse.", "sens", 0.2, 3.0, 0.05, percent)
 			slide("Ship steering", "How far the mouse turns your ship. In space it always turns more.", "ship_sens", 0.2, 3.0, 0.05, percent)
 			check("Turn mouse up and down around", "Moving the mouse up looks down.", "flip")
+			slide("Controller look speed", "How far the right stick turns you.", "pad_sens", 0.3, 2.5, 0.05, percent)
+			check("Turn sticks up and down around", "Pushing a stick up looks down and points your ship down.", "pad_flip")
+			check("Controller vibration", "The controller shakes with hits, landings and explosions.", "rumble")
+			_looks()
 			slide("Volume", "All sounds and music.", "vol", 0.0, 1.0, 0.05, percent)
 	_marks()
 
@@ -128,6 +134,18 @@ func check(name_: String, hint: String, key: String) -> void:
 		b.disabled = true
 		hint = "Off while simple lighting is on."
 	line(name_, hint, b)
+
+## Whose buttons the hints show, for controllers that say they are something else.
+func _looks() -> void:
+	var b := OptionButton.new()
+	b.focus_mode = Control.FOCUS_NONE
+	var all := ["auto"] + PadArt.FAMILIES
+	for q in all: b.add_item({"auto": "Automatic", "xbox": "Xbox", "playstation": "PlayStation", "nintendo": "Nintendo"}[q])
+	b.selected = maxi(0, all.find(c.opt.pad_look))
+	b.item_selected.connect(func(i):
+		put("pad_look", all[i])
+		Controls.me.relook())
+	line("Controller button pictures", "Globe looks at your controller by itself. Change it if the pictures are wrong.", b)
 
 func action(name_: String, hint: String, what: String, f: Callable) -> void: line(name_, hint, Kit.button(what, f))
 

@@ -24,6 +24,8 @@ Building the Windows installer on Linux needs Wine with its 32-bit part. Before 
 
 If the game crashes within 15 seconds and before its own code runs (it writes `start.cfg` in its settings folder as soon as it does), the graphics driver is the likely cause. The launcher then starts that build with `--rendering-method gl_compatibility`, until an update arrives or that crashes as well. Later crashes at start are handled by the game itself (`tuner.gd`).
 
+Split screen (`src/split.js`): the button under Play opens a window where the second player signs in, then two games start. Both must be different accounts. On a computer with fewer than 8 threads, less than 12 GB of memory or no separate graphics card it says that it may run slowly, and starts anyway. If one half closes, the other plays on over the whole screen. The launcher comes back when both have closed.
+
 Players can't change the address. To test another one on your own network, start a launcher that was built for a local address with `--globe-address=http://192.168.1.20:8787`. It keeps its own sign-in and game folder. A launcher built for the real https address ignores this.
 
 ## Before the public can use it
