@@ -28,5 +28,8 @@ func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## on foo
 func allow(_target: Dictionary) -> bool: return false ## the hand may start to break this, although the place is protected. The server decides.
 func wind(_at: Vector3) -> Vector3: return Vector3.ZERO ## how the air moves here, in blocks per second (view position). Asked a few times a second while the player is under a glider, parachute or jetpack: updrafts, storms.
 func attack(_animal: Dictionary, _item: Dictionary) -> void: pass ## the player strikes at an animal
+func service(_stand: Trade.Stand, _what: String) -> bool: return false ## the player chose a service of a shop: open your screen for it. True: it was yours.
+func ask(_who: Dictionary) -> Array: return [] ## lines the player can choose while they talk to somebody: [[text, Callable, stands out], ...]. A text the Callable returns is said by the person. who: {"id", "name", "title", "job", "where", "b", "pos"}
+func over(_who: Dictionary) -> String: return "" ## a sign over the head of somebody one can talk to, such as "!". Asked twice a second.
 func marks() -> Array: return [] ## signs in the world and on the compass: [{"name", "at": Vector3, "dist", "color", "main"}]. Asked every frame, keep it fast. What a player is busy with goes through part_news.gd instead.
 func screens() -> Dictionary: return {} ## screens of this part, opened with c.ui.open(name): {name: {"draw": Callable, "key": Key or 0, "tab": [glyph, title, letter] or left out}}. The key opens and closes it, a tab stands beside Inventory, Map and Nation. Draw into c.ui.center(panel), like Ui._nation().

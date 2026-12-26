@@ -1338,40 +1338,9 @@ func act_apply(p: Dictionary, a: Array) -> void:
 
 func today() -> int: return int(Time.get_unix_time_from_system() / 86400)
 
-func act_trade(p: Dictionary, a: Array) -> void: # "buy"|"sell", item, count
-	if p.b < 0 or Data.planets[p.b].kind != "station": return
-	var id := str(a[1])
-	var n := clampi(int(a[2]), 1, 99)
-	if p.day != today():
-		p.day = today()
-		p.sold = 0
-	if a[0] == "sell":
-		var price := int(Data.rules.sell_prices.get(id, 0))
-		if price <= 0: return
-		n = mini(n, Game.count_of(p.inv, id))
-		n = mini(n, (int(Data.rules.sell_daily_limit_credits) - p.sold) / price)
-		if n <= 0:
-			tell(p, "The Exchange buys up to %d credits of goods from you per day." % int(Data.rules.sell_daily_limit_credits), "#ffd27a")
-			return
-		Game.take_from(p.inv, id, n)
-		p.sold += price * n
-		pay("exchange", p.id, price * n, "sold %d %s" % [n, id])
-		did(p, "sell", id, n)
-	else:
-		var price := int(Data.rules.buy_prices.get(id, 0))
-		if price <= 0 or p.credits < price: return
-		n = mini(n, p.credits / price)
-		var left := Game.add_to(p.inv, id, n)
-		n -= left
-		if n <= 0: return
-		pay(p.id, "exchange", price * n, "bought %d %s" % [n, id])
-		did(p, "buy", id, n)
-	p.inv_dirty = true
-	send(p, "exchange", {"sold": p.sold, "quiet": true})
-
 ## Every credit that moves goes through here and is written down, so money can be traced. A side is a player's id,
 ## "nation:<id>", "pot:<name>" (money set aside: a bounty, a bet, the till of a stall; saved, see part_bank.gd), or
-## "exchange", "globe" and "admin", which never run dry. A player who isn't here gets it when they come back.
+## "exchange", "town" (its shops), "globe" and "admin", which never run dry. A player who isn't here gets it when they come back.
 func pay(src: String, dst: String, amount: int, why: String) -> bool:
 	if amount <= 0 or src == dst: return false
 	var bank := part("bank")
@@ -1394,7 +1363,7 @@ func pay(src: String, dst: String, amount: int, why: String) -> bool:
 	ledger.append([int(Time.get_unix_time_from_system()), src, dst, amount, why])
 	return true
 
-func _endless(side: String) -> bool: return side in ["exchange", "admin", "globe"]
+func _endless(side: String) -> bool: return side in ["exchange", "admin", "globe", "town"]
 ## How much is there. -1: no such purse, or its owner isn't here.
 func purse(side: String) -> int:
 	if _endless(side): return 1 << 40
@@ -1547,7 +1516,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 				if p.console: send(p, "log", "\n".join(log_lines.slice(-120)))
 	if not p.started: return
 	for v in a: if (v is float or v is int) and not is_finite(v): return
-	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1, "station": 1, "friend": 2, "apply": 1}.get(kind, 0)
+	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "fall": 1, "nation": 1, "station": 1, "friend": 2, "apply": 1}.get(kind, 0)
 	if a.size() < need: return
 	match kind:
 		"break": act_break(p, a)
@@ -1568,7 +1537,6 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 		"pack": act_pack(p, a)
 		"hold": act_hold(p, a)
 		"recall": act_recall(p, a)
-		"trade": act_trade(p, a)
 		"station": station.act(p, a)
 		"fall":
 			var g := float(Data.planets[p.b].gravity) if p.b >= 0 else 1.0
