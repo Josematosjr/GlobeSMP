@@ -5,7 +5,7 @@ extends RefCounted
 ## each is called. CONTRACTS.md section 6 has the rules.
 
 const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
-	"bank", "news", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "aeris", "arena", "games", "pad"] ## a name without a file on one side is fine. Hooks are asked in this order.
+	"bank", "news", "land", "creatures", "trade", "quests", "rep", "spots", "calls", "events", "treasure", "photo", "fish", "museum", "plate", "bounty", "gear", "space", "aeris", "arena", "games", "pad"] ## a name without a file on one side is fine. Hooks are asked in this order.
 
 var s ## the server
 var name := ""

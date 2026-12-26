@@ -203,6 +203,9 @@ func _ready() -> void:
 					await get_tree().process_frame
 					sum += Performance.get_monitor(Performance.TIME_PROCESS)
 				print("cost %s: %.2f ms of work, %d draws, %d triangles, %d MB of pictures" % [rest, sum / 30 * 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
+			"clock": # clock 4: until the computer's clock is at a multiple of 4 seconds, so two films do something together
+				var part := int(Time.get_unix_time_from_system() / float(a[1]))
+				while int(Time.get_unix_time_from_system() / float(a[1])) == part: await get_tree().process_frame
 			"takes": # what one step of something takes: takes 0.016 c.controls._process
 				var f := _ev(rest.get_slice(" ", 1).get_basename()) as Object
 				var t := Time.get_ticks_usec()

@@ -111,7 +111,7 @@ func near(b: int, pos: Array, r: float) -> Array:
 	var out := []
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
-	for id in s.beasts[b]:
+	for id in s.nearby.beasts(b, pos, r):
 		var a: Dictionary = s.beasts[b][id]
 		var k := _kind(a)
 		var d := _to(pl, a, pos)
@@ -125,7 +125,7 @@ func ray(b: int, from: Array, dir: Vector3, far: float, fat := 0.1) -> Dictionar
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
 	dir = dir.normalized()
-	for id in s.beasts[b]:
+	for id in s.nearby.beasts(b, [from[0] + dir.x * far * 0.5, from[1], from[2] + dir.z * far * 0.5], far * 0.5 + fat):
 		var a: Dictionary = s.beasts[b][id]
 		var k := _kind(a)
 		var p := -_to(pl, a, from) # its feet, seen from the start of the line

@@ -455,6 +455,8 @@ class Decor:
 
     def all(self):
         self.concourse(); self.atrium(); self.ring(); self.deck(); self.hangar(); self.spokes(); self.piers(); self.masts()
+        import black
+        black.Black.furnish(self)
         self.spots = [p for p in self.spots if self.free(p)]
 
     def free(self, p):

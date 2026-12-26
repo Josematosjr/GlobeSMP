@@ -681,6 +681,10 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var amb: Vector3 = v3.call(m.shade) * lerpf(0.6, 0.62, day) * (1.0 - 0.4 * gloom) + Vector3(0.5, 0.58, 0.75) * storms.flash * under
 	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055)
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
+	if station: # down in the black market no sun comes in
+		var dusk := StationView.dusk(eye + Vector3(ox, 0, oz))
+		amb = amb.lerp(Vector3(0.50, 0.17, 0.42), dusk)
+		sun.light_energy *= 1.0 - 0.9 * dusk
 	if underwater: amb = amb * 0.45 + v3.call(m.zen) * 0.75
 	rs.global_shader_parameter_set("g_ambient", amb)
 	if sea_now: # water loses its colour in the dark, like everything

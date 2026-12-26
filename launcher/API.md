@@ -19,6 +19,8 @@ The launcher runs the executable named in the signed release manifest, with the 
 | `GLOBE_PLAYER_NAME` | `Jose` | Display name, same caveat |
 | `GLOBE_BUILD` | `12` | Installed build number |
 
+For split screen the launcher runs the game twice, each with the pass, id and name of its own player in the variables above, and with these arguments: `--windowed -- --split 1 --split-link 41234,41235 --share 2` (`--split 2` for the right half). `--split-link` holds two free UDP ports of this computer, for the left and the right half. Games older than `SINCE` in `src/split.js` are never started like this, because the button doesn't show. The second player's sign-in is kept in `session-2.json`, sealed like the first.
+
 In Godot: `OS.get_environment("GLOBE_PLAY_TOKEN")`. With no `GLOBE_LAUNCHED`, the game may offer an offline/dev join.
 
 ## 2. How the game server checks a player
