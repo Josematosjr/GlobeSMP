@@ -70,10 +70,10 @@ void fragment() {
 }
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);
-	float d = plant > 0.5 ? 0.95 : mix(sun_step(dot(NORMAL, LIGHT)) * dim, 0.85, 0.35);
-	DIFFUSE_LIGHT += d * ATTENUATION * LIGHT_COLOR * open * mix(0.8, 1.0, shade.x) / PI;
+	float d = plant > 0.5 ? 0.95 : mix(sun_step(dot(NORMAL, LIGHT)), 0.75, 0.35);
+	DIFFUSE_LIGHT += d * ATTENUATION * LIGHT_COLOR * open * mix(0.65, 1.0, shade.x) / PI;
 	// sun through thin leaves
 	float through = pow(max(dot(-VIEW, LIGHT), 0.0), 5.0);
-	DIFFUSE_LIGHT += vec3(1.0, 1.05, 0.55) * LIGHT_COLOR * through * smoothstep(0.35, 1.0, shade.y) * mix(0.35, 1.0, ATTENUATION) * 0.4 / PI;
+	DIFFUSE_LIGHT += vec3(1.0, 1.05, 0.55) * LIGHT_COLOR * through * smoothstep(0.35, 1.0, shade.y) * mix(0.35, 1.0, ATTENUATION) * 0.7 / PI;
 }
 #endif
