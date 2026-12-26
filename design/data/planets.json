@@ -18,7 +18,7 @@
     "night": "#0b1026"
    },
    "fog": "#cfe3f2",
-   "water_color": "#3f76d6",
+   "water_color": "#2b62ae",
    "liquid": "water",
    "height_map": "earth_height.png",
    "biome_map": "earth_biomes.png",
@@ -2492,7 +2492,7 @@
     "night": "#1a0f33"
    },
    "fog": "#e8aa82",
-   "water_color": "#35b5ab",
+   "water_color": "#23838f",
    "liquid": "water",
    "height_map": "oruna_height.png",
    "biome_map": "oruna_biomes.png",
@@ -4624,7 +4624,7 @@
     "night": "#020308"
    },
    "fog": "#0a0c14",
-   "water_color": "#3f76d6",
+   "water_color": "#2b62ae",
    "liquid": null,
    "height_map": null,
    "biome_map": null,
@@ -6284,7 +6284,7 @@
     "night": "#020308"
    },
    "fog": "#0a0c14",
-   "water_color": "#3f76d6",
+   "water_color": "#2b62ae",
    "liquid": null,
    "height_map": null,
    "biome_map": null,

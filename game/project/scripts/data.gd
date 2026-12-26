@@ -220,7 +220,7 @@ func world_settings(planet: String) -> Dictionary:
 	var p: Dictionary = planets[planet_index[planet]]
 	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
-		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
+		"water": bid("water") if p.get("liquid") == "water" else 0, "sea_rgb": Color(p.get("water_color", "#2b62ae")).to_rgba32() >> 8, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
 	if p.kind == "station": cfg.merge({"layout": Station.layout(), "layout_blocks": Station.block_ids()})
 	if planet == "earth": cfg.merge({"s_iron": bid("iron_ore"), "s_copper": bid("copper_ore"), "s_coal": bid("coal_ore"), "s_log": bid("oak_log"), "s_leaves": bid("oak_leaves"), "s_food": bid("berry_bush")})
 	if planet == "oruna": cfg.merge({"s_iron": bid("violet_iron_ore"), "s_copper": bid("violet_copper_ore"), "s_coal": bid("ember_ore"), "s_log": bid("goldleaf_log"), "s_leaves": bid("goldleaf_leaves"), "s_food": bid("ember_bush")})

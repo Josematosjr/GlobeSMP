@@ -52,8 +52,8 @@ vec4 natural(float far) {
 #endif
 vec3 indirect() {
 	float s = shade.y * shade.y;
-	vec3 lamp = vec3(1.0, 0.76, 0.48) * pow(shade.z, 2.2) * 1.15;
-	return (g_ambient * s + lamp + vec3(0.012, 0.013, 0.018)) * mix(0.42, 1.0, shade.x);
+	vec3 lamp = vec3(1.0, 0.76, 0.48) * pow(shade.z, 1.65) * 1.1;
+	return (g_ambient * s + lamp + vec3(0.019, 0.021, 0.032)) * mix(0.42, 1.0, shade.x);
 }
 #ifdef SIMPLE
 vec3 all_light(vec3 n, float soft) {

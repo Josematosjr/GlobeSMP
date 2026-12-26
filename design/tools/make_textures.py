@@ -402,7 +402,7 @@ def magma(T):
     ids, seam = cells(T.r, 3, 4, 0.8, 1.3); T.keep = False
     T.put(X >= 0, "#3d2422", tones(T.r, 12, [-0.6, 0, 0.6])[ids], 0.0)
     near = seam | np.roll(seam, -1, 0) & (T.r.random((N, N)) < 0.6)
-    T.put(near, "#ff6a1e", 0.0, 1.0); T.put(seam, "#ffb43a", np.where(T.r.random((N, N)) < 0.4, 1.2, 0), 1.0)
+    T.put(seam, "#ff6a1e", 0.0, 0.8); T.put(seam & near & (T.r.random((N, N)) < 0.45), "#ffb43a", 0.6, 1.0)
 
 def fused(T): stone(T, 1.0, 0.0); T.t[(X - Y) % 7 == 0] += 0.9
 

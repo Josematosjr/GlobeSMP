@@ -27,7 +27,7 @@ b("red_rock", "Red Rock", "#a8502c", "stone", 1.3, "pickaxe", 1)
 b("gravel", "Gravel", "#8a8480", "noise", .6, "shovel")
 b("clay", "Clay", "#9aa3b0", "noise", .6, "shovel")
 b("mud", "Mud", "#4f4436", "noise", .5, "shovel")
-b("water", "Water", "#3f76d6", "plain", -1, drops=[], shape="liquid", solid=False, transparent=True)
+b("water", "Water", "#2b62ae", "plain", -1, drops=[], shape="liquid", solid=False, transparent=True)
 b("ice", "Ice", "#a8d4f0", "ice", .5, "pickaxe", 0, transparent=True)
 b("snow_block", "Snow", "#f3f8fc", "snow", .3, "shovel")
 b("coral_block", "Coral", "#ef6f8d", "noise", .8, "pickaxe", 1)
@@ -358,15 +358,15 @@ oruna += [ # these have no place on the map picture, the named regions bring the
 def planet(**k): return k
 PL = [
  planet(id="earth", name="Earth", kind="planet", parent=None, width=16384, depth=8192, gravity=1.0, breathable=True, day_minutes=20,
-  sky=dict(day="#5c9ce0", horizon="#c6dcf0", sunset="#ff9a5a", night="#0b1026"), fog="#cfe3f2", water_color="#3f76d6", liquid="water", height_map="earth_height.png", biome_map="earth_biomes.png", biomes=earth,
+  sky=dict(day="#5c9ce0", horizon="#c6dcf0", sunset="#ff9a5a", night="#0b1026"), fog="#cfe3f2", water_color="#2b62ae", liquid="water", height_map="earth_height.png", biome_map="earth_biomes.png", biomes=earth,
   ores=[o("coal_ore", 40, 200, 10, 12), o("iron_ore", 8, 140, 6, 10), o("copper_ore", 30, 140, 7, 7), o("gold_ore", 8, 45, 5, 2), o("bauxite_ore", 70, 150, 8, 8, ["savanna", "rainforest", "red_outback"]), o("clay", 85, 100, 12, 1), o("granite", 20, 170, 40, 2), o("limestone", 40, 150, 40, 1.5), o("marble", 30, 120, 34, .8), o("gravel", 10, 120, 24, 1), o("mossy_stone", 80, 150, 16, 1, ["temperate_forest", "rainforest", "redwood_forest", "wetland", "karst_forest"])],
   tagline="Green, generous and familiar.", strengths=["Food everywhere and fast crops", "Most iron, coal and gold", "Only source of rubber and aluminium"], challenges=["Best ores are deep", "No titanium or lumite", "Full gravity: slower climbing, harder falls"], discover_text="Earth. The old songs were right."),
  planet(id="oruna", name="Oruna", kind="planet", parent=None, width=12288, depth=6144, gravity=.8, breathable=True, day_minutes=28,
-  sky=dict(day="#a487b4", horizon="#f4b78c", sunset="#ff5f6e", night="#1a0f33"), fog="#e8aa82", water_color="#35b5ab", liquid="water", height_map="oruna_height.png", biome_map="oruna_biomes.png", biomes=oruna,
+  sky=dict(day="#a487b4", horizon="#f4b78c", sunset="#ff5f6e", night="#1a0f33"), fog="#e8aa82", water_color="#23838f", liquid="water", height_map="oruna_height.png", biome_map="oruna_biomes.png", biomes=oruna,
   ores=[o("ember_ore", 40, 200, 9, 11), o("violet_iron_ore", 30, 170, 5, 8), o("violet_copper_ore", 40, 170, 8, 10), o("titanium_ore", 20, 80, 5, 4), o("lumite_ore", 20, 110, 4, 2), o("lumite_ore", 60, 160, 5, 6, ["crystal_fields"]), o("ochre_rock", 40, 170, 40, 2), o("plum_rock", 20, 120, 40, 2), o("hexstone", 10, 80, 40, 1.5), o("amethyst_crystal", 20, 90, 6, .6)],
   tagline="Amber plains under two moons.", strengths=["Low gravity: jump higher, fall softer", "Ores close to the surface", "Only source of titanium and lumite", "Two moons close by"], challenges=["Slower crops and fewer animals", "Less water", "No rubber, aluminium or gold"], discover_text="Oruna. Two moons, and room for everyone."),
  planet(id="luna", name="Luna", kind="moon", parent="earth", width=4096, depth=2048, gravity=.35, breathable=False, day_minutes=40,
-  sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#3f76d6", liquid=None, height_map=None, biome_map=None,
+  sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#2b62ae", liquid=None, height_map=None, biome_map=None,
   biomes=[
    bio("helion_basin", "Helion Basin", "silver_dust", "regolith", "moonstone", dict(rough=.2, crack=.3), [T("shards", "helion_crystal", None, .01), rock_("moonstone", .01)], P(crystal_cluster=.01), "The dust glitters back at you.", "#cfe8e4", crack_fill="helion_crystal"),
    bio("moon_highlands", "Moon Highlands", "regolith", "regolith", "moonstone", dict(rough=.8, alp=.25), [rock_("moonstone", .02)], P(pebbles=.02), "One small step. Then a very long jump.", "#b9bbc0"),
@@ -406,7 +406,7 @@ PL = [
    bio("frozen_forest", "Frozen Forest", "snow_block", "packed_snow", "rime_rock", dict(rough=.4, river=0), [T("spruce", "petrified_log", "frost_leaves", .22), T("dead", "petrified_log", None, .03)], P(frost_bloom=.04), "Trees, or something that remembered trees.", "#c8e4f8", only=True)],
   ores=[o("frostglass_ore", 30, 140, 5, 5), o("copper_ore", 20, 90, 4, 3), o("rime_rock", 20, 150, 40, 2), o("clear_ice", 30, 150, 24, 1.5), o("frost_crystal", 20, 120, 5, .8)], tagline="The frozen moon.", strengths=["Only source of frostglass, for coolant"], challenges=["No air"], discover_text="Mirel. Small, bright and very cold."),
  planet(id="meridian", name="Meridian Station", kind="station", parent=None, width=256, depth=256, gravity=1.0, breathable=True, day_minutes=20,
-  sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#3f76d6", liquid=None, height_map=None, biome_map=None, biomes=[], ores=[],
+  sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#2b62ae", liquid=None, height_map=None, biome_map=None, biomes=[], ores=[],
   tagline="Neutral ground between worlds.", rules=["No building or claiming", "No fighting", "Home of the Exchange"], discover_text="Meridian Station. The lights are on. Nobody is home.")]
 # --- planet scale: Jose wants planets about 100,000 blocks across, so about 314,000 around ---
 SIZE = dict(earth=(315392, 157696), oruna=(315392, 157696), luna=(78848, 39424), ashka=(78848, 39424), mirel=(53248, 26624), meridian=(256, 256))

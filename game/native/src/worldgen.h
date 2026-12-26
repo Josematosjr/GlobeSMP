@@ -140,6 +140,7 @@ struct Generator {
 	std::vector<uint8_t> layout; // the station's blocks, see station.h
 	std::vector<uint16_t> layout_ids; // block for each number in the layout
 	bool has_liquid = true, any_over = false;
+	float sea_rgb[3] = { 43, 98, 174 }; // the sea from afar
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
 
 	std::vector<Feat> feats;
@@ -1277,7 +1278,7 @@ struct Generator {
 						if (!column)
 							for (int y = y0; y <= y1; y++) b[sidx(x, y, z)] = f.b && y <= lake ? f.b : 0;
 						uint32_t q = hash2(wx, wz, seed ^ 6800);
-						if (f.a && y0 > 6 && (n2(fx, fz, 16, 124) > 0.1f || column)) {
+						if (f.a && y0 > 6 && (n2(fx, fz, 16, 124) > (REG[f.a].light ? 0.42f : 0.1f) || (column && !REG[f.a].light))) {
 							for (int y = y0 - 2; y < y0; y++) b[sidx(x, y, z)] = f.a;
 							if (y1 < h - 7 && y1 > y0) for (int y = y1 + 1; y < y1 + 3; y++) b[sidx(x, y, z)] = f.a;
 						}
@@ -1624,7 +1625,7 @@ struct Generator {
 		if (has_liquid && h < SEA) {
 			if (ice && (edge_dist(x, z) < D / 26 || (bd.floes && n2(x + 0.5, z + 0.5, 32, 46) > 0.02f))) c = &REG[ice];
 			else {
-				const BlockDef &wd = REG[water];
+				const struct { float r, g, b; } wd = { sea_rgb[0], sea_rgb[1], sea_rgb[2] };
 				float k = clampf((SEA - h) / 34.0f, 0.0f, 1.0f);
 				float r = lerpf(wd.r * 0.95f, wd.r * 0.40f, k), g = lerpf(std::min(255.0f, wd.g * 1.12f), wd.g * 0.55f, k), bl = lerpf(wd.b, wd.b * 0.68f, k);
 				if (bd.sea && k < 0.8f && !bd.heads.empty()) { // reefs shine through

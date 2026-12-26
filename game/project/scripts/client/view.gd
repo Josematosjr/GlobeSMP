@@ -22,6 +22,7 @@ var cloud_mat := ShaderMaterial.new()
 var station_proxy: StationView
 var near_r := 0.0
 var underwater := false
+var sea_now := "?" ## the water colour of the planet we are on
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var day := 1.0 ## 0 night to 1 day
 var bend_t := 0.0
@@ -338,6 +339,9 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		globes[id].mat.set_shader_parameter("veil_k", vk)
 		if globes[id].atmo: globes[id].atmo.set_shader_parameter("dim", 1.0 - vk)
 	sky_mat.set_shader_parameter("stars_basis", to_local.basis.transposed())
+	if not outer and pl.get("water_color", "") != sea_now:
+		sea_now = pl.get("water_color", "")
+		mats[2].set_shader_parameter("water_color", Color(sea_now) if sea_now else Color("#2b62ae"))
 	# the light itself
 	var vis := 1.0 if outer else lerpf(smoothstep(-0.05, 0.14, up), 1.0, vac)
 	var warm: Color = Color(1.0, 0.93, 0.8).lerp(Color(1.0, 0.62, 0.36), (1.0 - smoothstep(0.05, 0.42, up)) * air * (1.0 - vac))
@@ -366,9 +370,10 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	env.fog_enabled = underwater or (not outer and vac < 0.9)
 	if underwater:
 		var wc := Color(pl.get("water_color", "#3f76d6"))
-		env.fog_light_color = wc.darkened(0.3 + 0.55 * (1.0 - day))
-		env.fog_depth_begin = 0.0
-		env.fog_depth_end = 64.0
+		env.fog_light_color = wc.darkened(0.12 + 0.68 * (1.0 - day))
+		env.fog_depth_begin = 2.0
+		env.fog_depth_end = 84.0
+		env.fog_depth_curve = 1.25
 		env.fog_density = 1.0
 		env.fog_sky_affect = 1.0
 	elif env.fog_enabled:
