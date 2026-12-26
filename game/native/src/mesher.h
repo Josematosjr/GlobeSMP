@@ -316,5 +316,6 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 			side(0, i + 1, x == LN); side(1, i - 1, x == 1);
 			side(4, i + M, z == LN); side(5, i - M, z == 1);
 		}
+	for (auto &q : g.builders) q->mesh_far(g, bx, bz, LN * step, step, out, ymax);
 }
 } // namespace globe

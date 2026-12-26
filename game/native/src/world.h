@@ -1,5 +1,6 @@
 #pragma once
 #include "mesher.h"
+#include "places.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -51,6 +52,7 @@ class GlobeWorld : public godot::RefCounted {
 	struct LodR { godot::RID mesh, inst; bool ready = false, asked = false, visible = false; uint64_t used = 0; int tx = 0, tz = 0, step = 0; };
 
 	std::shared_ptr<Generator> gen;
+	std::shared_ptr<PlaceBuilder> built;
 	std::shared_ptr<Shared> sh = std::make_shared<Shared>();
 	std::unordered_map<uint64_t, ColPtr> cols;
 	std::unordered_set<uint64_t> asked;
@@ -111,6 +113,7 @@ public:
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
+	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;

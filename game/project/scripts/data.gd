@@ -6,7 +6,10 @@ const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worl
 const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
-const PARTS := ["station", "ships", "characters", "ui"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "ui", "places", "loot"] ## extra data files, read after the main one
+const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"]
+const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
+const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
@@ -27,6 +30,8 @@ var tutorial: Array = []
 var rules := {}
 var intro: Array = []
 var sites := {} ## planet -> PackedInt32Array x,z
+var places := {} ## planet -> [built places and natural wonders], see design/places/README.md
+var places_off := {} ## place id -> true, for places this server leaves out because somebody had built there first
 var content_hash := ""
 var layers: Array = [] ## texture recipes: {pattern, color, ...}
 
@@ -36,6 +41,7 @@ func _ready() -> void:
 	_load_blocks()
 	_load_items()
 	_load_planets()
+	_load_places()
 	animals = read_json("animals").animals
 	for a in animals: animal_by_id[a.id] = a
 	tutorial = read_json("tutorial").steps
@@ -50,6 +56,8 @@ func _hash() -> String:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
 	for f in ["earth.map", "oruna.map", "crash_sites.json"]: all += FileAccess.get_sha256("res://data/" + f)
+	for f in PLACE_FILES:
+		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
 func read_json(n: String) -> Dictionary:
@@ -87,6 +95,7 @@ func _load_blocks() -> void:
 		var side_c := Color(b.get("color_side", b.color))
 		var ex := {"id": b.id}
 		if b.has("ore_color"): ex.ore = Color(b.ore_color)
+		for q in ["line", "frame", "moss"]: if b.has(q): ex[q] = Color(b[q])
 		var side := 0
 		var top := 0
 		var bottom := 0
@@ -167,6 +176,42 @@ func _load_planets() -> void:
 			s.append(int(q.v * p.depth))
 		sites[p.id] = s
 
+func _load_places() -> void:
+	for p in planets: places[p.id] = []
+	for f in PLACE_FILES:
+		if not FileAccess.file_exists("res://data/" + f): continue
+		for p in JSON.parse_string(FileAccess.get_file_as_string("res://data/" + f)).places:
+			if places.has(p.planet): places[p.planet].append(p)
+
+## The built places of one world, with block names turned into numbers.
+func _built(planet: String) -> Array:
+	var out := []
+	var raw := {} # several places may share one block file
+	for i in places[planet].size():
+		var p: Dictionary = places[planet][i]
+		if not p.has("pieces"): continue
+		var f: String = p.get("file", p.id)
+		if not raw.has(f): raw[f] = FileAccess.get_file_as_bytes("res://data/places/%s.place" % f)
+		var names := {}
+		var ps := []
+		for q in p.pieces:
+			var s: String = q.get("sit", "ground")
+			var o := {"sit": SITS.get(s, 4), "with": names.get(s, 0), "base": bid(q.get("base"))}
+			o.merge(q)
+			names[q.name] = ps.size()
+			ps.append(o)
+		var pads := []
+		for q in p.get("pads", []):
+			var o := {"flags": 0}
+			for n in str(q.get("flags", "")).split(" ", false): o.flags |= PAD_FLAGS.get(n, 0)
+			o.merge(q)
+			pads.append(o)
+		var pal := PackedInt32Array()
+		for n in p.palette: pal.append(bid(n))
+		out.append({"id": p.id, "index": i, "x": int(p.x), "z": int(p.z), "turn": int(p.get("turn", 0)), "off": places_off.has(p.id), "palette": pal, "pads": pads, "pieces": ps,
+			"chests": p.get("chests", []).map(func(c): return {"x": int(c.x), "y": int(c.y), "z": int(c.z), "piece": names.get(c.get("piece"), 0)}), "data": raw[f]})
+	return out
+
 func bid(n) -> int:
 	return block_id.get(n, 0) if n != null else 0
 
@@ -221,6 +266,7 @@ func make_world(planet: String) -> GlobeWorld:
 		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "biomes": mask})
 	cfg.ores = ores
 	cfg.sites = sites[planet]
+	cfg.places = _built(planet)
 	w.configure(cfg)
 	return w
 

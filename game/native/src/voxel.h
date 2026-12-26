@@ -169,6 +169,17 @@ enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM
 struct Surface { float h; int biome; };
 
 struct Generator;
+// Ground kept level for something built. See design/places/README.md.
+enum { PAD_KEEP_PLANTS = 1, PAD_SOFT = 2, PAD_SEABED = 4 };
+struct Pad { int x = 0, z = 0; float radius = 20, edge = 10; int y = 0, flags = 0; };
+// Adds built things to the land. Worker threads call build and far, so those only read.
+struct Builder {
+	virtual ~Builder() {}
+	virtual void init(Generator &g) {}
+	virtual void build(const Generator &g, std::vector<uint16_t> &b, int bx, int bz) const {}
+	virtual bool far(const Generator &g, int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side) const { return false; }
+	virtual void mesh_far(const Generator &g, int x0, int z0, int size, int step, struct Geo &out, float &ymax) const {}
+};
 inline uint16_t station_block(const Generator &g, int x, int y, int z); // station.h
 struct Generator {
 	int W = 4096, D = 2048;
@@ -185,6 +196,37 @@ struct Generator {
 	uint16_t st_floor = 0, st_wall = 0, st_glass = 0, st_lamp = 0, st_accent = 0, st_terminal = 0;
 	bool has_liquid = true;
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
+	std::vector<Pad> pads;
+	std::vector<std::vector<int>> pad_cells; // pads by 512 block cell
+	std::vector<std::shared_ptr<Builder>> builders;
+
+	void add_pad(Pad p) {
+		p.x = imod(p.x, W);
+		if (!p.y) {
+			float h = height_f(p.x, p.z);
+			p.y = int((p.flags & PAD_SEABED) || !has_liquid ? h : std::max(h, float(SEA) + 1));
+		}
+		if (pad_cells.empty()) pad_cells.resize(size_t(W / 512) * (D / 512 + 1));
+		int r = int(p.radius + p.edge) + 1;
+		for (int cz = std::max(0, p.z - r) / 512; cz <= std::min(D - 1, p.z + r) / 512; cz++)
+			for (int cx = int(std::floor((p.x - r) / 512.0)); cx <= int(std::floor((p.x + r) / 512.0)); cx++) pad_cells[size_t(cz) * (W / 512) + imod(cx, W / 512)].push_back(int(pads.size()));
+		pads.push_back(p);
+	}
+	const std::vector<int> *pads_near(int x, int z) const {
+		if (pad_cells.empty() || z < 0 || z >= D) return nullptr;
+		return &pad_cells[size_t(z / 512) * (W / 512) + imod(x, W) / 512];
+	}
+	// 1 inside a pad, easing to 0 over its edge.
+	float pad_weight(const Pad &p, int x, int z) const {
+		int dx = std::abs(imod(x, W) - p.x), dz = z - p.z;
+		dx = std::min(dx, W - dx);
+		float d2 = float(dx) * dx + float(dz) * dz, r = p.radius + p.edge;
+		return d2 >= r * r ? 0.0f : 1.0f - smooth(p.radius, r, std::sqrt(d2));
+	}
+	bool on_pad(int x, int z, int &flags) const {
+		if (auto *l = pads_near(x, z)) for (int i : *l) if (pad_weight(pads[i], x, z) > 0.55f) { flags = pads[i].flags; return true; }
+		return false;
+	}
 
 	// Lattice noise that repeats every W blocks, so the east and west edges meet.
 	// Doubles, because planets are 315,000 blocks around and floats would lose the fraction.
@@ -283,6 +325,15 @@ struct Generator {
 		return b;
 	}
 	float height_f(int x, int z) const {
+		float h = wild_height(x, z);
+		if (auto *l = pads_near(x, z))
+			for (int i : *l) {
+				float w = pad_weight(pads[i], x, z);
+				if (w > 0) h = lerpf(h, pads[i].y + 0.5f, pads[i].flags & PAD_SOFT ? w * 0.6f : w);
+			}
+		return h;
+	}
+	float wild_height(int x, int z) const {
 		double fx = x + 0.5, fz = z + 0.5;
 		if (kind == STATION) return 0;
 		float d8 = n2(fx, fz, 8, 3), d32 = n2(fx, fz, 32, 2), d64 = n2(fx, fz, 64, 1), d256 = n2(fx, fz, 256, 7);
@@ -521,10 +572,13 @@ struct Generator {
 					uint16_t top, under, rock = biomes[s.biome].rock ? biomes[s.biome].rock : stone;
 					top_blocks(s, h, top, under);
 					bool wet = has_liquid && h < SEA + 2;
+					int pf = 0;
+					bool pad = on_pad(bx + x, bz + z, pf);
 					int soil = 3 + int(hash2(bx + x, bz + z, seed ^ 31) % 2);
 					for (int y = 0; y <= h; y++) {
 						uint16_t id = y == h ? top : (y > h - soil ? under : rock);
 						if (y < 2 || (y < 4 && (hash3(bx + x, y, bz + z, seed) & 1))) id = bedrock;
+						else if (y > h - 40 && pad) {}
 						else if (y < h - (wet ? 8 : 0)) {
 							float lim = 0.085f + (y < 50 ? 0.03f : 0.0f);
 							if (std::fabs(tri(c1, x, y, z)) < lim && std::fabs(tri(c2, x, y, z)) < lim) id = 0;
@@ -588,7 +642,8 @@ struct Generator {
 					if (!inside) s.h = height_f(wx, wz);
 					int h = int(s.h);
 					if (has_liquid && h <= SEA) continue;
-					if (near_site(wx, wz, 9)) continue;
+					int pf = 0;
+					if (near_site(wx, wz, 9) || on_pad(wx, wz, pf)) continue;
 					for (const TreeDef &t : bd.trees) {
 						if (roll < t.density) { tree(b, lx, h + 1, lz, t, r); break; }
 						roll -= t.density;
@@ -599,7 +654,8 @@ struct Generator {
 					const Surface &s = surf[x + z * CS];
 					int h = int(s.h);
 					const BiomeDef &bd = biomes[s.biome];
-					if (h >= WH - 2 || !b[sidx(x, h, z)]) continue;
+					int pf = 0;
+					if (h >= WH - 2 || !b[sidx(x, h, z)] || (on_pad(bx + x, bz + z, pf) && !(pf & PAD_KEEP_PLANTS))) continue;
 					uint16_t *c = &b[sidx(x, h + 1, z)];
 					if (bd.heads && has_liquid && h < SEA - 4) {
 						// one clump per 6x6 cell, from its own dice, so neighbouring columns agree
@@ -637,6 +693,7 @@ struct Generator {
 				if (dx < -W / 2) dx += W;
 				if (std::abs(dx) < 90 && std::abs(dz) < 90) starter_ring(b, st.first, st.second, dx + 16, dz + 16);
 			}
+		for (auto &q : builders) q->build(*this, b, bx, bz);
 		if (edits)
 			for (auto &e : *edits)
 				if (e.first < b.size()) b[e.first] = e.second;
@@ -650,6 +707,7 @@ struct Generator {
 		h = std::floor(s.h);
 		uint16_t top, under;
 		if (biomes.empty()) { rgb[0] = rgb[1] = rgb[2] = 128; return; }
+		if (step) for (auto &q : builders) if (q->far(*this, x, z, step, h, rgb, nullptr)) return;
 		top_blocks(s, int(h), top, under);
 		const BiomeDef &bd = biomes[s.biome];
 		const BlockDef *c = &REG[top];
@@ -672,7 +730,7 @@ struct Generator {
 				return;
 			}
 			h = SEA;
-		} else if (step && bd.tree_total > 0.02f) {
+		} else if (int pf = 0; step && bd.tree_total > 0.02f && !on_pad(x, z, pf)) {
 			const TreeDef &t = bd.trees[0];
 			float cover = std::min(0.9f, bd.tree_total * 1.7f);
 			if (h01(mix32(q + 5)) < cover) {

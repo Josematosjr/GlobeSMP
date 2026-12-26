@@ -1,0 +1,531 @@
+"""Drawing tools for built places, the baker, and a quick preview picture.
+
+    from kit import *
+    p = Place("earth_example", "Example", "earth", lat=41.89, lon=12.49, r=60, kind="ruin", text="One line.")
+    a = p.piece("hall", 20, 12, 14, sit="ground", y=1, base="stone")
+    a[0:20, 0, 0:14] = "travertine"
+    p.bake()
+
+x grows east, z grows south, y up. A piece starts out as "keep" everywhere (leaves the land alone); "air" carves.
+See PLACES.md in the project's toolchain folder and README.md here."""
+import gzip, hashlib, json, math, os
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "../.."))
+DATA = os.path.join(ROOT, "game/project/data")
+SIZES = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248}
+ALL = []  # every place made in this run
+
+
+# ---------------------------------------------------------------- noise and dice
+def rng(*seed):
+    return np.random.default_rng(int(hashlib.sha256(repr(seed).encode()).hexdigest()[:12], 16))
+
+
+def noise2(w, d, cell, seed):
+    """Smooth noise, 0 to 1, on a w by d grid."""
+    g = rng("n2", seed).random((int(w / cell) + 3, int(d / cell) + 3))
+    x, z = np.arange(w) / cell, np.arange(d) / cell
+    ix, iz = x.astype(int), z.astype(int)
+    s = lambda t: t * t * (3 - 2 * t)
+    tx, tz = s(x - ix)[:, None], s(z - iz)[None, :]
+    a, b, c, e = g[np.ix_(ix, iz)], g[np.ix_(ix + 1, iz)], g[np.ix_(ix, iz + 1)], g[np.ix_(ix + 1, iz + 1)]
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + e * tx) * tz
+
+
+def noise3(w, h, d, cell, seed):
+    """Smooth noise, 0 to 1, indexed x, y, z."""
+    n = [int(v / cell) + 3 for v in (w, h, d)]
+    g = rng("n3", seed).random(n)
+    s = lambda t: t * t * (3 - 2 * t)
+    ax = [np.arange(v) / cell for v in (w, h, d)]
+    i = [a.astype(int) for a in ax]
+    t = [s(a - k) for a, k in zip(ax, i)]
+    g = g[i[0]] * (1 - t[0])[:, None, None] + g[i[0] + 1] * t[0][:, None, None]
+    g = g[:, i[1]] * (1 - t[1])[None, :, None] + g[:, i[1] + 1] * t[1][None, :, None]
+    return g[:, :, i[2]] * (1 - t[2])[None, None, :] + g[:, :, i[2] + 1] * t[2][None, None, :]
+
+
+# ---------------------------------------------------------------- places and pieces
+class Piece:
+    def __init__(self, place, name, w, h, d, at, sit, y, base, anchor):
+        self.p, self.name, self.w, self.h, self.d = place, name, w, h, d
+        self.dx, self.dz = at if at is not None else (-(w // 2), -(d // 2))
+        self.sit, self.y, self.base = sit, y, base
+        self.ax, self.az = anchor if anchor else (w // 2, d // 2)
+        self.v = np.zeros((w, h, d), np.uint8)
+        self.X, self.Y, self.Z = np.ogrid[:w, :h, :d]
+
+    def _i(self, name):
+        return name if isinstance(name, (int, np.integer, np.ndarray)) else self.p.num(name)
+
+    def __setitem__(self, key, name):
+        self.v[key] = self._i(name)
+
+    def __getitem__(self, key):
+        return self.v[key]
+
+    def solid(self):
+        return self.v > 1
+
+    # ---- shapes; every one takes a block name last and stays inside the piece
+    def _cut(self, x0, y0, z0, x1, y1, z1):
+        return (slice(max(0, x0), max(0, x1 + 1)), slice(max(0, y0), max(0, y1 + 1)), slice(max(0, z0), max(0, z1 + 1)))
+
+    def box(self, x0, y0, z0, x1, y1, z1, name):
+        """Filled box, both corners included."""
+        self.v[self._cut(x0, y0, z0, x1, y1, z1)] = self._i(name)
+
+    def walls(self, x0, y0, z0, x1, y1, z1, name, t=1):
+        for a in ((x0, y0, z0, x0 + t - 1, y1, z1), (x1 - t + 1, y0, z0, x1, y1, z1), (x0, y0, z0, x1, y1, z0 + t - 1), (x0, y0, z1 - t + 1, x1, y1, z1)):
+            self.box(*a, name)
+
+    def room(self, x0, y0, z0, x1, y1, z1, wall, floor=None, roof=None, inside="air"):
+        """Walls with a cleared inside."""
+        self.box(x0, y0, z0, x1, y1, z1, inside)
+        self.walls(x0, y0, z0, x1, y1, z1, wall)
+        if floor: self.box(x0, y0, z0, x1, y0, z1, floor)
+        if roof: self.box(x0, y1, z0, x1, y1, z1, roof)
+
+    def cyl(self, cx, y0, cz, r, y1, name, inner=0, rz=None, squash=2):
+        """Upright round (or oval) column from y0 to y1. inner: radius left hollow."""
+        q = (np.abs((self.X[:, 0, :] - cx) / r) ** squash + np.abs((self.Z[:, 0, :] - cz) / (rz or r)) ** squash) <= 1
+        if inner:
+            k = inner / r
+            q &= (np.abs((self.X[:, 0, :] - cx) / (r * k)) ** squash + np.abs((self.Z[:, 0, :] - cz) / ((rz or r) * k)) ** squash) > 1
+        self.v[:, max(0, y0):y1 + 1, :][np.broadcast_to(q[:, None, :], (self.w, len(range(self.h)[max(0, y0):y1 + 1]), self.d))] = self._i(name)
+
+    def dome(self, cx, cy, cz, r, name, ry=None, shell=0, up=True):
+        """Half ball (or whole with up=False). shell: wall thickness, 0 for solid."""
+        ry = ry or r
+        q = ((self.X - cx) / r) ** 2 + ((self.Y - cy) / ry) ** 2 + ((self.Z - cz) / r) ** 2
+        m = q <= 1
+        if shell: m &= (((self.X - cx) / (r - shell)) ** 2 + ((self.Y - cy) / max(1, ry - shell)) ** 2 + ((self.Z - cz) / (r - shell)) ** 2) > 1
+        if up: m &= self.Y >= cy
+        self.v[m] = self._i(name)
+        return m
+
+    def cone(self, cx, y0, cz, r, y1, name, r1=0.0, square=False):
+        """Tapers from r at y0 to r1 at y1."""
+        k = r + (r1 - r) * (self.Y - y0) / max(1, y1 - y0)
+        a, b = np.abs(self.X - cx), np.abs(self.Z - cz)
+        m = (np.maximum(a, b) <= k) if square else (a * a + b * b <= k * k)
+        m = m & (self.Y >= y0) & (self.Y <= y1)
+        self.v[m] = self._i(name)
+
+    def line(self, a, b, name, t=0.6, over=True):
+        """Straight beam between two points, t is half its thickness."""
+        a, b = np.array(a, float), np.array(b, float)
+        n = int(np.abs(b - a).max() * 2) + 1
+        r = int(math.ceil(t - 0.5))
+        for k in range(n + 1):
+            c = a + (b - a) * k / n
+            lo = np.floor(c - r + 0.5 - (t % 1 if t < 1 else 0) * 0).astype(int)
+            hi = np.floor(c + r + 0.5).astype(int)
+            s = self._cut(*lo, *hi)
+            if over: self.v[s] = self._i(name)
+            else: self.v[s] = np.where(self.v[s] > 1, self.v[s], self._i(name))
+
+    def curve(self, f, name, n=200, t=0.6, over=True):
+        """Beam along f(0..1) -> (x, y, z)."""
+        pts = [f(k / n) for k in range(n + 1)]
+        for a, b in zip(pts, pts[1:]): self.line(a, b, name, t, over)
+
+    def arch(self, axis, at, thick, c, y0, half, name="air", rise=None):
+        """Round-topped opening. axis 'x': passes through along x, centred on z=c; at..at+thick-1 is its depth."""
+        rise = rise if rise is not None else half
+        for k in range(-int(half), int(half) + 1):
+            top = y0 + rise + int(round(math.sqrt(max(0, (half + 0.4) ** 2 - k * k))))
+            if axis == "x": self.box(at, y0, c + k, at + thick - 1, top - 1, c + k, name)
+            else: self.box(c + k, y0, at, c + k, top - 1, at + thick - 1, name)
+
+    def gable(self, x0, y0, z0, x1, z1, roof, wall=None, along="x", over=1, step=1, thick=1):
+        """Pitched roof whose ridge runs along x or z. over: how far it hangs out. Gives back the ridge height."""
+        a0, a1 = (z0 - over, z1 + over) if along == "x" else (x0 - over, x1 + over)
+        b0, b1 = (x0 - over, x1 + over) if along == "x" else (z0 - over, z1 + over)
+        k, y = 0, y0
+        while a0 + k <= a1 - k:
+            for s in (a0 + k, a1 - k):
+                q = (b0, y, s, b1, y + thick - 1, s) if along == "x" else (s, y, b0, s, y + thick - 1, b1)
+                self.box(*q, roof)
+            if wall and k >= over:
+                for e in ((x0, x1) if along == "x" else (z0, z1)):
+                    q = (e, y0, a0 + k + 1, e, y + thick - 2 if thick > 1 else y - 1, a1 - k - 1) if along == "x" else (a0 + k + 1, y0, e, a1 - k - 1, y - 1, e)
+                    for yy in (y,):
+                        r = (e, yy, a0 + k + 1, e, yy, a1 - k - 1) if along == "x" else (a0 + k + 1, yy, e, a1 - k - 1, yy, e)
+                        self.box(*r, wall)
+            k += 1
+            y += step
+        return y - step
+
+    def hip(self, x0, y0, z0, x1, z1, roof, over=1, step=1, top=None):
+        """Roof sloping on all four sides."""
+        k, y = -over, y0
+        while x0 + k <= x1 - k and z0 + k <= z1 - k:
+            self.walls(x0 + k, y, z0 + k, x1 - k, y + step - 1, z1 - k, roof)
+            if min(x1 - x0 - 2 * k, z1 - z0 - 2 * k) <= 1: self.box(x0 + k, y, z0 + k, x1 - k, y, z1 - k, top or roof)
+            k += 1
+            y += step
+        return y - step
+
+    def windows(self, x0, y0, z0, x1, y1, z1, name, w=1, h=2, gx=2, gy=2, lit=None, share=0.0, seed=0, skip=0.0):
+        """Rows of windows in a flat wall (one of the axes has no extent). share: how many are lit."""
+        r = rng("win", self.p.id, seed, x0, y0, z0)
+        along = 0 if z0 == z1 else 2
+        a0, a1 = (x0, x1) if along == 0 else (z0, z1)
+        span = a1 - a0 + 1
+        n = (span + gx) // (w + gx)
+        pad = (span - n * (w + gx) + gx) // 2
+        for y in range(y0, y1 - h + 2, h + gy):
+            for k in range(n):
+                if skip and r.random() < skip: continue
+                a = a0 + pad + k * (w + gx)
+                m = lit if lit and r.random() < share else name
+                q = (a, y, z0, a + w - 1, y + h - 1, z0) if along == 0 else (x0, y, a, x0, y + h - 1, a + w - 1)
+                self.box(*q, m)
+
+    def paste(self, other, x, y, z, turn=0, mirror=False):
+        """Copies another piece (or array) in, skipping its keep cells."""
+        a = other.v if isinstance(other, Piece) else other
+        if mirror: a = a[::-1]
+        a = np.rot90(a, turn, (0, 2))
+        x0, y0, z0 = max(0, x), max(0, y), max(0, z)
+        x1, y1, z1 = min(self.w, x + a.shape[0]), min(self.h, y + a.shape[1]), min(self.d, z + a.shape[2])
+        if x0 >= x1 or y0 >= y1 or z0 >= z1: return
+        s = a[x0 - x:x1 - x, y0 - y:y1 - y, z0 - z:z1 - z]
+        t = self.v[x0:x1, y0:y1, z0:z1]
+        t[s > 0] = s[s > 0]
+
+    # ---- age
+    def swap(self, names, to, share, cell=6, seed=0, area=None):
+        """Turns patches of some blocks into another, such as clean stone into mossy stone."""
+        s = area or (slice(None),) * 3
+        v = self.v[s]
+        ids = [self.p.num(n) for n in ([names] if isinstance(names, str) else names)]
+        n = noise3(*v.shape, cell, (self.p.id, "swap", to, seed)) * 0.75 + 0.25 * rng(self.p.id, "sw", to, seed).random(v.shape)
+        cut = np.quantile(n[::3, ::2, ::3], 1 - share)
+        v[np.isin(v, ids) & (n > cut)] = self.p.num(to)
+
+    def crumble(self, height, rough=6, cell=9, seed=0, area=None, keep=()):
+        """Everything above a ragged line falls away. height: a number, or an array over x, z."""
+        s = area or (slice(None),) * 3
+        v = self.v[s]
+        w, h, d = v.shape
+        top = np.broadcast_to(np.asarray(height, float), (w, d)) + (noise2(w, d, cell, (self.p.id, "cr", seed)) - 0.5) * 2 * rough
+        top = top + (rng(self.p.id, "cr2", seed).random((w, d)) - 0.5) * 1.5
+        m = (np.arange(h)[None, :, None] > top[:, None, :]) & (v > 1)
+        for k in keep: m &= v != self.p.num(k)
+        v[m] = 1
+
+    def holes(self, share, cell=5, seed=0, area=None, names=None, to="air"):
+        """Bites out of walls and floors."""
+        s = area or (slice(None),) * 3
+        v = self.v[s]
+        n = noise3(*v.shape, cell, (self.p.id, "ho", seed))
+        m = (n > np.quantile(n[::3, ::2, ::3], 1 - share)) & (v > 1)
+        if names: m &= np.isin(v, [self.p.num(k) for k in names])
+        v[m] = self.p.num(to)
+
+    def settle(self, area=None):
+        """Drops blocks that hang free after damage (nothing solid below, beside or connected within two steps)."""
+        s = area or (slice(None),) * 3
+        v = self.v[s]
+        held = np.zeros(v.shape, bool)
+        solid = v > 1
+        held[:, 0] = solid[:, 0]
+        for y in range(1, v.shape[1]):
+            h = held[:, y - 1] & solid[:, y]
+            for _ in range(7):
+                g = h.copy()
+                g[1:] |= h[:-1]; g[:-1] |= h[1:]; g[:, 1:] |= h[:, :-1]; g[:, :-1] |= h[:, 1:]
+                g &= solid[:, y]
+                if (g == h).all(): break
+                h = g
+            held[:, y] = h
+        v[solid & ~held] = 1
+
+    def vines(self, share, seed=0, long=7, area=None, on=None, top=False):
+        """Ivy that spreads down walls from ledges and roof edges."""
+        s = area or (slice(None),) * 3
+        v = self.v[s]
+        w, h, d = v.shape
+        solid = v > 1
+        free = ~solid
+        r = rng(self.p.id, "vine", seed)
+        patch = noise3(w, h, d, 11, (self.p.id, "vp", seed))
+        cut = np.quantile(patch[::3, ::3, ::3], 1 - min(1, share * 2.2))
+        vine = self.p.num("hanging_vines")
+        ivy = self.p.num("ivy_block")
+        for ax, sh in ((0, 1), (0, -1), (2, 1), (2, -1)):
+            nb = np.roll(solid, sh, ax)
+            edge = [slice(None)] * 3
+            edge[ax] = 0 if sh == 1 else -1
+            nb[tuple(edge)] = False
+            spot = free & nb & (patch > cut) & (r.random(v.shape) < 0.16)
+            # begin where the wall ends above, or anywhere with small chance
+            above = np.ones_like(solid); above[:, :-1] = ~np.roll(nb, -1, 1)[:, :-1]
+            spot &= above | (r.random(v.shape) < 0.2)
+            xs, ys, zs = np.nonzero(spot)
+            ln = r.integers(2, long + 1, len(xs))
+            thick = r.random(len(xs)) < 0.35
+            for k in range(long):
+                go = k < ln
+                yy = ys - k
+                go &= yy >= 0
+                a, b, c = xs[go], yy[go], zs[go]
+                ok = free[a, b, c]
+                a, b, c, t = a[ok], b[ok], c[ok], thick[go][ok] & (k < 2)
+                v[a, b, c] = np.where(t, ivy, vine)
+        if top: self.grow(top if isinstance(top, float) else 0.12, seed, area)
+
+    def grow(self, share, seed=0, area=None, what=("moss_block",), plants=("tall_grass", "fern"), min_y=1):
+        """Moss, grass and ferns on flat open tops."""
+        s = area or (slice(None),) * 3
+        v = self.v[s]
+        w, h, d = v.shape
+        r = rng(self.p.id, "grow", seed)
+        n = noise2(w, d, 7, (self.p.id, "gr", seed))
+        spot = (n > np.quantile(n, 1 - min(1, share * 1.6))) & (r.random((w, d)) < 0.75)
+        for y in range(min_y, h - 1):
+            m = (v[:, y] > 1) & (v[:, y + 1] < 2) & spot
+            if not m.any(): continue
+            v[:, y][m] = r.choice([self.p.num(k) for k in what], int(m.sum()))
+            g = m & (r.random((w, d)) < 0.45)
+            v[:, y + 1][g] = r.choice([self.p.num(k) for k in plants], int(g.sum()))
+
+    def rubble(self, blocks, amount, y=0, seed=0, area=None, high=3):
+        """Heaps of fallen stones on the floor at height y. area: x0, z0, x1, z1."""
+        x0, z0, x1, z1 = area or (0, 0, self.w - 1, self.d - 1)
+        w, d = x1 - x0 + 1, z1 - z0 + 1
+        n = noise2(w, d, 5, (self.p.id, "ru", seed)) * 0.7 + noise2(w, d, 2, (self.p.id, "ru2", seed)) * 0.3
+        cut = np.quantile(n, 1 - amount)
+        up = np.where(n > cut, 1 + (n - cut) / max(1e-6, n.max() - cut) * high, 0).astype(int)
+        r = rng(self.p.id, "rub", seed)
+        ids = [self.p.num(b) for b in blocks]
+        for k in range(high + 1):
+            if y + k >= self.h: break
+            t = self.v[x0:x1 + 1, y + k, z0:z1 + 1]
+            m = (up > k) & (t < 2)
+            t[m] = r.choice(ids, int(m.sum()))
+
+    def turf(self, y, r, name="grass_block", cx=None, cz=None, seed=0, soft=0.25, plants=(), share=0.04, only=None):
+        """Lays ground with a ragged round edge where nothing has been drawn yet, so a place on a beach still has its lawn."""
+        cx, cz = self.w / 2 if cx is None else cx, self.d / 2 if cz is None else cz
+        n = noise2(self.w, self.d, 17, (self.p.id, "turf", seed)) * 0.7 + noise2(self.w, self.d, 5, (self.p.id, "turf2", seed)) * 0.3
+        d = np.hypot(np.arange(self.w)[:, None] - cx, np.arange(self.d)[None, :] - cz)
+        m = (d < r * (1 - soft + 2 * soft * (n - 0.35))) & (self.v[:, y] == 0)
+        if only is not None: m &= only
+        self.v[:, y][m] = self._i(name)
+        if plants and y + 1 < self.h:
+            dice = rng(self.p.id, "tp", seed)
+            drift = noise2(self.w, self.d, 9, (self.p.id, "tq", seed))
+            g = m & (self.v[:, y + 1] == 0) & (dice.random(m.shape) < share * 2.4 * np.clip(drift * 2.4 - 0.7, 0.05, 1.6))
+            self.v[:, y + 1][g] = dice.choice([self.p.num(k) for k in plants], int(g.sum()))
+        return m
+
+    # ---- things to scatter
+    def tree(self, x, y, z, size=1.0, log="oak_log", leaves="oak_leaves", seed=0, bare=False):
+        """Broad tree with a crown of several clumps."""
+        r = rng("tree", self.p.id, seed, x, z)
+        h = max(3, int(round((6 + r.random() * 3) * size)))
+        self.box(x, y, z, x, y + h, z, log)
+        if size > 1.5: self.box(x, y, z, x + 1, y + h - 1, z + 1, log)
+        if bare: return
+        lf = self._i(leaves)
+        for k in range(3 + int(size * 2)):
+            a = r.random() * 6.283
+            q = 0 if k == 0 else r.random() * 2.2 * size
+            cx, cz, cy = x + math.cos(a) * q, z + math.sin(a) * q, y + h + (1 if k == 0 else r.random() * 2.4 * size - 1.6 * size)
+            rr = (2.2 + r.random() * 1.0) * size
+            m = ((self.X - cx) / rr) ** 2 + ((self.Y - cy) / (rr * 0.72)) ** 2 + ((self.Z - cz) / rr) ** 2 <= 1
+            m &= (self.v < 2) & (((self.X * 7 + self.Y * 13 + self.Z * 5 + k) % 11) > 0)
+            self.v[m] = lf
+
+    def pine(self, x, y, z, h=12, log="spruce_log", leaves="spruce_leaves"):
+        for k in range(h // 5, h + 1):
+            t = (h - k) / h
+            q = max(0, round(t * h * 0.3 + (0.9 if (h - k) % 3 else -0.6)))
+            m = np.abs(np.arange(self.w) - x)[:, None] + np.abs(np.arange(self.d) - z)[None, :] <= q
+            if y + k < self.h:
+                s = self.v[:, y + k]
+                s[m & (s < 2)] = self._i(leaves)
+        self.box(x, y, z, x, y + h - 1, z, log)
+
+    def cypress(self, x, y, z, h=11, leaves="spruce_leaves", log="spruce_log"):
+        self.box(x, y, z, x, y + 1, z, log)
+        for k in range(1, h):
+            q = 1 if 1 < k < h - 3 else 0
+            self.box(x - q, y + k, z, x + q, y + k, z, leaves)
+            self.box(x, y + k, z - q, x, y + k, z + q, leaves)
+
+    def palm(self, x, y, z, h=9, seed=0):
+        r = rng("palm", seed, x, z)
+        lx, lz = r.integers(-2, 3), r.integers(-2, 3)
+        for k in range(h): self.box(x + int(lx * (k / h) ** 2), y + k, z + int(lz * (k / h) ** 2), x + int(lx * (k / h) ** 2), y + k, z + int(lz * (k / h) ** 2), "palm_log")
+        x, z = x + int(lx), z + int(lz)
+        for a in range(8):
+            c, s = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)][a]
+            for k in range(1, 5 if a < 4 else 4): self.box(x + c * k, y + h - (k > 2) - (k > 3), z + s * k, x + c * k, y + h - (k > 2) - (k > 3), z + s * k, "palm_leaves")
+        self.box(x, y + h, z, x, y + h + 1, z, "palm_leaves")
+
+    def lamp(self, x, y, z, h=4, post="dark_beam", light="street_lantern"):
+        self.box(x, y, z, x, y + h - 1, z, post)
+        self.box(x, y + h, z, x, y + h, z, light)
+
+    def car(self, x, y, z, along="x", body="container_blue", seed=0):
+        """Wreck of a car, 5 by 2."""
+        r = rng("car", seed, x, z)
+        n, m = (4, 1) if along == "x" else (1, 4)
+        self.box(x, y, z, x + n, y, z + m, body)
+        a = (x + 1, y + 1, z, x + 3, y + 1, z + 1) if along == "x" else (x, y + 1, z + 1, x + 1, y + 1, z + 3)
+        self.box(*a, "tower_glass" if r.random() < 0.6 else "rusty_steel")
+
+
+class Place:
+    def __init__(self, id, name, planet, x=None, z=None, r=40, kind="ruin", text="", lights=0, lat=None, lon=None, turn=0, protect=None, shift=(0, 0), **more):
+        W = SIZES[planet]
+        if lat is not None:
+            x, z = (lon + 180) / 360 * W, (90 - lat) / 180 * W / 2
+        self.id, self.name, self.planet, self.r, self.kind, self.text = id, name, planet, r, kind, text
+        self.x, self.z, self.turn, self.lights = int(round(x)) + shift[0], int(round(z)) + shift[1], turn, lights
+        self.pal, self.pieces, self.pads, self.chests = ["keep", "air"], [], [], []
+        self.more = dict(more)
+        if protect is not None: self.more["protect"] = protect
+        ALL.append(self)
+
+    def num(self, name):
+        if name not in self.pal:
+            assert len(self.pal) < 250, "too many kinds of block in " + self.id
+            self.pal.append(name)
+        return self.pal.index(name)
+
+    def piece(self, name, w, h, d, at=None, sit="ground", y=0, base=None, anchor=None):
+        q = Piece(self, name, w, h, d, at, sit, y, base, anchor)
+        self.pieces.append(q)
+        return q
+
+    def pad(self, radius, edge, y=0, flags="", at=(0, 0)):
+        self.pads.append({"dx": int(at[0]), "dz": int(at[1]), "radius": float(radius), "edge": float(edge), "y": int(y), "flags": flags})
+
+    def chest(self, piece, x, y, z, table="ruin_common", grade="chest"):
+        self.chests.append({"x": int(x), "y": int(y), "z": int(z), "piece": piece.name, "table": table, "grade": grade})
+        piece[x, y, z] = "loot_" + grade
+        if y + 1 < piece.h and piece.v[x, y + 1, z] == 0: piece[x, y + 1, z] = "air"
+
+    # ---- baking
+    def record(self):
+        ps = [{"name": q.name, "dx": int(q.dx), "dz": int(q.dz), "w": q.w, "h": q.h, "d": q.d, "sit": q.sit, "y": int(q.y), "base": q.base, "ax": int(q.ax), "az": int(q.az)} for q in self.pieces]
+        for q in ps:
+            if not q["base"]: del q["base"]
+        out = {"id": self.id, "name": self.name, "planet": self.planet, "x": self.x, "z": self.z, "r": self.r, "kind": self.kind, "text": self.text,
+               "turn": self.turn, "lights": self.lights, "palette": self.pal, "pads": self.pads, "pieces": ps, "chests": self.chests, **self.more}
+        return out
+
+    def bake(self, folder=None):
+        if not self.pads:
+            far = max(max(abs(q.dx), abs(q.dx + q.w), abs(q.dz), abs(q.dz + q.d)) for q in self.pieces)
+            self.pad(far + 2, max(12, far // 3))
+        head, body = b"GPL1", []
+        self.blocks = 0
+        for q in self.pieces:
+            v = np.ascontiguousarray(q.v.transpose(2, 0, 1)).reshape(-1, q.h)  # z, x, then height
+            n = len(v)
+            last = q.h - np.argmax(v[:, ::-1] > 0, axis=1)
+            last[(v == 0).all(axis=1)] = 0
+            change = np.ones(v.shape, bool)
+            change[:, 1:] = v[:, 1:] != v[:, :-1]
+            change &= np.arange(q.h)[None, :] < last[:, None]
+            c, y = np.nonzero(change)
+            end = np.where(np.append(c[1:], -1) == c, np.append(y[1:], 0), last[c])
+            body.append(np.bincount(c, minlength=n).astype("<u2").tobytes() + (end - y).astype(np.uint8).tobytes() + v[c, y].tobytes())
+            self.blocks += int((v > 1).sum())
+        raw = head + b"".join(body)
+        folder = folder or os.path.join(DATA, "places")
+        os.makedirs(folder, exist_ok=True)
+        z = gzip.compress(raw, 9, mtime=0)
+        path = os.path.join(folder, self.id + ".place")
+        if not os.path.exists(path) or open(path, "rb").read() != z: open(path, "wb").write(z)
+        self.rec = self.record()
+        self.rec["sum"] = hashlib.sha256(raw).hexdigest()[:12]
+        print(f"{self.id}: {self.blocks} blocks, {len(self.pal) - 2} kinds, {len(z) // 1024} KB")
+        return self
+
+
+def save_index(which):
+    """Merges the places made in this run into places.<which>.json, in the design data and in the game."""
+    for path in (os.path.join(ROOT, f"design/data/places.{which}.json"), os.path.join(DATA, f"places.{which}.json")):
+        have = {}
+        if os.path.exists(path): have = {p["id"]: p for p in json.load(open(path))["places"]}
+        for p in ALL:
+            if hasattr(p, "rec"): have[p.id] = p.rec
+        with open(path, "w") as f:
+            f.write('{"version":1,"places":[\n' + ",\n".join(json.dumps(have[k], separators=(",", ":"), ensure_ascii=False) for k in sorted(have)) + "\n]}\n")
+
+
+# ---------------------------------------------------------------- quick look, without the game
+_col = None
+
+
+def colors():
+    global _col
+    if _col is None:
+        _col = {}
+        for f in sorted(os.listdir(DATA)):
+            if f.startswith("blocks") and f.endswith(".json"):
+                for b in json.load(open(os.path.join(DATA, f)))["blocks"]:
+                    c = b.get("color_top", b["color"])
+                    a = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+                    if b.get("moss"):
+                        m = [int(b["moss"][i:i + 2], 16) for i in (1, 3, 5)]
+                        a = [(p + q) // 2 for p, q in zip(a, m)]
+                    _col[b["id"]] = a
+    return _col
+
+
+def preview(place, path, view=0, scale=3, ground="grass_block", only=None):
+    """Draws the place at an angle from above. view: which corner to look from, 0 to 3."""
+    from PIL import Image
+    lo_x = min(q.dx for q in place.pieces); hi_x = max(q.dx + q.w for q in place.pieces)
+    lo_z = min(q.dz for q in place.pieces); hi_z = max(q.dz + q.d for q in place.pieces)
+    y0 = {}
+    for q in place.pieces: y0[q.name] = q.y + (y0[q.sit] if q.sit in y0 else (0 if q.sit != "fixed" else -min(p.y for p in place.pieces if p.sit == "fixed")))
+    lo_y = min(-3, min(y0.values())); hi_y = max(y0[q.name] + q.h for q in place.pieces)
+    V = np.zeros((hi_x - lo_x, hi_y - lo_y, hi_z - lo_z), np.uint8)
+    gnd = place.num(ground)
+    V[:, :max(1, 1 - lo_y)] = gnd
+    for q in place.pieces:
+        if only and q.name not in only: continue
+        s = V[q.dx - lo_x:q.dx - lo_x + q.w, y0[q.name] - lo_y:y0[q.name] - lo_y + q.h, q.dz - lo_z:q.dz - lo_z + q.d]
+        s[q.v > 0] = q.v[q.v > 0]
+    V[V == 1] = 0
+    V = np.rot90(V, view, (0, 2))
+    pal = np.array([colors().get(n, [255, 0, 255]) for n in place.pal], float)
+    w, h, d = V.shape
+    # looking towards -x, -z from above: faces +x, +z and top are visible
+    pad = np.zeros((w + 1, h + 1, d + 1), np.uint8); pad[:w, :h, :d] = V
+    vis = (V > 0) & ((pad[1:, :h, :d] == 0) | (pad[:w, :h, 1:] == 0) | (pad[:w, 1:, :d] == 0))
+    x, y, z = np.nonzero(vis)
+    order = np.argsort(x + z + y, kind="stable")
+    x, y, z = x[order], y[order], z[order]
+    s = scale
+    W, H = (w + d) * s + 4, (w + d) * s // 2 + h * s + 4
+    img = np.zeros((H, W, 3), np.uint8); img[:] = (150, 178, 205)
+    c = pal[V[x, y, z]] * (0.93 + 0.12 * ((x * 7 + y * 13 + z * 5) % 5) / 4)[:, None]
+    sx = (x - z + d) * s
+    sy = (w + d) * s // 2 + h * s - ((w - x) + (d - z)) * s // 2 - y * s
+    top, right, left = [np.clip(c * k, 0, 255).astype(np.uint8) for k in (1.08, 0.86, 0.66)]
+    px = []
+    for dy in range(-(s // 2), s + s // 2 + 1):
+        for dx in range(-s, s):
+            e = abs(dx + 0.5) / s
+            if abs(dy) <= s / 2 * (1 - e) + 0.01: px.append((dx, dy, 0))
+            elif 0 < dy <= s + s / 2 * (1 - e): px.append((dx, dy, 1 if dx >= 0 else 2))
+    for part in range(0, len(sx), 400000):  # nearest cubes last, so they win
+        q = slice(part, part + 400000)
+        a = np.stack([sy[q] + dy for _, dy, _ in px], 1)
+        b = np.stack([sx[q] + dx for dx, _, _ in px], 1)
+        k = np.stack([(top, right, left)[f][q] for _, _, f in px], 1)
+        ok = (a >= 0) & (a < H) & (b >= 0) & (b < W)
+        img[a[ok], b[ok]] = k[ok]
+    Image.fromarray(img).save(path)

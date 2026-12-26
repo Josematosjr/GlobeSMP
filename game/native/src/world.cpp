@@ -1,4 +1,5 @@
 #include "world.h"
+#include "places_config.h"
 #include <array>
 #include <chrono>
 #include <godot_cpp/core/class_db.hpp>
@@ -141,6 +142,7 @@ void GlobeWorld::configure(const Dictionary &c) {
 	}
 	PackedInt32Array s = c.get("sites", PackedInt32Array());
 	for (int i = 0; i + 1 < s.size(); i += 2) g->sites.push_back({ s[i], s[i + 1] });
+	built = add_places(*g, c);
 	gen = g;
 }
 
@@ -326,6 +328,28 @@ double GlobeWorld::height(int64_t x, int64_t z) const {
 	float h = gen->height_f(wx, int(z));
 	if (gen->any_dome) { uint16_t b; float in; h = std::max(h, gen->dome(wx, int(z), b, in)); }
 	return std::floor(h);
+}
+// Built places that stand in this world: [{id, index, x, z, y, pieces: [height of each], chests: [Vector3i]}]
+Array GlobeWorld::places() const {
+	Array out;
+	if (!built) return out;
+	for (auto &p : built->places) {
+		if (p.off) continue;
+		Dictionary d;
+		PackedInt32Array ys;
+		for (auto &q : p.pieces) ys.push_back(q.y0);
+		Array ch;
+		for (auto &c : p.chests) {
+			const PieceDef &q = p.pieces[size_t(c[3])];
+			int ox, oz;
+			PlaceBuilder::turned(p.turn, q.dx + c[0], q.dz + c[2], ox, oz);
+			ch.push_back(Vector3i(wrapx(p.x + ox), q.y0 + c[1], p.z + oz));
+		}
+		d["id"] = String(p.id.c_str()); d["index"] = p.index; d["x"] = p.x; d["z"] = p.z; d["pieces"] = ys; d["chests"] = ch;
+		d["y"] = int(gen->height_f(p.x, p.z));
+		out.push_back(d);
+	}
+	return out;
 }
 int GlobeWorld::biome(int64_t x, int64_t z) const { return gen->kind == STATION ? 0 : gen->biome_at(wrapx(x), int(z)); }
 int GlobeWorld::top_y(int64_t x, int64_t z) const {
@@ -873,6 +897,6 @@ void GlobeWorld::_bind_methods() {
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
-	B(clear_render); B(stats); B(bench, "cx", "cz", "n");
+	B(places); B(clear_render); B(stats); B(bench, "cx", "cz", "n");
 }
 } // namespace globe
