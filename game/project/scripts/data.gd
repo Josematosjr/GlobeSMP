@@ -2,14 +2,15 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 3 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 4 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.3.1"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
-const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is drawn by the client, not with the land
+const FORMS := {"bush": 6, "crop": 7} ## plants that fill their block: a leafy box with twigs, and rows like a hash sign
+const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is anything that is not a full block, see pieces.gd
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
 	"jungle": 10, "redwood": 11, "cherry": 12, "maple": 13, "bamboo": 14, "mangrove": 15, "cypress": 16, "bush": 17, "log": 18, "puff": 19, "flat": 20,
@@ -26,6 +27,7 @@ var items := {} ## id -> dictionary
 var groups := {} ## "#planks" -> [ids]
 var recipes: Array = []
 var recipe_by_id := {}
+var models := [""] ## names of the shapes in client/models_*.gd, by the number the C++ core has for them
 var planets: Array = []
 var planet_index := {}
 var animals: Array = []
@@ -81,7 +83,13 @@ func _layer(pattern: String, color: Color, extra := {}) -> int:
 	return layers.size() - 1
 
 func _load_blocks() -> void:
-	var raw: Array = read_json("blocks").blocks
+	var raw := []
+	var known := {}
+	for b in read_json("blocks").blocks: # a block listed again changes the earlier one, like items
+		if known.has(b.id): known[b.id].merge(b, true)
+		else:
+			known[b.id] = b
+			raw.append(b)
 	for b in raw: if b.id == "air": b.shape = "air"
 	for b in raw.duplicate():
 		if b.id == "water":
@@ -90,11 +98,13 @@ func _load_blocks() -> void:
 				w.id = "water_%d" % i
 				w.level = i
 				raw.append(w)
+		if b.shape == "model": b.merge({"pattern": ""})
+		Pieces.states(b)
 		_variants(b, raw)
 	var defs := []
 	for b in raw:
 		var c := Color(b.color)
-		var pat: String = b.pattern
+		var pat: String = b.get("pattern", "")
 		var cube: bool = b.shape == "cube" and b.id != "air"
 		var trans: bool = b.get("transparent", false)
 		var top_c := Color(b.get("color_top", b.color))
@@ -105,7 +115,7 @@ func _load_blocks() -> void:
 		var side := 0
 		var top := 0
 		var bottom := 0
-		if b.id != "air" and not b.has("level"):
+		if b.id != "air" and not b.has("level") and b.shape != "model":
 			match pat:
 				"grass":
 					ex.top = top_c
@@ -131,7 +141,7 @@ func _load_blocks() -> void:
 					bottom = top
 				_:
 					side = _layer(("plant" if b.shape == "cross" else pat), c, ex)
-					top = side
+					top = side if b.get("form") != "bush" else _layer("bush", c, ex)
 					bottom = side
 		elif b.has("level"):
 			side = defs[block_id["water"]].side
@@ -145,9 +155,13 @@ func _load_blocks() -> void:
 		blocks.append(b)
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
-		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else SHAPES[b.shape]), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"wet": b.get("wet", false), "falls": b.id in FALLING, "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else FORMS.get(b.get("form"), SHAPES[b.shape])), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
+			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "window": pat in ["glass", "window", "pane"], "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "color": top_c})
+		if b.shape == "model":
+			defs[num].merge(Pieces.core(b, block_id, defs, models), true)
+			top = defs[num].top
+			side = defs[num].side
 		b.layer_top = top
 		b.layer_side = side
 	GlobeWorld.set_blocks(defs)
@@ -321,6 +335,7 @@ func world_settings(planet: String) -> Dictionary:
 		var land := PackedFloat32Array()
 		for k in LANDS: land.append(b.get("land", {}).get(k, 0.0))
 		o.land = land
+		if b.has("mix"): o.mix = b.mix.map(func(q): return {"top": bid(q.top), "under": bid(q.get("under")), "share": q.share, "size_blocks": int(q.size_blocks), "rock": q.get("rock", false)})
 		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
 		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})
 		for f in b.get("features", []):
@@ -340,7 +355,10 @@ func world_settings(planet: String) -> Dictionary:
 	cfg.sites = sites[planet]
 	cfg.bands = bs.size() - bs.filter(func(b): return b.get("only", false)).size()
 	for k in p.get("ground", {}): cfg[k] = bid(p.ground[k]) if p.ground[k] is String else int(p.ground[k])
-	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "floor": bid(c.floor), "ceil": bid(c.ceil), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
+	cfg.beds = _bids(p.get("beds", []))
+	cfg.deep_beds = _bids(p.get("deep_beds", []))
+	cfg.geodes = p.get("geodes", []).map(func(q): return {"shell": bid(q.shell), "lining": bid(q.lining), "min_y": int(q.min_y), "max_y": int(q.max_y), "chance": float(q.chance)})
+	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "floor": bid(c.floor), "ceil": bid(c.ceil), "floor2": bid(c.get("floor2")), "ceil2": bid(c.get("ceil2")), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
 	var scatter := []
 	for q in p.get("scatter", []):
 		var f := _wonder(q, bi)

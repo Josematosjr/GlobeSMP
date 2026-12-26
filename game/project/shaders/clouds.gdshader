@@ -12,6 +12,7 @@ uniform vec3 lit : source_color = vec3(1.0); // colour of the sunny side
 uniform vec3 dark : source_color = vec3(0.6, 0.65, 0.8); // and of the underside
 uniform float dense = 0.085;
 uniform sampler2D weather : filter_linear, repeat_enable; // cloud cover all around the planet
+uniform float rainy = 0.0; // clouds close up where it rains
 uniform vec4 here; // the eye on that picture, and how much of it one block is
 varying vec3 at;
 void vertex() {
@@ -44,7 +45,7 @@ void fragment() {
 	vec2 id = floor(p), s = sign(r), inv = 1.0 / max(abs(r), vec2(1e-6));
 	vec2 next = (mix(p - id, id + 1.0 - p, step(0.0, s))) * inv;
 	float cover = g_cloud2.x;
-	if (here.w > 0.0) cover *= smoothstep(0.1, 0.62, textureLod(weather, here.xy + (d.xz * t0) * here.zw, 0.0).r) * 1.25;
+	if (here.w > 0.0) cover *= mix(smoothstep(0.1, 0.62, textureLod(weather, here.xy + (d.xz * t0) * here.zw, 0.0).r) * 1.25, 1.0, rainy);
 	float len = t1 - t0, t = 0.0, T = 1.0;
 	vec3 sum = vec3(0.0);
 	float side = 0.0; // how much the face just entered looks at the sun

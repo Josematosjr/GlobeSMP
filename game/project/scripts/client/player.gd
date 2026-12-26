@@ -47,7 +47,7 @@ func step(dt: float) -> void:
 	tap_space -= dt
 	shake = maxf(0, shake - dt * 1.6)
 	if veh != "": _drive(dt)
-	else:
+	elif sit.is_empty():
 		var n := int(ceil(dt / 0.02))
 		for i in n: _walk(dt / n)
 	var s := view.recentre(l)
@@ -97,7 +97,6 @@ func key(k: Key) -> void:
 		KEY_P: if veh == "":
 			var id: String = c.ents.nearest_ship(l, 8.0)
 			if id != "": Net.act("pack", [id])
-		KEY_Q: if veh == "": c.ui.ask_drop(slot)
 		KEY_W:
 			if tap_w > 0: sprinting = true
 			tap_w = 0.28

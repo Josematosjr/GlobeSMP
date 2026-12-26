@@ -65,6 +65,7 @@ static func _shape(item: String) -> Array:
 		"ship_heron": k.merge({"w": 1.14, "top": 0.7, "mid": 2}, true)
 		"ship_pelican": k.merge({"w": 1.3, "top": 0.72, "sill": -0.24, "mid": 2}, true)
 		"rover": k.merge({"w": 1.05, "top": 0.58, "sill": -0.3, "mid": 1, "shell": Color("56535c"), "edge": Color("8e8a94")}, true)
+		"hovercraft": k.merge({"w": 1.0, "top": 0.5, "sill": -0.32, "mid": 1, "shell": Color("8a4a1e"), "edge": Color("b9b4b2")}, true)
 		"otter": k.merge({"w": 1.08, "top": 0.7, "sill": -0.36, "mid": 2, "shell": Color("1d3d52"), "edge": Color("2f6d8c"), "strip": Color(1.0, 0.75, 0.3), "deep": Color("162c3c")}, true)
 	var w: float = k.w
 	var top: float = k.top
@@ -150,9 +151,13 @@ func _screens() -> void:
 	var body := PackedVector2Array([Vector2(0, -74), Vector2(12, -30), Vector2(16, 6), Vector2(54, 30), Vector2(54, 44), Vector2(18, 40), Vector2(16, 58), Vector2(-16, 58), Vector2(-18, 40), Vector2(-54, 44), Vector2(-54, 30), Vector2(-16, 6), Vector2(-12, -30), Vector2(0, -74)])
 	if kind == "rover": body = PackedVector2Array([Vector2(-26, -56), Vector2(26, -56), Vector2(32, -20), Vector2(32, 56), Vector2(-32, 56), Vector2(-32, -20), Vector2(-26, -56)])
 	elif kind == "submersible": body = PackedVector2Array([Vector2(0, -66), Vector2(22, -48), Vector2(26, 0), Vector2(44, 14), Vector2(24, 22), Vector2(14, 58), Vector2(-14, 58), Vector2(-24, 22), Vector2(-44, 14), Vector2(-26, 0), Vector2(-22, -48), Vector2(0, -66)])
+	elif kind == "hover": body = PackedVector2Array([Vector2(-18, -62), Vector2(18, -62), Vector2(36, -40), Vector2(38, 48), Vector2(28, 60), Vector2(-28, 60), Vector2(-38, 48), Vector2(-36, -40), Vector2(-18, -62)])
 	for i in body.size(): body[i] += o
 	_draw.draw_polyline(body, TEAL, 2.5, true)
 	if kind == "rover": for y in [-38, 4, 44]: for x in [-46, 34]: _draw.draw_rect(Rect2(o + Vector2(x, y - 12), Vector2(12, 24)), TEAL, false, 2.0)
+	if kind == "hover":
+		for x in [-17, 17]: _draw.draw_arc(o + Vector2(x, 38), 12, 0, TAU, 20, TEAL, 2.0, true)
+		_draw.draw_rect(Rect2(o + Vector2(-16, -30), Vector2(32, 44)), TEAL, false, 2.0)
 	var push: float = f.push if kind == "ship" else clampf(absf(p.speed) / 12.0, 0, 1)
 	for x in [-9, 9]: _draw.draw_line(o + Vector2(x, 62), o + Vector2(x, 64 + push * 30 + f.boost * 16), Color(0.7, 0.95, 1.0), 7.0)
 	var rows := [["ENG", push], ["BST", f.boost], ["LFT", f.up], ["GEAR", f.gear]] if kind == "ship" else [["PWR", push], ["HULL", 1.0]]

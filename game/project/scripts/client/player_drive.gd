@@ -85,6 +85,9 @@ func exit_vehicle() -> void:
 
 ## Out of the craft to the first free place beside it.
 func step_out() -> void:
+	if veh_info().get("kind", "") == "hover": # down onto what it hovers over
+		l.y = minf(l.y, _below(l) + 0.02) if l.y - _below(l) < 2.5 else l.y
+		vel = Vector3.ZERO
 	var s := Ships.spec(c.ents.ships[veh].item)
 	var w := world()
 	send()
@@ -119,6 +122,7 @@ func _drive(dt: float) -> void:
 	match v.kind:
 		"rover": _rover(v, dt)
 		"submersible": _sub(v, dt)
+		"hover": _hover(v, dt)
 		_: flight.step(v, dt)
 	felt = flight.felt() if v.kind == "ship" else lerpf(felt, clampf((speed - old_speed) / maxf(dt, 0.001) / 14.0, -1, 1), 1.0 - exp(-6 * dt))
 	var s: Dictionary = c.ents.ships[veh]
@@ -126,7 +130,11 @@ func _drive(dt: float) -> void:
 	s.pos = pos()
 	s.q = attitude()
 
-func attitude() -> Array: return flight.attitude() if veh_info().get("kind", "") == "ship" else [q.x, q.y, q.z, q.w, clampf(absf(speed) / 12.0, 0, 1), 0.0, 0.0, 1.0]
+func attitude() -> Array:
+	var kind: String = veh_info().get("kind", "")
+	if kind == "ship": return flight.attitude()
+	if kind == "hover": return [q.x, q.y, q.z, q.w, snappedf(hover.x, 0.01), snappedf(hover.y, 0.01), 0.25, 1.0]
+	return [q.x, q.y, q.z, q.w, clampf(absf(speed) / 12.0, 0, 1), 0.0, 0.0, 1.0]
 
 ## Seamless changes between planet, open space and station coordinates.
 func _borders() -> void:
@@ -213,6 +221,70 @@ func _rover(v: Dictionary, dt: float) -> void:
 	var h1 := surface(l + Basis(Vector3.UP, drive_yaw) * Vector3(0, 0.6, 1.3))
 	var tilt := clampf(atan2(h0 - h1, 2.6), -0.6, 0.6) if ground else 0.0
 	q = q.slerp(Quaternion(Basis(Vector3.UP, drive_yaw) * Basis(Vector3.RIGHT, tilt)), 1.0 - exp(-9 * dt)).normalized()
+
+var hover := Vector2.ZERO ## how hard the fans and the boost of the hovercraft work
+const FLOAT := 0.62 ## how high it hovers
+
+## Top of the land or water under a point, up to a step above it.
+func _below(p: Vector3) -> float:
+	var hit := world().raycast(view.ox, view.oz, p + Vector3(0, 1.7, 0), Vector3.DOWN, 40.0, true)
+	if not hit.has("y"): return -INF
+	return hit.y + (0.9 if Data.watery(hit.id) else 1.0)
+
+## Rides on air over land and water, climbs steps by itself and slides a little in turns.
+func _hover(v: Dictionary, dt: float) -> void:
+	var f := down(KEY_W) - down(KEY_S)
+	var fast := down(KEY_SHIFT) > 0 and f > 0
+	var top := float(v.speed_mps) * (1.55 if fast else 1.0)
+	c.ents.ships[veh].top = top
+	steer = lerpf(steer, down(KEY_A) - down(KEY_D), 1.0 - exp(-5.5 * dt))
+	drive_yaw += steer * dt * lerpf(1.9, 1.35, clampf(absf(speed) / 30.0, 0, 1))
+	yaw = drive_yaw
+	var b := Basis(Vector3.UP, drive_yaw)
+	var on := -b.z.dot(vel)
+	var side := b.x.dot(vel)
+	on = lerpf(on, f * top * (1.0 if f > 0 else 0.35), 1.0 - exp(-(1.2 if f != 0 else 0.7) * dt))
+	side *= exp(-2.3 * dt) # it drifts
+	hover = hover.lerp(Vector2(absf(f) * 0.6 + 0.1, float(fast)), 1.0 - exp(-4 * dt))
+	# the highest ground under it and a little ahead, but no walls
+	var way := (-b.z * signf(on)) if absf(on) > 0.5 else -b.z
+	var deck := -INF
+	var ends := [0.0, 0.0]
+	for q in [Vector3.ZERO, b.x * 1.1, -b.x * 1.1, -b.z * 1.9, b.z * 1.9, way * (2.4 + absf(on) * 0.12), way * (2.4 + absf(on) * 0.24)]:
+		var h := _below(l + q)
+		if h - l.y < 1.65: deck = maxf(deck, h)
+	for i in 2: ends[i] = _below(l + b.z * [-1.9, 1.9][i])
+	var want := deck + FLOAT
+	if l.y < want + 0.9: # the cushion carries it
+		vel.y += ((want - l.y) * 42.0 - vel.y * 9.0) * minf(dt, 0.03)
+		if down(KEY_SPACE) > 0 and vel.y < 4.0 and l.y < want + 0.35: vel.y = 9.5
+	else: vel.y = maxf(vel.y - 17.0 * float(planet().gravity) * dt, -32.0)
+	var flat := -b.z * on + b.x * side
+	var m := Vector3(flat.x, vel.y, flat.z) * dt
+	var w := world()
+	var o := w.move(view.ox, view.oz, l, 1.0, 1.6, m)
+	if o[3] != 0 or o[5] != 0: # a step it didn't see in time
+		var u := w.move(view.ox, view.oz, l, 1.0, 1.6, Vector3(0, 1.1, 0))
+		var o2 := w.move(view.ox, view.oz, Vector3(u[0], u[1], u[2]), 1.0, 1.6, Vector3(m.x, 0, m.z))
+		if Vector2(o2[0] - l.x, o2[2] - l.z).length() > Vector2(o[0] - l.x, o[2] - l.z).length() + 0.001:
+			smooth_y += u[1] - l.y
+			o = o2
+		else:
+			on *= exp(-9.0 * dt)
+			side *= exp(-9.0 * dt)
+			if absf(on) > 14.0:
+				shake = maxf(shake, 0.12)
+				c.sfx.play("stone", -6, 0.6)
+	l = Vector3(o[0], o[1], o[2])
+	if o[4] != 0: vel.y = 0.0
+	flat = -b.z * on + b.x * side
+	vel = Vector3(flat.x, vel.y, flat.z)
+	speed = on
+	smooth_y = lerpf(smooth_y, 0, 1.0 - exp(-10 * dt))
+	var slope := clampf(atan2(ends[0] - ends[1], 3.8), -0.45, 0.45) if ends[0] > l.y - 4.0 and ends[1] > l.y - 4.0 else 0.0
+	pitch = lerpf(pitch, slope - felt * 0.07, 1.0 - exp(-6 * dt))
+	roll = lerpf(roll, steer * 0.2 * clampf(absf(on) / 12.0, 0.15, 1.0) + sin(Time.get_ticks_msec() * 0.0017) * 0.012, 1.0 - exp(-5 * dt))
+	q = Quaternion(b * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)).normalized()
 
 func _sub(v: Dictionary, dt: float) -> void:
 	var f := down(KEY_W) - down(KEY_S)

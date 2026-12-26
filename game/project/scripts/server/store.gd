@@ -171,7 +171,7 @@ func _items() -> String:
 	var renamed: Dictionary = Data.read_json("renamed").items.duplicate()
 	renamed.merge(Data.read_json("renamed").blocks)
 	var lost := {}
-	for t in [["players", "id", "SELECT id AS k, '' AS kind FROM players"], ["things", "id", "SELECT id AS k, kind FROM things WHERE kind NOT IN ('crop', 'nation', 'friend', 'claim')"]]:
+	for t in [["players", "id", "SELECT id AS k, '' AS kind FROM players"], ["things", "id", "SELECT id AS k, kind FROM things WHERE kind NOT IN ('crop', 'tree', 'fade', 'nation', 'friend', 'claim')"]]:
 		for r in db.query(t[2]):
 			var args := [r.k] if t[0] == "players" else [r.k, r.kind]
 			var where := "id=?" if t[0] == "players" else "id=? AND kind=?"

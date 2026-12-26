@@ -7,12 +7,12 @@ var s
 const HELP := {
 	"help": ["", "Show commands"], "list": ["", "Who is online"], "pay": ["<player> <credits>", "Send credits"], "where": ["", "Your position"], "spawn": ["", "Go back to your bed or crash site"],
 	"gamemode": ["survival|creative [player]", "Change mode"], "fly": ["[player]", "Turn flying on or off"], "give": ["<player> <item> [count]", "Give an item"],
-	"tp": ["<player> | <x> <y> <z> | <planet> [x z]", "Teleport"], "bring": ["<player>", "Bring a player to you"], "time": ["day|noon|night|<0-24>", "Set the time where you stand"],
+	"tp": ["<player> | <x> <y> <z> | <planet> [x z]", "Teleport"], "bring": ["<player>", "Bring a player to you"], "time": ["day|noon|night|<0-24>", "Set the time where you stand"], "weather": ["clear|rain|storm|snow|dust|fog|auto", "Set the weather everywhere for ten minutes"],
 	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
-	"save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"grow": ["[blocks]", "Everything planted around you grows one step"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -49,7 +49,9 @@ func run(p: Dictionary, line: String) -> String:
 		"spawn":
 			if p.is_empty() or p.spawn.is_empty(): return ""
 			if p.tut >= 0 and not admin: return "Finish the tutorial first."
-			s.teleport(p, p.spawn.b, p.spawn.pos)
+			var bed: Dictionary = s.waking(p)
+			if bed.is_empty(): bed = p.spawn
+			s.teleport(p, bed.b, bed.pos)
 			return "Back at your spawn point."
 		"gamemode":
 			var q: Dictionary = me.call(1)
@@ -110,6 +112,14 @@ func run(p: Dictionary, line: String) -> String:
 			s.time += fposmod(h / 24.0 - Space.local_time(pl, x, s.time), 1.0) * float(pl.day_minutes) * 60.0
 			s.broadcast("time", s.time)
 			return "Time set to %02d:%02d here." % [int(h), int(fmod(h, 1.0) * 60)]
+		"grow":
+			if p.is_empty() or p.b < 0: return "Only in the game."
+			for q in s.parts: if q.has_method("hurry"): return "%d plants grew." % q.hurry(p.b, p.pos[0], p.pos[2], clampf(float(a[0]) if a else 16.0, 1, 64))
+			return ""
+		"weather":
+			if a.is_empty() or (a[0] != "auto" and not Weather.KINDS.has(a[0])): return "Use /weather clear, rain, storm, snow, dust, fog or auto"
+			s.set_sky("" if a[0] == "auto" else a[0])
+			return "The weather follows its own course again." if a[0] == "auto" else "Weather set to %s for ten minutes." % a[0]
 		"heal":
 			var q: Dictionary = me.call(0)
 			if q.is_empty(): return "Player not found."
@@ -139,7 +149,9 @@ func run(p: Dictionary, line: String) -> String:
 				for z in range(lo.z, hi.z + 1):
 					w.ensure(x >> 5, z >> 5)
 					for y in range(maxi(1, lo.y), mini(255, hi.y) + 1):
-						if w.set_block(x, y, z, id): ch.append_array(PackedInt32Array([x, y, z, id]))
+						if not w.set_block(x, y, z, id): continue
+						ch.append_array(PackedInt32Array([x, y, z, id]))
+						for q in s.parts: q.changed(p.b, x, y, z, id)
 					s.lights.changed(p.b, x, z, id)
 			s.send_blocks(p.b, ch)
 			return "Changed %d blocks." % (ch.size() / 4)

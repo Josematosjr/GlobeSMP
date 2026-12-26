@@ -1,5 +1,5 @@
 extends Node
-## Automatic checks, run with `-- --selftest [world|ships|station|loot|start|starter|ui|play]`. `play` needs a server on 127.0.0.1.
+## Automatic checks, run with `-- --selftest [world|ships|station|loot|start|starter|ui|home|play]`. `play` needs a server on 127.0.0.1.
 
 var fails := 0
 var got := {}
@@ -23,6 +23,7 @@ func _ready() -> void:
 	elif m == "station": StationTest.run(ok)
 	elif m == "ships": ShipTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "loot": loot_check()
+	elif m == "home": HomeTest.run(ok)
 	elif m == "start": TunerTest.run(ok)
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
@@ -33,6 +34,7 @@ func _ready() -> void:
 func world() -> void:
 	ok("a carried torch gives light, a stone does not", HeldLight.glow("torch") > 0.9 and HeldLight.glow("lantern") == 1.0 and HeldLight.glow("stone") == 0.0 and HeldLight.glow("") == 0.0)
 	ok("blocks fit the texture table", Data.layers.size() < 1024, "%d blocks, %d textures" % [Data.blocks.size(), Data.layers.size()])
+	WeatherTest.run(ok)
 	for r in Data.recipes:
 		for i in r["in"]: if not i.item.begins_with("#") and not Data.items.has(i.item): ok("recipe " + r.id, false, i.item)
 		if not Data.items.has(r.out.item): ok("recipe " + r.id, false, r.out.item)

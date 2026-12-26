@@ -4,7 +4,7 @@ extends Node
 ## Each line: name body x z height hour yaw pitch fov [set=value ...]
 ##   height: above the ground (or the sea), with = in front an exact height. hour: 0 to 24, sun position there.
 ##   yaw: degrees, 0 north and 90 west, or `sun` plus an offset such as sun+20. body `space`: x z height are space coordinates (x, z, y), yaw looks at a planet by name.
-##   set: weather=rain, wind=1 and so on go to View.vista_set when it exists; under=1 means the camera is in water; torch=1 carries one.
+##   set: rain=1, wind=1, aurora=1, strike=300 and so on go to View.vista_set when it exists; under=1 means the camera is in water; torch=1 carries one.
 var c
 
 func _ready() -> void:
@@ -28,7 +28,6 @@ func _one(a: PackedStringArray, out: String) -> void:
 	var opts := {}
 	for s in a.slice(9): opts[s.get_slice("=", 0)] = s.get_slice("=", 1)
 	_draw(false)
-	if v.has_method("vista_set"): v.vista_set(opts)
 	var b: int = -1 if a[1] == "space" else Data.planet_index[a[1]]
 	var pos: Array
 	if b < 0:
@@ -46,6 +45,8 @@ func _one(a: PackedStringArray, out: String) -> void:
 	var l := v.loc(pos)
 	v.underwater = opts.has("under")
 	v.cam.fov = float(a[8])
+	v.cam.position = l
+	if v.has_method("vista_set"): v.vista_set(opts)
 	var none := Vector4()
 	RS.global_shader_parameter_set("g_held", Projection(Vector4(l.x, l.y - 0.4, l.z, 0.93) if opts.has("torch") else none, none, none, none))
 	var t0 := Time.get_ticks_msec()
@@ -61,6 +62,7 @@ func _one(a: PackedStringArray, out: String) -> void:
 		if not s.busy and s.inflight == 0 and s.gen == 0 and s.lod_inflight == 0 and Time.get_ticks_msec() - t0 > 600 and (v.bend_t <= 0.0 or v.globes[a[1]].map): break
 	_draw(true)
 	if b >= 0: print("ready after %d ms %s" % [Time.get_ticks_msec() - t0, str(v.here().stats())])
+	v._shore_old = 0.0 # the coast is complete now
 	for i in 12: # a few frames, so the sky's soft light and slow things settle
 		v.render(1.0 / 60.0, l)
 		_turn(v, b, pos, a)
@@ -70,7 +72,8 @@ func _one(a: PackedStringArray, out: String) -> void:
 	await RS.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(a[0] + ".png"))
 	var vp := get_viewport().get_viewport_rid()
-	print("vista %s  %.1f s  draws %d  tris %d" % [a[0], (Time.get_ticks_msec() - t0) / 1000.0, RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
+	var st: Dictionary = v.here().stats()
+	print("vista %s  %.1f s  draws %d  tris %d  (blocks %d, caves %d, far land %d in %d tiles)" % [a[0], (Time.get_ticks_msec() - t0) / 1000.0, RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), st.lit_tris, st.dark_tris, st.lod_tris, st.lods])
 
 func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
 	var y := a[6]

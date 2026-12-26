@@ -17,28 +17,51 @@ constexpr int SECS = 8; // sections per column
 constexpr int WH = CS * SECS; // world height, 256
 constexpr int SEA = 96;
 
-enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID, SHAPE_FLAT }; // flat: a picture lying on the ground
+enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID, SHAPE_FLAT, SHAPE_MODEL, SHAPE_BUSH, SHAPE_CROP }; // flat: a picture lying on the ground; model: see models.h; bush: a leafy box with twigs; crop: rows of plants
+
+// Part of a model block, in blocks from the corner of its cell. need and not_: which neighbours must or must not be
+// joined to it, one bit per face (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z), as the block stands in the world.
+struct Box { float lo[3], hi[3]; uint8_t need = 0, not_ = 0; bool solid = true; };
 
 struct BlockDef {
 	uint8_t shape = SHAPE_AIR;
 	bool solid = false;
 	bool opaque = false; // hides neighbour faces and stops light
+	bool window = false; // glass and painted windows
 	bool sky_block = false; // casts sky shadow (opaque blocks and leaves)
 	bool falls = false;
 	bool wet = false; // plants that stand in water: the water goes on around them
+	uint8_t wood = 0; // 1 a tree's trunk, 2 its leaves
 	uint8_t light = 0;
 	uint8_t level = 0; // liquids: 0 source, 1..7 flowing
 	uint16_t top = 0, side = 0, bottom = 0; // texture layers
 	uint8_t r = 255, g = 0, b = 255; // average colour seen from above
+	// only for models
+	bool dim = false; // light does not go through, though neighbours keep their faces
+	bool pass = false; // people can open it, so it never locks anyone in
+	bool step = false; // low enough parts are walked up without a jump
+	bool cut = false; // drawn as its boxes, in the pictures of a full block
+	bool thin = false; // a rug: something else may stand on it
+	bool clear = false; // and that block has see-through parts
+	bool join_solid = false, join_turn = false; // also joins full blocks; only joins the same way round
+	uint8_t turn = 0; // quarter turns, counter-clockwise from above
+	uint16_t join = 0; // blocks with the same number connect
+	uint16_t model = 0;
+	uint32_t tint[2] = { 0xFFFFFF, 0xFFFFFF };
+	std::vector<Box> boxes;
+	bool full() const { return shape == SHAPE_CUBE || shape == SHAPE_MODEL; } // keeps water and falling sand out
 };
 
+struct ModelDef; // models.h
 struct Registry {
 	std::vector<BlockDef> d;
+	std::vector<std::shared_ptr<const ModelDef>> models;
 	uint16_t water[8] = { 0 };
 	std::vector<uint16_t> to_save, from_save;
 	const BlockDef &operator[](uint16_t i) const { return d[i < d.size() ? i : 0]; }
 };
 extern Registry REG;
+inline bool plantlike(const BlockDef &b) { return b.shape == SHAPE_CROSS || b.shape == SHAPE_FLAT || b.shape == SHAPE_BUSH || b.shape == SHAPE_CROP; }
 inline bool watery(const BlockDef &b) { return b.shape == SHAPE_LIQUID || b.wet; }
 
 // ---------------------------------------------------------------- storage

@@ -43,6 +43,26 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 		}
 		out.quad(P, A, false);
 	};
+	// Level water joins into larger quads, coloured at their corners. Not from high up, where the shapes of shallows show.
+	std::vector<uint8_t> joined;
+	const int JOIN = 4;
+	if (step <= 16 && cells % JOIN == 0) {
+		joined.assign(M * M, 0);
+		for (int z = 1; z <= cells; z += JOIN)
+			for (int x = 1; x <= cells; x += JOIN) {
+				const int i = x + z * M;
+				bool ok = true;
+				for (int b = 0; b < JOIN && ok; b++) for (int a = 0; a < JOIN && ok; a++) ok = lit[i + a + b * M] == 16 && h[i + a + b * M] == h[i];
+				if (!ok) continue;
+				for (int b = 0; b < JOIN; b++) for (int a = 0; a < JOIN; a++) joined[i + a + b * M] = 1;
+				const float lap = 0.05f * S, y = h[i] + sink, e = JOIN - 1;
+				const float x0 = (x - 1) * S - (x == 1 ? lap : 0), x1 = (x + e) * S + (x + JOIN > cells ? lap : 0), z0 = (z - 1) * S - (z == 1 ? lap : 0), z1 = (z + e) * S + (z + JOIN > cells ? lap : 0);
+				const int at[4] = { i, i + 3 * M, i + 3 + 3 * M, i + 3 };
+				for (int k = 0; k < 4; k++) { memcpy(A[k], &c[at[k] * 3], 3); A[k][3] = 2 * 30 + 16; }
+				set(0, x0, y, z0); set(1, x0, y, z1); set(2, x1, y, z1); set(3, x1, y, z0);
+				out.quad(P, A, false);
+			}
+	}
 	static const int F[4] = { 0, 1, 4, 5 };
 	const int N4[4] = { 1, -1, M, -M };
 	for (int z = 1; z <= cells; z++)
@@ -80,7 +100,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 			ymin = std::min(ymin, y); ymax = std::max(ymax, y);
 			col(&c[i * 3], 2, lit[i]);
 			set(0, X0, y, Z0); set(1, X0, y, Z1); set(2, X1, y, Z1); set(3, X1, y, Z0);
-			out.quad(P, A, false);
+			if (joined.empty() || !joined[i]) out.quad(P, A, false);
 			for (int k = 0; k < 4; k++) {
 				float lo = h[i + N4[k]] + sink;
 				if (lo < y) { col(y - lo > S * 0.7f ? &cliff[i * 3] : &c[i * 3], F[k]); wall(F[k], lo, y); }

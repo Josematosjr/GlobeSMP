@@ -22,12 +22,13 @@ const WORDS := {
 const PIXELS := [1.1e6, 1.7e6, 4.0e6, 1e9]
 const LEAST := 0.35 ## sharpness never goes below this
 ## Not on the settings screen: how soon distant land gets finer, how near dark caves are drawn from outside,
-## within how many columns land has soft shading and small plants, shadow picture size, how far shadows reach, how far simplified land reaches.
+## within how many columns land has soft shading and small plants, shadow picture size, how far shadows reach, how far simplified land reaches,
+## and how many triangles of real blocks are drawn before that land takes over: woods and cities need far more than open land.
 const DETAIL := [
-	{"lod": 0.45, "deep": 3, "fine": 2, "shadow_size": 1024, "shadow_far": 48.0, "far": 4500.0},
-	{"lod": 0.75, "deep": 3, "fine": 4, "shadow_size": 1024, "shadow_far": 64.0, "far": 6000.0},
-	{"lod": 1.0, "deep": 4, "fine": 5, "shadow_size": 2048, "shadow_far": 110.0, "far": 7000.0},
-	{"lod": 1.3, "deep": 5, "fine": 9, "shadow_size": 4096, "shadow_far": 160.0, "far": 9000.0},
+	{"lod": 0.45, "deep": 2, "fine": 2, "shadow_size": 1024, "shadow_far": 48.0, "far": 4500.0, "most": 330000},
+	{"lod": 0.75, "deep": 3, "fine": 4, "shadow_size": 1024, "shadow_far": 64.0, "far": 6000.0, "most": 720000},
+	{"lod": 1.0, "deep": 4, "fine": 5, "shadow_size": 2048, "shadow_far": 110.0, "far": 7000.0, "most": 900000},
+	{"lod": 1.3, "deep": 5, "fine": 9, "shadow_size": 4096, "shadow_far": 160.0, "far": 9000.0, "most": 2600000},
 ]
 static var level := 2 ## 0 low, 1 medium, 2 high, 3 ultra
 

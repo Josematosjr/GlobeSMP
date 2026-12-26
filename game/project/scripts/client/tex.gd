@@ -49,6 +49,12 @@ static func loose_bits() -> PackedInt32Array:
 	out.resize(32)
 	for i in Data.layers.size(): if loose.has("%s.%s" % [Data.layers[i].id, Data.layers[i].pattern]): out[i >> 5] |= 1 << (i & 31)
 	return out
+## The same for painted windows, which light up at night.
+static func glass_bits() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(32)
+	for i in Data.layers.size(): if Data.layers[i].pattern in ["window", "pane"] and not String(Data.layers[i].id).ends_with("_lit"): out[i >> 5] |= 1 << (i & 31)
+	return out
 
 ## low: half as sharp, a quarter of the memory.
 static func blocks(low := false) -> Texture2DArray:
@@ -98,11 +104,15 @@ const PIC := 64
 
 static func _item(id: String) -> PackedByteArray:
 	if item_art.is_empty():
-		item_file = FileAccess.get_file_as_bytes("res://data/items.art.map")
-		var at := 4 + item_file.decode_u32(0)
-		for q in JSON.parse_string(item_file.slice(4, at).get_string_from_utf8()):
-			item_art[q[0]] = [at, int(q[2]), int(q[1]), bool(q[3])]
-			at += int(q[2])
+		for part in [""] + Data.PARTS: # each part of the game can bring pictures of its own items
+			var file := "res://data/items%s.art.map" % ("." + part if part != "" else "")
+			if not FileAccess.file_exists(file): continue
+			var o := item_file.size()
+			item_file.append_array(FileAccess.get_file_as_bytes(file))
+			var at := o + 4 + item_file.decode_u32(o)
+			for q in JSON.parse_string(item_file.slice(o + 4, at).get_string_from_utf8()):
+				item_art[q[0]] = [at, int(q[2]), int(q[1]), bool(q[3])]
+				at += int(q[2])
 	if not item_art.has(id): return PackedByteArray()
 	var i: Array = item_art[id]
 	return item_file.slice(i[0], i[0] + i[1]).decompress(PIC * PIC * 4 + i[2] * 8, FileAccess.COMPRESSION_DEFLATE)
@@ -112,8 +122,11 @@ static func icon(id: String) -> Texture2D:
 	var it: Dictionary = Data.item(id)
 	if it.is_empty(): return null
 	var t: Texture2D
-	var raw := _item(id)
-	if raw.size(): t = ImageTexture.create_from_image(Image.create_from_data(PIC, PIC, false, Image.FORMAT_RGBA8, raw.slice(0, PIC * PIC * 4)))
+	var tool := ToolArt.has(id)
+	var raw := PackedByteArray() if tool else _item(id)
+	if tool: t = ImageTexture.create_from_image(ToolArt.icon(id))
+	elif raw.size(): t = ImageTexture.create_from_image(Image.create_from_data(PIC, PIC, false, Image.FORMAT_RGBA8, raw.slice(0, PIC * PIC * 4)))
+	elif it.has("block") and Data.blocks[it.block].shape == "model": t = Models.icon(it.block)
 	elif it.has("block") and Data.blocks[it.block].shape in ["cube", "liquid"]: t = _cube(Data.blocks[it.block])
 	elif it.has("block"):
 		var im: Image = face(Data.blocks[it.block].layer_side).duplicate()

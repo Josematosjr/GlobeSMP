@@ -39,7 +39,6 @@ var console_text := ""
 var console_hist: Array = []
 var hist_i := 0
 var invites := {}
-var drop_ask := -1
 var search := ""
 var only_can := false
 var picked := "" ## recipe shown in detail
@@ -260,7 +259,7 @@ func step(dt: float) -> void:
 		elif p.target.has("id"):
 			var b: Dictionary = Data.blocks[p.target.id]
 			if b.has("use"):
-				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Set your spawn point", "exchange": "Trade"}.get(b.use, "Use")
+				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
 				a = b.name
 				if b.use == "loot" and not b.open: a += "  (yours to open)"
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
@@ -373,8 +372,11 @@ func open(n: String) -> void:
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
 		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" else 0.45) # settings show what they change
-		dim.mouse_filter = Control.MOUSE_FILTER_STOP
+		dim.mouse_filter = Control.MOUSE_FILTER_PASS
+		screen.mouse_filter = Control.MOUSE_FILTER_STOP
 		screen.add_child(dim)
+	screen.gui_input.connect(func(e): # beside the windows
+		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: let_fall(e.button_index == MOUSE_BUTTON_RIGHT))
 	root.add_child(screen)
 	root.move_child(cursor, -1)
 	root.move_child(card, -1)
@@ -466,15 +468,23 @@ func slot_click(i: int, right: bool, shift: bool) -> void:
 		if carry.count <= 0 or not right: carry = {}
 	c.sfx.play("click", -14)
 
-func ask_drop(i: int) -> void:
-	if c.inv[i] == null: return
-	if drop_ask == i and tip_t > 0:
-		Net.act("drop", [i])
-		drop_ask = -1
-		tip_t = 0
-	else:
-		drop_ask = i
-		tip("Press [key:Q] again to throw away %d %s for good" % [c.inv[i][1], Data.item_name(c.inv[i][0])])
+## The mouse button went up away from the slot where it went down: that was a drag.
+func slot_release(at: Vector2) -> void:
+	if carry.is_empty() or screen == null: return
+	for q in screen.find_children("*", "Control", true, false):
+		if q is Slot and q.is_visible_in_tree() and q.get_global_rect().has_point(at):
+			if q.index != carry.from: slot_click(q.index, false, false)
+			return
+	for q in screen.find_children("*", "PanelContainer", true, false): if q.get_global_rect().has_point(at): return
+	let_fall(false)
+
+## Puts what the mouse holds on the ground for others: all of it, or one with the right button.
+func let_fall(one: bool) -> void:
+	if name_ != "bag" or carry.is_empty(): return
+	Net.act("drop", [carry.from, 1 if one else carry.count])
+	carry.count -= 1
+	if carry.count <= 0 or not one: carry = {}
+	c.sfx.play("pop", -10, 0.8)
 
 func open_box(k: String, b: Dictionary, now: bool) -> void:
 	if not now: b.merge(box) # what doesn't change is only sent once
@@ -509,14 +519,9 @@ func _bag() -> void:
 	equip.alignment = BoxContainer.ALIGNMENT_CENTER
 	var money := Kit.label("", 17, Kit.WARM)
 	var body := _portrait()
-	var bin := Kit.button("Throw away", func():
-		if not carry.is_empty():
-			Net.act("drop", [carry.from])
-			carry = {})
-	bin.tooltip_text = "Pick an item up, then click here. It is gone for good."
-	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM), Kit.space(), bin], 6)
+	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM)], 6)
 	Kit.grow(side)
-	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), grid(0, 9, 9, slots), Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM)], 9)
+	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), grid(0, 9, 9, slots), Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM), Kit.keys("[key:Q] or a click beside the window drops it on the ground", 12, Kit.DIM)], 9)
 	var lp := Kit.panel(16)
 	lp.add_child(left)
 	var rp := Kit.panel()
@@ -981,7 +986,7 @@ func _help() -> void:
 		["[key:LMB]", "Break, hit"], ["[key:T]", "Chat"], ["[key:V]", "Change camera"],
 		["[key:RMB]", "Place, use, eat, wear"], ["[key:/]", "Commands"], ["[key:F1]", "Hide the screen texts"],
 		["[key:Wheel] [key:1]-[key:9]", "Choose item"], ["[key:Esc]", "Menu"], ["[key:F2]", "Take a picture"],
-		["[key:U]", "Climb out near a crash"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
+		["[key:Q]", "Drop one, or all with Ctrl"], ["[key:U]", "Climb out near a crash"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
 		g.add_child(Kit.keys(q[0], 15))
 		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 150))
 	p.add_child(Kit.col([title("Controls"), g], 18))

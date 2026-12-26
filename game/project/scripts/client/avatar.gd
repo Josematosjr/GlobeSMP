@@ -41,6 +41,11 @@ static var _figures := {}
 static var _pictures := {}
 static var _glass: StandardMaterial3D
 
+## Before the graphics are shut down.
+static func clear() -> void:
+	for d in [_figures, _pictures, _things]: d.clear()
+	_glass = null
+
 func _init() -> void:
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://shaders/skin.gdshader")
@@ -212,14 +217,37 @@ func hold(id: String) -> void:
 	for c in hand.get_children(): c.queue_free()
 	if id != "": hand.add_child(held_mesh(id, 0.26))
 
+## Anything that can be held or lie on the ground. size: edge of a block; tools keep their own proportions.
+## Meshes and materials are shared by everybody who holds the same thing.
+static var _things := {} ## id and size -> [mesh, material, place]
 static func held_mesh(id: String, size: float) -> MeshInstance3D:
+	var key := "%s %.2f" % [id, size]
+	if not _things.has(key):
+		if _things.size() > 120: _things.clear()
+		var made := _held_mesh(id, size)
+		_things[key] = [made.mesh, made.material_override, made.transform]
+		made.free()
+	var m := MeshInstance3D.new()
+	m.mesh = _things[key][0]
+	m.material_override = _things[key][1]
+	m.transform = _things[key][2]
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+static func _held_mesh(id: String, size: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var it: Dictionary = Data.item(id)
+	if ToolArt.has(id): # leans ahead out of the fist, the working side down
+		var t := ToolArt.get_tool(id)
+		m.mesh = t[0]
+		m.material_override = t[1]
+		m.scale = Vector3.ONE * size / 0.26
+		m.rotation = Vector3(-1.05, 0, 0)
+		return m
 	var mt := StandardMaterial3D.new()
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mt.roughness = 0.9
-	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # tinted to the light around it instead
-	mt.albedo_color = Color(0.85, 0.85, 0.85)
+	if HeldLight.glow(id) > 0.0: mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # it makes its own light
 	if it.has("block") and Data.blocks[it.block].shape == "cube":
 		var b := BoxMesh.new()
 		b.size = Vector3.ONE * size
@@ -229,6 +257,11 @@ static func held_mesh(id: String, size: float) -> MeshInstance3D:
 		for y in 2: for x in 3: im.blit_rect(Tex.face(bl.layer_top if y == 1 and x < 2 else bl.layer_side), Rect2i(0, 0, 16, 16), Vector2i(x * 16, y * 16))
 		mt.albedo_texture = ImageTexture.create_from_image(im)
 		if bl.get("transparent", false): mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	elif it.has("block") and Data.blocks[it.block].shape == "model":
+		m.mesh = Models.held(it.block)
+		mt.vertex_color_use_as_albedo = true
+		mt.vertex_color_is_srgb = true
+		m.scale = Vector3.ONE * size * 1.5
 	elif Tex.model(id): # a small model, held by its lower left end with the head forward
 		m.mesh = Tex.model(id)
 		mt.vertex_color_use_as_albedo = true

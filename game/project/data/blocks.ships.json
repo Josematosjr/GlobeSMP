@@ -1,0 +1,5 @@
+{"blocks": [
+	{"id": "pad_deck", "name": "Pad Deck", "color": "#5a5762", "pattern": "panel", "shape": "cube", "solid": true, "transparent": false, "light": 0, "hardness": 3, "tier": 0, "tool": "pickaxe", "drops": []},
+	{"id": "pad_edge", "name": "Pad Edge", "color": "#8e8a94", "pattern": "panel", "shape": "cube", "solid": true, "transparent": false, "light": 0, "hardness": 3, "tier": 0, "tool": "pickaxe", "drops": []},
+	{"id": "pad_lamp", "name": "Pad Lamp", "color": "#ffc46b", "pattern": "lamp", "shape": "cube", "solid": true, "transparent": false, "light": 13, "hardness": 3, "tier": 0, "tool": "pickaxe", "drops": []}
+]}

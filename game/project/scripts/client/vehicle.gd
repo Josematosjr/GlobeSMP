@@ -174,6 +174,7 @@ static func _parts(item: String) -> Dictionary:
 		"ship_pelican": return _pelican()
 		"rover": return _rover()
 		"otter": return _otter()
+		"hovercraft": return _hover()
 	return _wren()
 
 ## A square engine: dark housing, light collar, glowing throat. Returns where the exhaust starts.
@@ -410,6 +411,47 @@ static func _rover() -> Dictionary:
 	var at := []
 	for z in [-1.55, 0.15, 1.75]: for x in [1.42, -1.42]: at.append(Vector3(x, 0.6, z))
 	return {"body": h.mesh(), "wheel": w.mesh(), "wheels": at, "mast": m.mesh(), "mast_at": Vector3(0, 2.44, 0.95)}
+
+## Low and wide: a rubber skirt all around, an orange nose, a small glass cabin and two fans at the back.
+static func _hover() -> Dictionary:
+	var h := Hull.new()
+	# skirt and deck
+	h.loft([[-2.5, 1.5, 0.3, 0.42, 0, 0.1], [-2.15, 2.5, 0.46, 0.42, 0, 0.16], [-1.5, 3.1, 0.5, 0.42, 0, 0.18], [2.0, 3.1, 0.5, 0.42, 0, 0.18], [2.4, 2.7, 0.4, 0.42, 0, 0.16]], Hull.BLACK)
+	h.loft([[-2.42, 1.3, 0.16, 0.74, 0, 0.05], [-2.0, 2.3, 0.26, 0.76, 0, 0.08], [-1.4, 2.9, 0.28, 0.76, 0, 0.08], [2.0, 2.9, 0.28, 0.76, 0, 0.08], [2.3, 2.5, 0.2, 0.76, 0, 0.06]], Hull.DARK)
+	for i in 5: h.box(Vector3(0, 0.42, -1.1 + i * 0.75), Vector3(3.16, 0.4, 0.1), Color("2f2e3a"), 0.0)
+	# nose
+	h.loft([[-2.3, 0.9, 0.2, 0.9, 0, 0.06], [-1.9, 1.5, 0.42, 1.0, 0, 0.12], [-0.9, 1.8, 0.72, 1.14, 0, 0.18]], Hull.ORANGE)
+	h.box(Vector3(0, 1.3, -1.6), Vector3(0.34, 0.1, 0.9), Hull.LIGHT, 0.03)
+	h.box(Vector3(0, 0.94, -2.3), Vector3(0.6, 0.08, 0.05), Hull.BLACK, 0.0)
+	# cabin
+	h.loft([[-1.35, 1.2, 0.12, 1.42, 0, 0.05], [-0.75, 1.5, 0.66, 1.62, 0, 0.2], [0.35, 1.5, 0.74, 1.66, 0, 0.22]], Color("2f7fae"), Hull.GLASS)
+	h.loft([[-0.84, 1.56, 0.7, 1.62, 0, 0.21], [-0.7, 1.58, 0.74, 1.63, 0, 0.22]], Hull.LIGHT)
+	h.loft([[0.22, 1.62, 0.84, 1.62, 0, 0.22], [0.5, 1.62, 0.84, 1.62, 0, 0.22], [1.3, 1.4, 0.6, 1.44, 0, 0.16]], Hull.LIGHT)
+	h.loft([[0.3, 1.66, 0.88, 1.62, 0, 0.22], [0.42, 1.66, 0.88, 1.62, 0, 0.22]], Hull.ORANGE)
+	h.loft([[-0.95, 1.75, 0.6, 1.1, 0, 0.12], [1.5, 1.75, 0.6, 1.1, 0, 0.12]], Hull.MID)
+	h.box(Vector3(0.4, 2.2, 0.6), Vector3(0.05, 0.5, 0.05), Hull.DARK, 0.0)
+	h.pair(func() -> void:
+		h.lamp(Vector3(0.62, 0.98, -2.02), Vector3(0.3, 0.16, 0.1), Color(1.0, 0.82, 0.42))
+		# side boxes, rails and lifters
+		h.box(Vector3(1.16, 1.0, 0.1), Vector3(0.5, 0.34, 1.9), Hull.LIGHT, 0.07)
+		h.box(Vector3(1.42, 1.0, 0.1), Vector3(0.05, 0.14, 1.5), Hull.ORANGE, 0.0)
+		h.lamp(Vector3(1.43, 0.78, -0.9), Vector3(0.05, 0.08, 0.5), Color(0.36, 0.88, 1.0))
+		h.lamp(Vector3(1.43, 0.78, 1.0), Vector3(0.05, 0.08, 0.5), Color(0.36, 0.88, 1.0))
+		# fan in a ring
+		h.box(Vector3(0.78, 1.15, 1.75), Vector3(0.3, 0.6, 0.5), Hull.DARK, 0.05)
+		for i in 10:
+			var a := TAU * i / 10.0
+			h.t = Transform3D(Basis(Vector3.BACK, a), Vector3(0.78, 1.55, 1.95))
+			h.box(Vector3(0, 0.62, 0), Vector3(0.42, 0.1, 0.62), Hull.LIGHT if i % 5 else Hull.ORANGE, 0.02)
+		for i in 3:
+			h.t = Transform3D(Basis(Vector3.BACK, TAU * i / 3.0), Vector3(0.78, 1.55, 2.0))
+			h.slab(Vector3(-0.06, 0.05, -0.05), Vector3(0.06, 0.05, 0.05), 0.02, Vector3(-0.14, 0.56, -0.08), Vector3(0.14, 0.56, 0.08), 0.02, Hull.MID, Vector3(0.5, 0, 1))
+		h.t = Transform3D()
+		h.drum(Vector3(0.78, 1.55, 1.98), Vector3.BACK, 0.16, 0.3, 8, Hull.DARK)
+		h.box(Vector3(0.78, 1.55, 2.42), Vector3(0.06, 1.0, 0.36), Hull.ORANGE, 0.02)
+		h.lamp(Vector3(1.2, 0.8, 2.34), Vector3(0.28, 0.1, 0.05), Color(1.0, 0.2, 0.1)))
+	return {"body": h.mesh(), "jets": [[Vector3(0.78, 1.55, 2.1), 0.3], [Vector3(-0.78, 1.55, 2.1), 0.3]],
+		"lifts": [[Vector3(1.0, 0.24, -1.3), 0.3], [Vector3(-1.0, 0.24, -1.3), 0.3], [Vector3(1.0, 0.24, 1.3), 0.3], [Vector3(-1.0, 0.24, 1.3), 0.3]]}
 
 ## A blue submarine with a big nose window, lamps, a conning tower and side planes.
 static func _otter() -> Dictionary:

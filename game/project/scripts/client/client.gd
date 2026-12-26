@@ -39,7 +39,7 @@ var address := ""
 var own_server := false
 var retry := 0
 var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
-	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false,
+	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
@@ -59,6 +59,7 @@ func _ready() -> void:
 	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
+	view.storms.sfx = sfx
 	view.add_child(ents)
 	view.add_child(player)
 	view.add_child(flows)
@@ -342,6 +343,8 @@ func quit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: quit()
+	elif what == NOTIFICATION_EXIT_TREE:
+		for s in [Beast, ToolArt, Avatar]: s.clear()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
 
 # ------------------------------------------------------------------ server messages
@@ -386,6 +389,7 @@ func _msg(k: String, d: Variant) -> void:
 			if Data.leave_out(d.off): _forget_land()
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
 			view.time = d.time
+			view.forced = d.get("sky", "")
 			disc = d.disc; seen = d.seen; nations = d.nations; claims = d.claims
 			player.seq = d.seq
 			player.can_fly = d.mode == "creative"
@@ -492,8 +496,10 @@ func _msg(k: String, d: Variant) -> void:
 			player.fly = d
 		"role": role = d
 		"time": view.time = d
+		"sky": view.forced = d
 		"log": ui.console_line(d)
 		"poof":
+			ents.fall(view.loc(d))
 			ents.burst(view.loc(d) + Vector3(0, 0.6, 0), Color(0.95, 0.9, 0.85), 16)
 			sfx.play("pop", 0, 0.6)
 		"kick":
@@ -575,6 +581,9 @@ func guarded(t: Dictionary) -> String:
 	if parts.any(func(q): return q.allow(t)): return ""
 	if Data.blocks[t.id].get("use") == "loot": return "Loot chests can't be broken. Open them with [key:RMB]."
 	if view.body < 0: return ""
+	if Places.near_site(view.body, t.x, t.z, 24):
+		if ui.tut == null: return "Crash sites are protected. Dig and build at least 24 blocks away."
+		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
 	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
 	return "%s is protected. Explore, loot and place torches here." % p.name
