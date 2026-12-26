@@ -36,6 +36,8 @@ const ART := {
 	"m_ruin": ["ggggggggg", " GGGGGGG ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " GGGGGGG ", "ggggggggg"],
 	"m_works": ["      cc ", "  c   cc ", " cc c cc ", " cccc cc ", "ccccccccc", "ccccccccc", "ceccecece", "ccccccccc", "ccccccccc"],
 	"m_cave": ["   ggg   ", "  ggggg  ", " ggggggg ", " ggeeegg ", "ggeeeeegg", "ggeeeeegg", "geeeeeeeg", "geeeeeeeg", "geeeeeeeg"],
+	"pass": ["GGGGGGGGGG", "G nn     G", "G nn ggg G", "GnnnnggggG", "GnnnnggggG", "G        G", "G gggggy G", "G gggg yyG", "G      y G", "GGGGGGGGGG"],
+	"hands": ["          ", "  gg  GG  ", " gggggGGG ", "gggggGGGGG", "ggggGGGGGG", " ggggGgGG ", "  gGgGgG  ", "   GgGg   ", "    gG    ", "          "],
 	"trade": ["    yy    ", "  yyyyyy  ", " yy yy yy ", " yy yy    ", "  yyyyyy  ", "    yy yy ", " yy yy yy ", "  yyyyyy  ", "    yy    ", "          "],
 }
 static var made := {}

@@ -38,7 +38,6 @@ var refresh: Callable
 var console_text := ""
 var console_hist: Array = []
 var hist_i := 0
-var invites := {}
 var search := ""
 var only_can := false
 var picked := "" ## recipe shown in detail
@@ -393,7 +392,7 @@ func open(n: String) -> void:
 	carry = {}
 	refresh = Callable()
 	if n == "bag": bag_tab = "all" if c.stats.get("mode") == "creative" else "craft"
-	var maker := {"bag": _bag, "map": _map, "nation": _nation, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n, more.get(n, {}).get("draw", Callable())) as Callable
+	var maker := {"bag": _bag, "map": _map, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n, more.get(n, {}).get("draw", Callable())) as Callable
 	screen = full(Control.new())
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
@@ -831,92 +830,6 @@ func _map() -> void:
 	bar.position.y = 14
 	put(_esc(), screen, Control.PRESET_TOP_RIGHT, Vector2(-18, 18))
 	root.move_child(tip_label, -1)
-
-# ------------------------------------------------------------------ nations
-func _nation() -> void:
-	var p := Kit.panel()
-	var body := Kit.col([], 12)
-	p.add_child(body)
-	center(p)
-	refresh = func():
-		if root.get_viewport().gui_get_focus_owner() is LineEdit or root.get_viewport().gui_get_focus_owner() is TextEdit: return
-		_nation_body(body)
-	_nation_body(body)
-
-func act(a: Array) -> void:
-	root.get_viewport().gui_release_focus()
-	Net.act("nation", a)
-
-func _nation_body(v: VBoxContainer) -> void:
-	Kit.clear(v)
-	var n: Dictionary = c.my_nation()
-	var R: Dictionary = Data.rules
-	if n.is_empty():
-		v.add_child(title("Nations"))
-		for id in invites:
-			v.add_child(Kit.row([Kit.label("%s invited you to %s" % [invites[id][1], invites[id][0]], 16, Kit.WARM), Kit.space(), Kit.button("Join", func(): act(["join", id]); invites.erase(id), true)]))
-		var nm := Kit.field("Name", "", 240)
-		var tag := Kit.field("Tag, 2 to 4 letters", "", 170)
-		var gov := OptionButton.new()
-		gov.focus_mode = Control.FOCUS_NONE
-		for g in R.government_labels: gov.add_item(g)
-		var col := ColorPickerButton.new()
-		col.color = Kit.ACCENT
-		col.custom_minimum_size = Vector2(60, 38)
-		col.focus_mode = Control.FOCUS_NONE
-		var found := Kit.button("Found for %s" % Kit.money(int(R.nation_create_cost)), func(): act(["create", nm.text, tag.text, gov.get_item_text(gov.selected), "#" + col.color.to_html(false)]), true)
-		found.disabled = int(c.stats.get("credits", 0)) < int(R.nation_create_cost)
-		v.add_child(Kit.head("Found your own", 14, Kit.ACCENT))
-		v.add_child(Kit.row([nm, tag, gov, col]))
-		v.add_child(Kit.row([Kit.label("You have %s. Sell goods at Meridian Station to earn more." % Kit.money(int(c.stats.get("credits", 0))), 14, Kit.DIM), Kit.space(), found]))
-		v.add_child(Kit.head("Your own land", 14, Kit.ACCENT))
-		v.add_child(Kit.row([Kit.label("One free plot of 64 by 64 where only you can build.", 14, Kit.DIM), Kit.space(), Kit.button("Claim here", func(): act(["plot"])), Kit.button("Give up my plot", func(): act(["unplot"]))]))
-		if c.nations.size():
-			v.add_child(Kit.head("In the world", 14, Kit.ACCENT))
-			for o in c.nations.values(): v.add_child(Kit.label("%s [%s]  %s, %d citizens" % [o.name, o.tag, o.gov, o.members.size()], 15, Color(o.color).lightened(0.3)))
-		return
-	var me: String = n.members.get(c.my_id, {}).get("role", "citizen")
-	var lead := me == "leader"
-	v.add_child(title("%s  [%s]" % [n.name, n.tag]))
-	v.add_child(Kit.label("%s led by %s.  Land %d of %d plots.  Treasury %s" % [n.gov, n.members[n.leader].name, c.land.held("n:" + n.id) / 4, n.members.size() * int(R.nation_plots_per_member), Kit.money(int(n.treasury))], 15, Kit.DIM))
-	var amount := Kit.field("Credits", "", 110)
-	var land := Kit.row([Kit.button("Claim this land", func(): act(["claim"]), true), Kit.button("Give up this land", func(): act(["unclaim"])), Kit.space(), amount, Kit.button("Deposit", func(): act(["deposit", int(amount.text)]))])
-	if lead: land.add_child(Kit.button("Withdraw", func(): act(["withdraw", int(amount.text)])))
-	v.add_child(land)
-	var mem := Kit.col([Kit.head("Citizens", 14, Kit.ACCENT)], 6)
-	for id in n.members:
-		var m: Dictionary = n.members[id]
-		var r := Kit.row([Kit.label(m.name, 15), Kit.label(m.role, 13, Kit.DIM), Kit.space()])
-		if lead and id != c.my_id:
-			r.add_child(Kit.button("Make citizen" if m.role == "officer" else "Make officer", func(): act(["role", id, "citizen" if m.role == "officer" else "officer"])))
-			r.add_child(Kit.button("Make leader", func(): act(["role", id, "leader"])))
-			r.add_child(Kit.button("Remove", func(): act(["role", id, "remove"])))
-		mem.add_child(r)
-	if me != "citizen":
-		for q in c.ents.people.values():
-			if q.has("card") and q.card.tag == "": mem.add_child(Kit.row([Kit.label(q.card.name, 15, Kit.DIM), Kit.space(), Kit.button("Invite", func(): act(["invite", q.card.name]))]))
-	v.add_child(Kit.scroll(mem, 760, 150))
-	v.add_child(Kit.head("Laws", 14, Kit.ACCENT))
-	var laws := TextEdit.new()
-	laws.text = n.laws
-	laws.editable = lead
-	laws.placeholder_text = "Nothing written yet."
-	laws.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	laws.custom_minimum_size = Vector2(760, 90)
-	v.add_child(laws)
-	var foot := Kit.row([Kit.button("Leave nation", func(): act(["leave"])), Kit.space()])
-	if lead: foot.add_child(Kit.button("Save laws", func(): act(["laws", laws.text]), true))
-	v.add_child(foot)
-	if c.nations.size() > 1:
-		var rel := Kit.col([Kit.head("Other nations", 14, Kit.ACCENT)], 6)
-		for o in c.nations.values():
-			if o.id == n.id: continue
-			var r := Kit.row([Kit.label("%s [%s]" % [o.name, o.tag], 15, Color(o.color).lightened(0.3)), Kit.label("they are %s towards us" % o.relations.get(n.id, "neutral"), 13, Kit.DIM), Kit.space()])
-			if lead:
-				for k in R.relations: r.add_child(Kit.button(k.capitalize(), func(): act(["relation", o.id, k]), n.relations.get(o.id, "neutral") == k))
-			else: r.add_child(Kit.label("we are " + n.relations.get(o.id, "neutral"), 13, Kit.DIM))
-			rel.add_child(r)
-		v.add_child(Kit.scroll(rel, 760, 110))
 
 # ------------------------------------------------------------------ the Exchange
 func open_exchange(d: Dictionary) -> void:

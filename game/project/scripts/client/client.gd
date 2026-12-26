@@ -494,9 +494,6 @@ func _msg(k: String, d: Variant) -> void:
 			if d[1] == null: homes.erase(d[0])
 			else: homes[d[0]] = d[1]
 			if ui.name_ == "nation": ui.inv_changed()
-		"invite":
-			ui.invites[d[0]] = [d[1], d[2]]
-			ui.tip("%s invited you to join %s. Press [key:N]." % [d[2], d[1]])
 		"friends":
 			friends = d
 			if ui.name_ == "players": ui.inv_changed()
@@ -582,6 +579,9 @@ func playing_hud() -> bool: return state == "play" and menu == null and not cine
 func my_nation() -> Dictionary:
 	for n in nations.values(): if n.members.has(my_id): return n
 	return {}
+func land_color(o: String) -> Color:
+	if o.begins_with("n:"): return Color(holder(o).get("color", "#8fa3c8")).lightened(0.15)
+	return Kit.GOOD if o.substr(2) == my_id else Kit.WARM
 ## The nation or the plot settings behind an owner of land ("n:<id>" or "p:<id>").
 func holder(o: String) -> Dictionary: return nations.get(o.substr(2), {}) if o.begins_with("n:") else homes.get(o.substr(2), {})
 func land_name(p: Array) -> String:

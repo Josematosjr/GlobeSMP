@@ -234,7 +234,7 @@ func _settle(b: int, k: int) -> void:
 # ------------------------------------------------------------------ requests
 func act(p: Dictionary, a: Array) -> void:
 	var r := run(p, a)
-	if r != "": s.tell(p, r, "#ffe08a")
+	if r != "": s.send(p, "land_says", r)
 
 ## Somebody a player names: online first, then anybody a nation or a plot knows. [id, name] or [].
 func person(text: String) -> Array:

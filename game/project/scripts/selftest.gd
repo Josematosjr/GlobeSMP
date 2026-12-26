@@ -239,6 +239,7 @@ func on_msg(k: String, d: Variant) -> void:
 		"stats": stats = d
 		"tut": tut = d
 		"chat": chat.append(d[1])
+		"land_says": chat.append(d)
 		"arrive", "tp":
 			P.b = d.b
 			P.pos = d.pos

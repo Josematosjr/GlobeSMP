@@ -556,20 +556,34 @@ func _draw_claims(z: float) -> void:
 		var box := Rect2(at_block(Plots.px(k) * Plots.SIZE, Plots.pz(k) * Plots.SIZE), side)
 		if not Rect2(Vector2.ZERO, size).intersects(box): continue
 		var o: String = all[k]
-		var col := Color(c.holder(o).get("color", "#ffffff")) if o[0] == "n" else Kit.WARM
-		ground.draw_rect(box, Color(col, 0.22))
+		var col: Color = c.land_color(o)
+		ground.draw_rect(box, Color(col, 0.34))
 		# a line only where the land ends, so a nation reads as one shape
 		for e in [[1, 0, Vector2(side.x, 0), Vector2(side.x, side.y)], [-1, 0, Vector2.ZERO, Vector2(0, side.y)], [0, 1, Vector2(0, side.y), Vector2(side.x, side.y)], [0, -1, Vector2.ZERO, Vector2(side.x, 0)]]:
 			var n := Plots.beside(b, k, e[0], e[1])
-			if n < 0 or all.get(n, "") != o: ground.draw_line(box.position + e[2], box.position + e[3], Color(col, 0.95), 2.0)
+			if n >= 0 and all.get(n, "") == o: continue
+			ground.draw_line(box.position + e[2], box.position + e[3], Color(0.02, 0.04, 0.1, 0.55), 4.0)
+			ground.draw_line(box.position + e[2], box.position + e[3], col.lightened(0.25), 2.0)
 	for k in c.land.odd[b]: # plots that two owners share since the days of 32 by 32
 		for i in 4:
 			var o: String = c.land.odd[b][k][i]
 			if o == "": continue
 			var box := Rect2(at_block(Plots.px(k) * Plots.SIZE + (i & 1) * 32, Plots.pz(k) * Plots.SIZE + (i >> 1) * 32), side / 2)
-			var col := Color(c.holder(o).get("color", "#ffffff")) if o[0] == "n" else Kit.WARM
-			ground.draw_rect(box, Color(col, 0.22))
+			var col: Color = c.land_color(o)
+			ground.draw_rect(box, Color(col, 0.34))
 			ground.draw_rect(box, Color(col, 0.95), false, 1.0)
+	if z < 0.12: return
+	for o in c.land.own: # its emblem in the middle of a nation's land
+		if o[0] != "n": continue
+		var ks: PackedInt32Array = c.land.land(o, b)
+		if ks.is_empty(): continue
+		var mean := Vector2.ZERO
+		for k in ks: mean += Vector2(Plots.px(k), Plots.pz(k))
+		mean /= ks.size()
+		var best := ks[0]
+		for k in ks: if mean.distance_squared_to(Vector2(Plots.px(k), Plots.pz(k))) < mean.distance_squared_to(Vector2(Plots.px(best), Plots.pz(best))): best = k
+		var w := clampf(side.x * 0.7, 16.0, 48.0)
+		ground.draw_texture_rect(Crest.tex_of(c.holder(o)), Rect2(at_block(Plots.px(best) * Plots.SIZE, Plots.pz(best) * Plots.SIZE) + (side - Vector2.ONE * w) / 2, Vector2.ONE * w), false, Color(1, 1, 1, 0.9))
 
 # ------------------------------------------------------------------ marks
 func _spots() -> Array:
