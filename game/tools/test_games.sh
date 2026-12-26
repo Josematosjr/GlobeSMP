@@ -1,6 +1,6 @@
 #!/bin/bash
 # Group games: lobbies, bets, bots, leaving and coming back, a sudden stop of the server in the middle, belongings.
-# Three servers side by side: a whole game, lost connections, and a game that lends things and places.
+# Four servers side by side: a whole game, lost connections, and a game that lends things and places.
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24691}
 serve() { $G --headless --path . -- --server --port $2 --data $D/$2 --quick > $D/server$1.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server$1.log && break; sleep 0.2; done; }
 bot() { timeout 240 $G --headless --path . -- --gamestest --who $1 --part $2 --port $3 > $D/$2.log 2>&1; }
@@ -21,8 +21,15 @@ lent() {
 	kill -9 $S; wait $S 2>/dev/null; wait $b
 	serve 5 $p; bot Ann ashore $p; kill $S; wait $S 2>/dev/null
 }
-whole & A=$!; lost & B=$!; lent & C=$!; wait $A $B $C
-P="guest host drops returns refund tables aboard aboard2 ashore"
+races() {
+	local p=$((PORT + 3)); serve 6 $p
+	bot Ann race $p; bot Ann race2 $p & local b=$!
+	for i in $(seq 200); do grep -q "waiting for the end" $D/race2.log 2>/dev/null && break; sleep 0.2; done
+	sleep 2.5; kill -9 $S; wait $S 2>/dev/null; wait $b # by then everything was saved in the middle of the race
+	serve 7 $p; bot Ann race3 $p; kill $S; wait $S 2>/dev/null
+}
+whole & A=$!; lost & B=$!; lent & C=$!; races & E=$!; wait $A $B $C $E
+P="guest host drops returns refund tables aboard aboard2 ashore race race2 race3"
 for p in $P; do grep -h "^ok\|^FAIL\|^RESULT\|SCRIPT ERROR" $D/$p.log | cut -c1-330 | uniq; done
 grep -h -A2 "ERROR" $D/*.log | head -20
 ! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = $(echo $P | wc -w) ] && echo "GAMES PASSED" || { echo "GAMES FAILED ($D)"; exit 1; }

@@ -13,6 +13,7 @@ var title := ""
 var goal: Array = []
 var at := 0
 var wrong := 0.0
+var slips := 0 ## how often it went wrong
 var ready_t := -1.0
 var drift := 0.6 ## of the ship, for the helm: 0 is on course
 var pull := 1.0
@@ -66,6 +67,7 @@ func _step(right: bool, again := false) -> void:
 		if at >= goal.size(): ready_t = 0.0
 	else:
 		wrong = 0.4
+		slips += 1
 		if again: at = 0
 		c.sfx.play("stone", -12, 1.2)
 

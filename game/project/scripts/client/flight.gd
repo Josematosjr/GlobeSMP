@@ -128,9 +128,6 @@ func land() -> void:
 		if station_land.is_valid(): station_land.call()
 		else: p.c.ui.tip("Fly closer to a landing pad.")
 		return
-	if height > 170.0 and pl.kind != "belt":
-		p.c.ui.tip("Fly lower to land.")
-		return
 	var at: Array = p.pos()
 	var f := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD * clampf(p.speed * 1.1 - 6.0, 0.0, 80.0) # a slow ship goes straight down
 	var taken := []
@@ -139,6 +136,9 @@ func land() -> void:
 	var garage: ClientPart = p.c.get_node_or_null("part_garage")
 	var pad: Dictionary = garage.landing(p, PAD_REACH) if garage else {}
 	if pad.is_empty() and p.c.get_node_or_null("part_jobs"): pad = p.c.get_node_or_null("part_jobs").landing(p, PAD_REACH) # beside the passenger
+	if height > 170.0 and pl.kind != "belt" and pad.is_empty(): # with a pad it is known where to go, also over a deep valley
+		p.c.ui.tip("Fly lower to land.")
+		return
 	if garage: for q in garage.pads.values(): if q.b == p.view.body: taken.append([q.pos[0], q.pos[2], Pads.half(q.item).y + 0.5])
 	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height if height < INF else -99.0, p.l.y)
 	if to.is_empty():

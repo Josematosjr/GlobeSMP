@@ -50,8 +50,13 @@ func _news(k: String, d: Variant) -> void:
 			"round": rnd = d.round
 			"out": rnd = {}
 			"list": rounds = d.rounds
+	if k == "welcome" and d.get("ships", {}) is Dictionary: fleet = d.get("ships", {}).duplicate()
+	if k == "ship": fleet[d.id] = d
+	if k == "ship_gone": fleet.erase(d)
 	if k == "game":
 		heard.append(d[0])
+		if d[0] == "pass": passed = maxi(passed, int(d[1].n)) if d[1].i == facts.get("me", -1) else passed
+		if d[0] == "through" and d[1].i == facts.get("me", -1): through = d[1]
 		if d[0] == "facts": facts = d[1]
 		if (d[0] == "facts" and d[1].game == "orbit" and d[1].has("turn")) or d[0] == "now": now = d[1].merged({"me": facts.get("me", -1)})
 
@@ -258,6 +263,85 @@ func ashore() -> void:
 	Net.act("command", ["tp meridian %d %d %d" % [Stage.MID.x, Stage.MID.y + 3, Stage.MID.z]])
 	await rest(1.5)
 	ok("nothing of the ship was saved", W_station().get_block(Stage.MID.x, Stage.MID.y, Stage.MID.z + 1) == 0)
+
+# ------------------------------------------------------------------ races: a craft is lent, in the open world
+var track: Race
+var passed := 0
+var through := {}
+var fleet := {} ## the ships everybody is told about
+func racing() -> bool: return P.get("b", -1) == track.body and P.pos[1] > 0 and track.local(P.pos).length() < 2000.0 and fleet.keys().any(func(k): return k.begins_with("game:"))
+func drive(sec: float, v: float) -> void: # along the middle of the course, from where the start is
+	var d := -track.back(int(facts.slots[facts.me]))
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < sec * 1000 and through.is_empty():
+		await rest(0.05)
+		d += v * 0.05
+		var a := track.at(d)
+		var p := track.world(a[0])
+		Net.send_state([P.seq, track.body, p[0], p[1], p[2], Race.turn_of(a[1]), 0.0, 4, 0, [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0]])
+func enter_race(bet := 0) -> void:
+	facts = {}
+	passed = 0
+	through = {}
+	g("open", ["race"])
+	await wait(func(): return phase() == Games.LOBBY)
+	g("option", ["course", "dune"])
+	g("option", ["laps", 1])
+	g("option", ["rivals", 0])
+	g("option", ["course", "nowhere"])
+	if bet: g("stake", [bet])
+	await rest(0.2)
+	g("start")
+
+func race() -> void: # Ann
+	track = Race.new("dune")
+	cmd("give Ann iron_sword 1")
+	cmd("give Ann apple 7")
+	cmd("credits Ann 500")
+	await wait(func(): return bag().any(func(e): return e[0] == "apple") and credits() >= 500)
+	await go_home()
+	var at: Array = P.pos.duplicate()
+	bag_before = bag()
+	await enter_race(100)
+	ok("everybody is taken to the course and put into a craft", await wait(func(): return racing() and got.has("aboard") and got.aboard.pilot, 10), "%s %s" % [P.pos, fleet.keys()])
+	ok("with empty pockets", bag().is_empty())
+	ok("rivals fill the start", await wait(func(): return facts.has("plans") and facts.plans.size() == 5 and rnd.options.course == "dune", 5), str(rnd.get("options")))
+	await wait(func(): return float(facts.get("go", 0.0)) > 0.0 and phase() == Games.PLAY, 10)
+	await rest(Race.START / Games.haste + 0.3)
+	Net.act("exit", P.pos)
+	Net.act("place", [int(P.pos[0]), int(P.pos[1]), int(P.pos[2]), 0])
+	Net.act("command", ["tp 0 200 0"])
+	await drive(30.0, 120.0) # far too fast for a rover, but not for the test
+	ok("the gates are counted in turn", passed == 10, str(passed))
+	ok("and the finish is seen, with a time", through.get("i", -1) == facts.me and float(through.get("t", 0.0)) > 3.0 and float(through.t) < 20.0, str(through))
+	ok("the first time is a record", through.get("record", false))
+	ok("the results are right", await wait(func(): return phase() == Games.RESULTS, 60) and rnd.results.size() == 6 and rnd.results[0].name == "Ann", str(rnd.get("results", [])))
+	ok("everybody is home with their things", await wait(func(): return near(at) and bag() == bag_before), "%s %s" % [P.pos, bag()])
+	ok("the lent craft is gone", await wait(func(): return not fleet.keys().any(func(k): return k.begins_with("game:"))), str(fleet.keys()))
+	ok("the bet comes back to the only one who paid", int(rnd.results[0].won) == 100, str(rnd.results[0]))
+	g("leave")
+	await wait(func(): return rnd.is_empty())
+	# leaving in the middle
+	await enter_race()
+	ok("once more at the start", await wait(func(): return racing() and phase() == Games.PLAY, 12))
+	g("leave")
+	ok("leaving gives everything back too", await wait(func(): return near(at) and bag() == bag_before and not fleet.keys().any(func(k): return k.begins_with("game:"))), "%s %s" % [P.pos, fleet.keys()])
+	# and the connection breaks
+	await enter_race()
+	ok("and a third time", await wait(func(): return racing() and phase() == Games.PLAY, 12))
+
+func race2() -> void:
+	track = Race.new("dune")
+	ok("after a lost connection she stands where she was, with her things and no craft", near([AT[0], P.pos[1], AT[2]]) and bag().any(func(e): return e == ["apple", 7]) and not got.welcome.has("aboard") and not fleet.keys().any(func(k): return k.begins_with("game:")), "%s %s %s" % [P.pos, bag(), fleet.keys()])
+	await enter_race()
+	ok("on the course again", await wait(func(): return racing() and phase() == Games.PLAY, 12))
+	await drive(2.0, 25.0)
+	print("ok    waiting for the end of the server")
+	await rest(4.0)
+
+func race3() -> void:
+	ok("the same after a sudden stop of the server", near([AT[0], P.pos[1], AT[2]]) and bag().any(func(e): return e == ["apple", 7]), "%s %s" % [P.pos, bag()])
+	ok("and no craft was left behind", not fleet.keys().any(func(k): return k.begins_with("game:")), str(fleet.keys()))
 
 func near(at: Array) -> bool: return Vector2(P.pos[0] - at[0], P.pos[2] - at[2]).length() < 2.0
 func go_home() -> void:

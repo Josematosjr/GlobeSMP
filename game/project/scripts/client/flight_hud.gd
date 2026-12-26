@@ -56,6 +56,10 @@ func _status() -> String:
 	return ""
 
 func _keys() -> Array:
+	var game = p.c.part("games").view
+	return game.driving(_usual()) if game else _usual()
+
+func _usual() -> Array:
 	if not p.pilot: return [["F", "Get out"], ["V", "View"]]
 	match p.veh_info().get("kind", ""):
 		"rover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Faster"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
@@ -123,12 +127,13 @@ func _draw() -> void:
 			for e in [-0.2, 0.2]: draw_line(o + Vector2.from_angle(s + e) * r, o + Vector2.from_angle(s + e) * (r - 9), Color(LINE, 0.55), 2.0, true)
 		_reticle()
 		if p.pilot:
-			_arms(Vector2(m.x, y), r)
-			_home()
-			_job()
-			_target()
-			_pad()
-			_rock()
+			if p.c.part("games").view == null: # in a race there is nothing to shoot and nowhere else to go
+				_arms(Vector2(m.x, y), r)
+				_home()
+				_job()
+				_target()
+				_pad()
+				_rock()
 	# what the ship is doing
 	if _mode != "":
 		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP", "LOCKING ON"] or _mode.ends_with("ATMOSPHERE") or p.flight.auto.on or p.flight.auto.holding else clampf(3.5 - _mode_t, 0.0, 1.0)
