@@ -463,6 +463,7 @@ func _on_leave(peer: int) -> void:
 	if not players.has(peer): return
 	var p: Dictionary = players[peer]
 	players.erase(peer)
+	if peer in multiplayer.get_peers(): Net.deliver(peer) # why they have to go is their last message
 	Net.mail.erase(peer)
 	if not p.ready: return
 	look_into(p, "")
