@@ -1419,18 +1419,19 @@ func act_trade(p: Dictionary, a: Array) -> void: # "buy"|"sell", item, count
 	p.inv_dirty = true
 	send(p, "exchange", {"sold": p.sold, "quiet": true})
 
+const OUTSIDE := ["exchange", "admin", "globe", "town"] ## sides that have as much money as they need
 ## Every credit that moves is written down, so money can be traced.
 func pay(src: String, dst: String, amount: int, why: String) -> bool:
 	if amount <= 0: return false
 	for side in [src, dst]:
-		if side in ["exchange", "admin", "globe"]: continue
+		if side in OUTSIDE: continue
 		if side.begins_with("nation:"):
 			var n: Dictionary = nations.all.get(side.substr(7), {})
 			if n.is_empty() or (side == src and n.treasury < amount): return false
 		elif not by_id.has(side) or (side == src and by_id[side].credits < amount): return false
 	for side in [src, dst]:
 		var k := -amount if side == src else amount
-		if side in ["exchange", "admin", "globe"]: continue
+		if side in OUTSIDE: continue
 		if side.begins_with("nation:"):
 			nations.all[side.substr(7)].treasury += k
 			mark("nation", side.substr(7))

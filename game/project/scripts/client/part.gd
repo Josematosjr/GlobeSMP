@@ -27,3 +27,6 @@ func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right 
 func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## on foot: what the right button or a key does now, such as "[key:F] Talk". Goes before every other hint; "": no opinion. Asked every frame, keep it fast.
 func allow(_target: Dictionary) -> bool: return false ## the hand may start to break this, although the place is protected. The server decides.
 func attack(_animal: Dictionary, _item: Dictionary) -> void: pass ## the player strikes at an animal
+func service(_stand: Trade.Stand, _what: String) -> bool: return false ## the player chose a service of a shop: open your screen for it. True: it was yours.
+func talk(_who: Dictionary) -> Array: return [] ## lines the player can choose while they talk to somebody: [[text, Callable, stands out], ...]. A text the Callable returns is said by the person. who: {"id", "name", "title", "job", "where", "b", "pos"}
+func mark(_who: Dictionary) -> String: return "" ## a sign over the head of somebody one can talk to, such as "!". Asked twice a second.

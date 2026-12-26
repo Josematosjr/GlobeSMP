@@ -5,7 +5,7 @@ const PROTOCOL := 1
 const WORLDGEN := 5 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.7.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "trade", "market"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
@@ -59,7 +59,7 @@ func _ready() -> void:
 ## Client and server only play together when they hold the same data and the same terrain code.
 func _hash() -> String:
 	var all := ""
-	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial"]:
+	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial", "trade", "towns"]:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
