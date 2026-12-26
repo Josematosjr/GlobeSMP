@@ -2,7 +2,7 @@ extends ClientPart
 ## The plate over people's heads (emblem, name, title such as "Explorer Lv. 4") and the profile, key I. A plate is one
 ## small picture that is painted again only when something on it changes, so each costs a single draw. The nearest people
 ## get one, everybody else keeps the plain name. What is on it comes with the card: name, tag, "rep" [path, level] and
-## "crest", which scripts/crest.gd paints when this version has nations with emblems.
+## "nation", whose emblem scripts/crest.gd paints.
 
 const MOST := [8, 12, 20, 30] ## plates at once and how far, by graphics level
 const FAR := [24.0, 32.0, 48.0, 64.0]
@@ -12,11 +12,9 @@ var stage: SubViewport
 var painting := false
 var look_at := 0.0
 var who := {} ## the profile that is open
-var crest: Script
 
 func setup() -> void:
 	Repute.start()
-	if ResourceLoader.exists("res://scripts/crest.gd"): crest = load("res://scripts/crest.gd")
 	stage = SubViewport.new()
 	stage.size = SIZE
 	stage.transparent_bg = true
@@ -64,7 +62,8 @@ func step(dt: float) -> void:
 		p.label.visible = not (on.has(peer) and ready_)
 		if on.has(peer) and not painting and (not ready_ or plates[peer]["for"] != _key(p.card)): _paint(peer, p)
 
-func _key(k: Dictionary) -> String: return str([k.name, k.get("tag", ""), k.get("rep", []), k.get("crest", null), _friend(k)])
+func _key(k: Dictionary) -> String: return str([k.name, k.get("tag", ""), k.get("rep", []), _land(k).get("emblem", 0), _friend(k)])
+func _land(k: Dictionary) -> Dictionary: return c.nations.get(k.get("nation", ""), {})
 func _friend(k: Dictionary) -> bool: return c.friends.any(func(f): return f[0] == k.id and f[2] == "friend")
 
 ## Its picture. Also used on the profile.
@@ -86,7 +85,7 @@ func face(k: Dictionary) -> Control:
 	if fame: under.append(Kit.label(Repute.title(fame[0], fame[1]), 19, Color(Repute.paths[fame[0]].color)))
 	if not under.is_empty(): words.add_child(Kit.row(under, 9))
 	var sign_: Texture2D = null
-	if crest and k.get("crest") != null: sign_ = crest.tex(k.crest)
+	if _land(k): sign_ = Crest.tex_of(_land(k), 3)
 	elif fame: sign_ = Glyph.tex(Repute.paths[fame[0]].icon)
 	box.add_child(Kit.row(([Kit.icon(sign_, 46)] if sign_ else []) + [words], 11))
 	return box
@@ -150,7 +149,7 @@ func _profile() -> Control:
 	var me: bool = who.id == c.my_id
 	var card: Dictionary = c.ents.people.get(who.peer, {}).get("card", {}) if not me else {}
 	var top := {"id": who.id, "name": who.name, "tag": "", "rep": who.show if who.show[1] > 0 else []}
-	if card.has("crest"): top.crest = card.crest
+	top.nation = card.get("nation", "") if not me else c.my_nation().get("id", "")
 	var left := Kit.col([Kit.sized(c.ui._portrait(card), 260, 290), face(top)], 10)
 	left.add_child(Kit.label("Citizen of %s" % who.nation if who.nation else "Belongs to no nation", 14, Kit.DIM))
 	if me: left.add_child(Kit.button("Choose the badge", func(): c.part("quests").tab = "rep"; c.ui.open("quests")))

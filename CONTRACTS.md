@@ -147,7 +147,7 @@ Rules both sides share: `scripts/quests.gd`, `scripts/repute.gd`. Test: `game/to
 - **Fishing** (`scripts/fishes.gd`, `data/fish.json`, `part_fish.gd` on both sides): a new fish is one entry with where, when and in what weather it bites. `did("catch", fish id)`.
 - **The museum on Meridian** (`data/museum.json`, `part_museum.gd` on both sides): a new piece is one entry of a stand and needs an item, a caught fish or a photo with stars. `did("museum", piece id)`. The first giver's name stays on it for good, so an id is kept once shipped.
 - **Pages of the journal**: `pages()` of a client part adds one. **The profile** (key I): `facts(p)` of a server part returns lines `[[glyph, label, value]]` everybody may read.
-- **The plate over a head** (`client/part_plate.gd`): one painted picture and one draw per person, from the card alone: name, `tag`, `rep`, and `crest`, painted with `Crest.tex(card.crest)` when `scripts/crest.gd` is there. Whoever wants something new on it puts it in `card()`, never a second label.
+- **The plate over a head** (`client/part_plate.gd`): one painted picture and one draw per person, from the card alone: name, `tag`, `rep`, and the emblem of `nation`. Whoever wants something new on it puts it in `card()`, never a second label.
 - `add()` also knows `solid` (nobody walks closer than this to its middle) and `sign` ([height, front] in sixteenths: its name is written there).
 - A smoke column over a thing: `"look": {"smoke": true}` in `add()`. Shapes are drawn in `client/spot_art.gd`. Test of all this: `game/tools/test_fun.sh` (port 24632, 3 seconds).
 
