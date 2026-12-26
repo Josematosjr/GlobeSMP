@@ -81,7 +81,8 @@ struct Over { int kind, x, z, biome; float rad, base, H, thick, ux, uz; uint32_t
 // ---- natural wonders, listed in planets.json or scattered by chance
 enum FeatKind { F_REGION, F_PEAK, F_VOLCANO, F_CRATER, F_TABLE, F_FALLS, F_SPRINGS, F_ARCH, F_LAKE, F_RIFT, F_SPIRES, F_CAVERN,
 	F_GIANT, F_SINK, F_GARDEN, F_HEART, F_BONES, F_STAR, F_RING,
-	F_ARCHES, F_TOWER, F_HALL, F_HOME, F_WRECK, F_CRASH, F_LAST }; // from F_GIANT on: hidden places, see secrets.h
+	F_ARCHES, F_TOWER, F_HALL, F_HOME, F_WRECK, F_CRASH, F_MINE, F_POOL, F_CITY, F_LAST }; // from F_GIANT on: hidden places, see secrets.h
+inline bool under_ground(int kind) { return kind == F_GARDEN || kind == F_HEART || (kind >= F_MINE && kind < F_LAST); } // halls with a tunnel out
 struct Feat {
 	int kind = F_REGION, x = 0, z = 0, biome = -1;
 	float r = 100, H = 0, len = 0, ux = 1, uz = 0; // radius, height or depth, half length and direction of a rift

@@ -24,7 +24,7 @@ inline float turn_of(float dx, float dz) {
 inline float secret_reach(const Feat &f) {
 	switch (f.kind) {
 		case F_GIANT: return f.r * 1.4f + 4;
-		case F_GARDEN: case F_HEART: return f.r + 120; // the tunnel out
+		case F_GARDEN: case F_HEART: case F_MINE: case F_POOL: case F_CITY: return f.r + 120; // the tunnel out
 		default: return f.r * 1.9f + 14;
 	}
 }
@@ -60,7 +60,7 @@ inline void secret_ground(const Generator &g, const Feat &f, float dx, float dz,
 			if (d < 1.4f) s.solid = true;
 			if (d < 0.6f) s.clear = true;
 			break;
-		case F_HEART:
+		case F_HEART: case F_MINE: case F_POOL: case F_CITY:
 			if (d < 1.4f) s.solid = true;
 			if (d < 0.6f) s.clear = true;
 			break;
@@ -151,6 +151,9 @@ inline void secret_chest(const Feat &f, int &x, int &y, int &z) {
 		case F_HALL: x = -int(f.ux * (f.r - 5)); z = -int(f.uz * (f.r - 5)); y = base + 3; break;
 		case F_HOME: x = -int(f.ux * 3); z = -int(f.uz * 3); break;
 		case F_ARCHES: y = base + 2; break;
+		case F_MINE: x = -int(f.ux * (f.r + 20)); z = -int(f.uz * (f.r + 20)); y = f.y + 1; break;
+		case F_POOL: x = -int(f.ux * 3); z = -int(f.uz * 3); y = f.y + 2; break;
+		case F_CITY: x = -int(f.ux * f.r * 0.62f); z = -int(f.uz * f.r * 0.62f); y = f.y + 2; break;
 		case F_WRECK: x = -int(f.ux * f.r * 0.62f); z = -int(f.uz * f.r * 0.62f); y = base + 1; break;
 		case F_CRASH: x = int(f.ux * 2); z = int(f.uz * 2); y = base + 1; break;
 		default: break;
@@ -296,9 +299,9 @@ inline void ruin_blocks(const SecretBrush &w, const Feat &f, uint32_t salt, int 
 			}
 			for (int s = -1; s <= 1; s += 2) for (int y = 2; y < 4; y++) q.set(3 + s, y, V + 6, f.b);
 			for (int s = -1; s <= 1; s++) q.set(3 + s, 4, V + 6, f.b);
-			for (int u = -5; u <= 1; u++) for (int v = -V - 8; v <= -V - 4; v++) { // what is left of the fence
-				const bool rim = u == -5 || u == 1 || v == -V - 8 || v == -V - 4;
-				if (rim && (u + v) % 3 == 0) q.set(u, 1, v, f.b, SecretBrush::AIR);
+			for (int u = -5; u <= 2; u++) for (int v = -V - 9; v <= -V - 4; v++) { // vegetables in rows, gone wild, with a post at each corner
+				if ((u == -5 || u == 2) && (v == -V - 9 || v == -V - 4)) { q.set(u, 1, v, f.b); q.set(u, 2, v, f.b); }
+				else if (f.tree.leaves && (v & 1) && q.luck(u, 32, v) < 0.75f) q.set(u, 1, v, f.tree.leaves, SecretBrush::AIR);
 			}
 			q.rubble(8, f.r, 5);
 		} break;
@@ -321,8 +324,11 @@ inline void ruin_blocks(const SecretBrush &w, const Feat &f, uint32_t salt, int 
 						q.set(u, y - sink, v, id);
 					}
 			}
-			for (int y = 1; y < 15; y++) q.set(-L + 9, y, 0, f.b); // the mast, and one that fell
-			for (int v = -3; v <= 3; v++) q.set(-L + 9, 12, v, f.b);
+			for (int y = 1; y < 16; y++) q.set(-L + 9, y, 0, f.b); // the mast, and one that fell
+			for (int v = -5; v <= 5; v++) q.set(-L + 9, 13, v, f.b);
+			if (f.tree.leaves) for (int v = -4; v <= 4; v++) for (int y = 0, n = 2 + int(q.luck(v >> 1, 31, 0) * 6); y < n; y++) q.set(-L + 10, 13 - y, v, f.tree.leaves); // a torn sail
+			for (int v = -1; v <= 1; v++) q.set(-L + 9, 16, v, f.a);
+			for (int u = 0; u < 5; u++) q.set(L + u, 5 + u / 2, 0, f.b); // the bowsprit
 			for (int i = 0; i < 11; i++) q.set(6 + i / 2, 6 - i / 3, 2 + i, f.b, SecretBrush::AIR);
 			if (f.c) { q.set(-L + 2, 1, 2, f.c); q.set(-L + 8, 4, -2, f.c); }
 		} break;
@@ -332,11 +338,11 @@ inline void ruin_blocks(const SecretBrush &w, const Feat &f, uint32_t salt, int 
 			float x0, z0, x1, z1;
 			float y0 = at(L * 0.75f, 0.5f, 0, x0, z0), y1 = at(-L * 0.9f, 7.5f, 0, x1, z1);
 			w.bar(x0, y0, z0, x1, y1, z1, 3.4f, 4.6f, f.a);
-			for (int k = 1; k < 5; k++) { // bands round the hull
-				const float t = k / 5.0f, u = lerpf(L * 0.75f, -L * 0.9f, t);
+			for (int k = 1; k < 3; k++) { // two bands round the hull
+				const float t = k * 0.62f - 0.4f, u = lerpf(L * 0.75f, -L * 0.9f, t);
 				float xa, za, xb, zb;
-				const float ya = at(u, lerpf(0.5f, 7.5f, t), 0, xa, za), yb = at(u - 0.8f, lerpf(0.5f, 7.5f, t), 0, xb, zb);
-				w.bar(xa, ya, za, xb, yb, zb, lerpf(3.7f, 4.8f, t), lerpf(3.7f, 4.8f, t), f.tree.log ? f.tree.log : f.a);
+				const float ya = at(u, lerpf(0.5f, 7.5f, t), 0, xa, za), yb = at(u - 0.2f, lerpf(0.5f, 7.5f, t), 0, xb, zb);
+				w.bar(xa, ya, za, xb, yb, zb, lerpf(3.4f, 4.6f, t) + 0.35f, lerpf(3.4f, 4.6f, t) + 0.35f, f.tree.log ? f.tree.log : f.a);
 			}
 			w.bar(lerpf(x0, x1, 0.2f), lerpf(y0, y1, 0.2f), lerpf(z0, z1, 0.2f), x1 + (x1 - x0) * 0.1f, y1 + (y1 - y0) * 0.1f, z1 + (z1 - z0) * 0.1f, 2.4f, 3.5f, air);
 			for (int s = -1; s <= 1; s += 2) { // wings: one whole, one torn off
@@ -351,6 +357,139 @@ inline void ruin_blocks(const SecretBrush &w, const Feat &f, uint32_t salt, int 
 			q.rubble(7, f.r, 9);
 		} break;
 		default: break;
+	}
+}
+
+// ---- halls under the ground with a tunnel out: a mine nobody works any more, a lake with a tree of crystal, a settlement.
+template <class S> void hall_blocks(const SecretBrush &w, const Feat &f, uint32_t salt, int bx, int bz, S surf) {
+	const Generator &g = w.g;
+	std::vector<uint16_t> &b = w.b;
+	const int fl = f.y;
+	const Ruin q{ w, f, salt, fl, 0 };
+	auto carve = [&](auto floor_at) { // floor_at(d, dx, dz, id, under) says how high the floor is and what it is made of
+		for (int z = 0; z < CS; z++)
+			for (int x = 0; x < CS; x++) {
+				const int dx = x - w.ox, dz = z - w.oz;
+				float d = std::sqrt(float(dx * dx + dz * dz)) / f.r;
+				if (d > 1.2f) continue;
+				const double fx = imod(bx + x, g.W) + 0.5, fz = bz + z + 0.5;
+				const float even = d;
+				d += g.n2(fx, fz, 16, 133) * 0.10f + g.n2(fx, fz, 8, 134) * 0.05f;
+				if (d >= 1) continue;
+				const int up = std::min(int(surf(x, z).h) - 4, fl + 4 + int((f.H - 4) * std::sqrt(1 - d * d) + g.n2(fx, fz, 8, 135) * 2.5f));
+				uint16_t id = 0, wet = 0;
+				const int y0 = floor_at(d, even, dx, dz, id, wet);
+				for (int y = y0 + 1; y <= up; y++) b[sidx(x, y, z)] = y <= fl ? wet : uint16_t(0);
+				for (int y = y0; y > y0 - 4; y--) if (id && (y == y0 || !REG[b[sidx(x, y, z)]].solid)) b[sidx(x, y, z)] = id;
+			}
+	};
+	int cx, cy, cz;
+	secret_chest(f, cx, cy, cz);
+	const uint16_t post = f.tree.log ? f.tree.log : f.a, lamp = f.tree.leaves;
+	if (f.kind == F_MINE) {
+		carve([&](float d, float, int dx, int dz, uint16_t &id, uint16_t &) { if (q.luck((dx + 90) >> 1, 1, (dz + 90) >> 1) < 0.3f) id = f.a; else id = g.stone; return fl + int(smooth(0.8f, 1.0f, d) * 2); });
+		const int R = int(f.r), far = R + 22;
+		auto dig = [&](int au, int av) { // a gallery out of the hall, one of three ways
+			auto put = [&](int u, int y, int v, uint16_t id, int what = SecretBrush::ALL) { q.set(au * u - av * v, y, av * u + au * v, id, what); };
+			for (int u = int(R * 0.6f); u <= far; u++) {
+				const int wide = u > far - 6 ? 3 : 1;
+				for (int v = -wide - 2; v <= wide + 2; v++) for (int y = -1; y <= 5; y++) if (q.luck(u >> 1, y >> 1, (v + av * 9) >> 1) < (u > R + 8 ? 0.24f : 0.06f)) put(u, y, v, f.c, SecretBrush::ROCK); // the seam they followed
+				for (int v = -wide; v <= wide; v++) {
+					for (int y = 1; y <= (wide > 1 && std::abs(v) < 3 ? 4 : 3); y++) put(u, y, v, 0);
+					for (int y = -1; y <= 0; y++) put(u, y, v, y == 0 && !v ? f.a : g.stone); // planks to push carts on
+				}
+				if (wide == 1 && u > R && u % 5 == 0) {
+					for (int s = -2; s <= 2; s += 4) for (int y = 0; y <= 3; y++) put(u, y, s, post);
+					for (int v = -2; v <= 2; v++) put(u, 4, v, post);
+					if (lamp && u % 10 == 0) put(u, 3, 1, lamp);
+				}
+			}
+			for (int k = 0; k < 5; k++) put(far - 1 - k % 3, 1 + k / 4, k & 1 ? 2 : -2, k < 3 ? f.c : f.b);
+		};
+		dig(-1, 0); dig(0, 1); dig(0, -1);
+		for (int s = -1; s <= 1; s += 2) { // a wooden landing along each side, goods below it
+			const int v0 = int(R * 0.45f);
+			for (int u = -int(R * 0.5f); u <= int(R * 0.4f); u++) for (int v = v0; v < v0 + 3; v++) {
+				if (v < v0 + 2 && u % 4 == 0) for (int y = 1; y < 4; y++) q.set(u, y, s * v0, post);
+				if (q.luck(u >> 1, 40 + s, v) > 0.12f) q.set(u, 4, s * v, f.a);
+			}
+			for (int k = 0; k < 4; k++) q.set(int(R * 0.4f) + 1 + k, 4 - k, s * (v0 + 1), f.a); // steps up to it
+			for (int k = 0; k < 7; k++) q.set(-int(q.luck(k, 41, s) * R * 0.5f), 1, s * (v0 + 1), k & 1 ? f.b : f.a, SecretBrush::AIR);
+			if (lamp) { q.set(-1, 5, s * v0, post); q.set(-1, 6, s * v0, lamp); q.set(int(R * 0.35f), 1, s * (v0 - 2), post); q.set(int(R * 0.35f), 2, s * (v0 - 2), lamp); }
+		}
+		g.way_out(b, f, bx, bz, float(fl) + 1.0f, 0.62f, surf, g.stone);
+		w.chest(cx, cy, cz, f.box, f.a);
+	} else if (f.kind == F_POOL) {
+		carve([&](float d, float even, int dx, int dz, uint16_t &id, uint16_t &wet) {
+			const float u = dx * f.ux + dz * f.uz, v = std::fabs(dx * f.uz - dz * f.ux);
+			id = f.a; wet = f.b;
+			if (even < 0.22f) return fl + (even < 0.18f ? 1 : 0); // the island
+			if (u > 0 && v < 1.3f) return fl; // stones to walk over
+			if (d > 0.74f) return fl + int(smooth(0.8f, 1.0f, d) * 3);
+			return fl - 1 - int(smooth(0, 0.2f, std::min(0.74f - d, even - 0.22f)) * 4);
+		});
+		const float tall = f.H * 0.5f;
+		w.bar(0, float(fl), 0, 0, fl + tall, 0, 1.5f, 0.7f, post); // a tree of crystal on the island
+		for (int k = 0; k < 9; k++) {
+			const float *v = ROUND[(k * 7 + int(salt & 15)) & 15];
+			const float y0 = fl + tall * (0.45f + 0.06f * k), out = f.r * (0.30f - 0.018f * k), y1 = y0 + 3;
+			w.bar(0, y0, 0, v[0] * out, y1, v[1] * out, 0.7f, 0.4f, post);
+			if (lamp) {
+				w.crown(int(v[0] * out), int(y1), int(v[1] * out), 2.6f, 1, 1, lamp, salt + k);
+				for (int i = 0, n = 2 + int(q.luck(k, 42, 0) * 4); i < n; i++) w.put(int(v[0] * (out + 1)), int(y1) - i, int(v[1] * (out + 1)), lamp, SecretBrush::AIR);
+			}
+		}
+		if (lamp) w.crown(0, int(fl + tall) + 1, 0, 3.4f, 2, 1, lamp, salt + 50);
+		if (f.c) for (int k = 0; k < 22; k++) { // crystals round the shore
+			const float *v = ROUND[int(q.luck(k, 43, 0) * 16) & 15];
+			const float out = f.r * (0.80f + 0.12f * q.luck(k, 44, 0));
+			if (v[0] * f.ux + v[1] * f.uz > 0.85f) continue; // the way out stays free
+			for (int i = -1, n = 1 + int(q.luck(k, 45, 0) * 4); i <= n; i++) w.put(int(v[0] * out + q.luck(k, 46, 0) * 3), fl + 1 + i, int(v[1] * out + q.luck(k, 47, 0) * 3), f.c);
+		}
+		g.way_out(b, f, bx, bz, float(fl) + 1.0f, 0.62f, surf, f.a);
+		w.chest(cx, cy, cz, f.box, f.a);
+	} else { // F_CITY
+		carve([&](float d, float even, int dx, int dz, uint16_t &id, uint16_t &) {
+			const float v = std::fabs(dx * f.uz - dz * f.ux), u = dx * f.ux + dz * f.uz;
+			id = even < 0.4f ? ((dx & 3) && (dz & 3) ? f.b : f.a) : (v < 1.6f || even < 0.44f ? f.b : f.a); // a square with streets to every side
+			return fl + (even > 0.4f && !(u > 0 && v < 3) ? 1 : 0) + int(smooth(0.88f, 1.0f, d) * 2);
+		});
+		g.way_out(b, f, bx, bz, float(fl) + 1.0f, 0.62f, surf, f.a);
+		for (int k = 0; k < 4; k++) { // pillars that carry the roof
+			const int x = (k & 1 ? 1 : -1) * int(f.r * 0.33f), z = (k & 2 ? 1 : -1) * int(f.r * 0.33f);
+			for (int a = -1; a <= 1; a++) for (int c = -1; c <= 1; c++) for (int y = 0; y < int(f.H) + 4; y++) if (!(a && c) || y < 3 || y > int(f.H * 0.8f)) w.put(x + a, fl + y, z + c, y == 3 || (y > int(f.H * 0.8f) && a && c) ? f.b : f.a);
+			w.put(x - 2 * (k & 1 ? 1 : -1), fl + 4, z, post, SecretBrush::AIR); w.put(x - 2 * (k & 1 ? 1 : -1), fl + 5, z, f.c, SecretBrush::AIR);
+		}
+		for (int k = 0; k < 8; k++) { // houses round the square, their doors towards it
+			const float *v = ROUND[k * 2];
+			if (v[0] * f.ux + v[1] * f.uz > 0.6f) continue; // the street out
+			const int hx = int(v[0] * f.r * 0.62f), hz = int(v[1] * f.r * 0.62f), up = k & 1 ? 4 : 5 + int(q.luck(k, 48, 0) * 4), e = 3;
+			const bool side = std::abs(hx) >= std::abs(hz);
+			const int px = side ? (hx > 0 ? -1 : 1) : 0, pz = side ? 0 : (hz > 0 ? -1 : 1); // towards the square
+			const bool own = v[0] * f.ux + v[1] * f.uz < -0.95f; // the one with the chest
+			for (int a = -e; a <= e; a++) for (int c = -e; c <= e; c++) {
+				const bool edge = std::abs(a) == e || std::abs(c) == e, corner = std::abs(a) == e && std::abs(c) == e;
+				for (int y = -1; y <= up + 3; y++) {
+					uint16_t id = 0;
+					if (y == -1 || y == 0) id = f.b;
+					else if (y == up) id = f.b;
+					else if (y == up + 1) id = edge && ((a + c) & 1) ? f.a : uint16_t(0);
+					else if (y < up && edge) id = corner ? f.b : q.wall(hx + a, y, hz + c);
+					w.put(hx + a, fl + 1 + y, hz + c, id);
+				}
+			}
+			for (int y = 1; y < 3; y++) { w.put(hx + px * e, fl + 1 + y, hz + pz * e, 0); w.put(hx + px * (e + 1), fl + 1 + y, hz + pz * (e + 1), 0); }
+			for (int s = -1; s <= 1; s += 2) w.put(hx + pz * s * e, fl + 3, hz + px * s * e, 0); // windows
+			w.put(hx + px * (e + 1) + pz * 2, fl + 2, hz + pz * (e + 1) + px * 2, post, SecretBrush::AIR); w.put(hx + px * (e + 1) + pz * 2, fl + 3, hz + pz * (e + 1) + px * 2, f.c, SecretBrush::AIR);
+			if (!own) w.put(hx - px * 2 + pz * 2, fl + 2, hz - pz * 2 + px * 2, post);
+			if (up > 6) for (int s = -1; s <= 1; s++) w.put(hx + px * e + pz * s, fl + up - 1, hz + pz * e + px * s, s ? f.b : f.c); // a lit sign
+		}
+		for (int a = -2; a <= 2; a++) for (int c = -2; c <= 2; c++) { // a well of light in the middle
+			const bool rim = std::abs(a) == 2 || std::abs(c) == 2;
+			w.put(a, fl, c, rim ? f.b : f.c); w.put(a, fl + 1, c, rim ? f.b : uint16_t(0));
+		}
+		for (int y = 1; y < 3; y++) for (int s = -2; s <= 2; s += 4) for (int t = -2; t <= 2; t += 4) w.put(s, fl + 1 + y, t, f.a);
+		w.chest(cx, cy, cz, f.box, f.b);
 	}
 }
 
@@ -568,6 +707,7 @@ template <class S> void secret_blocks(const Generator &g, std::vector<uint16_t> 
 			if (f.c) for (int k = 0; k < 4; k++) w.put(int(ROUND[k * 4 + 2][0] * 3), base, int(ROUND[k * 4 + 2][1] * 3), f.c);
 			w.chest(cx, cy, cz, f.box, f.a ? f.a : g.stone);
 		} break;
+		case F_MINE: case F_POOL: case F_CITY: hall_blocks(w, f, salt, bx, bz, surf); break;
 		default: { // ruins
 			const uint16_t air = g.has_liquid && f.base < SEA ? g.water : uint16_t(0);
 			ruin_blocks(w, f, salt, base, air);
@@ -634,7 +774,7 @@ inline void scatter_secrets(Generator &g) {
 					const Surface t = g.shape(imod(x + int(ROUND[k * 2][0] * e), g.W), z + int(ROUND[k * 2][1] * e));
 					lo = std::min(lo, t.h); hi = std::max(hi, t.h); fits = t.wet <= t.h && t.volcano == 0;
 				}
-				const bool sea = f.sharp, deep = f.kind == F_GARDEN || f.kind == F_HEART;
+				const bool sea = f.sharp, deep = under_ground(f.kind);
 				if (g.has_liquid && (sea ? hi > SEA - (f.kind == F_WRECK ? 14 : f.kind == F_BONES ? 16 : 5) || (f.kind == F_SINK && f.base < SEA - 34) : lo < SEA + 3)) fits = false;
 				if (hi - lo > (deep ? 16.0f : (f.kind == F_GIANT ? 11.0f : f.kind > F_RING ? 9.0f : 8.0f))) fits = false;
 				if (deep) {
@@ -645,8 +785,9 @@ inline void scatter_secrets(Generator &g) {
 				if (f.H < 0 || (f.kind == F_SINK && f.H < 14)) fits = false;
 				if (f.kind == F_GIANT && f.base + f.H * 1.1f + 12 > WH) fits = false;
 				static const float DIR[8][2] = { { 1, 0 }, { 0, 1 }, { 0.7071f, 0.7071f }, { 0.7071f, -0.7071f }, { -1, 0 }, { 0, -1 }, { -0.7071f, 0.7071f }, { -0.7071f, -0.7071f } };
-				if (f.kind > F_RING) { const int k = int(q >> 9 & 3); f.ux = float(k == 0) - (k == 2); f.uz = float(k == 1) - (k == 3); } // built square to the blocks
-				else for (int k = 0; k < 8; k++) {
+				if (f.kind > F_RING && f.kind != F_POOL) { const int k = int(q >> 9 & 3); f.ux = float(k == 0) - (k == 2); f.uz = float(k == 1) - (k == 3); } // built square to the blocks
+				if (f.kind > F_RING && f.kind != F_POOL && deep) { fits = fits && leads_out(g, f); }
+				else if (f.kind <= F_RING || f.kind == F_POOL) for (int k = 0; k < 8; k++) {
 					f.ux = DIR[((q >> 9) + k) & 7][0]; f.uz = DIR[((q >> 9) + k) & 7][1];
 					if (!deep || !fits || leads_out(g, f)) break;
 					if (k == 7) fits = false;

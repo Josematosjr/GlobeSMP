@@ -25,7 +25,7 @@ static func found(b: int, w: GlobeWorld, pos: Array) -> Dictionary:
 		var far := Vector2(Space.wrap_dx(pl, pos[0] - h.x), pos[2] - h.z).length()
 		var up: float = pos[1] - h.y
 		match h.kind:
-			"garden", "heart": if far < h.r and up < h.r and up > -h.r: return h # it has to be entered
+			"garden", "heart", "mine", "pool", "city": if far < h.r and up < h.r and up > -h.r: return h # it has to be entered
 			"sink": if far < h.r + 4 and up < 6: return h
 			_: if far < h.r + ROOM and up < 70 and up > -12: return h
 	return {}

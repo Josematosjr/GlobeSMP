@@ -551,7 +551,7 @@ int GlobeWorld::cave_at(int64_t x, int y, int64_t z) const {
 	const int wx = wrapx(x);
 	for (uint16_t i : gen->feat_at.at(wx, int(z))) { // the great halls first
 		const Feat &f = gen->feats[i];
-		if ((f.kind != F_CAVERN && f.kind != F_GARDEN && f.kind != F_HEART) || std::abs(float(y - f.y)) > (f.kind == F_HEART ? f.r : f.H) + 8) continue;
+		if ((f.kind != F_CAVERN && !under_ground(f.kind)) || std::abs(float(y - f.y)) > (f.kind == F_HEART ? f.r : f.H) + 8) continue;
 		const float dx = float(std::remainder(double(wx - f.x), double(gen->W))), dz = float(z - f.z);
 		if (dx * dx + dz * dz < f.r * f.r * 1.2f) return f.c ? f.c : f.a;
 	}
