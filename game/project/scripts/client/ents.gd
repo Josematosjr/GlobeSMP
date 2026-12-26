@@ -76,6 +76,7 @@ func ship(s: Dictionary) -> void:
 		s.node = Vehicle.new().build(s.item)
 		add_child(s.node)
 		s.show = s.pos
+	if s.has("fit"): s.node.wear(s.fit)
 	ships[s.id] = s
 
 ## A ship starts flying by itself: called, or left in the air. See ferry.gd.

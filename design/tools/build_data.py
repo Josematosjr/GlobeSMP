@@ -438,7 +438,7 @@ PL = [
   ores=[o("frostglass_ore", 6, 200, 7, 12), o("ice_copper_ore", 6, 200, 10, 12), o("ice_silver_ore", 6, 200, 8, 10), o("ice_sapphire_ore", 4, 140, 6, 7), o("rime_rock", 20, 150, 40, 2), o("clear_ice", 30, 150, 24, 1.5), o("frost_crystal", 20, 120, 5, .8)], tagline="The frozen moon.", strengths=["Only source of frostglass, for coolant"], challenges=["No air"], discover_text="Mirel. Small, bright and very cold."),
  planet(id="meridian", name="Meridian Station", kind="station", parent=None, width=256, depth=256, gravity=1.0, breathable=True, day_minutes=20,
   sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#2b62ae", liquid=None, height_map=None, biome_map=None, biomes=[], ores=[],
-  tagline="Neutral ground between worlds.", rules=["No building or claiming", "No fighting", "Home of the Exchange"], discover_text="Meridian Station. The lights are on. Nobody is home.")]
+  tagline="Neutral ground between worlds.", rules=["No building or claiming", "No fighting", "Home of the Exchange"], discover_text="Meridian Station. The lights were on before anyone came.")]
 # --- planet scale: Jose wants planets about 100,000 blocks across, so about 314,000 around ---
 SIZE = dict(earth=(315392, 157696), oruna=(315392, 157696), luna=(78848, 39424), ashka=(78848, 39424), mirel=(53248, 26624), meridian=(256, 256))
 # smaller pockets of other biomes inside each large region, so a walk always has something new
@@ -586,7 +586,7 @@ SELL = dict(fang=3, old_bone=2, shell_plate=4, dark_shard=5, golem_core=22, pear
             wheat=1, sungrain=2, bread=3, sunbread=6, cooked_meat=2, cooked_fish=2, wool=2, lilac_wool=3, leather=2, travel_meal=6)
 BUY = dict(oak_log=4, goldleaf_log=5, glass=5, iron_ingot=12, copper_ingot=9, coal=4, bread=10, travel_meal=20, wool=8, wheat_seeds=5, sungrain_seeds=8, bed=40, chest=20, fuel_cell=30, space_helmet=60, oxygen_tank=120, space_suit=120,
            rubber=30, aluminium_ingot=30, titanium_ingot=60, lumite=70)
-RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), starting_credits=100, tutorial_reward_credits=150, nation_create_cost=500, claim_cost=25, claim_size=32, claims_per_member=8, tax_max_percent=20,
+RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), starting_credits=100, tutorial_reward_credits=150, nation_create_cost=500, claim_cost=25, claim_size=32, claims_per_member=8, plot_size=64, personal_plots=1, nation_plots_per_member=61, nation_free_plots=4, plot_cost=25, tax_max_percent=20,
  sell_prices=SELL, buy_prices=BUY, sell_daily_limit_credits=600, player_trade_fee_percent=0,
  personal_claims_free=1, nation_free_claims=4, claims_must_touch=True, claim_upkeep_per_day=1, unpaid_days_before_claims_lapse=14, lapse_never_deletes_builds=True,
  nation_min_founders=1, nation_name_length=[3, 24], nation_tag_length=[2, 4], nations_per_player=1, roles=["leader", "officer", "citizen"], leader_inactive_days_before_succession=30,

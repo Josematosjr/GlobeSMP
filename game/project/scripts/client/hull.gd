@@ -137,7 +137,7 @@ func mesh() -> ArrayMesh:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	for m in 3:
-		for i in c[m].size(): c[m][i] = Color(c[m][i], 1.0 - 0.5 * m) # tells the shader what it is
+		for i in c[m].size(): c[m][i] = Color(c[m][i], 0.88 if m == BODY and self is Curved else 1.0 - 0.5 * m) # tells the shader what it is
 	arr[Mesh.ARRAY_VERTEX] = v[0] + v[1] + v[2]
 	if arr[Mesh.ARRAY_VERTEX].is_empty(): return out
 	arr[Mesh.ARRAY_NORMAL] = n[0] + n[1] + n[2]
@@ -167,6 +167,7 @@ static func paint() -> ShaderMaterial:
 		look = ShaderMaterial.new()
 		look.shader = preload("res://shaders/hull.gdshader")
 		look.set_shader_parameter("plates", plates())
+		look.set_shader_parameter("sheet", Curved.sheet())
 	return look
 
 ## Panel lines and worn plates, 16 pixels to a metre like the blocks.

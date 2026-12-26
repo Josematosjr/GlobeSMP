@@ -75,7 +75,7 @@ func held() -> Dictionary:
 	return Data.item(s[0]) if s else {}
 
 func veh_info() -> Dictionary:
-	return Data.item(c.ents.ships[veh].item).vehicle if veh != "" and c.ents.ships.has(veh) else {}
+	return Refit.vehicle(c.ents.ships[veh]) if veh != "" and c.ents.ships.has(veh) else {}
 
 func place_at(b: int, p: Array) -> void:
 	view.set_frame(b, p)
