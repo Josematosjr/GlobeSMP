@@ -75,12 +75,6 @@ func _ready() -> void:
 	time = float(store.meta("time", "300"))
 	next_id = int(store.meta("next_id", "1"))
 	ships = store.things("ship")
-	for s in ships.values(): # nobody is aboard yet, also when the last stop was sudden
-		s.pilot = 0
-		s.crew = []
-		if s.b < 0:
-			s.b = Data.planet_index["meridian"]
-			s.pos = [220.0, 101.2, 128.0]
 	boxes = store.things("box")
 	for k in boxes: if boxes[k].type == "furnace": fires[k] = true
 	for k in store.things("crop"): crops[k] = store.things("crop")[k].at
@@ -89,6 +83,7 @@ func _ready() -> void:
 	commands = Commands.new(self)
 	yard = ShipServer.new(self)
 	station = StationServer.new(self)
+	yard.aloft.start()
 	loot = Loot.new(self)
 	backend = Backend.new()
 	backend.server = self
@@ -248,8 +243,9 @@ func _alarm(text: String) -> void:
 	for p in players.values(): if p.ready and p.role == "admin": tell(p, text, "#ffb4a8")
 
 const MOVED_EVERY := 15000 ## where somebody walked is worth less than what they own, and costs as much to save
-const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship", "ground", "recall"]
+const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship", "ground", "recall", "seat"]
 func save_player(p: Dictionary) -> void:
+	yard.aloft.note(p)
 	var d := {}
 	for k in KEEP: d[k] = p[k]
 	loot.save(p)
@@ -259,9 +255,9 @@ func fresh_player() -> Dictionary:
 	var inv := []
 	inv.resize(Game.EQUIP)
 	return {"id": "", "name": "", "role": "player", "b": 0, "pos": [0.0, 200.0, 0.0], "yaw": 0.0, "hp": 20.0, "food": 20.0, "inv": inv, "credits": int(Data.rules.starting_credits),
-		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(),
+		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(), "seat": {},
 		# not saved
-		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0,
+		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0, "back": {},
 		"loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
 
 # ------------------------------------------------------------------ joining
@@ -333,7 +329,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.last = Time.get_ticks_msec()
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
-		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "seq": p.seq, "dev": dev})
+		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "seq": p.seq, "dev": dev, "back": p.back})
 	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
 		if q.ready and q.peer != p.peer:
@@ -347,6 +343,9 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 ## Puts a returning player somewhere they can stand, if the place where they left is gone.
 func settle(p: Dictionary) -> void:
 	if not p.started: return
+	if yard.aloft.back(p):
+		p.ground = Land.current()
+		return
 	if p.b < 0: # the server stopped suddenly while they were in space
 		p.b = Data.planet_index["meridian"]
 		p.pos = Station.spawn()
@@ -358,7 +357,7 @@ func settle(p: Dictionary) -> void:
 		var k := Vector2i(int(floor(p.pos[0])) >> 5, int(floor(p.pos[2])) >> 5)
 		if not land.have[Data.planets[p.b].id].has(k) or _stuck(w, p): p.pos[1] = ground(p.b, p.pos[0], p.pos[2])
 	var s: Dictionary = ships.get(p.ship, {})
-	if p.ground != Land.current() and not s.is_empty() and s.pilot == 0 and Data.planets[s.b].kind != "station" and not land.have[Data.planets[s.b].id].has(Vector2i(int(floor(s.pos[0])) >> 5, int(floor(s.pos[2])) >> 5)):
+	if p.ground != Land.current() and not s.is_empty() and s.pilot == 0 and s.b >= 0 and Data.planets[s.b].kind != "station" and not land.have[Data.planets[s.b].id].has(Vector2i(int(floor(s.pos[0])) >> 5, int(floor(s.pos[2])) >> 5)):
 		s.pos[1] = ground(s.b, s.pos[0], s.pos[2]) + 0.1
 		mark("ship", s.id)
 	p.ground = Land.current()
@@ -384,8 +383,9 @@ func _on_leave(peer: int) -> void:
 	var p: Dictionary = players[peer]
 	players.erase(peer)
 	if not p.ready: return
+	yard.aloft.note(p)
 	p.ready = false
-	leave_ship(p)
+	yard.leave(p, true)
 	if by_id.get(p.id) == p: by_id.erase(p.id)
 	late[p.id] = p
 	save_all()

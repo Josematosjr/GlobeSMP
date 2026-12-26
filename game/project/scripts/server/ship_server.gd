@@ -8,7 +8,11 @@ var s ## the server
 var ferries := {} ## ship id -> flight plan
 var waiting := {} ## ship id -> {player, since, columns} while the ground around it loads
 
-func _init(server) -> void: s = server
+var aloft: Aloft ## ships whose people left the game
+
+func _init(server) -> void:
+	s = server
+	aloft = Aloft.new(server)
 
 func busy(id: String) -> bool: return ferries.has(id) or waiting.has(id)
 func others(b: int, but := "") -> Array: # circles no ship may land in
@@ -250,6 +254,8 @@ func board(p: Dictionary, a: Array) -> void:
 	if ship.pilot == 0: ship.pilot = p.peer
 	else: ship.crew.append(p.peer)
 	p.veh = ship.id
+	p.dirty = true
+	s.mark("ship", ship.id)
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	if ship.pilot == p.peer and ship.owner == p.id and Data.item(ship.item).vehicle.kind == "ship": p.ship = ship.id
@@ -257,16 +263,19 @@ func board(p: Dictionary, a: Array) -> void:
 	s.send(p, "aboard", {"id": ship.id, "pilot": ship.pilot == p.peer})
 	if Data.item(ship.item).vehicle.kind == "ship": s.tut(p, "enter_ship", "", 1)
 
-func leave(p: Dictionary) -> void:
+## `gone`: they left the game. A ship in flight then waits for them instead of landing.
+func leave(p: Dictionary, gone := false) -> void:
 	if p.veh == "": return
 	var ship: Dictionary = s.ships.get(p.veh, {})
 	p.veh = ""
+	p.dirty = true
 	if ship.is_empty(): return
 	ship.crew.erase(p.peer)
 	if ship.pilot == p.peer:
 		ship.pilot = ship.crew.pop_front() if not ship.crew.is_empty() else 0
-		if ship.pilot != 0 and s.players.has(ship.pilot): s.send(s.players[ship.pilot], "aboard", {"id": ship.id, "pilot": true, "air": true})
-		if ship.pilot == 0 and ship.b < 0:
+		if ship.pilot != 0 and s.players.has(ship.pilot): s.send(s.players[ship.pilot], "aboard", {"id": ship.id, "pilot": true, "air": aloft.flying(ship)})
+		if gone and ship.pilot == 0 and aloft.flying(ship): aloft.park(ship)
+		elif ship.pilot == 0 and ship.b < 0:
 			# left in open space: the autopilot brings it to the station
 			s.station.adopt(ship, Station.spawn())
 			p.b = ship.b

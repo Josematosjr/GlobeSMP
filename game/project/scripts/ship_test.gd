@@ -76,6 +76,28 @@ static func run(ok: Callable, only := "") -> void:
 		ok.call("%s called ships move smoothly" % id, jump < 2.6 and spin < 0.35, "largest step %.2f blocks and %.2f rad in 0.1 s" % [jump, spin])
 		ok.call("%s called ships end on the ground" % id, off < 0.01, "%.3f blocks off" % off)
 
+	_report(ok)
+
+## What the launcher is told must put the ship exactly where the game would.
+static func _report(ok: Callable) -> void:
+	var a := Aloft.new(null)
+	var pl := Space.planet("oruna")
+	var q := Quaternion(Basis.from_euler(Vector3(-0.2, 1.1, 0.3)))
+	var seat := {"near": "oruna", "space": false, "pos": [70000.0, 900.0, 50000.0], "q": [q.x, q.y, q.z, q.w], "item": "ship_wren", "air": true, "id": "1"}
+	var r: Dictionary = a.report({"ready": false, "seat": seat})
+	var t := 4321.0
+	var turn := Basis(Vector3.UP, Space.spin(pl, t))
+	var at: Vector3 = turn * Vector3(r.pos[0], r.pos[1], r.pos[2])
+	var there := Space.diff(Space.to_space(pl, 70000.0, 900.0, 50000.0, t), Space.POS.oruna)
+	var nose := (turn * Basis(Quaternion(r.q[0], r.q[1], r.q[2], r.q[3]))) * Vector3.FORWARD
+	var real := (Space.basis(pl, 70000.0, 50000.0, t) * Basis(q)) * Vector3.FORWARD
+	ok.call("the launcher shows a ship over a planet where it is", r.frame == "world" and at.distance_to(there) < 1.0 and nose.distance_to(real) < 0.001, "%.3f blocks and %.4f off" % [at.distance_to(there), nose.distance_to(real)])
+	seat.merge({"near": "luna", "space": true, "pos": [1.0, 2.0, 3.0]}, true)
+	r = a.report({"ready": false, "seat": seat})
+	ok.call("and in space", r.frame == "space" and r.near == "luna" and r.pos == [1.0, 2.0, 3.0] and r.q == seat.q)
+	seat.air = false
+	ok.call("and nothing when it is parked", a.report({"ready": false, "seat": seat}) == null)
+
 static func _load(w: GlobeWorld, x: float, z: float, r: float) -> void:
 	for cz in range(int(z - r) >> 5, (int(z + r) >> 5) + 1): for cx in range(int(floor(x - r)) >> 5, (int(floor(x + r)) >> 5) + 1): w.ensure(cx, cz)
 
