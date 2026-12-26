@@ -558,6 +558,7 @@ func _tick(dt: float) -> void:
 ## too: they already show it, but somebody else's news may have crossed it on the way.
 func send_blocks(b: int, ch: PackedInt32Array) -> void:
 	if ch.is_empty(): return
+	yard.changed(b, ch)
 	var pl: Dictionary = Data.planets[b]
 	var touched := {}
 	for i in range(0, ch.size(), 4): touched[Vector2i(ch[i] >> 5, ch[i + 2] >> 5)] = true
@@ -610,7 +611,6 @@ func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
-	yard.changed(b, x, y, z, id)
 	var key := "%d:%d:%d:%d" % [b, x, y, z]
 	if crops.has(key):
 		crops.erase(key)
@@ -702,11 +702,7 @@ func _regrow() -> void:
 		if worlds[b] == null: continue
 		var s: PackedInt32Array = Data.sites[pid]
 		for i in range(0, s.size(), 2):
-			if worlds[b].is_loaded(s[i], s[i + 1]): _regrown(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
-
-func _regrown(b: int, ch: PackedInt32Array) -> void:
-	send_blocks(b, ch)
-	for i in range(0, ch.size(), 4): yard.changed(b, ch[i], ch[i + 1], ch[i + 2], ch[i + 3])
+			if worlds[b].is_loaded(s[i], s[i + 1]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
 
 # ------------------------------------------------------------------ survival
 func hurt(p: Dictionary, n: float, why: String) -> void:
