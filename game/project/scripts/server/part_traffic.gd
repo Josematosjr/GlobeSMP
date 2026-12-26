@@ -10,9 +10,30 @@ const IDLE := 90.0 ## seconds without moving or looking around: nobody is there
 var rng := RandomNumberGenerator.new()
 var eyes := {} ## player id -> {b, pos, at, vel, look, yaw, awake, due}
 var count := 0
+var soon := {} ## player id -> {cast, seed, eye, land, until}: waiting for the land the ships fly over
 
 func start() -> void: rng.randomize()
-func left(p: Dictionary) -> void: eyes.erase(p.id)
+func left(p: Dictionary) -> void:
+	eyes.erase(p.id)
+	soon.erase(p.id)
+
+func step(_dt: float) -> void:
+	for id in soon.keys():
+		var k: Dictionary = soon[id]
+		var p: Dictionary = s.by_id.get(id, {})
+		if p.is_empty() or p.b != k.eye.b:
+			soon.erase(id)
+			continue
+		var w: GlobeWorld = s.world(p.b)
+		k.land = k.land.filter(func(c: Vector2i) -> bool: return not w.is_loaded(c.x << 5, c.y << 5))
+		if not k.land.is_empty() and Time.get_ticks_msec() < k.until: continue
+		soon.erase(id)
+		_send(p, Traffic.over(w, Data.planets[p.b], k.eye, k.cast, _dice(k.seed)))
+
+func _dice(n: int) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = n
+	return r
 
 func slow(_dt: float) -> void:
 	for p in s.players.values():
@@ -39,7 +60,10 @@ func _watch(p: Dictionary) -> Dictionary:
 		e.pos = p.pos.duplicate()
 		e.at = now
 		e.yaw = p.yaw
-	if p.veh != "" and p.q.size() >= 4: e.look = Basis(Quaternion(p.q[0], p.q[1], p.q[2], p.q[3]).normalized()) * Vector3.FORWARD
+	if p.veh != "" and p.q.size() >= 4:
+		var q := Basis(Quaternion(p.q[0], p.q[1], p.q[2], p.q[3]).normalized())
+		e.look = -q.z
+		e.up = q.y
 	return e
 
 ## Ships pass by this player now. Returns what kind, or "" if there is no way for them here.
@@ -47,14 +71,28 @@ func send_by(p: Dictionary, cast: String) -> String:
 	if not Traffic.CASTS.has(cast): cast = Traffic.pick(rng)
 	var e := _watch(p)
 	var plan := {}
-	if p.b < 0: plan = Traffic.space(e, cast, rng) if e.vel.length() < 9000.0 else {}
+	if p.b < 0: plan = Traffic.space(e, cast, rng)
 	elif Data.planets[p.b].kind == "station": plan = Traffic.station(e, cast, rng)
 	else:
 		var w: GlobeWorld = s.world(p.b)
 		var top := Ships.floor_at(w, Data.planets[p.b], int(floor(p.pos[0])), int(floor(p.pos[2])))
 		if top > p.pos[1] + 14.0: return "" # deep under the ground
-		plan = Traffic.over(w, Data.planets[p.b], e, cast, rng)
+		var k := {"cast": cast, "seed": rng.randi(), "eye": e.duplicate(true), "until": Time.get_ticks_msec() + 2500}
+		var miss := {}
+		plan = Traffic.over(w, Data.planets[p.b], e, cast, _dice(k.seed), miss)
+		if plan.is_empty(): return ""
+		if not miss.is_empty(): # fetch that land first, so they can fly low
+			k.land = s.hold_land(p.b, miss.keys())
+			soon[p.id] = k
+			e.due = s.time + 20.0
+			return cast
 	if plan.is_empty(): return ""
+	_send(p, plan)
+	return cast
+
+## To the player and everybody close by.
+func _send(p: Dictionary, plan: Dictionary) -> void:
+	if plan.is_empty(): return
 	count += 1
 	plan.id = "npc%d" % count
 	plan.t0 = s.time + 0.3
@@ -64,7 +102,6 @@ func send_by(p: Dictionary, cast: String) -> String:
 	for q in s.players.values():
 		if not q.ready or not q.started: continue
 		var there: Array = q.pos if q.b < 0 else Space.to_space(Data.planets[q.b], q.pos[0], q.pos[1], q.pos[2], s.time)
-		if q != p and Space.dist(here, there) > TOGETHER: continue
+		if q != p and (Space.dist(here, there) > TOGETHER or plan.along != Vector3.ZERO): continue
 		s.send(q, "traffic", plan)
 		_watch(q).due = s.time + Traffic.length(plan) + rng.randf_range(gap[0], gap[1])
-	return cast

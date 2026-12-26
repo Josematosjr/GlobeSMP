@@ -4,8 +4,9 @@ extends RefCounted
 ## where each ship is from the time, so all of them see the same. Nobody can board or hit these ships, and they are
 ## never saved.
 ##
-## A plan is {id, t0, b, base, vel, up, path, ships}: path holds points DT seconds apart around base, which itself moves
-## with vel (for a player who is flying). b is a world, where up is the y axis, or -1 for space, where up is given.
+## A plan is {id, t0, b, base, along, up, path, ships}: path holds points DT seconds apart around base. b is a world,
+## where up is the y axis, or -1 for space, where up is given. along is a direction, or zero: a player who flies fast is
+## joined for a moment, so the whole plan moves on in that direction as fast as they do. Only they see it.
 ## ships is a list of [model, livery, right, up, seconds behind, dance]; all of them fly along the same path.
 
 const DT := 0.25
@@ -57,11 +58,13 @@ static func wide(ships: Array) -> float:
 
 # ------------------------------------------------------------------ making a plan
 ## Over the land: in on a wide curve, down over the heads, and away again. See the server part for `eye`: {pos, yaw, vel}.
-static func over(w: GlobeWorld, pl: Dictionary, eye: Dictionary, cast: String, r: RandomNumberGenerator) -> Dictionary:
+## miss is filled with the columns of land that aren't loaded; the ships stay above everything there.
+static func over(w: GlobeWorld, pl: Dictionary, eye: Dictionary, cast: String, r: RandomNumberGenerator, miss := {}) -> Dictionary:
 	var ships := crew(cast, r)
 	var half := wide(ships)
 	var at: Array = eye.pos
-	var high: bool = at[1] > SAFE + 60.0 # a player in the air: no land to look at, and it flies along with them
+	var high: bool = at[1] > SAFE + 60.0 # a player in the air
+	if high and Vector2(eye.vel.x, eye.vel.z).length() > 40.0: return beside(pl.index, at, Vector3(eye.vel.x, 0, eye.vel.z), Vector3.UP, ships, CASTS[cast].speed, r)
 	var look := Vector2(-sin(eye.yaw), -cos(eye.yaw))
 	var side := look.orthogonal() * (1.0 if r.randf() < 0.5 else -1.0)
 	var along := (side + look * r.randf_range(-0.55, 0.35)).normalized() # across what the player looks at
@@ -80,7 +83,7 @@ static func over(w: GlobeWorld, pl: Dictionary, eye: Dictionary, cast: String, r
 		if z < 300.0 or z > pl.depth - 300.0: return {} # too close to a pole
 		var far := smoothstep(140.0, 900.0, absf(s))
 		var y: float
-		if high: y = at[1] + lerpf(r_of(cast), 90.0, far)
+		if high: y = at[1] + lerpf(24.0 if cast == "convoy" else 14.0, 90.0, far)
 		else:
 			y = lerpf(low, SAFE + 70.0, far)
 			var need := SAFE
@@ -92,52 +95,54 @@ static func over(w: GlobeWorld, pl: Dictionary, eye: Dictionary, cast: String, r
 						var c: Vector2 = p + along * step + along.orthogonal() * q
 						var f := Ships.floor_at(w, pl, int(floor(at[0] + c.x)), clampi(int(floor(at[2] + c.y)), 0, pl.depth - 1))
 						need = maxf(need, f + ROOM if f >= 0 else SAFE)
+						if f < 0: miss[Vector2i(int(floor(at[0] + c.x)) >> 5, int(floor(at[2] + c.y)) >> 5)] = true
 						q += 3.0
 			y = maxf(y, need)
 		l.append(Vector3(p.x, y, p.y))
-	if not high: l = _smooth(l, 0.42)
+	if not high: l = _smooth(l, 0.5)
 	var base := [at[0], 0.0, at[2]]
-	var vel := Vector3(eye.vel.x, 0, eye.vel.z) if high and eye.vel.length() > 25.0 else Vector3.ZERO
-	var plan := _plan(pl.index, base, vel, Vector3.UP, l, CASTS[cast].speed, 0.68, ships)
-	if vel != Vector3.ZERO:
-		var end: float = at[2] + vel.z * plan.path.size() * DT
-		if end < 2500.0 or end > pl.depth - 2500.0: return {}
-	return plan
-
-static func r_of(cast: String) -> float: return 24.0 if cast == "convoy" else 14.0
+	return _plan(pl.index, base, Vector3.UP, l, CASTS[cast].speed, 0.68, ships)
 
 ## In space: across the bow of a player who drifts, or up from behind and past one who flies.
 static func space(eye: Dictionary, cast: String, r: RandomNumberGenerator) -> Dictionary:
 	var ships := crew(cast, r)
 	var half := wide(ships)
 	var v: Vector3 = eye.vel
-	var near := Space.nearest(eye.pos)
-	var up := Vector3.UP
-	if Space.altitude(near, eye.pos) < near.radius * 2.0 if near.kind != "station" else false: up = Space.diff(eye.pos, Space.POS[near.id]).normalized()
-	var l := PackedVector3Array()
-	var ahead: Vector3 = v.normalized() if v.length() > 40.0 else eye.look
-	if absf(ahead.dot(up)) > 0.9: up = ahead.cross(Vector3.RIGHT if absf(ahead.x) < 0.9 else Vector3.UP).normalized()
-	var flat := (ahead - up * ahead.dot(up)).normalized()
-	var right := flat.cross(up)
-	var sign_ := 1.0 if r.randf() < 0.5 else -1.0
-	var speed: float = CASTS[cast].speed
-	if v.length() > 40.0:
-		speed *= 0.55
-		for i in 260: # from behind: it draws level, stays a moment and leaves
-			var s := -700.0 + i * STEP
-			l.append(ahead * s + right * sign_ * (half + 26.0 + pow(absf(s) / 700.0, 2.0) * 110.0) + up * (9.0 + maxf(0.0, s) * 0.05))
+	var up: Vector3 = eye.get("up", Vector3.UP)
+	var plan := {}
+	if v.length() > 40.0: plan = beside(-1, eye.pos, v, up, ships, CASTS[cast].speed, r)
 	else:
-		speed *= 1.35
-		var lift := r.randf_range(-14.0, 30.0)
+		v = Vector3.ZERO
+		var ahead: Vector3 = eye.look
+		var right := ahead.cross(up).normalized()
+		var l := PackedVector3Array()
+		var sign_ := 1.0 if r.randf() < 0.5 else -1.0
+		var lift := r.randf_range(16.0, 40.0)
 		var bend := r.randf_range(0.12, 0.3)
+		var tilt := r.randf_range(-0.12, 0.12)
 		for i in 501:
 			var s := -2000.0 + i * STEP
-			l.append(flat * (half + 60.0 + bend * s * s / 2000.0) + right * sign_ * s + up * (lift + s * 0.05))
-	var plan := _plan(-1, eye.pos.duplicate(), v if v.length() > 40.0 else Vector3.ZERO, up, l, speed, 0.62, ships)
+			l.append(ahead * (half + 55.0 + bend * s * s / 2000.0) + right * sign_ * s + up * (lift + s * tilt))
+		plan = _plan(-1, eye.pos.duplicate(), up, l, CASTS[cast].speed * 1.35, 0.62, ships)
 	for i in range(0, plan.path.size(), 4): # never through a world or the station
-		var at := []
-		for k in 3: at.append(plan.base[k] + plan.vel[k] * i * DT + plan.path[i][k])
-		for q in Data.planets: if Space.altitude(q, at) < (260.0 if q.kind == "station" else Space.TOP - Space.SEA - 300.0): return {}
+		var at_ := []
+		for k in 3: at_.append(plan.base[k] + v[k] * i * DT + plan.path[i][k])
+		for q in Data.planets: if Space.altitude(q, at_) < (260.0 if q.kind == "station" else Space.TOP - Space.SEA - 300.0): return {}
+	return plan
+
+## From behind somebody who flies: they draw level, stay a moment and leave.
+static func beside(b: int, at_: Array, v: Vector3, up: Vector3, ships: Array, speed: float, r: RandomNumberGenerator) -> Dictionary:
+	var ahead := v.normalized()
+	if absf(ahead.dot(up)) > 0.9: up = ahead.cross(Vector3.RIGHT if absf(ahead.x) < 0.9 else Vector3.UP).normalized()
+	var right := ahead.cross(up).normalized() * (1.0 if r.randf() < 0.5 else -1.0)
+	up = right.cross(ahead) * signf(right.cross(ahead).dot(up))
+	var l := PackedVector3Array()
+	var gap := wide(ships) + r.randf_range(14.0, 24.0)
+	for i in int(1200.0 / STEP):
+		var s := -490.0 + i * STEP
+		l.append(ahead * (s + 40.0) + right * (gap + pow(absf(s) / 600.0, 2.0) * 90.0) + up * (12.0 + maxf(0.0, s) * 0.07))
+	var plan := _plan(b, at_.duplicate(), up, l, 11.0, 0.5, ships, 1.0 + speed / 8.0)
+	plan.along = ahead
 	return plan
 
 ## Around the station: in from far away, slowly past the side where the player is, and out again.
@@ -159,7 +164,7 @@ static func station(eye: Dictionary, cast: String, r: RandomNumberGenerator) -> 
 		var over_ := absf(s) - turn * wide_
 		if over_ > 0: p += Vector2.from_angle(a + way * signf(s) * PI / 2) * over_
 		l.append(Vector3(p.x, y + maxf(0.0, over_) * 0.12 * (1.0 if a0 > 0 else -0.6), p.y))
-	return _plan(-1, Space.POS.meridian.duplicate(), Vector3.ZERO, Vector3.UP, l, minf(75.0, CASTS[cast].speed * 0.5), 0.6, ships, 4.0)
+	return _plan(-1, Space.POS.meridian.duplicate(), Vector3.UP, l, minf(75.0, CASTS[cast].speed * 0.5), 0.6, ships, 4.0)
 
 ## Widens the hills of the path and takes the corners off, so nothing climbs or dives harder than `most`.
 static func _smooth(l: PackedVector3Array, most: float) -> PackedVector3Array:
@@ -180,7 +185,7 @@ static func _smooth(l: PackedVector3Array, most: float) -> PackedVector3Array:
 	return l
 
 ## Points at equal times: slow where it passes, faster before, and off with all it has after `leave` of the way.
-static func _plan(b: int, base: Array, vel: Vector3, up: Vector3, l: PackedVector3Array, v: float, leave: float, ships: Array, rush := 1.9) -> Dictionary:
+static func _plan(b: int, base: Array, up: Vector3, l: PackedVector3Array, v: float, leave: float, ships: Array, rush := 1.9) -> Dictionary:
 	var n := l.size()
 	var out := PackedVector3Array()
 	var t := 0.0
@@ -193,7 +198,7 @@ static func _plan(b: int, base: Array, vel: Vector3, up: Vector3, l: PackedVecto
 			out.append(l[i].lerp(l[i + 1], (next - t) / len_))
 			next += DT
 		t += len_
-	return {"b": b, "base": base, "vel": vel, "up": up, "path": out, "ships": ships}
+	return {"b": b, "base": base, "along": Vector3.ZERO, "up": up, "path": out, "ships": ships}
 
 # ------------------------------------------------------------------ reading a plan
 static func length(p: Dictionary) -> float: return (p.path.size() - 3) * DT + 1.0
@@ -204,7 +209,7 @@ static func _on(l: PackedVector3Array, t: float) -> Vector3:
 	var n := l.size() - 1
 	return l[i].cubic_interpolate(l[mini(i + 1, n)], l[maxi(i - 1, 0)], l[mini(i + 2, n)], f - i)
 
-## Ship number i at one moment: {on, pos, q, speed, push, boost}. pos is in the coordinates of plan.b, speed without vel.
+## Ship number i at one moment: {on, pos, q, speed, push, boost}. pos is in the coordinates of plan.b, speed without that of the player it joined.
 static func at(p: Dictionary, i: int, now: float) -> Dictionary:
 	var s: Array = p.ships[i]
 	var l: PackedVector3Array = p.path
@@ -235,6 +240,6 @@ static func at(p: Dictionary, i: int, now: float) -> Dictionary:
 		_: o += Vector2(sin(now * 0.8 + id), cos(now * 0.63 + id)) * 0.7
 	var pos := c + right * o.x + right.cross(dir) * o.y
 	var w := []
-	for k in 3: w.append(p.base[k] + p.vel[k] * (now - p.t0) + pos[k])
+	for k in 3: w.append(p.base[k] + pos[k])
 	var gain := push.dot(dir)
 	return {"on": true, "pos": w, "q": Basis.looking_at(dir, up.rotated(dir, roll)).get_rotation_quaternion(), "speed": v.length(), "push": clampf(0.55 + gain * 0.012, 0.3, 1.0), "boost": smoothstep(4.0, 26.0, gain)}

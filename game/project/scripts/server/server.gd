@@ -640,8 +640,27 @@ func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
 	return true
 
+var held := {} ## body -> {column: time until which it stays loaded}
+## Asks for land away from everybody, for a ship that is about to fly there, and keeps it for a while. Returns what is still missing.
+func hold_land(b: int, cols: Array, sec := 8.0) -> Array:
+	var w := world(b)
+	var pl: Dictionary = Data.planets[b]
+	if not held.has(b): held[b] = {}
+	var out := []
+	for c: Vector2i in cols:
+		if c.y < 0 or c.y >= int(pl.depth) >> 5: continue
+		held[b][Vector2i(posmod(c.x, int(pl.width) >> 5), c.y)] = Time.get_ticks_msec() + int(sec * 1000)
+		if w.is_loaded(c.x << 5, c.y << 5): continue
+		w.request(c.x, c.y)
+		out.append(c)
+	return out
+
 func _views() -> void:
 	var want := {}
+	for b in held:
+		for k in held[b].keys(): if held[b][k] < Time.get_ticks_msec(): held[b].erase(k)
+		want[b] = {}
+		for k in held[b]: want[b][k] = true
 	for p in players.values():
 		if not p.ready or not p.started or p.b < 0: continue
 		var b: int = p.b

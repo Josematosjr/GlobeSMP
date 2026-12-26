@@ -63,6 +63,7 @@ static func run(ok: Callable) -> void:
 			p.id = "s"
 			p.t0 = 0.0
 			var e := _follow(p, func(o: Dictionary, _s: Dictionary) -> bool:
+				for i in 3: o.pos[i] += v[i] * o.t
 				for g in Data.planets: if Space.altitude(g, o.pos) < (250.0 if g.kind == "station" else 5400.0): return true
 				return false, func(o: Dictionary) -> float: return Vector3(o.pos[0] - pos[0] - v.x * o.t, o.pos[1] - pos[1] - v.y * o.t, o.pos[2] - pos[2] - v.z * o.t).length())
 			if e.hits > 0: bad.append(q.id)
@@ -100,7 +101,7 @@ static func _follow(p: Dictionary, hit: Callable, off: Callable) -> Dictionary:
 			if hit.call(o, Traffic.SHIPS[p.ships[i][0]]): out.hits += 1
 			near = minf(near, off.call(o))
 			if not last.is_empty():
-				var d: Vector3 = Space.diff(o.pos, last.pos) - p.vel * 0.1
+				var d: Vector3 = Space.diff(o.pos, last.pos)
 				out.jump = maxf(out.jump, d.length())
 				out.turn = maxf(out.turn, (o.q as Quaternion).angle_to(last.q))
 			last = o
