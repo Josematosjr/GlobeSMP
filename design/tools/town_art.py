@@ -14,11 +14,11 @@ def asphalt(T, b):
     if "line" in b: T.put((X == 7) | (X == 8), b["line"])
 def paving(T, b):
     o = np.where(Y < 8, 0, 4); ids = (Y // 8) * 2 + (X + o) // 8 % 2
-    T.t += np.array([0.3, 0, 0, 0.3])[ids]; T.t[(Y % 8 == 7) | ((X + o) % 8 == 7)] = -1.1
+    T.t += np.array([0.35, -0.15, 0.05, 0.3])[ids]; from make_textures import DASH, marks; marks(T, 4, DASH, -0.45, 1); T.t[(Y % 8 == 0)] += 0.35; T.t[(Y % 8 == 7) | ((X + o) % 8 == 7)] = -1.4
 def ashlar(T, b):
     """Two courses of large cut stones."""
     o = np.where(Y < 8, 0, 6); bx = (X + o) % 16; ids = (Y // 8) * 2 + (bx > 9)
-    T.t += np.array([0.3, 0, 0, 0.3])[ids]; T.t[(Y % 8 == 7) | (bx == 9) | (bx == 15)] = -1.1
+    T.t += np.array([0.35, -0.15, 0.05, 0.3])[ids]; from make_textures import DASH, marks as mk; mk(T, 4, DASH, -0.45, 1); T.t[Y % 8 == 0] += 0.35; T.t[(Y % 8 == 7) | (bx == 9) | (bx == 15)] = -1.4
     if "worn" in b["id"] or "temple" in b["id"]: from make_textures import CLOD, marks; marks(T, 4, CLOD, -0.7, 1)
 def banded(T, b):
     pid, _ = cells(T.r, 3, 3); wob = np.round(tones(T.r, 9, [0, 1, 0, 1])[pid]).astype(int); band = np.array([0.8, 0.8, 0, -0.4, -0.4, -0.9, 0.3, 0.3, 0.3, 1.0, 0, -0.7, -0.7, 0.2, 0.5, -0.2]); T.t += band[(Y + wob) % 16]
@@ -55,7 +55,7 @@ def tiles(T, b):
     T.t += tones(T.r, 16, [0, 0, 0.3, -0.3])[ids] + np.array([0.3, 0.3, 0.0, -0.8])[(X + o) % 4]; T.t[Y % 4 == 3] = -1.3
 def thatch(T, b): from make_textures import UP, marks; T.used = Y % 8 == 7; marks(T, 5, UP, -0.7, 1); marks(T, 4, UP, 0.7, 1); T.t[Y % 8 == 7] = -1.2
 def plaster(T, b):
-    from make_textures import SPOT, marks; marks(T, 1, SPOT, -0.8, 1); marks(T, 2, SPOT, -0.35, 2)
+    from make_textures import SPOT, marks; from make_textures import DASH, patches; patches(T, 0.22); marks(T, 1, SPOT, -0.9, 1); marks(T, 3, DASH, -0.45, 1); marks(T, 2, DASH[3:4], 0.5, 1); T.t[15] = -0.6
 def timber(T, b):
     smooth(T, 0.6); m = (EDGE < 3); T.put(m, b["line"], np.where((X == 0) | (Y == 0), 0.8, np.where(EDGE == 2, -1.0, 0.1)) + np.where((X + Y * 3) % 7 == 0, -0.5, 0)); T.t[3, 3:13] -= 0.9
 def awning(T, b): T.put((X // 4) % 2 == 0, b["line"], np.where(Y > 12, -0.7, 0.1)); T.t[X % 4 == 0] += 0.5; T.t[Y > 12] -= 0.8; T.t[0] += 0.5
