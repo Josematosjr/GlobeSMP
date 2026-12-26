@@ -4,7 +4,8 @@ extends RefCounted
 ## name in NAMES and needs no line in server.gd. Every function here may be left out; the comments say when
 ## each is called. CONTRACTS.md section 6 has the rules.
 
-const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature"] ## a name without a file on one side is fine
+const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
+	"bank", "news", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "aeris", "arena", "games", "pad"] ## a name without a file on one side is fine. Hooks are asked in this order.
 
 var s ## the server
 var name := ""
@@ -49,3 +50,6 @@ func closed(_p: Dictionary, _key: String) -> void: pass ## and no longer does, a
 func burning(_key: String, _on: bool) -> void: pass ## a furnace starts or stops smelting. After a start of the server it is called once for every furnace, so a picture that was saved while it burned can be put right. s.lit knows them all.
 func dress(_p: Dictionary, _png: PackedByteArray) -> bool: return true ## the game sent this character picture. False: the player keeps the one they have. A new player (not p.started) chooses freely.
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.
+func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
+func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
+func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd

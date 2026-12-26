@@ -383,7 +383,12 @@ func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
 	return w.overlaps(ox, oz, Vector3(p.pos[0] - ox, p.pos[1] + 0.05, p.pos[2] - oz), 0.29, 1.7)
 
 func card(p: Dictionary) -> Dictionary:
-	return {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
+	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
+	for q in parts: q.card(p, d)
+	return d
+
+## Something about a player changed that everybody sees: their badge, title or gear.
+func recard(p: Dictionary) -> void: if p.ready: broadcast("who", card(p))
 
 func set_skin(p: Dictionary, png: PackedByteArray) -> void:
 	if png.size() > 65536: return
@@ -734,6 +739,7 @@ func see(p: Dictionary, key: String, title: String, text: String, kind: String) 
 	p.dirty = true
 	send(p, "discover", {"key": key, "title": title, "text": text, "kind": kind})
 	backend.place(p, key, title, kind)
+	did(p, "discover", key)
 
 func _regrow() -> void:
 	var ids := PackedInt32Array()
@@ -981,6 +987,7 @@ func act_hit(p: Dictionary, a: Array) -> void:
 	var k: Dictionary = Data.animals[an.kind]
 	beasts[p.b].erase(int(a[0]))
 	send(p, "poof", [an.x, an.y, an.z])
+	did(p, "slay", k.id)
 	for d in k.drops: if randf() <= float(d.get("chance", 1)): give(p, d.item, int(d.count))
 
 # ------------------------------------------------------------------ inventory
@@ -1293,6 +1300,7 @@ func act_break(p: Dictionary, a: Array) -> void:
 		mark("box", key)
 	if p.mode != "creative": for d in loot_of(p, id, held): give(p, d[0], d[1])
 	for q in parts: q.broken(p, x, y, z, id, held)
+	did(p, "break", Data.base(id))
 	# plants fall with the ground under them
 	var up := w.get_block(x, y + 1, z)
 	if up > 0 and Data.blocks[up].shape == "cross":
@@ -1408,6 +1416,7 @@ func act_trade(p: Dictionary, a: Array) -> void: # "buy"|"sell", item, count
 		Game.take_from(p.inv, id, n)
 		p.sold += price * n
 		pay("exchange", p.id, price * n, "sold %d %s" % [n, id])
+		did(p, "sell", id, n)
 	else:
 		var price := int(Data.rules.buy_prices.get(id, 0))
 		if price <= 0 or p.credits < price: return
@@ -1416,22 +1425,25 @@ func act_trade(p: Dictionary, a: Array) -> void: # "buy"|"sell", item, count
 		n -= left
 		if n <= 0: return
 		pay(p.id, "exchange", price * n, "bought %d %s" % [n, id])
+		did(p, "buy", id, n)
 	p.inv_dirty = true
 	send(p, "exchange", {"sold": p.sold, "quiet": true})
 
-## Every credit that moves is written down, so money can be traced.
+## Every credit that moves goes through here and is written down, so money can be traced. A side is a player's id,
+## "nation:<id>", "pot:<name>" (money set aside: a bounty, a bet, the till of a stall; saved, see part_bank.gd), or
+## "exchange", "globe" and "admin", which never run dry. A player who isn't here gets it when they come back.
 func pay(src: String, dst: String, amount: int, why: String) -> bool:
-	if amount <= 0: return false
-	for side in [src, dst]:
-		if side in ["exchange", "admin", "globe"]: continue
-		if side.begins_with("nation:"):
-			var n: Dictionary = nations.all.get(side.substr(7), {})
-			if n.is_empty() or (side == src and n.treasury < amount): return false
-		elif not by_id.has(side) or (side == src and by_id[side].credits < amount): return false
+	if amount <= 0 or src == dst: return false
+	var bank := part("bank")
+	if purse(src) < amount: return false
+	if not _endless(dst) and not dst.begins_with("pot:") and purse(dst) < 0:
+		if not bank.known(dst): return false
+		dst = "pot:owed:" + dst
 	for side in [src, dst]:
 		var k := -amount if side == src else amount
-		if side in ["exchange", "admin", "globe"]: continue
-		if side.begins_with("nation:"):
+		if _endless(side): continue
+		if side.begins_with("pot:"): bank.add(side.substr(4), k)
+		elif side.begins_with("nation:"):
 			nations.all[side.substr(7)].treasury += k
 			mark("nation", side.substr(7))
 			nations.push(side.substr(7))
@@ -1441,6 +1453,14 @@ func pay(src: String, dst: String, amount: int, why: String) -> bool:
 			by_id[side].dirty = true
 	ledger.append([int(Time.get_unix_time_from_system()), src, dst, amount, why])
 	return true
+
+func _endless(side: String) -> bool: return side in ["exchange", "admin", "globe"]
+## How much is there. -1: no such purse, or its owner isn't here.
+func purse(side: String) -> int:
+	if _endless(side): return 1 << 40
+	if side.begins_with("pot:"): return part("bank").holds(side.substr(4))
+	if side.begins_with("nation:"): return int(nations.all[side.substr(7)].treasury) if nations.all.has(side.substr(7)) else -1
+	return int(by_id[side].credits) if by_id.has(side) else -1
 
 # ------------------------------------------------------------------ vehicles
 ## The rules live in ship_server.gd.
@@ -1469,7 +1489,15 @@ func act_hold(p: Dictionary, a: Array) -> void:
 	send(p, "box", [p.box, {"type": "ship", "slots": s.cargo}, true])
 
 # ------------------------------------------------------------------ tutorial
-func tut(p: Dictionary, type: String, id: String, n: int) -> void:
+## Everything a player does that may count for something goes through here, once: every part hears it in did().
+## what: collect, craft, place, break, talk, reach_space, enter_ship, move, sell, buy, discover, eat, slay, and what other parts add.
+func did(p: Dictionary, what: String, id := "", n := 1) -> void:
+	for q in parts: q.did(p, what, id, n)
+	_learn(p, what, id, n)
+
+func tut(p: Dictionary, type: String, id: String, n: int) -> void: did(p, type, id, n) ## the older name
+
+func _learn(p: Dictionary, type: String, id: String, n: int) -> void:
 	if p.tut < 0 or p.tut >= Data.tutorial.size(): return
 	var g: Dictionary = Data.tutorial[p.tut].goal
 	if g.type != type or (g.has("item") and not Data.matches(g.item, id)): return
@@ -1491,7 +1519,7 @@ func tut(p: Dictionary, type: String, id: String, n: int) -> void:
 		var h: Dictionary = Data.tutorial[p.tut].goal
 		if h.type == "collect":
 			var have := Game.count_of(p.inv, h.item)
-			if have > 0: tut(p, "collect", h.item if not h.item.begins_with("#") else Data.groups[h.item][0], have)
+			if have > 0: _learn(p, "collect", h.item if not h.item.begins_with("#") else Data.groups[h.item][0], have)
 	p.dirty = true
 	tut_push(p)
 

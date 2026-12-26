@@ -10,6 +10,7 @@ t flight-r timeout 150 $G --headless --path ../project -- --selftest flight --pa
 t flight-f timeout 150 $G --headless --path ../project -- --selftest flight --part landing & c=$!
 t flight-hold timeout 100 $G --headless --path ../project -- --selftest flight --part hold & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1
+t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
