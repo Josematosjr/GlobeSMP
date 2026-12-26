@@ -135,5 +135,5 @@ static func whales(w: GlobeWorld, x: float, z: float) -> void:
 	print("looked in %d us, %d whales, %d schools" % [Time.get_ticks_usec() - t0, l._near.size(), l._flocks.size()])
 	for t in l._near.slice(0, 9): print("whale ", SkyLife.place(t, 0.0).map(func(q): return snappedf(q, 0.1)), " round ", int(t.x), " ", int(t.z), " r ", int(t.r))
 	for t in l._flocks.slice(0, 9): print("rays  ", SkyLife.place(t, 0.0).map(func(q): return snappedf(q, 0.1)), " n ", t.n)
-	print("tris ", SkyLife._whale().get_faces().size() / 3, " ", SkyLife._ray().get_faces().size() / 3, " ", SkyLife._moth().get_faces().size() / 3)
+	print("tris: whale ", Beast.parts(-1, false, true).sh.s.tris, ", garden ", SkyLife._grow().get_faces().size() / 3, ", ray ", Beast.parts(-2, false, true).sh.s.tris, ", moth ", SkyLife._moth().get_faces().size() / 3)
 	l.free()

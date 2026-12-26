@@ -6,6 +6,8 @@ extends RefCounted
 static func whale(b: Beast, dt: float, climb: float) -> void:
 	var S := SeaShapes
 	# a few slow strokes, then it glides
+	var sky: bool = b.sh.info.has("sky") # its back is ground for people, so only what is behind and in front of it moves
+	if sky: dt *= 0.42
 	var drive := smoothstep(-0.5, 0.35, sin(b.time * 0.33 + b.id * 1.9)) * 0.75 + 0.25
 	if b.flash > 0.0: drive = 1.6
 	b._flap = lerpf(b._flap, drive, 1.0 - exp(-1.2 * dt))
@@ -14,8 +16,9 @@ static func whale(b: Beast, dt: float, climb: float) -> void:
 	var p := b.phase + 0.25 * sin(b.phase) # down quicker than up
 	var bend := clampf(b.turn * 0.35, -0.5, 0.5)
 	var roll := -clampf(b.turn * 0.5, -0.6, 0.6) + b._drift(0.11, 4.0) * 0.12
-	b.skel.set_bone_pose_position(0, b.sh.rest[0] + Vector3(0, -sin(p + 0.6) * 0.22 * amp, 0))
-	b._rot(S.MID, -climb + sin(p + 0.7) * 0.045 * amp, 0, roll)
+	if not sky:
+		b.skel.set_bone_pose_position(0, b.sh.rest[0] + Vector3(0, -sin(p + 0.6) * 0.22 * amp, 0))
+		b._rot(S.MID, -climb + sin(p + 0.7) * 0.045 * amp, 0, roll)
 	b._look_at(dt, null, 0.6)
 	b._rot(S.HEAD, -sin(p + 0.9) * 0.05 * amp - b._gaze.y * 0.12, bend * 0.45 + b._gaze.x * 0.07)
 	b._rot(S.B1, sin(p - 0.2) * 0.10 * amp, -bend * 0.4)
@@ -30,11 +33,15 @@ static func whale(b: Beast, dt: float, climb: float) -> void:
 	b._eat = lerpf(b._eat, gulp, 1.0 - exp(-1.6 * dt))
 	b._rot(S.JAW, b._eat * 0.3 + 0.012 * sin(b.time * 0.7))
 	b.skel.set_bone_pose_scale(S.JAW, Vector3(1.0 + b._eat * 0.09, 1.0 + b._eat * 0.16, 1.0))
+	var reach: float = b.sh.info.get("reach", 1.0)
 	# arms: they steer (the inner one goes down), scull slowly, and sweep back in every strong stroke
 	for i in 2:
 		var sg := 1.0 - 2.0 * i
 		var steer := clampf(b.turn * sg * 0.6, -0.45, 0.45)
 		var beat := sin(p * 1.0 + 0.4 * i) * 0.16 + sin(b.time * 0.5 + i) * 0.05
+		if sky:
+			beat = beat * 1.5 + 0.12
+			b.skel.set_bone_pose_scale(S.FIN + i, Vector3(reach, 1.1, reach * 0.94))
 		b._rot(S.FIN + i, 0.12 * cos(p) + climb * 0.3, sg * (0.12 * amp * sin(p - 0.5) + 0.08), sg * (beat + steer - 0.04))
 		b._rot(S.FIN2 + i, 0.0, sg * 0.10 * sin(p - 1.0), sg * (sin(p - 1.1 + 0.4 * i) * 0.24 + steer * 0.5))
 	b._blink_side(S.EYES)

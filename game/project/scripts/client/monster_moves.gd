@@ -12,6 +12,8 @@ static func move(n: Beast, dt: float, see: Variant, climb: float) -> void:
 		"leviathan": _leviathan(n, dt, climb)
 		"kraken": _kraken(n, dt)
 		"serpent": _serpent(n, dt, climb)
+		"wyrm": SkyMoves.wyrm(n, dt, see)
+		"drake": SkyMoves.drake(n, dt, see, climb)
 
 ## On top of any plan: it draws back and gets flat before an attack, and shoots forward after it.
 static func pose(n: Beast) -> void:
@@ -19,8 +21,8 @@ static func pose(n: Beast) -> void:
 		n.skel.position = Vector3.ZERO
 		n.skel.rotation = Vector3.ZERO
 		return
-	var long: float = Data.animals[n.kind].size[2]
-	var tall: float = Data.animals[n.kind].size[1]
+	var long: float = Beast.about(n.kind).size[2]
+	var tall: float = Beast.about(n.kind).size[1]
 	var w := smoothstep(0.0, 1.0, n.wind)
 	var shiver := sin(n.time * 55.0) * 0.012 * w * tall
 	var rear := 0.0 ## the front goes up
@@ -33,7 +35,7 @@ static func pose(n: Beast) -> void:
 		_: rear = 0.1 * w - 0.16 * n.blow; back = 0.1 * w - 0.22 * n.blow
 	var low: float = {"lunge": 0.2, "charge": 0.1, "slam": 0.0}.get(n.act, 0.06) * w
 	n.skel.scale *= Vector3(1.0 + low * 0.3, 1.0 - low, 1.0 + low * 0.2)
-	if n.plan in ["leviathan", "serpent", "kraken"]:
+	if n.plan in ["leviathan", "serpent", "kraken", "drake", "wyrm"]:
 		rear *= 0.35
 		back *= 0.5
 	n.skel.rotation = Vector3(-rear, sin(n.blow * TAU) * 1.2 if n.act == "sweep" and n.plan != "kraken" else 0.0, sin(n.time * 7.0) * 0.12 * clampf(n.daze, 0.0, 1.0))

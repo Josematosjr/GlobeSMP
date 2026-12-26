@@ -142,20 +142,31 @@ def a(id, name, biomes, size, c, c2, body, sp, hp, drops, **k):
     A.append({**dict(id=id, name=name, planet="aeris", biomes=biomes, size=size, color=c, color2=c2, body=body, speed=sp, health=hp, habitat="land", drops=drops, flees="temper" not in k, priority=2), **k})
 M = lambda n: D(("raw_meat", n, 1.0), ("leather", 1, .7))
 Q = "quadruped"; SUN, MEADOW, BLOSSOM, ROOT, LIFT, CRAG, RIDGE = UP; FEN, STORM, SHATTER, EMBER, SHORE = DOWN
-a("cloudling", "Cloudling", [BLOSSOM, MEADOW, SUN], [.8, 1.1, 1.3], "#fdfbff", "#f3bfe0", Q, 1.5, 8, D(("wool", 2, 1.0), ("raw_meat", 1, 1.0), ("skysilk", 1, .2)), priority=1)
-a("petal_deer", "Petal Deer", [BLOSSOM, ROOT], [.7, 1.7, 1.5], "#f0b4d2", "#fff3f8", Q, 2.6, 10, M(2))
-a("wind_hare", "Wind Hare", [MEADOW, LIFT, BLOSSOM, SUN], [.35, .5, .55], "#e6f2dc", "#ffb9cf", Q, 2.8, 3, D(("raw_meat", 1, 1.0)))
-a("crag_goat", "Crag Goat", [CRAG, RIDGE], [.7, 1.2, 1.3], "#d9d2ea", "#8f86b4", Q, 2.0, 12, M(2))
-a("ribbonwing", "Ribbonwing", [BLOSSOM, ROOT, LIFT], [.35, .45, .6], "#ff8fc6", "#ffe08a", "bird", 3.0, 3, D(("raw_meat", 1, .6)), habitat="air")
-a("thunderhog", "Thunderhog", [STORM, EMBER], [1.4, 1.5, 2.2], "#4a4560", "#8fe0ff", Q, 1.6, 30, D(("raw_meat", 3, 1.0), ("leather", 2, 1.0), ("stormglass", 1, .35)), temper="proud", group="night", weight=1.0, space=7, patience=2.4, sight=18, run=4.2,
+a("cloud_grazer", "Cloud Grazer", [BLOSSOM, MEADOW, SUN], [.8, 1.1, 1.3], "#fdfbff", "#f3bfe0", Q, 1.5, 8, D(("wool", 2, 1.0), ("raw_meat", 1, 1.0), ("skysilk", 1, .2)), priority=1)
+a("aether_stag", "Aether Stag", [BLOSSOM, ROOT, SUN], [.8, 1.75, 1.6], "#f3f1ff", "#8fe6ff", Q, 2.6, 12, M(2), like="stag")
+a("nimbus_hare", "Nimbus Hare", [MEADOW, LIFT, BLOSSOM, SUN], [.4, .6, .6], "#f6f6ff", "#ffb9cf", Q, 2.8, 3, D(("raw_meat", 1, 1.0)), like="hare")
+a("aeris_ibex", "Aeris Ibex", [CRAG, RIDGE, LIFT], [.75, 1.3, 1.4], "#f1eae2", "#c9a86a", Q, 2.0, 14, M(2), like="ibex")
+a("lightwing", "Lightwing", [BLOSSOM, ROOT, LIFT, MEADOW], [.45, .5, .7], "#fffaf0", "#ffd77a", "bird", 3.0, 3, D(("raw_meat", 1, .6)), habitat="air")
+a("thunderhog", "Thunderhog", [STORM, EMBER], [1.4, 1.5, 2.2], "#2f2940", "#b46bff", Q, 1.6, 30, D(("raw_meat", 3, 1.0), ("leather", 2, 1.0), ("stormglass", 1, .35)), temper="proud", group="night", weight=.8, space=7, patience=2.4, sight=18, run=4.2, glare="#e0b0ff", like="hog",
   attacks=[dict(do="charge", hit=6), dict(do="slam", hit=5, effect=["stun", .7])])
-a("stormfang", "Stormfang", [STORM, SHATTER, EMBER], [.75, 1.1, 1.6], "#4d4870", "#9fe4ff", Q, 2.2, 16, D(("leather", 1, 1.0), ("stormglass", 1, .2)), temper="hunter", group="night", weight=1.6, pack=[2, 3], sight=30, run=5.0,
+a("stormfang", "Stormfang", [STORM, SHATTER, EMBER], [.75, 1.1, 1.6], "#2e2840", "#b56dff", Q, 2.2, 16, D(("leather", 1, 1.0), ("stormglass", 1, .2)), temper="hunter", group="night", weight=1.3, pack=[2, 3], sight=30, run=5.0, glare="#e0b0ff", like="hound", variant_of="wolf", colors=["#453d5f", "#5f527f", "#9a3cff", "#efe6ff"],
   attacks=[dict(do="lunge", hit=4), dict(do="bite", hit=3)])
-a("glass_scuttler", "Glass Scuttler", [SHATTER, SHORE], [1.6, 1.0, 1.4], "#4d6f9e", "#a8f0ff", "crab", 1.6, 26, D(("stormglass", 2, .8), ("quartz", 2, .5)), temper="hunter", group="night", weight=1.0, sight=20, run=3.4,
+VOID = ["#433b60", "#5c5180", "#9a3cff", "#2a2440"] # body, plates, light, claws
+a("void_stalker", "Void Stalker", [FEN, SHATTER, STORM], [1.2, 2.9, 2.2], VOID[0], VOID[2], Q, 2.4, 34, D(("leather", 2, 1.0), ("dark_shard", 1, .5), ("stormglass", 1, .3)), like="stalker", variant_of="stalker", colors=VOID, glare="#e0b0ff", temper="hunter", group="night", weight=.8, sight=30, run=4.8,
+  attacks=[dict(do="lunge", hit=5, range=[3.0, 9.0]), dict(do="bite", hit=4, range=[0.0, 1.6])])
+a("shard_wyrm", "Shard Wyrm", [SHATTER, STORM, SHORE], [1.8, 2.4, 5.2], VOID[0], VOID[2], "wyrm", 2.0, 46, D(("dark_shard", 2, .8), ("stormglass", 2, .6), ("shell_plate", 1, .5)), colors=["#393252", "#5b4f80", "#9a3cff", "#8076a6"], temper="hunter", group="night", weight=.6, sight=24, run=3.8, turn=2.6,
+  attacks=[dict(do="bite", hit=6, range=[0.0, 2.2], around=1.3, wind=.8, rest=1.9), dict(do="spit", shot="gloom_orb", hit=3, range=[6.0, 16.0])])
+a("storm_serpent", "Storm Serpent", [STORM, SHORE, SHATTER], [4.0, 1.5, 6.0], "#2b2850", VOID[2], "drake", 3.0, 28, D(("skysilk", 2, .7), ("stormglass_charged", 1, .3), ("fang", 1, .6)), habitat="air", colors=["#403c74", "#5d5398", "#a04bff", "#a99be0"], temper="hunter", group="night", weight=.5, sight=34, run=5.2, ring=9, turn=2.2,
+  attacks=[dict(do="spit", shot="bolt", hit=4, range=[6.0, 20.0], wind=1.1, rest=3.2), dict(do="lunge", hit=5, range=[2.0, 12.0], high=0.0, fast=11.0, wind=.9)])
+a("rift_brute", "Rift Brute", [EMBER, FEN, SHORE], [1.8, 2.4, 3.0], VOID[0], VOID[2], Q, 2.0, 50, D(("raw_meat", 3, 1.0), ("leather", 2, 1.0), ("dark_shard", 1, .5)), like="brute", variant_of="bison", colors=["#4d4468", "#383050", "#9a55e0", "#71659a"], glare="#e0a8ff", temper="proud", group="night", weight=.6, space=9, patience=2.6, sight=20, run=4.2,
+  attacks=[dict(do="charge", hit=6), dict(do="bite", hit=4)])
+a("rift_golem", "Rift Golem", [EMBER, SHATTER], [1.9, 2.6, 2.7], VOID[0], VOID[2], Q, 1.5, 64, D(("dark_shard", 2, 1.0), ("golem_core", 1, .3)), like="golem", variant_of="golem", colors=["#50486c", "#3f3757", "#9a3cff", "#3f3757"], glare="#e0b0ff", temper="proud", group="night", weight=.4, space=8, patience=2.6, sight=18, run=3.0,
+  attacks=[dict(do="slam", hit=6), dict(do="bite", hit=4)])
+a("glass_scuttler", "Glass Scuttler", [SHATTER, SHORE], [1.6, 1.0, 1.4], "#3a3257", "#c77dff", "crab", 1.6, 26, D(("stormglass", 2, .8), ("quartz", 2, .5)), temper="hunter", group="night", weight=1.0, sight=20, run=3.4,
   attacks=[dict(do="sweep", hit=5), dict(do="bite", hit=4)])
-a("fen_lurker", "Fen Lurker", [FEN, SHORE], [1.3, 1.1, 1.4], "#1f6f70", "#9ff5d0", "frog", 1.4, 22, D(("raw_meat", 2, 1.0), ("glow_shroom", 2, .6)), temper="hunter", group="night", weight=1.0, sight=22, run=4.0,
+a("fen_lurker", "Fen Lurker", [FEN, SHORE], [1.3, 1.1, 1.4], "#2c2a4a", "#9f7bff", "frog", 1.4, 22, D(("raw_meat", 2, 1.0), ("glow_shroom", 2, .6)), temper="hunter", group="night", weight=1.0, sight=22, run=4.0, glare="#e0b0ff", like="lurker",
   attacks=[dict(do="lunge", hit=5, range=[3.0, 10.0]), dict(do="spit", shot="venom", hit=2)])
-a("storm_wisp", "Storm Wisp", [STORM, FEN, SHATTER], [.9, 1.3, .9], "#7a8cff", "#b8f2ff", "jelly", 1.8, 10, D(("skysilk", 1, .5), ("stormglass_charged", 1, .15)), habitat="air", temper="hunter", group="night", weight=.8, sight=26, run=3.4, ring=6,
+a("storm_wisp", "Storm Wisp", [STORM, FEN, SHATTER], [.9, 1.3, .9], "#8a55e8", "#c79bff", "jelly", 1.8, 10, D(("skysilk", 1, .5), ("stormglass_charged", 1, .15)), habitat="air", temper="hunter", group="night", weight=.8, sight=26, run=3.4, ring=6,
   attacks=[dict(do="spit", shot="bolt", hit=3, range=[5.0, 18.0], wind=1.1, rest=3.0), dict(do="touch", hit=2, effect=["stun", .5])])
 for q in BIOMES: q["animals"] = [x["id"] for x in A if q["id"] in x["biomes"]]
 

@@ -30,6 +30,7 @@ const QUAD := {
 	"jaguar": {"tall": 18.0, "leg": 6.0, "lw": 3.6, "body": [8.6, 8, 18], "front": [0.6, 0.4], "neck": [6.4, 6.4, 10.5, 7], "head": [9, 8, 7, 9.6, 8.8], "muz": [5.6, 3.8, 3.0, 0.0], "eye": ["f", 3.1, 5.2, 2.6, 2.4], "foot": 1.6},
 	"bison": {"tall": 27.0, "leg": 7.4, "lw": 4.4, "body": [11, 11, 21], "front": [2.6, 5.4], "neck": [10, 10, 15, 8], "head": [11, 12.5, 7.6, 8, 11], "muz": [6.2, 3.8, 1.8, -0.4], "eye": ["f", 4.0, 6.8, 2.6, 2.0], "foot": 1.8},
 	"golem": {"tall": 27.0, "leg": 8.0, "lw": 6.6, "body": [15, 12, 19], "front": [3.4, 3.6], "neck": [9, 9, 17, 8], "head": [11, 9.6, 8.6, 13, 10.6], "muz": [0, 0, 0, 0], "eye": ["f", 3.0, 5.4, 3.4, 1.9], "foot": 2.4, "thigh": 0.8},
+	"stalker": {"tall": 34.0, "leg": 19.0, "lw": 2.8, "body": [6.2, 7.0, 14], "front": [2.4, 2.6], "neck": [5.0, 5.6, 25, 6.4], "head": [6.6, 5.8, 8.0, 22.6, 10.0], "muz": [4.4, 2.6, 3.4, 0.0], "eye": ["f", 2.0, 3.8, 2.2, 1.3], "foot": 1.6, "thigh": 0.9},
 	"panda": {"tall": 20.0, "leg": 5.0, "lw": 5.2, "body": [13, 12, 16], "front": [0.6, -0.6], "neck": [9, 8, 11, 6], "head": [13, 11, 8, 9, 7], "muz": [6, 4, 2.0, 0.9], "eye": ["f", 3.2, 5.9, 1.8, 1.8], "foot": 0.0, "thigh": 0.9},
 }
 ## Colours, one list per coat an animal can be born with. What each stands for is said where the plan uses it (p[0] is the main one).
@@ -57,11 +58,11 @@ const LOOK := {
 	"lantern_salmon": [["#6d70cc", "#ff83a6", "#efe7f6"]], "dolphin": [["#7797d8", "#e4e8f6", "#5f7ec0"]], "blue_whale": [["#34529c", "#f1eef8", "#22376f", "#86abec"]], "reef_shark": [["#879dc8", "#f0f1f8", "#6b82b0"]],
 	"manta_ray": [["#44568c", "#eef0f8", "#344272"]], "sail_ray": [["#7284e2", "#efecfa", "#5868c4"]], "jellyfish": [["#d978f2", "#7f86ff", "#f0a6fa"]], "glow_jelly": [["#e06af0", "#7a74ff", "#ffa6f6"]],
 	"squid": [["#d0749f", "#f59abf", "#a9527e"]], "ember_eel": [["#544c62", "#ffa52e", "#ff7a22"]],
-	"cloudling": [["#fdfbff", "#f3bfe0", "#a98fd8"], ["#dbe8ff", "#f7d6e8", "#8f9be0"], ["#ffdff0", "#fff4fa", "#b98ac8"]], "petal_deer": [["#f0b4d2", "#fff3f8", "#ff7fc0", "#b56a94"], ["#c9b6f2", "#fbf6ff", "#b48aff", "#8673c0"]],
-	"wind_hare": [["#e6f2dc", "#ffb9cf"], ["#c4d8f4", "#ffd0dc"]], "crag_goat": [["#d9d2ea", "#8f86b4", "#6f6594", "#f0dcec"]], "ribbonwing": [["#ff8fc6", "#ffe08a", "#fdf6ff", "#9a7cf0"], ["#8fc4ff", "#ffe08a", "#fdf6ff", "#ff8fc6"]],
-	"thunderhog": [["#4a4560", "#8fe0ff", "#2e2a40"]], "stormfang": [["#4d4870", "#9fe4ff", "#2c2844"], ["#36405e", "#c0a8ff", "#222840"]], "glass_scuttler": [["#4d6f9e", "#a8f0ff", "#3a3654"]], "fen_lurker": [["#1f6f70", "#9ff5d0", "#134a50"]],
-	"storm_wisp": [["#7a8cff", "#b8f2ff", "#d9c8ff"]]}
-const SAME := {"shale_boar": "pig", "cloudling": "sheep", "petal_deer": "deer", "wind_hare": "rabbit", "crag_goat": "goat", "thunderhog": "pig", "stormfang": "wolf"}
+	"cloud_grazer": [["#fdfbff", "#efc9e4", "#a98fd8"], ["#e4ecff", "#f7d6e8", "#8f9be0"], ["#ffe6f3", "#fff4fa", "#b98ac8"]], "aether_stag": [["#f3f1ff", "#ffffff", "#8fe6ff", "#b3add8"], ["#f7ead0", "#fffaf0", "#ffd977", "#b8a078"], ["#e2e6ff", "#ffffff", "#c9a4ff", "#9d9cd0"]],
+	"nimbus_hare": [["#f6f6ff", "#ffb9cf", "#cfe2ff"], ["#dfe9ff", "#ffd0dc", "#ffffff"]], "aeris_ibex": [["#f1eae2", "#c9a86a", "#8d7f8c", "#f3dcc8"], ["#d9d5ea", "#e3c27a", "#77708f", "#f0dcec"]], "lightwing": [["#fffaf0", "#ffd77a", "#ffe9b8", "#ffb6d4"], ["#eef4ff", "#a8dcff", "#ffffff", "#c9b0ff"]],
+	"thunderhog": [["#4c4468", "#75629f", "#9a3cff"]], "glass_scuttler": [["#4b4270", "#a94dff", "#372e52"]], "fen_lurker": [["#443e70", "#8a78c0", "#9a3cff"]],
+	"storm_wisp": [["#8a55e8", "#c79bff", "#e2c4ff"]]}
+const SAME := {"shale_boar": "pig", "cloud_grazer": "sheep", "aether_stag": "deer", "nimbus_hare": "rabbit", "aeris_ibex": "goat", "thunderhog": "pig", "stormfang": "wolf"}
 const WHITE := Color("#fdfbf8")
 const DARK := Color("#231d26")
 const TW := {"twin": 1} ## the same again on the other side
@@ -80,7 +81,7 @@ const GAIT := {
 	"camel": {"bent": 0.7, "lift": 0.9, "roll": 1.7, "bounce": 0.8, "calls": 0.5, "brow": -0.1, "toes": 1}, "elephant": {"bent": 0.12, "lift": 0.6, "roll": 1.5, "bounce": 0.5, "calls": 0.5, "brow": -0.04, "toes": 1},
 	"giraffe": {"bent": 0.8, "lift": 0.9, "roll": 0.8, "bounce": 0.8, "calls": 0.0, "brow": -0.04}, "lion": {"bent": 0.7, "roll": 1.2, "low": 0.6, "calls": 0.5, "brow": 0.16, "toes": 1},
 	"jaguar": {"bent": 0.75, "roll": 1.1, "low": 0.9, "calls": 0.3, "brow": 0.18, "toes": 1}, "bison": {"bent": 0.5, "lift": 0.8, "roll": 1.3, "bounce": 0.6, "calls": 0.4, "brow": 0.12},
-	"panda": {"bent": 0.3, "lift": 0.8, "roll": 2.2, "bounce": 0.9, "calls": 0.2, "brow": 99.0, "toes": 1}}
+	"stalker": {"bent": 1.6, "lift": 1.7, "roll": 1.6, "low": 0.7, "bounce": 0.5, "calls": 0.3, "brow": 0.3, "toes": 1}, "panda": {"bent": 0.3, "lift": 0.8, "roll": 2.2, "bounce": 0.9, "calls": 0.2, "brow": 99.0, "toes": 1}}
 ## Their figure: tuck: how far the belly is drawn up behind the ribs (below 0 it hangs), slim: how much narrower the waist is, haunch: how
 ## far the thighs stand out behind, thin: how much thinner than the thighs the lower legs are, hoof: how much wider the feet are, tone: how
 ## strongly the layers differ
@@ -95,7 +96,7 @@ const FORM := {
 	"giraffe": {"tuck": 0.2, "slim": 0.12, "haunch": 1.4, "thin": 0.9, "hoof": 0.7}, "lion": {"tuck": 0.2, "slim": 0.14, "haunch": 2.0, "thin": 0.6, "hoof": 0.8},
 	"jaguar": {"tuck": 0.18, "slim": 0.12, "haunch": 2.2, "thin": 0.6, "hoof": 0.8}, "bison": {"tuck": 0.18, "slim": 0.12, "haunch": 1.4, "thin": 1.1, "hoof": 0.4},
 	"golem": {"tuck": 0.12, "slim": 0.1, "haunch": 1.0, "thin": 0.4, "hoof": 0.8},
-	"panda": {"tuck": -0.04, "slim": -0.03, "haunch": 0.8, "thin": 0.3, "hoof": 0.5}}
+	"stalker": {"tuck": 0.4, "slim": 0.3, "haunch": 1.4, "thin": 1.1, "hoof": 1.2}, "panda": {"tuck": -0.04, "slim": -0.03, "haunch": 0.8, "thin": 0.3, "hoof": 0.5}}
 var s := Shaper.new()
 var rest: Array = [] ## bone positions
 var up: Array = [] ## each bone's parent
@@ -254,7 +255,7 @@ func _quad() -> void:
 	pair(Vector3(fx, joint.hock, joint.hz), B2, 1)
 	pair(Vector3(fx, maxf(o.foot, 1.0) + 0.3, bz), B3, 1)
 	s.first_twin = EAR
-	info = {"leg": (leg + H * 0.3) * px, "hop": o.has("hop"), "eats": not k.has("glare") and not like in ["fox", "wolf", "brown_bear", "polar_bear", "lion", "jaguar"], "nape": rest[HEAD], "chest": rest[NECK], "trunk": like == "elephant", "size": k.size[1], "gait": gait}
+	info = {"leg": (leg + H * 0.3) * px, "hop": o.has("hop"), "eats": not k.has("glare") and not like in ["fox", "wolf", "brown_bear", "polar_bear", "lion", "jaguar"], "nape": rest[HEAD], "chest": rest[NECK], "wings": k.get("like", "") == "hare", "trunk": like == "elephant", "size": k.size[1], "gait": gait}
 
 	# what is painted on
 	var rear := coat(c); var fore := coat(c); var face := coat(c); var neck := coat(c)
@@ -456,7 +457,7 @@ func _quad() -> void:
 			else: b(dark, q[2], 0, q[1] + (lw + hoof) * 0.5 + 0.55, 0.7, y0 * 0.75, 0.5, q[0], TW) # a split hoof
 		b(coat(hand.c.lightened(0.05), {"tone": 0.0}), ax, joint.f - 0.5, fz + lw * 0.5 - 0.1, lw - 0.8, 1.5, 0.7, F2, TW) # knee
 	)
-	if not like in ["sheep", "cow", "bison", "elephant", "camel", "panda", "golem"] and k.get("like", "") != "hound": detail(func() -> void: # the back in plates, a breast in front
+	if not like in ["sheep", "cow", "bison", "elephant", "camel", "panda", "golem", "stalker"] and k.get("like", "") != "hound": detail(func() -> void: # the back in plates, a breast in front
 		var spine := coat(((rear.get("back", c)) as Color).darkened(0.15 * layer), {"tone": 0.04})
 		if rear.has("grain"): spine.grain = rear.grain
 		plate(spine, front, "t", z1 - 1.0, z0 + 0.6, -0.5, 0.5, 0.35, 0.6)
@@ -782,14 +783,21 @@ func _parrot() -> void:
 	b(flat(WHITE), 0, 11.6, 5.2, 6.9, 4.4, 3.4, B_HEAD)
 	eyes("s", 3.57, 14.4, 5.2, 2.0, 2.2, B_EYES, {"white": 0.2})
 	# a hooked beak
-	taper(flat(p[1]), [[0, 14.4, 7.0, 3.8, 3.6, B_HEAD], [0, 14.0, 9.2, 3.0, 3.2, B_HEAD], [0, 12.8, 10.8, 2.0, 2.4, B_HEAD], [0, 11.2, 11.0, 0.9, 1.2, B_HEAD]], {"caps": "end"})
-	taper(flat(DARK), [[0, 12.0, 6.8, 3.0, 2.0, B_BEAK], [0, 11.6, 9.6, 1.8, 1.2, B_BEAK]])
+	if k.id == "lightwing": # a finch: a small beak, a crown of light, ribbons at the tail
+		taper(flat(p[1]), [[0, 13.6, 7.0, 2.8, 2.6, B_HEAD], [0, 13.2, 10.2, 0.7, 0.8, B_HEAD]], {"caps": "end"})
+		s.only = 1
+		taper(glow(p[1], 0.5, {"tone": 0.0}), [[0, 17.4, 4.6, 1.6, 1.2, B_HEAD], [0, 19.4, 1.6, 1.2, 1.0, B_HEAD], [0, 19.8, -1.4, 0.4, 0.4, B_HEAD]], {"caps": "end"})
+		taper(glow(p[1], 0.4, {"tone": 0.0}), [[1.2, 5.4, -12.0, 1.1, 0.6, B_TAIL], [2.2, 4.6, -18.0, 0.9, 0.5, B_TAIL], [2.0, 5.2, -23.0, 0.4, 0.3, B_TAIL]], TW)
+		s.only = 0
+	else: taper(flat(p[1]), [[0, 14.4, 7.0, 3.8, 3.6, B_HEAD], [0, 14.0, 9.2, 3.0, 3.2, B_HEAD], [0, 12.8, 10.8, 2.0, 2.4, B_HEAD], [0, 11.2, 11.0, 0.9, 1.2, B_HEAD]], {"caps": "end"})
+	if k.id == "lightwing": taper(flat(p[1].darkened(0.15)), [[0, 12.4, 6.8, 2.2, 1.2, B_BEAK], [0, 12.4, 9.4, 0.7, 0.6, B_BEAK]])
+	else: taper(flat(DARK), [[0, 12.0, 6.8, 3.0, 2.0, B_BEAK], [0, 11.6, 9.6, 1.8, 1.2, B_BEAK]])
 	detail(func() -> void:
 		plate(coat(c.darkened(0.1), {"tone": 0.03}), rows, "t", 3.4, -0.6, -0.6, 0.6, 0.5, 0.3)
 		plate(coat(p[3], {"tone": 0.03}), rows, "t", 0.0, -4.6, -0.6, 0.6, 0.5, 0.2)
 		for i in 3: b(flat(c.darkened(0.2)), 3.5, 12.4 + i * 0.75, 6.0 - i * 0.2, 0.3, 0.3, 1.8, B_HEAD, TW) # fine lines on the cheek
 		for i in 3: b(flat(c.darkened(0.06 * i)), 0, 16.6 - i * 0.6, 3.6 - i * 1.5, 2.6 - i * 0.4, 1.2, 3.0, B_HEAD, {"turn": Vector3(0.35 + i * 0.25, 0, 0)}) # crest
-		b(flat(p[1].darkened(0.35)), 0.9, 15.4, 9.0, 0.5, 0.5, 0.6, B_HEAD, TW)
+		if k.id != "lightwing": b(flat(p[1].darkened(0.35)), 0.9, 15.4, 9.0, 0.5, 0.5, 0.6, B_HEAD, TW)
 	)
 	# tail: long feathers in the middle, shorter ones beside them
 	b(coat(c), 0, 5.8, -6.8, 3.4, 1.4, 6.0, B_TAIL)
@@ -912,7 +920,7 @@ func _frog() -> void:
 	taper(light, [[0, 4.6, 1.6, 7.6, 3.6, G_SAC], [0, 5.0, 5.0, 8.2, 3.2, G_SAC], [0, 6.0, 6.6, 6.6, 1.4, G_SAC]]) # throat
 	detail(func() -> void: taper(coat(c.lightened(0.05), {"tone": 0.0}), [[3.3, 11.8, 0.4, 3.0, 3.0, G_BODY], [3.4, 12.2, 2.2, 3.8, 4.0, G_BODY], [3.4, 12.2, 4.3, 3.6, 3.8, G_BODY]], {"twin": 1}))
 	afar(func() -> void: b(coat(c.lightened(0.05), {"tone": 0.0}), 3.4, 10.2, 2.5, 3.7, 3.9, 3.7, G_BODY, TW))
-	eyes("f", 3.4, 12.3, 4.42, 2.7, 2.5, G_EYES)
+	eyes("f", 3.4, 12.3, 4.42, 2.7, 2.5, G_EYES, {"eye": Color(k.glare), "white": 0.7, "shine": [0.0, 0.0, 0.9]} if k.has("glare") else {})
 	detail(func() -> void:
 		b(flat(p[2].darkened(0.35)), 0, 6.7, 5.1, 9.2, 0.6, 3.0, G_BODY) # the wide mouth
 		b(dark, 3.4, 13.8, 2.8, 4.0, 0.9, 3.6, G_BODY, {"twin": 1, "turn": Vector3(0.12, 0, 0)}) # lids

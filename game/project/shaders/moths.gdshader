@@ -16,11 +16,11 @@ void vertex() {
 	p = mod(p, BOX) - BOX * 0.5;
 	float edge = 1.0 - smoothstep(0.8, 1.0, max(max(abs(p.x), abs(p.z)) / (BOX.x * 0.5), abs(p.y) / (BOX.y * 0.5)));
 	vec3 f = normalize(vec3(ahead.x, 0.0, ahead.z) + vec3(1e-4, 0.0, 0.0)), r = vec3(-f.z, 0.0, f.x);
-	float a = sin(g_time * (13.0 + 4.0 * seed.x) + seed.y * 40.0) * 0.95 + 0.25, big = (0.5 + 0.35 * INSTANCE_CUSTOM.w) * edge;
+	float a = sin(g_time * (8.0 + 4.0 * seed.x) + seed.y * 40.0) * 0.95 + 0.25, big = (0.55 + 0.6 * INSTANCE_CUSTOM.w) * edge;
 	vec3 v = VERTEX * big;
 	float out_ = abs(v.x);
 	v = r * sign(v.x) * out_ * cos(a * step(0.5, UV.y)) + vec3(0.0, v.y + out_ * sin(a * step(0.5, UV.y)), 0.0) - f * v.z;
 	VERTEX = (VIEW_MATRIX * vec4(CAMERA_POSITION_WORLD + p + v, 1.0)).xyz;
-	col = COLOR.rgb * mix(vec3(1.0, 0.86, 1.25), vec3(0.75, 1.15, 1.2), step(0.5, INSTANCE_CUSTOM.w)) * glow;
+	col = COLOR.rgb * mix(vec3(1.0), vec3(0.8, 0.95, 1.3), step(0.72, seed.y)) * glow;
 }
 void fragment() { ALBEDO = shown(col); }
