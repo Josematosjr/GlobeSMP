@@ -526,7 +526,7 @@ func states() -> Array: # [player, what they are told]
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var s: Dictionary = ships.get(p.veh, {})
-		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings])
+		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings, p.get("eats", false)])
 	var herds := _herds() if ticks != told else {}
 	told = ticks
 	var out := []
@@ -1102,17 +1102,6 @@ func act_craft(p: Dictionary, a: Array) -> void: # recipe, times
 	tut(p, "craft", r.out.item, times)
 	tut(p, "collect", r.out.item, int(r.out.count) * times)
 
-func act_eat(p: Dictionary, _a: Array) -> void:
-	var s = p.inv[p.slot]
-	if s == null: return
-	var f := float(Data.item(s[0]).get("food", 0))
-	if f <= 0 or p.food >= 19.9: return
-	p.food = minf(20.0, p.food + f)
-	Game.take_slot(p.inv, p.slot, 1)
-	p.inv_dirty = true
-	p.stat_dirty = true
-	send(p, "ate", s[0])
-
 func act_drop(p: Dictionary, a: Array) -> void: # slot, count: put it on the ground, see part_drops.gd
 	var i := int(a[0])
 	var f := slots_for(p, i)
@@ -1521,6 +1510,7 @@ func on_state(peer: int, s: Array) -> void:
 	p.anim = int(s[7])
 	p.body_yaw = float(s[10]) if s.size() > 10 and s[10] is float and is_finite(s[10]) else p.yaw
 	if s.size() > 11 and s[11] is int: p.swings = s[11] & 255
+	p.eats = s.size() > 12 and s[12] is bool and s[12]
 	p.slot = clampi(int(s[8]), 0, 8)
 	p.moved = true
 	footing(p)
@@ -1559,7 +1549,6 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 		"move": act_move(p, a)
 		"quick": act_quick(p, a)
 		"craft": act_craft(p, a)
-		"eat": act_eat(p, a)
 		"drop": act_drop(p, a)
 		"hit": act_hit(p, a)
 		"close": look_into(p, "")
