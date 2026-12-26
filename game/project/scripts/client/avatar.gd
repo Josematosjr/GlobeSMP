@@ -234,7 +234,7 @@ static func held_mesh(id: String, size: float) -> MeshInstance3D:
 		mt.vertex_color_use_as_albedo = true
 		mt.vertex_color_is_srgb = true
 		m.scale = Vector3.ONE * size * (1.9 if Tex.item_art[id][3] else 1.15)
-		m.rotation = Vector3(0, PI * 0.5, 0)
+		m.rotation = Vector3(-PI * 0.5, 0, 0) if it.has("block") else Vector3(0, PI * 0.5, 0) # a torch or flower stands up from the fist
 		m.position = Vector3(0, 0.1, -0.12)
 	else:
 		var q := QuadMesh.new()

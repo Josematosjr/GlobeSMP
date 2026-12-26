@@ -24,6 +24,7 @@ void vertex() {
 		VERTEX += vec3(sin(g_time * 1.6 + w.x * 0.9 + w.y * 0.7 + w.z * 0.5), sin(g_time * 1.3 + w.x * 0.6 + w.z * 0.8) * 0.6, cos(g_time * 1.5 + w.z * 0.9 + w.y * 0.6)) * 0.055 * blow;
 	}
 	SURROUND(w, n)
+	HELD(w, f >= 6 ? vec3(0.0) : n)
 #ifdef SIMPLE
 	lit = all_light_at(n, 0.35, w);
 #else
@@ -40,13 +41,13 @@ void fragment() {
 	if (c.a < 0.4) discard;
 	float glow = shine(c.a);
 #ifdef SIMPLE
-	ALBEDO = c.rgb * lit + c.rgb * glow;
+	ALBEDO = c.rgb * (lit + held_light(shade.z, shade.x)) + c.rgb * glow;
 	FOG = hz;
 }
 #else
 	FOG = hz;
 	ALBEDO = c.rgb * cloud_shade(wp);
-	EMISSION = c.rgb * indirect() + c.rgb * glow * 1.35;
+	EMISSION = c.rgb * (indirect() + held_light(shade.z, shade.x)) + c.rgb * glow * 1.35;
 	NORMAL = plant > 0.5 ? normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) : NORMAL;
 }
 void light() {

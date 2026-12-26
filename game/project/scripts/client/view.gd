@@ -25,6 +25,7 @@ var near_gap := 0 ## every column nearer than this, in columns squared, is made 
 var underwater := false
 var sea_now := "?" ## the water colour of the planet we are on
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+var exposure := 1.18
 var day := 1.0 ## 0 night to 1 day
 var bend_t := 0.0
 var anchor := Vector3.ZERO
@@ -57,11 +58,15 @@ func _ready() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.18
 	env.tonemap_agx_contrast = 1.42
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.24
 	env.adjustment_contrast = 1.03
+	if old_gpu: # measured against the usual driver on Low: without this, dusk and night turn black
+		exposure = 2.3
+		env.tonemap_agx_contrast = 1.05
+		env.adjustment_saturation = 1.0
+	env.tonemap_exposure = exposure
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.0
@@ -489,7 +494,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	# the light itself
 	sun.light_color = (Color(0.5, 0.62, 1.0) if moon else sun_col.linear_to_srgb())
 	sun.light_energy = 0.2 if moon else power * vis
-	if old_gpu: sun.light_energy *= 0.62 # the fallback for old graphics cards draws brighter
+	if old_gpu and not simple: sun.light_energy *= 0.62 # the fallback for old graphics cards draws brighter
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
 	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
