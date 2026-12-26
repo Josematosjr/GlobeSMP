@@ -108,6 +108,7 @@ func _one(r: Array, vp: RID) -> void:
 		if not s.busy and s.inflight == 0 and s.gen == 0 and s.lod_inflight == 0 and Time.get_ticks_msec() - t0 > 400: break
 	RenderingServer.render_loop_enabled = true
 	var load_ms := Time.get_ticks_msec() - t0
+	GlobeWorld.tidy_memory()
 	if r[6] or r[7]: _crowd(b, pos, r[6], r[7])
 	var times: Array[float] = []
 	var sum := {"draws": 0.0, "shadow_draws": 0.0, "tris": 0.0, "shadow_tris": 0.0, "script_ms": 0.0, "core_ms": 0.0, "cpu_ms": 0.0, "gpu_ms": 0.0}

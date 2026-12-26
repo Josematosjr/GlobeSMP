@@ -1,0 +1,61 @@
+# The right half of a split screen. Both films press the same controllers at the same moments, as both games see every
+# controller. Run by tools/test_split.sh.
+until c.split.heard >= 0
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 65000
+until abs(v.absolute(p.l)[2] - 65000) < 9 and c.playing()
+cmd fill -20 139 64980 20 139 65020 stone
+cmd fill -20 140 64980 20 149 65020 air
+cmd tp 0.5 140.3 65000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+look 0 0
+gd c.split.set_meta('ready', true)
+gd print(['FAIL','ok  '][int(c.split.uses == 0 and not c.controls.pad)], ' nobody has taken the right half')
+clock 14
+pad a 0.2
+wait 0.6
+gd print(['FAIL','ok  '][int(c.split.uses == 0 and c.split.theirs == 0 and c.split.asking())], ' the right half knows it is taken and asks for its own')
+clock 2
+pad a 0.2
+wait 0.5
+gd print(['FAIL','ok  '][int(c.split.uses == 0)], ' the same controller can not take both')
+until p.ground
+clock 2
+padno 1
+pad a 0.2
+wait 0.6
+gd print(['FAIL','ok  '][int(c.split.uses == 1 and c.controls.only == 1)], ' the second controller plays on the right')
+until p.ground
+clock 2
+gd p.set_meta('z', v.absolute(p.l)[2])
+padno 0
+stick ls 0 -1 0.8
+wait 0.3
+gd print(['FAIL','ok  '][int(abs(p.get_meta('z') - v.absolute(p.l)[2]) < 0.05)], ' and nobody walks on the right')
+clock 3
+gd p.set_meta('z', v.absolute(p.l)[2])
+padno 1
+stick ls 0 -1 0.8
+wait 0.3
+gd print(['FAIL','ok  '][int(p.get_meta('z') - v.absolute(p.l)[2] > 2.0)], ' the second controller walks on the right')
+clock 3
+gd c.split._plugged(9, false)
+wait 0.5
+clock 3
+padno 2
+pad a 0.2
+wait 0.6
+gd print(['FAIL','ok  '][int(c.split.theirs == 2 and c.controls.only == 1)], ' the right half keeps its own')
+until c.split.single
+gd print(['FAIL','ok  '][int(c.split.single and c.playing())], ' when one player leaves, the other gets the whole screen')

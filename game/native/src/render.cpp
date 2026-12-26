@@ -8,10 +8,12 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <malloc.h>
 #include <psapi.h>
 #undef near
 #undef far
 #else
+#include <malloc.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -750,5 +752,25 @@ int64_t GlobeWorld::process_memory() {
 	}
 	return int64_t(b) * sysconf(_SC_PAGESIZE);
 #endif
+}
+
+// Making land needs a lot of memory for a moment. What was freed stays with the program until this hands it back to the
+// computer. Off the main thread; a call while the last one still runs does nothing.
+void GlobeWorld::tidy_memory() {
+	static struct Tidy {
+		std::thread t;
+		std::atomic<bool> busy{ false };
+		~Tidy() { if (t.joinable()) t.join(); }
+	} tidy;
+	if (tidy.busy.exchange(true)) return;
+	if (tidy.t.joinable()) tidy.t.join();
+	tidy.t = std::thread([] {
+#ifdef _WIN32
+		_heapmin();
+#elif defined(__GLIBC__)
+		malloc_trim(0);
+#endif
+		tidy.busy = false;
+	});
 }
 } // namespace globe
