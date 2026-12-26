@@ -107,13 +107,17 @@ static func heron() -> Dictionary:
 		"jets": [[Vector3(1.25, 2.15, 6.44), 0.54], [Vector3(-1.25, 2.15, 6.44), 0.54], [Vector3(5.6, 1.9, 4.24), 0.42], [Vector3(-5.6, 1.9, 4.24), 0.42]],
 		"lifts": [[Vector3(0, 0.98, -3.6), 0.36], [Vector3(3.6, 1.6, 1.4), 0.5], [Vector3(-3.6, 1.6, 1.4), 0.5]]}
 
+## Kept apart because the room inside follows them, see inside.gd.
+const PELICAN_HULL := [[-9.5, 0.3, 0.2, 0.2, 2.1, 0, 2.4], [-9.1, 1.0, 0.7, 0.7, 2.15, 0, 2.8], [-7.6, 1.6, 1.12, 1.1, 2.25, 0, 3.2], [-3.4, 1.85, 1.32, 1.28, 2.4, 0, 4.0], [5.4, 1.85, 1.32, 1.28, 2.4, 0, 4.0], [7.4, 1.3, 1.0, 0.95, 2.4, 0, 3.4]]
+const PELICAN_GLASS := [[-7.3, 0.08, 0.04, 0.04, 3.35, 0, 2.2], [-6.5, 0.9, 0.52, 0.2, 3.36, 0, 2.6], [-4.9, 1.2, 1.12, 0.3, 3.5, 0, 2.8], [-3.7, 1.2, 1.18, 0.3, 3.55, 0, 2.8], [-1.9, 1.05, 0.95, 0.3, 3.6, 0, 2.8], [-1.2, 0.8, 0.6, 0.3, 3.6, 0, 2.6]]
+
 ## Hauler: a round cab, a raised bridge, tanks and containers in a frame, and four heavy engines.
 static func pelican() -> Dictionary:
 	var h := Curved.new()
-	var hull := [[-9.5, 0.3, 0.2, 0.2, 2.1, 0, 2.4], [-9.1, 1.0, 0.7, 0.7, 2.15, 0, 2.8], [-7.6, 1.6, 1.12, 1.1, 2.25, 0, 3.2], [-3.4, 1.85, 1.32, 1.28, 2.4, 0, 4.0], [5.4, 1.85, 1.32, 1.28, 2.4, 0, 4.0], [7.4, 1.3, 1.0, 0.95, 2.4, 0, 3.4]]
+	var hull := PELICAN_HULL
 	h.body(hull, func(z: float, a: float) -> Color: return N if z < -8.9 else coat(z, a) if z < -3.0 or z > 4.6 else (Curved.STEEL if a < 0.7 else N), 22, 0.7, [-8.9, -3.0, 4.6], [-6.6, -3.0, 4.6])
 	h.plate(hull, -8.6, -7.0, -0.36, 0.36, O)
-	var glass := [[-7.3, 0.08, 0.04, 0.04, 3.35, 0, 2.2], [-6.5, 0.9, 0.52, 0.2, 3.36, 0, 2.6], [-4.9, 1.2, 1.12, 0.3, 3.5, 0, 2.8], [-3.7, 1.2, 1.18, 0.3, 3.55, 0, 2.8], [-1.9, 1.05, 0.95, 0.3, 3.6, 0, 2.8], [-1.2, 0.8, 0.6, 0.3, 3.6, 0, 2.6]]
+	var glass := PELICAN_GLASS
 	canopy(h, glass, -3.55, [-6.1, -4.9])
 	h.box(Vector3(0.6, 5.1, -2.4), Vector3(0.06, 1.1, 0.06), Curved.STEEL, 0.0)
 	h.lamp(Vector3(0.6, 5.68, -2.4), Vector3(0.1, 0.1, 0.1), Color(1.0, 0.3, 0.2))
@@ -125,18 +129,28 @@ static func pelican() -> Dictionary:
 		h.body(crate, tone, 16, 2.0, [], [at - 0.36, at + 0.36])
 	# engine tower
 	h.body([[4.5, 0.9, 0.5, 0.6, 4.2, 0, 3.4], [5.1, 1.4, 0.95, 0.9, 4.3, 0, 3.6], [6.9, 1.35, 0.9, 0.9, 4.3, 0, 3.6], [7.8, 0.7, 0.4, 0.6, 4.1, 0, 3.0]], func(z: float, a: float) -> Color: return O if z > 5.6 and z < 6.1 else coat(z, a), 18, 0.6, [5.6, 6.1], [5.3])
+	# the windows and the door of the room inside
+	for w in Deck.PLANS.ship_pelican.windows:
+		var a0: float = Inside.angle(hull, w[1], w[4], 0.0) * w[0]
+		var a1: float = Inside.angle(hull, w[1], w[3], 0.0) * w[0]
+		h.plate(hull, w[1] - 0.12, w[2] + 0.12, a0 - 0.03 * w[0], a1 + 0.03 * w[0], N, 0.05)
+		h.plate(hull, w[1], w[2], a0, a1, Curved.PANE, 0.08, Hull.GLASS)
+	h.plate(hull, -2.12, -1.04, 0.2, 0.75, N, 0.03)
+	h.plate(hull, -2.04, -1.12, 0.22, 0.73, W, 0.06)
+	h.plate(hull, -1.82, -1.34, 0.33, 0.43, Curved.PANE, 0.075, Hull.GLASS)
+	h.plate(hull, -2.04, -1.12, 0.6, 0.66, O, 0.07)
+	h.lamp(Curved.on(hull, -1.58, 0.17, 0.05), Vector3(0.06, 0.05, 0.5))
 	h.pair(func() -> void:
 		h.lamp(Vector3(0.62, 2.3, -9.3), Vector3(0.36, 0.12, 0.1))
 		h.plate(hull, -6.4, -3.2, 0.3, 0.52, W, 0.06)
 		h.plate(hull, -6.2, -3.6, 0.55, 0.66, O, 0.04)
 		h.gun(Vector3(1.25, 1.55, -9.3), 2.2, 0.1)
 		# round tanks along the sides
-		for i in 2:
-			var z := -1.2 + i * 3.0
-			h.turn(Vector3(2.35, 2.5, z), [[-1.35, 0.0, G], [-1.3, 0.45, G], [-1.05, 0.74, W], [-0.5, 0.8, W], [-0.35, 0.8, O], [0.35, 0.8, W], [1.05, 0.74, G], [1.3, 0.45, G], [1.35, 0.0, G]], 14)
-			if not Hull.rough: for k in [-0.8, 0.8]: h.turn(Vector3(2.35, 2.5, z + k), [[-0.06, 0.86, N], [0.06, 0.86, N]], 14)
-		h.pipe([Vector3(2.35, 3.5, -2.6), Vector3(2.35, 3.5, 4.4), Vector3(1.6, 3.9, 5.2)], 0.09, Curved.STEEL)
-		h.wing([[Vector3(1.6, 2.2, 0.8), 5.6, 0.75], [Vector3(4.0, 2.15, 1.7), 4.6, 0.6], [Vector3(6.2, 2.1, 2.4), 3.6, 0.5]], func(s: float, x: float, top: bool) -> Color:
+		for z in [2.35]:
+			h.turn(Vector3(2.62, 2.5, z), [[-1.35, 0.0, G], [-1.3, 0.45, G], [-1.05, 0.74, W], [-0.5, 0.8, W], [-0.35, 0.8, O], [0.35, 0.8, W], [1.05, 0.74, G], [1.3, 0.45, G], [1.35, 0.0, G]], 14)
+			if not Hull.rough: for k in [-0.8, 0.8]: h.turn(Vector3(2.62, 2.5, z + k), [[-0.06, 0.86, N], [0.06, 0.86, N]], 14)
+		h.pipe([Vector3(2.45, 3.4, 0.9), Vector3(2.45, 3.45, 4.4), Vector3(1.6, 3.9, 5.2)], 0.09, Curved.STEEL)
+		h.wing([[Vector3(1.78, 2.2, 0.8), 5.6, 0.75], [Vector3(4.0, 2.15, 1.7), 4.6, 0.6], [Vector3(6.2, 2.1, 2.4), 3.6, 0.5]], func(s: float, x: float, top: bool) -> Color:
 			if x < 0.09: return Curved.STEEL
 			if s > 0.66 and s < 0.84: return O if top else N
 			if x > 0.66: return G if top else N
@@ -149,6 +163,8 @@ static func pelican() -> Dictionary:
 		h.lamp(Vector3(7.3, 2.2, 3.4), Vector3(0.04, 0.12, 0.7))
 		h.body([[4.4, 0.7, 0.7, 0.7, 2.3, 1.2, 3.0], [6.0, 1.08, 1.08, 1.08, 2.35, 1.28, 2.2], [6.6, 1.06, 1.06, 1.06, 2.35, 1.28, 2.0]], coat, 18, 0.6)
 		h.jet(Vector3(1.28, 2.35, 9.3), 1.06, 2.9))
+	Inside.hollow(h, hull, -7.4, 4.3)
+	Inside.hollow(h, glass, -7.2, -1.1, 3.62)
 	return {"body": h.mesh(), "leg": leg(), "gear": [[Vector3(0.9, 0, -6.6), 0.95, 1.25], [Vector3(-0.9, 0, -6.6), 0.95, 1.25], [Vector3(2.6, 0, 3.0), 1.1, 1.6], [Vector3(-2.6, 0, 3.0), 1.1, 1.6]],
 		"guns": [Vector3(1.25, 1.55, -9.4), Vector3(-1.25, 1.55, -9.4)],
 		"jets": [[Vector3(1.28, 2.35, 9.24), 0.68], [Vector3(-1.28, 2.35, 9.24), 0.68], [Vector3(6.3, 2.17, 7.24), 0.62], [Vector3(-6.3, 2.17, 7.24), 0.62]],
