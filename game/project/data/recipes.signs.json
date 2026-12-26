@@ -1,4 +1,5 @@
 {"recipes": [
+{"id":"signs_skyblossom_sign","in":[{"item":"skyblossom_planks","count":6},{"item":"stick","count":1}],"out":{"item":"skyblossom_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
 {"id":"signs_oak_sign","in":[{"item":"oak_planks","count":6},{"item":"stick","count":1}],"out":{"item":"oak_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
 {"id":"signs_birch_sign","in":[{"item":"birch_planks","count":6},{"item":"stick","count":1}],"out":{"item":"birch_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
 {"id":"signs_spruce_sign","in":[{"item":"spruce_planks","count":6},{"item":"stick","count":1}],"out":{"item":"spruce_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
