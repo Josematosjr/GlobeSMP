@@ -285,6 +285,12 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 		for (int x = 1; x <= LN; x++) {
 			int i = x + z * M;
 			float y = h[i] + sink, X0 = (x - 1) * S, X1 = x * S, Z0 = (z - 1) * S, Z1 = z * S;
+			// tiles overlap a little, so no gaps show between them when the planet curves
+			const float lap = 0.05f * S;
+			if (x == 1) X0 -= lap;
+			if (x == LN) X1 += lap;
+			if (z == 1) Z0 -= lap;
+			if (z == LN) Z1 += lap;
 			ymin = std::min(ymin, y); ymax = std::max(ymax, y);
 			uint8_t A[4][4];
 			auto col = [&](int f) { for (int k = 0; k < 4; k++) { memcpy(A[k], &c[i * 3], 3); A[k][3] = uint8_t(f * 30); } };
@@ -297,7 +303,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 				float lo = h[j] + sink;
 				if (edge) lo = std::min(lo, y) - S * 1.5f - 3.0f;
 				if (lo >= y) return;
-				col(f);
+				col(edge ? 2 : f); // skirts take the light of the ground, so seams stay unseen
 				switch (f) {
 					case 0: set(0, X1, lo, Z0); set(1, X1, y, Z0); set(2, X1, y, Z1); set(3, X1, lo, Z1); break;
 					case 1: set(0, X0, lo, Z1); set(1, X0, y, Z1); set(2, X0, y, Z0); set(3, X0, lo, Z0); break;

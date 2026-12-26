@@ -32,6 +32,8 @@ func who(k: Dictionary) -> void:
 		var a := Avatar.new()
 		add_child(a)
 		var t := Label3D.new()
+		t.render_priority = 30 # above clouds and glass
+		t.outline_render_priority = 29
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		t.no_depth_test = true
 		t.fixed_size = true

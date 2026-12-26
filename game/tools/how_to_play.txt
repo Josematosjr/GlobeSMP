@@ -1,0 +1,25 @@
+GLOBE prototype 0.1.0
+
+START
+  Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
+  Linux:   run ./Globe.x86_64  (if it will not start: chmod +x Globe.x86_64)
+  Then press "Play on this PC". That starts your own world and makes you its admin.
+  If the picture is wrong or the game will not open, start it with:  --rendering-method gl_compatibility
+
+FRIENDS
+  One person runs run_server.bat (Windows) or run_server.sh (Linux) and types:  op TheirName
+  Everyone else types that computer's address in the menu and presses Join. UDP port 24565 must be open.
+  This test version trusts the name people type, so only share the address with people you know.
+
+KEYS
+  W A S D move    Space jump, swim up    Ctrl sprint    Shift sneak
+  Left mouse break    Right mouse place, use, eat, wear    E inventory and crafting
+  F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
+  V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
+  In a ship: W fly, Shift boost, R cruise, S brake, Space and C up and down.
+
+ADMIN
+  Open the console with F10. Creative on/off, teleport, time, give items and more are buttons there.
+  Type help for all commands.
+
+Your world is saved by itself, and again when you leave.

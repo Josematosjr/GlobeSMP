@@ -13,6 +13,8 @@ void vertex() {
 	sea = smoothstep(0.12, 0.35, col.b - col.r) * step(0.5, n.y);
 	vec3 v = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	flatpos = v.xz - g_anchor.xz;
+	// seen from afar, step sides melt into the ground instead of glittering at sunset
+	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.92 * smoothstep(500.0, 3500.0, length(flatpos) + CAMERA_POSITION_WORLD.y)));
 	bend(v, n);
 	VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * n);

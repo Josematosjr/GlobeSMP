@@ -12,5 +12,7 @@ for P in ${@:-linux windows}; do
     printf '@echo off\r\ntitle Globe server\r\ncd /d "%%~dp0"\r\necho Type help for commands, stop to save and close.\r\nGlobe.console.exe --headless -- --server --stdin --data server_data %%*\r\npause\r\n' > $O/run_server.bat
   fi
   printf '{"version":"%s","protocol":%s,"content_hash":"%s-%s"}\n' $V $(grep -o "const PROTOCOL := [0-9]*" scripts/data.gd | grep -o "[0-9]*$") "$H" "$WG" > $O/build.json
+  cp ../tools/how_to_play.txt "$O/HOW TO PLAY.txt"
+  cp /home/claude/godotengine/godot/COPYRIGHT.txt "$O/LICENSES.txt"; cat /home/claude/godotengine/godot/LICENSE.txt >> "$O/LICENSES.txt"
   ls -la $O
 done

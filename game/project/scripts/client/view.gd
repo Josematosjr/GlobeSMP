@@ -22,6 +22,7 @@ var cloud_mat := ShaderMaterial.new()
 var station_proxy: Node3D
 var near_r := 0.0
 var underwater := false
+var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var day := 1.0 ## 0 night to 1 day
 var bend_t := 0.0
 var anchor := Vector3.ZERO
@@ -342,6 +343,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var moon := vis < 0.02
 	sun.light_color = Color(0.55, 0.65, 1.0) if moon else warm
 	sun.light_energy = 0.16 if moon else 1.3 * vis
+	if old_gpu: sun.light_energy *= 0.62 # the fallback for old graphics cards draws brighter
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
