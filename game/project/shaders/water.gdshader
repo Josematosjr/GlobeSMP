@@ -36,7 +36,7 @@ void vertex() {
 vec3 patches(vec3 c, float far) {
 	vec2 q = floor(wpos.xz * 2.0) / 2.0;
 	float n = textureLod(g_puffs, q * vec2(0.011, 0.019) + g_time * vec2(0.0035, 0.002), 0.0).r + textureLod(g_puffs, q * vec2(0.023, 0.017) - g_time * vec2(0.003, 0.0035), 0.0).r;
-	return c * mix(1.0, 1.0 + 0.16 * step(1.12, n) - 0.08 * step(n, 0.8), 1.0 - smoothstep(60.0, 220.0, far));
+	return c * mix(1.0, 1.0 + 0.16 * smoothstep(1.02, 1.22, n) - 0.08 * smoothstep(0.9, 0.7, n), 1.0 - smoothstep(60.0, 220.0, far));
 }
 float sparks(vec3 r, float far) {
 	float size = 0.25 * exp2(floor(max(log2(far / 14.0), 0.0))); // about as large on the picture near and far
@@ -63,11 +63,23 @@ void fragment() {
 	FOG = hz;
 }
 #else
+// Small waves, calmer far away so nothing glitters
+vec2 wave(vec2 p, float far) {
+	p = floor(p * 8.0) / 8.0;
+	float a = sin(p.x * 0.9 + g_time * 1.1) + sin(p.y * 1.1 - g_time * 0.9) + sin((p.x + p.y) * 2.3 + g_time * 1.7) * 0.6;
+	float b = cos(p.x * 1.3 - g_time) + cos(p.y * 0.8 + g_time * 1.2) + cos((p.x - p.y) * 1.9 + g_time * 1.5) * 0.6;
+	return vec2(a, b) * mix(0.026, 0.0015, smoothstep(6.0, 110.0, far));
+}
 void fragment() {
 	vec3 to = wpos - CAMERA_POSITION_WORLD;
 	float far = length(to);
 	to /= max(far, 0.01);
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (is_top > 0.5) {
+		vec2 v = wave(wpos.xz, far) * (1.0 + g_cloud2.w * 0.6);
+		n = normalize(vec3(v.x, 1.0, v.y));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
+	}
 	float open = shade.y;
 	float face = clamp(abs(dot(n, to)), 0.0, 1.0);
 	vec3 own_sun, own_light;
@@ -83,10 +95,10 @@ void fragment() {
 		r.y = abs(r.y) + 0.002;
 		float sunny_ = cloud_shade(wpos);
 		own_sun = c * (1.0 - fres) * sunny_;
-		own_light = c * (indirect() + held_light(shade.z, shade.x)) * (1.0 - fres) + sky_mirror(wpos, r, g_white) * fres;
+		own_light = c * (indirect() + held_light(shade.z, shade.x)) * (0.75 + 0.25 * face) * (1.0 - fres) + sky_mirror(wpos, r, g_white) * fres;
 		float foam = 0.0;
 		if (is_top > 0.5) {
-			own_light += g_glow.rgb * g_glow.a * sparks(r, far) * sunny_ * open * 1.6;
+			own_light += g_glow.rgb * g_glow.a * (sparks(r, far) * 1.6 + pow(max(dot(r, g_sun), 0.0), mix(420.0, 160.0, smoothstep(10.0, 200.0, far))) * 2.0) * sunny_ * open;
 			if (shore_at.w > 0.5 && abs(wpos.y - 96.9) < 1.0) { // a white edge along the land, and small waves that run up to it
 				vec2 q = floor(wpos.xz * 4.0) / 4.0;
 				float s = textureLod(shore, (q - shore_at.xy) * shore_at.z, 0.0).r;

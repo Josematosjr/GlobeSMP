@@ -76,23 +76,36 @@ vec4 natural(float la, float far) {
 }
 vec3 indirect() {
 	float s = shade.y * shade.y;
-	return (amb * s + (lamp_light(shade.z) + g_deep) * dim) * mix(0.5, 1.0, shade.x);
+	return (amb * s + (lamp_light(shade.z) + g_deep) * dim) * mix(0.4, 1.0, shade.x);
 }
 #ifdef SIMPLE
 vec3 sunshine(vec3 n, float soft, float sunny) {
-	return mix(sun_face(n, dot(n, g_sun_dir)), 0.85, soft) * smoothstep(0.75, 1.0, shade.y) * mix(0.8, 1.0, shade.x) * g_sun_light * sunny;
+	return mix(sun_face(n, dot(n, g_sun_dir)), 0.75, soft) * smoothstep(0.75, 1.0, shade.y) * mix(0.7, 1.0, shade.x) * g_sun_light * sunny;
 }
 vec3 all_light(vec3 n, float soft) { return indirect() + sunshine(n, soft, 1.0); }
 vec3 all_light_at(vec3 n, float soft, vec3 w) { return indirect() + sunshine(n, soft, cloud_shade(w)); }
 #endif
 #ifndef SIMPLE
-// Wet ground after rain: a little deeper in colour, nothing more
-vec3 rained_on(vec3 c) { return c * mix(vec3(1.0), vec3(0.78, 0.84, 0.92), g_cloud2.z * smoothstep(0.75, 1.0, shade.y)); }
+// Wet ground after rain: deeper in colour, and flat places mirror the sky in puddles with rings of drops
+void rain_on(inout vec3 c, inout vec3 glow, vec3 n, vec3 to) {
+	float w = g_cloud2.z * smoothstep(0.75, 1.0, shade.y);
+	if (w <= 0.001) return;
+	c *= mix(vec3(1.0), vec3(0.66, 0.7, 0.78), w);
+	if (n.y < 0.5) return;
+	vec2 p = floor(wp.xz * 8.0) / 8.0 + g_cloud.xy;
+	float pool = smoothstep(0.56, 0.7, textureLod(g_puffs, p / 47.0, 0.0).r) * w;
+	vec3 r = reflect(to, vec3(0.0, 1.0, 0.0));
+	float f = pow(1.0 - max(r.y, 0.0), 3.0);
+	vec2 q = floor(wp.xz * 16.0) / 16.0 * 1.5;
+	float h = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453), t = fract(g_time * 1.3 + h);
+	float ring = smoothstep(0.07, 0.03, abs(length(fract(q) - 0.5) - t * 0.45)) * (1.0 - t);
+	c *= 1.0 - 0.45 * pool;
+	glow += air_color(r) * (0.05 * w + pool * (0.12 + 0.42 * f) + ring * pool * 0.25) * shade.y;
+}
 // Sunlight broken by waves, dancing on the sea floor
 float caustic(vec3 p) {
-	p = floor(p * 4.0) / 4.0;
 	vec2 q = p.xz * 0.23 + p.y * 0.07;
 	float a = abs(sin(q.x * 3.1 + sin(q.y * 2.3 + g_time * 0.9) * 1.6) + sin(q.y * 2.9 - g_time * 0.7 + sin(q.x * 1.9 - g_time * 0.6) * 1.7));
-	return step(0.62, 1.0 - a * 0.62) * 0.5;
+	return pow(clamp(1.0 - a * 0.62, 0.0, 1.0), 3.0);
 }
 #endif

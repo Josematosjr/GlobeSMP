@@ -49,12 +49,12 @@ func _open(p: Dictionary, at: Array) -> void:
 	_tell(p)
 
 func _at_closet(p: Dictionary) -> bool:
-	if p.veh == "" and Wear.at_mirror(p.b, p.pos): return true
+	if p.veh == "" and Wear.at_wardrobe(p.b, p.pos): return true
 	var q: Array = p.get("closet", [])
 	return not q.is_empty() and q[0] == p.b and p.veh == "" and s.reach_ok(p, q[1], q[2], q[3]) and Pieces.of(maxi(0, s.near_world(p, q[1], q[2], q[3]).get_block(q[1], q[2], q[3]))).get("dress", false)
 
 func _wear(p: Dictionary, list: Array) -> void:
-	if not _at_closet(p): return s.tell(p, "Clothes are changed at a wardrobe or a mirror.", "#ffd27a")
+	if not _at_closet(p): return s.tell(p, "Clothes are changed at a wardrobe.", "#ffd27a")
 	if list.size() > Wear.SLOTS.size() or jobs.any(func(j): return j.p == p) or Time.get_ticks_msec() - int(p.get("changed", -WAIT)) < WAIT: return
 	var have := own(p)
 	var worn := []

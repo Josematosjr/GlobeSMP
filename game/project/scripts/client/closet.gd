@@ -133,7 +133,7 @@ func _sale(slot: String) -> void:
 	var can: bool = c.creative() or c.stats.credits >= cost
 	var b := Kit.sized(Kit.button("YOURS" if have else "BUY  %s" % Kit.money(cost), func(): buy.emit(trying), true), 170, 42)
 	b.disabled = have or not can
-	foot.add_child(Kit.label("Yours! Put it on at the mirror beside the counter, or at any wardrobe." if have else ("" if can else "You need %s more." % Kit.money(cost - c.stats.credits)), 13, Kit.DIM, true))
+	foot.add_child(Kit.label("Yours! Put it on at the wardrobe beside the counter, or at your own." if have else ("" if can else "You need %s more." % Kit.money(cost - c.stats.credits)), 13, Kit.DIM, true))
 	foot.add_child(Kit.row([Kit.label("You have %s" % Kit.money(c.stats.credits), 15, Kit.WARM), Kit.space(), b]))
 
 func _moved(n: Node) -> Node: # colours stay in view below the goods
