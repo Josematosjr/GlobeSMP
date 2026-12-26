@@ -20,9 +20,10 @@ func _ready() -> void:
 	Net.column.connect(func(_b, x, z, d): W.set_edits(x, z, d))
 	Net.join("127.0.0.1", int(Main.arg("--port", "24980")))
 	ok("%s connects" % who, await wait(Net.online))
-	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": who, "token": "", "skin": SkinArt.paint(SkinArt.DEFAULT).save_png_to_buffer()}])
+	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": who, "token": "", "skin": start_skin()}])
 	await wait(func(): return got.has("welcome"))
 	if not got.welcome.started:
+		await before_start()
 		Net.act("start", ["earth"])
 		await wait(func(): return got.has("arrive"))
 	else: P = {"b": got.welcome.b, "pos": got.welcome.pos, "seq": got.welcome.seq}
@@ -33,6 +34,9 @@ func _ready() -> void:
 	await call(part + "_" + who.to_lower())
 	print("RESULT %s %s (%d failed)" % [who, "FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)
+
+func start_skin() -> PackedByteArray: return SkinArt.paint(SkinArt.DEFAULT).save_png_to_buffer()
+func before_start() -> void: pass
 
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
