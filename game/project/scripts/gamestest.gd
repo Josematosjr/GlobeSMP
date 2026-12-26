@@ -10,7 +10,7 @@ var heard: Array = []
 var boards := {} ## what is told about tables close by, id -> the newest "set"
 var said: Array = [] ## and everything after it: [k, message]
 var rounds: Array = []
-var asked := {} ## the newest question
+var invited := {} ## the newest question
 
 func _ready() -> void:
 	var Main := preload("res://scripts/main.gd")
@@ -40,7 +40,7 @@ func _ready() -> void:
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
 	if k == "welcome": P = {"b": d.b, "pos": d.pos, "seq": d.seq} # at once: a game can take them somewhere else right behind it
-	if k == "alert" and d.answers: asked = d # news such as a new title may come right behind it
+	if k == "alert" and d.answers: invited = d # news such as a new title may come right behind it
 	if k == "board":
 		if d.k == "set": boards[d.id] = d
 		elif d.k == "gone": boards.erase(d.id)
@@ -126,9 +126,9 @@ func host() -> void: # Ann
 
 func guest() -> void: # Ben, at the same time
 	cmd("credits Ben 1000")
-	ok("everybody is asked to join", await wait(func(): return asked.get("title", "") == "Orbit", 90))
+	ok("everybody is asked to join", await wait(func(): return invited.get("title", "") == "Orbit", 90))
 	ok("whoever stands near sees the table before joining", await wait(func(): return boards.size() == 1, 3) and rnd.is_empty())
-	Net.act("news_answer", [asked.get("id", ""), 0])
+	Net.act("news_answer", [invited.get("id", ""), 0])
 	ok("yes means being in", await wait(func(): return phase() == Games.LOBBY))
 	await wait(func(): return rnd.stake == 100, 5)
 	await rest(1.0)
