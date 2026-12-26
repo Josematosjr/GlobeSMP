@@ -21,6 +21,8 @@
 using namespace godot;
 namespace globe {
 
+static const uint32_t GROUND_LAYER = 2; // keeps the small lamps of carried torches off the land, whose own shaders do that (held.gdshaderinc)
+
 // ---------------------------------------------------------------- packing (worker threads)
 void Pool::step_back() {
 #ifdef _WIN32
@@ -156,6 +158,7 @@ void GlobeWorld::place(PartR &c, const ColR &rc, int sy, const SurfaceData *s, i
 	for (int i = 0; i < n; i++) if (s[i].indices) upload(c.mesh, s[i], NEAR_BOX, mats[i]);
 	if (!c.inst.is_valid()) {
 		c.inst = rs->instance_create2(c.mesh, scenario);
+		rs->instance_set_layer_mask(c.inst, GROUND_LAYER);
 		c.shown = true;
 		rs->instance_set_transform(c.inst, spot(rc, sy));
 		if (n == 1) rs->instance_geometry_set_cast_shadows_setting(c.inst, RenderingServer::SHADOW_CASTING_SETTING_OFF); // the sun never gets there
@@ -396,6 +399,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		n.mesh = rs->mesh_create();
 		upload(n.mesh, r.s, lod_box(n.step), mats[3]);
 		n.inst = rs->instance_create2(n.mesh, scenario);
+		rs->instance_set_layer_mask(n.inst, GROUND_LAYER);
 		rs->instance_geometry_set_cast_shadows_setting(n.inst, RenderingServer::SHADOW_CASTING_SETTING_OFF);
 		// the shader bends distant land into a globe, so the engine cannot tell where it is: draw_lods() sorts it out
 		rs->instance_set_custom_aabb(n.inst, AABB(Vector3(-60000, -60000, -60000), Vector3(120000, 120000, 120000)));
