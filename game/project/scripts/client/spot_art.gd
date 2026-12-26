@@ -6,7 +6,7 @@ extends RefCounted
 const D := 1.0 / 16.0
 const WOOD := "#a8703c"
 const DARK := "#6b4426"
-const BIG := {"derelict": 13.0, "satellite": 7.0, "cargo": 9.0} ## things in space are drawn this many times larger
+const BIG := {"derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
 static var _made := {}
 
 ## [mesh, material], shared by all of a kind
@@ -81,10 +81,13 @@ static func _shape(s: Shaper, kind: String) -> bool:
 			_b(s, _c("#d8433c"), 0, 3.6, 0, 11, 0.8, 2.4, Vector3(0, 0.78, 0))
 			_b(s, _c("#d8433c"), 0, 3.7, 0, 11, 0.8, 2.4, Vector3(0, -0.78, 0))
 		"meteor":
-			_b(s, _c("#4b4452"), 0, 5, 0, 15, 11, 13, Vector3(0.2, 0.4, 0.1))
-			_b(s, _c("#5d5566"), 2, 9.5, -1, 9, 6, 8, Vector3(-0.1, 0.9, 0.2))
-			_b(s, _c("#3a3440"), -5, 3, 4, 8, 7, 7, Vector3(0.3, 0.2, 0.5))
-			for q in [[4.5, 7, 6.2, 2.4], [-3, 9.6, 3.6, 2], [6, 11, 0, 1.8], [-6.5, 5, -3, 2.2]]: _b(s, _c("#ff9a3c", 1.0), q[0], q[1], q[2], q[3], q[3] * 0.7, q[3], Vector3(0.4, 0.4, 0))
+			_b(s, _c("#4b4452"), 0, 5, 0, 13, 10, 11, Vector3(0.2, 0.4, 0.1))
+			_b(s, _c("#5d5566"), 3, 8.5, -2, 8, 6, 7, Vector3(-0.1, 0.9, 0.2))
+			_b(s, _c("#3a3440"), -6, 3, 4, 7, 7, 6, Vector3(0.3, 0.2, 0.5))
+			_b(s, _c("#ff8a3c", 1.0), 0, 5, 0, 10, 8.4, 13.4, Vector3(0.5, 0.9, 0.4)) # what glows inside looks out at the edges
+			_b(s, _c("#ffd27a", 1.0), 1, 10.4, 1, 3.4, 2.4, 3.4, Vector3(0.4, 0.4, 0))
+			for a in 7: _b(s, _c("#4a3d38" if a % 2 else "#6b574c"), cos(a * 0.9) * 13, 0.8, sin(a * 0.9) * 13, 7, 3.4, 5, Vector3(0.2, -a * 0.9, 0.3)) # the ground it pushed up
+			for q in [[-11, 9, 3], [12, -7, 2.4], [15, 6, 2]]: _b(s, _c("#ff7a3c", 0.8), q[0], 1, q[1], q[2], q[2] * 0.7, q[2], Vector3(0.3, 0.5, 0))
 		"shooting": # its tail points to -z, where it comes from
 			_b(s, _c("#fff3c4", 1.0), 0, 0, 0, 7, 7, 7, Vector3(0.5, 0.5, 0))
 			_b(s, _c("#ffb347", 1.0), 0, 0, -9, 5.4, 5.4, 14, Vector3(0, 0, 0.6))

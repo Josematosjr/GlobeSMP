@@ -34,7 +34,7 @@ func step(dt: float) -> void:
 			var from := Vector3(cos(f[3]) * 150.0, 190.0, sin(f[3]) * 150.0)
 			f[0].position = at + from * k
 			f[0].basis = Basis.looking_at(from.normalized(), Vector3.UP) if k > 0 else Basis()
-			f[0].scale = Vector3.ONE * 3.2
+			f[0].scale = Vector3.ONE * SpotArt.BIG.shooting
 		else:
 			f[0].position = at + Vector3(sin(k * 7.0) * 1.2, k * 46.0, 0)
 			f[0].rotation = Vector3(0, k * 2.0, sin(k * 7.0) * 0.12)

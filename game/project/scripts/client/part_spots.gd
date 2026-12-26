@@ -17,7 +17,10 @@ func msg(kind: String, d: Variant) -> bool:
 			if there.has(d.id): there[d.id].node.queue_free()
 			d.node = SpotArt.node(d.kind)
 			d.node.visible = false
-			if d.get("look", {}).get("smoke", false) and not d.has("space"): d.node.add_child(_smoke())
+			if d.get("look", {}).get("smoke", false) and not d.has("space"):
+				var up := _smoke()
+				up.scale = Vector3.ONE / d.node.scale.x
+				d.node.add_child(up)
 			add_child(d.node)
 			there[d.id] = d
 		"spot_gone":
@@ -53,35 +56,24 @@ func step(dt: float) -> void:
 			near = d
 	if look_at <= 0: look_at = 0.12
 
-## A thin column that can be seen from far away. One draw, nothing on the processor.
-func _smoke() -> GPUParticles3D:
-	var n := GPUParticles3D.new()
-	var how := ParticleProcessMaterial.new()
-	how.direction = Vector3(0.12, 1, 0.05)
-	how.spread = 5.0
-	how.initial_velocity_min = 2.2
-	how.initial_velocity_max = 3.2
-	how.gravity = Vector3(0.25, 0.1, 0.1)
-	how.angular_velocity_min = -40.0
-	how.angular_velocity_max = 40.0
-	var grow := CurveTexture.new()
-	grow.curve = Curve.new()
-	grow.curve.add_point(Vector2(0, 0.25))
-	grow.curve.add_point(Vector2(0.7, 1.0))
-	grow.curve.add_point(Vector2(1, 0.0))
-	how.scale_curve = grow
-	n.process_material = how
-	var cube := BoxMesh.new()
-	cube.size = Vector3.ONE * 1.3
-	var look := StandardMaterial3D.new()
-	look.albedo_color = Color("#6d6a75")
-	look.roughness = 1.0
-	cube.material = look
-	n.draw_pass_1 = cube
-	n.amount = [9, 13, 16, 16][Quality.level]
-	n.lifetime = 8.0
-	n.visibility_aabb = AABB(Vector3(-8, -1, -8), Vector3(16, 34, 16))
-	n.position = Vector3(0, 1.0, 0)
+## A column that can be seen from far away. One draw, moved by the shader only.
+static var puffs: MultiMesh
+static func _smoke() -> MultiMeshInstance3D:
+	if puffs == null:
+		puffs = MultiMesh.new()
+		puffs.transform_format = MultiMesh.TRANSFORM_3D
+		puffs.use_colors = true
+		puffs.mesh = BoxMesh.new()
+		puffs.mesh.material = ShaderMaterial.new()
+		puffs.mesh.material.shader = preload("res://shaders/smoke.gdshader")
+		puffs.instance_count = 26
+		for i in 26: puffs.set_instance_color(i, Color(i / 26.0, fposmod(i * 0.618, 1.0), fposmod(i * 0.755, 1.0)))
+		for i in 26: puffs.set_instance_transform(i, Transform3D())
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = puffs
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.custom_aabb = AABB(Vector3(-14, -1, -14), Vector3(28, 40, 28))
+	n.position.y = 0.8
 	return n
 
 func says(_t: Dictionary, _i: Dictionary) -> String: return "[key:F] " + near.hint if near.has("hint") else ""

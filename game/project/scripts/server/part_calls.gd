@@ -110,15 +110,18 @@ func answered(p: Dictionary, id: String, n: int) -> void:
 		return
 	if o.who.is_empty():
 		o.until = s.time + LAST
-		var spot := {"id": id, "kind": o.c.look, "from": name, "b": o.b, "x": o.at[0], "z": o.at[2], "yaw": dice.randf() * TAU, "name": o.c.name, "hint": o.c.hint, "look": {"smoke": true}, "see": 6000 if o.b < 0 else 280}
+		var spot := {"id": id, "kind": o.c.look, "from": name, "b": o.b, "x": o.at[0], "z": o.at[2], "yaw": dice.randf() * TAU, "name": o.c.name, "hint": o.c.hint, "look": {"smoke": true}, "reach": 5.0, "see": 6000 if o.b < 0 else 280}
 		if o.b < 0:
 			spot.space = o.at
 			spot.reach = 260
 		elif o.c.where == "sea": spot.merge({"float": true, "reach": 6.0})
+		if o.b >= 0:
+			s.part("spots")._settle(spot)
+			o.at = [spot.x, spot.y, spot.z] # the marker and whatever waits there go by where it really lies
 		s.part("spots").add(spot)
 	o.who[p.id] = true
 	var line := {"title": o.c.title, "text": o.c.hint, "icon": "sos", "color": "#ff7a5c", "seconds": int(o.until - s.time), "mark": o.c.name}
-	if o.b >= 0: line.at = [o.b] + [o.at[0], o.at[1] + 4.0, o.at[2]]
+	if o.b >= 0: line.at = [o.b] + [o.at[0], o.at[1] + 5.0, o.at[2]]
 	else: line.at = [-1] + o.at
 	s.part("news").track(p, "call", line)
 
@@ -145,7 +148,7 @@ func spot(p: Dictionary, k: Dictionary) -> void:
 		"mine": bombs.append([s.time + 3.2, o.b, [k.x, k.y, k.z]])
 		"toll": for q in here: tolls[q.id] = {"until": s.time + 14.0, "from": q.pos.duplicate(), "cost": mini(30, maxi(0, s.purse(q.id) / 4))}
 	if e.get("trap", "") == "mine": s.part("combat").near(o.b, [k.x, k.y, k.z], 60.0, "call_ticks", [k.x, k.y, k.z])
-	_close(k.id, "")
+	_close(k.id, "", 3.2 if e.get("trap", "") == "mine" else 60.0)
 
 ## Something hungry was waiting. It never leaves the spot, so walking away is enough.
 func _pack(here: Array, o: Dictionary) -> void:
@@ -188,10 +191,15 @@ func _leave(id: String, p: Dictionary) -> void:
 	o.asked.erase(p.id)
 	if o.who.is_empty() and o.asked.is_empty(): _close(id, "")
 
-func _close(id: String, why: String) -> void:
+func _close(id: String, why: String, stays := 0.0) -> void: ## stays: seconds that the wreck can still be seen
 	var o: Dictionary = open[id]
 	open.erase(id)
-	s.part("spots").drop(id)
+	var spots: ServerPart = s.part("spots")
+	if stays > 0 and spots.things.has(id):
+		spots.things[id].erase("hint")
+		spots.things[id].until = s.time + stays
+		spots.again(id)
+	else: spots.drop(id)
 	for q in s.players.values(): if o.who.has(q.id):
 		s.part("news").track(q, "call", {})
 		if why: s.part("news").alert(q, {"id": "called", "title": o.c.title, "text": why, "icon": "sos"})

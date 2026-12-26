@@ -64,7 +64,7 @@ func _ready() -> void:
 ## Client and server only play together when they hold the same data and the same terrain code.
 func _hash() -> String:
 	var all := ""
-	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial"]:
+	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial", "trade", "towns"]:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)

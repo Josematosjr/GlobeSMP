@@ -66,7 +66,7 @@ func calls() -> void:
 			put(ann, o.b, o.at)
 			c.spot(ann, k)
 			if d.ends[i].has("pay") and (ann.credits - had < d.ends[i].pay[0] or ann.credits - had > d.ends[i].pay[1]): bad.append("%s %d paid %d" % [d.id, i, ann.credits - had])
-			if c.open.has(id) or s.part("spots").things.has(id): bad.append(d.id + " did not end")
+			if c.open.has(id) or s.part("spots").things.get(id, {}).has("hint"): bad.append(d.id + " did not end")
 			match d.ends[i].get("trap", ""):
 				"pack":
 					var near: Array = s.part("creatures").near(o.b, o.at, 30.0)
