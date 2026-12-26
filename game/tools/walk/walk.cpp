@@ -18,7 +18,7 @@ int main(int n_, char **arg) {
 		fclose(f);
 		size_t at = 0;
 		auto num = [&] { int32_t v; memcpy(&v, &raw[at], 4); at += 4; return int(v); };
-		int kinds = num(), nx = num(), nz = num(), ox = num(), oz = num(), px = num(), pz = num(), nc = num();
+		int kinds = num(), nx = num(), nz = num(), ox = num(), oz = num(), px = num(), pz = num(), nc = num(), layers = num(); // layers: there is land under the land, people come in on both
 		std::vector<uint8_t> kind(raw.begin() + long(at), raw.begin() + long(at) + kinds);
 		at += size_t(kinds);
 		std::vector<int> chest(size_t(nc) * 3);
@@ -57,6 +57,7 @@ int main(int n_, char **arg) {
 				int y = H - 2;
 				while (y > 1 && !stand(x, y, z)) y--;
 				if (stand(x, y, z)) add(x, y, z);
+				if (layers) for (y = 97; y > 1; y--) if (stand(x, y, z)) { add(x, y, z); break; } // under the clouds
 			}
 			while (!todo.empty()) { uint32_t i = todo.back(); todo.pop_back(); int y = int(i % H), c = int(i / H); steps(c % W, y, c / W, drop, add); }
 			return seen;

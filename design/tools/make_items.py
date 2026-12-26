@@ -597,7 +597,7 @@ def main():
         items = [i for i in json.load(open(f"{game}/items.{part}.json"))["items"] if i["id"] in ITEMS and "color" in i]
     else:
         blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks() + farm("blocks"); items = json.load(open(f"{ROOT}/data/items.json"))["items"] + [i for i in farm("items") if "color" in i]
-        import farm_art; farm_art.items(sys.modules[__name__])
+        import farm_art, aeris_art; farm_art.items(sys.modules[__name__]); aeris_art.items(sys.modules[__name__])
     plants = {b["id"]: b for b in blocks if b["shape"] == "cross"}
     names, raw, pics, most = [], [], [], 0
     index = []

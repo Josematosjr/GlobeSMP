@@ -58,6 +58,7 @@ func key(k: Key) -> bool:
 				_choose(posmod(pick + (1 if k in [KEY_DOWN, KEY_S] else -1), Games.all().size()))
 				return true
 			if enter: Net.act("game", ["open", Games.all()[pick].id])
+			elif k == KEY_R and Games.all()[pick].id == "arena": c.part("arena").find()
 			elif k == KEY_F and not part.list.is_empty(): _enter(part.list[0])
 			else: return false
 			return true
@@ -103,11 +104,18 @@ func _browse() -> void:
 	var g: Dictionary = Games.all()[pick]
 	var info := Kit.col([Kit.head(g.name, 26, _color(g).lightened(0.35)), Kit.label(g.text, 16, Kit.TEXT, true)], 6)
 	for t in g.how: info.add_child(Kit.row([_dot(_color(g)), Kit.grow(Kit.label(t, 14, Kit.TEXT, true))], 10))
-	info.add_child(Kit.row([Kit.sized(Kit.button("Open a game", func(): Net.act("game", ["open", g.id]), true), 190, 42), cap("Enter"), Kit.space()], 10))
+	var ranked: bool = g.id == "arena"
+	var go := Kit.row([Kit.sized(Kit.button("Open a game", func(): Net.act("game", ["open", g.id]), true), 160 if ranked else 190, 42), cap("Enter")], 10)
+	if ranked: for n in [Kit.sized(Kit.button("Stop looking" if c.part("arena").looks() else "Find an opponent", c.part("arena").find), 170, 42), cap("R")]: go.add_child(n)
+	go.add_child(Kit.space())
+	info.add_child(go)
 	var open_ := Kit.col([Kit.head("Open now", 14, Kit.DIM)], 6)
-	if part.list.is_empty(): open_.add_child(Kit.label("Nobody is waiting. Open a game and everybody online is asked. Empty places can be filled by the crew.", 14, Kit.DIM, true))
-	for r in part.list.slice(0, 4): open_.add_child(_row(r))
-	body.add_child(Kit.row([left, Kit.grow(Kit.col([info, Kit.space(), open_], 14))], 22))
+	var here: Array = part.list.filter(func(e): return not e.seats.is_empty())
+	if here.is_empty(): open_.add_child(Kit.label("Nobody is waiting. Open a game and everybody online is asked. Empty places can be filled by the crew.", 14, Kit.DIM, true))
+	for r in here.slice(0, 4): open_.add_child(_row(r))
+	var line := Kit.row([left, Kit.grow(Kit.col([info, Kit.space(), open_], 14))], 22)
+	if ranked: line.add_child(c.part("arena").table())
+	body.add_child(line)
 
 func _dot(col: Color) -> Control:
 	var p := Panel.new()
@@ -141,7 +149,7 @@ func _lobby() -> void:
 	right.custom_minimum_size.x = 330
 	for o in g.get("options", []): right.add_child(_choice(o.name, o.list, r.options.get(o.id), func(v): Net.act("game", ["option", o.id, v])))
 	right.add_child(_choice("Bet of each player", g.get("stakes", [0]).map(func(n): return [n, "For fun" if int(n) == 0 else Kit.money(int(n))]), r.stake, func(v): Net.act("game", ["stake", int(v)])))
-	if int(r.stake) > 0: right.add_child(Kit.label("The winner gets it all. Whoever leaves early loses their bet.", 13, Kit.WARM, true))
+	if int(r.stake) > 0: right.add_child(Kit.label(("The winner gets 70 percent, the other one in the final the rest." if r.options.get("mode", "") == "cup" and r.seats.size() > 3 else "The winner gets it all.") + " Whoever leaves early loses their bet.", 13, Kit.WARM, true))
 	body.add_child(Kit.row([Kit.scroll(seats, 560, 380), Kit.grow(right)], 24))
 	body.add_child(Kit.space())
 	var me: Dictionary = {}

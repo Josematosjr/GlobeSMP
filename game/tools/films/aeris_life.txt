@@ -1,0 +1,25 @@
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tutorial skip
+cmd time 13
+# A sky whale carries whoever stands on its back; animals live above the clouds and enemies below the clouds. Run by tools/test_aeris.sh.
+cmd tp aeris 42200 42240
+until data.planets[v.body].id == 'aeris' and p.l.y > 100
+until v.sky_life._near.size() > 0
+do "tp %f %f %f" % [v.sky_life.place(v.sky_life._near[0], v.sky_life.clock)[0], v.sky_life.place(v.sky_life._near[0], v.sky_life.clock)[1] + 12.0, v.sky_life.place(v.sky_life._near[0], v.sky_life.clock)[2]]
+wait 0.5
+gd p.set("fly", false)
+wait 2.5
+check a whale can be stood on :: p.ground and not v.sky_life.deck(v, p.l).is_empty() :: [p.l.y, p.ground]
+wait 5
+check and it carries you along :: p.ground and not v.sky_life.deck(v, p.l).is_empty() :: [p.l.y, p.ground]
+cmd tp aeris 42200 42240
+until c.ents.beasts.size() > 1
+check animals live above the clouds :: data.animals[c.ents.beasts.values()[0].kind].planet == "aeris" and data.animals[c.ents.beasts.values()[0].kind].group == "herd" :: data.animals[c.ents.beasts.values()[0].kind].id

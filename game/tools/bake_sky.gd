@@ -2,7 +2,7 @@ extends SceneTree
 ## Makes project/data/sky.map: the cloud pattern, the cloud cover of every planet with air, and the milky way.
 ## Run after changing anything here: godot --headless --path project -s ../tools/bake_sky.gd
 
-const COVERED := {"earth": 0.0, "oruna": 0.35} ## planet -> how much its clouds gather in long streaks
+const COVERED := {"earth": 0.0, "oruna": 0.35, "aeris": 0.15} ## planet -> how much its clouds gather in long streaks
 
 func _init() -> void:
 	var out := {"puffs": puffs().save_png_to_buffer(), "deep": deep().save_webp_to_buffer(true, 0.86)}

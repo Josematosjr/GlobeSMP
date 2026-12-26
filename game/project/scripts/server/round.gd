@@ -18,6 +18,7 @@ var pot := 0
 var until := 0.0 ## server time at which the countdown or the results end
 var at := {} ## {b, x, y, z} of the table, {} for a game that was opened from the menu
 var results: Array = []
+var split: Array = [] ## how this round shares the pot, [] as its entry in games.json says
 var chairs: Array = [] ## those one can sit on, for a game at a table. Each seat has its "chair". See game_seats.gd.
 var near := {} ## player id -> true: everybody close enough to see the table
 var changed := true ## tell everybody in it how things stand
@@ -100,5 +101,5 @@ func finish(ranks: Array) -> void: hub.finish(self, ranks)
 
 ## What everybody may know about this game, for the list and the lobby.
 func card() -> Dictionary:
-	return {"id": id, "game": game.id, "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "most": most(), "until": until, "at": at, "results": results, "watching": watchers.size(),
+	return {"id": id, "game": game.id, "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "most": most(), "until": until, "at": at, "results": results, "split": split if split else game.get("split", [1.0]), "watching": watchers.size(),
 		"seats": seats.map(func(q): return {"id": q.id, "name": q.name, "bot": q.bot, "ready": q.ready, "state": q.state, "chair": q.get("chair", -1), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})}

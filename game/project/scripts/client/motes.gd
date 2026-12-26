@@ -107,6 +107,7 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -
 		if w[k] > most: kind = k; most = w[k]
 	if v.underwater: kind = "bubbles"; most = FALL.bubbles.n
 	if kind == "dust": lit = lit.lerp(Vector3(0.11, 0.085, 0.065), 1.0 - v.day) # sand stays sand at night
+	if kind == "rain" and pl.get("floating", false): lit = lit.lerp(Vector3(1.0, 0.97, 1.05) * lit[lit.max_axis_index()], 0.65) # the shade there is so violet that drops turned blue
 	_use(fall, kind, FALL.get(kind, {}), most if kind != "" else 0.0, lit, 1.6 if v.indoors.inside > 0.5 and not v.underwater else 1.0) # from a room one sees the weather out there, behind the windows
 	var l := _life(pl.id, v.biome, v.day, v.underwater)
 	if v.cave > 0.5 and l not in ["spores", "embers", "glitter"]: l = ""
@@ -134,4 +135,5 @@ func _life(id: String, biome: String, day: float, wet: bool) -> String:
 		"oruna": return "spores" if day < 0.5 or biome in ["bloom_thicket", "glow_marsh", "violet_highlands", "mushroom_forest", "crimson_grove", "blackwood", "purple_swamp", "blue_moss"] else "pollen"
 		"ashka": return "embers"
 		"mirel": return "glitter"
+		"aeris": return {"blossom_vale": "petals" if day > 0.3 else "flies", "windmeadow": "pollen" if day > 0.3 else "flies", "sunreed_plains": "pollen" if day > 0.3 else "flies", "elderwood": "spores", "gloomwood": "spores", "liftstone_reach": "glitter", "crystal_heights": "glitter", "storm_spires": "glitter", "ember_wastes": "embers"}.get(biome, "")
 	return ""

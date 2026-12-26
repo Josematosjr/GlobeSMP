@@ -292,7 +292,7 @@ func step(dt: float) -> void:
 		elif p.target.has("id"):
 			var b: Dictionary = Data.blocks[p.target.id]
 			if b.has("use"):
-				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
+				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Lie down, and come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
 				a = b.name
 				if b.use == "loot" and not b.open: a += "  (yours to open)"
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
@@ -314,7 +314,7 @@ func step(dt: float) -> void:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()
 		var tod := Space.local_time(pl, q[0], v.time) * 24.0
-		var bi := Data.biome_info(pl.id, v.here().biome(int(q[0]), int(q[2]))) if p.l.y < 900 and not Space.flat(pl) else {}
+		var bi := Data.biome_info(pl.id, v.here().biome_at(int(q[0]), int(q[2]), p.l.y)) if p.l.y < 900 and not Space.flat(pl) else {}
 		var cl: String = c.land_name(q)
 		_info([pl.name, bi.get("name", "") if pl.kind != "belt" else c.part("rocks").here(), "%02d:%02d" % [int(tod), int(fmod(tod, 1.0) * 60)] if not Space.flat(pl) else "", cl])
 	else: _info(["Open space", "", "", ""])
