@@ -28,6 +28,9 @@ var stdin_thread: Thread
 var stdin_lines: Array = []
 var stdin_lock := Mutex.new()
 var closing := false
+var until_empty := false
+var alone := 0
+var visited := false
 
 func _ready() -> void:
 	Engine.max_fps = 60
@@ -66,6 +69,7 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_join)
 	multiplayer.peer_disconnected.connect(_on_leave)
 	say("Globe server %s ready on port %d, %s, saving to %s" % [Data.VERSION, port, "local names" if dev else "launcher sign-in", folder])
+	until_empty = "--until-empty" in OS.get_cmdline_user_args()
 	if "--stdin" in OS.get_cmdline_user_args():
 		stdin_thread = Thread.new()
 		stdin_thread.start(_read_stdin)
@@ -269,8 +273,9 @@ func start_on(p: Dictionary, planet: String) -> void:
 	var used := {}
 	for q in players.values(): if q.started and q.tut >= 0: used[q.site] = true
 	var i := randi() % (s.size() / 2)
-	for t in 20:
-		if not used.has(i): break
+	for t in 60: # an empty site where the sun is up
+		var lt := Space.local_time(Data.planets[Data.planet_index[planet]], s[i * 2], time)
+		if not used.has(i) and lt > 0.27 and lt < 0.62: break
 		i = randi() % (s.size() / 2)
 	var b: int = Data.planet_index[planet]
 	var w := world(b)
@@ -326,6 +331,10 @@ func _process(dt: float) -> void:
 		acc.half = 0.0
 	if acc.sec >= 1.0:
 		acc.sec = 0.0
+		if until_empty: # started by a player's own game: close shortly after they leave
+			alone = alone + 1 if players.is_empty() else 0
+			if alone > (6 if visited else 90): stop()
+			visited = visited or not by_id.is_empty()
 		_views()
 	if acc.save >= SAVE_EVERY:
 		acc.save = 0.0

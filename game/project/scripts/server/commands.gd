@@ -82,6 +82,7 @@ func run(p: Dictionary, line: String) -> String:
 					s.teleport(p, b, [x, s.ground(b, x, z), z])
 				return "Welcome to %s." % Data.planets[b].name
 			if a.size() == 3 and p.b >= 0:
+				for i in 3: if a[i].begins_with("~"): a[i] = str(p.pos[i] + float(a[i].substr(1)))
 				s.teleport(p, p.b, [fposmod(float(a[0]), Data.planets[p.b].width), clampf(float(a[1]), 1, 5000), clampf(float(a[2]), 0, Data.planets[p.b].depth - 1)])
 				return "Teleported."
 			var q: Dictionary = me.call(0) if a.size() == 1 else {}

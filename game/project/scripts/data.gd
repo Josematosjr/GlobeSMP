@@ -185,7 +185,7 @@ func make_world(planet: String) -> GlobeWorld:
 	for b in bs:
 		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "roughness": b.get("roughness", 0.3), "trees": [], "plants": [], "patches": []}
 		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
-		for q in b.get("plants", []): o.plants.append({"block": bid(q.block), "density": q.density})
+		for q in b.get("plants", []): o.plants.append({"block": bid(q.block), "density": q.density * 0.5})
 		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})
 		for f in b.get("features", []):
 			if f.kind == "dome": o.merge({"dome": bid(f.block), "dome_min": int(f.radius[0]), "dome_max": int(f.radius[1])})

@@ -6,7 +6,9 @@ varying vec3 wpos;
 varying flat float is_top;
 void vertex() {
 	vec3 n; int f;
-	unpack_block(VERTEX, CUSTOM0, n, f);
+	float la; vec2 u; vec3 sh;
+	unpack_block(VERTEX, CUSTOM0, n, f, la, u, sh);
+	layer = la; uvc = u; shade = sh;
 	NORMAL = n;
 	is_top = f == 2 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

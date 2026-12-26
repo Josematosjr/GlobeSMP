@@ -26,9 +26,9 @@ void sky() {
 	// stars, drawn on small cube cells
 	vec3 q = stars_basis * d;
 	vec3 aq = abs(q);
-	vec3 cell = floor(q / max(aq.x, max(aq.y, aq.z)) * 160.0);
+	vec3 cell = floor(q / max(aq.x, max(aq.y, aq.z)) * 330.0);
 	float r = hash(cell);
-	float star = step(0.9965, r) * (0.35 + 0.65 * fract(r * 7919.0));
+	float star = step(0.9978, r) * (0.35 + 0.65 * fract(r * 7919.0));
 	c += vec3(0.95, 0.97, 1.0) * star * (1.0 - a * dayk) * (1.0 - 0.8 * a * smoothstep(0.1, -0.05, h));
 	// a square sun
 	vec3 sx = normalize(cross(abs(sun.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), sun)), sy = cross(sun, sx);

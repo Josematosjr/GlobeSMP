@@ -157,12 +157,18 @@ func _make_station() -> void:
 		var i := MeshInstance3D.new()
 		i.mesh = mesh; i.material_override = m; i.position = pos
 		station_proxy.add_child(i)
+	for m in [[wall, 0.12], [floor_, 0.1], [trim, 0.9]]:
+		m[0].emission_enabled = true
+		m[0].emission = m[0].albedo_color * m[1]
 	add.call(Vehicle.cyl(44, 40, 3), floor_, Vector3(0, -0.6, 0))
 	add.call(Vehicle.cyl(38, 10, 6), wall, Vector3(0, -4.5, 0))
 	var dome := SphereMesh.new()
 	dome.radius = 44; dome.height = 58; dome.is_hemisphere = true
 	dome.height = 29.5
-	add.call(dome, Vehicle.glass(), Vector3(0, 1, 0))
+	var lit := Vehicle.glass()
+	lit.emission_enabled = true
+	lit.emission = Color(0.12, 0.3, 0.34)
+	add.call(dome, lit, Vector3(0, 1, 0))
 	for r in [Vector3(184, 2, 13), Vector3(13, 2, 184)]:
 		var b := BoxMesh.new()
 		b.size = r
@@ -260,6 +266,7 @@ func render(dt: float, eye: Vector3) -> void:
 			rs.global_shader_parameter_set("g_anchor", eye)
 			rs.global_shader_parameter_set("g_to_render", Projection(Transform3D(Basis(), Vector3(eye.x, 0, eye.z))))
 		var near := eye.y < 620.0
+		here().poll()
 		near_r = here().update_view(eye, radius, clampf(7000.0 + maxf(0, alt) * 5.0, 7000, 30000), near, 2500)
 		if not near: near_r = 0.0
 	else:
@@ -269,13 +276,14 @@ func render(dt: float, eye: Vector3) -> void:
 			if q.kind == "station": continue
 			var d := Space.altitude(q, eye_space)
 			if d < bd: bd = d; p = q
-		if bd < 90000.0:
+		if bd < 32000.0:
 			show = p.id
 			var fl := Space.to_flat(p, eye_space, time)
 			var w := core(p.id)
 			var fx := int(floor(fl[0])); var fz := int(floor(fl[2]))
 			w.set_origin(fx, fz)
 			var an := Vector3(fl[0] - fx, fl[1], fl[2] - fz)
+			w.poll()
 			w.update_view(an, radius, 30000.0, false, 2500)
 			var f := Space.lat(p, fl[2])
 			var foot := Space.to_space(p, fl[0], 0.0, fl[2], time)
@@ -300,7 +308,7 @@ func render(dt: float, eye: Vector3) -> void:
 		g.node.visible = not own or bend_t >= 0.999
 		if not g.node.visible: continue
 		want_map(id)
-		var r: float = p.radius - (45.0 if id == active else 0.0)
+		var r: float = p.radius - (45.0 + maxf(0.0, d - p.radius) * 0.006 if id == active else 0.0)
 		var bs := to_local.basis * Basis(Vector3.UP, Space.spin(p, time)) * Basis.from_scale(Vector3.ONE * r * k)
 		g.node.transform = Transform3D(bs, eye + to_local.basis * rel * k)
 		if g.atmo: g.atmo.set_shader_parameter("sun", sun_dir)
@@ -321,19 +329,25 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sky_mat.set_shader_parameter("space", vac)
 	sky_mat.set_shader_parameter("air", air)
 	for k in c: sky_mat.set_shader_parameter(k, c[k])
+	var vk := (1.0 - vac) * air
+	var vc: Color = (c.night as Color).lerp((c.day as Color).lerp(c.horizon, 0.25), day).srgb_to_linear()
+	for id in globes:
+		globes[id].mat.set_shader_parameter("veil", Vector3(vc.r, vc.g, vc.b))
+		globes[id].mat.set_shader_parameter("veil_k", vk)
+		if globes[id].atmo: globes[id].atmo.set_shader_parameter("dim", 1.0 - vk)
 	sky_mat.set_shader_parameter("stars_basis", to_local.basis.transposed())
 	# the light itself
 	var vis := 1.0 if outer else lerpf(smoothstep(-0.05, 0.14, up), 1.0, vac)
 	var warm: Color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.62, 0.36), (1.0 - smoothstep(0.05, 0.42, up)) * air * (1.0 - vac))
 	var moon := vis < 0.02
 	sun.light_color = Color(0.55, 0.65, 1.0) if moon else warm
-	sun.light_energy = 0.16 if moon else 1.55 * vis
+	sun.light_energy = 0.16 if moon else 1.3 * vis
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
 	sun.shadow_enabled = shadows and vis > 0.02 and not space
 	var dl: Color = c.day.lerp(c.horizon, 0.5).srgb_to_linear()
-	var amb := Vector3(dl.r, dl.g, dl.b) * 0.62 * air * day + Vector3(0.05, 0.06, 0.11) * (1.0 - day) + Vector3(0.05, 0.05, 0.055)
+	var amb := Vector3(dl.r, dl.g, dl.b) * 0.56 * air * day + Vector3(0.05, 0.06, 0.11) * (1.0 - day) + Vector3(0.05, 0.05, 0.055)
 	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055)
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	RenderingServer.global_shader_parameter_set("g_ambient", amb)
@@ -364,3 +378,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		cloud_mat.set_shader_parameter("offset", Vector2(fposmod(ox, 65536), fposmod(oz, 65536)))
 		cloud_mat.set_shader_parameter("sunlight", vis)
 		cloud_mat.set_shader_parameter("tint", Color(1, 1, 1).lerp(c.sunset, exp(-pow(up * 4.6, 2.0)) * 0.6))
+
+func _exit_tree() -> void:
+	for id in cores: cores[id].clear_render()
+	cores.clear()

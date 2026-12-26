@@ -147,6 +147,8 @@ static func held_mesh(id: String, size: float) -> MeshInstance3D:
 	var mt := StandardMaterial3D.new()
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mt.roughness = 0.9
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # tinted to the light around it instead
+	mt.albedo_color = Color(0.85, 0.85, 0.85)
 	if it.has("block") and Data.blocks[it.block].shape == "cube":
 		Tex.blocks()
 		var b := BoxMesh.new()
@@ -165,6 +167,7 @@ static func held_mesh(id: String, size: float) -> MeshInstance3D:
 		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.rotation = Vector3(0, PI * 0.5, 0.0)
+		m.position = Vector3(0, 0.1, -0.12)
 	m.material_override = mt
 	return m
 
