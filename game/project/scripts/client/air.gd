@@ -57,8 +57,8 @@ const MOODS := {
 		"haze": 2.6, "haze_top": 90.0, "mist": [0.9, 0.9, 0.9, 0.7, 0.5], "cover": 0.0, "cirrus": 0.8},
 	"aeris": { # pastel, and the sea of clouds glows by itself at night
 		"zen": ["#1e1a5e", "#3c3490", "#7468d0", "#6c84ec", "#5c94f8"], "hor": ["#4c4aa6", "#a873c4", "#ff9cac", "#ffc0c4", "#ffbce0"],
-		"side": ["#5250ac", "#ff8fa4", "#ffb468", "#ffd498", "#ffd8d0"], "anti": ["#403c94", "#6e56b0", "#c08ce0", "#d0b0f4", "#c4c0ff"],
-		"sun": ["#92a0ec", "#92a0ec", "#ff9c6c", "#ffc890", "#ffe8c0"], "shade": ["#5a5cb4", "#665cb0", "#9880c4", "#9c94d0", "#9ca0dc"],
+		"side": ["#5250ac", "#ff8fa4", "#ffb468", "#ffd498", "#ffd4e4"], "anti": ["#403c94", "#6e56b0", "#c08ce0", "#d0b0f4", "#c4c0ff"],
+		"sun": ["#92a0ec", "#92a0ec", "#ff9c6c", "#ffc890", "#ffe8c0"], "shade": ["#5a5cb0", "#6a60ac", "#a088bc", "#a69ecc", "#a9a8d4"],
 		"glow": ["#000000", "#e8608c", "#ff9470", "#ffc088", "#fff0d8"],
 		"white": ["#7c88f0", "#c884d0", "#ffc4c4", "#ffdce4", "#ffe4f6"], "under": ["#3c44b4", "#6c50b0", "#a868c8", "#a884e4", "#8a8cf0"],
 		"light": [0.46, 0.12, 0.95, 1.26, 1.32], "shine": [0.0, 0.4, 1.1, 0.8, 0.35],

@@ -247,6 +247,7 @@ func _make_globes() -> void:
 		mt.shader = preload("res://shaders/globe.gdshader")
 		mt.set_shader_parameter("glow", Color(Air.MOODS[p.id].hor[4]))
 		mt.set_shader_parameter("haze", 1.0 if p.breathable else 0.15)
+		mt.set_shader_parameter("cloudy", 1.0 if p.get("floating", false) else 0.0)
 		m.material_override = mt
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(m)
@@ -735,7 +736,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		if sea_of_clouds: cm.set_shader_parameter("warm", (m.hor as Color).lerp(m.side, 0.35 * (1.0 - sunk)).linear_to_srgb())
 		clouds.position = Vector3(eye.x, base + tall if over else base - 12.0, eye.z)
 		clouds.scale = Vector3(1, 1, 1) if inside else Vector3(1, 0, 1) * (11000.0 + 4.0 * maxf(0.0, eye.y - base)) + Vector3(0, 1, 0)
-		cm.set_shader_parameter("fade", 1.0 - smoothstep(0.55, 0.95, vac))
+		cm.set_shader_parameter("fade", 1.0 - (smoothstep(0.86, 0.96, vac) if sea_of_clouds else smoothstep(0.55, 0.95, vac)))
 		cm.set_shader_parameter("lit", (m.white as Color).linear_to_srgb())
 		cm.set_shader_parameter("dark", (m.under as Color).linear_to_srgb())
 		cm.set_shader_parameter("steps", CLOUDS[Quality.level][0])

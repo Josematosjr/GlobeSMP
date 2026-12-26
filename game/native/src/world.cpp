@@ -1109,6 +1109,13 @@ PackedByteArray GlobeWorld::sky_image(int w, int h) const {
 					int l = g->far_sample(int(int64_t(x) * g->W / w), int(int64_t(y) * g->D / h), 0, hh, o + i * 3);
 					o[n * 3 + i] = uint8_t(clampf(hh, 1, 255));
 					o[n * 4 + i] = uint8_t(std::min(255, l * 17));
+					if (g->kind == SKY && hh < 90) { // the sea of clouds, in wide soft bands of lavender and rose
+						const float u = 6.2831853f * x / w, v = 3.1415927f * y / h;
+						const float k = 0.5f + 0.5f * std::sin(v * 11 + 1.5f * std::sin(u * 2 + v * 3) + 0.8f * std::sin(u * 5 - v * 7));
+						const float light = 0.94f + 0.06f * o[i * 3 + 1] / 255.0f;
+						const float lav[3] = { 186, 194, 250 }, rose[3] = { 250, 214, 234 };
+						for (int j = 0; j < 3; j++) o[i * 3 + j] = uint8_t(lerpf(lav[j], rose[j], k) * light);
+					}
 				}
 		});
 	for (auto &t : ts) t.join();
@@ -1226,6 +1233,7 @@ PackedByteArray GlobeWorld::map_live(const PackedByteArray &page, int bx, int bz
 			const Column *c = col(px, pz);
 			if (!c) continue;
 			const int i = (px & 31) + (pz & 31) * CS, y = top(c, px, pz);
+			if (gen->kind == SKY && y < GLOW_AT) continue; // clouds lie over it
 			const BlockDef &b = REG[c->get(px & 31, y, pz & 31)];
 			const bool wet = c->liq_top[i] > c->sky_top[i];
 			const float s = wet ? lerpf(1.0f, 0.55f, clampf((c->liq_top[i] - c->sky_top[i]) / 30.0f, 0, 1)) : 1.0f;

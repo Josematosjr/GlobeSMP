@@ -1,6 +1,7 @@
 class_name AerisTest
 extends RefCounted
-## Checks the islands of Aeris. Run with `-- --selftest aeris`; `--sheet <file.png>` also draws a map of a small part of it.
+## Checks the islands of Aeris. Run with `-- --selftest aeris`; `--sheet <file.png>` also draws a map of a small part of it,
+## `--orbit <file.png>` the picture from space that the launcher comes with (saved there as launcher/src/ui/worlds/aeris.webp).
 
 const X := 40000
 const Z := 40000
@@ -10,8 +11,69 @@ static func run(ok: Callable) -> void:
 	var Main := preload("res://scripts/main.gd")
 	var sheet: String = Main.arg("--sheet")
 	if sheet != "": draw(w, sheet)
+	var orbit: String = Main.arg("--orbit")
+	if orbit != "": FileAccess.open(orbit, FileAccess.WRITE).store_buffer(NightLights.ground_png(w.sky_image(NightLights.W, NightLights.H)))
 	var at: String = Main.arg("--whales")
 	if at != "": whales(w, float(at.get_slice(",", 0)), float(at.get_slice(",", 1)))
+	land(w, ok)
+	life(w, ok)
+
+static func land(w: GlobeWorld, ok: Callable) -> void:
+	var pl := Space.planet("aeris")
+	var n := 0
+	var isle := 0
+	var tall := 0.0
+	var seen := {}
+	for j in 160: for i in 160: # a square of 5120 blocks
+		var x := X + i * 32
+		var z := Z + j * 32
+		var h := w.height(x, z)
+		n += 1
+		if h > 95.0:
+			isle += 1
+			tall = maxf(tall, h)
+			seen[Data.biome_info("aeris", w.biome_at(x, z, h)).id] = true
+		seen[Data.biome_info("aeris", w.biome_at(x, z, 30.0)).id] = true
+	var share := float(isle) / n
+	ok.call("there is land in the sky, and more sky than land", share > 0.08 and share < 0.45, "%.0f%%" % (share * 100.0))
+	ok.call("islands end below the top of the world", tall < 245.0, str(tall))
+	ok.call("every landscape is found within a short flight", pl.biomes.all(func(b): return seen.has(b.id)), str(seen.keys()))
+	var edge := 0.0
+	for i in 200: edge = maxf(edge, absf(w.height(int(pl.width) - 1, 1000 + i * 397) - w.height(int(pl.width), 1000 + i * 397)) if w.height(int(pl.width), 1000 + i * 397) > 95.0 and w.height(int(pl.width) - 1, 1000 + i * 397) > 95.0 else 0.0)
+	ok.call("the world goes on where it closes", edge < 24.0, str(edge))
+	var up := w.sky_vents(X + 2800, Z + 200, 900.0)
+	var good := up.size() > 0
+	for i in range(0, up.size(), 4): good = good and up[i + 1] < 72 and up[i + 3] > 100
+	ok.call("rising wind starts on the storm ground and ends above the clouds", good, "%d within 900 blocks" % (up.size() / 4))
+	# what is dug for here is really there. The first cells of the count are blocks of one patch of 8 by 8 columns
+	var count := {}
+	var deep := 999.0
+	for q in [[42816, 40096], [47328, 40256], [46976, 40160], [40064, 40032]]:
+		for cz in range(-2, 2): for cx in range(-2, 2): w.ensure(floori(q[0] / 32.0) + cx, floori(q[1] / 32.0) + cz)
+		deep = minf(deep, w.floor_y(q[0], 70, q[1]))
+		for z in range(-60, 60, 2): for x in range(-60, 60, 2): for y in range(6, 236, 2):
+			var b := w.get_block(q[0] + x, y, q[1] + z)
+			if b > 0: count[b] = count.get(b, 0) + 1
+	print("found  ", count.keys().filter(func(b): return "ore" in Data.blocks[b].id).map(func(b): return [Data.blocks[b].id, count[b]]))
+	for id in ["liftstone", "stormglass", "aerolith_iron_ore", "aerolith_coal_ore", "storm_titanium_ore"]: ok.call("there is %s to dig" % id, count.get(Data.bid(id), 0) > 3, str(count.get(Data.bid(id), 0)))
+	ok.call("there is ground under the clouds", deep > 5.0, str(deep))
+	ok.call("no name of a block is missing", not count.has(-1))
+
+## Whales and rays never swim through an island.
+static func life(w: GlobeWorld, ok: Callable) -> void:
+	var l := SkyLife.new()
+	l._look(w, Space.planet("aeris"), X + 2800.0, Z + 100.0, 999)
+	ok.call("whales and rays are never far away", l._near.size() >= 4 and l._flocks.size() >= 4, "%d %d" % [l._near.size(), l._flocks.size()])
+	var least := {true: 999.0, false: 999.0}
+	for t in l._near + l._flocks: for i in 300:
+		var at := SkyLife.place(t, i * TAU * t.r / t.v / 300.0)
+		var h := w.height(int(at[0]), int(at[2]))
+		if h > 95.0: least[t.whale] = minf(least[t.whale], at[1] - h)
+	ok.call("and none of them swims through an island", least[true] > 14.0 and least[false] > 5.0, str(least))
+	l.free()
+	var gentle := Data.animals.filter(func(a): return a.planet == "aeris" and a.group == "herd")
+	var wild := Data.animals.filter(func(a): return a.planet == "aeris" and a.group != "herd")
+	for b in Space.planet("aeris").biomes: ok.call("%s has life of its own" % b.name, (wild if b.get("below") else gentle).any(func(a): return b.id in a.biomes))
 
 static func draw(w: GlobeWorld, file: String) -> void:
 	var n := 1024
