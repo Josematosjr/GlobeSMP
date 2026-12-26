@@ -219,6 +219,12 @@ func spar() -> void:
 		while phase() == Games.LOBBY and Time.get_ticks_msec() - t < 90000: # whoever opened it may still change something
 			if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
 			await rest(0.5)
+	await spar_on(calm, peace)
+	ok("sparred to the end", phase() == Games.RESULTS)
+	g("leave")
+
+## Fights by itself until the match is over.
+func spar_on(calm: float, peace: float) -> void:
 	await wait(func(): return on_stage() and phase() == Games.PLAY, 60)
 	g("do", ["kit", Arena.KITS[absi(hash(who)) % 4].id])
 	var mine: int = rnd.seats.find_custom(func(q): return q.name == who)
@@ -246,5 +252,65 @@ func spar() -> void:
 		if at.length() < 2.9 and fight_for() > peace and Time.get_ticks_msec() - last > calm * 1000:
 			last = Time.get_ticks_msec() + randi() % 400
 			Net.act("combat_hit", [2, id, yaw, 0.0, Arms.ONE])
-	ok("sparred to the end", phase() == Games.RESULTS)
+
+# ------------------------------------------------------------------ tournaments and the ranking
+func ranks() -> Dictionary:
+	got.erase("ranks")
+	Net.act("arena_ranks", [])
+	await wait(func(): return got.has("ranks"), 5)
+	return got.get("ranks", {})
+
+func cup() -> void: # Ann, with Ben and Cleo
+	cmd("credits Ann 500")
+	await wait(func(): return credits() >= 500)
+	g("open", ["arena"])
+	await wait(func(): return phase() == Games.LOBBY)
+	for o in [["mode", "cup"], ["goal", 2], ["rated", "yes"]]: g("option", o)
+	g("stake", [50])
+	ok("three come", await wait(func(): return rnd.seats.size() == 3 and rnd.seats.all(func(q): return q.ready), 40))
+	g("start")
+	ok("two of three fight, Ann rests and looks on from above", await wait(func(): return on_stage() and st() == Arena.INTRO, 10) and news_.state.alive == [false, true, true] and await wait(func(): return P.pos[1] > floor_y() + 6.0, 5), str(news_.get("state")))
+	ok("the first is no final", Cup.title(news_.state.cup) == "Semi-final", str(news_.state.cup))
+	ok("the winner meets Ann", await wait(func(): return news_.state.cup.rounds.size() == 2 and st() == Arena.FIGHT, 90) and news_.state.alive[0] and P.pos[1] < floor_y() + 1.0 and news_.state.alive.count(true) == 2, str(news_.state))
+	ok("in the final", Cup.title(news_.state.cup) == "The final")
+	await hunt(2, func(): return st() == Arena.FIGHT, 60)
+	ok("then it is over", await wait(func(): return phase() == Games.RESULTS, 25), str(news_.state))
+	var by := {}
+	for e in rnd.results: by[int(e.place)] = e
+	ok("with three places", by.size() == 3 and by.has(3), str(rnd.results))
+	ok("the winner gets the bets of three", by[1].won == 150 and by[2].won == 0, str(rnd.results))
+	ok("the ranking has moved", "ranking +" in by[1].note and "ranking -" in by[3].note, str(rnd.results))
+	await wait(func(): return not on_stage(), 20)
+	g("leave")
+	await rest(0.5)
+	var r := await ranks()
+	ok("and is a list now", r.top.size() == 3 and r.top[0][0] == by[1].name and r.top[0][1] > r.top[2][1] and r.games == 1, str(r))
+	Net.act("arena_find", [true])
+	ok("Ann looks for an opponent", await wait(func(): return got.get("ranks", {}).get("waits", false), 5))
+	ok("and is taken to somebody of the same strength", await wait(func(): return on_stage() and st() == Arena.INTRO, 60) and rnd.seats.size() == 2 and rnd.options.rated == "yes", str(rnd))
+	await wait(func(): return st() == Arena.FIGHT, 20)
+	g("leave")
+	ok("home again", await wait(func(): return not on_stage(), 10))
+	for i in 12: # as soon as Ben has been celebrated
+		r = await ranks()
+		if r.games == 2: break
+		await rest(1.0)
+	ok("leaving counts as losing", r.games == 2, str(r))
+func guest() -> void: # Ben and Cleo
+	cmd("credits %s 500" % who)
+	await wait(func(): return credits() >= 500)
+	g("look", [true])
+	ok("%s finds the tournament" % who, await wait(func(): return rounds.any(func(r): return r.game == "arena" and r.stake == 50), 40))
+	g("join", [rounds.filter(func(r): return r.game == "arena")[0].id])
+	await wait(func(): return phase() == Games.LOBBY, 5)
+	g("ready")
+	await spar_on(0.9, 0.0)
+	ok("it is over for %s too" % who, await wait(func(): return phase() == Games.RESULTS, 30), str(phase()))
+	await wait(func(): return not on_stage(), 20)
+	g("leave")
+	if who != "Ben": return
+	await rest(3.0)
+	Net.act("arena_find", [true])
+	ok("Ben is taken to Ann", await wait(func(): return on_stage() and st() == Arena.INTRO, 60))
+	ok("who gives up, so Ben wins", await wait(func(): return phase() == Games.RESULTS, 60) and rnd.results[0].name == "Ben" and "ranking +" in rnd.results[0].note, str(rnd.get("results")))
 	g("leave")
