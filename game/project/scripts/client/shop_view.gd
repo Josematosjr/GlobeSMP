@@ -60,6 +60,7 @@ func _tabs() -> void:
 	tabs.visible = not does.is_empty()
 	var list := [["", "Buy and sell", ""]] if stand.goods().size() + stand.card().get("buys", []).size() else []
 	for w in does: list.append([w, Trade.data().services[w].name, Trade.data().services[w].get("text", "")])
+	tabs.set_meta("turn", func(by: int): choose(list[posmod(list.map(func(q): return q[0]).find(page) + by, list.size())][0]))
 	for q in list:
 		var b := Kit.button(q[1], func(): choose(q[0]), q[0] == page)
 		b.tooltip_text = q[2]
@@ -84,7 +85,7 @@ func show_page(what: String) -> void:
 	else:
 		purse = Kit.label("", 13, Kit.DIM)
 		inner = Kit.col([Kit.row([Kit.col([Kit.head("For sale", 14, Kit.ACCENT), _tall(sell, WIDE)]), Kit.col([Kit.head("Wants to buy", 14, Kit.ACCENT), _tall(buy, WIDE)])], 18),
-			Kit.row([Kit.label("Hold Shift for 10 at a time.", 13, Kit.DIM), Kit.space(), purse])], 10)
+			Kit.row([Kit.keys("Hold [key:Shift] for 10 at a time.", 13, Kit.DIM), Kit.space(), purse])], 10)
 	body.add_child(inner)
 	inner.resized.connect(func(): body.custom_minimum_size = inner.get_combined_minimum_size())
 	body.custom_minimum_size = inner.get_combined_minimum_size()
@@ -181,7 +182,7 @@ func _worn(cr: int) -> void:
 	if not any: sell.add_child(Kit.label("Nothing you carry needs repairing.", 15, Kit.TEXT))
 
 func _deal(side: String, id: String, n := 1) -> void:
-	Net.act("trade_deal", [side, id, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else n])
+	Net.act("trade_deal", [side, id, 10 if Controls.down(KEY_SHIFT) > 0 else n])
 	c.sfx.play("pop", -8)
 
 func _process(dt: float) -> void:

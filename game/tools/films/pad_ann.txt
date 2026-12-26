@@ -1,0 +1,33 @@
+# Ann plays with nothing but a controller, from the first film on. Run by tools/test_pad.sh.
+until c.state == 'story' and c.cine.reel != null
+wait 0.5
+gd print(['FAIL','ok  '][int(not c.controls.pad)], ' the keyboard counts before a controller is touched')
+pad a down
+until c.menu != null
+pad a up
+gd print(['FAIL','ok  '][int(c.controls.pad and c.menu != null)], ' holding A skips the film')
+until c.controls.pointer.on != null
+wait 0.3
+gd p.set_meta('look', str(c.menu.look))
+choose Surprise me
+pad a
+wait 0.2
+gd print(['FAIL','ok  '][int(str(c.menu.look) != p.get_meta('look'))], ' buttons of the character page work')
+gd p.set_meta('page', c.menu.page)
+pad rb
+wait 0.2
+gd print(['FAIL','ok  '][int(c.menu.page != p.get_meta('page'))], ' the shoulder turns to ', c.menu.page)
+choose Continue
+pad a
+until c.menu == null
+wait 0.3
+pad a down
+until c.state == 'choose' and c.menu != null
+pad a up
+wait 0.3
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.text == 'Send my pod to Earth')], ' the first world is chosen ')
+pad a
+until c.state == 'intro'
+wait 1.2
+pad a
+until c.playing()

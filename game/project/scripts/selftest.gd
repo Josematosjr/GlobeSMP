@@ -30,6 +30,7 @@ func _ready() -> void:
 	elif m == "start": TunerTest.run(ok)
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
+	elif m == "controls": ControlsTest.run(ok)
 	elif m == "trade": TradeTest.run(ok)
 	elif m == "aliens": await AliensTest.run(ok, get_tree())
 	elif m == "creatures": CreatureTest.run(self, ok)

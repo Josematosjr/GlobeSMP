@@ -11,6 +11,11 @@ FRIENDS
   Everyone else types that computer's address in the menu and presses Join. UDP port 24565 must be open.
   This test version trusts the name people type, so only share the address with people you know.
 
+CONTROLLER
+  Plug in an Xbox, PlayStation or Nintendo controller and use it: the hints change to its buttons by themselves.
+  Everything works with it, also menus and writing. Start (Menu, Options, +), then Controls shows all buttons.
+  D-pad up opens a ring with what has no button of its own: calling your ship, nation, chat, friends.
+
 KEYS
   W A S D move    Space jump, swim up    Ctrl sprint    Shift sneak
   Left mouse break    Right mouse place, use, wear, hold it to eat    E inventory and crafting
