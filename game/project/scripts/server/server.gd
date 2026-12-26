@@ -428,8 +428,13 @@ func card(p: Dictionary) -> Dictionary:
 	for q in parts: q.card(p, d)
 	return d
 
-## Something about a player changed that everybody sees: their badge, title or gear.
-func recard(p: Dictionary) -> void: if p.ready: broadcast("who", card(p))
+## Something about a player changed that everybody sees: their badge, title or gear. Their skin is many times larger than
+## all the rest and everybody has it already, so it stays out; who changes a skin sends card() itself.
+func recard(p: Dictionary) -> void:
+	if not p.ready: return
+	var d := card(p)
+	d.erase("skin")
+	broadcast("who", d)
 
 func set_skin(p: Dictionary, png: PackedByteArray) -> void:
 	if png.size() > 65536: return
@@ -1077,7 +1082,7 @@ func _moved(p: Dictionary, from: int, to: int, id: String, n: int) -> void:
 			mark("ship", p.box.substr(5))
 			send(p, "box", [p.box, {"type": "ship", "slots": ships[p.box.substr(5)].cargo}])
 	if from >= 100 and to < 100 and boxes.has(p.box) and boxes[p.box].type == "furnace" and from == 102: tut(p, "collect", id, n)
-	if (from >= Game.INV and from < 100) or (to >= Game.INV and to < 100): broadcast("who", card(p))
+	if (from >= Game.INV and from < 100) or (to >= Game.INV and to < 100): recard(p)
 
 func act_quick(p: Dictionary, a: Array) -> void: # shift-click
 	var i := int(a[0])
