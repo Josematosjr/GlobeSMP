@@ -64,7 +64,7 @@ func one_ann() -> void:
 func one_ben() -> void: # the people of the station
 	var people := AlienRound.everybody()
 	var a: AlienRound = people.filter(func(q): return q.id == "orrin")[0]
-	Net.act("aliens_trade", [a.i])
+	Net.act("aliens_trade", [a.i, a.where])
 	await rest(0.4)
 	ok("nobody trades with the baker from another world", not got.has("shop"))
 	var s: int = P.seq
@@ -74,7 +74,7 @@ func one_ben() -> void: # the people of the station
 	cmd("tp %f %f %f" % [a.acts[0][4], a.acts[0][5], a.acts[0][6] + 2.0])
 	await wait(func(): return P.seq != s)
 	await rest(0.3)
-	Net.act("aliens_trade", [a.i])
+	Net.act("aliens_trade", [a.i, a.where])
 	ok("Orrin shows his bakery", await wait(func(): return got.has("shop"), 4) and got.shop.id == "baker" and got.shop.name == a.card.name, str(got.get("shop")))
 	if not got.has("shop"): return
 	await take("wheat", 40)
@@ -97,7 +97,7 @@ func one_ben() -> void: # the people of the station
 		cmd("tp %f %f %f" % [q.pos.x, q.pos.y, q.pos.z])
 		await wait(func(): return P.seq != s)
 		await rest(0.2)
-		Net.act("aliens_trade", [q.i])
+		Net.act("aliens_trade", [q.i, q.where])
 		ok("%s has a shop" % q.card.name, await wait(func(): return got.has("shop"), 3) and got.shop.id == q.card.shop)
 
 func two_ann() -> void:

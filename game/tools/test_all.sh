@@ -11,6 +11,7 @@ t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
+t towns timeout 90 $G --headless --path ../project -- --selftest towns || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
 t creatures timeout 100 $G --headless --path ../project -- --selftest creatures --port 24621 --data $(mktemp -d) || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!

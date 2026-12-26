@@ -217,9 +217,10 @@ class Land:
 
     def fits(self, x, z, y, r=0.3):
         """Can a body stand here without touching a wall?"""
-        return all(self.height(x + a, z + b, y) is not None for a in (-r, r) for b in (-r, r))
+        h = [self.height(x + a, z + b, y) for a in (-r, r) for b in (-r, r)]
+        return None not in h and max(h) - min(h) < 0.75 # on steep stairs people keep to the middle of each step
 
-    def way(self, s, t, lane=0.0, start=None, end=None):
+    def way(self, s, t, lane=0.0, start=None, end=None, smoothly=True):
         """Points [x, y, z] from node s to node t, kept to the right by lane blocks where there is room. None: no way."""
         if s < 0 or t < 0: return None
         c = _search(self.N, self.L, self.C, self.off, s, t)
@@ -238,8 +239,8 @@ class Land:
                 for i in range(1, len(Q) - 1):
                     if self.fits(A[i - 1, 0], A[i - 1, 2], Q[i, 1]): Q[i, 0], Q[i, 2] = A[i - 1, 0], A[i - 1, 2]
             return Q
-        Q = smooth(Q, 6)
-        if lane and len(Q) > 8:
+        if smoothly: Q = smooth(Q, 6)
+        if lane and smoothly and len(Q) > 8:
             T = np.gradient(Q[:, [0, 2]], axis=0)
             T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
             A = Q.copy()
@@ -248,9 +249,12 @@ class Land:
                 while abs(w) > 0.1 and not self.fits(Q[i, 0] - T[i, 1] * w, Q[i, 2] + T[i, 0] * w, Q[i, 1], 0.45): w *= 0.6
                 if abs(w) > 0.1: A[i, 0], A[i, 2] = Q[i, 0] - T[i, 1] * w, Q[i, 2] + T[i, 0] * w
             Q = smooth(A, 5)
-        for i in range(1, len(Q) - 1): # feet on the ground
-            h = self.height(Q[i, 0], Q[i, 2], Q[i, 1])
-            if h is not None: Q[i, 1] = h
+        G = Q[:, 1].copy() # feet on the ground; a step is climbed just before it and left just after it
+        for i in range(1, len(Q) - 1):
+            h = [self.height(Q[i, 0] + e, Q[i, 2] + f, Q[i, 1]) for e, f in ((0, 0), (0.24, 0), (-0.24, 0), (0, 0.24), (0, -0.24))]
+            h = [k for k in h if k is not None]
+            if h: G[i] = max(h)
+        for i in range(1, len(Q) - 1): Q[i, 1] = max(G[i - 1:i + 2])
         keep = [0]
         while keep[-1] < len(Q) - 1:
             i = keep[-1]; j = i + 1
@@ -261,7 +265,15 @@ class Land:
                 if np.abs(m[:, 1] - v[1] * np.arange(1, j - i + 1) / (j + 1 - i)).max() > 0.12: break
                 j += 1
             keep.append(j)
+        if smoothly and self.inside_wall(Q[keep]): return self.way(s, t, 0.0, start, end, False)
         return [tuple(round(float(k), 2) for k in q) for q in Q[keep]]
+
+    def inside_wall(self, Q):
+        for p, q in zip(Q, Q[1:]):
+            for u in np.linspace(0, 1, max(2, int(np.hypot(q[0] - p[0], q[2] - p[2]) / 0.2))):
+                a = p + (q - p) * u
+                if self.K[int(a[2]), int(a[0]), int(a[1] + 0.85)] == FULL: return True
+        return False
 
 
 def long(w): return sum(math.hypot(p[0] - q[0], p[2] - q[2]) for p, q in zip(w, w[1:]))
