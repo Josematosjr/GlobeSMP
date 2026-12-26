@@ -104,6 +104,7 @@ func _play(what: String, then: Callable) -> void:
 	t = 0.0
 	if not is_instance_valid(reel):
 		reel = load("res://scripts/client/intro/reel.gd").new()
+		reel.Stage.opt = c.opt
 		get_parent().add_child(reel)
 	reel.finished.connect(func():
 		mode = ""
@@ -137,6 +138,7 @@ func intro(planet_: String, site_: Dictionary) -> void:
 	black.color = Color.BLACK
 	if not is_instance_valid(reel):
 		reel = load("res://scripts/client/intro/reel.gd").new()
+		reel.Stage.opt = c.opt
 		get_parent().add_child(reel)
 	reel.dive(planet, view.globes[planet].mat.get_shader_parameter("map"), Color(Space.planet(planet).sky.day))
 	roar.stream = load("res://audio/intro_crash.ogg")

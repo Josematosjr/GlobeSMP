@@ -11,7 +11,7 @@ var blocks := {} ## material -> [[transform, colour, custom], ...] waiting to be
 var story ## the film that owns this set
 var t := 0.0
 
-static var plain := false ## the lowest graphics level: no bloom, no shadows
+static var opt := {"bloom": true, "shadows": true, "scale": 1.0} ## the player's graphics settings
 
 func _init() -> void:
 	rng.seed = 7
@@ -22,7 +22,7 @@ func _init() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 4.0
-	env.glow_enabled = not plain
+	env.glow_enabled = opt.bloom
 	env.glow_intensity = 0.7
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.02
@@ -31,15 +31,10 @@ func _init() -> void:
 	solid = make("solid")
 	visible = false
 
-## Called when the graphics level changes.
+## Called when the graphics settings change.
 func apply_quality() -> void:
-	plain = low()
-	env.glow_enabled = not plain
-	for l in find_children("*", "DirectionalLight3D", false, false): l.shadow_enabled = l.get_meta("shadow", false) and not plain
-
-static func low() -> bool:
-	const LEVELS := "res://scripts/client/quality.gd" # comes with the graphics settings
-	return ResourceLoader.exists(LEVELS) and int(load(LEVELS).get("level")) == 0
+	env.glow_enabled = opt.bloom
+	for l in find_children("*", "DirectionalLight3D", false, false): l.shadow_enabled = l.get_meta("shadow") and opt.shadows
 
 func make(shader: String, values := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -81,7 +76,7 @@ func sun(dir: Vector3, col: Color, energy: float, shadow := true, reach := 60.0)
 	l.light_color = col
 	l.light_energy = energy
 	l.set_meta("shadow", shadow)
-	l.shadow_enabled = shadow and not plain
+	l.shadow_enabled = shadow and opt.shadows
 	l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	l.directional_shadow_max_distance = reach
 	l.shadow_bias = 0.04
