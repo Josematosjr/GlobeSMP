@@ -30,8 +30,8 @@ vec3 indirect() {
 	return (g_ambient * s + lamp + vec3(0.012, 0.013, 0.018)) * mix(0.42, 1.0, shade.x);
 }
 #ifdef SIMPLE
-vec3 all_light(vec3 n, float soft) {
-	float open = smoothstep(0.75, 1.0, shade.y);
-	return indirect() + mix(max(dot(n, g_sun_dir), 0.0), 0.75, soft) * open * mix(0.7, 1.0, shade.x) * g_sun_light;
+vec3 sunshine(vec3 n, float soft) {
+	return mix(max(dot(n, g_sun_dir), 0.0), 0.75, soft) * smoothstep(0.75, 1.0, shade.y) * mix(0.7, 1.0, shade.x) * g_sun_light;
 }
+vec3 all_light(vec3 n, float soft) { return indirect() + sunshine(n, soft); }
 #endif
