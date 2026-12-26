@@ -180,6 +180,15 @@ static func _taxi(ok: Callable) -> void:
 		if p.flight.mode != Flight.GROUND or Vector2(off.x, off.z).length() > 4.0: bad.append("from %s: %s, mode %d" % [start[1], off, p.flight.mode])
 		done(p)
 	ok.call("a taxi lands beside its passenger by itself", bad.is_empty(), str(bad))
+	var deep := pilot(0, [212620.0, 340.0, 38110.0], "taxi_cab") # the ground fell away under it: over a valley it stops higher up
+	deep.c.jobs = Ride.new()
+	deep.c.jobs.at = [212592.5, float(Ships.floor_at(_worlds.earth, Space.planet("earth"), 212592, 38110)), 38110.5]
+	fly(deep, 1.0)
+	var high: float = deep.flight.height
+	deep.flight.land()
+	fly(deep, 60.0, func(_t: float) -> bool: return deep.flight.mode == Flight.GROUND)
+	ok.call("also from high above it", high > 170.0 and deep.flight.mode == Flight.GROUND, "%d blocks up, mode %d" % [high, deep.flight.mode])
+	done(deep)
 	var q := pilot(-1, [Space.POS.earth[0] + Space.planet("earth").radius * 3.0, Space.POS.earth[1], Space.POS.earth[2]], "taxi_cab")
 	q.c.jobs = Ride.new()
 	q.c.jobs.at = [212592.0, 110.0, 38110.0]

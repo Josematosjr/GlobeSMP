@@ -1,9 +1,10 @@
 class_name TaxiRide
 extends Node3D
-## What a driver sees of a ride in the world: the place to land, the passenger who waits, gets in and walks away, rocks in
-## space and gusts in a storm. All of it is drawn for the driver only; where things are comes from the server.
+## What a driver sees of a ride in the world: the place to land, whoever waits there, gets in, brings or takes something and
+## walks away, rocks in space and gusts in a storm. All of it is drawn for the driver only; where things are comes from the server.
 
-const DRESS := {"tourist": [5, 5], "scientist": [8, 4], "worker": [3, 3], "merchant": [4, 5], "traveler": [1, 3], "urgent": [6, 0], "group": [5, 0]} ## outfit, what is on the back (look.gd)
+const DRESS := {"tourist": [5, 5], "scientist": [8, 4], "worker": [3, 3], "merchant": [4, 5], "traveler": [1, 3], "urgent": [6, 0], "group": [5, 0],
+	"climber": [1, 3], "lab": [8, 0], "freight": [3, 0], "accident": [3, 0], "mast": [3, 3], "water": [3, 0], "beacon": [3, 3], "part": [3, 0], "power": [3, 3], "measure": [8, 0], "sample": [8, 0], "ruin": [8, 4], "storm_watch": [8, 0]} ## outfit, what is on the back (look.gd)
 const SEE := 130.0 ## blocks: how far the passenger is drawn
 const FAR := 1100.0 ## and the light over the place to land
 const ROCKS := 14
@@ -18,6 +19,7 @@ var seen := "" ## who that is
 var from := Vector3.ZERO ## the walk that goes on, on the map of the view
 var state := ""
 var since := 0.0
+var last := {} ## the stop of the frame before
 var gone := {} ## who walks away: {"at": [x, y, z], "b", "dir", "t"}
 var yaw := 0.0
 var stand: MeshInstance3D
@@ -59,10 +61,12 @@ func step(dt: float) -> void:
 	var t: Dictionary = job.trip()
 	if t.is_empty(): state = ""
 	elif t.state != state:
+		if state == "off" and t.state == "ride": _walk_on(t, last) # the next stop of a round
 		state = t.state
 		since = 0.0
 	since += dt
 	var st: Dictionary = job.stop()
+	last = st
 	stand.visible = false
 	if st.has("at") and state in ["go", "ride"] and int(st.b) == c.view.body:
 		var at: Vector3 = c.view.loc(st.at)
@@ -98,7 +102,16 @@ func _door(to: Vector3) -> Vector3:
 	var b := Basis(Quaternion(s.q[0], s.q[1], s.q[2], s.q[3])) if c.player.veh != s.id else Basis(c.player.q)
 	var at: Vector3 = c.view.loc(s.pos) if c.player.veh != s.id else c.player.l
 	var side := signf((b.x).dot(to - at))
-	return at + b * Vector3((2.6 if s.item == "taxi_cab" else 3.4) * (side if side else 1.0), 0, -1.2 if s.item == "taxi_cab" else -2.6)
+	var big: bool = float(Ships.spec(s.item).long) > 7.0
+	var o := at + b * Vector3((3.4 if big else 2.6) * (side if side else 1.0), 0, -2.6 if big else -1.2)
+	return Vector3(o.x, to.y, o.z)
+
+## Who stands at the stop now, {} for nobody.
+func _who(t: Dictionary, st: Dictionary) -> Dictionary:
+	if t.who.has("player"): return {}
+	if st.has("who"): return st.who # whoever receives it there
+	if state == "ride" or Jobs.silent(job.job(), t): return {}
+	return t.who
 
 func _person(t: Dictionary, dt: float) -> void:
 	if gone:
@@ -107,26 +120,39 @@ func _person(t: Dictionary, dt: float) -> void:
 		elif man:
 			var v: Vector3 = gone.dir * 1.5
 			gone.at = [gone.at[0] + v.x * dt, gone.at[1], gone.at[2] + v.z * dt]
-			return _show(c.view.loc(gone.at), gone.dir, "walk", 1.0 - smoothstep(8.4, 9.0, gone.t), dt)
-	if t.is_empty() or t.who.has("player") or not t.who.has("species"): return _nobody()
+			return _show(c.view.loc(gone.at), gone.dir, gone.move, 1.0 - smoothstep(8.4, 9.0, gone.t), dt)
+	if t.is_empty(): return _nobody()
 	var st: Dictionary = job.stop()
-	if not st.has("man") or int(st.b) != c.view.body or state == "ride": return _nobody()
+	var who := _who(t, st)
+	if not who.has("species") or not st.has("man") or int(st.b) != c.view.body: return _nobody()
 	var at: Vector3 = c.view.loc(st.man)
 	if at.distance_to(c.player.l) > SEE: return _nobody()
-	_come(t.who)
+	_come(who)
 	var full: float = maxf(0.5, float(t.get("wait", 4.0)))
+	var cargo: bool = t.load == "cargo"
+	var walk: String = job.job().people.get(who.get("kind", ""), {}).get("walk", "walk")
+	var me: Vector3 = c.player.l - at
+	var to := _door(at)
 	match state:
-		"go":
-			var me: Vector3 = c.player.l - at
-			_show(at, me, "wave" if me.length() < 75.0 and c.player.veh != "" else ("check_wrist" if fmod(since, 14.0) < 3.0 else "idle"), 1.0, dt)
+		"go", "ride": _show(at, me, "wave" if me.length() < 75.0 and c.player.veh != "" else ("check_wrist" if fmod(since, 14.0) < 3.0 else "idle"), 1.0, dt)
+		"work": _show(at, me, "point" if fmod(since, 11.0) < 2.6 else "idle", 1.0, dt)
 		"board":
-			var to := _door(at)
-			var k := clampf(since / (full * 0.85), 0.0, 1.0)
-			_show(at.lerp(Vector3(to.x, at.y, to.z), k), to - at, "walk", 1.0 - smoothstep(0.9, 1.0, k), dt)
+			if Jobs.at_end(t): _show(at, me, "cheer", 1.0, dt)
+			elif cargo: _bring(at, to, since / full, "walk_carry", "walk", dt)
+			else:
+				var k := clampf(since / (full * 0.85), 0.0, 1.0)
+				_show(at.lerp(to, k), to - at, walk, 1.0 - smoothstep(0.9, 1.0, k), dt)
 		"off":
-			var to := _door(at)
-			var k := clampf(since / full, 0.0, 1.0)
-			_show(Vector3(to.x, at.y, to.z).lerp(at, k), at - to, "walk", smoothstep(0.0, 0.12, k), dt)
+			if Jobs.at_end(t): _show(at, me, "cheer", 1.0, dt)
+			elif st.has("who"): _bring(at, to, since / full, "walk", "walk_carry", dt)
+			else:
+				var k := clampf(since / full, 0.0, 1.0)
+				_show(to.lerp(at, k), at - to, walk, smoothstep(0.0, 0.12, k), dt)
+
+## To the ship and back.
+func _bring(at: Vector3, to: Vector3, k: float, there: String, back: String, dt: float) -> void:
+	if k < 0.5: _show(at.lerp(to, clampf(k / 0.45, 0.0, 1.0)), to - at, there if k < 0.45 else "idle", 1.0, dt)
+	else: _show(to.lerp(at, clampf((k - 0.5) / 0.45, 0.0, 1.0)), at - to, back, 1.0, dt)
 
 func _show(at: Vector3, dir: Vector3, move: String, size: float, dt: float) -> void:
 	man.visible = man.built() and size > 0.02
@@ -140,12 +166,12 @@ func _show(at: Vector3, dir: Vector3, move: String, size: float, dt: float) -> v
 	man.live(minf(dt, 0.2))
 
 ## The ride is over: they walk on.
-func bye(t: Dictionary) -> void:
-	var st: Dictionary = t.to
+func bye(t: Dictionary) -> void: _walk_on(t, t.to)
+func _walk_on(t: Dictionary, st: Dictionary) -> void:
 	if man == null or not st.has("man") or int(st.b) != c.view.body: return
 	var at: Vector3 = c.view.loc(st.man)
 	var d := at - _door(at)
-	gone = {"at": st.man.duplicate(), "b": int(st.b), "dir": Vector3(d.x, 0, d.z).normalized() if d.length() > 0.1 else Vector3.FORWARD, "t": 0.0}
+	gone = {"move": "walk_carry" if st.has("who") and not Jobs.at_end(t) else "walk", "at": st.man.duplicate(), "b": int(st.b), "dir": Vector3(d.x, 0, d.z).normalized() if d.length() > 0.1 else Vector3.FORWARD, "t": 0.0}
 
 # ------------------------------------------------------------------ what is dangerous
 ## The most a taxi may fly right now.
