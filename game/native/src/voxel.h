@@ -35,6 +35,8 @@ struct BlockDef {
 	uint8_t light = 0;
 	uint8_t level = 0; // liquids: 0 source, 1..7 flowing
 	uint16_t top = 0, side = 0, bottom = 0; // texture layers
+	uint16_t edge = 0; // turf: the sides of low steps, so that a gentle hill stays green
+	bool ground = false; // natural ground, whose pictures reach into each other where two kinds meet
 	uint8_t r = 255, g = 0, b = 255; // average colour seen from above
 	// only for models
 	bool dim = false; // light does not go through, though neighbours keep their faces

@@ -8,6 +8,7 @@
 #include <mutex>
 #include <thread>
 #include <unordered_set>
+#include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/aabb.hpp>
@@ -85,6 +86,12 @@ class GlobeWorld : public godot::RefCounted {
 	std::vector<std::array<int, 3>> ring, steps; // columns by distance, and by steps from the centre
 	int ring_r = -1;
 	int64_t ox = 0, oz = 0;
+	// The ground around the player as a picture, 4 x 4 columns: which face lies on top, how high. For ground.gdshaderinc.
+	static constexpr int GM = 128;
+	godot::Ref<godot::ImageTexture> ground_tex;
+	godot::PackedByteArray ground_px;
+	ColPtr ground_of[16];
+	void draw_ground(int64_t pax, int64_t paz);
 	uint64_t frame = 0, away_since = 0;
 	int inflight = 0, lod_inflight = 0, gen_inflight = 0;
 	float near_r = 0;
@@ -214,6 +221,7 @@ public:
 
 	void set_render(const godot::RID &p_scenario, const godot::TypedArray<godot::RID> &materials);
 	void set_origin(int64_t x, int64_t z);
+	godot::Ref<godot::ImageTexture> ground_picture();
 	void set_camera(const godot::Array &frustum, float detail, int deep_columns, int fine_columns);
 	void set_bend(const godot::Vector4 &bend, const godot::Vector3 &anchor, const godot::Transform3D &out);
 	int near_columns() const { return near_gap; }
