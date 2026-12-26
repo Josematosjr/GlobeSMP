@@ -9,7 +9,7 @@ static func run(ok: Callable) -> void:
 	var W: GDScript = load("res://scripts/server/round_arena.gd")
 	var kinds := []
 	for wave in W.WAVES: for e in wave: kinds.append(e[0])
-	ok.call("everything that comes out of the gates exists", kinds.all(func(k): return Data.creatures.has(k)), str(kinds.filter(func(k): return not Data.creatures.has(k))))
+	ok.call("everything that comes out of the gates exists", kinds.all(func(k): return Data.animals.any(func(a): return a.id == k)), "%d kinds" % kinds.size())
 	ok.call("there are enough waves for the longest match", W.WAVES.size() >= W.LONG.values().max())
 	var st := Stage.new(1)
 	Arena.raise(st)
