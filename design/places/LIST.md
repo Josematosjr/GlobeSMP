@@ -74,11 +74,14 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Radar Ridge: three radomes, two walls of wire, a map room inside the mountain | 87 | earth_radar_ridge | 4 |
 | The Golden Well: tank lined with golden eyes inside a mountain, old mine beside it | 91 | earth_golden_well | 4 |
 | The Ring: particle laboratory, tunnel all the way round under a valley, open detector, a room where it worked | 93 | earth_the_ring | 5 |
+| The Night Line: underground railway, hall of gold and blue mosaics, a stuck train, a market in a station that never opened, a cistern with the first tram | 88 | earth_night_line | 5 |
+| The Long Way Down: mining ship, a stair seventy blocks down to hulls on the sea floor, three machines, a whale's bones, smoking chimneys | 96 | earth_long_way_down | 6 |
+| The Drowned Quarter: foot of a lighthouse, avenue of sphinxes, temple with trapped air, houses with picture floors, a raft lifting a stone queen | 97 | earth_drowned_quarter | 5 |
+| Gate Everywhere: glass terminal with a magnetic train, pod loop, passenger shuttle, control tower, baggage hall | 100 | earth_gate_everywhere | 6 |
 
 ## Done: varied small sites
 146 sites, one or two within 1,000 blocks of 99 of the 100 crash sites, in 26 families (`earth/wayside.py`): towers, cabins, camps, standing stones, chapels, windmills, radio masts, crashed aircraft, water towers, filling stations, mines, shipwrecks, lighthouses, piers, small temples, tree houses, mud homesteads, aqueducts, shelters, farms, trains, walled gardens, observatories, things that fell from orbit, stone giants, shrines. Every one has its own plan, name and line of text. About half have something to loot. Where they stand: `earth/_wayside.json`.
 
 ## Next: own drawings
-- Industry and science: 88 underground railway, 96 deep-sea mine, 97 sunken city, 100 transport terminal
 
 41 to 60 are natural wonders and live in `places.json`.

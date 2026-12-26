@@ -98,3 +98,4 @@ a.vines(0.003, 2, 6)
 
 p.chest(a, fx + 3, S + 1, 165, "settlement", "vault"); p.chest(a, *store, "settlement", "chest"); p.chest(a, *mill, "farm", "chest"); p.chest(a, *barn, "farm", "crate"); p.chest(a, 102, ty + 4, tz, "industrial", "chest")
 p.pad(70, 26, y=102, at=(5, 0)); p.pad(60, 26, y=102, at=(-5, 20)); p.pad(55, 26, y=102, at=(5, -30)); p.pad(26, 14, y=102, at=(18, -72)); p.pad(26, 14, y=102, at=(-22, -72))
+a.homely("spruce", kitchen=True)

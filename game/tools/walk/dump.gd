@@ -5,7 +5,7 @@ func run() -> void:
 	var D := root.get_node("Data")
 	var a := OS.get_cmdline_user_args()
 	var kind := PackedByteArray() # what a body meets: 0 wall, 1 room, 2 water, 3 a chest
-	for b in D.blocks: kind.append(3 if b.id.begins_with("loot_") else 2 if b.get("shape") == "liquid" else 0 if b.solid else 1)
+	for b in D.blocks: kind.append(3 if b.id.begins_with("loot_") else 2 if b.get("shape") == "liquid" else 0 if b.solid and b.get("use") != "door" else 1)
 	for planet in D.places:
 		var list := {}
 		for q in D.places[planet]: if q.has("pieces") and (a.size() < 2 or q.id in a): list[q.id] = q
