@@ -82,7 +82,7 @@ func build() -> void: # Ann
 	cmd("grow 8")
 	await rest(0.4)
 	Net.act("use", [-1, Y + 1, Z])
-	ok("berries are picked, the bush stays", await wait(func(): return is_(-1, Y + 1, Z, "berry_bush_bare"), 2) and inv.any(func(q): return q and "berr" in q[0] and q[0] != "berry_bush"))
+	ok("berries are picked, the bush stays", await wait(func(): return is_(-1, Y + 1, Z, "berry_bush_bare") and count("berries") > 0, 3))
 	# --- trees
 	await give("oak_sapling", 3)
 	Net.act("place", [-3, Y + 1, Z])

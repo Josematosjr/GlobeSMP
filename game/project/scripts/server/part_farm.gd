@@ -291,7 +291,7 @@ func _guarded(b: int, x: int, z: int) -> bool: return not Places.at(b, x, z).is_
 ## Leaves that fade drop what they would give by hand. The sapling is always the tree's own.
 func _leaf_loot(p: Dictionary, leaf: int, log_: int) -> void:
 	for d in Data.blocks[leaf].get("drops", []):
-		if randf() > float(d.chance) * 0.7: continue
+		if randf() > float(d.chance) * 0.4: continue
 		s.give(p, "rubber_sapling" if d.item.ends_with("_sapling") and Data.blocks[log_].id == "rubber_log" else d.item, int(d.count))
 
 ## A sapling becomes a tree. Returns the seconds to wait when it can't yet.
