@@ -810,6 +810,36 @@
    "time": 14
   },
   {
+   "id": "tin_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_tin",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "tin_ingot",
+    "count": 1
+   },
+   "time": 4
+  },
+  {
+   "id": "silver_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_silver",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "silver_ingot",
+    "count": 1
+   },
+   "time": 5
+  },
+  {
    "id": "charcoal",
    "station": "furnace",
    "in": [
@@ -3451,6 +3481,25 @@
    "out": {
     "item": "berry_pie",
     "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "bronze_ingot",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "copper_ingot",
+     "count": 2
+    },
+    {
+     "item": "tin_ingot",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "bronze_ingot",
+    "count": 3
    },
    "time": 0
   }

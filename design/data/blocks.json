@@ -178,6 +178,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -1819,6 +1822,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -1908,6 +1914,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -1928,6 +1937,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -2011,6 +2023,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -2031,6 +2046,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -2051,6 +2069,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -2071,6 +2092,9 @@
      "count": 1,
      "chance": 1.0
     }
+   ],
+   "groups": [
+    "cobble"
    ]
   },
   {
@@ -3451,6 +3475,972 @@
     }
    ],
    "ore_color": "#f0ffff"
+  },
+  {
+   "id": "tin_ore",
+   "name": "Tin Ore",
+   "color": "#7d7d80",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_tin",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#c9dbe4"
+  },
+  {
+   "id": "silver_ore",
+   "name": "Silver Ore",
+   "color": "#7d7d80",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_silver",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f4f7fb"
+  },
+  {
+   "id": "quartz_ore",
+   "name": "Quartz Ore",
+   "color": "#7d7d80",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "quartz",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f7dfd8"
+  },
+  {
+   "id": "ruby_ore",
+   "name": "Ruby Ore",
+   "color": "#7d7d80",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "ruby",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0304a"
+  },
+  {
+   "id": "sapphire_ore",
+   "name": "Sapphire Ore",
+   "color": "#7d7d80",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "sapphire",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#3a7bf0"
+  },
+  {
+   "id": "emerald_ore",
+   "name": "Emerald Ore",
+   "color": "#7d7d80",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "emerald",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#35c46a"
+  },
+  {
+   "id": "diamond_ore",
+   "name": "Diamond Ore",
+   "color": "#7d7d80",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "diamond",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#a8f4f0"
+  },
+  {
+   "id": "sunstone_ore",
+   "name": "Sunstone Ore",
+   "color": "#5d4679",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 5,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "sunstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#ffb52e"
+  },
+  {
+   "id": "violet_quartz_ore",
+   "name": "Violet Quartz Ore",
+   "color": "#5d4679",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "quartz",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f3c8ff"
+  },
+  {
+   "id": "violet_tin_ore",
+   "name": "Violet Tin Ore",
+   "color": "#5d4679",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_tin",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#c9dbe4"
+  },
+  {
+   "id": "moon_iron_ore",
+   "name": "Moon Iron Ore",
+   "color": "#80838b",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_iron",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#d8a07a"
+  },
+  {
+   "id": "moon_silver_ore",
+   "name": "Moon Silver Ore",
+   "color": "#80838b",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_silver",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f4f7fb"
+  },
+  {
+   "id": "moon_quartz_ore",
+   "name": "Moon Quartz Ore",
+   "color": "#80838b",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "quartz",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f7dfd8"
+  },
+  {
+   "id": "ash_iron_ore",
+   "name": "Ash Iron Ore",
+   "color": "#3a3335",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_iron",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#d8a07a"
+  },
+  {
+   "id": "ash_ember_ore",
+   "name": "Ash Emberstone Ore",
+   "color": "#3a3335",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 3,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "emberstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#ff7a2a"
+  },
+  {
+   "id": "fire_opal_ore",
+   "name": "Fire Opal Ore",
+   "color": "#3a3335",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 5,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "fire_opal",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#ff6a4a"
+  },
+  {
+   "id": "ash_sulfur_ore",
+   "name": "Ash Sulfur Ore",
+   "color": "#3a3335",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "sulfur",
+     "count": 3,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e6d23a"
+  },
+  {
+   "id": "ice_copper_ore",
+   "name": "Ice Copper Ore",
+   "color": "#78b0dc",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_copper",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0763c"
+  },
+  {
+   "id": "ice_silver_ore",
+   "name": "Ice Silver Ore",
+   "color": "#78b0dc",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_silver",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#5a6478"
+  },
+  {
+   "id": "ice_sapphire_ore",
+   "name": "Ice Sapphire Ore",
+   "color": "#78b0dc",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "sapphire",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#2f55e0"
+  },
+  {
+   "id": "slate_coal_ore",
+   "name": "Slate Coal Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "coal",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#26262a"
+  },
+  {
+   "id": "slate_iron_ore",
+   "name": "Slate Iron Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_iron",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#d8a07a"
+  },
+  {
+   "id": "slate_copper_ore",
+   "name": "Slate Copper Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_copper",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0763c"
+  },
+  {
+   "id": "slate_tin_ore",
+   "name": "Slate Tin Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_tin",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#c9dbe4"
+  },
+  {
+   "id": "slate_silver_ore",
+   "name": "Slate Silver Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_silver",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f4f7fb"
+  },
+  {
+   "id": "slate_gold_ore",
+   "name": "Slate Gold Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "raw_gold",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f7d04a"
+  },
+  {
+   "id": "slate_ruby_ore",
+   "name": "Slate Ruby Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "ruby",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0304a"
+  },
+  {
+   "id": "slate_sapphire_ore",
+   "name": "Slate Sapphire Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "sapphire",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#3a7bf0"
+  },
+  {
+   "id": "slate_diamond_ore",
+   "name": "Slate Diamond Ore",
+   "color": "#4c5058",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "diamond",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#a8f4f0"
+  },
+  {
+   "id": "sandstone_coal_ore",
+   "name": "Sandstone Coal Ore",
+   "color": "#d9b26a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "coal",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#26262a"
+  },
+  {
+   "id": "sandstone_iron_ore",
+   "name": "Sandstone Iron Ore",
+   "color": "#d9b26a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_iron",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#d8a07a"
+  },
+  {
+   "id": "sandstone_copper_ore",
+   "name": "Sandstone Copper Ore",
+   "color": "#d9b26a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_copper",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0763c"
+  },
+  {
+   "id": "sandstone_gold_ore",
+   "name": "Sandstone Gold Ore",
+   "color": "#d9b26a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "raw_gold",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f7d04a"
+  },
+  {
+   "id": "red_coal_ore",
+   "name": "Red Coal Ore",
+   "color": "#a8502c",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "coal",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#26262a"
+  },
+  {
+   "id": "red_iron_ore",
+   "name": "Red Iron Ore",
+   "color": "#a8502c",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_iron",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#d8a07a"
+  },
+  {
+   "id": "red_copper_ore",
+   "name": "Red Copper Ore",
+   "color": "#a8502c",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_copper",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0763c"
+  },
+  {
+   "id": "red_gold_ore",
+   "name": "Red Gold Ore",
+   "color": "#a8502c",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "raw_gold",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#f7d04a"
+  },
+  {
+   "id": "limestone_coal_ore",
+   "name": "Limestone Coal Ore",
+   "color": "#cfc7ae",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "coal",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#26262a"
+  },
+  {
+   "id": "limestone_iron_ore",
+   "name": "Limestone Iron Ore",
+   "color": "#cfc7ae",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_iron",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#d8a07a"
+  },
+  {
+   "id": "limestone_copper_ore",
+   "name": "Limestone Copper Ore",
+   "color": "#cfc7ae",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_copper",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0763c"
+  },
+  {
+   "id": "limestone_tin_ore",
+   "name": "Limestone Tin Ore",
+   "color": "#cfc7ae",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_tin",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#c9dbe4"
+  },
+  {
+   "id": "rust_ember_ore",
+   "name": "Rust Emberstone Ore",
+   "color": "#a4553a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 3,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "emberstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#ff7a2a"
+  },
+  {
+   "id": "rust_iron_ore",
+   "name": "Rust Iron Ore",
+   "color": "#a4553a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_iron",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#d8a07a"
+  },
+  {
+   "id": "rust_copper_ore",
+   "name": "Rust Copper Ore",
+   "color": "#a4553a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "raw_copper",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#e0763c"
+  },
+  {
+   "id": "rust_titanium_ore",
+   "name": "Rust Titanium Ore",
+   "color": "#a4553a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 4.0,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "raw_titanium",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#dfe8ee"
+  },
+  {
+   "id": "rust_lumite_ore",
+   "name": "Rust Lumite Ore",
+   "color": "#a4553a",
+   "pattern": "ore",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 6,
+   "hardness": 4.0,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "lumite",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "ore_color": "#c65cff"
   },
   {
    "id": "tall_grass",
