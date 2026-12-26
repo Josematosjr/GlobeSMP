@@ -108,7 +108,7 @@ func _burst() -> void:
 	for i in 34:
 		var f := Forge.new()
 		var s := rng.randf_range(0.5, 2.6)
-		f.rock(s, Vector3.ZERO, Color(0.34, 0.24, 0.26), rng)
+		f.rock(s, Vector3.ZERO, Color(0.6, 0.43, 0.42), rng)
 		for k in 3: f.box(Vector3(s * 0.9, s * 0.07, s * 0.07), Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)) * s, Color(1.0, 0.36, 0.12), {"glow": 1.6, "b": 0.0, "rot": Vector3(rng.randf() * 3, rng.randf() * 3, 0)})
 		var m := put(f.mesh(), solid, Vector3(rng.randf_range(-34, 34), rng.randf_range(-13, 15), rng.randf_range(-75, -16)), after)
 		m.set_meta("spin", Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3), rng.randf_range(-0.2, 0.2)))
@@ -128,6 +128,14 @@ func _cabin() -> void:
 func _station() -> void:
 	station = Node3D.new()
 	add_child(station)
+	_traffic()
+	var real := StationView.new() # the game's own station
+	if "far_far" in real:
+		const SIZE := 0.31
+		real.transform = Transform3D(Basis().scaled(Vector3.ONE * SIZE), Vector3(-256, -100, -256) * SIZE)
+		station.add_child(real)
+		return
+	real.free()
 	hull = make("block", {"up_col": Color(0.1, 0.12, 0.3), "cell": 1.6, "lit": 0.42, "power": 1.0, "grain": 0.12, "pane": Vector2(1.5, 1.9)})
 	var c := [Color(0.5, 0.47, 0.51), Color(0.4, 0.38, 0.44), Color(0.58, 0.55, 0.57), Color(0.28, 0.265, 0.33)]
 	const R := 62.0
@@ -169,6 +177,8 @@ func _station() -> void:
 		brick(hull, Vector3(0.5, 15, 6.8), p, Color(0.13, 0.16, 0.45), 0, 0.0, 0.15, Vector3(0, -a, 0))
 	var n := pack(hull)
 	n.reparent(station, false)
+
+func _traffic() -> void:
 	for i in 5:
 		var s := Node3D.new()
 		add_child(s)
@@ -280,20 +290,21 @@ func alone(u: float, dt: float, cam: Camera3D) -> void:
 	env.ambient_light_energy = 0.3
 	cabin.position = Vector3.ZERO
 	child.position = Vector3(0, 0.12, -0.12)
-	child.rotation = Vector3(0, -0.32, 0)
+	child.rotation = Vector3(0, -0.95, 0)
 	var down := ramp(u, 5.4, 7.2) - ramp(u, 9.6, 11.0)
-	story.Cast.move(child, dt, 4, 0, {"face": "sad", "pitch": 0.14 - down * 0.5 + sin(t * 1.6) * 0.015, "head": -0.2 + down * 0.1})
+	story.Cast.move(child, dt, 4, 0, {"face": "sad", "pitch": 0.14 - down * 0.5 + sin(t * 1.6) * 0.015, "head": -0.35 + down * 0.15})
 	cabin_lamp.position = Vector3(0.9, 1.75, 0.55)
 	cabin_lamp.light_energy = 0.55 + 0.05 * sin(t * 2.2)
 	cabin_rim.position = Vector3(-0.35, 1.5, -1.0)
-	cabin_rim.light_energy = 1.1
+	cabin_rim.light_energy = 1.6
 	_debris(u, Vector3(-0.42, 0.05, 0.25))
 	var k := soft(u / 12.0)
-	look(cam, Vector3(1.22 - k * 0.08, 1.22, 0.44 + k * 0.06), Vector3(-0.3, 1.13, -0.52), 44)
+	look(cam, Vector3(0.86 - k * 0.07, 1.02, 0.28 + k * 0.05), Vector3(-0.2, 0.98, -0.62), 48)
 	cam.position.y += sin(t * 0.7) * 0.012
 
 func road(u: float, _dt: float, cam: Camera3D) -> void:
 	_step([ship, station, earth, giant, star])
+	key.light_energy = 2.6
 	var k := soft(u / 10.0)
 	station.position = Vector3(30, 2, -170)
 	station.rotation = Vector3(0.24, u * 0.016, 0.05)

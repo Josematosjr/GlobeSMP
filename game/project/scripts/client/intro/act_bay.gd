@@ -56,7 +56,7 @@ func build() -> void:
 	for s in [-1, 1]:
 		brick(hall, Vector3(1.2, 9.4, 1.6), Vector3(s * 5.6, 4.7, 23.8), d.lightened(0.08))
 		brick(strips, Vector3(0.2, 8.0, 0.2), Vector3(s * 4.8, 4.2, 22.9), Color(1, 0.5, 0.2), 0, 0.0, 2.2)
-	brick(strips, Vector3(10, 9, 0.2), Vector3(0, 4.4, 26), Color(0.75, 0.2, 0.08), 0, 0.0, 0.9)
+	brick(strips, Vector3(10, 9, 0.2), Vector3(0, 4.4, 26), Color(0.5, 0.18, 0.08), 0, 0.0, 0.0)
 	pack(hall)
 	pack(strips, false)
 	# launch plate
@@ -78,17 +78,17 @@ func build() -> void:
 	cabin.position = POD + Vector3(0, 0.75, 0)
 	cabin.rotation.y = PI
 	add_child(cabin)
-	put(Props.cabin(), cabin_mat, Vector3.ZERO, cabin)
+	put(Props.cabin(0.8), cabin_mat, Vector3.ZERO, cabin)
 	var g := StandardMaterial3D.new()
 	g.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	g.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	g.albedo_color = Color(1.0, 0.6, 0.3, 0.05)
+	g.albedo_color = Color(1.0, 0.6, 0.3, 0.014)
 	g.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var gf := Forge.new() # slanted streaks of light on the glass
 	for q in [[-0.75, 0.22], [-0.48, 0.07], [0.7, 0.3]]: gf.box(Vector3(q[1], 1.7, 0.001), Vector3(q[0], 1.3, -1.1), Color.WHITE, {"b": 0.0, "rot": Vector3(0, 0, -0.35)})
 	glass = put(gf.mesh(), g, Vector3.ZERO, cabin)
-	words("B7", 3.4, Color(1.7, 0.2, 0.17), Vector3(-10.5, 8.2, -15.3))
+	words("B7", 3.4, Color(1.7, 0.2, 0.17), Vector3(-12.2, 8.6, -15.3))
 	sign_ = notice([["FINAL EVACUATION UNIT", 0.52, 1.1], ["CAPACITY: 1", 0.62, 0.3], ["-", 0, -0.2], ["LAUNCH READY", 0.62, -0.85]], Vector2(6.6, 3.5))
 	sign_.transform = Transform3D(Basis(Vector3.UP, -0.34) * Basis(Vector3.BACK, 0.05), Vector3(4.9, 3.5, -6.0))
 	sun(Vector3(-0.3, -1, -0.35), Color(1.0, 0.3, 0.25), 0.5, true, 40)
@@ -99,7 +99,7 @@ func build() -> void:
 	seat_lamp = lamp(Vector3(0, 2.0, -0.4), Color(1.0, 0.6, 0.3), 0.0, 4.0, cabin)
 	blast = glow(POD + Vector3(0, 0, 0), 14, Color(0.5, 0.8, 1.0), 0.0)
 	steam = smoke(Vector3(POD.x, 0.1, POD.z), Vector2(3.6, 3.4), 1.6, 70, Vector2(0.06, 0.2), Color(0.4, 0.13, 0.14))
-	fog_burst = bits(320, func(_i): return POD + Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2)), Vector2(0.12, 0.5), {"start": 98.6, "life": 2.2, "vel": Vector3(0, 0.8, 0), "spread": 3.4, "swirl": 1.2, "size0": 0.5, "size1": 1.5, "g0": 1.6, "g1": 1.0, "c0": Color(0.65, 0.8, 1.0), "c1": Color(0.4, 0.4, 0.55), "c2": Color(0.16, 0.1, 0.14)})
+	fog_burst = bits(320, func(_i): return POD + Vector3(rng.randf_range(-6, 6), -0.4, rng.randf_range(5, 9)), Vector2(0.12, 0.4), {"start": 98.6, "life": 2.2, "vel": Vector3(0, 0.8, 0), "spread": 1.6, "swirl": 1.0, "size0": 0.5, "size1": 1.3, "g0": 1.6, "g1": 1.0, "c0": Color(0.65, 0.8, 1.0), "c1": Color(0.4, 0.4, 0.55), "c2": Color(0.16, 0.1, 0.14)})
 	embers(AABB(Vector3(-14, 1, -12), Vector3(28, 9, 26)), 90, 0.4, Vector2(0.015, 0.045))
 	var Cast: GDScript = story.Cast
 	for q in [[-8.4, -7.5, 0.6], [-7.2, -8.4, 0.2], [-7.6, -5.6, 1.3], [8.2, -3.6, -0.7], [9.4, -5.0, -1.1]]:
@@ -146,14 +146,14 @@ func wide(u: float, dt: float, cam: Camera3D) -> void:
 	var z := maxf(3.0, 9.6 - u * 1.75) # they come in past the camera and slow down
 	var go := z > 3.0
 	for q in [["father", -0.2, 0.2], ["mother", 1.1, 0.0], ["child", 0.45, -0.5]]:
-		var a := _stand(q[0], Vector3(q[1] + 0.6, 0, z + q[2]), 0.12)
+		var a := _stand(q[0], Vector3(q[1] + 0.55, 0, z - 1.2 + q[2]), 0.32)
 		C.move(a, dt, 1 if go else 0, 1.75 if go else 0.0, {"face": "worried", "pitch": 0.1, "head": 0.25 if not go else 0.0})
 	key.position = Vector3(-1.5, 2.2, 0.5)
 	key.light_energy = 2.2
 	fill.position = POD + Vector3(0.6, 2.0, 3.4)
-	fill.light_energy = 2.2
+	fill.light_energy = 4.5
 	var k := soft(u / 7.0)
-	look(cam, Vector3(3.6 - k * 1.1, 1.25 + k * 0.35, 12.4 - k * 1.6), Vector3(0.7, 3.5 - k * 0.2, -5.0), 46)
+	look(cam, Vector3(1.9 - k * 0.7, 1.3 + k * 0.3, 10.6 - k * 1.6), Vector3(1.0, 3.3 - k * 0.2, -5.0), 46)
 	shake(cam, 0.3)
 
 func board(u: float, dt: float, cam: Camera3D) -> void: ## 61 to 76: one seat, and the choice
@@ -192,7 +192,7 @@ func board(u: float, dt: float, cam: Camera3D) -> void: ## 61 to 76: one seat, a
 		key.light_energy = 1.8
 		fill.position = base + Vector3(-0.3, 1.8, -2.0)
 		fill.light_energy = 2.2
-		look(cam, base + Vector3(-1.7 + k * 0.1, 1.05, 2.7 - k * 0.12), base + Vector3(0.3, 0.95, 0.1), 38)
+		look(cam, base + Vector3(-1.8 + k * 0.1, 1.05, 3.1 - k * 0.12), base + Vector3(0.35, 1.05, 0.1), 38)
 	else: # into the pod, and the door comes down
 		var k := u - 11.6
 		var o := pod.basis
@@ -214,34 +214,34 @@ func _through_glass(dt: float, lift: float, press: float, face: String) -> void:
 	cabin.position.y += lift
 	var C = story.Cast
 	var sway := sin(t * 1.1) * 0.015
-	var g := POD + Vector3(0, 0.66, 1.8)
-	var f := _stand("father", g + Vector3(0.62 + sway, 0, 0.02 + (1.0 - press) * 0.55), 0.26)
-	var m := _stand("mother", g + Vector3(-0.62 - sway, 0, 0.05 + (1.0 - press) * 0.5), -0.26)
-	var up := 1.32 * press
-	C.move(f, dt, 0, 0, {"face": face, "pitch": -0.22 + sin(t * 1.7) * 0.02, "head": 0.12, "arm_l": Vector3(up, 0, 0.1), "fore_l": Vector3(0.75 * press, 0, 0), "arm_r": Vector3(up * 0.95, 0, -0.1), "fore_r": Vector3(0.8 * press, 0, 0)})
-	C.move(m, dt, 0, 0, {"face": face, "pitch": -0.26 + sin(t * 1.5 + 1.0) * 0.02, "head": -0.12, "arm_r": Vector3(up, 0, -0.1), "fore_r": Vector3(0.75 * press, 0, 0), "arm_l": Vector3(up * 0.95, 0, 0.1), "fore_l": Vector3(0.8 * press, 0, 0)})
-	var c := _stand("child", cabin.position + Vector3(0, 0.12, -0.12), PI)
-	C.move(c, dt, 4, 0, {"face": "sad", "pitch": 0.18, "head": sin(t * 0.9) * 0.16})
-	key.position = POD + Vector3(0, 1.95, 1.55)
-	key.light_energy = 1.7 + 0.12 * sin(t * 9.0)
+	var g := POD + Vector3(0, 0.52, 1.5)
+	var f := _stand("father", g + Vector3(0.5 + sway, 0, 0.02 + (1.0 - press) * 0.55), 0.3)
+	var m := _stand("mother", g + Vector3(-0.5 - sway, 0, 0.05 + (1.0 - press) * 0.5), -0.3)
+	var up := 1.0 * press
+	C.move(f, dt, 0, 0, {"face": face, "pitch": -0.22 + sin(t * 1.7) * 0.02, "head": 0.12, "tilt": 0.09, "arm_l": Vector3(up, 0, 0.1), "fore_l": Vector3(0.75 * press, 0, 0), "arm_r": Vector3(up * 0.95, 0, -0.1), "fore_r": Vector3(0.8 * press, 0, 0)})
+	C.move(m, dt, 0, 0, {"face": face, "pitch": -0.26 + sin(t * 1.5 + 1.0) * 0.02, "head": -0.12, "tilt": -0.09, "arm_r": Vector3(up, 0, -0.1), "fore_r": Vector3(0.75 * press, 0, 0), "arm_l": Vector3(up * 0.95, 0, 0.1), "fore_l": Vector3(0.8 * press, 0, 0)})
+	var c := _stand("child", cabin.position + Vector3(0, 0.12, 0.3), PI)
+	C.move(c, dt, 0, 0, {"face": "sad", "pitch": 0.18, "head": sin(t * 0.9) * 0.16})
+	key.position = POD + Vector3(0, 1.75, 1.0)
+	key.light_energy = 1.05 + 0.12 * sin(t * 9.0)
 	key.omni_range = 5
-	seat_lamp.light_energy = 0.5
+	seat_lamp.light_energy = 0.12
 	for n in family: family[n].visible = true
 
 func glass_in(u: float, dt: float, cam: Camera3D) -> void:
 	_through_glass(dt, 0.0, soft(u / 1.6), "sad")
 	var k := soft(u / 9.5)
-	look(cam, cabin.position + Vector3(0.05, 1.36, -1.05 + k * 0.22), cabin.position + Vector3(0, 1.4, 1.6), 42)
+	look(cam, cabin.position + Vector3(0.04, 1.34, -1.1 + k * 0.2), cabin.position + Vector3(0, 1.32, 1.6), 32)
 	shake(cam, 0.12)
 
 func glass_out(u: float, dt: float, cam: Camera3D) -> void: # the child, seen from between them
 	_through_glass(dt, 0.0, 1.0, "sad")
 	var c: Node3D = family.child
-	story.Cast.move(c, 0.0, 4, 0, {"face": "sad", "pitch": 0.3, "arm_r": Vector3(1.0, 0, 0) * ramp(u, 1.2, 2.2), "fore_r": Vector3(0.5, 0, 0) * ramp(u, 1.2, 2.2)})
-	seat_lamp.light_energy = 1.7
+	story.Cast.move(c, 0.0, 0, 0, {"face": "sad", "pitch": 0.3, "arm_r": Vector3(1.0, 0, 0) * ramp(u, 1.2, 2.2), "fore_r": Vector3(0.5, 0, 0) * ramp(u, 1.2, 2.2)})
+	seat_lamp.light_energy = 0.9
 	fill.position = cabin.position + Vector3(-0.8, 1.5, -0.6)
 	fill.light_energy = 0.7
-	look(cam, cabin.position + Vector3(0.06, 1.42, 2.9 - u * 0.05), cabin.position + Vector3(0, 0.98, 0), 24)
+	look(cam, cabin.position + Vector3(0.24, 1.36, 1.02 - u * 0.015), cabin.position + Vector3(0.0, 1.08, 0.2), 58)
 	shake(cam, 0.12)
 
 func part(u: float, dt: float, cam: Camera3D) -> void: # engines wake, and the pod climbs away from their hands
@@ -250,9 +250,9 @@ func part(u: float, dt: float, cam: Camera3D) -> void: # engines wake, and the p
 	_through_glass(dt, lift, 1.0 - away, "sad" if u < 6.0 else "worried")
 	blast.visible = u > 6.0
 	blast.position = POD + Vector3(0, -0.4, 1.0)
-	(blast.material_override as ShaderMaterial).set_shader_parameter("power", 1.6 * ramp(u, 6.0, 8.5))
+	(blast.material_override as ShaderMaterial).set_shader_parameter("power", 0.7 * ramp(u, 6.0, 8.5))
 	fill.position = POD + Vector3(0, 0.5, 2.6)
-	fill.light_energy = 5.0 * ramp(u, 6.0, 8.0)
+	fill.light_energy = 2.2 * ramp(u, 6.0, 8.0)
 	var k := soft(u / 6.0)
-	look(cam, cabin.position + Vector3(0.0, 1.38, -0.95 + k * 0.25), cabin.position + Vector3(0, 1.4 - ramp(u, 7.6, 10.0) * 0.8, 1.6), 42 - k * 3)
+	look(cam, cabin.position + Vector3(0.0, 1.36, -1.1 + k * 0.12), cabin.position + Vector3(0, 1.3 - ramp(u, 7.6, 10.0) * 0.8, 1.6), 32 - k * 2)
 	shake(cam, 0.12 + 1.5 * ramp(u, 5.8, 8.5), 1.6)

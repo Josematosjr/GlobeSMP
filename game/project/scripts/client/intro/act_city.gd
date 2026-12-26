@@ -48,7 +48,7 @@ func build() -> void:
 	beam = put(_beam(), solid, Vector3(-3, 12, 0))
 	var Cast: GDScript = story.Cast
 	for i in 22: crowd.append({"a": Cast.person(self, i % 6), "x": rng.randf_range(-6.2, 6.2), "z": rng.randf_range(0, 46), "v": rng.randf_range(4.0, 5.6)})
-	witness = Cast.person(self, 1)
+	witness = Cast.witness(self)
 	family = {"father": Cast.father(self), "mother": Cast.mother(self), "child": Cast.child(self)}
 	all({"fog_col": Color(0.4, 0.07, 0.12), "fog_hot": Color(0.7, 0.16, 0.12), "fog_dir": Vector3(-0.25, 0.1, -1), "fog_density": 0.0042, "fog_low": 5.0, "fog_low_k": 0.004})
 	solid.set_shader_parameter("rim", 1.1)
@@ -201,11 +201,11 @@ func fall_street(u: float, dt: float, cam: Camera3D) -> void:
 	witness.visible = true
 	var turn := ramp(u, 0.5, 1.2) - ramp(u, 3.5, 4.0) # looks back at the falling sky, then runs
 	var go := maxf(0.0, u - 3.9)
-	witness.position = Vector3(-1.15 + go * 0.5, 0, 5.2 + go * go * 1.7)
-	witness.rotation.y = PI + 0.5 - turn * 0.75
-	story.Cast.move(witness, dt, 2 if go > 0 else 0, go * 3.4, {"face": "worried" if u < 1.0 else "shocked", "head": -turn * 0.95, "pitch": turn * 0.25, "breathe": 1.0})
-	front.position = Vector3(1.8, 2.4, 7.4)
-	front.light_energy = 1.5
+	witness.position = Vector3(-0.78 + go * 0.4, -0.12, 5.7 + go * go * 1.7)
+	witness.rotation.y = PI + 0.3 + turn * 0.25
+	story.Cast.move(witness, dt, 2 if go > 0 else 0, go * 3.4, {"face": "worried" if u < 1.0 else "shocked", "head": 0.1 + turn * 0.35, "pitch": 0.05 + turn * 0.12})
+	front.position = Vector3(0.9, 2.3, 7.5)
+	front.light_energy = 2.4
 	look(cam, Vector3(0.35 - u * 0.06, 1.62, 8.1), Vector3(0.9, 3.9 - ramp(u, 3.0, 5.0) * 0.6, -8), 44)
 	shake(cam, 0.45 + jolt())
 
@@ -247,7 +247,7 @@ func escape_front(u: float, dt: float, cam: Camera3D) -> void:
 	front.position = Vector3(1.6, 2.3, z + 2.6)
 	front.light_energy = 1.7
 	var k := soft(u / 6.0)
-	look(cam, Vector3(0.75 - k * 1.2, 1.42, z + 3.5 - k * 0.7), Vector3(0.02, 1.34, z), 38)
+	look(cam, Vector3(0.65 - k * 1.05, 1.22, z + 2.75 - k * 0.6), Vector3(0.02, 1.4, z), 38)
 	shake(cam, 0.9 + jolt() * 0.7, 1.25)
 
 func escape_side(u: float, dt: float, cam: Camera3D) -> void:
@@ -257,11 +257,13 @@ func escape_side(u: float, dt: float, cam: Camera3D) -> void:
 	var z := family_z()
 	wall_fire.position = Vector3(-5.5, 2.2, z)
 	wall_fire.light_energy = 6.0
+	front.position = Vector3(2.6, 2.0, z + 2.4)
+	front.light_energy = 1.4
 	beam.visible = true
 	var ft := maxf(0.0, u - 1.7)
 	beam.position = Vector3(-1.2, maxf(0.55, 13.0 - 4.9 * ft * ft), 26.5)
 	beam.rotation = Vector3(0.12 if beam.position.y > 0.6 else 0.02, 1.2, minf(ft, 1.6) * 0.5)
-	look(cam, Vector3(5.0 - u * 0.2, 1.0, z + 1.3 - u * 0.2), Vector3(0, 1.35, z + 0.35), 36, 0.015)
+	look(cam, Vector3(3.9 - u * 0.2, 1.05, z + 2.1 - u * 0.25), Vector3(0, 1.3, z + 0.25), 36, 0.015)
 	shake(cam, 0.8 + 2.4 * exp(-absf(u - 3.3) * 3.0) + jolt() * 0.6, 1.2)
 
 func escape_gate(u: float, dt: float, cam: Camera3D) -> void:
