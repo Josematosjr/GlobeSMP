@@ -75,7 +75,7 @@ for p in P:
         if c["kind"] not in "giant sink garden heart bones star ring arches tower hall home wreck crash mine pool city".split(): bad(w)
         [blk(c[k], w) for k in "abc" if c.get(k)]
         if set(c["biomes"] or []) - names or ("biome" in c and c["biome"] not in names): bad(f"{w}: landscape")
-        if "grows" in c: blk(c["grows"]["log"], w); c["grows"]["kind"] in kinds or bad(w)
+        if "grows" in c: [blk(c["grows"][k], w) for k in ("log", "leaves") if c["grows"].get(k)]; c["grows"]["kind"] in kinds or bad(w)
         if not c["say"] or any(n.count("%s") > 1 for n in c["names"]): bad(f"{w}: name")
     for k, v in p.get("ground", {}).items():
         if isinstance(v, str): blk(v, p["id"])

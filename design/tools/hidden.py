@@ -87,7 +87,7 @@ def ruins():
                 "palm_planks", "palm_log", "lantern", log="limestone", vines="wild_wheat"),
             ruin("wreck", .24, ["ocean", "coral_reef", "sea_shelf", "kelp_forest"], "The Long Fleet", SHIP, [
                 "Nineteen ships of the Long Fleet set out. The other eighteen sent letters.", "Her cargo was bells. On quiet days you may hear why she sank.", "The captain's log ends in the middle of a joke."],
-                "oak_planks", "spruce_log", "glow_sponge", vines="white_wool", sharp=True),
+                "oak_planks", "spruce_log", "glow_sponge", vines="wool", sharp=True),
             ruin("wreck", .24, ["deep_ocean", "frozen_sea"], "The Ice Whalers", SHIP, [
                 "They followed a whale for a year, and were starting to like it.", "The ice let her go in spring, straight down.", "Everybody got off in time. The cat went back for the ship."],
                 "spruce_planks", "redwood_log", "glow_sponge", vines="light_grey_wool", sharp=True),
