@@ -21,6 +21,7 @@ const LOOM := 0.17 ## half the angle (radians) a world in the sky is made to fil
 var globes := {}
 var clouds := MeshInstance3D.new()
 var cloud_mat := ShaderMaterial.new()
+var sea_mat := ShaderMaterial.new() ## for worlds whose clouds lie below, see cloudsea.gdshader
 var station_proxy: StationView
 var near_r := 0.0
 var most := 0 ## triangles of real blocks before the simpler far land takes over, 0: no limit
@@ -105,6 +106,7 @@ func _ready() -> void:
 	Models.send()
 	apply({"view": radius, "shadows": true, "clouds": true, "simple": false, "bloom": false, "lowtex": false}, detail)
 	cloud_mat.shader = preload("res://shaders/clouds.gdshader")
+	sea_mat.shader = preload("res://shaders/cloudsea.gdshader")
 	clouds.mesh = disc()
 	clouds.custom_aabb = AABB(Vector3(-2, -9000, -2), Vector3(4, 18000, 4))
 	pictures = Air.pictures()
@@ -537,9 +539,10 @@ func _weather(pl: Dictionary, outer: bool, eye: Vector3, dt: float) -> void:
 		_weather_old = 0.5
 		var x := int(ox + eye.x)
 		var z := int(oz + eye.z)
-		biome = "" if outer else Data.biome_info(pl.id, here().biome(x, z)).get("id", "")
+		var deep := Air.sunk(pl, eye.y) > 0.5
+		biome = "" if outer else Data.biome_info(pl.id, here().biome_under(x, z) if deep else here().biome(x, z)).get("id", "")
 		open_sky = outer or here().sky_open(x, int(eye.y), z)
-		_cave_to = 1.0 if not open_sky and not underwater and eye.y < here().height(x, z) - 4.0 else 0.0
+		_cave_to = 1.0 if not open_sky and not underwater and (deep or eye.y < here().height(x, z) - 4.0) else 0.0
 		if _cave_to > 0.0: _cave_col = _cave_colour(pl, here().cave_at(x, int(eye.y), z))
 		_weather_to = Weather.NONE if outer else Weather.at(pl, biome, ox + eye.x, eye.y, oz + eye.z, time, forced)
 	var to: Array = Air.land(biome)
@@ -623,12 +626,13 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	rs.global_shader_parameter_set("g_under", (1.0 - 0.7 * gloom) * vis if underwater else 0.0)
 	var thick: float = m.haze * (1.0 + 7.0 * weather.rain + 14.0 * weather.snow + 60.0 * weather.dust + 26.0 * weather.fog + 2.0 * maxf(0.0, weather.ash - 0.45)) / 10000.0
 	if sea_of_clouds: thick += 0.16 * smoothstep(0.0, 0.5, sunk) * smoothstep(1.0, 0.5, sunk) # inside the clouds nobody sees far
+	if sunk > 0.5: thick = maxf(thick, 3.2 / (near_radius() * 32.0)) # nothing is drawn beyond the last blocks there
 	if underwater:
 		rs.global_shader_parameter_set("g_haze", Vector4(0.019, 0.0001, 96.0, 1.0))
 		rs.global_shader_parameter_set("g_mist", Vector4(0, 0.1, 96.0, 0))
 	else:
 		rs.global_shader_parameter_set("g_haze", Vector4(thick * air, 1.0 / float(m.haze_top), 96.0, 0.985))
-		rs.global_shader_parameter_set("g_mist", Vector4((m.mist * 0.0035 + weather.fog * 0.02) * air, 1.0 / (13.0 + 22.0 * weather.fog), 97.0, 0.0))
+		rs.global_shader_parameter_set("g_mist", Vector4((m.mist * 0.0035 + weather.fog * 0.02) * air, 1.0 / (13.0 + 22.0 * weather.fog), 97.0 if not sea_of_clouds else (92.0 if sunk < 0.5 else 30.0), 0.0))
 	sky_mat.set_shader_parameter("sun", sd)
 	mats[3].set_shader_parameter("sun", sd)
 	sky_mat.set_shader_parameter("air", 1.0 if underwater else air)
@@ -713,22 +717,25 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var tall := 52.0
 	if sea_of_clouds:
 		base = Air.SEA_LOW + 2.0
-		tall = Air.SEA_HIGH - base
+		tall = Air.BILLOW - base
+		if clouds.material_override != sea_mat: clouds.material_override = sea_mat
+	elif clouds.material_override != cloud_mat: clouds.material_override = cloud_mat
 	clouds.visible = (clouds_on or sea_of_clouds) and not outer and cover > 0.0 and vac < 0.98 and not underwater
 	rs.global_shader_parameter_set("g_cloud", Vector4(fposmod(ox + time * 2.2, tile), fposmod(oz, tile), base, tall))
 	rs.global_shader_parameter_set("g_cloud2", Vector4(cover, 0.55 * vis * (1.0 - 0.8 * gloom) * smoothstep(0.02, 0.2, up) if clouds.visible and not sea_of_clouds else 0.0, wet, 0.0 if outer or pl.id == "luna" else maxf(0.3, weather.wind)))
 	if clouds.visible:
 		var inside: bool = eye.y > base - 14.0 and eye.y < base + tall + 2.0
-		cloud_mat.set_shader_parameter("sea", 1.0 if sea_of_clouds else 0.0)
 		var over: bool = eye.y > base + tall
-		cloud_mat.set_shader_parameter("inside", int(inside))
+		var cm: ShaderMaterial = clouds.material_override
+		cm.set_shader_parameter("inside", int(inside))
+		if sea_of_clouds: cm.set_shader_parameter("warm", (m.hor as Color).lerp(m.side, 0.35 * (1.0 - sunk)).linear_to_srgb())
 		clouds.position = Vector3(eye.x, base + tall if over else base - 12.0, eye.z)
 		clouds.scale = Vector3(1, 1, 1) if inside else Vector3(1, 0, 1) * (11000.0 + 4.0 * maxf(0.0, eye.y - base)) + Vector3(0, 1, 0)
-		cloud_mat.set_shader_parameter("fade", 1.0 - smoothstep(0.55, 0.95, vac))
-		cloud_mat.set_shader_parameter("lit", (m.white as Color).linear_to_srgb())
-		cloud_mat.set_shader_parameter("dark", (m.under as Color).linear_to_srgb())
-		cloud_mat.set_shader_parameter("steps", CLOUDS[Quality.level][0])
-		cloud_mat.set_shader_parameter("cell", CLOUDS[Quality.level][1])
+		cm.set_shader_parameter("fade", 1.0 - smoothstep(0.55, 0.95, vac))
+		cm.set_shader_parameter("lit", (m.white as Color).linear_to_srgb())
+		cm.set_shader_parameter("dark", (m.under as Color).linear_to_srgb())
+		cm.set_shader_parameter("steps", CLOUDS[Quality.level][0])
+		cm.set_shader_parameter("cell", CLOUDS[Quality.level][1])
 	# beams of light: towards the sun between leaves and towers, or down through the sea
 	var beam := 0.0
 	var ahead := -cam.global_basis.z.dot(sd)

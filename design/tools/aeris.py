@@ -30,7 +30,7 @@ b("aerolith_bricks", "Aerolith Bricks", "#a9a0c2", "brick", 1.6, "pickaxe", 1); 
 b("storm_rock", "Storm Rock", "#454058", "stone", 1.9, "pickaxe", 1, groups=["cobble"]); b("storm_soil", "Storm Soil", "#3a3c50", "noise", .6, "shovel"); turf("fen_turf", "Fen Turf", "#2c8a86", "storm_soil", "#3a3c50")
 say("aerolith", "Light rock. Whole islands of it hang over the clouds.")
 # ------------------------------------------------------------------ wood
-b("skyblossom_log", "Skyblossom Log", "#5a3a4c", "log", 1.5, "axe", groups=["logs"])
+b("skyblossom_log", "Skyblossom Log", "#80586c", "log", 1.5, "axe", groups=["logs"])
 b("skyblossom_leaves", "Skyblossom", "#ff9ed0", "leaves", .2, None, 0, D(("skyblossom_sapling", 1, .06), ("stick", 1, .1)), transparent=True)
 b("skyblossom_planks", "Skyblossom Planks", "#d98fae", "planks", 1.2, "axe", groups=["planks"])
 b("skyroot", "Skyroot", "#7a5f58", "log", 1.8, "axe", groups=["logs"])

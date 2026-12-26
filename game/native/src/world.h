@@ -142,6 +142,7 @@ class GlobeWorld : public godot::RefCounted {
 	godot::Transform3D spot(const ColR &c, int sy) const;
 	void free_col(ColR &c);
 	void find_visible(int pcx, int pcz, int sy, int radius);
+	uint8_t half = 255; // the sections that are drawn at all, one bit each
 	void scan(int pcx, int pcz, int sy, int radius, int64_t pax);
 	bool lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, float alt);
 	void draw_lods(const godot::Vector3 &p);
@@ -187,10 +188,14 @@ public:
 	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
+	int biome_under(int64_t x, int64_t z) const;
+	int floor_y(int64_t x, int y, int64_t z) const;
+	godot::PackedFloat32Array sky_falls(double x, double z, double r) const;
+	godot::PackedFloat32Array sky_vents(double x, double z, double r) const;
 	int cave_at(int64_t x, int y, int64_t z) const; // the block that gives the cave here its colour, 0 in plain rock
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
-	godot::PackedByteArray roofs(int64_t x, int64_t z, int n) const;
+	godot::PackedByteArray roofs(int64_t x, int64_t z, int n, int y) const;
 	godot::PackedByteArray shore(int64_t x, int64_t z, int n) const;
 	godot::PackedFloat32Array plumes(double x, double z, double r) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;

@@ -8,7 +8,7 @@
 
 namespace globe {
 
-constexpr int CLOUD_LO = 72, CLOUD_HI = 86;
+constexpr int CLOUD_LO = GLOW_AT, CLOUD_HI = 86;
 constexpr int SKY_CELL = 512, SKY_MINI = 256, SKY_GIANT = 64;
 constexpr float NO_LAND = -9.0f;
 

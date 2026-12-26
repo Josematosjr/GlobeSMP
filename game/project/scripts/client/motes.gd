@@ -113,7 +113,7 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -
 	if l != "" and w.rain + w.snow + w.dust > 0.3 and not v.underwater: l = ""
 	_use(life, l, LIFE.get(l, {}), LIFE[l].n if l != "" else 0.0, lit)
 	var roofed: bool = fall.visible and not v.underwater
-	if roofed and ((at - _roof_at).length_squared() > 36 or Time.get_ticks_msec() > _roof_old): _look_up(v, at)
+	if roofed and ((at - _roof_at).length_squared() > 36 or Time.get_ticks_msec() > _roof_old): _look_up(v, at, int(eye.y))
 	for n in [fall, life]:
 		if not n.visible: continue
 		var b: Vector3 = n.material_override.get_shader_parameter("box")
@@ -123,10 +123,10 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -
 
 ## Rain stays outside: the highest block of every column around the player. Looked up again after a few steps, and
 ## every two seconds for what somebody built or broke.
-func _look_up(v: View, at: Vector2i) -> void:
+func _look_up(v: View, at: Vector2i, y: int) -> void:
 	_roof_at = at
 	_roof_old = Time.get_ticks_msec() + 2000
-	var im := Image.create_from_data(64, 64, false, Image.FORMAT_R8, v.here().roofs(at.x - 32, at.y - 32, 64))
+	var im := Image.create_from_data(64, 64, false, Image.FORMAT_R8, v.here().roofs(at.x - 32, at.y - 32, 64, y))
 	if _roof: _roof.update(im)
 	else: _roof = ImageTexture.create_from_image(im)
 	fall.material_override.set_shader_parameter("roof", _roof)

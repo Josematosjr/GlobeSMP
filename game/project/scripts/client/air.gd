@@ -56,11 +56,11 @@ const MOODS := {
 		"light": [0.42, 0.1, 0.8, 1.08, 1.1], "shine": [0.0, 0.2, 0.6, 0.5, 0.3],
 		"haze": 2.6, "haze_top": 90.0, "mist": [0.9, 0.9, 0.9, 0.7, 0.5], "cover": 0.0, "cirrus": 0.8},
 	"aeris": { # pastel, and the sea of clouds glows by itself at night
-		"zen": ["#1e1a5e", "#3c3490", "#7c74d0", "#7c92ec", "#6ea4f6"], "hor": ["#4c4aa6", "#a873c4", "#ffb0b4", "#ffd2c8", "#fcd9ea"],
-		"side": ["#5250ac", "#ff8fa4", "#ffc078", "#ffe0a8", "#ffeede"], "anti": ["#403c94", "#6e56b0", "#cc9ce0", "#dcc4f4", "#d2d4ff"],
+		"zen": ["#1e1a5e", "#3c3490", "#7468d0", "#6c84ec", "#5c94f8"], "hor": ["#4c4aa6", "#a873c4", "#ff9cac", "#ffc0c4", "#ffbce0"],
+		"side": ["#5250ac", "#ff8fa4", "#ffb468", "#ffd498", "#ffd8d0"], "anti": ["#403c94", "#6e56b0", "#c08ce0", "#d0b0f4", "#c4c0ff"],
 		"sun": ["#92a0ec", "#92a0ec", "#ff9c6c", "#ffc890", "#ffe8c0"], "shade": ["#5a5cb4", "#665cb0", "#9880c4", "#9c94d0", "#9ca0dc"],
 		"glow": ["#000000", "#e8608c", "#ff9470", "#ffc088", "#fff0d8"],
-		"white": ["#8088ea", "#c884d0", "#ffc8c0", "#ffeae0", "#fff4fa"], "under": ["#4c50c0", "#7c58b4", "#cc88c4", "#d4aee0", "#c4b4f0"],
+		"white": ["#7c88f0", "#c884d0", "#ffc4c4", "#ffdce4", "#ffe4f6"], "under": ["#3c44b4", "#6c50b0", "#a868c8", "#a884e4", "#8a8cf0"],
 		"light": [0.46, 0.12, 0.95, 1.26, 1.32], "shine": [0.0, 0.4, 1.1, 0.8, 0.35],
 		"haze": 1.7, "haze_top": 170.0, "mist": [0.3, 0.4, 0.45, 0.4, 0.3], "cover": 1.0, "cirrus": 0.9},
 	"aeris_deep": { # under that sea: no sun, only what comes through the clouds
@@ -75,6 +75,7 @@ const MOODS := {
 ## Worlds with a sea of clouds: the clouds fill the heights between these two (as in sky.h), and below them the air is another.
 const SEA_LOW := 70.0
 const SEA_HIGH := 86.0
+const BILLOW := 116.0 ## the tops of the tallest
 ## How far under such a sea an eye is: 0 above it, 1 below. On other worlds always 0.
 static func sunk(p: Dictionary, y: float) -> float:
 	return 1.0 - smoothstep(SEA_LOW - 2.0, SEA_HIGH - 4.0, y) if p.get("floating", false) else 0.0

@@ -1258,6 +1258,7 @@ struct Generator {
 	}
 	ColPtr finish(std::vector<uint16_t> &b) const {
 		auto c = std::make_shared<Column>();
+		if (kind == SKY) c->glow.resize(CS * CS * 2);
 		for (int s = 0; s < SECS; s++) c->sec[s] = Section::pack(&b[size_t(s) * CS * CS * CS]);
 		for (int z = 0; z < CS; z++)
 			for (int x = 0; x < CS; x++) c->rescan(x, z);

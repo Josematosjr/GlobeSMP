@@ -87,12 +87,8 @@ void GlobeWorld::upload(RID mesh, const SurfaceData &s, const AABB &box, const R
 }
 std::shared_ptr<GlobeWorld::Look> GlobeWorld::look_at(const Column &c) {
 	auto l = std::make_shared<Look>();
-	int lo = 255;
-	for (uint8_t t : c.sky_top) lo = std::min(lo, int(t));
-	for (int s = 0; s < SECS; s++) {
-		l->link[s] = section_links(*c.sec[s]);
-		if (lo < s * CS + CS - 1) l->lit |= 1 << s;
-	}
+	for (int s = 0; s < SECS; s++) l->link[s] = section_links(*c.sec[s]);
+	l->lit = c.lit();
 	return l;
 }
 void GlobeWorld::relook(uint64_t key, int sy, bool links) {
@@ -101,10 +97,7 @@ void GlobeWorld::relook(uint64_t key, int sy, bool links) {
 	if (it == looks.end() || c == cols.end()) return;
 	Look &l = *it->second;
 	if (links) l.link[sy] = section_links(*c->second->sec[sy]);
-	int lo = 255;
-	for (uint8_t t : c->second->sky_top) lo = std::min(lo, int(t));
-	l.lit = 0;
-	for (int s = 0; s < SECS; s++) if (lo < s * CS + CS - 1) l.lit |= 1 << s;
+	l.lit = c->second->lit();
 }
 
 // ---------------------------------------------------------------- near terrain
@@ -255,7 +248,7 @@ void GlobeWorld::find_visible(int pcx, int pcz, int csy, int radius) {
 		for (int sy = start + 1; sy < SECS; sy++) visit(sy, sy - 1);
 		for (int sy = start - 1; sy >= 0; sy--) visit(sy, sy + 1);
 		auto rc = rcols.find(k);
-		if (rc != rcols.end()) { rc->second.see = see; rc->second.see_dark = dark; }
+		if (rc != rcols.end()) { rc->second.see = see & half; rc->second.see_dark = dark & half; }
 	}
 }
 
@@ -397,6 +390,9 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 	auto us = [&] { return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count(); };
 	int64_t pax = ox + int64_t(std::floor(p.x)), paz = oz + int64_t(std::floor(p.z));
 	const int pcx = int(pax >> 5), pcz = int(paz >> 5), csy = std::min(SECS, std::max(0, int(std::floor(p.y / CS))));
+	// a closed sea of clouds hides everything on its other side
+	const uint8_t side = gen->kind != SKY ? 255 : (p.y < float(GLOW_AT + 6) ? 0x07 : 0xfc);
+	if (side != half) { half = side; stale = lod_stale = true; }
 	if (ring_r != radius) {
 		ring_r = radius;
 		ring.clear();
@@ -514,8 +510,9 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		busy = false;
 		if (frame - away_since > 300 && !cols.empty()) forget_near();
 	}
-	// distant terrain
-	if (gen->kind != STATION) {
+	// distant terrain, which has only what stands above the clouds
+	if (half == 0x07) { for (LodDraw &d : lod_list) if (d.n->shown) { rs->instance_set_visible(d.n->inst, false); d.n->shown = false; } drawn_lods = 0; }
+	else if (gen->kind != STATION) {
 		if (lod_stale || lod_inflight > 0 || lod_far != lod_radius || lod_at.distance_squared_to(p) > 36.0f) {
 			lod_stale = false;
 			lod_at = p;
@@ -623,6 +620,7 @@ void GlobeWorld::draw_lods(const Vector3 &p) {
 	const float R = bend_v.x, cover = std::sqrt(float(near_gap)) * CS - CS * 1.42f - 5.0f; // sure to be real blocks
 	const float reach = round ? std::acos(clampf(R / (R + std::max(0.0f, p.y - float(SEA))), -1.0f, 1.0f)) + std::acos(clampf(R / (R + 190.0f), -1.0f, 1.0f)) : 0.0f;
 	drawn_lods = 0;
+
 	for (LodDraw &d : lod_list) {
 		bool on = true;
 		const float half = d.size * 0.5f, dx = std::fabs(d.mid.x - p.x) + half, dz = std::fabs(d.mid.z - p.z) + half;
