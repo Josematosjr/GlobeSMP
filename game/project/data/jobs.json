@@ -1,0 +1,24 @@
+{
+"about": "Meridian's offices, where people sign on for a shift. on: false takes all of them out of the world. Each profession is a file of its own in jobs/. place: a town of places.*.json, the office finds level ground at its edge. jobs: which professions this office has, none means all. How it works: CONTRACTS.md, Professions.",
+"on": false,
+"idle": 1200,
+"away": 1800,
+"day": 700,
+"after": 0.5,
+"back": 0.1,
+"back_most": 40,
+"fetch": 25,
+"offices": [
+	{"id": "headquarters", "world": "meridian", "at": [218.5, 67, 246, 1.5708], "name": "Meridian Transport Headquarters", "region": "Head office", "text": "Every shift in both systems is planned here. The coffee is planned here too, which explains it."},
+	{"id": "riviera", "place": "earth_riviera_town", "name": "Meridian Transport Riviera", "region": "Earth operations", "text": "Short hops along the coast, and long ones for people who missed the short ones."},
+	{"id": "maple_court", "place": "earth_maple_court", "name": "Meridian Transport Maple Court", "region": "Earth operations", "text": "Commuters, mostly. They know the way and will tell you."},
+	{"id": "valle_florido", "place": "earth_valle_florido", "name": "Meridian Transport Valle Florido", "region": "Earth operations", "text": "Mountains on one side, forest on the other, and somebody always wants to go to both."},
+	{"id": "nine_mouths", "place": "earth_nine_mouths", "name": "Meridian Transport Nine Mouths", "region": "Earth operations", "text": "The river has nine mouths and no bridge. Business is good."},
+	{"id": "mbuyuni", "place": "earth_mbuyuni", "name": "Meridian Transport Mbuyuni", "region": "Earth operations", "text": "Research crews, travellers, and a goat that has its own account."},
+	{"id": "tranquility", "place": "luna_tranquility_base", "name": "Meridian Transport Luna", "region": "Moon operations", "text": "No air, no weather, no excuses for being late."},
+	{"id": "first_landing", "place": "oruna_first_landing", "name": "Meridian Transport First Landing", "region": "Oruna operations", "text": "The first office on Oruna. The sign is older than most of the town."},
+	{"id": "amber_harbor", "place": "oruna_amber_harbor", "name": "Meridian Transport Amber Harbor", "region": "Oruna operations", "text": "Where the boats stop, the taxis start."},
+	{"id": "pillar_town", "place": "ashka_pillar_town", "name": "Meridian Transport Ashka", "region": "Outer moon operations", "text": "Please knock the ash off your boots. The taxi's floor is white."},
+	{"id": "bluehaven", "place": "mirel_bluehaven", "name": "Meridian Transport Mirel", "region": "Outer moon operations", "text": "Heated seats are not a luxury here. They are the reason people pay."}
+]
+}
