@@ -27,6 +27,7 @@ class Yard: ## as much of the server as these parts ask for
 	func send(p: Dictionary, kind: String, d: Variant = null) -> void: said[p.id].append([kind, d])
 	func tell(p: Dictionary, t: String, _c := "") -> void: said[p.id].append(["chat", t])
 	func broadcast(kind: String, d: Variant) -> void: for p in players.values(): send(p, kind, d)
+	func send_to(to: Array, kind: String, d: Variant) -> void: for i in to: if players.has(i): send(players[i], kind, d)
 	func mark(kind: String, id: String) -> void: marked[kind + id] = true
 	func did(_p: Dictionary, _w: String, _i := "", _n := 1) -> void: pass
 	func hurt(p: Dictionary, n: float, why: String, _by := {}) -> String:
