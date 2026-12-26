@@ -176,8 +176,13 @@ func _bed(p: Dictionary, at: Vector3i) -> void:
 	m.bed = {"b": p.b, "x": posmod(at.x, Data.planets[p.b].width), "y": at.y, "z": at.z}
 	p.dirty = true
 	_know(p)
-	s.send(p, "spawn", m.bed)
+	_home(p)
 	s.tell(p, "You will come back here from now on, for as long as this bed stands.", "#9ff0b0")
+
+## Tells the player's map where home is.
+func _home(p: Dictionary) -> void:
+	var d: Dictionary = mine(p).bed
+	s.send(p, "home", {"b": d.b, "pos": [d.x + 0.5, float(d.y), d.z + 0.5]})
 
 func _know(p: Dictionary) -> void:
 	var d: Dictionary = mine(p).get("bed", {})
@@ -205,7 +210,7 @@ func _lost(p: Dictionary) -> void:
 	_forget(p)
 	mine(p).bed = {}
 	p.dirty = true
-	s.send(p, "spawn", null)
+	s.send(p, "home", p.spawn)
 	s.tell(p, "Your bed is gone. You will come back to where you started from.", "#ffd27a")
 
 func joined(p: Dictionary) -> void:
@@ -213,7 +218,7 @@ func joined(p: Dictionary) -> void:
 	if d.is_empty(): return
 	if _stands(d):
 		_know(p)
-		s.send(p, "spawn", d)
+		_home(p)
 	else: _lost(p)
 
 func changed(b: int, x: int, y: int, z: int, id: int) -> void:

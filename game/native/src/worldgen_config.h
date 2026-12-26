@@ -57,6 +57,7 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
 	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
 	for (int i = 0; i < lay_ids.size(); i++) g->layout_ids.push_back(uint16_t(lay_ids[i]));
+	g->starters = std::make_shared<StarterPlans>();
 	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
 	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);
 	if (g->mw) {
@@ -70,7 +71,7 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	for (int i = 0; i < bs.size(); i++) {
 		Dictionary d = bs[i];
 		BiomeDef b;
-		b.top = U(d, "top"); b.under = U(d, "under"); b.rock = U(d, "rock");
+		b.top = U(d, "top"); b.under = U(d, "under"); b.rock = U(d, "rock"); b.quarry = U(d, "quarry");
 		PackedFloat32Array l = d.get("land", PackedFloat32Array());
 		for (int k = 0; k < L_N; k++) b.land[k] = k < l.size() ? l[k] : 0.0f;
 		Array ts = d.get("trees", Array());

@@ -58,7 +58,8 @@ def piece(id, name, info, recipe, *, boxes, color="#b08350", tool="axe", hard=1.
     if b.get("cut"):
         b.pop("model", None)
     blocks.append(b)
-    it = {"id": id, "info": info}
+    kind = "Door" if b.get("use") == "door" and group != "curtain" else ("Building piece" if b.get("cut") or group in ("fence", "wall", "ladder", "pane") else "Furniture")
+    it = {"id": id, "info": info, "type": kind}
     if stats:
         it["stats"] = [{"icon": i, "text": t} for i, t in stats]
     if group:
@@ -156,7 +157,7 @@ def box_of(n):
 
 
 def lamp(id, name, info, recipe, light, **k):
-    piece(id, name, info + " Right click switches it on and off.", recipe, use="lamp", on={"light": light, "model": id + "_on", "hint": "Switch off"}, stats=[("light", f"Light {light}")], **k)
+    piece(id, name, info + " Right click switches it on and off.", recipe, use="lamp", on={"light": light, "model": id + "_on", "hint": "Switch off"}, stats=[("light", "Gives bright light when it is on" if light > 10 else "Gives some light when it is on")], **k)
 
 
 piece("bar_stool", "Bar Stool", "Goes well with a kitchen counter.", "2 #planks,1 iron_ingot,1 #wool", boxes=[[3, 0, 3, 13, 13.6, 13]], use="seat", seat=[[8, 13.6, 8]], stats=SEAT1)

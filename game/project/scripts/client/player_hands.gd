@@ -9,6 +9,10 @@ var use_wait := 0.0
 var hit_wait := 0.0
 var target := {}
 var aim_ent := {}
+var struck := -9.0 ## when the last hit landed
+var armed := "?" ## what the marker is getting ready
+var down_now := false ## the left mouse button, now and in the frame before
+var was_down := false
 var outline: MeshInstance3D
 var crack: MeshInstance3D
 var cracks: Array = []
@@ -48,7 +52,28 @@ func _setup_hands() -> void:
 	outline.visible = false
 	crack.visible = false
 
+## How far a weapon reaches along a line, through grass and flowers.
+func _past_plants(from: Vector3, d: Vector3, td: float) -> float:
+	var t: Dictionary = target
+	for i in 8:
+		if not t.has("id") or Data.blocks[t.id].shape != "cross": break
+		if td >= Game.REACH - 1.2: return Game.REACH - 1.0
+		var at := td + 0.15
+		t = world().raycast(view.ox, view.oz, from + d * at, d, Game.REACH - 1.0 - at, false)
+		td = at + float(t.dist) if t.has("dist") else Game.REACH - 1.0
+	return td
+
+## How ready the next hit is, 0 to 1. The server works out the same and decides the damage.
+func charge() -> float: return Game.charge(held(), c.now - struck)
+
 func _aim(dt: float) -> void:
+	was_down = down_now
+	down_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var id: String = c.inv[slot][0] if c.inv.size() > slot and c.inv[slot] else ""
+	if id != armed:
+		armed = id
+		struck = c.now
+		swing_time = 0.3 if held().get("tool") == "axe" else 0.22
 	wait -= dt
 	use_wait -= dt
 	hit_wait -= dt
@@ -62,6 +87,7 @@ func _aim(dt: float) -> void:
 	var d := look()
 	target = world().raycast(view.ox, view.oz, from, d, Game.REACH - 1.0, false)
 	var td: float = target.dist if target.has("dist") else Game.REACH - 1.0
+	if Game.is_weapon(held()): td = _past_plants(from, d, td) # grass doesn't stop a sword
 	aim_ent = c.ents.pick(from, d, td)
 	if not aim_ent.is_empty():
 		_use_entity()
@@ -174,12 +200,15 @@ func _use() -> void:
 	Net.act("place", [p.x, p.y, p.z, turn])
 
 func _use_entity() -> void:
-	if aim_ent.kind == "animal" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and hit_wait <= 0:
-		hit_wait = 0.4
+	var ready := charge()
+	# every click hits at once, holding the button hits each time the marker is full
+	if aim_ent.kind == "animal" and down_now and hit_wait <= 0 and (ready >= 1.0 or not was_down):
+		hit_wait = 0.1
 		hand_swing = 1.0
 		avatar.swing = 1.0
-		c.sfx.play("hurt", -10, 1.3)
+		c.sfx.play("swish", lerpf(-22, -9, ready), lerpf(1.5, 1.0, ready))
 		Net.act("hit", [aim_ent.id])
+		struck = c.now
 		for q in c.parts: q.attack(aim_ent, held())
 	if aim_ent.kind == "animal" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0 and held().has("apply"):
 		use_wait = 0.3

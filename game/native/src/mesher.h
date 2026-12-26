@@ -3,6 +3,7 @@
 #pragma once
 #include "models.h"
 #include "station.h"
+#include "starter.h"
 #include "voxel.h"
 
 namespace globe {

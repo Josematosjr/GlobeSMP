@@ -4,6 +4,7 @@ extends Node
 var c
 var cast: Array = [] ## people put there for a picture
 var fast := false
+var face := false ## keep looking at the closest animal
 
 func _ready() -> void:
 	c = get_parent()
@@ -19,6 +20,7 @@ func _ready() -> void:
 		if fast: print("film %.1f s: %s" % [Time.get_ticks_msec() / 1000.0, l.left(70)])
 		match a[0]:
 			"fast": fast = a[1] == "1"
+			"face": face = a[1] == "1"
 			"wait": await get_tree().create_timer(float(a[1])).timeout
 			"until":
 				var t := Time.get_ticks_msec()
@@ -53,11 +55,11 @@ func _ready() -> void:
 				var to: Vector3 = _ev(rest) - c.view.cam.position
 				c.player.yaw = atan2(-to.x, -to.z)
 				c.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
-			"near": # stand beside the closest animal of a kind: near cow 5
+			"near": # stand beside the closest animal of a kind: near cow 5 (or: near any 5)
 				var best := {}
 				for i in 900:
 					for x in c.ents.beasts.values():
-						if str(Data.animals[x.kind].id) == a[1] and (best.is_empty() or Space.dist(x.pos, c.player.pos()) < Space.dist(best.pos, c.player.pos())): best = x
+						if (a[1] == "any" or str(Data.animals[x.kind].id) == a[1]) and (best.is_empty() or Space.dist(x.pos, c.player.pos()) < Space.dist(best.pos, c.player.pos())): best = x
 					if not best.is_empty(): break
 					await get_tree().process_frame
 				if best.is_empty():
@@ -103,6 +105,39 @@ func _ready() -> void:
 				e.pressed = a[2] == "down"
 				e.position = get_viewport().get_visible_rect().size / 2
 				Input.parse_input_event(e)
+			"explorer": # on this screen only: somebody who has seen a lot, to test the map
+				var id: String = a[1]
+				var w: int = Data.planets[Data.planet_index[id]].width / 64
+				if not c.disc.has(id): c.disc[id] = {}
+				var x0 := int(c.player.pos()[0]) >> 6
+				var z0 := int(c.player.pos()[2]) >> 6
+				for dz in range(-120, 121): for dx in range(-120, 121):
+					if Vector2(dx, dz).length() < 85 + 30 * sin(atan2(dz, dx) * 5.0): c.disc[id][posmod(x0 + dx, w) * 65536 + z0 + dz] = 1
+				for q in Data.places[id]: c.seen["place:" + q.id] = 1
+			"cost": # what one frame costs without the graphics card: cost <name>
+				_draw_on(true)
+				var sum := 0.0
+				for i in 30:
+					await get_tree().process_frame
+					sum += Performance.get_monitor(Performance.TIME_PROCESS)
+				print("cost %s: %.2f ms of work, %d draws, %d triangles, %d MB of pictures" % [rest, sum / 30 * 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
+			"point", "click", "wheel": # the mouse on a screen of 1280 by 720: point 640 300 | click 640 300 | wheel 640 300 5
+				var to := Vector2(float(a[1]), float(a[2]))
+				var e := InputEventMouseMotion.new()
+				e.position = get_viewport().get_final_transform() * to
+				e.global_position = e.position
+				get_viewport().warp_mouse(to)
+				await get_tree().process_frame
+				Input.parse_input_event(e)
+				await get_tree().process_frame
+				for i in {"point": 0, "click": 2}.get(a[0], absi(int(a[-1])) * 2):
+					var b := InputEventMouseButton.new()
+					b.button_index = MOUSE_BUTTON_LEFT if a[0] == "click" else (MOUSE_BUTTON_WHEEL_UP if int(a[3]) > 0 else MOUSE_BUTTON_WHEEL_DOWN)
+					b.position = e.position
+					b.global_position = e.position
+					b.pressed = i % 2 == 0
+					Input.parse_input_event(b)
+					await get_tree().process_frame
 			"shot":
 				_draw_on(true)
 				for i in 2 if fast else 0: await RenderingServer.frame_post_draw
@@ -113,7 +148,13 @@ func _ready() -> void:
 				print("shot ", a[1], "  frame ", Engine.get_frames_drawn(), " state ", c.state, " b ", c.view.body, " l ", c.player.l, "  draws ", info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), " tris ", info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
 	get_tree().quit()
 
-func _process(dt: float) -> void: for n in cast: n.animate(dt, 0, 0.0)
+func _process(dt: float) -> void:
+	for n in cast: n.animate(dt, 0, 0.0)
+	if not face or c.ents.beasts.is_empty(): return
+	var best: Dictionary = c.ents.beasts.values().reduce(func(x, y): return x if Space.dist(x.pos, c.player.pos()) < Space.dist(y.pos, c.player.pos()) else y)
+	var to: Vector3 = best.node.position + Vector3(0, float(Data.animals[best.kind].size[1]) * 0.55, 0) - c.view.cam.position
+	c.player.yaw = atan2(-to.x, -to.z)
+	c.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 ## Nothing is drawn while waiting with "fast 1", so scripted play runs near full speed on a PC without a graphics card.
 func _draw_on(v: bool) -> void:
 	if fast: RenderingServer.render_loop_enabled = v

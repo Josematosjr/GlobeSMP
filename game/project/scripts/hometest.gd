@@ -5,7 +5,7 @@ extends "res://scripts/selftest.gd"
 var who := ""
 var at := Vector3i.ZERO ## the middle of the platform they build on
 var sat := []
-var home: Variant = "?" ## the last "spawn" message
+var home := {} ## what the map shows as home
 var swung := 0
 var died := 0
 
@@ -38,7 +38,7 @@ func _news(k: String, d: Variant) -> void:
 	match k:
 		"home_sit": sat.append(d)
 		"home_swing": swung += 1
-		"spawn": home = d
+		"home": home = d
 		"died": died += 1
 func go(x: float, y: float, z: float) -> void:
 	var s: int = P.seq
@@ -60,6 +60,7 @@ func smash(x: int, y: int, z: int) -> void:
 	Net.act("break", [at.x + x, at.y + y, at.z + z])
 	await rest(0.3)
 func now(x: int, y: int, z: int, id: String) -> bool: return await wait(func(): return see(x, y, z) == id, 3)
+func lives(x: int, z: int) -> bool: return home.has("pos") and absf(home.pos[0] - at.x - x - 0.5) < 0.1 and absf(home.pos[2] - at.z - z - 0.5) < 0.1
 func die() -> bool:
 	var n := died
 	Net.act("fall", [60.0])
@@ -149,24 +150,24 @@ func one_ben() -> void:
 	await put("green_bed", -6, 0, -6)
 	ok("a bed is two long", await now(-6, 0, -6, "green_bed") and see(-6, 0, -7) == "green_bed~part1", see(-6, 0, -7))
 	use(-6, 0, -7)
-	ok("it becomes the place to come back to", await wait(func(): return home is Dictionary, 3) and home.y == at.y, str(home))
+	ok("it becomes the place to come back to", await wait(func(): return lives(-6, -6), 3), str(home))
 	await go(9, 0, 9)
 	ok("after an accident", await die())
 	await rest(0.4)
 	ok("Ben wakes up beside it", far(-6, -6.5) < 2.6 and absf(P.pos[1] - at.y) < 0.1, str(P.pos))
 	Net.act("chat", ["all set"])
-	ok("Ben hears that it is gone", await wait(func(): return home == null, 20), str(home))
+	ok("Ben hears that it is gone", await wait(func(): return home.has("pos") and not lives(-6, -6), 20), str(home))
 	ok("after another accident", await die())
 	await rest(0.4)
 	ok("he starts from the crash site", far(0, 0) > 300, str(P.pos))
 	await go(-4, 0, 6)
 	await put("bed", -6, 0, 6)
 	use(-6, 0, 6)
-	ok("a camp bed works too", await wait(func(): return home is Dictionary, 3))
+	ok("a camp bed works too", await wait(func(): return lives(-6, 6), 3))
 	await rest(3.0) # everything is on the disk within two seconds
 
 func two_ben() -> void:
-	ok("the server remembers the bed", await wait(func(): return home is Dictionary, 5), str(home))
+	ok("the server remembers the bed", await wait(func(): return lives(-6, 6), 5), str(home))
 	await go(0, 0, 0)
 	ok("the furniture is still there", await wait(func(): return see(2, 0, 4) == "blue_sofa" and see(4, 0, 4) == "floor_lamp~on" and see(-6, 0, 6) == "bed", 6), "%s %s %s" % [see(2, 0, 4), see(4, 0, 4), see(-6, 0, 6)])
 	ok("an accident after the restart", await die())
