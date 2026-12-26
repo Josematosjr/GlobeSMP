@@ -38,7 +38,8 @@ static func turn() -> bool:
 	var t := Time.get_ticks_msec()
 	if since == 0: since = t
 	if t - since < window: return false
-	last = {"ms": t - since, "use": use, "sent": sent}
+	last = {"ms": t - since, "use": use, "sent": sent, "paces": paces}
+	paces = []
 	use = {}
 	sent = {}
 	since = t
@@ -57,7 +58,7 @@ static func line() -> String:
 	for r in rows(): u[r[0]] = [snappedf(r[1], 0.001), snappedf(r[2], 0.1), snappedf(r[3], 0.01)]
 	var b := {}
 	for k in last.sent: b[k] = roundi(last.sent[k][0] * 1000.0 / last.ms)
-	return "COST " + JSON.stringify({"ms": last.ms, "fps": Engine.get_frames_per_second(), "use": u, "sent": b})
+	return "COST " + JSON.stringify({"ms": last.ms, "fps": Engine.get_frames_per_second(), "use": u, "sent": b, "paces": last.paces})
 
 static func text() -> String:
 	if last.is_empty(): return "Ask again in %d seconds, it is still counting." % ceili((window - Time.get_ticks_msec() + since) / 1000.0)
@@ -70,9 +71,9 @@ static func text() -> String:
 	return o
 
 ## How fast this computer runs scripts: 1.0 is the cloud machine the limits were written on. Costs are divided by it, so a busy or slow machine doesn't fail a test.
-static func pace() -> float:
+static func pace(times := 5) -> float:
 	var best := 1 << 40
-	for k in 5:
+	for k in times:
 		var t := Time.get_ticks_usec()
 		var d := {}
 		var s := 0.0
@@ -81,4 +82,5 @@ static func pace() -> float:
 			s += sin(float(i)) * d.get(i & 127, 0.0) * 0.001 + 1.0
 		best = mini(best, Time.get_ticks_usec() - t)
 	return best / REFERENCE
-const REFERENCE := 5000.0
+const REFERENCE := 4100.0
+static var paces: Array = [] ## with --cost: once a second, because a computer that does other things too gets slower in between

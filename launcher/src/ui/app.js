@@ -62,9 +62,10 @@ $('auth').addEventListener('submit', async (e) => {
     $('f-pass').value = $('f-code').value = '';
     S.signedIn = true; S.username = r.username;
     enter();
-    if (r.recoveryCode) { $('code').textContent = r.recoveryCode; $('copy-code').textContent = 'Copy code'; $('code-dialog').showModal(); }
+    showCode(r.recoveryCode);
   } catch (x) { err.textContent = x.message; $('f-pass').select(); } finally { $('auth-go').disabled = false; }
 });
+function showCode(code) { if (code) { $('code').textContent = code; $('copy-code').textContent = 'Copy code'; $('code-dialog').showModal(); } }
 $('copy-code').onclick = async () => { await navigator.clipboard.writeText($('code').textContent); $('copy-code').textContent = 'Copied'; };
 $('code-done').onclick = () => { $('code').textContent = ''; $('code-dialog').close(); };
 $('code-dialog').addEventListener('cancel', (e) => e.preventDefault()); // it is shown once, so Escape must not lose it
@@ -77,6 +78,7 @@ function enter() {
 }
 function leave(message) {
   Object.assign(S, { signedIn: false, username: null });
+  $('split-dialog').close();
   seen = new Map(); scene?.setData(seen); scene?.setShip(null); showWhere(null);
   go(null); setMode('in');
   $('auth-error').textContent = message ?? '';
@@ -98,6 +100,7 @@ function showUpdate(u) {
     : u.phase === 'error' ? ['Try again', u.offline ? 'checkForUpdate' : 'install'] : u.phase === 'none' ? ['Check again', 'checkForUpdate']
     : u.phase === 'checking' && v ? ['Play', null, true] : ['Checking', null, true];
   b.textContent = label; b.disabled = !!off; b.dataset.act = act ?? ''; b.hidden = busy;
+  $('split').hidden = act !== 'play' || !u.installed.split;
   $('progress').hidden = !busy;
   if (busy) {
     const p = u.total ? u.done / u.total : 0, left = u.speed > 0 ? (u.total - u.done) / u.speed : 0;
@@ -124,6 +127,42 @@ $('play').onclick = async () => {
   try { await call(act); } catch (x) { if (S.signedIn) showUpdate({ ...S.update, message: x.message }); }
   if (act === 'play' && !running && S.update.phase === 'ready') $('play').disabled = false;
 };
+
+// ---- split screen: a second player with an account of their own ----
+let second = null, creating = false;
+function showSecond(name, message = '') {
+  second = name; $('d-in').hidden = !name; $('d-form').hidden = !!name; $('d-two').textContent = name ?? '';
+  $('d-play').disabled = !name; $('d-error').textContent = message;
+}
+function setCreating(on) {
+  const t = modes[on ? 'new' : 'in']; creating = on;
+  $('d-go').textContent = t.go; $('d-swap').textContent = t.swap; $('d-lpass').textContent = t.pass; $('d-pass').value = ''; $('d-error').textContent = '';
+}
+$('split').onclick = async () => {
+  const r = await call('split');
+  $('d-one').textContent = S.username; $('d-weak').textContent = r.weak ?? ''; $('d-weak').hidden = !r.weak;
+  $('d-user').value = ''; setCreating(false); showSecond(r.second); $('split-dialog').showModal();
+  $(r.second ? 'd-play' : 'd-user').focus();
+};
+$('d-swap').onclick = () => { setCreating(!creating); $($('d-user').value ? 'd-pass' : 'd-user').focus(); };
+$('d-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const u = $('d-user').value.trim(), p = $('d-pass').value;
+  if (!u || !p) { $('d-error').textContent = 'Fill in every field to continue.'; return; }
+  $('d-go').disabled = true; $('d-error').textContent = '';
+  try {
+    const r = await call(creating ? 'registerSecond' : 'signInSecond', u, p);
+    $('d-pass').value = ''; showSecond(r.username); $('d-play').focus(); showCode(r.recoveryCode);
+  } catch (x) { $('d-error').textContent = x.message; $('d-pass').select(); } finally { $('d-go').disabled = false; }
+});
+$('d-change').onclick = async () => { await call('signOutSecond').catch(() => {}); setCreating(false); showSecond(null); $('d-user').focus(); };
+$('d-close').onclick = () => $('split-dialog').close();
+$('d-play').onclick = async () => {
+  $('d-play').disabled = true; $('d-error').textContent = '';
+  try { await call('play', true); $('split-dialog').close(); } catch (x) { $('d-error').textContent = x.message; } finally { $('d-play').disabled = !second; }
+};
+window.globe.on('second', (e) => showSecond(null, e.message));
+
 $('pause').onclick = () => call('pause');
 $('repair').onclick = async () => { await call('repair'); if (S.signedIn) go('home'); };
 $('open-folder').onclick = () => call('openGameFolder');

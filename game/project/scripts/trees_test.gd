@@ -1,4 +1,4 @@
-class_name TreeTest
+extends RefCounted
 ## Checks how trees fall, run with `-- --selftest trees`: 40 trees of every kind grow as from a sapling, and whoever cuts them at the foot brings all of it down.
 
 const KINDS := ["oak", "birch", "spruce", "palm", "acacia", "jungle", "redwood", "cherry", "maple", "mangrove", "cypress", "puff", "flat", "willow", "pine", "baobab", "coil"]

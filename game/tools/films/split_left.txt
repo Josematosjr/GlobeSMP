@@ -1,0 +1,62 @@
+# The left half of a split screen. Both films press the same controllers at the same moments, as both games see every
+# controller. Run by tools/test_split.sh.
+until c.split.heard >= 0
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 64000
+until abs(v.absolute(p.l)[2] - 64000) < 9 and c.playing()
+cmd fill -20 139 63980 20 139 64020 stone
+cmd fill -20 140 63980 20 149 64020 air
+cmd tp 0.5 140.3 64000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+look 0 0
+gd c.split.set_meta('ready', true)
+gd print(['FAIL','ok  '][int(c.split.uses == 0 and not c.controls.pad)], ' nobody has taken the left half')
+clock 14
+pad a 0.2
+wait 0.6
+gd print(['FAIL','ok  '][int(c.split.uses == 1 and c.controls.only == 0)], ' the first controller that presses A plays on the left')
+clock 2
+pad a 0.2
+wait 0.5
+until p.ground
+clock 2
+padno 1
+pad a 0.2
+wait 0.6
+gd print(['FAIL','ok  '][int(c.controls.only == 0 and c.split.theirs == 1)], ' the second controller is not for the left')
+until p.ground
+clock 2
+gd p.set_meta('z', v.absolute(p.l)[2])
+padno 0
+stick ls 0 -1 0.8
+wait 0.3
+gd print(['FAIL','ok  '][int(p.get_meta('z') - v.absolute(p.l)[2] > 2.0)], ' the first controller walks on the left')
+clock 3
+gd p.set_meta('z', v.absolute(p.l)[2])
+padno 1
+stick ls 0 -1 0.8
+wait 0.3
+gd print(['FAIL','ok  '][int(abs(p.get_meta('z') - v.absolute(p.l)[2]) < 0.05)], ' the second controller moves nothing on the left')
+clock 3
+gd c.split._plugged(0, false)
+wait 0.5
+gd print(['FAIL','ok  '][int(c.split.asking() and c.split.page.visible)], ' a controller that ran out of power is asked for again')
+clock 3
+padno 2
+pad a 0.2
+wait 0.6
+gd print(['FAIL','ok  '][int(c.controls.only == 2)], ' another one can take over')
+clock 3
+gd c.quit()
+wait 3

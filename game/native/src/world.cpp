@@ -1356,7 +1356,7 @@ Vector3 GlobeWorld::current(int64_t x64, int y, int64_t z64) const {
 // Writes a block somebody else changed. Kept even when that column is not loaded yet, so nothing is lost.
 void GlobeWorld::remote_block(int64_t x64, int y, int64_t z64, int id) {
 	int x = wrapx(x64), z = int(z64);
-	if (y < 0 || y >= WH || z < 0 || z >= gen->D || id < 0 || id >= int(REG.d.size())) return;
+	if (y < 0 || y >= WH || (gen->kind != STATION && (z < 0 || z >= gen->D)) || id < 0 || id >= int(REG.d.size())) return;
 	const Column *c = col(x, z);
 	if (c && c->get(x & 31, y, z & 31) == id) {
 		auto e = edits.find(ck(x >> 5, z >> 5));
@@ -1393,6 +1393,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_save_ids", "ids"), &GlobeWorld::set_save_ids);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("sky_pixels", "sky", "placed", "kind"), &GlobeWorld::sky_pixels);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("process_memory"), &GlobeWorld::process_memory);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("tidy_memory"), &GlobeWorld::tidy_memory);
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);

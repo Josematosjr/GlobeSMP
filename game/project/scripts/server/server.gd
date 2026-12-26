@@ -30,6 +30,7 @@ var beasts := {} ## planet index -> {id: animal}
 var dirty := {} ## [kind, id] pairs to save, as "kind|id"
 var unsaved := {} ## [planet index, column] changed since the last save that worked
 var late := {} ## player id -> players who left and are not on the disk yet
+var unseen := {} ## peer -> true: only others in here see them, such as those who watch a game
 var ledger := [] ## payments since the last save that worked
 var save_fails := 0 ## in a row
 var save_again := 0 ## when to try again after a failed save
@@ -45,13 +46,14 @@ var dev := true
 var admins: Array = []
 var log_lines: Array = []
 var max_players := 40
-var acc := {"state": 0.0, "tick": 0.0, "half": 0.0, "sec": 0.0, "save": 0.0, "regrow": 0.0, "day": 0.0}
+var acc := {"state": 0.0, "tick": 0.0, "half": 0.0, "sec": 0.0, "save": 0.0, "regrow": 0.0, "day": 0.0, "tidy": 0.0}
 var stdin_thread: Thread
 var stdin_lines: Array = []
 var stdin_lock := Mutex.new()
 var closing := false
 var managed := false ## started by the server program (server/), which makes the backups and stops us by closing stdin
 var land: Land
+var nearby: Nearby ## who is close to a place
 var until_empty := false
 var alone := 0
 var visited := false
@@ -90,6 +92,7 @@ func _ready() -> void:
 	yard = ShipServer.new(self)
 	station = StationServer.new(self)
 	yard.aloft.start()
+	nearby = Nearby.new(self)
 	loot = Loot.new(self)
 	lights = NightLights.new(self)
 	parts = ServerPart.all(self)
@@ -366,6 +369,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	var skin = a.get("skin")
 	if skin is PackedByteArray and skin.size() > 0 and parts.all(func(q): return q.dress(p, skin)): set_skin(p, skin)
 	by_id[p.id] = p
+	for q in parts: q.loaded(p)
 	settle(p)
 	p.ready = true
 	p.last = Time.get_ticks_msec()
@@ -477,6 +481,7 @@ func start_on(p: Dictionary, planet: String) -> void:
 	send(p, "home", p.spawn)
 	p.dirty = true
 	p.seq += 1
+	nearby.moved()
 	send(p, "arrive", {"b": b, "pos": p.pos, "site": [x, w.top_y(x, z) + 1, z], "seq": p.seq})
 	record("arrival", "%s crashed on %s" % [p.name, Data.planets[b].name])
 
@@ -485,6 +490,7 @@ func teleport(p: Dictionary, b: int, pos: Array) -> void:
 	p.b = b
 	p.pos = pos.duplicate()
 	p.seq += 1
+	nearby.moved()
 	p.dirty = true
 	send(p, "tp", {"b": b, "pos": pos, "seq": p.seq})
 
@@ -528,12 +534,19 @@ func _process(dt: float) -> void:
 			q.step(acc.tick)
 			Meter.add(q.tag, t)
 		acc.tick = 0.0
-	for q in framers: q.frame(dt)
+	for q in framers:
+		t = Meter.now()
+		q.frame(dt)
+		Meter.add(q.tag, t)
 	if acc.half >= 0.5:
 		_slow(acc.half)
 		acc.half = 0.0
 	if acc.sec >= 1.0:
 		acc.sec = 0.0
+		if Meter.print_it: # not part of any row
+			t = Meter.now()
+			Meter.paces.append(snappedf(Meter.pace(1), 0.01))
+			began += Meter.now() - t
 		if sky != "" and time > sky_until: set_sky("")
 		if until_empty: # started by a player's own game: close shortly after they leave
 			alone = alone + 1 if players.is_empty() else 0
@@ -545,6 +558,9 @@ func _process(dt: float) -> void:
 		t = Meter.now()
 		friends.tell_places()
 		Meter.add("friends", t)
+	if acc.tidy >= 20.0:
+		acc.tidy = 0.0
+		GlobeWorld.tidy_memory()
 	if acc.save >= SAVE_EVERY:
 		acc.save = 0.0
 		t = Meter.now()
@@ -598,7 +614,7 @@ func states() -> Array: # [player, what they are told]
 func _people_for(p: Dictionary, list: Array) -> Array:
 	var near := []
 	for e in list:
-		if e[0] == p.peer: continue
+		if e[0] == p.peer or (unseen.has(e[0]) and not unseen.has(p.peer)): continue
 		if e[1] == p.b and p.b >= 0:
 			var d := maxf(absf(Space.wrap_dx(Data.planets[p.b], e[2] - p.pos[0])), absf(e[4] - p.pos[2]))
 			if d > 4000 and turn % 15: continue # hardly a dot: once a second is enough
@@ -762,7 +778,7 @@ func _views() -> void:
 		_send_columns(p, b, w)
 		land.send_to(p, w)
 		loot.show(p)
-		_discover(p, pl, w)
+		if p.get("lent", "") == "": _discover(p, pl, w)
 	for b in worlds.size():
 		if worlds[b] == null: continue
 		var l: PackedInt32Array = worlds[b].loaded_columns()
@@ -1462,6 +1478,7 @@ func act_exit(p: Dictionary, a: Array) -> void:
 	leave_ship(p)
 	if a.size() == 3 and Vector3(a[0] - p.pos[0], a[1] - p.pos[1], a[2] - p.pos[2]).length() < 16: p.pos = [float(a[0]), float(a[1]), float(a[2])]
 	p.seq += 1
+	nearby.moved()
 	send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
 
 func act_hold(p: Dictionary, a: Array) -> void:
@@ -1540,6 +1557,7 @@ func _on_state(peer: int, s: Array) -> void:
 		var lim := 40.0 if p.fly else preload("res://scripts/server/part_gear.gd").fastest(p)
 		if flat > lim * dt * 1.6 + 2.5 or pos[1] - p.pos[1] > (40.0 if p.fly else 16.0) * dt + 3.0:
 			p.seq += 1
+			nearby.moved()
 			send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
 			return
 	elif ship.get("pilot", 0) == peer:
@@ -1604,6 +1622,7 @@ func _on_act(peer: int, kind: String, a: Array) -> void:
 	for v in a: if (v is float or v is int) and not is_finite(v): return
 	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "fall": 1, "nation": 1, "station": 1, "friend": 2, "apply": 1}.get(kind, 0)
 	if a.size() < need: return
+	if parts.any(func(q): return q.stops(p, kind, a)): return
 	match kind:
 		"break": act_break(p, a)
 		"place": act_place(p, a)

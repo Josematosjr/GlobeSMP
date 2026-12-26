@@ -36,12 +36,12 @@ func msg(kind: String, d: Variant) -> bool:
 	return true
 
 func alert(d: Dictionary) -> void:
+	d.end = c.now + float(d.get("seconds", 7.0))
 	for i in waiting.size():
 		if waiting[i].id == d.id:
 			waiting[i] = d
 			if i == 0: _hide()
 			return
-	d.end = c.now + float(d.get("seconds", 7.0))
 	waiting.append(d)
 
 func drop(id: String) -> void:
@@ -72,7 +72,7 @@ func key(k: Key) -> bool:
 func marks() -> Array:
 	var out := []
 	for d in tracks.values():
-		if not d.has("at") or int(d.at[0]) != c.view.body or c.view.body < 0: continue
+		if not d.has("at") or int(d.at[0]) != c.view.body: continue
 		var at: Vector3 = c.view.loc([d.at[1], d.at[2], d.at[3]])
 		var far: float = at.distance_to(c.player.l)
 		if far > 4: out.append({"name": d.get("mark", d.title), "at": c.view.cam.position + (at - c.view.cam.position).limit_length(1500), "dist": far, "main": true, "color": _color(d)})

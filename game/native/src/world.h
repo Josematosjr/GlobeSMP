@@ -245,6 +245,7 @@ public:
 	godot::Dictionary stats() const;
 	int64_t bench(int cx, int cz, int n);
 	static int64_t process_memory();
+	static void tidy_memory();
 	godot::Dictionary survey(int cx, int cz, int n) const;
 };
 
