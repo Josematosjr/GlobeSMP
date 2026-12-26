@@ -51,6 +51,12 @@ static func loose_bits(turf := false) -> PackedInt32Array:
 		var l: Dictionary = Data.layers[i]
 		if art.has("%s.grass_a" % l.id) and l.pattern == "grass_top" if turf else loose.has("%s.%s" % [l.id, l.pattern]): out[i >> 5] |= 1 << (i & 31)
 	return out
+## The same for blocks that each show as a cube of their own.
+static func stout_bits() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(32)
+	for i in Data.layers.size(): if Data.layers[i].pattern in ["stone", "cobble", "ore", "log", "leaves", "noise", "soil"]: out[i >> 5] |= 1 << (i & 31)
+	return out
 ## The same for painted windows, which light up at night.
 static func glass_bits() -> PackedInt32Array:
 	var out := PackedInt32Array()

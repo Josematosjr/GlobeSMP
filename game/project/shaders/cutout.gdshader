@@ -7,6 +7,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "block.gdshaderinc"
 global uniform vec4 g_ground_at; // where the view's origin lies, modulo 1024 blocks
 varying flat float plant;
+varying flat vec3 side; // crowns are light and warm on top, deep and cool underneath
 varying float crown; // trees differ a little: some crowns are warmer and lighter, their neighbours cooler and deeper
 void vertex() {
 	vec3 n; int f;
@@ -17,6 +18,7 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 p = (w.xz + g_ground_at.xy) * (TAU / 1024.0); // whole waves in 1024 blocks, so nothing jumps when the origin moves
 	crown = f >= 6 ? 0.0 : sin(p.x * 71.0 + 2.0 * sin(p.y * 33.0)) * sin(p.y * 83.0 + 1.5 * sin(p.x * 29.0));
+	side = f >= 6 ? vec3(1.0) : (f == 2 ? vec3(1.18, 1.12, 0.92) : (f == 3 ? vec3(0.72, 0.80, 0.84) : vec3(1.0)));
 	// wind: gusts roll over the land, tops move, roots stay
 	float gust = sin(g_time * 0.7 + w.x * 0.035 + w.z * 0.05) * 0.5 + 0.5;
 	float blow = g_cloud2.w * (0.35 + 0.65 * gust);
@@ -31,19 +33,14 @@ void vertex() {
 	HELD(w, f >= 6 ? vec3(0.0) : n)
 #ifdef SIMPLE
 	lit = all_light_at(n, 0.35, w);
-#else
-	play = is_loose(la) ? vec2(1.0) : vec2(0.0);
 #endif
+	play = is_loose(la) ? vec2(1.0) : vec2(0.0);
 	plant = f >= 6 ? 1.0 : 0.0;
 }
 void fragment() {
-#ifdef SIMPLE
-	vec4 c = texture(tex, vec3(uvc, layer));
-#else
 	vec4 c = plant > 0.5 ? texture(tex, vec3(uvc, layer)) : natural(layer, -VERTEX.z);
-#endif
 	if (c.a < 0.4) discard;
-	c.rgb *= 1.0 + crown * vec3(0.17, 0.08, 0.03);
+	c.rgb *= side * (1.0 + crown * vec3(0.24, 0.12, 0.03));
 	float glow = shine(c.a);
 	c.rgb = ink(c.rgb);
 #ifdef SIMPLE
