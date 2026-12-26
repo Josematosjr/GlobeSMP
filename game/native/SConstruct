@@ -1,5 +1,10 @@
 #!/usr/bin/env python
-env = SConscript("/home/claude/godotengine/godot-cpp/SConstruct") if not ARGUMENTS.get("godot_cpp") else SConscript(ARGUMENTS["godot_cpp"] + "/SConstruct")
+import os
+cpp = ARGUMENTS.get("godot_cpp", "/home/claude/godotengine/godot-cpp")
+ready = "%s/bin/libgodot-cpp.%s.template_release.x86_64.a" % (cpp, ARGUMENTS.get("platform", "linux"))
+if os.path.exists(ready): ARGUMENTS["build_library"] = "no" # ready-made: do not compile the bindings again
+env = SConscript(cpp + "/SConstruct")
+if os.path.exists(ready): env.Append(LIBS=[File(ready)])
 env.VariantDir("build/" + env["platform"], ".", duplicate=0)
 b = "build/" + env["platform"] + "/"
 # Same world on every machine: no fused multiply-add, no fast math.

@@ -1,0 +1,4 @@
+node_modules/
+dist/
+globe-data/
+globe-backend

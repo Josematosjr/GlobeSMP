@@ -96,6 +96,8 @@ public:
 
 	int get_block(int64_t x, int y, int64_t z) const;
 	bool set_block(int64_t x, int y, int64_t z, int id);
+	void remote_block(int64_t x, int y, int64_t z, int id);
+	void set_edits(int cx, int cz, const godot::PackedInt32Array &pairs);
 	bool is_loaded(int64_t x, int64_t z) const;
 	void ensure(int cx, int cz);
 	void request(int cx, int cz);

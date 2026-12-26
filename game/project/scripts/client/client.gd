@@ -23,6 +23,9 @@ var disc := {}
 var seen := {}
 var nations := {}
 var claims := {}
+var friends: Array = [] ## [id, name, "friend" | "asked" | "wants"]
+var mates := {} ## peer -> {b, pos}: friends and nation members online
+const FRIEND := Color(0.45, 0.95, 0.7)
 var boarded := -99.0
 var focus := "earth"
 var arrive := {}
@@ -53,7 +56,7 @@ func _ready() -> void:
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
-	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).apply_edits(x, z, d, false))
+	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_edits(x, z, d))
 	Net.connected.connect(_hello)
 	Net.failed.connect(_failed)
 	apply_options()
@@ -72,6 +75,9 @@ func save_options() -> void:
 	for k in opt: f.set_value("game", k, opt[k])
 	f.save("user://settings.cfg")
 
+## One value moved on the settings screen. quality.gd can hook in here.
+func option_changed(_key: String) -> void: apply_options()
+
 func apply_options() -> void:
 	opt.invert = -1.0 if opt.flip else 1.0
 	view.radius = int(opt.view)
@@ -87,7 +93,9 @@ func apply_options() -> void:
 func skin_image() -> Image:
 	var im := Image.new()
 	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == 128: return im
-	return SkinArt.paint(opt.get("look", SkinArt.DEFAULT))
+	var look: Dictionary = opt.get("look", {}).duplicate()
+	look.merge(SkinArt.DEFAULT)
+	return SkinArt.paint(look)
 
 # ------------------------------------------------------------------ menus
 func show_menu(n: Control) -> void:
@@ -110,7 +118,7 @@ func main_menu(problem := "") -> void:
 	name_box.max_length = 20
 	name_box.text_changed.connect(func(t): opt.name = t)
 	var addr := Kit.field("Server address", opt.address, 206)
-	var v := Kit.col([Kit.outlined(Kit.label("GLOBE", 76)), Kit.outlined(Kit.label("Two worlds. One new start.", 18, Color(1, 1, 1, 0.75))), Kit.sized(Control.new(), 0, 18)], 10)
+	var v := Kit.col([Kit.outlined(Kit.head("Globe", 66)), Kit.outlined(Kit.label("Two worlds. One new start.", 18, Color(1, 1, 1, 0.75))), Kit.sized(Control.new(), 0, 18)], 10)
 	if problem != "":
 		var pp := Kit.panel(12, Color(0.25, 0.08, 0.07, 0.9))
 		pp.add_child(Kit.label(problem, 15, Kit.TEXT, true))
@@ -128,7 +136,7 @@ func main_menu(problem := "") -> void:
 				save_options()
 				join(opt.address)), 86, 0)]))
 	v.add_child(Kit.sized(Kit.button("Character", func(): edit_character()), 300, 42))
-	v.add_child(Kit.sized(Kit.button("Settings", func(): _menu_settings()), 300, 42))
+	v.add_child(Kit.sized(Kit.button("Settings", func(): menu_settings()), 300, 42))
 	v.add_child(Kit.sized(Kit.button("Quit", func(): quit()), 300, 42))
 	r.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
@@ -144,10 +152,10 @@ func _named() -> bool:
 	main_menu("Choose a name with 2 to 20 letters first.")
 	return false
 
-func _menu_settings() -> void:
+func menu_settings() -> void:
 	var r := page()
 	var p := Kit.panel(24)
-	p.add_child(Kit.col([Kit.row([Kit.label("Settings", 24), Kit.space(), Kit.button("Back", func(): main_menu())]), ui.settings_body()], 16))
+	p.add_child(Kit.col([Kit.row([Kit.head("Settings", 20), Kit.space(), Kit.button("Back", func(): main_menu())]), ui.settings_body()], 16))
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(p)
@@ -181,7 +189,7 @@ func choose_world() -> void:
 	var cards := Kit.row([], 16)
 	for id in ["earth", "oruna"]:
 		var p := Space.planet(id)
-		var v := Kit.col([Kit.label(p.name, 30, Color(p.sky.day).lightened(0.25)), Kit.label(p.tagline, 15, Kit.TEXT)], 6)
+		var v := Kit.col([Kit.head(p.name, 24, Color(p.sky.day).lightened(0.25)), Kit.label(p.tagline, 15, Kit.TEXT)], 6)
 		for s in p.strengths: v.add_child(Kit.label("+  " + s, 14, Kit.ACCENT, true))
 		for s in p.challenges: v.add_child(Kit.label("-  " + s, 14, Kit.WARM, true))
 		v.add_child(Kit.space())
@@ -193,7 +201,7 @@ func choose_world() -> void:
 		for ch in v.get_children(): if ch is Label: ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cards.add_child(b)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	var all := Kit.col([Kit.outlined(Kit.label("Where will you land?", 32)), Kit.outlined(Kit.label("You can fly to the other one later.", 16, Color(1, 1, 1, 0.8))), Kit.space(), cards], 8)
+	var all := Kit.col([Kit.outlined(Kit.head("Where will you land?", 28)), Kit.outlined(Kit.label("You can fly to the other one later.", 16, Color(1, 1, 1, 0.8))), Kit.space(), cards], 8)
 	for i in 2: all.get_child(i).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var m := MarginContainer.new()
 	for k in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + k, 28)
@@ -271,6 +279,8 @@ func _reset() -> void:
 	view.active = ""
 	inv = []
 	stats = {}
+	friends = []
+	mates = {}
 
 func quit_to_menu() -> void:
 	_reset()
@@ -290,7 +300,7 @@ func _notification(what: int) -> void:
 # ------------------------------------------------------------------ server messages
 func _blocks(b: int, d: PackedInt32Array) -> void:
 	var w := view.core(Data.planets[b].id)
-	for i in range(0, d.size(), 4): w.set_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+	for i in range(0, d.size(), 4): w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
 
 func _msg(k: String, d: Variant) -> void:
 	match k:
@@ -380,7 +390,14 @@ func _msg(k: String, d: Variant) -> void:
 			if ui.name_ == "nation": ui.inv_changed()
 		"invite":
 			ui.invites[d[0]] = [d[1], d[2]]
-			ui.tip("%s invited you to join %s. Press N." % [d[2], d[1]])
+			ui.tip("%s invited you to join %s. Press [key:N]." % [d[2], d[1]])
+		"friends":
+			friends = d
+			if ui.name_ == "players": ui.inv_changed()
+		"mates":
+			mates = {}
+			for e in d: mates[e[0]] = {"b": e[1], "pos": [e[2], e[3], e[4]]}
+		"tip": ui.tip(d)
 		"fly":
 			player.can_fly = d
 			player.fly = d
@@ -434,7 +451,19 @@ func markers() -> Array:
 				var at := v.loc(s.pos) + Vector3(0, 3, 0)
 				var d := at.distance_to(player.l)
 				if d > 25 and d < 6000: out.append({"name": Data.item(s.item).name, "at": at, "dist": d, "color": Kit.ACCENT})
+	for peer in mates: # friends and nation members, wherever they are
+		var m: Dictionary = mates[peer]
+		var q: Dictionary = ents.people.get(peer, {})
+		if not q.has("card"): continue
+		if m.b == v.body:
+			var live: bool = q.b == m.b and now - q.get("seen", -9.0) < 1.5
+			var at := v.loc(q.pos if live else m.pos) + Vector3(0, 2.6, 0)
+			var d := at.distance_to(player.l)
+			if d > 40: out.append({"name": q.card.name, "at": v.cam.position + (at - v.cam.position).limit_length(1500), "dist": d, "color": FRIEND})
+		elif far and m.b >= 0:
+			for o in out: if o.name == Data.planets[m.b].name: o.name += "  (%s)" % q.card.name
 	for q in ents.people.values():
+		if mates.has(q.get("card", {}).get("peer", 0)): continue
 		if q.has("card") and q.veh != "" and q.b == v.body:
 			var at := v.loc(q.pos) + Vector3(0, 3, 0)
 			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
@@ -493,7 +522,6 @@ func _input(e: InputEvent) -> void:
 	if not e is InputEventKey: return
 	var k: Key = e.physical_keycode if e.physical_keycode else e.keycode
 	if not e.pressed:
-		if k == KEY_TAB and ui.name_ == "players": ui.close()
 		return
 	if e.echo: return
 	if cine.mode != "" and cine.holds_player():
@@ -508,7 +536,7 @@ func _input(e: InputEvent) -> void:
 	if state != "play" or menu != null: return
 	var typing: bool = get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
 	if ui.name_ != "":
-		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation"))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
+		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation") or (k == KEY_TAB and ui.name_ == "players"))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
 			ui.close()
 			get_viewport().set_input_as_handled()
 		return

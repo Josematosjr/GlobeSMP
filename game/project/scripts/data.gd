@@ -31,7 +31,8 @@ var content_hash := ""
 var layers: Array = [] ## texture recipes: {pattern, color, ...}
 
 func _ready() -> void:
-	content_hash = FileAccess.get_file_as_string("res://data/content_hash.txt").strip_edges() + "-%d" % WORLDGEN
+	content_hash = _hash()
+	if "--print-hash" in OS.get_cmdline_user_args(): print("HASH ", content_hash)
 	_load_blocks()
 	_load_items()
 	_load_planets()
@@ -40,6 +41,16 @@ func _ready() -> void:
 	tutorial = read_json("tutorial").steps
 	rules = read_json("rules")
 	intro = read_json("intro").lines
+
+## Client and server only play together when they hold the same data and the same terrain code.
+func _hash() -> String:
+	var all := ""
+	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial"]:
+		for e in [""] + PARTS:
+			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
+			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
+	for f in ["earth.map", "oruna.map", "crash_sites.json"]: all += FileAccess.get_sha256("res://data/" + f)
+	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
 func read_json(n: String) -> Dictionary:
 	var v = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % n))

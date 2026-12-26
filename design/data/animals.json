@@ -1,0 +1,1095 @@
+{
+ "version": 1,
+ "animals": [
+  {
+   "id": "cow",
+   "name": "Cow",
+   "planet": "earth",
+   "biomes": [
+    "grassland"
+   ],
+   "size": [
+    0.9,
+    1.4,
+    1.6
+   ],
+   "color": "#5a3d2b",
+   "color2": "#f2efe8",
+   "body": "quadruped",
+   "speed": 1.6,
+   "health": 10,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 3,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "sheep",
+   "name": "Sheep",
+   "planet": "earth",
+   "biomes": [
+    "grassland"
+   ],
+   "size": [
+    0.8,
+    1.1,
+    1.3
+   ],
+   "color": "#efece4",
+   "color2": "#4a4038",
+   "body": "quadruped",
+   "speed": 1.6,
+   "health": 8,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "wool",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "raw_meat",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "pig",
+   "name": "Pig",
+   "planet": "earth",
+   "biomes": [
+    "temperate_forest"
+   ],
+   "size": [
+    0.8,
+    0.9,
+    1.3
+   ],
+   "color": "#eba7a4",
+   "color2": "#d98682",
+   "body": "quadruped",
+   "speed": 1.7,
+   "health": 8,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "chicken",
+   "name": "Chicken",
+   "planet": "earth",
+   "biomes": [
+    "temperate_forest"
+   ],
+   "size": [
+    0.4,
+    0.7,
+    0.5
+   ],
+   "color": "#f7f5ef",
+   "color2": "#d8343a",
+   "body": "bird",
+   "speed": 1.6,
+   "health": 4,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "deer",
+   "name": "Deer",
+   "planet": "earth",
+   "biomes": [
+    "temperate_forest",
+    "taiga"
+   ],
+   "size": [
+    0.7,
+    1.6,
+    1.5
+   ],
+   "color": "#a06a3c",
+   "color2": "#f0e2cc",
+   "body": "quadruped",
+   "speed": 3.4,
+   "health": 10,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "horse",
+   "name": "Horse",
+   "planet": "earth",
+   "biomes": [
+    "grassland"
+   ],
+   "size": [
+    0.9,
+    1.8,
+    2.0
+   ],
+   "color": "#7a4a2a",
+   "color2": "#2b1d14",
+   "body": "quadruped",
+   "speed": 4.0,
+   "health": 15,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "rabbit",
+   "name": "Rabbit",
+   "planet": "earth",
+   "biomes": [
+    "grassland"
+   ],
+   "size": [
+    0.3,
+    0.4,
+    0.5
+   ],
+   "color": "#b59a7a",
+   "color2": "#ffffff",
+   "body": "quadruped",
+   "speed": 3.2,
+   "health": 3,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "fox",
+   "name": "Fox",
+   "planet": "earth",
+   "biomes": [
+    "temperate_forest",
+    "tundra"
+   ],
+   "size": [
+    0.5,
+    0.7,
+    1.0
+   ],
+   "color": "#d9702c",
+   "color2": "#ffffff",
+   "body": "quadruped",
+   "speed": 3.4,
+   "health": 6,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "wolf",
+   "name": "Wolf",
+   "planet": "earth",
+   "biomes": [
+    "taiga"
+   ],
+   "size": [
+    0.6,
+    0.9,
+    1.3
+   ],
+   "color": "#8c8f94",
+   "color2": "#dcdde0",
+   "body": "quadruped",
+   "speed": 3.4,
+   "health": 10,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "brown_bear",
+   "name": "Brown Bear",
+   "planet": "earth",
+   "biomes": [
+    "taiga"
+   ],
+   "size": [
+    1.2,
+    1.5,
+    2.1
+   ],
+   "color": "#5e4029",
+   "color2": "#7b583a",
+   "body": "quadruped",
+   "speed": 2.6,
+   "health": 24,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 3,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "polar_bear",
+   "name": "Polar Bear",
+   "planet": "earth",
+   "biomes": [
+    "ice_cap"
+   ],
+   "size": [
+    1.3,
+    1.5,
+    2.3
+   ],
+   "color": "#f4f3ea",
+   "color2": "#d9d7ca",
+   "body": "quadruped",
+   "speed": 2.6,
+   "health": 24,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 3,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "penguin",
+   "name": "Penguin",
+   "planet": "earth",
+   "biomes": [
+    "ice_cap"
+   ],
+   "size": [
+    0.4,
+    0.9,
+    0.4
+   ],
+   "color": "#23262e",
+   "color2": "#ffffff",
+   "body": "biped",
+   "speed": 1.2,
+   "health": 5,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "reindeer",
+   "name": "Reindeer",
+   "planet": "earth",
+   "biomes": [
+    "tundra"
+   ],
+   "size": [
+    0.8,
+    1.6,
+    1.7
+   ],
+   "color": "#8b7460",
+   "color2": "#e6ddd0",
+   "body": "quadruped",
+   "speed": 3.0,
+   "health": 12,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "camel",
+   "name": "Camel",
+   "planet": "earth",
+   "biomes": [
+    "desert"
+   ],
+   "size": [
+    1.0,
+    2.2,
+    2.2
+   ],
+   "color": "#c99b5c",
+   "color2": "#a37a43",
+   "body": "quadruped",
+   "speed": 2.4,
+   "health": 16,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "elephant",
+   "name": "Elephant",
+   "planet": "earth",
+   "biomes": [
+    "savanna"
+   ],
+   "size": [
+    2.0,
+    3.0,
+    3.6
+   ],
+   "color": "#8d8b8c",
+   "color2": "#f0ead8",
+   "body": "quadruped",
+   "speed": 1.8,
+   "health": 50,
+   "habitat": "land",
+   "drops": [],
+   "flees": false,
+   "priority": 1
+  },
+  {
+   "id": "giraffe",
+   "name": "Giraffe",
+   "planet": "earth",
+   "biomes": [
+    "savanna"
+   ],
+   "size": [
+    1.1,
+    4.4,
+    2.2
+   ],
+   "color": "#dba850",
+   "color2": "#7d4e24",
+   "body": "quadruped",
+   "speed": 2.8,
+   "health": 22,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "lion",
+   "name": "Lion",
+   "planet": "earth",
+   "biomes": [
+    "savanna"
+   ],
+   "size": [
+    0.9,
+    1.2,
+    1.9
+   ],
+   "color": "#cf9a4e",
+   "color2": "#7a4a20",
+   "body": "quadruped",
+   "speed": 3.4,
+   "health": 18,
+   "habitat": "land",
+   "drops": [],
+   "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "jaguar",
+   "name": "Jaguar",
+   "planet": "earth",
+   "biomes": [
+    "rainforest"
+   ],
+   "size": [
+    0.8,
+    1.0,
+    1.7
+   ],
+   "color": "#d99a3c",
+   "color2": "#2b2016",
+   "body": "quadruped",
+   "speed": 3.4,
+   "health": 16,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "parrot",
+   "name": "Parrot",
+   "planet": "earth",
+   "biomes": [
+    "rainforest"
+   ],
+   "size": [
+    0.3,
+    0.4,
+    0.5
+   ],
+   "color": "#d8343a",
+   "color2": "#2f7be0",
+   "body": "bird",
+   "speed": 3.0,
+   "health": 3,
+   "habitat": "air",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "frog",
+   "name": "Frog",
+   "planet": "earth",
+   "biomes": [
+    "wetland"
+   ],
+   "size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "color": "#5fa04a",
+   "color2": "#e6d85a",
+   "body": "quadruped",
+   "speed": 1.6,
+   "health": 3,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "duck",
+   "name": "Duck",
+   "planet": "earth",
+   "biomes": [
+    "wetland"
+   ],
+   "size": [
+    0.4,
+    0.5,
+    0.6
+   ],
+   "color": "#3f7a4a",
+   "color2": "#b9a68c",
+   "body": "bird",
+   "speed": 1.8,
+   "health": 4,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "goat",
+   "name": "Mountain Goat",
+   "planet": "earth",
+   "biomes": [
+    "mountains"
+   ],
+   "size": [
+    0.7,
+    1.2,
+    1.3
+   ],
+   "color": "#eeeae0",
+   "color2": "#6d6257",
+   "body": "quadruped",
+   "speed": 3.0,
+   "health": 10,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "kangaroo",
+   "name": "Kangaroo",
+   "planet": "earth",
+   "biomes": [
+    "red_outback"
+   ],
+   "size": [
+    0.7,
+    1.6,
+    1.0
+   ],
+   "color": "#b5794a",
+   "color2": "#e8cfae",
+   "body": "biped",
+   "speed": 3.8,
+   "health": 10,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "crab",
+   "name": "Crab",
+   "planet": "earth",
+   "biomes": [
+    "beach"
+   ],
+   "size": [
+    0.5,
+    0.3,
+    0.4
+   ],
+   "color": "#e0593a",
+   "color2": "#f4b08a",
+   "body": "crab",
+   "speed": 1.2,
+   "health": 3,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "salmon",
+   "name": "Salmon",
+   "planet": "earth",
+   "biomes": [
+    "ocean"
+   ],
+   "size": [
+    0.2,
+    0.3,
+    0.7
+   ],
+   "color": "#e88a72",
+   "color2": "#8a9aa8",
+   "body": "fish",
+   "speed": 2.2,
+   "health": 3,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "tuna",
+   "name": "Tuna",
+   "planet": "earth",
+   "biomes": [
+    "deep_ocean"
+   ],
+   "size": [
+    0.4,
+    0.6,
+    1.5
+   ],
+   "color": "#3d5f86",
+   "color2": "#d4dde4",
+   "body": "fish",
+   "speed": 3.6,
+   "health": 8,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 3,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "clownfish",
+   "name": "Clownfish",
+   "planet": "earth",
+   "biomes": [
+    "coral_reef"
+   ],
+   "size": [
+    0.15,
+    0.2,
+    0.3
+   ],
+   "color": "#ff7f2a",
+   "color2": "#ffffff",
+   "body": "fish",
+   "speed": 1.6,
+   "health": 2,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "dolphin",
+   "name": "Dolphin",
+   "planet": "earth",
+   "biomes": [
+    "ocean"
+   ],
+   "size": [
+    0.6,
+    0.7,
+    2.0
+   ],
+   "color": "#7c93a8",
+   "color2": "#dfe7ec",
+   "body": "fish",
+   "speed": 4.2,
+   "health": 14,
+   "habitat": "water",
+   "drops": [],
+   "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "sea_turtle",
+   "name": "Sea Turtle",
+   "planet": "earth",
+   "biomes": [
+    "ocean",
+    "coral_reef"
+   ],
+   "size": [
+    1.0,
+    0.5,
+    1.1
+   ],
+   "color": "#5a7a4a",
+   "color2": "#c9b87a",
+   "body": "fish",
+   "speed": 1.2,
+   "health": 14,
+   "habitat": "water",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "blue_whale",
+   "name": "Blue Whale",
+   "planet": "earth",
+   "biomes": [
+    "deep_ocean"
+   ],
+   "size": [
+    3.2,
+    3.0,
+    14.0
+   ],
+   "color": "#4a6f92",
+   "color2": "#a9bfd0",
+   "body": "fish",
+   "speed": 1.6,
+   "health": 120,
+   "habitat": "water",
+   "drops": [],
+   "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "amber_deer",
+   "name": "Amber Deer",
+   "planet": "oruna",
+   "biomes": [
+    "amber_plains",
+    "goldleaf_forest"
+   ],
+   "size": [
+    0.7,
+    1.8,
+    1.5
+   ],
+   "color": "#e08a3c",
+   "color2": "#7fe6e0",
+   "body": "quadruped",
+   "speed": 3.8,
+   "health": 10,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": true,
+   "priority": 1,
+   "variant_of": "deer"
+  },
+  {
+   "id": "lilac_sheep",
+   "name": "Lilac Sheep",
+   "planet": "oruna",
+   "biomes": [
+    "amber_plains"
+   ],
+   "size": [
+    0.8,
+    1.1,
+    1.3
+   ],
+   "color": "#b79ae0",
+   "color2": "#3d2b52",
+   "body": "quadruped",
+   "speed": 1.6,
+   "health": 8,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "lilac_wool",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "raw_meat",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1,
+   "variant_of": "sheep"
+  },
+  {
+   "id": "shale_boar",
+   "name": "Shale Boar",
+   "planet": "oruna",
+   "biomes": [
+    "goldleaf_forest"
+   ],
+   "size": [
+    0.9,
+    1.0,
+    1.4
+   ],
+   "color": "#5d4679",
+   "color2": "#c65cff",
+   "body": "quadruped",
+   "speed": 2.0,
+   "health": 12,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 3,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1,
+   "variant_of": "pig"
+  },
+  {
+   "id": "crest_hen",
+   "name": "Crest Hen",
+   "planet": "oruna",
+   "biomes": [
+    "goldleaf_forest",
+    "domelands"
+   ],
+   "size": [
+    0.4,
+    0.9,
+    0.5
+   ],
+   "color": "#9c2f45",
+   "color2": "#ffcf4a",
+   "body": "bird",
+   "speed": 1.8,
+   "health": 4,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1,
+   "variant_of": "chicken"
+  },
+  {
+   "id": "glass_fox",
+   "name": "Glass Fox",
+   "planet": "oruna",
+   "biomes": [
+    "crystal_fields",
+    "pale_cap"
+   ],
+   "size": [
+    0.5,
+    0.7,
+    1.0
+   ],
+   "color": "#d9c2ff",
+   "color2": "#ffffff",
+   "body": "quadruped",
+   "speed": 3.6,
+   "health": 6,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2,
+   "variant_of": "fox"
+  },
+  {
+   "id": "shale_goat",
+   "name": "Shale Goat",
+   "planet": "oruna",
+   "biomes": [
+    "violet_highlands"
+   ],
+   "size": [
+    0.7,
+    1.2,
+    1.3
+   ],
+   "color": "#5d4679",
+   "color2": "#dfe8ee",
+   "body": "quadruped",
+   "speed": 3.4,
+   "health": 10,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2,
+   "variant_of": "goat"
+  },
+  {
+   "id": "dune_camel",
+   "name": "Dune Camel",
+   "planet": "oruna",
+   "biomes": [
+    "rust_desert"
+   ],
+   "size": [
+    1.0,
+    2.4,
+    2.3
+   ],
+   "color": "#c4502a",
+   "color2": "#f0dcc8",
+   "body": "quadruped",
+   "speed": 2.8,
+   "health": 16,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": true,
+   "priority": 1,
+   "variant_of": "camel"
+  },
+  {
+   "id": "glass_crab",
+   "name": "Glass Crab",
+   "planet": "oruna",
+   "biomes": [
+    "salt_shore"
+   ],
+   "size": [
+    0.6,
+    0.4,
+    0.5
+   ],
+   "color": "#a8f0ea",
+   "color2": "#f0dcc8",
+   "body": "crab",
+   "speed": 1.2,
+   "health": 4,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 2,
+   "variant_of": "crab"
+  },
+  {
+   "id": "lantern_salmon",
+   "name": "Lantern Salmon",
+   "planet": "oruna",
+   "biomes": [
+    "shallow_sea"
+   ],
+   "size": [
+    0.2,
+    0.3,
+    0.7
+   ],
+   "color": "#35b5ab",
+   "color2": "#fff07a",
+   "body": "fish",
+   "speed": 2.2,
+   "health": 3,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1,
+   "variant_of": "salmon"
+  },
+  {
+   "id": "sail_ray",
+   "name": "Sail Ray",
+   "planet": "oruna",
+   "biomes": [
+    "shallow_sea",
+    "teal_deep"
+   ],
+   "size": [
+    2.2,
+    0.3,
+    2.0
+   ],
+   "color": "#1c6f78",
+   "color2": "#ff8a3a",
+   "body": "fish",
+   "speed": 2.0,
+   "health": 14,
+   "habitat": "water",
+   "drops": [],
+   "flees": false,
+   "priority": 2
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "homeworld": "Ilvane",
+ "people": "Ilvani",
+ "star": "The Lantern",
+ "summary": "You are one of the Ilvani, the last people of a dead world. An old song named two living worlds around a yellow star, and it was right. Both are empty. Someone named them, built Meridian Station and left, and nobody knows who or why. The pods scattered on the way down, so everyone starts alone and finds each other.",
+ "open_mysteries": [
+  "Who built Meridian Station?",
+  "Who was on Earth before, and where did they go?",
+  "What made the domes on Oruna?"
+ ]
+}
