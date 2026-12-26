@@ -21,6 +21,7 @@ DIGITS = [("###", "#.#", "#.#", "#.#", "###"), (".#.", "##.", ".#.", ".#.", "###
 
 
 SHOPS = {37.5: ("clothes", 0), 42.5: ("clothes", 1), 52.5: ("clothes", 2), 57.5: ("accessories", 3)}     # compass angle in the market
+SALON = 67.5
 
 
 class Decor:
@@ -220,6 +221,37 @@ class Decor:
         p = self.spot(kind, 0, -0.35)
         self.shops.append({"kind": kind, **{k: p[k] for k in ("x", "y", "z", "yaw")}})
 
+    def salon(self):
+        """Barber and salon: two chairs in front of lit mirrors. Whoever cuts the hair stands between them."""
+        main, light, red, blue = rgb("2F8F8A"), rgb("E9F5F2"), rgb("E8574A"), rgb("3F6FD0")
+        W, D = 8.4, 3.2
+        for sx in (-1, 1):
+            self.box(sx * W * 0.48, 0, -D * 0.45, 0.26, 4.4, 0.26, WOOD2)
+            x = sx * W * 0.48                                    # striped poles hold the roof
+            self.box(x, 0, 1.6, 0.62, 0.5, 0.62, DARK_HULL, solid=True)
+            for i in range(9): self.box(x, 0.5 + i * 0.27, 1.6, 0.42, 0.27, 0.42, (light, red, light, blue)[i % 4], 0.35)
+            self.box(x, 2.93, 1.6, 0.6, 0.6, 0.6, DARK_HULL)
+            self.lantern(sx * W * 0.3, 2.75, 1.9)
+        for i in range(9):
+            x, c = (i - 4) * (W + 0.6) / 9, (main, light)[i % 2]
+            self.box(x, 3.52, 1.0, (W + 0.6) / 9, 0.14, 4.4, c, tilt=0.2)
+            self.box(x, 2.66, 3.1, (W + 0.6) / 9, 0.6 - 0.16 * (i % 2), 0.12, c)
+        self.box(0, 4.15, 1.2, 5.6, 1.1, 0.3, main); self.box(0, 4.05, 1.2, 5.9, 0.12, 0.4, GOLD); self.box(0, 5.25, 1.2, 5.9, 0.12, 0.4, GOLD)
+        self.sign("BARBER & SALON", 40, 4.7, 1.4, col="FFFFFF")
+        self.box(0, 0, -D * 0.5, W * 0.94, 2.9, 0.14, WOODC); self.block(0, 0, -D * 0.5, W * 0.94, 3, 0.4)
+        self.box(0, 0, 0.6, W * 0.92, 0.05, 4.0, light)
+        for s in (-1, 1):
+            x = s * 2.3
+            self.box(x, 0.85, -1.15, 2.6, 0.12, 0.7, WOOD2, solid=True); self.box(x, 0, -1.2, 2.4, 0.85, 0.5, main)       # shelf, mirror and its lamps
+            self.box(x, 1.15, -1.47, 1.9, 1.5, 0.08, GOLD); self.box(x, 1.25, -1.42, 1.7, 1.3, 0.06, rgb("BFE6F2"), 0.25)
+            for q in (-1, 1): self.box(x + q * 1.1, 1.3, -1.4, 0.16, 1.2, 0.12, rgb("FFE9BE"), 1.0)
+            for i, c in enumerate((red, GOLD, blue, light, rgb("8E5BD6"))): self.box(x - 0.95 + i * 0.45, 0.97, -1.15, 0.16, 0.24 + 0.08 * (i % 2), 0.16, c)
+            self.box(x, 0, 0.35, 0.9, 0.12, 0.9, DARK_HULL); self.box(x, 0.12, 0.35, 0.26, 0.38, 0.26, LIGHT_HULL)             # the chair looks at the mirror
+            self.box(x, 0.5, 0.35, 0.95, 0.2, 0.95, red); self.box(x, 0.7, 0.78, 0.9, 1.0, 0.18, red); self.box(x, 1.7, 0.78, 0.5, 0.26, 0.16, red)
+            for q in (-1, 1): self.box(x + q * 0.55, 0.88, 0.35, 0.14, 0.1, 0.8, LIGHT_HULL)
+            self.box(x, 0.3, -0.35, 0.6, 0.07, 0.3, LIGHT_HULL); self.block(x, 0, 0.35, 1.0, 1, 1.0)
+        self.spots.append(self.spot("sell", 0, 0.5))
+
     def gate(self, name, part):
         """A transit gate: stand in it and choose where to go."""
         for s in (-1, 1):
@@ -292,7 +324,8 @@ class Decor:
             a, p = b * 5 + 2.5, self.arc(b // 6)
             if 12 < a < 78:
                 near = any(abs((a - q + 180) % 360 - 180) < 3.6 for q in PIERS)
-                if a in SHOPS: self.polar(p, a, 168 - 7.6, 108, 0, 0).shop(*SHOPS[a])
+                if a == SALON: self.polar(p, a, 168 - 7.6, 108, 0, 0).salon()
+                elif a in SHOPS: self.polar(p, a, 168 - 7.6, 108, 0, 0).shop(*SHOPS[a])
                 elif b % 3 != 1 and a != 47.5:      # the transit gate stands at 47.5
                     self.polar(p, a, 168 - 7.0, 108, 0, 0).stall(k)
                 if b % 3 != 1:
