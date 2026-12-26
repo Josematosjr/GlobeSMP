@@ -151,6 +151,7 @@ func stop() -> void:
 		await get_tree().create_timer(2.0).timeout
 		save_all(true)
 	for p in players.values(): send(p, "kick", "The server is closing. Your progress is saved." if save_fails == 0 else "The server is closing.")
+	Net.deliver_all()
 	say("Saved. Goodbye." if save_fails == 0 else "Closing WITHOUT saving the changes since %s: %s" % [Time.get_datetime_string_from_unix_time(saved_at, true), store.trouble])
 	await get_tree().create_timer(0.4).timeout
 	Net.leave()
@@ -159,12 +160,26 @@ func stop() -> void:
 
 # ------------------------------------------------------------------ sending
 func send(p: Dictionary, kind: String, data: Variant = null) -> void:
-	if p.peer in multiplayer.get_peers():
+	if not players.has(p.peer): return
+	if not p.ready: # perhaps an older game that has to be told so
 		Net._s_msg.rpc_id(p.peer, kind, data)
-		Meter.weigh(kind, data)
+		return
+	var m := var_to_bytes([kind, data])
+	Net.post(p.peer, m)
+	Meter.count(kind, m.size())
+## The same for several, packed once. to: numbers of players (peer).
+func send_to(to: Array, kind: String, data: Variant) -> void:
+	if to.is_empty(): return
+	var m := var_to_bytes([kind, data])
+	var n := 0
+	for peer in to:
+		if players.has(peer) and players[peer].ready:
+			Net.post(peer, m)
+			n += 1
+	Meter.count(kind, m.size(), n)
 func tell(p: Dictionary, text: String, color := "") -> void: send(p, "chat", ["", text, color])
 func broadcast(kind: String, data: Variant) -> void:
-	for p in players.values(): if p.ready: send(p, kind, data)
+	send_to(players.keys(), kind, data)
 ## An admin's weather, the same everywhere, for ten minutes.
 func set_sky(kind: String) -> void:
 	sky = kind
@@ -429,8 +444,13 @@ func card(p: Dictionary) -> Dictionary:
 	for q in parts: q.card(p, d)
 	return d
 
-## Something about a player changed that everybody sees: their badge, title or gear.
-func recard(p: Dictionary) -> void: if p.ready: broadcast("who", card(p))
+## Something about a player changed that everybody sees: their badge, title or gear. Their skin is many times larger than
+## all the rest and everybody has it already, so it stays out; who changes a skin sends card() itself.
+func recard(p: Dictionary) -> void:
+	if not p.ready: return
+	var d := card(p)
+	d.erase("skin")
+	broadcast("who", d)
 
 func set_skin(p: Dictionary, png: PackedByteArray) -> void:
 	if png.size() > 65536: return
@@ -443,6 +463,7 @@ func _on_leave(peer: int) -> void:
 	if not players.has(peer): return
 	var p: Dictionary = players[peer]
 	players.erase(peer)
+	Net.mail.erase(peer)
 	if not p.ready: return
 	look_into(p, "")
 	for q in parts: q.left(p)
@@ -590,6 +611,9 @@ func _process(dt: float) -> void:
 			p.stat_dirty = false
 			send(p, "stats", {"hp": p.hp, "food": p.food, "air": p.air, "credits": p.credits, "mode": p.mode})
 	Meter.add("bags and health", t)
+	t = Meter.now()
+	Net.deliver_all()
+	Meter.add("sending messages", t)
 	Meter.add(Meter.WHOLE, began)
 	if Meter.turn() and Meter.print_it: print(Meter.line())
 
@@ -709,8 +733,7 @@ func send_blocks(b: int, ch: PackedInt32Array) -> void:
 			var k := Vector2i(ch[i] >> 5, ch[i + 2] >> 5)
 			if current.has(k): mine.append_array(ch.slice(i, i + 4))
 		if not mine.is_empty():
-			Net._s_blocks.rpc_id(p.peer, b, mine)
-			Meter.weigh("(blocks)", mine)
+			tell_blocks(p, b, mine)
 
 ## Sends the changed columns around a player that they don't have in the latest version.
 func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
@@ -734,6 +757,7 @@ func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
 	for k in close:
 		if p.sent.get([b, k], 0) == v[k]: continue
 		p.sent[[b, k]] = v[k]
+		Net.deliver(p.peer)
 		Net._s_column.rpc_id(p.peer, b, k.x, k.y, w.get_edits(k.x, k.y, false))
 
 func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
@@ -1082,7 +1106,7 @@ func _moved(p: Dictionary, from: int, to: int, id: String, n: int) -> void:
 			mark("ship", p.box.substr(5))
 			send(p, "box", [p.box, {"type": "ship", "slots": ships[p.box.substr(5)].cargo}])
 	if from >= 100 and to < 100 and boxes.has(p.box) and boxes[p.box].type == "furnace" and from == 102: tut(p, "collect", id, n)
-	if (from >= Game.INV and from < 100) or (to >= Game.INV and to < 100): broadcast("who", card(p))
+	if (from >= Game.INV and from < 100) or (to >= Game.INV and to < 100): recard(p)
 
 func act_quick(p: Dictionary, a: Array) -> void: # shift-click
 	var i := int(a[0])
@@ -1289,9 +1313,14 @@ func gone(b: int, x: int, y: int, z: int, id: int) -> void:
 		lights.changed(b, ch[0], ch[2], ch[3])
 		send_blocks(b, ch)
 
+func tell_blocks(p: Dictionary, b: int, ch: PackedInt32Array) -> void:
+	var m := var_to_bytes(["", b, ch])
+	Net.post(p.peer, m)
+	Meter.count("(blocks)", m.size())
+
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
-	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
+	if id >= 0: tell_blocks(p, p.b, PackedInt32Array([x, y, z, id]))
 
 func act_break(p: Dictionary, a: Array) -> void: # x, y, z, and for big tools the side that is hit, see gear.gd
 	var at := Vector3i(int(a[0]), int(a[1]), int(a[2]))
@@ -1325,7 +1354,7 @@ func _still_there(p: Dictionary, list: Array[Vector3i]) -> void:
 	for c in list:
 		var id := world(p.b).get_block(c.x, c.y, c.z)
 		if id > 0: ch.append_array([c.x, c.y, c.z, id])
-	if not ch.is_empty(): Net._s_blocks.rpc_id(p.peer, p.b, ch)
+	if not ch.is_empty(): tell_blocks(p, p.b, ch)
 
 ## One block goes into the player's bag, with everything that belongs to it. Whether they may is asked before.
 func _take(p: Dictionary, at: Vector3i, held: Dictionary) -> void:

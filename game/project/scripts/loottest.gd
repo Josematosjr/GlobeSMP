@@ -49,7 +49,7 @@ func core(b: int) -> GlobeWorld:
 	return world_[b]
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
-	if k == "who": peers[d.name] = d
+	if k == "who": peers.get_or_add(d.name, {}).merge(d, true)
 	if k == "looted": looted.append(d)
 func go(x: float, y: float, z: float) -> void:
 	var s: int = P.seq

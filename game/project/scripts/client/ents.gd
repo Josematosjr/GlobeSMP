@@ -30,7 +30,7 @@ func clear() -> void:
 # ------------------------------------------------------------------ server news
 func who(k: Dictionary) -> void:
 	if k.peer == c.me:
-		c.player.avatar.set_skin(k.skin)
+		if k.has("skin"): c.player.avatar.set_skin(k.skin)
 		c.player.avatar.hue = k.get("hue", "")
 		c.player.avatar.set_gear(k.head, k.body, k.back)
 		return
@@ -54,6 +54,7 @@ func who(k: Dictionary) -> void:
 		a.on_step = func(hard: float) -> void: _kick_up(a, people[k.peer].pos, hard)
 		a.on_bite = _crumbs
 	var p: Dictionary = people[k.peer]
+	if not k.has("skin"): k.skin = p.get("card", {}).get("skin", PackedByteArray()) # a small change comes without it
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
 	p.node.set_gear(k.head, k.body, k.back)
