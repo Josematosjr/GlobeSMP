@@ -85,9 +85,9 @@ func _fly(sh: Dictionary) -> void:
 	# who is in the way
 	if sh.look <= beat:
 		sh.look = beat + 4
-		var half: float = sh.v.length() * Arms.TICK * 2.5 # only along the way until it looks again, and nobody gets far in that time
-		if sh.k.has("fuse"): sh.near = c.around(sh.b, place(sh, a), half * 2.0 + 4.0, sh.by, false, false) # it may turn round
-		else: sh.near = c.around(sh.b, place(sh, Arms.at(sh.p0, sh.v, sh.g, sh.t + Arms.TICK * 2.5)), half + 4.0, sh.by, false, false)
+		if sh.b < 0: sh.near = []
+		elif sh.k.has("fuse"): sh.near = c.around(sh.b, place(sh, a), sh.v.length() * Arms.TICK * 5.0 + 4.0, sh.by, false, false) # it may turn round
+		else: sh.near = c.ahead(sh.b, place(sh, a), dir, sh.v.length() * Arms.TICK * 4.0, sh.by) # only until it looks again
 	var best := far
 	var found := {}
 	for e in sh.near:

@@ -33,6 +33,13 @@ static func apply(simple: bool, low: bool) -> void:
 		shared_mats[i].shader = View.ground_shader("station_" + ["solid", "cutout"][i], simple)
 		shared_mats[i].set_shader_parameter("tex", Tex.blocks(low))
 
+## Its blocks stand in the open air of a planet instead of space, see View.scene.
+static var _open := Vector3.ZERO
+static func open_air(light: Vector3) -> void:
+	if _open.is_equal_approx(light): return
+	_open = light
+	for m in lit: m.set_shader_parameter("open_air", light)
+
 static func _mat(shader: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % shader)
