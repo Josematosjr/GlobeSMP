@@ -380,6 +380,7 @@ func _process(dt: float) -> void:
 	if redraw_t <= 0.0:
 		redraw_t = 0.1
 		if spots_n != c.seen.size(): _title()
+		_params() # the sun moves on
 		marks.queue_redraw()
 		_point(get_local_mouse_position())
 
@@ -391,7 +392,7 @@ func _params() -> void:
 	ground.visible = planet != ALL
 	if not on: return
 	var g: Dictionary = c.view.globes[planet]
-	c.view.want_map(planet)
+	if c.view.want_map(planet): c.view._night_map(planet, g)
 	var z := _zoom()
 	mat.set_shader_parameter("scale", r)
 	mat.set_shader_parameter("mid", mid)
@@ -409,6 +410,7 @@ func _params() -> void:
 
 ## Pictures of the worlds are made while the map is open, one after the other.
 func _faces() -> void:
+	var made := false
 	for i in range(minis.size() - 1, -1, -1):
 		var id: String = minis[i][1]
 		if Data.planets[Data.planet_index[id]].kind == "station":
@@ -416,6 +418,9 @@ func _faces() -> void:
 			if plan == null: continue
 			minis[i][0].texture = plan
 		else:
+			if not c.view.cores.has(id): # getting a world ready takes a moment, so only one in a frame
+				if made: continue
+				made = true
 			if c.view.want_map(id) == null: continue
 			minis[i][0].set_shader_parameter("pic", c.view.globes[id].mat.get_shader_parameter("map"))
 			minis[i][0].set_shader_parameter("ball", 1.0)
@@ -607,9 +612,15 @@ func _draw_marks() -> void:
 	for m in _marks():
 		var at := at_block(m.x, m.z)
 		if at.is_finite() and area.has_point(at): list.append([at, m])
-	for q in list: taken.append(Rect2(q[0] - Vector2(9, 9), Vector2(18, 18)))
+	var room := [] # signs that would cover another one wait until there is room, the important ones come first
+	for q in list:
+		var box := Rect2(q[0] - Vector2(9, 9), Vector2(18, 18))
+		if q[1].has("text") and taken.any(func(t): return t.intersects(box)): continue
+		taken.append(box)
+		room.append(q)
+	list = room
 	var names := []
-	for q in list: # a name only where there is room for it, icons always
+	for q in list: # a name only where there is room for it
 		var at: Vector2 = q[0]
 		var m: Dictionary = q[1]
 		var w := f.get_string_size(m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x

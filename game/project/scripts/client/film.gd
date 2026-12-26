@@ -105,6 +105,22 @@ func _ready() -> void:
 				e.pressed = a[2] == "down"
 				e.position = get_viewport().get_visible_rect().size / 2
 				Input.parse_input_event(e)
+			"explorer": # on this screen only: somebody who has seen a lot, to test the map
+				var id: String = a[1]
+				var w: int = Data.planets[Data.planet_index[id]].width / 64
+				if not c.disc.has(id): c.disc[id] = {}
+				var x0 := int(c.player.pos()[0]) >> 6
+				var z0 := int(c.player.pos()[2]) >> 6
+				for dz in range(-120, 121): for dx in range(-120, 121):
+					if Vector2(dx, dz).length() < 85 + 30 * sin(atan2(dz, dx) * 5.0): c.disc[id][posmod(x0 + dx, w) * 65536 + z0 + dz] = 1
+				for q in Data.places[id]: c.seen["place:" + q.id] = 1
+			"cost": # what one frame costs without the graphics card: cost <name>
+				_draw_on(true)
+				var sum := 0.0
+				for i in 30:
+					await get_tree().process_frame
+					sum += Performance.get_monitor(Performance.TIME_PROCESS)
+				print("cost %s: %.2f ms of work, %d draws, %d triangles, %d MB of pictures" % [rest, sum / 30 * 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
 			"point", "click", "wheel": # the mouse on a screen of 1280 by 720: point 640 300 | click 640 300 | wheel 640 300 5
 				var to := Vector2(float(a[1]), float(a[2]))
 				var e := InputEventMouseMotion.new()

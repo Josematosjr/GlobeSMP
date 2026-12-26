@@ -731,7 +731,11 @@ PackedByteArray GlobeWorld::map_page(int bx, int bz, int step, int n, const Pack
 			const size_t i = size_t(z) * n + x;
 			g->far_sample(bx + x * step + step / 2, bz + z * step + step / 2, 8, hs[i], o + i * 4);
 			o[i * 4 + 3] = 255;
-			const float w = x && z ? hs[i - n - 1] : -1.0f;
+			float w = x && z ? hs[i - n - 1] : -1.0f;
+			if (!x || !z) { // the shading goes on from the page before
+				uint8_t none[3];
+				g->far_sample(bx + x * step - step / 2, bz + z * step - step / 2, 8, w, none);
+			}
 			if (w >= 0) hillshade(o + i * 4, hs[i] - w, step);
 		}
 	return out;

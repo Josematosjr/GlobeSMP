@@ -52,6 +52,17 @@ func _setup_hands() -> void:
 	outline.visible = false
 	crack.visible = false
 
+## How far a weapon reaches along a line, through grass and flowers.
+func _past_plants(from: Vector3, d: Vector3, td: float) -> float:
+	var t: Dictionary = target
+	for i in 8:
+		if not t.has("id") or Data.blocks[t.id].shape != "cross": break
+		if td >= Game.REACH - 1.2: return Game.REACH - 1.0
+		var at := td + 0.15
+		t = world().raycast(view.ox, view.oz, from + d * at, d, Game.REACH - 1.0 - at, false)
+		td = at + float(t.dist) if t.has("dist") else Game.REACH - 1.0
+	return td
+
 ## How ready the next hit is, 0 to 1. The server works out the same and decides the damage.
 func charge() -> float: return Game.charge(held(), c.now - struck)
 
@@ -76,6 +87,7 @@ func _aim(dt: float) -> void:
 	var d := look()
 	target = world().raycast(view.ox, view.oz, from, d, Game.REACH - 1.0, false)
 	var td: float = target.dist if target.has("dist") else Game.REACH - 1.0
+	if Game.is_weapon(held()): td = _past_plants(from, d, td) # grass doesn't stop a sword
 	aim_ent = c.ents.pick(from, d, td)
 	if not aim_ent.is_empty():
 		_use_entity()

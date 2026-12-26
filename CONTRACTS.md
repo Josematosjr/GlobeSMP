@@ -109,3 +109,9 @@ A new feature doesn't edit `server.gd`, `client.gd` or `player_hands.gd`. It is 
 - **Blocks that are not cubes**: `"shape": "model"`. They count for walking, aiming and light, but the land does not draw them.
 - **Items used on something**: `"apply": "block" | "liquid" | "animal"` on the item, then `apply()` or `apply_animal()` on the server.
 - **Protected land**: `allow()` lets a feature permit what the rules forbid, such as breaking an ore at a crash site during the tutorial.
+
+## 7. Item cards, fighting and the map
+- Item card (`client/item_info.gd`, `item_card.gd`): it reads the item's data, nothing is written twice. Fields it knows: `info` (one sentence; or a line in `data/info.json`), `type`, `damage`, `attack_speed` (full hits a second), `tool`, `tier`, `speed`, `durability`, `armor`, `food`, `heal`, `fuel`, `breath_seconds`, and of blocks `tool`, `tier`, `light`, `grow_minutes`. Anything else: `"stats": [{"icon": "water", "text": "Holds one bucket"}]`, icons are the names in `client/glyph.gd`. Any control gets the card with `set_meta("item", id)`. `--selftest ui` fails for an item that says nothing about itself.
+- Fighting: `Game.charge(item, seconds since the last hit)` is 0 to 1, `Game.hit_damage(item, charge)` the damage. The server works both out itself (`act_hit`); the client only draws the marker (`client/part_combat.gd`). To the one who hits: `struck` [animal id, damage, health left, full health, was it a full hit].
+- `home` {b, pos}: where the player wakes up, sent on joining and when it changes. Shown on the map.
+- Map (`client/map_view.gd`, `shaders/map.gdshader`): signs come from `_marks()`. Ground close up only from squares in `disc`, places only from `seen`. The 3D world is not drawn while it is open.
