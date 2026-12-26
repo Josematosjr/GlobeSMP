@@ -22,6 +22,8 @@ Building the Windows installer on Linux needs Wine with its 32-bit part. Before 
 - `backendUrl`: where the backend is hosted. It must be https unless it is your own PC or home network.
 - `publicKeys`: the output of `globe-backend public-key`. The launcher installs only releases signed with a matching key.
 
+If the game crashes within 15 seconds and before its own code runs (it writes `start.cfg` in its settings folder as soon as it does), the graphics driver is the likely cause. The launcher then starts that build with `--rendering-method gl_compatibility`, until an update arrives or that crashes as well. Later crashes at start are handled by the game itself (`tuner.gd`).
+
 Players can't change the address. To test another one on your own network, start a launcher that was built for a local address with `--globe-address=http://192.168.1.20:8787`. It keeps its own sign-in and game folder. A launcher built for the real https address ignores this.
 
 ## Before the public can use it
