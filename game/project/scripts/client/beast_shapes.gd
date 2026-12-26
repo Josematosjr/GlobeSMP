@@ -76,6 +76,20 @@ const GAIT := {
 	"giraffe": {"bent": 0.8, "lift": 0.9, "roll": 0.8, "bounce": 0.8, "calls": 0.0, "brow": -0.04}, "lion": {"bent": 0.7, "roll": 1.2, "low": 0.6, "calls": 0.5, "brow": 0.16, "toes": 1},
 	"jaguar": {"bent": 0.75, "roll": 1.1, "low": 0.9, "calls": 0.3, "brow": 0.18, "toes": 1}, "bison": {"bent": 0.5, "lift": 0.8, "roll": 1.3, "bounce": 0.6, "calls": 0.4, "brow": 0.12},
 	"panda": {"bent": 0.3, "lift": 0.8, "roll": 2.2, "bounce": 0.9, "calls": 0.2, "brow": 99.0, "toes": 1}}
+## Their figure: tuck: how far the belly is drawn up behind the ribs (below 0 it hangs), slim: how much narrower the waist is, haunch: how
+## far the thighs stand out behind, thin: how much thinner than the thighs the lower legs are, hoof: how much wider the feet are, tone: how
+## strongly the layers differ
+const FORM := {
+	"cow": {"tuck": 0.0, "slim": 0.05, "haunch": 1.0, "thin": 0.9, "hoof": 0.5}, "sheep": {"tuck": 0.0, "slim": 0.0, "haunch": 0.2, "thin": 0.9, "hoof": 0.3},
+	"pig": {"tuck": -0.05, "slim": -0.05, "haunch": 0.8, "thin": 1.2, "hoof": 0.3}, "horse": {"tuck": 0.2, "slim": 0.14, "haunch": 2.4, "thin": 1.1, "hoof": 0.9},
+	"deer": {"tuck": 0.26, "slim": 0.18, "haunch": 2.2, "thin": 0.8, "hoof": 0.5}, "reindeer": {"tuck": 0.16, "slim": 0.1, "haunch": 1.8, "thin": 0.8, "hoof": 0.8},
+	"rabbit": {"tuck": 0.12, "slim": 0.1, "haunch": 2.6, "thin": 0.5, "hoof": 0.4}, "fox": {"tuck": 0.2, "slim": 0.14, "haunch": 1.6, "thin": 0.7, "hoof": 0.5},
+	"wolf": {"tuck": 0.28, "slim": 0.18, "haunch": 2.0, "thin": 0.8, "hoof": 0.6}, "brown_bear": {"tuck": 0.02, "slim": 0.04, "haunch": 1.0, "thin": 0.6, "hoof": 0.8},
+	"polar_bear": {"tuck": 0.04, "slim": 0.06, "haunch": 1.0, "thin": 0.5, "hoof": 0.8}, "goat": {"tuck": 0.06, "slim": 0.06, "haunch": 1.2, "thin": 0.9, "hoof": 0.5},
+	"camel": {"tuck": 0.24, "slim": 0.12, "haunch": 1.8, "thin": 1.1, "hoof": 0.9}, "elephant": {"tuck": 0.04, "slim": 0.04, "haunch": 0.8, "thin": 0.7, "hoof": 0.5, "tone": 0.7},
+	"giraffe": {"tuck": 0.2, "slim": 0.12, "haunch": 1.4, "thin": 0.9, "hoof": 0.7}, "lion": {"tuck": 0.2, "slim": 0.14, "haunch": 2.0, "thin": 0.6, "hoof": 0.8},
+	"jaguar": {"tuck": 0.18, "slim": 0.12, "haunch": 2.2, "thin": 0.6, "hoof": 0.8}, "bison": {"tuck": 0.18, "slim": 0.12, "haunch": 1.4, "thin": 1.1, "hoof": 0.4},
+	"panda": {"tuck": -0.04, "slim": -0.03, "haunch": 0.8, "thin": 0.3, "hoof": 0.5}}
 var s := Shaper.new()
 var rest: Array = [] ## bone positions
 var up: Array = [] ## each bone's parent
@@ -346,21 +360,23 @@ func _quad() -> void:
 			snout = flat(c, {"fine": 2.0, "marks": [["e", 1.7, -1.7, -1.7, -0.2, p[1]], ["e", 1.4, 0.8, -1.4, 1.2, c.darkened(0.35)]]})
 
 	# body: a round rump, a narrower waist and a deep chest, in two halves that turn against each other a little
+	var form: Dictionary = FORM.get(like, {})
+	var tuck: float = form.get("tuck", 0.1); var slim: float = form.get("slim", 0.08)
 	var cut := 0.08 * L
 	if like == "bison": cut = -0.1 * L
 	var z0 := -L * 0.5
 	var z1 := cut + L * 0.1
 	var mid := leg + H * 0.5
-	var hind := [[0, mid + 0.5, z0, W - 1.8, H - 2.2, HIPS], [0, mid, z0 + 1.8, W, H, HIPS], [0, mid + H * 0.03, z1, W - 0.5, H * 0.95, HIPS]]
+	var hind := [[0, mid + 0.5, z0, W - 1.8, H - 2.2, HIPS], [0, mid, z0 + 1.8, W + 0.2, H + 0.3, HIPS], [0, mid, z0 + L * 0.2, W, H, HIPS], [0, mid + H * tuck * 0.5, z1, W * (1.0 - slim), H * (1.0 - tuck), HIPS]]
 	detail(taper.bind(rear, hind, {"bev": 0.2}))
-	afar(taper.bind(rear, [hind[1], hind[2]].map(func(q): return [q[0], q[1], z0 if q == hind[1] else q[2]] + q.slice(3)), {"caps": "start"}))
+	afar(taper.bind(rear, [hind[1], hind[3]].map(func(q): return [q[0], q[1], z0 if q == hind[1] else q[2]] + q.slice(3)), {"caps": "start"}))
 	z0 = -cut
 	z1 = L * 0.5 + 0.3
 	var deep := fh + 0.25
 	mid = leg - 0.25 + deep * 0.5
-	var front := [[0, mid + 0.1, z0, fw - 0.5, deep - 0.4, CHEST], [0, mid, z1 - 2.6, fw + 0.2, deep, CHEST], [0, mid + 0.2, z1, fw - 1.6, deep - 1.8, CHEST]]
+	var front := [[0, mid + deep * tuck * 0.36, z0, fw * (1.0 - slim * 0.8), deep * (1.0 - tuck * 0.72), CHEST], [0, mid, lerpf(z0, z1, 0.42), fw, deep, CHEST], [0, mid, z1 - 2.6, fw + 0.2, deep, CHEST], [0, mid + 0.2, z1, fw - 1.6, deep - 1.8, CHEST]]
 	detail(taper.bind(fore, front, {"bev": 0.2}))
-	afar(taper.bind(fore, [[0, mid, z0, fw, deep, CHEST], [0, mid, z1, fw - 0.4, deep - 0.4, CHEST]]))
+	afar(taper.bind(fore, [front[0], [0, mid, z1, fw - 0.4, deep - 0.4, CHEST]]))
 
 	# neck: from inside the chest to inside the head, thick where it starts
 	var n0 := chest - (nape - chest).normalized() * 2.0
@@ -401,14 +417,19 @@ func _quad() -> void:
 	var ax := x
 	x = fx + float(o.get("thigh", 0.3))
 	var kz: float = joint.kz; var hz_: float = joint.hz
+	var thin: float = form.get("thin", 0.8); var hoof: float = form.get("hoof", 0.5); var haunch: float = form.get("haunch", 1.2)
+	var layer: float = form.get("tone", 1.0)
+	if not (like == "sheep" and not shorn):
+		for q in [thigh, arm]: q.c = (q.c as Color).lightened(0.05 * layer)
+	for q in [shin, hand]: q.c = (q.c as Color).darkened(0.07 * layer)
 	detail(func() -> void:
-		taper(arm, [[ax, leg + H * 0.42, fz - 0.2, lw - 0.3, lw + 0.5, F1], [ax, leg + H * 0.12, fz, lw + 0.4, lw + 1.0, F1], [ax, joint.f - 0.3, fz, lw - 0.2, lw - 0.1, F1]], up_)
-		taper(hand, [[ax, joint.f + 0.6, fz, lw - 0.3, lw - 0.1, F2], [ax, y0 - 0.2, fz, lw - 0.8, lw - 0.7, F2]], inner)
-		taper(sole, [[ax, y0 + 0.2, fz, lw - 0.4, lw - 0.3, F3], [ax, 0, fz + 0.2, lw + 0.1, lw + 0.6, F3]], up_)
-		taper(thigh, [[x, leg + H * 0.62, bz - 0.4, lw - 0.3, lw + 1.0, B1], [x, leg + H * 0.22, bz + 0.1, lw + 0.5, lw + 2.2, B1], [x, joint.knee - 0.4, kz, lw - 0.1, lw + 0.5, B1]], up_)
-		taper(shin, [[x, joint.knee + 0.7, kz, lw - 0.2, lw + 0.4, B2], [x, joint.hock - 0.3, hz_, lw - 0.7, lw - 0.4, B2]], inner)
-		taper(shin, [[x, joint.hock + 0.6, hz_ - 0.1, lw - 0.6, lw - 0.1, B3], [x, y0 - 0.2, bz, lw - 0.8, lw - 0.8, B3]], {"twin": 1, "up": Vector3.BACK, "caps": "start"})
-		taper(sole, [[x, y0 + 0.2, bz, lw - 0.4, lw - 0.3, B4], [x, 0, bz + 0.2, lw + 0.1, lw + 0.6, B4]], up_)
+		taper(arm, [[ax, leg + H * 0.5, fz - 0.6, lw - 0.4, lw + 0.6, F1], [ax + 0.1, leg + H * 0.18, fz + 0.1, lw + 0.5, lw + 0.8 + haunch * 0.6, F1], [ax, joint.f - 0.3, fz, lw - 0.3, lw - 0.1, F1]], up_)
+		taper(hand, [[ax, joint.f + 0.6, fz, lw - 0.35, lw - 0.1, F2], [ax, joint.f * 0.6, fz, lw - thin, lw - thin, F2], [ax, y0 - 0.2, fz, lw - thin * 0.9, lw - thin * 0.8, F2]], inner)
+		taper(sole, [[ax, y0 + 0.2, fz, lw - thin * 0.6, lw - thin * 0.5, F3], [ax, 0, fz + 0.3, lw + hoof * 0.5, lw + 0.4 + hoof, F3]], up_)
+		taper(thigh, [[x, leg + H * 0.76, bz + 0.2, lw - 0.5, lw + 0.2 + haunch * 0.6, B1], [x + 0.1, leg + H * 0.34, bz + 0.3, lw + 0.5, lw + 1.6 + haunch, B1], [x, joint.knee - 0.4, kz, lw - 0.2, lw + 0.4, B1]], up_)
+		taper(shin, [[x, joint.knee + 0.7, kz, lw - 0.25, lw + 0.3, B2], [x, joint.hock - 0.3, hz_, lw - thin, lw - thin * 0.6, B2]], inner)
+		taper(shin, [[x, joint.hock + 0.6, hz_ - 0.1, lw - thin * 0.9, lw - 0.1, B3], [x, y0 - 0.2, bz, lw - thin, lw - thin, B3]], {"twin": 1, "up": Vector3.BACK, "caps": "start"})
+		taper(sole, [[x, y0 + 0.2, bz, lw - thin * 0.6, lw - thin * 0.5, B4], [x, 0, bz + 0.3, lw + hoof * 0.5, lw + 0.4 + hoof, B4]], up_)
 	)
 	afar(func() -> void:
 		taper(arm, [[ax, leg + H * 0.36, fz, lw, lw + 0.8, F1], [ax, joint.f - 0.3, fz, lw, lw, F1]], {"twin": 1, "up": Vector3.BACK, "caps": "start"})
@@ -421,16 +442,19 @@ func _quad() -> void:
 		var dark := flat(sole.c.darkened(0.3))
 		for q in [[F3, fz, ax], [B4, bz, x]]:
 			if gait.has("toes"): # three toes
-				for i in 2: b(flat(sole.c.lightened(0.05)), q[2] + (i - 0.5) * lw * 0.62, 0, q[1] + lw * 0.5 + 0.7, lw * 0.36, y0 * 0.55, 0.9, q[0], TW)
-			else: b(dark, q[2], 0, q[1] + lw * 0.5 + 0.55, 0.7, y0 * 0.75, 0.5, q[0], TW) # a split hoof
+				for i in 2: b(flat(sole.c.lightened(0.05)), q[2] + (i - 0.5) * lw * 0.62, 0, q[1] + (lw + hoof) * 0.5 + 0.75, lw * 0.36, y0 * 0.55, 0.9, q[0], TW)
+			else: b(dark, q[2], 0, q[1] + (lw + hoof) * 0.5 + 0.55, 0.7, y0 * 0.75, 0.5, q[0], TW) # a split hoof
 		b(coat(hand.c.lightened(0.05), {"tone": 0.0}), ax, joint.f - 0.5, fz + lw * 0.5 - 0.1, lw - 0.8, 1.5, 0.7, F2, TW) # knee
 	)
 	if not like in ["sheep", "cow", "bison", "elephant", "camel", "panda", "golem"]: detail(func() -> void: # the back in plates, a breast in front
-		var spine := coat(((rear.get("back", c)) as Color).darkened(0.07), {"tone": 0.04})
+		var spine := coat(((rear.get("back", c)) as Color).darkened(0.15 * layer), {"tone": 0.04})
 		if rear.has("grain"): spine.grain = rear.grain
 		plate(spine, front, "t", z1 - 1.0, z0 + 0.6, -0.5, 0.5, 0.35, 0.6)
 		plate(spine, hind, "t", 0.4, -L * 0.5 + 1.0, -0.56, 0.56, 0.7, 0.3)
-		if like != "reindeer": b(coat((fore.c as Color).lightened(0.05), {"tone": 0.03}), 0, leg + 0.6, z1 + 0.3, fw * 0.62, fh * 0.6, 1.4, CHEST)
+		if not rear.has("net") and not rear.has("spots"): # ribs and shoulder blades
+			plate(coat((fore.c as Color).lightened(0.1 * layer), {"tone": 0.03}), front, "r", z1 - 0.8, z0 + (z1 - z0) * 0.3, -0.1, 0.72, 0.5, 0.35)
+			plate(coat((rear.c as Color).darkened(0.09 * layer), {"tone": 0.03}), hind, "r", 0.2, -L * 0.3, -0.5, 0.44, 0.15, 0.4)
+		if like != "reindeer": b(coat((fore.c as Color).lightened(0.12), {"tone": 0.03}), 0, leg + 0.6, z1 + 0.3, fw * 0.62, fh * 0.6, 1.4, CHEST)
 	)
 
 	_head_parts(like, id, c, hw, hh, hl, hy, hz, hf, ear)
@@ -443,17 +467,17 @@ func _face_parts(o: Dictionary, gait: Dictionary, c: Color, hw: float, hh: float
 	var ey: float = hy + e[2]
 	var mood: float = gait.get("brow", 0.0)
 	var skin: Color = p[1] if k.id.ends_with("sheep") else c
-	var brow := flat(skin.darkened(0.14))
+	var brow := flat(skin.darkened(0.14) if k.id != "cow" else p[1].lerp(c, 0.12))
 	var rim := flat(skin.darkened(0.3))
 	detail(func() -> void:
 		if mood < 9.0:
 			if e[0] == "f":
 				b(rim, e[1], ey - e[4] * 0.5 - 0.3, hf, e[3] + 0.6, e[4] + 0.6, 0.3, HEAD, TW)
 				var wide := minf(e[3] + 0.9, (hw * 0.5 + 0.2 - e[1]) * 2.0)
-				b(brow, e[1], ey + e[4] * 0.5 + 0.45, hf + 0.25, wide, 0.9, 0.9, HEAD, {"twin": 1, "turn": Vector3(0, 0, mood)})
+				b(brow, e[1], ey + e[4] * 0.5 + 0.6, hf + 0.05, wide, 0.8, 0.8, HEAD, {"twin": 1, "turn": Vector3(0, 0, mood)})
 			else:
 				b(rim, hw * 0.5, ey - e[4] * 0.5 - 0.3, e[1], 0.3, e[4] + 0.6, e[3] + 0.6, HEAD, TW)
-				b(brow, hw * 0.5 + 0.1, ey + e[4] * 0.5 + 0.4, e[1] + 0.1, 0.9, 0.8, e[3] + 0.9, HEAD, {"twin": 1, "turn": Vector3(mood, 0, 0)})
+				b(brow, hw * 0.5 + 0.1, ey + e[4] * 0.5 + 0.5, e[1] + 0.1, 0.7, 0.8, e[3] + 0.9, HEAD, {"twin": 1, "turn": Vector3(mood, 0, 0)})
 		if m[0] <= 0.0 or k.id.ends_with("sheep"): return
 		b(coat(skin.lightened(0.05), {"tone": 0.0}), hw * 0.5, hy + 0.5, hz + hl * 0.42, 0.7, hh * 0.4, hl * 0.62, HEAD, TW) # cheeks
 		if m[2] >= 2.0 and k.get("variant_of", k.id) != "horse": b(flat(skin.darkened(0.05)), 0, hy + m[3] + m[1] - 0.35, hf + m[2] * 0.36, m[0] * 0.5, 0.9, m[2] * 0.75, HEAD)
@@ -466,6 +490,8 @@ func _head_parts(like: String, id: String, c: Color, hw: float, hh: float, hl: f
 		"cow":
 			b(flat(p[3], {"marks": [["e", 0.8, 0.8, 0, -0.8, p[3].lightened(0.25)]]}), x + 1.6, top - 3.4, hz + 2.0, 3.6, 3.0, 1.8, EAR, TW)
 			b(flat(p[0]), 0, top - 0.6, hz + 3.0, 4.6, 1.4, 4.4, HEAD)
+			b(flat(p[0].darkened(0.05)), 0, top - 1.8, hf - 0.2, 3.0, 2.2, 1.2, HEAD)
+			taper(flat(Color("#e9d9bd"), {"tip": Color("#8a7560"), "tip0": 0.6}), [[x - 0.6, top - 0.6, hz + 2.6, 1.8, 1.8, HEAD], [x + 1.6, top + 0.8, hz + 2.8, 1.5, 1.5, HEAD], [x + 2.0, top + 3.0, hz + 3.2, 0.8, 0.8, HEAD]], {"twin": 1, "caps": "end"})
 		"sheep":
 			b(flat(p[1] if not alien else p[0], {"marks": [["e", 1.0, 0.7, 0, -0.7, p[1].lightened(0.2)]]}), x + 1.4, top - 3.2, hz + 1.8, 3.2, 2.6, 1.8, EAR, TW)
 			if not shorn:
@@ -483,7 +509,10 @@ func _head_parts(like: String, id: String, c: Color, hw: float, hh: float, hl: f
 			b(flat(c, {"marks": [["e", 0.5, 0.4, -0.5, -0.5, p[1].lerp(c, 0.4)]]}), x - 1.2, top - 0.6, hz + 1.8, 1.9, 3.2, 1.4, EAR, TW)
 			var hair := coat(p[1], {"tone": 0.1})
 			b(hair, 0, top - 0.8, hz + 3.6, 2.6, 2.0, 5.4, HEAD)
-			for i in 4: b(hair, 0, top - 4.0 - i * 3.5, hz - 1.0 - [0.0, 1.0, 1.0, 1.6][i], 3.2, 3.9, [3.4, 4.4, 4.6, 5.0][i], NECK if i else HEAD)
+			for i in 4: b(hair if i % 2 else coat(p[1].lightened(0.07), {"tone": 0.08}), 0, top - 4.0 - i * 3.5, hz - 1.3 - [0.0, 1.0, 1.0, 1.6][i], 3.4 + (i % 2) * 0.8, 4.1, [3.8, 5.0, 5.0, 5.4][i], NECK if i else HEAD)
+			detail(func() -> void:
+				taper(hair, [[0, top - 0.2, hf - 1.6, 2.8, 2.0, HEAD], [0.3, top - 3.6, hf + 0.7, 1.6, 1.0, HEAD]], {"up": Vector3.BACK})
+				for i in 3: b(hair, 2.4, top - 6.4 - i * 3.6, hz - 0.6 - i * 0.7, 0.9, 4.4, 2.6, NECK, {"twin": 1, "turn": Vector3(-0.25, 0, 0)}))
 		"deer", "reindeer":
 			b(flat(c, {"marks": [["e", 0.8, 0.6, -0.4, -0.5, p[1]]]}), x + 1.4, top - 2.6, hz + 1.4, 3.4, 2.0, 1.4, EAR, {"twin": 1, "turn": Vector3(0, 0, 0.25)})
 			var horn := flat(p[2], {"tip": p[2].lightened(0.25), "tip0": 0.7})
@@ -499,7 +528,14 @@ func _head_parts(like: String, id: String, c: Color, hw: float, hh: float, hl: f
 			var st := flat(c, {"fine": 2.0, "marks": [["rlbse", 0, 0, 0, 0, dark if like == "fox" else c.darkened(0.08)], ["t", 0, 0.9, 3.0, -0.9, c if like == "fox" else p[1].lerp(Color("#e8b8a0"), 0.35)]]})
 			if alien: st = glow(p[0], 0.6)
 			taper(st, [[x - 1.9, top - 0.6, hz + 2.4, 3.8, 1.9, EAR], [x - 0.9, top + (4.2 if like == "fox" else 3.8), hz + 2.0, 1.2, 1.3, EAR]], {"twin": 1, "caps": "end", "up": Vector3.BACK})
-			if like == "wolf": b(coat(p[0], {"marks": [["rl", 0, 0, 0, 2.4, p[1]]]}), 0, hy - 0.6, hz + 1.2, hw + 1.0, hh - 0.6, 3.0, HEAD)
+			if like == "wolf": 
+				b(coat(p[0], {"marks": [["rl", 0, 0, 0, 2.4, p[1]]]}), 0, hy - 0.6, hz + 1.2, hw + 1.0, hh - 0.6, 3.0, HEAD)
+				b(coat(p[2].lerp(c, 0.3)), 0, hy - 1.6, hz - 1.6, hw + 0.4, hh + 0.4, 3.2, NECK)
+				b(coat(p[1]), 0, hy - 4.0, hz + 1.8, hw - 3.0, 4.4, 3.0, NECK)
+			var ruff := flat(p[1], {"shine": [0, 0.5, 0.3]} if alien else {})
+			detail(func() -> void:
+				for q in ([[0.6, 1.0, 5.4, 3.4, -1.2], [3.4, 0.4, 4.6, 3.0, 0.6]] if like == "fox" else [[-0.6, -0.4, 6.0, 3.6, -1.6], [2.4, -0.2, 5.4, 3.4, 0.2], [5.0, 0.0, 4.6, 3.0, 1.8]]):
+					taper(ruff if like == "fox" or q[0] < 0 else flat(p[1].lerp(c, 0.4)), [[x - 0.4, hy + q[0] + 2.0, hz + 4.0 + q[1], 1.2, q[3], HEAD], [x + 1.7, hy + q[4] + 0.6, hz + 4.0 + q[1] - q[2], 0.7, 1.0, HEAD]], {"twin": 1, "caps": "end"}))
 			if like == "fox": b(flat(p[1], {"shine": [0, 0.5, 0.3]} if alien else {}), 0, hy - 2.8, hz + 3.4, 4.6, 3.2, 3.2, NECK)
 		"brown_bear", "polar_bear": b(flat(c, {"marks": [["e", 0.8, 0.8, -0.8, -0.8, p[2]]]}), x - 0.6, top - 1.8, hz + 1.8, 3.0, 3.2, 1.8, EAR, TW)
 		"lion", "jaguar":
@@ -521,10 +557,11 @@ func _head_parts(like: String, id: String, c: Color, hw: float, hh: float, hl: f
 			b(horn, 1.7, top - 0.4, hz + 2.8, 1.7, 3.0, 1.9, HEAD, {"twin": 1, "turn": Vector3(-0.25, 0, 0)})
 			b(horn, 2.0, top + 2.0, hz + 0.8, 1.6, 1.7, 3.8, HEAD, {"twin": 1, "turn": Vector3(-0.1, 0.1, 0)})
 			b(horn, 2.4, top + 0.6, hz - 1.6, 1.3, 2.6, 1.3, HEAD, {"twin": 1, "turn": Vector3(0.4, 0, 0)})
-			b(flat(c.darkened(0.08)), 0, hy - 2.6, hf + 0.6, 2.0, 3.0, 1.4, HEAD)
+			taper(flat(c.darkened(0.1)), [[0, hy + 0.4, hf + 0.8, 2.8, 2.2, JAW], [0, hy - 4.4, hf + 0.2, 1.0, 0.9, JAW]], {"caps": "end"})
 		"elephant":
 			var skin := coat(c, {"tone": 0.05})
-			b(coat(c.darkened(0.06), {"marks": [["e", 1.2, 1.2, 0, -1.2, c.lightened(0.12)]]}), x + 3.6, hy + 3.6, hz + 2.4, 8.0, 11.0, 1.8, EAR, {"twin": 1, "turn": Vector3(0, 0.45, 0)})
+			b(coat(c.darkened(0.06), {"marks": [["e", 1.2, 1.2, 0, -1.2, c.lightened(0.12)]]}), x + 4.2, hy + 2.6, hz + 2.4, 9.4, 12.4, 1.4, EAR, {"twin": 1, "turn": Vector3(0, 0.45, 0)})
+			detail(func() -> void: b(coat(c.darkened(0.14)), x + 3.6, hy - 0.2, hz + 1.4, 6.6, 5.0, 1.2, EAR, {"twin": 1, "turn": Vector3(0, 0.45, 0.12)}))
 			bones([[Vector3(0, hy + 8, hf + 1.0), HEAD], [Vector3(0, hy - 0.5, hf + 2.6), TRUNK]])
 			taper(skin, [[0, hy + 8.4, hf + 0.2, 7.4, 6.6, TRUNK], [0, hy + 4.6, hf + 2.0, 6.4, 5.6, TRUNK], [0, hy - 1.2, hf + 2.6, 5.2, 4.8, TRUNK]], {"caps": "end"})
 			b(skin, 0, hy - 6.6, hf + 2.6, 4.4, 6.4, 4.0, TRUNK2)
@@ -596,15 +633,15 @@ func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: fl
 			var st := coat(c); var tip := flat(p[1])
 			if alien: st = glow(p[0], 0.5); tip = glow(p[1], 0.7)
 			b(st, 0, back - 4.4, z - 1.6, 3.4, 3.4, 4.0, TAIL, {"turn": Vector3(-0.35, 0, 0)})
-			b(st, 0, back - 7.6, z - 5.2, 4.8, 4.8, 5.6, TAIL2, {"turn": Vector3(-0.35, 0, 0)})
-			b(tip, 0, back - 8.8, z - 8.8, 3.6, 3.8, 3.4, TAIL2, {"turn": Vector3(-0.35, 0, 0)})
+			b(st, 0, back - 8.1, z - 5.2, 6.0, 6.0, 5.8, TAIL2, {"turn": Vector3(-0.35, 0, 0)})
+			b(tip, 0, back - 8.8, z - 9.0, 4.4, 4.4, 3.8, TAIL2, {"turn": Vector3(-0.35, 0, 0)})
 			if alien: for q in [[-3.0, 3.0], [1.6, 4.0], [5.0, 2.6]]: b(glow(p[1], 0.8), 0, back - 0.6, q[0], 2.0, q[1], 2.4, HIPS if q[0] < 1.0 else CHEST, {"turn": Vector3(-0.4, 0, 0)})
 		"wolf":
 			b(coat(p[2].lerp(c, 0.5)), 0, back - 5.0, z - 1.4, 3.0, 3.2, 4.0, TAIL, {"turn": Vector3(-0.7, 0, 0)})
-			b(coat(c, {"base": p[1], "base1": 0.4}), 0, back - 9.4, z - 3.6, 3.6, 3.6, 5.6, TAIL2, {"turn": Vector3(-0.9, 0, 0)})
+			b(coat(c, {"base": p[1], "base1": 0.4}), 0, back - 9.8, z - 3.8, 4.4, 4.4, 6.2, TAIL2, {"turn": Vector3(-0.9, 0, 0)})
 		"brown_bear", "polar_bear", "panda":
 			b(flat(c), 0, back - 5.0, z - 0.7, 3.4, 3.0, 2.0, TAIL)
-			if like == "brown_bear": b(coat(c.lightened(0.05)), 0, back - 0.6, 5.0, 10.0, 2.4, 9.0, CHEST)
+			if like == "brown_bear": b(coat(c.lightened(0.07)), 0, back - 0.6, 5.0, 10.0, 3.2, 8.0, CHEST)
 			else: b(coat(c), 0, back - 0.6, -2.0 if like == "polar_bear" else -1.4, W - 3.4, 1.5, L * 0.6, HIPS)
 			if like == "polar_bear": b(coat(c), 0, back - 0.2, 5.6, W - 3.8, 1.8, 8.6, CHEST)
 		"lion":

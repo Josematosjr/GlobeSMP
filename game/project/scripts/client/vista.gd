@@ -114,18 +114,19 @@ func _film(v: View, b: int, pos: Array, a: PackedStringArray, opts: Dictionary, 
 func _cast(v: View, a: PackedStringArray, pos: Array, list: String) -> void:
 	for q in cast: q.queue_free()
 	cast.clear()
-	var yaw := deg_to_rad(float(a[6]))
+	var yaw := v.cam.global_basis.get_euler().y
 	for l in list.split(",", false):
 		var q := l.split(":")
 		var n := Beast.new(Data.animals.find_custom(func(x): return x.id == q[0]), int(q[8]) if q.size() > 8 else 0)
 		v.add_child(n)
 		n.dress(int(q[6]) if q.size() > 6 else 0, true)
 		var at := Basis(Vector3.UP, yaw) * Vector3(float(q[1]), 0.0, -float(q[3]))
-		var y: float = v.here().height(int(floor(pos[0] + at.x)), int(floor(pos[2] + at.z))) if q[2] == "g" else float(pos[1]) + float(q[2])
+		var y: float = v.here().top_y(int(floor(pos[0] + at.x)), int(floor(pos[2] + at.z))) + 1.0 if q[2] == "g" else float(pos[1]) + float(q[2])
 		n.position = v.loc([pos[0] + at.x, y, pos[2] + at.z])
 		n.rotation.y = yaw + PI + deg_to_rad(float(q[4]))
 		n.set_meta("moves", PackedFloat32Array([float(q[5]) if q.size() > 5 else 0.0, float(q[7]) if q.size() > 7 else 0.0]))
 		for i in 120 + cast.size() * 23: n.move(0.02, n.get_meta("moves")[0], n.get_meta("moves")[1])
+		n._blink = 99.0 # nobody blinks in a photograph
 		cast.append(n)
 
 func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
