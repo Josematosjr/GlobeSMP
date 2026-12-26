@@ -6,7 +6,10 @@ extends Node
 ##   yaw: degrees, 0 north and 90 west, or `sun` plus an offset such as sun+20. body `space`: x z height are space coordinates (x, z, y), yaw looks at a planet by name; that works on the ground too, with +20 to put it left of the middle.
 ##   clock=600: exact seconds of the world's clock instead of the hour. film=5: a short film, see _film.
 ##   set: rain=1, wind=1, aurora=1, strike=300 and so on go to View.vista_set when it exists; under=1 means the camera is in water; torch=1 carries one.
+##   beasts=cow:-2:g:8:140:1.5,fox:1:g:6:40 : animals in the picture, each kind:right:up:ahead:turn[:speed[:look[:spin[:number]]]]. up g stands on the
+##   ground, turn is in degrees (0 looks away from the camera). In a film they walk on.
 var c
+var cast: Array[Beast] = []
 
 func _ready() -> void:
 	c = get_parent()
@@ -71,6 +74,7 @@ func _one(a: PackedStringArray, out: String) -> void:
 		var ahead := -v.cam.basis.z
 		var right := v.cam.basis.x
 		for i in 5: v.bits.pop(l + ahead * 4.0 + right * (i - 2) * 1.5 - Vector3(0, 0.6, 0), [Color("#6fbf3c"), Color("#a8764a"), Color("#e8e0d0"), Color("#d2f0ff"), Color("#ffd24a")][i], [8, 6, 9, 12, 8][i], ["crumb", "chip", "puff", "splash", "spark"][i], l.y - 1.6)
+	_cast(v, a, pos, opts.get("beasts", ""))
 	for i in 12: # a few frames, so the sky's soft light and slow things settle
 		v.render(1.0 / 60.0, l)
 		_turn(v, b, pos, a)
@@ -99,8 +103,30 @@ func _film(v: View, b: int, pos: Array, a: PackedStringArray, opts: Dictionary, 
 		_turn(v, b, pos, a)
 		v.render(1.0 / 24.0, l + slide * k)
 		_turn(v, b, pos, a)
+		for q in cast:
+			var o: PackedFloat32Array = q.get_meta("moves")
+			q.rotation.y += o[1] / 24.0
+			q.position += q.basis.z * o[0] / 24.0
+			q.move(1.0 / 24.0, o[0], o[1])
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%04d.jpg" % [a[0], i]), 0.92)
+
+func _cast(v: View, a: PackedStringArray, pos: Array, list: String) -> void:
+	for q in cast: q.queue_free()
+	cast.clear()
+	var yaw := deg_to_rad(float(a[6]))
+	for l in list.split(",", false):
+		var q := l.split(":")
+		var n := Beast.new(Data.animals.find_custom(func(x): return x.id == q[0]), int(q[8]) if q.size() > 8 else 0)
+		v.add_child(n)
+		n.dress(int(q[6]) if q.size() > 6 else 0, true)
+		var at := Basis(Vector3.UP, yaw) * Vector3(float(q[1]), 0.0, -float(q[3]))
+		var y: float = v.here().height(int(floor(pos[0] + at.x)), int(floor(pos[2] + at.z))) if q[2] == "g" else float(pos[1]) + float(q[2])
+		n.position = v.loc([pos[0] + at.x, y, pos[2] + at.z])
+		n.rotation.y = yaw + PI + deg_to_rad(float(q[4]))
+		n.set_meta("moves", PackedFloat32Array([float(q[5]) if q.size() > 5 else 0.0, float(q[7]) if q.size() > 7 else 0.0]))
+		for i in 120 + cast.size() * 23: n.move(0.02, n.get_meta("moves")[0], n.get_meta("moves")[1])
+		cast.append(n)
 
 func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
 	var y := a[6]

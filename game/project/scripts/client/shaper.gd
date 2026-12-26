@@ -33,6 +33,7 @@ static func at(x: float, y: float, z: float, hw: float, hh: float, b := 0, b2 :=
 
 ## style: see Coat. o: xf Transform3D, bev share of rounding 0..1, caps "both|start|end|none", twin: bone distance of a
 ## mirrored copy on the other side (-1 none), up: a fixed height direction for all rectangles, so that feet stand flat,
+## wing: for what reaches sideways, like fins: half width is then the depth of the fin and half height its thickness, at any slant,
 ## skip: sides nobody can see, [RIGHT, BOTTOM ...], to save triangles.
 func loft(style: Dictionary, s: Array, o := {}) -> void:
 	var xf: Transform3D = o.get("xf", Transform3D.IDENTITY)
@@ -47,7 +48,7 @@ func loft(style: Dictionary, s: Array, o := {}) -> void:
 		var d: Vector3 = (s[mini(i + 1, n - 1)][0] - s[maxi(i - 1, 0)][0]).normalized()
 		if o.has("up"): d = Vector3.RIGHT.cross(o.up).normalized() * (1.0 if d.dot(Vector3.RIGHT.cross(o.up)) > 0.0 else -1.0)
 		dir.append(d)
-		ups.append(o.up if o.has("up") else (d.cross(Vector3.RIGHT).normalized() if absf(d.x) < 0.9 else Vector3.UP))
+		ups.append((Vector3.UP - d * d.y).normalized() if o.has("wing") else o.up if o.has("up") else (d.cross(Vector3.RIGHT).normalized() if absf(d.x) < 0.9 else Vector3.UP))
 		if i: run.append(run[i - 1] + s[i][0].distance_to(s[i - 1][0]))
 	var long: float = maxf(run[-1], 0.001)
 	var hw := 0.001
@@ -58,7 +59,7 @@ func loft(style: Dictionary, s: Array, o := {}) -> void:
 	var line := []
 	for q in s: line.append(xf * q[0])
 	var side: Array = [] # per ring: x direction
-	for i in n: side.append(ups[i].cross(dir[i]).normalized() if absf(dir[i].x) >= 0.9 else Vector3.RIGHT)
+	for i in n: side.append(ups[i].cross(dir[i]).normalized() if absf(dir[i].x) >= 0.9 or o.has("wing") else Vector3.RIGHT)
 	var skip: Array = o.get("skip", [])
 	var ids := [-1, -1, -1, -1]
 	for f in 4: # right, left, top, bottom

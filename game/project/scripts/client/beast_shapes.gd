@@ -148,7 +148,7 @@ func plate(st: Dictionary, rows: Array, side: String, z0: float, z1: float, from
 		else: r = [q[1] * 0.25 * (from + to), q[0] + (q[2] * 0.5 + (th - sunk) * 0.5) * (1.0 if side == "t" else -1.0), z, q[1] * 0.5 * (to - from), th + sunk]
 		list.append(r + [q[3], q[4], q[5]])
 	var hide: Array = [Shaper.LEFT] if side == "r" else [Shaper.BOTTOM if side == "t" else Shaper.TOP]
-	taper(st, list, {"skip": hide, "twin": 1 if side == "r" or from > 0.0 else -1}.merged(o, true))
+	taper(st, list, {"up": Vector3.UP, "skip": hide, "twin": 1 if side == "r" or from > 0.0 else -1}.merged(o, true))
 
 ## Everything added inside is only drawn from near: with(func(): ...).
 func detail(what: Callable) -> void:
