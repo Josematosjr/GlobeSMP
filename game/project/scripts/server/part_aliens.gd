@@ -8,10 +8,14 @@ const LONG := 120.0 ## seconds before somebody goes on although the talk was nev
 var busy := {} ## where -> {person -> {player id: until when}}
 var _crowds := {} ## where -> [AlienRound]: read when the first player there talks to somebody
 
-func fresh() -> Dictionary: return {"met": []}
+## known: person -> {"p": how well they know the player, "day": when they last did something together, "n": how often that day,
+## "last": what, "thing": which item, "gift": the day of the last present}
+func fresh() -> Dictionary: return {"met": [], "known": {}}
 func acts() -> Dictionary: return {"aliens_talk": 3, "aliens_trade": 2}
 
-func joined(p: Dictionary) -> void: s.send(p, "aliens_met", mine(p).met)
+func joined(p: Dictionary) -> void:
+	s.send(p, "aliens_met", mine(p).met)
+	if mine(p).get("known", {}).size(): s.send(p, "aliens_known", mine(p).known)
 func left(p: Dictionary) -> void:
 	for w in busy.keys(): for i in busy[w].keys(): _end(w, i, p.id)
 
@@ -62,8 +66,12 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 				mine(p).met.append(q.id)
 				p.dirty = true
 				s.send(p, "aliens_met", mine(p).met)
+			if q.id != "":
+				_present(p, q)
+				remember(p, q.id, "", "", 1)
 		"aliens_trade":
 			if not _near(p, q): return
+			p.keeper = q.id
 			if q.card.get("does", "") == "shop": s.part("trade").open(p, q.card.shop, spot(q) if w == AlienRound.STATION else [p.b] + Array(p.pos), q.card.name, "" if w == AlienRound.STATION else w)
 			elif q.card.get("does", "") == "trade": s.send(p, "exchange", {"sold": p.sold if p.day == s.today() else 0})
 
@@ -84,7 +92,94 @@ func _news(w: String, i: int) -> void:
 	var b := body(w)
 	for q in s.players.values(): if q.b == b: s.send(q, "aliens_busy", [i, busy.get(w, {}).has(i), w])
 
-func slow(_dt: float) -> void:
+# ---------------------------------------------------------------- memory
+## Somebody will think of this. what: "buy", "sell", "salon", ... or "" for a talk. At most four points a day from each person.
+func remember(p: Dictionary, id: String, what: String, thing: String, points: int) -> void:
+	var m := mine(p)
+	if not m.has("known"): m.known = {}
+	var k: Dictionary = m.known.get_or_add(id, {"p": 0, "day": 0, "n": 0})
+	if k.day != s.today():
+		k.day = s.today()
+		k.n = 0
+		k.erase("talk")
+	if what == "" and k.get("talk", false): return
+	if what == "": k.talk = true
+	points = mini(points, 4 - int(k.n))
+	k.n += points
+	k.p += points
+	if what != "":
+		k.last = what
+		k.thing = thing
+	p.dirty = true
+	s.send(p, "aliens_known", {id: k})
+
+func did(p: Dictionary, what: String, id: String, _n: int) -> void:
+	match what:
+		"buy", "sell", "salon", "meal", "room", "repair":
+			var d: Trade.Stand = s.part("trade").stand(p)
+			if d == null or p.get("keeper", "") == "" or not s.part("trade").near(p): return
+			var it: Dictionary = AlienRound.cast(home(p.keeper)).get(p.keeper, {})
+			if it.get("name", "") != d.name: return
+			remember(p, p.keeper, "clothes" if id == "clothes" else what, id if what in ["buy", "sell"] else "", 1)
+		"round": for q in Towns.of(id).get("people", []): remember(p, q.id, "round", "", 3)
+		"quest":
+			var desk := Quests.desk(Quests.get_quest(id)) if not id.begins_with("job:") and Quests.get_quest(id).size() else ""
+			if desk.begins_with("person:"): remember(p, desk.substr(7), "", "", 4)
+
+## A friend has something small put aside, once a day in each town.
+func _present(p: Dictionary, q: AlienRound) -> void:
+	var known: Dictionary = mine(p).get("known", {})
+	if Gossip.level(known.get(q.id, {})) < 3 or q.card.get("does", "") != "shop": return
+	for id in known: if home(id) == q.where and known[id].get("gift", 0) == s.today(): return
+	var d := Trade.Stand.from({"id": q.card.shop, "place": "" if q.where == AlienRound.STATION else q.where, "world": Data.planets[p.b].id, "day": s.today()})
+	var list := d.goods().filter(func(g): return Trade.worth(g[0]) > 0.0 and Trade.worth(g[0]) <= 9.0)
+	var item: String = list[hash("%s %d" % [q.id, s.today()]) % list.size()][0] if list.size() else "bread"
+	if Game.add_to(p.inv, item, 1) > 0: return # no room
+	known[q.id].gift = s.today()
+	p.inv_dirty = true
+	p.dirty = true
+	s.send(p, "aliens_gift", [q.i, item])
+
+# ---------------------------------------------------------------- the watch
+const WATCH := 30.0 ## blocks from which a guard sees danger and shoots
+var _loaded := {} ## guard -> when they can shoot again
+var _watch := 0.0
+
+## Guards of a town shoot at what hunts people there. Nothing is looked at where no player is.
+func _guard(dt: float) -> void:
+	_watch -= dt
+	if _watch > 0.0: return
+	_watch = 1.0
+	var now := Time.get_ticks_msec() / 1000.0
+	var seen := {}
+	for p in s.players.values():
+		if not p.ready or p.b < 0 or not s.beasts.has(p.b): continue
+		var w := Towns.at(p.b, p.pos[0], p.pos[2], 24.0)
+		if w == "": continue
+		for q in s.part("creatures").near(p.b, p.pos, 36.0):
+			if seen.has(q[0]) or not Creatures.enemy(Data.animals[q[1].kind]): continue
+			seen[q[0]] = true
+			var a: Dictionary = q[1]
+			var best: AlienRound = null
+			var far := WATCH
+			for o in crowd(w):
+				if o.job != "patrol" or _loaded.get(w + str(o.i), 0.0) > now: continue
+				o.go(s.time)
+				var at := spot(o)
+				var d := Vector3(Space.wrap_dx(Data.planets[p.b], a.x - at[1]), a.y - at[2], a.z - at[3]).length()
+				if o.doing() != "home" and d < far:
+					far = d
+					best = o
+			for r in s.players.values(): if r.ready and r.b == p.b: s.send(r, "aliens_alarm", [w, best.i if best else -1, a.x, a.y, a.z])
+			if best == null: continue
+			_loaded[w + str(best.i)] = now + 1.4
+			var at := spot(best)
+			var from := [at[1], at[2] + 1.45, at[3]]
+			var to := Vector3(Space.wrap_dx(Data.planets[p.b], a.x - from[0]), a.y + Creatures.tall(Data.animals[a.kind]) * 0.6 - from[1], a.z - from[2]).normalized()
+			s.part("combat").shoot(p.b, from, to * 95.0, "bolt", {"foe": func(_q): return false, "name": "the town guard"})
+
+func slow(dt: float) -> void:
+	_guard(dt)
 	if busy.is_empty(): return
 	var now := Time.get_ticks_msec() / 1000.0
 	for w in busy.keys(): for i in busy.get(w, {}).keys(): for id in busy.get(w, {}).get(i, {}).keys(): if busy[w][i][id] < now: _end(w, i, id); break

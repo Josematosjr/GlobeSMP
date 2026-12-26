@@ -1,0 +1,271 @@
+{
+ "version": 1,
+ "about": "What makes people more than a shop: their temper, who they know, what they remember, and what happened in their town. Used by scripts/gossip.gd. {you} is the player, {other} somebody else with {job}, {thing} what was traded.",
+ "levels": [
+  1,
+  6,
+  16
+ ],
+ "level_names": [
+  "",
+  "Knows you",
+  "Glad to see you",
+  "Friend"
+ ],
+ "tempers": {
+  "cheerful": {
+   "how": [
+    "Couldn't be better. Well, a little less wind.",
+    "Wonderful! I say that every day. Some days it's even true.",
+    "Good people, good weather, and nobody stole anything. What more is there?"
+   ],
+   "again": [
+    "{you}! Good to see you again.",
+    "Look who's back! I was just telling somebody about you, {you}.",
+    "{you}, my friend! Come here, come here."
+   ],
+   "bye": "Come back soon!"
+  },
+  "grumpy": {
+   "how": [
+    "Standing. That's something.",
+    "My back, the noise, the prices. In that order.",
+    "Ask me when I've sat down. So, never."
+   ],
+   "again": [
+    "You again.",
+    "{you}. Fine. You're one of the bearable ones.",
+    "Oh, {you}. Good. I mean, don't tell anybody I said good."
+   ],
+   "bye": "Yes, yes. Off you go."
+  },
+  "dreamer": {
+   "how": [
+    "I watched the sky so long that I forgot to eat.",
+    "Do you ever think the stars are looking back?",
+    "I had the strangest dream. We were all fish, and it was fine."
+   ],
+   "again": [
+    "I thought somebody would come. It was you.",
+    "{you}! I saw your ship in a cloud this morning. A real cloud, I think.",
+    "{you}. Things are nicer when you walk in."
+   ],
+   "bye": "Look up now and then."
+  },
+  "gossip": {
+   "how": [
+    "Me? Fine. But have you heard about the others?",
+    "I never talk about people. Only with them, about other people.",
+    "Busy! Everybody tells me everything. I don't know why."
+   ],
+   "again": [
+    "Ah, {you}! People have been talking. Only nice things, mostly.",
+    "{you}! Sit down, you won't believe this week.",
+    "Finally, {you}! I've been keeping things for you until I nearly burst."
+   ],
+   "bye": "And you didn't hear it from me!"
+  },
+  "careful": {
+   "how": [
+    "Good, so far. I like to add 'so far'.",
+    "I checked the lock twice today. It was locked twice.",
+    "All in order. I keep a list."
+   ],
+   "again": [
+    "I remember you. You paid and closed the door behind you.",
+    "{you}. I wrote you down on the good list.",
+    "{you}, come in. For you I don't count the change twice."
+   ],
+   "bye": "Watch your step out there."
+  },
+  "proud": {
+   "how": [
+    "Look around. That's how I'm doing.",
+    "Best in town. There is only one of me, but still.",
+    "My work speaks for itself. Loudly, if you listen."
+   ],
+   "again": [
+    "Back for more? Quite right.",
+    "{you}! A person with taste.",
+    "{you}. If I ever took an apprentice, it would be somebody like you."
+   ],
+   "bye": "Tell them who you got it from."
+  },
+  "shy": {
+   "how": [
+    "Oh. Good. Thank you. Nobody asks.",
+    "It's quiet. I like quiet. You're not too loud.",
+    "Fine, I think. Is it warm in here?"
+   ],
+   "again": [
+    "Oh, it's you. Hello again.",
+    "Hello, {you}. I hoped you'd come by. I mean, because of the shop.",
+    "{you}! I practised what I'd say, and now it's gone. I'm glad you're here."
+   ],
+   "bye": "Bye. That went well, didn't it?"
+  },
+  "joker": {
+   "how": [
+    "I'd complain, but nobody would believe me.",
+    "Never better! Often worse, though.",
+    "I asked myself the same this morning. We agreed not to talk about it."
+   ],
+   "again": [
+    "I know that face! Don't tell me. Two legs, talks to strangers.",
+    "{you}! Hide the good chairs, everybody.",
+    "{you}! They said you'd been eaten. I said, what, all of you?"
+   ],
+   "bye": "Mind the door, it bites."
+  }
+ },
+ "ties": [
+  [
+   "{other}, our {job}, and I grew up in the same house. We still fight over the window seat.",
+   "{other}? The {job}? Same parents, different ears. We share a roof and not much else."
+  ],
+  [
+   "{other}, the {job}, and I have been married for years. We never open at the same hour. That's the secret.",
+   "You've met {other}? The {job}? That's the love of my life, and the worst cook in town."
+  ],
+  [
+   "{other}, the {job}, still owes me for a barrel. We play cards about it every week. The sum goes up.",
+   "If {other} the {job} asks, you haven't seen me. It's only one barrel."
+  ],
+  [
+   "{other}, the {job}, taught me half of what I know. The wrong half, but still.",
+   "I taught {other} when they were small. Now they're the {job} and act as if they never dropped a tray."
+  ],
+  [
+   "{other} calls it 'being the {job}'. I call it standing in my light since the day we met.",
+   "{other}, the {job}, is still cross about the fence. It is a very good fence."
+  ],
+  [
+   "Every evening I sit with {other}, the {job}. We don't say much. That's what makes it good.",
+   "{other}, the {job}, is the best friend I have. Don't pass it on, they'd get ideas."
+  ],
+  [
+   "{other}, the {job}, pulled me out of the water once. I bring them breakfast every rest day.",
+   "I once fished {other}, the {job}, out of the water. I get breakfast for life. Fair price."
+  ]
+ ],
+ "last": {
+  "buy": [
+   "How is the {thing} doing?",
+   "Still happy with the {thing}?"
+  ],
+  "sell": [
+   "The {thing} you brought was gone by noon.",
+   "Thanks for the {thing} last time."
+  ],
+  "salon": [
+   "The hair still suits you.",
+   "Who did your hair? Oh, right. That was me."
+  ],
+  "meal": [
+   "Hungry again? It was gone quickly last time.",
+   "You finished your plate last time. I notice such things."
+  ],
+  "round": [
+   "They still talk about the round you bought.",
+   "If it isn't the one who paid for everybody!"
+  ],
+  "room": [
+   "Slept well last time?",
+   "Your room is still there. So is the squeaky stair."
+  ],
+  "repair": [
+   "Is it holding? It is holding.",
+   "No new dents? Give it time."
+  ],
+  "clothes": [
+   "It fits you better than the dummy.",
+   "You wear it well. I knew you would."
+  ]
+ },
+ "gift": [
+  "Here. {thing}. Don't argue.",
+  "I put this aside for you: {thing}.",
+  "Take this {thing}, it's on the house. Only for you."
+ ],
+ "danger": {
+  "guard": [
+   "Get behind me!",
+   "To arms!",
+   "Not in my town!",
+   "Stay back, all of you!"
+  ],
+  "folk": [
+   "Monster!",
+   "Run!",
+   "Inside, quick!",
+   "Help! Somebody!"
+  ],
+  "after": [
+   "Is it gone? It's gone.",
+   "Did you see that?",
+   "Three cheers for the watch!"
+  ]
+ },
+ "worlds": {
+  "earth": [
+   "After dark the dead walk out there. Some of them still wear their work clothes. Stay near a light.",
+   "Water under a meadow usually means a cave. Bring torches and somebody to complain to.",
+   "The deeper you dig, the better the metal. The warmer too."
+  ],
+  "oruna": [
+   "Raiders camp in the hills. If you see smoke and nobody singing, go around.",
+   "The gold trees grow back quickly. Take what you need and plant one.",
+   "On Oruna the long evenings fool everybody. It gets dark all at once."
+  ],
+  "luna": [
+   "No air out there. Count your breath before you count your ore.",
+   "You fall slowly here. It still hurts, only later.",
+   "Dust on the helmet, ice in the shadows. The craters keep both."
+  ],
+  "ashka": [
+   "Red ground is warm ground. If it glows, it's not a path.",
+   "The storms carry ash. Wait them out behind a wall, not under a tree. There are no trees.",
+   "Metal lies shallow on Ashka. So does the lava."
+  ],
+  "mirel": [
+   "Most of Mirel is under water. What people lost there is still there.",
+   "If the water goes dark, something large is above you, not a cloud.",
+   "Follow the glowing plants down. They only grow where the ground is safe. Mostly."
+  ],
+  "meridian": [
+   "People below pay well for what the next world has too much of. That's all trade is.",
+   "If somebody on the lower deck offers you a mask, ask why it's cheap.",
+   "The windows on the promenade face every world in turn. Bring something to eat and wait."
+  ]
+ },
+ "stories": {
+  "station": "Meridian was three ships that ran out of fuel at the same spot and tied themselves together. Everybody was going to leave again after a week. That was a hundred years ago.",
+  "earth_anse_colibri": "One storm took every roof in the bay. They rebuilt with whatever washed ashore, so if your ceiling says 'fragile', that's why. Since then nobody here fears weather, only meetings.",
+  "earth_boca_do_sol": "The first church had its door at the river's edge. The river took the door in the first year, the steps in the second, and an entire Tuesday market in the third. Then we learned to build upstairs.",
+  "earth_blue_shelf_colony": "It was meant for six divers and one winter. A supply boat never came back for them, so they grew kelp, sealed one more room, and then one more. Now children here draw the sky in blue and green.",
+  "earth_canopy_station": "The researchers came to count one kind of frog. They found it on the last day of the money. Nobody wanted to go home and tell, so they stayed and kept counting. Four thousand and six, last I heard.",
+  "earth_caravan_town": "Two families dug for water a day's walk apart and met underground, at the same well. They argued about whose it was for thirty years, until somebody put a counter over it and sold tea.",
+  "earth_last_chance": "The mine closed on a Friday. Everyone packed. On Sunday old Wen went down for a forgotten lunch box and came up with a fist of silver. The lunch box hangs in the tavern. Nobody may open it.",
+  "earth_laurel_hollow": "There was a feud over a pie. It lasted eleven years and two weddings. In the end both recipes were baked together by mistake, and that's the one on the window sills today.",
+  "earth_little_harrow": "In my grandmother's time the whole village walked off one night, dinner still on the tables. They'd only gone to see a falling star. But it got us into every newspaper, and we've kept the hedges tidy since.",
+  "earth_maple_court": "It was drawn on a map as a whole city. They built one street, ran out of money and declared it finished. The rules about lawns were written for forty thousand people. There are forty of us.",
+  "earth_mbuyuni": "The tree was struck by lightning seven times. Every time, somebody planted a stall where a branch came down. When the eighth came, people brought their tables beforehand.",
+  "earth_mountain_village": "The bell rang for three days in the great snow, so people in the white could find the way by ear. The one who rang it never said who they were. We still ring it, in case somebody is late.",
+  "earth_north_village": "The sea froze once, right out to the islands. People walked over and found our cousins there, whom we'd believed drowned for a generation. They'd thought the same of us.",
+  "earth_nine_mouths": "They say each arm of the river was dug by one of nine brothers who couldn't agree on the way to the sea. The tenth, a sister, built the town in the middle and charged for the bridges.",
+  "earth_qorimarka": "The terraces are older than the names of those who built them. When a wall falls, the stones underneath are cut to fit the next one. Somebody planned for us to be clumsy.",
+  "earth_riviera_town": "Smugglers built the stairs. Too many, on purpose, so the customs men would be out of breath. The best families in town still can't say what their grandfathers sold.",
+  "earth_ski_town": "The lift broke in its first winter with the mayor on it. It took nine hours, and somebody threw up a thermos of cocoa every hour. The mayor made cocoa a public service. The lift never got repaired.",
+  "earth_valle_florido": "Two villages stood here and played each other every harvest. The year the bridge broke, both teams were stuck on one side. They're still waiting for the bridge. Officially.",
+  "oruna_amber_harbor": "The light was lit for a ship that never came. The keeper's children kept it, and theirs. When the first ship fell from the sky instead of the sea, it steered by our lamp. So the keeper was right.",
+  "oruna_first_landing": "They meant to land on the far shore. The captain sneezed. Every year we have a feast on that day, and whoever sneezes first pays.",
+  "oruna_glasshouses": "The first winter killed every seed but one tray of tomatoes, which somebody had taken to bed to keep warm. Every tomato on Oruna is a grandchild of that tray. People still talk to them.",
+  "mirel_bluehaven": "The town floats a little more to the north each year. The founders tied it to a rock. Later somebody dived down to look and found that the rock swims too.",
+  "mirel_aurora_house": "It was one person's house. They painted the sky every night for thirty years and never showed anybody. When they died, we hung the paintings on the outside walls, so the sky could see them. Come and look, the weather is getting at the early ones.",
+  "mirel_rib_hall": "Those pillars are ribs, yes. Divers found it with its head turned towards the open sea, as if it had been waiting for somebody. We hang a lamp out on that side.",
+  "ashka_pillar_town": "Nobody carved the pillars. But every one of them has a hand print at the same height, all left hands, all the same size. We leave that wall clean.",
+  "ashka_the_foundry": "The first smelter ran for forty days because nobody knew how to stop it. They poured everything they had: pots, doors, the captain's medal. It's all in the big beam over the gate. Look for the button.",
+  "luna_tranquility_base": "Somebody left boot prints here long before us. We built the whole base around them and never found out whose they are. Too small for a suit. That's all I'll say.",
+  "luna_underlight": "A digging machine went down by itself one night and would not answer. They followed its tunnel and found it here, switched off, in a cave with room for a town. As if it had looked for one."
+ }
+}

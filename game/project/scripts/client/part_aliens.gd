@@ -60,6 +60,8 @@ var lag := {} ## person -> seconds behind their round, because somebody stopped 
 var busy := {} ## person -> true: held by a talk, here or on another screen
 var held := {} ## person -> until when they stop for a hello
 var met := []
+var known := {} ## what those with a name remember of the player, see part_aliens.gd of the server
+var alarm := {} ## {"at": where the danger is (view), "until"}
 var near: Body = null ## who F talks to
 var hint := ""
 var talk: AlienTalk
@@ -101,6 +103,8 @@ func setup() -> void:
 func reset() -> void:
 	_leave()
 	met = []
+	known = {}
+	alarm = {}
 
 func _leave() -> void:
 	if talk: talk.close()
@@ -408,6 +412,7 @@ func _move(b: Body, dt: float, me: Vector3) -> void:
 	n.gaze_to = b.turned
 	if stop and dist < 9.0:
 		if a.walks or not n.move.begins_with("sit") and a.doing() not in ["lotus", "drum", "keys"]: want = atan2(-to_me.x, -to_me.z)
+	if alarm.size() and alarm.until > c.now and n.move == "aim": want = atan2(n.position.x - alarm.at.x, n.position.z - alarm.at.z)
 	b.yaw = lerp_angle(b.yaw, want, 1.0 - exp(-turn * dt)) if b.size > 0.1 else want
 	if dist < (7.0 if stop else 3.4) and n.move not in ASLEEP: # whoever comes close is looked at
 		var y := wrapf(atan2(-to_me.x, -to_me.z) - b.yaw, -PI, PI)
@@ -570,6 +575,9 @@ func msg(kind: String, d: Variant) -> bool:
 			if met.size() and d.size() > had or met.is_empty() and d.size() == 1 and talk:
 				c.ui.tip("You know %d of the %d regulars of the station" % [d.size(), all] if d.size() < all else "You know everybody on the station. They know you, too.")
 			met = m
+		"aliens_known": known.merge(d, true)
+		"aliens_gift": if talk and talk.who.who.i == int(d[0]): talk.gift(d[1])
+		"aliens_alarm": if d[0] == where: _alarm(d)
 		"aliens_busy":
 			if d[2] != where: return true
 			if talk and talk.who.who.i == int(d[0]): return true
@@ -577,6 +585,25 @@ func msg(kind: String, d: Variant) -> bool:
 			else: busy.erase(int(d[0]))
 		_: return false
 	return true
+
+## Something that hunts is close: guards aim, the others duck.
+func _alarm(d: Array) -> void:
+	var new: bool = alarm.is_empty() or alarm.until < c.now
+	alarm = {"at": c.view.loc([d[2], d[3], d[4]]), "until": c.now + 3.0}
+	var words: Dictionary = Gossip.data().danger
+	var said := 0
+	for b in order:
+		if not b.node.visible or b.far > 1600.0: continue
+		if b.who.i == int(d[1]) or b.who.job == "patrol":
+			held[b.who.i] = c.now + 2.0
+			_do(b, "aim", -1.0)
+			if new and said == 0: say(b, words.guard.pick_random())
+		elif b.node.position.distance_squared_to(alarm.at) < 900.0 and not b.node.move.begins_with("sit"):
+			held[b.who.i] = c.now + 2.0
+			_do(b, "cower", -1.0)
+			if new and said < 3 and b.said == null: say(b, words.folk.pick_random())
+			said += 1
+		b.clip_until = c.now + 2.0
 
 ## Everybody around is happy for a moment.
 func cheer() -> void:
