@@ -263,7 +263,18 @@ func hold(id: String) -> void:
 		bow.take(id, 0.35 / 0.26)
 		bow.rotation.x = -PI * 0.5
 		hand_l.add_child(bow)
-	elif id != "": hand.add_child(held_mesh(id, 0.35 if ToolArt.has(id) else 0.26)) # tools are bold, blocks fit the hand
+	elif id != "":
+		var m := held_mesh(id, 0.35 if ToolArt.has(id) else 0.26) # tools are bold, blocks fit the hand
+		if shine and Game.is_weapon(it): m.add_child(FightTrail.ribbon(Ways.color(shine[0])))
+		hand.add_child(m)
+
+## A light of their own for the weapon, see Ways.looks().
+func set_shine(l: Array) -> void:
+	if l == shine: return
+	shine = l
+	var id := hand_id
+	hand_id = "?"
+	hold(id)
 
 ## Where a shot leaves the weapon in the hand.
 func muzzle() -> Vector3:
@@ -289,6 +300,30 @@ func make(move: int) -> void:
 	fight.move = move
 	fight.t = 0.0
 	if move == Arms.SHOOT: fight.kick = 1.0
+
+## An instrument is played ("" ends it): it moves from the hand to where musicians hold it. strum = 1.0 with every note.
+const TUNE := { ## the bone it hangs on, place and turn there, then arms: right, its lower half, left, its lower half
+	"guitar": ["torso", Vector3(-0.47, -0.02, -0.25), Vector3(0, 0, -1.25), Vector3(0.35, 0, 0.12), Vector3(1.2, 0, -0.75), Vector3(0.72, 0, -0.42), Vector3(1.15, 0, 0.25)],
+	"flute": ["head", Vector3(0.62, 0.03, -0.31), Vector3(0, 0, 1.5), Vector3(1.05, 0, 0.35), Vector3(1.45, 0, -0.75), Vector3(1.0, 0, -0.1), Vector3(1.55, 0, 0.95)],
+	"hand_drum": ["torso", Vector3(-0.12, -0.18, -0.36), Vector3(-0.35, 0, 0.15), Vector3(0.62, 0, 0.0), Vector3(1.05, 0, -0.55), Vector3(0.5, 0, -0.1), Vector3(1.15, 0, 0.45)]}
+var tune := ""
+var strum := 0.0
+var _tune := 0.0
+var _played := ""
+var _prop: BoneAttachment3D
+func play(what: String) -> void:
+	if what == tune: return
+	tune = what
+	if _prop: _prop.queue_free()
+	_prop = null
+	if what == "": return
+	_played = what
+	_prop = BoneAttachment3D.new()
+	skel.add_child(_prop)
+	_prop.bone_name = TUNE[what][0]
+	var m := held_mesh(what, 0.3)
+	m.transform = Transform3D(Basis.from_euler(TUNE[what][2]).scaled(Vector3.ONE * 1.12), TUNE[what][1])
+	_prop.add_child(m)
 
 ## A fork in the right hand and a plate in the left, see dining.gd.
 func _dine(dish: String) -> void:
@@ -484,7 +519,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		_gear_view.far = distance
 		_gear_view.hue = hue
 		_gear_view.step(dt, GearView.KINDS[anim - GLIDE] if anim in [GLIDE, CHUTE, JET] else "", _vel, Vector2(_bend, _nod), more.get("push", 1.0))
-	hand.visible = not (anim in [GLIDE, CHUTE])
+	hand.visible = tune == "" and not (anim in [GLIDE, CHUTE])
 	_hold = near(_hold, 0.0 if hand_id in ["", "-"] else 1.0, 12, dt)
 	_turn = near(_turn, more.get("turn", 0.0), 12, dt)
 	_head = Vector2(near(_head.x, clampf(pitch, -1.35, 1.35), 22, dt), near(_head.y, clampf(more.get("head", 0.0), -1.35, 1.35), 22, dt))
@@ -674,6 +709,11 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	if plate and hand.get_child_count(): hand.get_child(-1).get_child(0).visible = eating and Meal.loaded(_meal)
 	if plate: plate.left(Meal.left(_meal) if eating else 0.001 if _eat.x < 0.3 else 0.58)
 	if _eat.x > 0.001: _p[Figure.HEAD].x -= (0.05 + 0.16 * push) * _eat.x
+	# ---- music: the hands move with the notes, the head with the beat
+	_tune = near(_tune, 1.0 if tune != "" else 0.0, 11.0, dt)
+	strum = maxf(0.0, strum - dt * 4.5)
+	var hit_ := strum * strum
+	if _tune > 0.01 and _tune > _eat.x: _p[Figure.HEAD] += Vector3(-0.1 * hit_ - (0.12 if _played != "flute" else 0.0), 0.12 * sin(_time * 1.7), 0.05 * sin(_time * 2.3)) * _tune
 	# ---- write it to the skeleton
 	for b in Figure.BONES:
 		var q := Quaternion.from_euler(_p[b])
@@ -684,6 +724,12 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 			elif b == Figure.FORE_R: q = q.slerp(Quaternion.from_euler(Vector3(lerpf(1.0, 1.42, fork) + push * 0.12, 0, 0)), minf(_eat.x, 1.15))
 			elif plate and b == Figure.ARM_L: q = q.slerp(Quaternion.from_euler(Vector3(0.3, -0.45, 0)), minf(_eat.x, 1.0))
 			elif plate and b == Figure.FORE_L: q = q.slerp(Quaternion.from_euler(Vector3(1.2, 0, 0)), minf(_eat.x, 1.0))
+		if _tune > 0.01 and b >= Figure.ARM_R and b <= Figure.FORE_L:
+			var to: Vector3 = TUNE[_played][3 + b - Figure.ARM_R]
+			if _played == "flute": to.x += (0.05 if b == Figure.FORE_R else -0.05 if b == Figure.FORE_L else 0.0) * hit_
+			elif b == Figure.FORE_R: to += Vector3(0.28, 0, 0.12) * hit_
+			elif b == Figure.FORE_L and _played == "guitar": to.x += 0.08 * sin(_time * 3.1)
+			q = q.slerp(Quaternion.from_euler(to), _tune)
 		if swing > 0.0 and not eating:
 			var hit := _chop(1.0 - swing)
 			if b == Figure.ARM_R: q = Quaternion.from_euler(Vector3(hit * 1.6, 0, -hit * 0.25)) * q
@@ -717,6 +763,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	if _blink < 0.0: _blink = 2.2 + randf() * 3.6
 	mat.set_shader_parameter("blink", clampf(1.0 - absf(_blink - 0.09) / 0.09, 0, 1) if layers and _mood != "asleep" and distance < 12.0 else 0.0)
 
+var shine: Array = [] ## the light of their weapons, [Ways.looks id, whether it burns longer], [] for that of the metal
 var _twist := 0.0 ## how far the shoulders are turned by a stance: the head turns back by that much
 ## Moves stance, guard and aim along. False when there is nothing of a fight to show.
 func _fight(dt: float, anim: int, _pitch: float) -> bool:
@@ -743,7 +790,8 @@ func _fight(dt: float, anim: int, _pitch: float) -> bool:
 		if _trail == null:
 			_trail = FightTrail.new()
 			add_child(_trail)
-		_trail.color = FightTrail.tint(hand_id)
+		_trail.long = shine and shine[1]
+		_trail.color = Ways.color(shine[0]) if shine and Game.is_weapon(Data.item(hand_id)) else FightTrail.tint(hand_id)
 		_trail.at(self, f, dt)
 	elif _trail and _trail.visible: _trail.fade(dt)
 	return blow or f.ready > 0.01 or f.guard > 0.01 or f.aim > 0.01 or f.kick > 0.01

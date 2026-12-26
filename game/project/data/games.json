@@ -10,5 +10,10 @@
  "text": "One of the crew doesn't belong on this ship. Do your jobs, look for evidence and find out who.",
  "how": ["Do the jobs on your list at the consoles. When all jobs are done, the crew wins.", "The Stowaway freezes people when nobody looks, breaks the ship, locks doors and slips through the ducts.", "Somebody is in the ice, or missing at the watch? Look for evidence, then meet on the bridge, say what you saw and compare.", "More than half of the votes send somebody through the airlock, fewer only lock them in the Brig. Whoever is frozen can still do jobs."],
  "options": [{"id": "jobs", "name": "Jobs for each", "list": [[4, "4"], [6, "6"], [8, "8"]], "use": 1}, {"id": "talk", "name": "Time to talk and vote", "list": [[45, "45 seconds"], [60, "60 seconds"], [90, "90 seconds"]], "use": 1}],
- "stakes": [0, 25, 100, 500], "split": [1.0], "reward": {"play": 8, "win": 16}}
+ "stakes": [0, 25, 100, 500], "split": [1.0], "reward": {"play": 8, "win": 16}},
+{"id": "race", "name": "Races", "tag": "By ship, sea and land", "color": "#FFA63D", "icon": "race", "min": 1, "max": 8, "fill": 6, "where": "world", "watch": true, "late": false,
+ "text": "Through all the gates and home first. Everybody gets the same craft.",
+ "how": ["Pass every gate in turn. The next one glows amber, the one after it blue.", "Everybody is lent the same ship, hovercraft or rover. Your own things wait where you left them.", "Missed a gate or stuck? One key puts you back at the last gate for two seconds.", "Your best time on each course is kept, with bronze, silver and gold to beat."],
+ "options": [{"id": "course", "name": "Course", "list": [["canyon", "Red Rock Run"], ["ember", "Ember Rings"], ["peaks", "White Peaks"], ["karst", "Karst Bay"], ["glow", "Glow Reef"], ["dune", "Dune Dash"], ["glass", "Glass Flats"], ["crater", "Crater Rally"]], "use": 0}, {"id": "laps", "name": "Laps", "list": [[1, "1"], [2, "2"], [3, "3"]], "use": 1}, {"id": "rivals", "name": "Rivals", "list": [[0, "Gentle"], [1, "Brisk"], [2, "Fierce"]], "use": 1}],
+ "stakes": [0, 25, 100, 500], "split": [0.6, 0.3, 0.1], "reward": {"play": 6, "win": 16}}
 ]}

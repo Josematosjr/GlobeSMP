@@ -12,6 +12,7 @@ static func run(ok: Callable) -> void:
 	orbit(ok)
 	freighter(ok)
 	stowaway(ok)
+	races(ok)
 
 static func shares(ok: Callable) -> void:
 	var bad := 0
@@ -139,3 +140,52 @@ static func map() -> void: ## prints the ship, to look at while changing it
 			for d in Freighter.DUCTS: if k == Vector2i(d[0], d[1]): ch = "o"
 			l += ch
 		print("MAP %4d %s" % [z, l])
+
+static func races(ok: Callable) -> void:
+	var names: Array = Games.info("race").options[0].list.map(func(q): return q[0])
+	ok.call("every course can be chosen", names == Race.all().map(func(q): return q.id) and Race.all().all(func(q): return Race.KIND.has(q.kind) and Data.planet_index.has(q.world)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var most := 0.0
+	for q in Race.all():
+		var w: GlobeWorld = Data.make_world(q.world)
+		var t0 := Time.get_ticks_usec()
+		var r := Race.new(q.id, w)
+		most = maxf(most, (Time.get_ticks_usec() - t0) / 1000.0)
+		# one lap along the line, at the pace of the position reports
+		var n := 0
+		var was: Vector3 = r.grid(5)[0]
+		var d := -r.back(5)
+		var turns := 0
+		while d < r.long * 2.0 + 10.0:
+			d += r.kind.speed * 0.2
+			var p: Vector3 = r.at(d)[0]
+			if n < r.need(2) and r.passes(n, was, p) >= 0.0: n += 1
+			elif n < r.need(2) and r.done(n, p) > r.done(n, was) + r.kind.speed * 0.5: turns += 1
+			was = p
+		var close: float = range(r.gates.size()).map(func(i): return Vector3(r.gates[i].p).distance_to(r.gates[(i + 1) % r.gates.size()].p)).min()
+		ok.call("%s: two laps along the line pass every gate once" % q.name, n == r.need(2) and close > r.kind.reach * 2.0, "%d of %d, nearest gates %.0f apart" % [n, r.need(2), close])
+		var bad := []
+		for i in r.pts.size():
+			var x := posmod(r.mid.x + int(r.pts[i].x), int(Data.planets[r.body].width))
+			var z := r.mid.y + int(r.pts[i].z)
+			var h := w.height(x, z)
+			if q.kind == "sea" and h > Space.SEA - 2 or q.kind == "air" and r.pts[i].y - h < 9.0 or q.kind == "land" and Data.planets[r.body].get("liquid") and h <= Space.SEA: bad.append(i)
+			if not Places.at(r.body, x, z).is_empty() or Places.near_site(r.body, x, z, 24): bad.append(-i)
+			if Race.road(r.body, x, z) == "" or Places.no_claim(r.body, x, z) == "": bad.append(i)
+		ok.call("%s: free way, away from places, and nobody can claim or build there" % q.name, bad.is_empty(), str(bad))
+		var steady := true
+		for pace in 3:
+			var b := r.rival(rng, pace, pace)
+			var last := -999.0
+			for t in 900:
+				var far := r.gone(b, t * 0.25)
+				if far < last - 0.01: steady = false
+				last = far
+			if absf(r.gone(b, r.takes(b, r.long)) - r.long) > 0.1: steady = false
+			if absf(r.takes(b, r.long) / r.par(1, pace) - 1.0) > 0.16: steady = false
+		ok.call("%s: rivals only go forward and need about the time of their medal" % q.name, steady and r.medal(1, r.par(1, 2) - 0.1) == 2 and r.medal(1, r.par(1, 0) + 1.0) == -1)
+	ok.call("a course is worked out in a moment", most < 120.0, "%.0f ms" % most)
+	var t := Time.get_ticks_usec()
+	for i in 10000: Race.road(0, 172000 + i, 61531)
+	ok.call("asking whether somebody races here costs nothing", Time.get_ticks_usec() - t < 60000, "%.2f microseconds" % ((Time.get_ticks_usec() - t) / 10000.0))

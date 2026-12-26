@@ -59,6 +59,7 @@ func who(k: Dictionary) -> void:
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
 	p.node.set_gear(k.head, k.body, k.back)
 	p.node.set_off(k.get("off", ""))
+	p.node.set_shine(k.get("look", []))
 	p.node.hue = k.get("hue", "")
 	p.node.set_skin(k.skin)
 

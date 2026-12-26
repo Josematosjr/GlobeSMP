@@ -7,7 +7,7 @@ extends PlayerDrive
 const FIST := Vector3(-0.06, 0.07, -0.08) ## where the fist is, seen from the hand node
 const SHOULDER := Vector3(0.23, -0.07, 0.3) ## the arm comes from here, outside the picture, so its end never shows
 const SIZE := 0.58 ## of the arm compared to the body
-const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88, "hook": 0.6} ## of tools in the own hand, others 0.9
+const BIG := {"guitar": 0.6, "hand_drum": 0.7, "pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88, "hook": 0.6} ## of tools in the own hand, others 0.9
 
 var hand: Node3D
 var rig: HandRig
@@ -44,6 +44,8 @@ class HandRig extends Node3D:
 	var kind := "" ## empty, tool kinds, block, food, thing
 	var worn := "?"
 	var tool_id := ""
+	var shine := Color.TRANSPARENT ## the light of the weapon, if it isn't that of its metal
+	var shine_long := false
 	var thing: MeshInstance3D ## what is held
 	var base := Transform3D() ## its place in the fist
 	var bow: BowRig
@@ -176,6 +178,7 @@ class HandRig extends Node3D:
 			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "rod": Vector3(-0.95, 0.02, -0.04), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spade": Vector3(-0.4, 0.3, 0.16), "saw": Vector3(-0.95, 0.42, 0.2), "drill": Vector3(-1.2, 0.4, 0.12), "hook": Vector3(-1.25, 0.3, 0.05), "spear": Vector3(-0.62, 0.34, 0.12), "javelin": Vector3(-0.55, 0.34, 0.12), "dagger": Vector3(-0.62, 0.5, 0.22), "knife": Vector3(-0.62, 0.5, 0.22)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
 			var small := kind == "shears"
 			m.transform = Transform3D(lean.scaled(Vector3.ONE * BIG.get(kind, 0.9)), lean.y * (0.13 if small else 0.03))
+			if PLAYED.has(kind): m.basis *= Basis(Vector3.UP, PI) # its front to the player
 		elif m.mesh is BoxMesh:
 			kind = "block"
 			m.transform = Transform3D(Basis.from_euler(Vector3(0.12, 0.62, 0.0)), Vector3(-0.045, 0.152, -0.05))
@@ -185,10 +188,30 @@ class HandRig extends Node3D:
 			m.transform = Transform3D(Basis.from_euler(Vector3(-0.1 if plant else 0.15, 0.2 if m.mesh is QuadMesh else (0.6 if plant else 2.15), 0)) * Basis.from_scale(m.scale), Vector3.ZERO)
 			var low: float = (m.transform * m.mesh.get_aabb()).position.y
 			m.position = Vector3(-0.01, -low + (-0.05 if plant else 0.06), -0.02)
+		if shine.a > 0.0 and Game.is_weapon(it):
+			var band := FightTrail.ribbon(shine)
+			_mark(band)
+			m.add_child(band)
 		_mark(m)
 		item.add_child(m)
 		thing = m
 		base = m.transform
+
+	## An instrument is played: it lies across the picture and shakes with every note.
+	const PLAYED := {"guitar": [Vector3(-0.15, 0.25, -2.0), Vector3(-0.3, 0.2, -0.1), 0.72, PI], "flute": [Vector3(0.1, 0.1, 1.42), Vector3(0.16, 0.2, -0.12), 0.8, PI], "hand_drum": [Vector3(-0.35, 0.3, 0.1), Vector3(-0.14, 0.0, -0.12), 0.7, PI]} ## turn, place, size, and which side is seen
+	var strum := 0.0
+	var _in := 0.0
+	func playing(dt: float) -> void:
+		swing(0.0)
+		strum = maxf(0.0, strum - dt * 5.0)
+		_in = lerpf(_in, 1.0, 1.0 - exp(-11.0 * dt))
+		var h: Array = PLAYED[kind]
+		var to := Transform3D(Basis.from_euler(h[0] + Vector3(0.05, 0, 0.03) * strum * strum).scaled(Vector3.ONE * h[2]) * Basis(Vector3.UP, h[3]), h[1] + Vector3(0, -0.012, 0) * strum)
+		thing.transform = base.interpolate_with(to, _in)
+	func rest() -> void:
+		if _in <= 0.0: return
+		_in = 0.0
+		if thing and base: thing.transform = base
 
 	## How far a blow is, for k from 0 to 1: a short windup, a very quick hit that goes too far, a springy way back.
 	static func blow(k: float) -> float:
@@ -265,14 +288,15 @@ class HandRig extends Node3D:
 		var im: ImmediateMesh = trail.mesh
 		im.clear_surfaces()
 		var w := FightMoves.wind(arm_kind, move)
-		trail.visible = Arms.strikes(move) and thing != null and t > w * 0.65 and t < w + 0.16
+		var stay := 0.27 if shine_long else 0.15
+		trail.visible = Arms.strikes(move) and thing != null and t > w * 0.65 and t < w + stay + 0.01
 		if not trail.visible: return
 		var top: float = thing.mesh.get_aabb().end.y * thing.basis.get_scale().y
-		var from := maxf(w * 0.62, t - 0.15)
-		var fade := clampf((w + 0.16 - t) / 0.1, 0.0, 1.0)
+		var from := maxf(w * 0.62, t - stay)
+		var fade := clampf((w + stay + 0.01 - t) / 0.1, 0.0, 1.0)
 		var back := transform.affine_inverse()
 		trail.material_override = FightTrail.glow()
-		var glow := FightTrail.tint(tool_id).srgb_to_linear()
+		var glow := (shine if shine.a > 0.0 and Game.is_weapon(Data.item(tool_id)) else FightTrail.tint(tool_id)).srgb_to_linear()
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in 11:
 			var q := i / 10.0
@@ -413,7 +437,10 @@ func _hand(dt: float) -> void:
 	rig._shake = fposmod(rig._shake + dt * 95.0, TAU * 1000.0)
 	var o: Array = _fighting(dt)
 	if o: rig.fight(o[0], o[1], o[2], o[3])
-	else: rig.swing(1.0 - hand_swing if rig.kind not in ToolArt.MOTOR and hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
+	elif avatar.tune != "" and rig.kind == avatar.tune: rig.playing(minf(dt, 0.1))
+	else:
+		rig.rest()
+		rig.swing(1.0 - hand_swing if rig.kind not in ToolArt.MOTOR and hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
 	# the hand lags a little behind the eyes, walks along with the steps and dips when the item changes
 	var turn := Vector2(angle_difference(_hand_look.x, yaw), pitch - _hand_look.y) / maxf(dt, 0.004)
 	_hand_look = Vector2(yaw, pitch)

@@ -4,7 +4,7 @@ extends RefCounted
 ## name in NAMES and needs no line in server.gd. Every function here may be left out; the comments say when
 ## each is called. CONTRACTS.md section 6 has the rules.
 
-const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
+const NAMES := ["tutorial", "farm", "drops", "home", "signs", "garage", "combat", "ways", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
 	"bank", "news", "land", "defense", "creatures", "trade", "quests", "rep", "spots", "calls", "events", "treasure", "photo", "fish", "museum", "plate", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "idle", "pad", "stalls", "meals", "cozy", "music", "miner", "perils", "orders", "rocks"] ## a name without a file on one side is fine. Hooks are asked in this order.
 
 var s ## the server
@@ -66,6 +66,7 @@ func frame(_dt: float) -> void: pass ## every frame of the server, only for thin
 func in_way(_b: int, _from: Array, _dir: Vector3, _far: float, _shot: Dictionary) -> Dictionary: return {} ## does a shot meet something of this part within far blocks? {"dist", "what"}: then shot_hit(what, ...) is called. Asked 20 times a second for every shot. b is -1 in space.
 func shot_hit(_what: Variant, _shot: Dictionary, _at: Array) -> void: pass ## shot.hit is the damage, shot.by who, shot.kind what
 func boom(_b: int, _pos: Array, _r: float, _what: String, _by: Dictionary) -> void: pass ## something burst: "fire", "plasma", "pulse" (stops machines for 5 seconds) or "smoke". Players and creatures are taken care of.
+func plays(_p: Dictionary, _what: String, _level: int) -> void: pass ## somebody plays an instrument (guitar, flute, hand_drum, piano): when they begin and with every change of height, 0 low to 7 high, at most eight times a second. They stand at p.b, p.pos. Whatever listens to music starts here.
 func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd
 func loaded(_p: Dictionary) -> void: pass ## a player's save was read, before they are put into the world and told about it
 func stops(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a request of a player ("break", "drop", "trade", ...) before anybody deals with it. True: it doesn't happen. Call s.undo() for blocks.
