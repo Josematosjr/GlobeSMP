@@ -38,7 +38,9 @@ func _ready() -> void:
 	var Main := preload("res://scripts/main.gd")
 	var port := int(Main.arg("--port", str(Net.PORT)))
 	var id := Main.arg("--id", "main")
-	var folder := Main.arg("--data", OS.get_user_data_dir().path_join("server").path_join(id))
+	# Worlds live outside the game folder, so an update can never touch them. Early builds saved beside the game: keep using such a world.
+	var beside := OS.get_executable_path().get_base_dir().path_join("server_data")
+	var folder := Main.arg("--data", beside if FileAccess.file_exists(beside.path_join("world.db")) else OS.get_user_data_dir().path_join("server").path_join(id))
 	max_players = int(Main.arg("--max-players", "40"))
 	if Main.arg("--admin") != "": admins.append(Main.arg("--admin").to_lower())
 	if not store.open(folder):

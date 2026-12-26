@@ -59,7 +59,7 @@ func _ready() -> void:
 	apply_options()
 	launched = OS.get_environment("GLOBE_LAUNCHED") != ""
 	var Main := preload("res://scripts/main.gd")
-	if launched: join(OS.get_environment("GLOBE_SERVER") if OS.get_environment("GLOBE_SERVER") else "127.0.0.1")
+	if launched: join(home_server())
 	elif Main.arg("--join") != "":
 		if Main.arg("--name") != "": opt.name = Main.arg("--name")
 		join(Main.arg("--join"))
@@ -231,10 +231,16 @@ func play_here() -> void:
 	await get_tree().create_timer(1.2).timeout
 	join("127.0.0.1")
 
+## The server the launcher signed in for.
+func home_server() -> String: return OS.get_environment("GLOBE_SERVER") if OS.get_environment("GLOBE_SERVER") else "127.0.0.1"
+
+## The sign-in pass goes to that server and nowhere else: any other server could use it to pose as this player.
+func play_token() -> String: return OS.get_environment("GLOBE_PLAY_TOKEN") if launched and not own_server and address == home_server() else ""
+
 func _hello() -> void:
 	retry = 0
 	notice("Entering the world...")
-	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": opt.name if opt.name else "Player", "token": OS.get_environment("GLOBE_PLAY_TOKEN") if not own_server else "", "skin": skin_image().save_png_to_buffer()}])
+	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": opt.name if opt.name else "Player", "token": play_token(), "skin": skin_image().save_png_to_buffer()}])
 
 func _failed(why: String) -> void:
 	if state == "connect" and retry > 0:
@@ -251,6 +257,9 @@ func _reset() -> void:
 	if ui.name_ != "": ui.close(false)
 	ents.clear()
 	player.leave()
+	player.hand.visible = false
+	player.crack.visible = false
+	player.target = {}
 	cine.mode = ""
 	if is_instance_valid(cine.stage): cine.stage.queue_free()
 	cine.queue.clear()

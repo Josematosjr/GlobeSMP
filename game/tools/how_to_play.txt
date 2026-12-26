@@ -1,4 +1,4 @@
-GLOBE prototype 0.1.0
+GLOBE prototype 0.1.1
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -22,4 +22,5 @@ ADMIN
   Open the console with F10. Creative on/off, teleport, time, give items and more are buttons there.
   Type help for all commands.
 
-Your world is saved by itself, and again when you leave.
+Your world is saved by itself, and again when you leave. It is kept outside this folder,
+so you can replace the folder with a newer version. The server says where when it starts.

@@ -88,6 +88,8 @@ func slot_of(id: String) -> int:
 	for i in inv.size(): if inv[i] and inv[i][0] == id: return i
 	return -1
 func hold(id: String) -> void:
+	# the new bag can arrive a moment after the news that something was crafted
+	await wait(func(): return slot_of(id) >= 0, 3)
 	var i := slot_of(id)
 	if i > 0: Net.act("move", [i, 0, inv[i][1]])
 	Net.act("slot", [0])
@@ -156,7 +158,7 @@ func play() -> void:
 	cmd("setblock %d %d %d stone" % [gx + 1, gy + 2, gz])
 	await rest(0.4)
 	Net.act("break", [gx + 1, gy + 2, gz])
-	ok("mined stone", await wait(func(): return count("#cobble") > 0, 3))
+	ok("mined stone", await wait(func(): return count("#cobble") > 0, 3), "holding %s, last words %s" % [inv[0], chat.slice(-2)])
 	Net.act("break", [gx + 1, gy - 1, gz + 1])
 	Net.act("break", [gx + 2, gy - 1, gz + 1])
 	Net.act("break", [gx, gy - 1, gz + 1])

@@ -3,7 +3,7 @@ extends Node
 
 const PROTOCOL := 1
 const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.1.0"
+const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
