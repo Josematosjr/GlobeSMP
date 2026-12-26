@@ -24,6 +24,7 @@ const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848,
 var blocks: Array = [] ## index = block number
 var block_id := {} ## name -> number
 var items := {} ## id -> dictionary
+const SORTS := {"_chair": "#chairs", "_table": "#tables", "_door": "#doors", "_fence": "#fences", "_ladder": "#ladders", "_bed": "#beds", "_lamp": "#lamps"}
 var groups := {} ## "#planks" -> [ids]
 var recipes: Array = []
 var recipe_by_id := {}
@@ -63,7 +64,8 @@ func _hash() -> String:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
-	for f in ["earth.map", "oruna.map", "crash_sites.json"] + PLACE_FILES:
+	for f in Quests.files(): all += FileAccess.get_sha256(f)
+	for f in ["earth.map", "oruna.map", "crash_sites.json", "reputation.json"] + PLACE_FILES:
 		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
@@ -216,6 +218,10 @@ func _load_items() -> void:
 			var k: String = "#" + g
 			if not groups.has(k): groups[k] = []
 			groups[k].append(id)
+	for id in items: # "#chairs" is every chair there is, for quests and shops
+		for end in SORTS: if id.ends_with(end) or "_" + id == end:
+			if not groups.has(SORTS[end]): groups[SORTS[end]] = []
+			groups[SORTS[end]].append(id)
 	recipes = read_json("recipes").recipes
 	for r in recipes: recipe_by_id[r.id] = r
 
