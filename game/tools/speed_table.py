@@ -1,0 +1,50 @@
+"""The table of test_speed.sh: what each part of the server costs, beside its limit."""
+import json, sys
+folder, players, limits = sys.argv[1], int(sys.argv[2]), json.load(open(sys.argv[3]))
+log = open(folder + "/server.log").read().splitlines()
+costs = [json.loads(l[5:]) for l in log if l.startswith("COST ")]
+marks = [l.split() for l in open(folder + "/marks")]
+bots = open(folder + "/bots.log").read()
+bad = 0
+if len(marks) < 2 or "\nBUSY" not in "\n" + bots: sys.exit("SPEED FAILED: the players never got busy (%s)" % folder)
+use, sent, n = {}, {}, 0
+for c in costs[int(marks[0][1]) + 1:int(marks[1][1])]: # only windows in which everybody was busy from start to end
+	n += 1
+	for k, v in c["use"].items():
+		e = use.setdefault(k, [0.0, 0.0, 0.0])
+		e[0] += v[0]; e[1] += v[1]; e[2] = max(e[2], v[2])
+	for k, v in c["sent"].items(): sent[k] = sent.get(k, 0) + v
+if not n: sys.exit("SPEED FAILED: nothing was measured (%s)" % folder)
+pace = next((float(l.split()[1]) for l in log if l.startswith("PACE ")), 1.0)
+slack = max(1.0, pace) # a slower or busier computer than the one the limits were written on
+share = players / 40.0
+whole = "= the whole frame"
+total = use[whole][0] / n + sum(v[0] / n for k, v in use.items() if k.startswith("> "))
+ticks = sum(map(int, marks[1][2:4])) - sum(map(int, marks[0][2:4]))
+seconds = (int(marks[1][4]) - int(marks[0][4])) / 1e9
+print("%d players, this computer takes %.2f times as long as the one of the limits" % (players, pace))
+print("%-30s %8s %8s %8s %8s" % ("milliseconds in each second", "ms", "limit", "calls", "longest"))
+def row(name, ms, limit, calls="", longest=""):
+	global bad
+	over = limit is not None and ms > limit * slack
+	bad += over
+	print("%-30s %8.1f %8s %8s %8s%s" % (name, ms, "" if limit is None else "%.0f" % limit, calls, longest, "   OVER" if over else ""))
+row("everything counted", total, limits["everything"] * share)
+row("processor, network included", ticks * 10.0 / seconds, limits["processor"] * share)
+known = limits["parts"]
+for k, v in sorted(use.items(), key=lambda e: -e[1][0]):
+	if k == whole: continue
+	limit = known.get(k, limits["any part"] if k.startswith("part ") else limits["any request"] if k.startswith("> ") else None)
+	if v[0] / n >= 0.3 or v[2] >= 4 or k in known: row(k, v[0] / n, limit and limit * share, "%.0f" % (v[1] / n), "%.1f" % v[2])
+print("longest frame %.1f ms" % use[whole][2])
+if use[whole][2] > limits["longest frame"] * slack:
+	bad += 1; print("   OVER: the limit is %d ms" % limits["longest frame"])
+net = json.loads(next(l for l in bots.splitlines() if l.startswith("NET "))[4:])
+print("sent to a player each second: %.1f KB on average, %.1f KB at most (limit %d)%s" % (net["average"], net["most"], limits["KB sent"], "   OVER" if net["most"] > limits["KB sent"] else ""))
+bad += net["most"] > limits["KB sent"]
+print("before packing: " + ", ".join("%s %.1f KB" % (k, v / n / 1024 / players) for k, v in sorted(sent.items(), key=lambda e: -e[1])[:8]))
+mb = int(marks[1][5]) / 1024
+print("memory of the server %.0f MB (limit %d)%s" % (mb, limits["memory"], "   OVER" if mb > limits["memory"] else ""))
+bad += mb > limits["memory"]
+print("SPEED %s" % ("FAILED (%d over, logs in %s)" % (bad, folder) if bad else "PASSED"))
+sys.exit(1 if bad else 0)
