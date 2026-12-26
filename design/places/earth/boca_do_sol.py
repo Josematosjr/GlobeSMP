@@ -91,3 +91,4 @@ a.box(x + 3, y + 15, z + 2, x + 3, y + 15, z + 2, "lantern")
 
 p.chest(a, 152 + 29, op + 2, 60 + 35, "ancient", "vault"); p.chest(a, *steam, "shipwreck", "chest"); p.chest(a, hs[4][0], DK + 1, hs[4][1], "settlement", "crate"); p.chest(a, x - 3, y + 13, z - 2, "wild", "chest"); p.chest(a, EB(46) - 40 + 6, SEA + 2, 46 + 1, "settlement", "chest")
 p.pad(40, 20, y=98, at=(58, 0)); p.pad(30, 18, y=98, at=(56, 44)); p.pad(30, 18, y=98, at=(44, -46)); p.pad(26, 14, y=98, at=(-72, 34))
+a.homely("mangrove")

@@ -8,7 +8,7 @@ DATA = os.path.normpath(os.path.join(kit.HERE, "../../game/project/data"))
 load = lambda f: json.load(open(os.path.join(DATA, f)))
 sites = load("crash_sites.json")["sites"]
 WIDTH = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248}  # Data.SIZES
-blocks = {b["id"] for f in kit.block_files() for b in json.load(open(f))["blocks"]}
+blocks = kit.ways()
 built = [p for f in ("places.earth.json", "places.worlds.json") for p in load(f)["places"]]
 wild = [p for p in load("places.json")["places"] if p["kind"] != "region"]  # places may stand inside a named region
 bad = 0

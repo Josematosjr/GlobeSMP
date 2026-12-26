@@ -71,3 +71,4 @@ rope_lights(a, (77, park + 8, 78), (88, park + 8, 90))
 
 p.chest(a, 177, S, fz + 1, "settlement", "vault"); p.chest(a, 24 + 17, cof + 1, 40 + 6, "farm", "chest"); p.chest(a, 113, chy + 1, 80, "ruin_common", "chest"); p.chest(a, ins[4][0], Y[4] + 1, ins[4][1], "settlement", "chest"); p.chest(a, ins[11][0], Y[11] + 1, ins[11][1], "settlement", "crate")
 p.pad(74, 26, y=113, at=(0, 6)); p.pad(48, 24, y=113, at=(-44, 0)); p.pad(48, 24, y=113, at=(44, 0))
+a.homely("acacia")
