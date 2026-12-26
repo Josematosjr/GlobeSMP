@@ -20,6 +20,7 @@ var busy := {} ## peer -> how many are striking at them right now
 var combat: ServerPart = null
 var hurt_by := false ## the server's hurt() also wants to know who did it
 var pace := {} ## player -> clock before which nothing wild starts another blow: also a group leaves room to breathe
+var health := {} ## peer -> their health at the last step
 var raid_due := {} ## the same for the next raiders
 var deep_due := {} ## player id -> clock when the next huge one may come
 
@@ -50,7 +51,9 @@ func set_mode(m: String) -> bool:
 	return true
 
 func joined(p: Dictionary) -> void: _rest(p, GRACE.arrived)
-func left(p: Dictionary) -> void: peace.erase(p.peer)
+func left(p: Dictionary) -> void:
+	peace.erase(p.peer)
+	health.erase(p.peer)
 func fell(p: Dictionary) -> void: _rest(p, GRACE.fell) ## came back after an accident
 func _rest(p: Dictionary, sec: float) -> void: peace[p.peer] = {"till": clock + sec, "seq": p.seq, "look": 0.0, "open": false}
 
@@ -65,9 +68,10 @@ func spawn(kind: String, b: int, pos: Array, o := {}) -> int:
 	var i := Data.animals.find(Data.animal_by_id.get(kind))
 	if i < 0 or b < 0: return 0
 	s.world(b)
+	var k: Dictionary = Data.animals[i]
 	var id := _add(b, i, pos[0], pos[1], pos[2])
 	var a: Dictionary = s.beasts[b][id]
-	a.merge({"kept": true, "only": o.get("only", []), "home": o.get("home", []), "power": float(o.get("power", 1.0)), "loot": o.get("loot", true)}, true)
+	a.merge({"kept": true, "only": o.get("only", []), "home": o.get("home", []), "power": float(o.get("power", k.get("power", 1.0))), "loot": o.get("loot", true)}, true)
 	a.hp *= float(o.get("health", 1.0))
 	a.full = a.hp
 	if o.has("gone"): a.gone = o.gone
@@ -291,7 +295,11 @@ func herd(b: int, dt: float) -> void:
 func step(dt: float) -> void:
 	clock += dt
 	busy.clear()
-	for b in s.beasts: for a in s.beasts[b].values(): if a.mood in ["wind", "go"]: busy[a.who] = busy.get(a.who, 0) + 1
+	for p in s.players.values(): # whoever lost health, by whatever, has a moment before the next blow begins
+		var was: float = health.get(p.peer, 0.0)
+		if p.hp < was: pace[p.peer] = maxf(pace.get(p.peer, 0.0), clock + 1.0)
+		health[p.peer] = p.hp
+	for b in s.beasts: for a in s.beasts[b].values(): if a.mood in ["wind", "go"] or a.get("act", 0.0) > clock: busy[a.who] = busy.get(a.who, 0) + 1
 
 func _mood(b: int, id: int, a: Dictionary, m: String, sec := 0.0) -> void:
 	if a.mood == m and sec == 0.0: return
@@ -377,8 +385,9 @@ func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3
 	var gap := maxf(0.0, flat - float(k.size[2]) * 0.5 - 0.3) # from its nose to the player
 	var high := d.y if k.habitat != "land" else absf(d.y)
 	var yaw := atan2(d.x, d.z)
-	var hides: bool = k.body == "person" and (a.get("plan", ["", 0.0])[0] == "cover" and clock < a.plan[1] or a.hp < a.full * 0.35 and not a.has("fled"))
-	if clock > a.ready_ and not hides and (a.kept or clock > pace.get(p.peer, 0.0)) and (busy.get(p.peer, 0) < Creatures.TOGETHER or Creatures.huge(k)):
+	if a.has("held") and combat and combat.get("npc"): # a person's body: fights like one
+		if clock - a.since < 40.0 or a.kept or a.angry > clock: return FighterBrain.fight(self, b, id, a, k, p, d, gap, dt, w, pl)
+	if clock > a.ready_ and (a.kept or clock > pace.get(p.peer, 0.0)) and (busy.get(p.peer, 0) < Creatures.TOGETHER or Creatures.huge(k)):
 		var fit := []
 		for i in k.attacks.size():
 			var m: Dictionary = k.attacks[i]
@@ -394,9 +403,6 @@ func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3
 			_tell(b, a, "beast_does", [id, a.move, float(m.wind)])
 			_mood(b, id, a, "wind", maxf(0.05, float(m.wind)))
 			return
-	if k.body == "person" and FighterBrain.go(self, b, id, a, k, p, d, gap, dt, w, pl):
-		a.stuck = 0.0
-		return
 	var speed := float(k.run)
 	var turn_wait: bool = busy.get(p.peer, 0) >= Creatures.TOGETHER and not Creatures.huge(k)
 	var ring := float(k.get("ring", 0.0)) # some like to keep away from their prey
@@ -461,8 +467,6 @@ func _strike(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vecto
 		"spit":
 			var mouth := [a.x + sin(a.yaw) * float(k.size[2]) * 0.5, a.y + Creatures.tall(k) * 0.75, a.z + cos(a.yaw) * float(k.size[2]) * 0.5]
 			var aim := Vector3(Space.wrap_dx(Data.planets[b], p.pos[0] - mouth[0]), p.pos[1] + 1.0 - mouth[1], p.pos[2] - mouth[2])
-			a.shots = a.get("shots", 0) + 1
-			if a.shots % 4 == 0: a.empty = true # time to load, behind something
 			combat.shoot(b, mouth, aim.normalized() * float(m.fast), m.get("shot", "gloom_orb"), {"beast": id, "hit": float(m.hit) * force(a)})
 		_: _land(b, id, a, k, m)
 	_mood(b, id, a, "rest", float(m.rest))
@@ -639,12 +643,14 @@ func _add(b: int, kind: int, x: float, y: float, z: float, peer := 0) -> int:
 		"mood": "roam", "since": clock, "sulk": 0.0, "ready_": 0.0, "seen": clock, "stuck": 0.0, "bend": 0.0, "bend_until": 0.0, "move": 0, "path": {}, "push": Vector3.ZERO, "stun": 0.0, "stun_after": 0.0, "slow": [], "by": {},
 		"kept": false, "only": [], "home": [], "power": 1.0, "loot": true, "cell": Vector2i(-1, -1), "open_": false}
 	var k: Dictionary = Data.animals[kind]
-	if k.has("arms"): arm(s.beasts[b][s.next_id], _have(k.arms).pick_random(), _have(k.get("offs", [""])).pick_random())
+	if k.has("arms"):
+		s.beasts[b][s.next_id].power = Creatures.MODES[mode][1] * float(k.get("power", 1.0))
+		arm(s.beasts[b][s.next_id], _have(k.arms).pick_random(), _have(k.get("offs", [""])).pick_random())
 	return s.next_id
 
 ## Gives one with a person's body something to hold: an item for the hand and a shield or "" for the other. The screen hears
-## of it with its place (server.gd, _herds): held, off, state (what it is doing, like a player's) and pitch.
-func arm(a: Dictionary, held: String, off := "") -> void: a.merge({"held": held, "off": off, "state": a.get("state", 0), "pitch": 0.0}, true)
+## of it with its place (server.gd, _herds): held, off, what it is doing (like a player's state) and pitch.
+func arm(a: Dictionary, held: String, off := "") -> void: a.merge({"held": held, "off": "" if off and Arms.two_hands(Data.item(held)) else off, "pitch": 0.0, "main": held}, true)
 func _have(l: Array) -> Array:
 	var out := l.filter(func(i): return i == "" or not Data.item(i).is_empty())
 	return out if out else [""]

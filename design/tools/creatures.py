@@ -94,14 +94,14 @@ I = [dict(id=i, name=n, color=c, icon="gem", stack=99, info=t) for i, n, c, t in
     ("pearl", "Pearl", "#f2e6f4", "From the deep. Traders pay well for it."),
     ("great_scale", "Great Scale", "#3f6cae", "From the giants of the sea. Strong enough for a heat shield."))]
 # --- raiders: hostile aliens on every world (how many and how hard: Creatures.DANGER). Bodies like players, see person_beast.gd
-RAID=dict(planets=[E,O,L,A,M],body="person",size=[0.8,1.85,0.8],speed=2.4,temper="hunter",group="raid",biomes=["*"],sight=26)
+RAID=dict(power=0.75,planets=[E,O,L,A,M],body="person",size=[0.8,1.85,0.8],speed=2.4,temper="hunter",group="raid",biomes=["*"],sight=26)
 def raider_looks(c1, c2): return [dict(species=s_, body=b_, height=h_, gender=0, c1=c1_, c2=c2_, c3=10, outfit=0, hair=0, back=0, neck=0, head=0) for s_, b_, h_, c1_, c2_ in ((1,1,8,c1[0],c2[0]),(4,1,9,c1[1],c2[1]),(5,3,6,c1[0],c2[1]))]
-c("raider_scout","Raider Scout",E,**RAID,color="#4a4452",look=raider_looks((2,3),(4,4)),wear=["raider_mask","raider_plate",""],run=4.7,health=18,weight=1.0,arms=["iron_sword"],
-  attacks=[at("bite",hit=3,range=[0.0,1.6],wind=0.5,rest=1.2)],drops=[drop("circuit",1,None,0.25),drop("dark_shard",1,None,0.3)])
-c("raider_gunner","Raider Gunner",E,**RAID,color="#4a4452",look=raider_looks((11,13),(4,4)),wear=["raider_mask","raider_plate",""],run=4.0,health=18,ring=10,weight=1.0,arms=["iron_sword"],
-  attacks=[at("spit",hit=3,shot="bolt",fast=60.0,wind=0.8,rest=1.8,range=[4.0,22.0]),at("bite",hit=2,range=[0.0,1.4],wind=0.5)],drops=[drop("circuit",1,None,0.4),drop("fuel_cell",1,None,0.2)])
-c("raider_guard","Raider Guard",E,**dict(RAID,size=[1.0,1.95,1.0]),color="#3d3945",look=[dict(l,species=3,body=3,height=10) for l in raider_looks((3,3),(4,11))],wear=["raider_mask","raider_bulk",""],run=3.4,health=34,weight=0.6,arms=["iron_axe"],
-  attacks=[at("bite",hit=4,range=[0.0,1.6],wind=0.7,rest=1.6)],drops=[drop("circuit",1,2,0.5),drop("titanium_ingot",1,None,0.3)])
+c("raider_scout","Raider Scout",E,**RAID,color="#4a4452",look=raider_looks((2,3),(4,4)),wear=["raider_mask","raider_plate",""],run=4.7,health=18,weight=1.0,arms=["iron_sword","iron_dagger","iron_spear","iron_axe","titanium_dagger"],bag=["throwing_knife","smoke_bomb"],skill=0.5,attacks=[],
+  drops=[drop("circuit",1,None,0.25),drop("dark_shard",1,None,0.3),drop("throwing_knife",1,3,0.3),drop("iron_dagger",1,None,0.04)])
+c("raider_gunner","Raider Gunner",E,**RAID,color="#4a4452",look=raider_looks((11,11),(4,2)),wear=["raider_mask","raider_plate",""],run=4.0,health=18,weight=1.0,arms=["blaster","blaster","long_blaster","bow","war_bow"],close="iron_dagger",bag=["grenade"],skill=0.4,attacks=[],
+  drops=[drop("energy_cell",4,10,0.6),drop("circuit",1,None,0.3),drop("grenade",1,None,0.15),drop("blaster",1,None,0.03)])
+c("raider_guard","Raider Guard",E,**dict(RAID,size=[1.0,1.95,1.0]),color="#3d3945",look=[dict(l,species=3,body=3,height=10) for l in raider_looks((3,3),(4,11))],wear=["raider_mask","raider_bulk",""],run=3.4,health=34,weight=0.6,arms=["iron_sword","iron_axe","iron_spear","iron_warhammer","heavy_blaster"],offs=["iron_shield"],steady=True,bag=["pulse_grenade"],skill=0.35,attacks=[],
+  drops=[drop("circuit",1,2,0.5),drop("titanium_ingot",1,None,0.3),drop("power_cell",1,4,0.3),drop("iron_shield",1,None,0.04)])
 
 def r(id, out, n, *inp): return dict(id=id, station="crafting_table", time=0, out=dict(item=out, count=n), **{"in": [dict(item=a, count=c_) for a, c_ in inp]})
 X = [r("white_dye_from_bone", "white_dye", 2, ("old_bone", 1)), r("arrow_from_fang", "arrow", 6, ("fang", 1), ("stick", 1)), r("seal_from_shell", "seal", 1, ("shell_plate", 2)), r("fuel_cell_from_shard", "fuel_cell", 1, ("dark_shard", 2), ("copper_ingot", 1)),

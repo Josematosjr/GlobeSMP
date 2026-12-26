@@ -22,7 +22,7 @@ static func _glow(f: Figure, p: Vector3, size: Vector3, bone: int, turn := Vecto
 
 static func _mask(f: Figure) -> void:
 	# the skull: wide in front, long and narrow behind
-	f.hb(Vector3(0, 4.6, -0.4), Vector3(9.6, 7.6, 9.4), "c2", Vector3.ZERO, Figure.HEAD, 0.8, 1.0)
+	f.hb(Vector3(0, 4.0, -0.2), Vector3(9.6, 9.0, 9.6), "c2", Vector3.ZERO, Figure.HEAD, 0.92, 1.0)
 	f.hb(Vector3(0, 8.0, 1.0), Vector3(8.0, 3.4, 10.8), "c1", Vector3(-0.12, 0, 0), Figure.HEAD, 1.2, 0.9)
 	f.hb(Vector3(0, 8.9, 7.6), Vector3(5.4, 3.0, 7.4), "c1", Vector3(-0.2, 0, 0), Figure.HEAD, 1.2, 0.8)
 	f.hb(Vector3(0, 10.1, 12.2), Vector3(3.0, 2.0, 5.0), "c2", Vector3(-0.36, 0, 0), Figure.HEAD, 1.1, 0.6)

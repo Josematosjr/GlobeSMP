@@ -621,7 +621,7 @@ func _herds() -> Dictionary:
 			if (a.still or a.wait > 0) and (ticks + id) % 3: continue
 			var k := Vector2i(posmod(int(floor(a.x)) >> 7, n), int(a.z) >> 7)
 			if not squares.has(k): squares[k] = []
-			squares[k].append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt, a.get("look", 0)] + ([a.held, a.off, a.state, a.pitch] if a.has("held") else []))
+			squares[k].append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt, a.get("look", 0)] + ([a.held, a.off, part("combat").npc.bits(a), a.pitch] if a.has("held") else []))
 		out[b] = squares
 	return out
 

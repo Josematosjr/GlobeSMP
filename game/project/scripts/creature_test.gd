@@ -81,6 +81,8 @@ func told(kind: String) -> Array: return s.sent.filter(func(e): return e[1] == k
 func run_(sec: float, until := Callable(), each := Callable()) -> bool:
 	for i in int(sec * 5):
 		s.ticks += 1
+		s.time += 0.2
+		life.combat.frame(0.2)
 		s._animals(b, 0.2)
 		life.step(0.2)
 		if each.is_valid(): each.call()
@@ -333,6 +335,23 @@ func _raiders() -> void:
 		p = man(1)
 		id = put(kind, 0, 9, {"target": 1})
 		ok.call("%s comes and strikes" % kind, run_(12, func(): return p.hp < 20.0), "%.1f away, %s" % [far(id, p), beast(id).get("mood")])
+	clean()
+	p = man(1)
+	run_(30) # over the first moments in which nobody is hunted
+	for i in 3: wild(["raider_scout", "raider_gunner", "raider_guard"][i], 3.0 * i - 3.0, 9)
+	var lost := [0.0]
+	var moves := {}
+	run_(20, Callable(), func():
+		lost[0] += 20.0 - p.hp
+		p.hp = 20.0)
+	for e in told("beast_move"): moves[Arms.MOVES.has(e[2][1]) as int if e[2][1] < Arms.LUNGE else e[2][1]] = true
+	ok.call("a squad is dangerous but leaves time to answer", lost[0] > 6.0 and lost[0] < 40.0, "%.0f health in 20 s for somebody who stands still, moves %s" % [lost[0], moves.keys()])
+	clean()
+	p = man(1)
+	for z in range(4, 6): for x in range(-6, 7): for y in 3: w.set_block(X + x, Y + 1 + y, Z + z, Data.bid("stone"))
+	id = put("raider_gunner", 0, 13, {"target": 1})
+	ok.call("somebody who hides behind a wall gets a grenade", run_(12, func(): return beast(id).get("bag", ["-"]).is_empty()), str(beast(id).get("bag")))
+	for z in range(4, 6): for x in range(-6, 7): for y in 3: w.set_block(X + x, Y + 1 + y, Z + z, 0)
 	clean()
 	p = man(1)
 	var q := man(2, 3.0)

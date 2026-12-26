@@ -51,15 +51,17 @@ func set_far(on: bool) -> void:
 
 func arms(id_: String, off_: String, state := 0, aim := 0.0) -> void:
 	bits = state
+	man.bits = state
 	pitch = aim
 	if held == id_ and off_hand == off_: return
 	held = id_
 	off_hand = off_
+	man.set_off(off_)
 	man.hold(id_)
 
 func threaten(_what: String, sec: float) -> void: wind = sec
-func dash(_what: String, _sec: float) -> void: man.swing = 1.0
-func strike(_what: String) -> void: man.swing = 1.0
+func dash(_what: String, _sec: float) -> void: man.make(Arms.LUNGE)
+func strike(_what: String) -> void: man.make(Arms.ONE)
 
 func move(dt: float, speed: float, spin: float, see: Variant = null, _climb := 0.0) -> void:
 	time += dt
