@@ -1,4 +1,4 @@
-GLOBE prototype 0.6.0
+GLOBE prototype 0.7.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -19,11 +19,15 @@ KEYS
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways
   (roll in space), Shift boost, R hold speed, V cockpit, F land. The mouse turns the ship;
-  hold a mouse button and drag to look around. Aim at a planet, a moon or the station and hold R to fly there by itself.
+  hold a mouse button and drag to look around. Aim at a planet, a moon, the station
+  or the small house that marks your home, and hold R to fly there by itself.
   G calls your ship from 300 blocks away or more, once a minute.
   It comes down on your landing pad when one is near, and F close to a landing pad lands you on it.
   A rover, hovercraft or submarine comes with its own pad. Leave it anywhere: it is gone while you are away
   and back in the same spot when you return. At the pad, F brings it back and P packs both up.
+
+STATION
+  F talks to the people who live there, 1 to 9 choose an answer.
 
 CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
