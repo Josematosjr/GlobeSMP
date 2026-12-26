@@ -19,6 +19,7 @@ var clock := 0.0
 var busy := {} ## peer -> how many are striking at them right now
 var combat: ServerPart = null
 var hurt_by := false ## the server's hurt() also wants to know who did it
+var pace := {} ## player -> clock before which nothing wild starts another blow: also a group leaves room to breathe
 var deep_due := {} ## player id -> clock when the next huge one may come
 
 func start() -> void:
@@ -111,7 +112,7 @@ func near(b: int, pos: Array, r: float) -> Array:
 	var out := []
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
-	for id in s.beasts[b]:
+	for id in s.nearby.beasts(b, pos, r):
 		var a: Dictionary = s.beasts[b][id]
 		var k := _kind(a)
 		var d := _to(pl, a, pos)
@@ -125,7 +126,7 @@ func ray(b: int, from: Array, dir: Vector3, far: float, fat := 0.1) -> Dictionar
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
 	dir = dir.normalized()
-	for id in s.beasts[b]:
+	for id in s.nearby.beasts(b, [from[0] + dir.x * far * 0.5, from[1], from[2] + dir.z * far * 0.5], far * 0.5 + fat):
 		var a: Dictionary = s.beasts[b][id]
 		var k := _kind(a)
 		var p := -_to(pl, a, from) # its feet, seen from the start of the line
@@ -369,7 +370,7 @@ func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3
 	var gap := maxf(0.0, flat - float(k.size[2]) * 0.5 - 0.3) # from its nose to the player
 	var high := d.y if k.habitat != "land" else absf(d.y)
 	var yaw := atan2(d.x, d.z)
-	if clock > a.ready_ and (busy.get(p.peer, 0) < Creatures.TOGETHER or Creatures.huge(k)):
+	if clock > a.ready_ and (a.kept or clock > pace.get(p.peer, 0.0)) and (busy.get(p.peer, 0) < Creatures.TOGETHER or Creatures.huge(k)):
 		var fit := []
 		for i in k.attacks.size():
 			var m: Dictionary = k.attacks[i]
@@ -381,6 +382,7 @@ func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3
 			var m: Dictionary = k.attacks[a.move]
 			a.stuck = 0.0
 			busy[p.peer] = busy.get(p.peer, 0) + 1
+			pace[p.peer] = maxf(pace.get(p.peer, 0.0), clock + 0.35)
 			_tell(b, a, "beast_does", [id, a.move, float(m.wind)])
 			_mood(b, id, a, "wind", maxf(0.05, float(m.wind)))
 			return
@@ -481,6 +483,7 @@ func _wound(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary, p: Dic
 	var out = "hit"
 	if hurt_by: out = s.callv("hurt", [p, n, "animal", {"beast": id, "name": k.name, "pos": [a.x, a.y + Creatures.tall(k) * 0.5, a.z], "push": float(m.push), "way": "touch" if m.do == "touch" else ("blast" if m.do == "slam" else "melee")}])
 	else: s.hurt(p, n, "animal")
+	pace[p.peer] = clock + 1.0
 	if p.hp > hp: fell(p) # they went down and woke up in bed
 	if out == "parried":
 		a.stun = 0.0
@@ -723,7 +726,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 	else:
 		var top := w.top_y(ix, iz)
 		if k.habitat == "shore":
-			if absf(top + 1 - Space.SEA) > 3: return false
+			if top + 1 < Space.SEA - 3: return false # too deep. Marshes high above the sea are fine
 			y = maxf(top + 1.0, Space.SEA - Creatures.tall(k) * 0.62)
 		else:
 			if Data.blocks[maxi(0, w.get_block(ix, top + 1, iz))].shape == "liquid" or Data.blocks[w.get_block(ix, top, iz)].get("pattern") == "leaves": return false

@@ -1,0 +1,58 @@
+{
+"quests": [
+{
+"id": "first_steps",
+"from": "radio",
+"title": "A place to stand",
+"text": "Everybody down there says hello by building something. A wall counts. A very long floor counts. Put up 40 planks.",
+"goals": [
+{
+"do": "place",
+"what": "#planks",
+"n": 40
+}
+],
+"pay": 20,
+"rep": {
+"architect": 3
+},
+"thanks": "Looks like somebody lives there now."
+},
+{
+"id": "first_light",
+"from": "radio",
+"title": "Lights on",
+"text": "From up here your world is quite dark. Put up 10 torches so we can find you.",
+"goals": [
+{
+"do": "place",
+"what": "torch",
+"n": 10
+}
+],
+"pay": 15,
+"rep": {
+"architect": 2
+},
+"thanks": "There you are."
+},
+{
+"id": "kiti_fire",
+"from": "place:earth_kiti",
+"title": "Keep the fire",
+"text": "The fire in the middle was never meant to go out. It is getting low.",
+"goals": [
+{
+"do": "bring",
+"what": "#logs",
+"n": 12
+}
+],
+"pay": 25,
+"rep": {
+"guardian": 3
+},
+"thanks": "It will hold until spring. Probably."
+}
+]
+}

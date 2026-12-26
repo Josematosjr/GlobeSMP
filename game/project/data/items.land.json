@@ -1,0 +1,21 @@
+{
+ "items": [
+  {
+   "id": "blank_key",
+   "name": "Blank Key",
+   "color": "#b9bec8",
+   "icon": "key",
+   "stack": 99,
+   "info": "Cut it into a key on the screen of a key chest."
+  },
+  {
+   "id": "chest_key",
+   "name": "Chest Key",
+   "color": "#e0b04a",
+   "icon": "key",
+   "stack": 1,
+   "numbered": true, "nobody": true,
+   "info": "Opens the key chest with the same number. Give it to people you trust."
+  }
+ ]
+}
