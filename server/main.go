@@ -443,7 +443,9 @@ func (p *Program) answer(r request, s *servers) (again bool) {
 		p.log.listen(true)
 	}
 	again, err := p.command(r.line, s)
-	if err != nil {
+	if errors.Is(err, errStopped) {
+		p.say("Stopped before that was done. Nothing was changed.")
+	} else if err != nil {
 		p.say("That did not work: %v", err)
 	}
 	if r.reply != nil {
