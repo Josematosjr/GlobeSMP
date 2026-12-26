@@ -523,7 +523,7 @@
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.04
+       "density": 0.028
       },
       {
        "kind": "boulder",
@@ -680,13 +680,13 @@
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.36
+       "density": 0.175
       },
       {
        "kind": "birch",
        "log": "birch_log",
        "leaves": "birch_leaves",
-       "density": 0.14
+       "density": 0.09
       },
       {
        "kind": "log",
@@ -849,7 +849,13 @@
        "kind": "spruce",
        "log": "spruce_log",
        "leaves": "spruce_leaves",
-       "density": 0.42
+       "density": 0.3
+      },
+      {
+       "kind": "pine",
+       "log": "spruce_log",
+       "leaves": "spruce_leaves",
+       "density": 0.05
       },
       {
        "kind": "log",
@@ -1282,7 +1288,13 @@
        "kind": "acacia",
        "log": "acacia_log",
        "leaves": "acacia_leaves",
-       "density": 0.07
+       "density": 0.045
+      },
+      {
+       "kind": "baobab",
+       "log": "acacia_log",
+       "leaves": "acacia_leaves",
+       "density": 0.005
       },
       {
        "kind": "bush",
@@ -1398,25 +1410,25 @@
        "kind": "jungle",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.16
+       "density": 0.1
       },
       {
        "kind": "palm",
        "log": "palm_log",
        "leaves": "palm_leaves",
-       "density": 0.12
+       "density": 0.09
       },
       {
        "kind": "oak",
        "log": "rubber_log",
        "leaves": "palm_leaves",
-       "density": 0.13
+       "density": 0.08
       },
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.12
+       "density": 0.05
       },
       {
        "kind": "bush",
@@ -1543,13 +1555,19 @@
        "kind": "cypress",
        "log": "cypress_log",
        "leaves": "cypress_leaves",
-       "density": 0.05
+       "density": 0.03
+      },
+      {
+       "kind": "willow",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.06
       },
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.08
+       "density": 0.02
       },
       {
        "kind": "log",
@@ -1671,7 +1689,13 @@
        "kind": "spruce",
        "log": "spruce_log",
        "leaves": "spruce_leaves",
-       "density": 0.12
+       "density": 0.1
+      },
+      {
+       "kind": "pine",
+       "log": "spruce_log",
+       "leaves": "spruce_leaves",
+       "density": 0.03
       },
       {
        "kind": "boulder",
@@ -1917,13 +1941,13 @@
        "kind": "cherry",
        "log": "cherry_log",
        "leaves": "cherry_leaves",
-       "density": 0.24
+       "density": 0.15
       },
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.03
+       "density": 0.02
       },
       {
        "kind": "bush",
@@ -2043,19 +2067,19 @@
        "kind": "maple",
        "log": "maple_log",
        "leaves": "maple_leaves",
-       "density": 0.34
+       "density": 0.14
       },
       {
        "kind": "birch",
        "log": "birch_log",
        "leaves": "birch_leaves",
-       "density": 0.06
+       "density": 0.05
       },
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.05
+       "density": 0.03
       },
       {
        "kind": "log",
@@ -2175,7 +2199,7 @@
        "kind": "redwood",
        "log": "redwood_log",
        "leaves": "redwood_leaves",
-       "density": 0.17
+       "density": 0.15
       },
       {
        "kind": "spruce",
@@ -2300,7 +2324,13 @@
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.1
+       "density": 0.03
+      },
+      {
+       "kind": "pine",
+       "log": "spruce_log",
+       "leaves": "spruce_leaves",
+       "density": 0.05
       },
       {
        "kind": "cherry",
@@ -2524,7 +2554,7 @@
        "kind": "mangrove",
        "log": "mangrove_log",
        "leaves": "mangrove_leaves",
-       "density": 0.3
+       "density": 0.2
       },
       {
        "kind": "boulder",
@@ -2614,7 +2644,13 @@
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.01
+       "density": 0.007
+      },
+      {
+       "kind": "willow",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.004
       },
       {
        "kind": "bush",
@@ -3128,6 +3164,12 @@
        "density": 0.05
       },
       {
+       "kind": "pine",
+       "log": "spruce_log",
+       "leaves": "spruce_leaves",
+       "density": 0.03
+      },
+      {
        "kind": "bush",
        "log": "cypress_log",
        "leaves": "cypress_leaves",
@@ -3137,7 +3179,7 @@
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.03
+       "density": 0.01
       },
       {
        "kind": "boulder",
@@ -4133,6 +4175,609 @@
      "chance": 0.015
     }
    ],
+   "hidden": [
+    {
+     "kind": "giant",
+     "chance": 0.135,
+     "r": [
+      22,
+      27
+     ],
+     "h": [
+      50,
+      60
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "wetland",
+      "mountains"
+     ],
+     "names": [
+      "%s's Oak",
+      "The %s Tree",
+      "Old %s",
+      "Grandmother %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "oak_log",
+     "b": "oak_leaves",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "giant",
+     "chance": 0.16,
+     "r": [
+      20,
+      25
+     ],
+     "h": [
+      40,
+      50
+     ],
+     "biomes": [
+      "cherry_grove",
+      "flower_meadow"
+     ],
+     "names": [
+      "%s's Cherry",
+      "The %s Blossom",
+      "Old %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "cherry_log",
+     "b": "cherry_leaves",
+     "c": "amethyst_crystal"
+    },
+    {
+     "kind": "giant",
+     "chance": 0.18,
+     "r": [
+      21,
+      25
+     ],
+     "h": [
+      46,
+      56
+     ],
+     "biomes": [
+      "autumn_forest"
+     ],
+     "names": [
+      "%s's Maple",
+      "The %s Tree",
+      "Old %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "maple_log",
+     "b": "maple_leaves",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "giant",
+     "chance": 0.18,
+     "r": [
+      23,
+      28
+     ],
+     "h": [
+      56,
+      66
+     ],
+     "biomes": [
+      "rainforest",
+      "karst_forest"
+     ],
+     "names": [
+      "The %s Tree",
+      "%s's Tower",
+      "Mother %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "rubber_log",
+     "b": "oak_leaves",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.12,
+     "r": [
+      15,
+      20
+     ],
+     "h": [
+      30,
+      46
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "taiga",
+      "autumn_forest",
+      "redwood_forest",
+      "karst_forest",
+      "rainforest",
+      "cherry_grove",
+      "scrubland",
+      "mountains"
+     ],
+     "names": [
+      "%s's Well",
+      "The %s Stair",
+      "%s Deep",
+      "The Long Way Down"
+     ],
+     "say": [
+      "The path goes down. So far, it also goes up again.",
+      "Drop a stone and count. Then stop counting.",
+      "The bottom is closer than it looks, and wetter."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "oak_log",
+      "leaves": "vines"
+     },
+     "a": "moss_block",
+     "b": "water",
+     "c": "glowworm_rock"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.18,
+     "r": [
+      14,
+      19
+     ],
+     "h": [
+      28,
+      44
+     ],
+     "biomes": [
+      "desert",
+      "savanna",
+      "red_outback",
+      "canyonlands",
+      "steppe",
+      "scrubland"
+     ],
+     "names": [
+      "%s's Well",
+      "The %s Stair",
+      "%s Deep",
+      "The Long Way Down"
+     ],
+     "say": [
+      "The path goes down. So far, it also goes up again.",
+      "Drop a stone and count. Then stop counting.",
+      "The bottom is closer than it looks, and wetter."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "palm",
+      "log": "palm_log",
+      "leaves": "vines"
+     },
+     "a": "sandstone",
+     "b": "water",
+     "c": "citrine"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.1,
+     "r": [
+      17,
+      24
+     ],
+     "h": [
+      40,
+      60
+     ],
+     "biomes": [
+      "ocean",
+      "coral_reef"
+     ],
+     "names": [
+      "%s's Eye",
+      "The Blue Hole of %s",
+      "%s Blue"
+     ],
+     "say": [
+      "The sea has a pocket, and this is what it keeps in it.",
+      "Blue, then darker blue, then no blue at all."
+     ],
+     "box": "loot_vault",
+     "a": "limestone",
+     "c": "glow_sponge",
+     "sharp": true
+    },
+    {
+     "kind": "garden",
+     "chance": 0.09,
+     "r": [
+      21,
+      27
+     ],
+     "h": [
+      18,
+      22
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "taiga",
+      "autumn_forest",
+      "redwood_forest",
+      "karst_forest",
+      "rainforest",
+      "cherry_grove",
+      "scrubland",
+      "mountains"
+     ],
+     "names": [
+      "%s's Garden",
+      "The Sunken Garden of %s",
+      "The %s Glade",
+      "The Garden Nobody Planted"
+     ],
+     "say": [
+      "The roof fell in one day, and the forest moved downstairs.",
+      "Rain falls here through a hole in the ground above.",
+      "Somebody ought to water it. Somebody does."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "cherry",
+      "log": "cherry_log",
+      "leaves": "cherry_leaves"
+     },
+     "biome": "cherry_grove",
+     "b": "water",
+     "c": "glowworm_rock"
+    },
+    {
+     "kind": "garden",
+     "chance": 0.15,
+     "r": [
+      21,
+      27
+     ],
+     "h": [
+      18,
+      22
+     ],
+     "biomes": [
+      "tundra",
+      "taiga",
+      "ice_cap",
+      "desert",
+      "red_outback"
+     ],
+     "names": [
+      "%s's Garden",
+      "The Sunken Garden of %s",
+      "The %s Glade",
+      "The Garden Nobody Planted"
+     ],
+     "say": [
+      "The roof fell in one day, and the forest moved downstairs.",
+      "Rain falls here through a hole in the ground above.",
+      "Somebody ought to water it. Somebody does."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "birch",
+      "log": "birch_log",
+      "leaves": "birch_leaves"
+     },
+     "biome": "rainforest",
+     "b": "water",
+     "c": "glowworm_rock"
+    },
+    {
+     "kind": "heart",
+     "chance": 0.09,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "taiga",
+      "autumn_forest",
+      "redwood_forest",
+      "karst_forest",
+      "rainforest",
+      "cherry_grove",
+      "scrubland",
+      "mountains"
+     ],
+     "names": [
+      "The Heart of %s",
+      "%s's Lantern",
+      "The %s Heart"
+     ],
+     "say": [
+      "The mountain has been keeping this to itself.",
+      "Every wall is looking at you, in a friendly way.",
+      "It hums, if you don't."
+     ],
+     "box": "loot_chest",
+     "a": "amethyst_crystal",
+     "b": "slate",
+     "c": "rose_quartz"
+    },
+    {
+     "kind": "heart",
+     "chance": 0.105,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "desert",
+      "savanna",
+      "red_outback",
+      "canyonlands",
+      "steppe",
+      "scrubland",
+      "tundra",
+      "taiga",
+      "ice_cap"
+     ],
+     "names": [
+      "The Heart of %s",
+      "%s's Lantern",
+      "The %s Heart"
+     ],
+     "say": [
+      "The mountain has been keeping this to itself.",
+      "Every wall is looking at you, in a friendly way.",
+      "It hums, if you don't."
+     ],
+     "box": "loot_chest",
+     "a": "citrine",
+     "b": "basalt",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "bones",
+     "chance": 0.15,
+     "r": [
+      24,
+      32
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "desert",
+      "savanna",
+      "red_outback",
+      "canyonlands",
+      "steppe",
+      "scrubland",
+      "tundra",
+      "ice_cap",
+      "wetland"
+     ],
+     "names": [
+      "The Bones of %s",
+      "Sleeping %s",
+      "Big %s",
+      "Here Lies %s"
+     ],
+     "say": [
+      "It must have needed a very large breakfast.",
+      "Whatever it was running from, it stopped.",
+      "The skull has the best view."
+     ],
+     "box": "loot_chest",
+     "a": "bone_block",
+     "c": "amber_block"
+    },
+    {
+     "kind": "star",
+     "chance": 0.075,
+     "r": [
+      14,
+      19
+     ],
+     "h": [
+      6,
+      9
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "taiga",
+      "autumn_forest",
+      "redwood_forest",
+      "karst_forest",
+      "rainforest",
+      "cherry_grove",
+      "scrubland",
+      "mountains",
+      "desert",
+      "savanna",
+      "red_outback",
+      "canyonlands",
+      "steppe",
+      "scrubland",
+      "tundra",
+      "taiga",
+      "ice_cap"
+     ],
+     "names": [
+      "%s's Star",
+      "The Star That Missed %s",
+      "The %s Stone"
+     ],
+     "say": [
+      "It came a long way to make this hole.",
+      "Still warm. Best not to ask.",
+      "Somebody's wish, slightly off target."
+     ],
+     "box": null,
+     "a": "obsidian",
+     "b": "basalt",
+     "c": "helion_crystal"
+    },
+    {
+     "kind": "ring",
+     "chance": 0.105,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "temperate_forest",
+      "grassland",
+      "flower_meadow",
+      "taiga",
+      "autumn_forest",
+      "redwood_forest",
+      "karst_forest",
+      "rainforest",
+      "cherry_grove",
+      "scrubland",
+      "mountains"
+     ],
+     "names": [
+      "The %s Ring",
+      "%s's Dance Floor",
+      "The Council of %s"
+     ],
+     "say": [
+      "Nobody saw them sit down.",
+      "Step inside and the wind stops.",
+      "They were talking a moment ago."
+     ],
+     "box": "loot_crate",
+     "grows": {
+      "kind": "mushroom",
+      "log": "mushroom_stem",
+      "leaves": "red_mushroom_block"
+     },
+     "b": "moss_block",
+     "c": "glowworm_rock"
+    },
+    {
+     "kind": "ring",
+     "chance": 0.105,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "tundra",
+      "ice_cap"
+     ],
+     "names": [
+      "The %s Ring",
+      "%s's Circle",
+      "The Council of %s"
+     ],
+     "say": [
+      "Nobody saw them sit down.",
+      "Step inside and the wind stops.",
+      "They were talking a moment ago."
+     ],
+     "box": "loot_crate",
+     "grows": {
+      "kind": "icespike",
+      "log": "blue_ice",
+      "leaves": "packed_snow"
+     },
+     "b": "packed_snow",
+     "c": "frost_crystal"
+    }
+   ],
+   "hidden_words": [
+    "Alder",
+    "Wren",
+    "Marrow",
+    "Hollis",
+    "Bramble",
+    "Odette",
+    "Juniper",
+    "Tamsin",
+    "Fennick",
+    "Quill",
+    "Isolde",
+    "Barnaby",
+    "Sorrel",
+    "Maud",
+    "Thistle",
+    "Linnet",
+    "Corbin",
+    "Hazel",
+    "Ferris",
+    "Yarrow",
+    "Ottoline",
+    "Perrin",
+    "Rook",
+    "Sable",
+    "Tobias",
+    "Willa",
+    "Ansel",
+    "Briony",
+    "Clover",
+    "Dunstan",
+    "Elspeth",
+    "Gorse",
+    "Harrow",
+    "Ivo",
+    "Jessamy",
+    "Kestrel",
+    "Lark",
+    "Merrit",
+    "Nettle",
+    "Orrin"
+   ],
    "scatter": [
     {
      "kind": "falls",
@@ -4815,13 +5460,13 @@
        "kind": "maple",
        "log": "goldleaf_log",
        "leaves": "goldleaf_leaves",
-       "density": 0.03
+       "density": 0.022
       },
       {
        "kind": "puff",
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
-       "density": 0.02
+       "density": 0.015
       },
       {
        "kind": "boulder",
@@ -4955,13 +5600,13 @@
        "kind": "maple",
        "log": "goldleaf_log",
        "leaves": "goldleaf_leaves",
-       "density": 0.36
+       "density": 0.155
       },
       {
        "kind": "oak",
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
-       "density": 0.05
+       "density": 0.03
       },
       {
        "kind": "log",
@@ -5668,13 +6313,13 @@
        "kind": "puff",
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
-       "density": 0.22
+       "density": 0.15
       },
       {
        "kind": "oak",
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
-       "density": 0.05
+       "density": 0.03
       },
       {
        "kind": "bush",
@@ -6076,7 +6721,7 @@
        "kind": "flat",
        "log": "crimson_log",
        "leaves": "crimson_leaves",
-       "density": 0.16
+       "density": 0.12
       },
       {
        "kind": "log",
@@ -6712,13 +7357,19 @@
        "kind": "birch",
        "log": "glowcap_log",
        "leaves": "pale_leaves",
-       "density": 0.32
+       "density": 0.2
       },
       {
        "kind": "maple",
        "log": "glowcap_log",
        "leaves": "pale_leaves",
-       "density": 0.1
+       "density": 0.05
+      },
+      {
+       "kind": "coil",
+       "log": "glowcap_log",
+       "leaves": "pale_leaves",
+       "density": 0.03
       },
       {
        "kind": "boulder",
@@ -6981,13 +7632,13 @@
        "kind": "maple",
        "log": "glowcap_log",
        "leaves": "glassleaf_leaves",
-       "density": 0.2
+       "density": 0.13
       },
       {
        "kind": "birch",
        "log": "glowcap_log",
        "leaves": "glassleaf_leaves",
-       "density": 0.1
+       "density": 0.08
       },
       {
        "kind": "boulder",
@@ -7059,7 +7710,13 @@
        "kind": "mangrove",
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
-       "density": 0.22
+       "density": 0.14
+      },
+      {
+       "kind": "willow",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.05
       },
       {
        "kind": "boulder",
@@ -7147,6 +7804,12 @@
        "density": 0.006
       },
       {
+       "kind": "coil",
+       "log": "goldleaf_log",
+       "leaves": "goldleaf_leaves",
+       "density": 0.012
+      },
+      {
        "kind": "boulder",
        "log": "ochre_rock",
        "leaves": "rust_ember_ore",
@@ -7231,10 +7894,16 @@
        "density": 0.03
       },
       {
+       "kind": "coil",
+       "log": "glowcap_log",
+       "leaves": "glassleaf_leaves",
+       "density": 0.035
+      },
+      {
        "kind": "oak",
        "log": "glowcap_log",
        "leaves": "glassleaf_leaves",
-       "density": 0.02
+       "density": 0.01
       },
       {
        "kind": "boulder",
@@ -7305,13 +7974,13 @@
        "kind": "jungle",
        "log": "duskwood_log",
        "leaves": "black_leaves",
-       "density": 0.16
+       "density": 0.1
       },
       {
        "kind": "oak",
        "log": "duskwood_log",
        "leaves": "black_leaves",
-       "density": 0.16
+       "density": 0.07
       },
       {
        "kind": "boulder",
@@ -7770,6 +8439,539 @@
      "max_y": 90,
      "chance": 0.015
     }
+   ],
+   "hidden": [
+    {
+     "kind": "giant",
+     "chance": 0.14,
+     "r": [
+      22,
+      27
+     ],
+     "h": [
+      48,
+      58
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "amber_plains",
+      "lantern_meadow"
+     ],
+     "names": [
+      "The %s Tree",
+      "Golden %s",
+      "Old %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "goldleaf_log",
+     "b": "goldleaf_leaves",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "giant",
+     "chance": 0.14,
+     "r": [
+      22,
+      27
+     ],
+     "h": [
+      46,
+      56
+     ],
+     "biomes": [
+      "crimson_grove"
+     ],
+     "names": [
+      "Red %s",
+      "The %s Tree",
+      "%s's Parasol"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "crimson_log",
+     "b": "crimson_leaves",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "giant",
+     "chance": 0.14,
+     "r": [
+      22,
+      27
+     ],
+     "h": [
+      48,
+      58
+     ],
+     "biomes": [
+      "pale_forest",
+      "glassleaf_wood",
+      "blue_moss"
+     ],
+     "names": [
+      "White %s",
+      "The %s Tree",
+      "Whispering %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "glowcap_log",
+     "b": "glassleaf_leaves",
+     "c": "lumen_rock"
+    },
+    {
+     "kind": "giant",
+     "chance": 0.14,
+     "r": [
+      22,
+      27
+     ],
+     "h": [
+      46,
+      56
+     ],
+     "biomes": [
+      "bloom_thicket",
+      "blackwood",
+      "violet_highlands",
+      "purple_swamp"
+     ],
+     "names": [
+      "Violet %s",
+      "The %s Tree",
+      "Mother %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "duskwood_log",
+     "b": "duskwood_leaves",
+     "c": "amethyst_crystal"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.09,
+     "r": [
+      15,
+      21
+     ],
+     "h": [
+      32,
+      50
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood",
+      "lantern_meadow",
+      "amber_plains"
+     ],
+     "names": [
+      "%s's Well",
+      "The %s Stair",
+      "%s Deep",
+      "The Long Way Down"
+     ],
+     "say": [
+      "The path goes down. So far, it also goes up again.",
+      "Drop a stone and count. Then stop counting.",
+      "The bottom is closer than it looks, and wetter."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "oak",
+      "log": "glowcap_log",
+      "leaves": "glow_vine"
+     },
+     "a": "blue_moss_turf",
+     "b": "water",
+     "c": "lumen_rock"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.1,
+     "r": [
+      15,
+      20
+     ],
+     "h": [
+      30,
+      46
+     ],
+     "biomes": [
+      "rust_desert",
+      "mesa_lands",
+      "hex_barrens",
+      "glass_desert",
+      "ember_fields",
+      "domelands",
+      "petrified_forest",
+      "copper_highlands",
+      "sulfur_basin"
+     ],
+     "names": [
+      "%s's Well",
+      "The %s Stair",
+      "%s Deep",
+      "The Long Way Down"
+     ],
+     "say": [
+      "The path goes down. So far, it also goes up again.",
+      "Drop a stone and count. Then stop counting.",
+      "The bottom is closer than it looks, and wetter."
+     ],
+     "box": "loot_chest",
+     "a": "ochre_rock",
+     "b": "magma_rock",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.1,
+     "r": [
+      17,
+      24
+     ],
+     "h": [
+      40,
+      60
+     ],
+     "biomes": [
+      "shallow_sea",
+      "teal_deep",
+      "glow_reef"
+     ],
+     "names": [
+      "%s's Eye",
+      "The Violet Hole of %s",
+      "%s Below"
+     ],
+     "say": [
+      "The sea has a pocket, and this is what it keeps in it.",
+      "Blue, then darker blue, then no blue at all."
+     ],
+     "box": "loot_vault",
+     "a": "pale_rock",
+     "c": "lumen_coral",
+     "sharp": true
+    },
+    {
+     "kind": "garden",
+     "chance": 0.09,
+     "r": [
+      21,
+      27
+     ],
+     "h": [
+      18,
+      22
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood",
+      "lantern_meadow",
+      "rust_desert",
+      "mesa_lands",
+      "hex_barrens",
+      "glass_desert",
+      "ember_fields",
+      "domelands",
+      "petrified_forest",
+      "copper_highlands",
+      "sulfur_basin"
+     ],
+     "names": [
+      "%s's Garden",
+      "The Sunken Garden of %s",
+      "The %s Glade",
+      "The Garden Nobody Planted"
+     ],
+     "say": [
+      "The roof fell in one day, and the forest moved downstairs.",
+      "Rain falls here through a hole in the ground above.",
+      "Somebody ought to water it. Somebody does."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "puff",
+      "log": "duskwood_log",
+      "leaves": "duskwood_leaves"
+     },
+     "biome": "bloom_thicket",
+     "b": "water",
+     "c": "lumen_rock"
+    },
+    {
+     "kind": "heart",
+     "chance": 0.07,
+     "r": [
+      10,
+      14
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood",
+      "lantern_meadow",
+      "rust_desert",
+      "mesa_lands",
+      "hex_barrens",
+      "glass_desert",
+      "ember_fields",
+      "domelands",
+      "petrified_forest",
+      "copper_highlands",
+      "sulfur_basin",
+      "amber_plains"
+     ],
+     "names": [
+      "The Heart of %s",
+      "%s's Lantern",
+      "The %s Heart"
+     ],
+     "say": [
+      "The mountain has been keeping this to itself.",
+      "Every wall is looking at you, in a friendly way.",
+      "It hums, if you don't."
+     ],
+     "box": "loot_chest",
+     "a": "azure_crystal",
+     "b": "deep_violet",
+     "c": "peridot"
+    },
+    {
+     "kind": "bones",
+     "chance": 0.1,
+     "r": [
+      24,
+      34
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "rust_desert",
+      "mesa_lands",
+      "hex_barrens",
+      "glass_desert",
+      "ember_fields",
+      "domelands",
+      "petrified_forest",
+      "copper_highlands",
+      "sulfur_basin",
+      "amber_plains",
+      "salt_shore"
+     ],
+     "names": [
+      "The Bones of %s",
+      "Sleeping %s",
+      "Big %s",
+      "Here Lies %s"
+     ],
+     "say": [
+      "It must have needed a very large breakfast.",
+      "Whatever it was running from, it stopped.",
+      "The skull has the best view."
+     ],
+     "box": "loot_chest",
+     "a": "bone_block",
+     "c": "azure_crystal"
+    },
+    {
+     "kind": "star",
+     "chance": 0.05,
+     "r": [
+      14,
+      19
+     ],
+     "h": [
+      6,
+      9
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood",
+      "lantern_meadow",
+      "rust_desert",
+      "mesa_lands",
+      "hex_barrens",
+      "glass_desert",
+      "ember_fields",
+      "domelands",
+      "petrified_forest",
+      "copper_highlands",
+      "sulfur_basin",
+      "amber_plains"
+     ],
+     "names": [
+      "%s's Star",
+      "The Star That Missed %s",
+      "The %s Stone"
+     ],
+     "say": [
+      "It came a long way to make this hole.",
+      "Still warm. Best not to ask.",
+      "Somebody's wish, slightly off target."
+     ],
+     "box": null,
+     "a": "obsidian",
+     "b": "hexstone",
+     "c": "helion_crystal"
+    },
+    {
+     "kind": "ring",
+     "chance": 0.08,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood",
+      "lantern_meadow",
+      "amber_plains"
+     ],
+     "names": [
+      "The %s Ring",
+      "%s's Circle",
+      "The Council of %s"
+     ],
+     "say": [
+      "Nobody saw them sit down.",
+      "Step inside and the wind stops.",
+      "They were talking a moment ago."
+     ],
+     "box": "loot_crate",
+     "grows": {
+      "kind": "coil",
+      "log": "glowcap_log",
+      "leaves": "glassleaf_leaves"
+     },
+     "b": "blue_moss_turf",
+     "c": "lumen_rock"
+    },
+    {
+     "kind": "ring",
+     "chance": 0.06,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "rust_desert",
+      "mesa_lands",
+      "hex_barrens",
+      "glass_desert",
+      "ember_fields",
+      "domelands",
+      "petrified_forest",
+      "copper_highlands",
+      "sulfur_basin"
+     ],
+     "names": [
+      "The %s Ring",
+      "%s's Circle",
+      "The Council of %s"
+     ],
+     "say": [
+      "Nobody saw them sit down.",
+      "Step inside and the wind stops.",
+      "They were talking a moment ago."
+     ],
+     "box": "loot_crate",
+     "grows": {
+      "kind": "shards",
+      "log": "azure_crystal",
+      "leaves": "amethyst_crystal"
+     },
+     "b": "pale_rock",
+     "c": "amber_crystal"
+    }
+   ],
+   "hidden_words": [
+    "Oruvel",
+    "Tishka",
+    "Amberlo",
+    "Quenna",
+    "Sivu",
+    "Marrakel",
+    "Ollin",
+    "Vesh",
+    "Ninuel",
+    "Korro",
+    "Issaly",
+    "Hadu",
+    "Pellume",
+    "Yrsa",
+    "Zemmi",
+    "Tolu",
+    "Ravenni",
+    "Ashoko",
+    "Umbri",
+    "Wessel",
+    "Lanuru",
+    "Dovrei",
+    "Ekko",
+    "Farrun",
+    "Ghili",
+    "Ombra"
    ],
    "scatter": [
     {
@@ -8787,6 +9989,137 @@
      "chance": 0.02
     }
    ],
+   "hidden": [
+    {
+     "kind": "sink",
+     "chance": 0.1,
+     "r": [
+      15,
+      22
+     ],
+     "h": [
+      34,
+      52
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Well",
+      "The %s Stair",
+      "The Dry Sea of %s"
+     ],
+     "say": [
+      "The path goes down. So far, it also goes up again.",
+      "Drop a stone and count. Then stop counting.",
+      "The bottom is closer than it looks, and wetter."
+     ],
+     "box": "loot_chest",
+     "a": "moon_basalt",
+     "c": "helion_crystal"
+    },
+    {
+     "kind": "heart",
+     "chance": 0.12,
+     "r": [
+      11,
+      15
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Heart of %s",
+      "%s's Lantern",
+      "The %s Heart"
+     ],
+     "say": [
+      "The mountain has been keeping this to itself.",
+      "Every wall is looking at you, in a friendly way.",
+      "It hums, if you don't."
+     ],
+     "box": "loot_chest",
+     "a": "moon_glass",
+     "b": "moon_basalt",
+     "c": "helion_crystal"
+    },
+    {
+     "kind": "star",
+     "chance": 0.1,
+     "r": [
+      15,
+      21
+     ],
+     "h": [
+      7,
+      10
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Star",
+      "The Star That Missed %s",
+      "The %s Stone"
+     ],
+     "say": [
+      "It came a long way to make this hole.",
+      "Still warm. Best not to ask.",
+      "Somebody's wish, slightly off target."
+     ],
+     "box": null,
+     "a": "obsidian",
+     "b": "moon_basalt",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "ring",
+     "chance": 0.08,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The %s Ring",
+      "%s's Circle",
+      "The Council of %s"
+     ],
+     "say": [
+      "Nobody saw them sit down.",
+      "Step inside and the wind stops.",
+      "They were talking a moment ago."
+     ],
+     "box": "loot_crate",
+     "grows": {
+      "kind": "shards",
+      "log": "azure_crystal",
+      "leaves": "clear_ice"
+     },
+     "b": "moon_basalt",
+     "c": "moon_glass"
+    }
+   ],
+   "hidden_words": [
+    "Selka",
+    "Tranquil",
+    "Halden",
+    "Mira",
+    "Osric",
+    "Pale Anna",
+    "Quiet",
+    "Copernica",
+    "Dust",
+    "Echo",
+    "Far",
+    "Grey Tom",
+    "Hush",
+    "Lumen",
+    "Nine",
+    "Orbit"
+   ],
    "scatter": [
     {
      "kind": "arch",
@@ -9735,6 +11068,164 @@
      "chance": 0.02
     }
    ],
+   "hidden": [
+    {
+     "kind": "giant",
+     "chance": 0.08,
+     "r": [
+      20,
+      25
+     ],
+     "h": [
+      44,
+      54
+     ],
+     "biomes": null,
+     "names": [
+      "The %s Tree",
+      "Black %s",
+      "What Is Left of %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "petrified_log",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.1,
+     "r": [
+      15,
+      21
+     ],
+     "h": [
+      32,
+      48
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Chimney",
+      "The %s Stair",
+      "%s's Kettle"
+     ],
+     "say": [
+      "The path goes down. So far, it also goes up again.",
+      "Drop a stone and count. Then stop counting.",
+      "The bottom is closer than it looks, and wetter."
+     ],
+     "box": "loot_chest",
+     "a": "obsidian",
+     "b": "magma_rock",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "heart",
+     "chance": 0.09,
+     "r": [
+      10,
+      14
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Heart of %s",
+      "%s's Lantern",
+      "The %s Heart"
+     ],
+     "say": [
+      "The mountain has been keeping this to itself.",
+      "Every wall is looking at you, in a friendly way.",
+      "It hums, if you don't."
+     ],
+     "box": "loot_chest",
+     "a": "fire_opal_block",
+     "b": "basalt",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "bones",
+     "chance": 0.09,
+     "r": [
+      24,
+      34
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Bones of %s",
+      "Sleeping %s",
+      "Big %s",
+      "Here Lies %s"
+     ],
+     "say": [
+      "It must have needed a very large breakfast.",
+      "Whatever it was running from, it stopped.",
+      "The skull has the best view."
+     ],
+     "box": "loot_chest",
+     "a": "bone_block",
+     "c": "ember_glass"
+    },
+    {
+     "kind": "ring",
+     "chance": 0.07,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The %s Ring",
+      "%s's Circle",
+      "The Council of %s"
+     ],
+     "say": [
+      "Nobody saw them sit down.",
+      "Step inside and the wind stops.",
+      "They were talking a moment ago."
+     ],
+     "box": "loot_crate",
+     "grows": {
+      "kind": "spire",
+      "log": "obsidian",
+      "leaves": "amethyst_crystal"
+     },
+     "b": "ash_rock",
+     "c": "ember_glass"
+    }
+   ],
+   "hidden_words": [
+    "Cinder",
+    "Brand",
+    "Ember",
+    "Old Smoke",
+    "Scorra",
+    "Vulka",
+    "Tinder",
+    "Kiln",
+    "Soot",
+    "Pyrra",
+    "Ashmere",
+    "Coal Mary",
+    "Flint",
+    "Grate",
+    "Ignes",
+    "Slag"
+   ],
    "scatter": [
     {
      "kind": "volcano",
@@ -10675,6 +12166,200 @@
      "chance": 0.02
     }
    ],
+   "hidden": [
+    {
+     "kind": "giant",
+     "chance": 0.08,
+     "r": [
+      21,
+      26
+     ],
+     "h": [
+      46,
+      56
+     ],
+     "biomes": null,
+     "names": [
+      "White %s",
+      "The %s Tree",
+      "Frozen %s"
+     ],
+     "say": [
+      "There is a door at the foot, and steps inside. Someone thought of everything.",
+      "It was here before the hill was.",
+      "From up there you can see tomorrow's weather."
+     ],
+     "box": "loot_chest",
+     "a": "petrified_log",
+     "b": "frost_leaves",
+     "c": "frost_crystal"
+    },
+    {
+     "kind": "sink",
+     "chance": 0.1,
+     "r": [
+      15,
+      22
+     ],
+     "h": [
+      32,
+      50
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Well",
+      "The %s Stair",
+      "%s Deep",
+      "The Long Way Down"
+     ],
+     "say": [
+      "The path goes down. So far, it also goes up again.",
+      "Drop a stone and count. Then stop counting.",
+      "The bottom is closer than it looks, and wetter."
+     ],
+     "box": "loot_chest",
+     "a": "packed_snow",
+     "b": "clear_ice",
+     "c": "frost_crystal"
+    },
+    {
+     "kind": "garden",
+     "chance": 0.1,
+     "r": [
+      21,
+      27
+     ],
+     "h": [
+      18,
+      22
+     ],
+     "biomes": null,
+     "names": [
+      "%s's Garden",
+      "The Sunken Garden of %s",
+      "The %s Glade",
+      "The Garden Nobody Planted"
+     ],
+     "say": [
+      "The roof fell in one day, and the forest moved downstairs.",
+      "Rain falls here through a hole in the ground above.",
+      "Somebody ought to water it. Somebody does."
+     ],
+     "box": "loot_chest",
+     "grows": {
+      "kind": "spruce",
+      "log": "petrified_log",
+      "leaves": "frost_leaves"
+     },
+     "biome": "frozen_forest",
+     "a": "blue_moss_turf",
+     "b": "water",
+     "c": "glow_moss_block"
+    },
+    {
+     "kind": "heart",
+     "chance": 0.09,
+     "r": [
+      10,
+      14
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Heart of %s",
+      "%s's Lantern",
+      "The %s Heart"
+     ],
+     "say": [
+      "The mountain has been keeping this to itself.",
+      "Every wall is looking at you, in a friendly way.",
+      "It hums, if you don't."
+     ],
+     "box": "loot_chest",
+     "a": "violet_ice",
+     "b": "rime_rock",
+     "c": "frost_crystal"
+    },
+    {
+     "kind": "bones",
+     "chance": 0.08,
+     "r": [
+      24,
+      34
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The Bones of %s",
+      "Sleeping %s",
+      "Big %s",
+      "Here Lies %s"
+     ],
+     "say": [
+      "It must have needed a very large breakfast.",
+      "Whatever it was running from, it stopped.",
+      "The skull has the best view."
+     ],
+     "box": "loot_chest",
+     "a": "bone_block",
+     "c": "azure_crystal"
+    },
+    {
+     "kind": "ring",
+     "chance": 0.07,
+     "r": [
+      10,
+      13
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": null,
+     "names": [
+      "The %s Ring",
+      "%s's Circle",
+      "The Council of %s"
+     ],
+     "say": [
+      "Nobody saw them sit down.",
+      "Step inside and the wind stops.",
+      "They were talking a moment ago."
+     ],
+     "box": "loot_crate",
+     "grows": {
+      "kind": "icespike",
+      "log": "blue_ice",
+      "leaves": "clear_ice"
+     },
+     "b": "packed_snow",
+     "c": "frost_crystal"
+    }
+   ],
+   "hidden_words": [
+    "Isbrand",
+    "Frostine",
+    "Kelda",
+    "Nix",
+    "Halvard",
+    "Winterly",
+    "Snowdrop",
+    "Eira",
+    "Glace",
+    "Rime",
+    "Solveig",
+    "Tindra",
+    "Ullr",
+    "White Agnes",
+    "Yule",
+    "Zima"
+   ],
    "scatter": [
     {
      "kind": "lake",
@@ -10914,7 +12599,7 @@
     "No fighting",
     "Home of the Exchange"
    ],
-   "discover_text": "Meridian Station. The lights were on before anyone came."
+   "discover_text": "Meridian Station. The lights are on. Nobody is home."
   }
  ]
 }

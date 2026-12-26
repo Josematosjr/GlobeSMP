@@ -814,6 +814,8 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 		if not q.is_empty(): # its name comes first, the land around it can wait
 			see(p, "place:" + q.id, q.name, q.get("text", ""), "place")
 			return
+		var h := Hidden.found(p.b, w, p.pos)
+		if not h.is_empty(): see(p, h.key, h.title, h.text, "hidden")
 		var bi: Dictionary = Data.biome_info(pl.id, w.biome_at(int(floor(p.pos[0])), int(floor(p.pos[2])), p.pos[1]))
 		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
 	for q in Data.places[pl.id]:
