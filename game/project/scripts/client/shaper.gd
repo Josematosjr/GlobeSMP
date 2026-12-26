@@ -241,6 +241,7 @@ func arrays(bones := true) -> Array:
 
 ## The triangles that stay when it is far away, or {} if there are no details. For mesh().
 func plain() -> Dictionary: return {px * 0.8: _i + _stand} if _extra or _stand else {}
+func far_tris() -> int: return (_i.size() + _stand.size()) / 3 ## what is left of it far away
 
 ## less: from plain(). The engine itself changes to it once a dot of the shape is smaller than a dot on the screen: about 35 blocks
 ## away for a cow and 130 for a whale, sooner on a small screen. Same corners, same picture, still one draw.

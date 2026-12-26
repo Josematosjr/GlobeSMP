@@ -5,6 +5,7 @@ render_mode cull_back;
 // in their colour (R metal, G smooth, B glow, A really rounded edge). CUSTOM0 says where on its face a point is and how big
 // half the face is, so that every edge looks soft without extra triangles.
 uniform sampler2D coat : source_color, filter_nearest_mipmap;
+uniform float lift = 0.0; // creatures of the dark keep a little of their colour at night, so that people see what is coming
 varying vec4 face;
 void vertex() { face = CUSTOM0; }
 void fragment() {
@@ -19,7 +20,7 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.25 + COLOR.g * 0.25;
 	ROUGHNESS = mix(1.0, 0.55, COLOR.g);
-	EMISSION = c * COLOR.b;
+	EMISSION = c * (COLOR.b + lift);
 	ALBEDO = c;
 }
 // The same few steps of sun as on the land and on people

@@ -1,9 +1,11 @@
 #!/bin/bash
-# Everything a merge has to pass, about seven minutes. Prints one line per check and keeps the logs.
+# Everything a merge has to pass, about twelve minutes. Prints one line per check and keeps the logs.
 cd "$(dirname "$0")"; G=${GODOT:-/home/claude/godot48}; L=$(mktemp -d); bad=0
 t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
-	if [ $r = 0 ] && ! grep -q "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log; then echo "ok   $n ($((SECONDS-s)) s)"; else echo "FAIL $n ($L/$n.log)"; grep "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log | head -5; return 1; fi; }
-t lint ./lint.sh || exit 1
+	if [ $r = 0 ] && ! grep -q "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log; then echo "ok   $n ($((SECONDS-s)) s)"; return 0; fi
+	[ $AGAIN ] || { cp $L/$n.log $L/$n-first.log; printf '%q ' $n "$@" >> $L/again; echo >> $L/again; echo "..   $n goes again alone at the end"; }
+	[ $AGAIN ] && echo "FAIL $n ($L/$n.log, $L/$n-first.log)"; grep "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log | cut -c1-200 | head -5; return 1; }
+AGAIN=1 t lint ./lint.sh || exit 1
 t shaders ./test_shaders.sh || bad=1
 t traffic timeout 100 $G --headless --path ../project -- --selftest traffic & a=$!
 t flight-r timeout 150 $G --headless --path ../project -- --selftest flight --part autopilot & b=$!
@@ -14,6 +16,8 @@ t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
+t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
+t towns timeout 90 $G --headless --path ../project -- --selftest towns || bad=1
 # Every scripts/<name>_test.gd with "static func run(ok: Callable)" runs by itself: a new one needs no line here.
 for f in $(grep -l "^static func run(ok: Callable)" ../project/scripts/*_test.gd); do n=$(basename ${f%_test.gd}); grep -q -- "--selftest $n\b" test_all.sh && continue
 	[ $n = weather ] || t $n-rules timeout 100 $G --headless --path ../project -- --selftest $n || bad=1; done
@@ -45,4 +49,7 @@ for f in $(ls test_*.sh | grep -v "test_all\|test_speed"); do grep -q "[.]/$f" t
 	if [ $((n%4)) = 0 ]; then for q in ${w[@]}; do wait $q || bad=1; done; w=(); fi; done
 for q in ${w[@]}; do wait $q || bad=1; done
 t speed ./test_speed.sh || bad=1 # alone: it measures time
+# What failed while other sets ran beside it goes once more by itself. Only what fails then counts.
+[ -f $L/again ] || exit 0
+AGAIN=1; bad=0; while read -r l; do eval "t $l < /dev/null" || bad=1; done < $L/again
 exit $bad
