@@ -16,6 +16,8 @@ static func run(ok: Callable) -> void:
 			var list: Array = Data.groups.get(n, []) if n.begins_with("#") else [n]
 			if k is String and Data.items.has(n) and Trade.worth(n) <= 0.0 or (n.begins_with("#") and list.is_empty()): bad.append("%s wants %s" % [q.id, n])
 		for k in q.get("does", []): if not Trade.data().services.has(k): bad.append("%s offers %s" % [q.id, k])
+		var at := Trade.Stand.from({"id": q.id, "place": "", "world": "earth", "day": 1, "at": []})
+		if at.wear().size() and "fitting" not in at.does(): bad.append("%s has clothes nobody can buy" % q.id)
 	ok.call("shops only want what is worth something, and offer services that exist", bad.is_empty(), str(bad))
 	# the worst case for the game: in one town the best price paid for anything, against the lowest price asked for it
 	var spots := [["earth", ""]]

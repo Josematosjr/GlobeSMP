@@ -2,6 +2,6 @@
 "about":"The dealers of the black market under the station. How shops work: CONTRACTS.md section 6, Shops, prices and services.",
 "shops":[
  {"id":"black_tools","name":"No questions asked","sells":["smoke_bomb","throwing_knife","ember_cell","pulse_cell","iron_dagger","oxygen_tank"],"daily":{"pick":2,"from":[["titanium_dagger",1],["titanium_sword",1],["tungsten_pickaxe",1],["tungsten_shovel",1],["fuel_cell",3],["heat_shield",1],["helion_cell",1],["coolant",2]]},"buys":["sulfur","tungsten_ingot","titanium_ingot","obsidian","iron_sword","titanium_sword","iron_dagger"]},
- {"id":"black_masks","name":"Faces for rent","sells":["black_dye","magenta_dye","black_curtain","black_rug","mirror"],"daily":{"pick":1,"from":["vanity_table","clothes_rail","black_sofa","black_armchair"]},"buys":["leather","#wool","#dyes","glow_moss"]},
+ {"id":"black_masks","name":"Faces for rent","sells":["black_dye","magenta_dye","black_curtain","black_rug","mirror"],"daily":{"pick":1,"from":["vanity_table","clothes_rail","black_sofa","black_armchair"]},"buys":["leather","#wool","#dyes","glow_moss"],"wear":[["head","Slit mask",240],["head","Hood and mask",290],["head","Bone mask",380]]},
  {"id":"black_odd","name":"Things that fell off a ship","sells":["crystal_shard","glow_shroom","glow_moss","obsidian"],"daily":{"pick":3,"from":[["fire_opal",2],["frostglass",2],["helion",2],["lumite",2],["sunstone",2],["emerald",1],["dome_shell",3],["holo_globe",1],["trophy",1]]},"buys":["pod_core","dome_shell","bone_block","lumite","helion","star_bloom","glow_kelp","azurite","malachite"]}
 ]}
