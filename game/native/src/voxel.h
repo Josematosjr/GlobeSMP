@@ -169,7 +169,7 @@ enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM
 struct Surface { float h; int biome; };
 
 struct Generator;
-inline uint16_t station_block(const Generator &g, int x, int y, int z); // station.h
+inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
 struct Generator {
 	int W = 4096, D = 2048;
 	bool wrap = true;
@@ -182,7 +182,8 @@ struct Generator {
 	std::vector<OreDef> ores;
 	std::vector<std::pair<int, int>> sites;
 	uint16_t bedrock = 0, stone = 0, water = 0, sand = 0, ice = 0;
-	uint16_t st_floor = 0, st_wall = 0, st_glass = 0, st_lamp = 0, st_accent = 0, st_terminal = 0;
+	std::vector<uint8_t> layout; // the station's blocks, see station.h
+	std::vector<uint16_t> layout_ids; // block for each number in the layout
 	bool has_liquid = true;
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
 
@@ -484,9 +485,7 @@ struct Generator {
 		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
 		const int bx = cx * CS, bz = cz * CS;
 		if (kind == STATION) {
-			for (int y = 80; y < 160; y++)
-				for (int z = 0; z < CS; z++)
-					for (int x = 0; x < CS; x++) b[sidx(x, y, z)] = globe::station_block(*this, bx + x, y, bz + z);
+			station_column(*this, cx, cz, b.data());
 		} else {
 			Surface surf[CS * CS];
 			int maxh = 0;

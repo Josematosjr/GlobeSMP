@@ -16,6 +16,10 @@ ORANGE, WOODC, WOOD2, AMBERL, WARM, BLUEL, CYAN = rgb("E07A2C"), rgb("7A5236"), 
 NAVY, GOLD, VIOLETL = rgb("1D2463"), rgb("E3B04B"), rgb("8B5CF6")
 
 
+DIGITS = [("###", "#.#", "#.#", "#.#", "###"), (".#.", "##.", ".#.", ".#.", "###"), ("###", "..#", "###", "#..", "###"), ("###", "..#", "###", "..#", "###"), ("#.#", "#.#", "###", "..#", "..#"),
+          ("###", "#..", "###", "..#", "###"), ("###", "#..", "###", "#.#", "###"), ("###", "..#", "..#", "..#", "..#"), ("###", "#.#", "###", "#.#", "###"), ("###", "#.#", "###", "..#", "###")]
+
+
 class Decor:
     def __init__(self, V):
         self.V = V
@@ -68,9 +72,9 @@ class Decor:
         self.box(0, 0, 0, w * 1.12, 0.35 * (2 if big else 1), 0.35, GOLD)
         self.banners.append([round(float(v), 3) for v in self.o] + [round(math.atan2(self.s, self.c), 4), w, h])
 
-    def sign(self, text, size, y=0.0, z=0.0, x=0.0, col="EAF0FF", glow=1, wide=0, flat=False):
+    def sign(self, text, size, y=0.0, z=0.0, x=0.0, col="EAF0FF"):
         p = self.world((x, y, z))
-        self.signs.append({"t": text, "p": [round(float(v), 2) for v in p], "yaw": round(math.atan2(self.s, self.c), 4), "size": size, "c": col, "flat": flat})
+        self.signs.append({"t": text, "p": [round(float(v), 2) for v in p], "yaw": round(math.atan2(self.s, self.c), 4), "size": size, "c": col})
 
     # -------------------------------------------------------------- furniture
     def bench(self, x=0.0, z=0.0, w=2.6):
@@ -305,7 +309,7 @@ class Decor:
 
     def spokes(self):
         for i in range(4):
-            for u in range(66, 154, 12):
+            for u in range(66, 142, 12):
                 self.polar("spoke%d" % i, 90 * i, u + 6, 118.4)
                 self.box(0, 0, 0, 2.6, 0.16, 5.0, WARM, 0.9)
             for u in (78, 114, 138):
@@ -314,7 +318,7 @@ class Decor:
     def piers(self):
         for i, ang in enumerate(PIERS):
             p = "pier%d" % i
-            self.polar(p, ang, 191.8, 114.4, 0, 0)
+            self.polar(p, ang, 192.9, 113.6, 0, 0)
             self.box(0, 0, 0, 9, 1.3, 0.35, DEEP); self.box(0, -0.1, 0.02, 9.2, 0.1, 0.4, AMBERL, 1.0)
             self.sign("DOCK " + "ABCDEFGHIJKL"[i], 72, 0.68, 0.24, col="FFC46B")
             self.polar(p, ang, 183.1, 115.2, 0, 180)
@@ -331,8 +335,15 @@ class Decor:
         for pad in pads():
             ang = PIERS[pad["pier"]]
             ox, oz = out(ang)
-            self.frame("pier%d" % pad["pier"], pad["pos"][0], 108, pad["pos"][2], math.atan2(-ox, -oz))
-            self.sign("%02d" % (pad["id"] + 1), 200, 0.06, 9.0, flat=True, col="FFC46B")
+            self.frame("pier%d" % pad["pier"], pad["pos"][0], 108, pad["pos"][2], math.atan2(ox, oz))
+            for k, ch in enumerate("%02d" % (pad["id"] + 1)):      # its number, in glowing tiles
+                for row, bits in enumerate(DIGITS[int(ch)]):
+                    a = 0
+                    while a < 3:
+                        n = 0
+                        while a + n < 3 and bits[a + n] == "#": n += 1
+                        if n: self.box((k * 4 + a + n / 2 - 3.5) * 0.62, 0.0, -10.4 + row * 0.62, n * 0.62, 0.05, 0.62, AMBERL, 0.9)
+                        a += max(1, n)
             for q in range(4):               # arrows towards the middle
                 a = q * math.pi / 2 + math.pi / 4
                 self.box(math.sin(a) * 9, 0.0, math.cos(a) * 9, 0.5, 0.05, 0.5, AMBERL, 1.0)

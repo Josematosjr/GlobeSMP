@@ -2,7 +2,7 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
@@ -11,7 +11,7 @@ const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
 ## Widths are the design files' source of truth only up to launch; the game rounds nothing.
-const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 256}
+const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 512}
 
 var blocks: Array = [] ## index = block number
 var block_id := {} ## name -> number
@@ -125,7 +125,7 @@ func watery(id: int) -> bool: return id > 0 and (blocks[id].shape == "liquid" or
 
 func _load_items() -> void:
 	for b in blocks:
-		if b.id == "air" or b.has("level"): continue
+		if b.shape == "air" or b.has("level"): continue
 		items[b.id] = {"id": b.id, "name": b.name, "color": b.color, "stack": 99, "block": b.num, "places": b.id, "groups": b.get("groups", [])}
 	for i in read_json("items").items:
 		var it: Dictionary = items.get(i.id, {})
@@ -175,9 +175,8 @@ func make_world(planet: String) -> GlobeWorld:
 	var w := GlobeWorld.new()
 	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
-		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice"),
-		"st_floor": bid("station_floor"), "st_wall": bid("station_wall"), "st_glass": bid("station_window"), "st_lamp": bid("station_light"),
-		"st_accent": bid("station_trim"), "st_terminal": bid("exchange_terminal")}
+		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
+	if p.kind == "station": cfg.merge({"layout": Station.layout(), "layout_blocks": Station.block_ids()})
 	if planet == "earth": cfg.merge({"s_iron": bid("iron_ore"), "s_copper": bid("copper_ore"), "s_coal": bid("coal_ore"), "s_log": bid("oak_log"), "s_leaves": bid("oak_leaves"), "s_food": bid("berry_bush")})
 	if planet == "oruna": cfg.merge({"s_iron": bid("violet_iron_ore"), "s_copper": bid("violet_copper_ore"), "s_coal": bid("ember_ore"), "s_log": bid("goldleaf_log"), "s_leaves": bid("goldleaf_leaves"), "s_food": bid("ember_bush")})
 	var path := "res://data/%s.map" % planet

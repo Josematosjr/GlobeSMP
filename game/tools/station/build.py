@@ -358,7 +358,7 @@ def piers(V, angs, pu, pv, pr):
                             if p > pr - 1.1: c = AMBER if int((math.degrees(math.atan2(u - pu[j], v - pv[j])) + 360) // 15) % 2 else HULL
                             elif p > pr - 2.4: c = DARK
                             elif 6.2 < p < 7.3: c = TRIM
-                            elif p < 1.5: c = BLUE
+                            elif p < 2.3: c = BLUE if p > 1.2 else HULL
                             V[y, z, x] = c
                         elif 103 <= y < 107 and p < pr - (107 - y) * 1.7: V[y, z, x] = DARK if y > 104 else DEEP
                         elif 96 <= y < 103 and p < 2.2 - (102 - y) * 0.12: V[y, z, x] = MID
@@ -541,7 +541,7 @@ def concourse(V):
                 ceil = 142 - (r / 42.0) ** 2 * 7
                 if r < 43:
                     if y == 107:
-                        c = HULL if (int(r / 7) + int(a / 15)) % 2 else TILE
+                        c = HULL if (int(r / 7) + int((a + 7.5) / 15)) % 2 else TILE
                         if abs(f) * math.pi / 180 * r < 0.6: c = TILE2
                         if 13.4 < r < 14.6: c = BLUE
                         if 14.6 <= r < 16 or 12.3 < r <= 13.4: c = DARK
@@ -625,7 +625,7 @@ def atrium(V):
                     continue
                 if r >= 43: continue
                 if y == 149:
-                    c = HULL if (int(r / 5) + int(a / 15)) % 2 else TILE
+                    c = HULL if (int(r / 5) + int((a + 7.5) / 15)) % 2 else TILE
                     if 11.4 < r < 18.4 and axis >= 2.6: c = WATER
                     if 20.2 < r < 21.2: c = BLUE if int(a / 3) % 5 == 0 else TILE2
                     if r > 40: c = TILE2
@@ -898,15 +898,16 @@ def main():
             offs.append(offs[-1] + n)
     gz(data + "station.map", np.array(offs, np.uint32).tobytes() + b"".join(cols))
     groups, blob = [], []
-    fp, fa, fi = far.mesh(V, sky, lamp)
-    print("far view: %d rectangles" % (len(fp) // 4))
-    gz(data + "station_far.bin", np.array([len(fp), len(fi)], np.uint32).tobytes() + fp.tobytes() + fa.tobytes() + fi.tobytes())
+    gz(data + "station_far.map", far.build(V, sky, lamp))
     for name in d.g:
         p, c, l, i = decor.bake(d.g[name], sky, lamp)
         groups.append([name, len(p), len(i)])
         blob += [p.tobytes(), c.tobytes(), l.tobytes(), i.tobytes()]
     print("decorations: %d boxes in %d parts" % (sum(len(v) for v in d.g.values()), len(d.g)))
-    gz(data + "station_decor.bin", b"".join(blob))
+    gz(data + "station_decor.map", b"".join(blob))
+    for b in d.banners:                 # light in front of each banner, for its shader
+        x, y, z = b[0] + math.sin(b[3]) * 1.2, b[1] - b[5] * 0.4, b[2] + math.cos(b[3]) * 1.2
+        b += [round(float(L[int(y), int(z), int(x)]) / 15, 2) for L in (sky, lamp)]
     js = {"width": N, "floor": FLOOR, "palette": PALETTE, "spawn": places()["concourse"], "places": places(), "pads": pads(), "gates": d.gates, "parts": groups,
           "banners": d.banners, "signs": d.signs, "fields": d.fields, "hologram": [C, 121.5, C, 8.5]}
     with open(data + "station.json", "w") as f: json.dump(js, f, separators=(",", ":"))

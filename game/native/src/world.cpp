@@ -83,8 +83,10 @@ void GlobeWorld::configure(const Dictionary &c) {
 	g->seed = uint32_t(int64_t(c.get("seed", 1)));
 	g->bedrock = U(c, "bedrock"); g->stone = U(c, "stone"); g->water = U(c, "water"); g->sand = U(c, "sand"); g->ice = U(c, "ice");
 	g->has_liquid = g->water != 0;
-	g->st_floor = U(c, "st_floor"); g->st_wall = U(c, "st_wall"); g->st_glass = U(c, "st_glass"); g->st_lamp = U(c, "st_lamp"); g->st_accent = U(c, "st_accent");
-	g->st_terminal = U(c, "st_terminal");
+	PackedByteArray lay = c.get("layout", PackedByteArray());
+	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
+	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
+	for (int i = 0; i < lay_ids.size(); i++) g->layout_ids.push_back(uint16_t(lay_ids[i]));
 	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
 	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);
 	if (g->mw) {
@@ -209,7 +211,7 @@ void GlobeWorld::ensure(int cx, int cz) {
 	uint64_t k = ck(cx, cz);
 	if (cols.count(k)) return;
 	auto e = edits.find(k);
-	cols[k] = gen->generate(imod(cx, gen->W / CS), cz, e == edits.end() ? nullptr : &e->second);
+	cols[k] = gen->generate(gen->wrap ? imod(cx, gen->W / CS) : cx, cz, e == edits.end() ? nullptr : &e->second);
 }
 void GlobeWorld::request(int cx, int cz) {
 	uint64_t k = ck(cx, cz);
@@ -217,7 +219,7 @@ void GlobeWorld::request(int cx, int cz) {
 	asked.insert(k);
 	gen_inflight++;
 	auto g = gen; auto s = sh;
-	int wx = imod(cx, gen->W / CS);
+	int wx = gen->wrap ? imod(cx, gen->W / CS) : cx;
 	Pool::get().push([g, s, k, wx, cz] {
 		ColPtr c = g->generate(wx, cz, nullptr);
 		std::lock_guard<std::mutex> l(s->m);
@@ -710,6 +712,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		int first_missing = -1;
 		for (auto &o : ring) {
 			int cx = pcx + o[1], cz = pcz + o[2];
+			if (!gen->wrap && (cx < 0 || cz < 0 || cx >= nc || cz >= nc)) continue; // open space around the station
 			uint64_t k = ck(cx, cz);
 			auto rc = rcols.find(k);
 			if (rc != rcols.end()) {
