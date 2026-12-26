@@ -29,17 +29,19 @@ def unpack(p):
     return v.reshape(q["d"], q["w"], q["h"]).transpose(1, 2, 0)
 
 
-def check(p):
-    q = p["pieces"][0]
-    v = unpack(p)
-    down = -q["y"]
-    sea = "seabed" in p["pads"][0].get("flags", "")
-    kind = np.array([9, 1] + [soft.get(n, 0) for n in p["palette"][2:]], np.uint8)[v]  # 0 solid, 1 free, 2 water
-    y = np.arange(q["h"])[None, :, None]
+def surroundings(v, names, down, sea):
+    """0 solid, 1 free, 2 water, with a strip of open land around the place."""
+    kind = np.array([9, 1] + [soft.get(n, 0) for n in names[2:]], np.uint8)[v]
+    y = np.arange(v.shape[1])[None, :, None]
     kind = np.where(kind == 9, np.where(y <= down, 0, 2 if sea else 1), kind)
     kind = np.pad(kind, ((1, 1), (0, 3), (1, 1)), constant_values=0)
     kind[:, -3:] = 1
     kind[[0, -1], down + 1:] = 2 if sea else 1; kind[:, down + 1:, [0, -1]] = 2 if sea else 1
+    return kind
+
+
+def explore(kind, down, fall=3):
+    """Every spot a player can get to from outside, and the ones they can also get home from. fall: how far they dare to drop."""
     room = (kind[:, :-1] > 0) & (kind[:, 1:] > 0)
     W, H, D = room.shape
     wet = kind[:, :-1] == 2
@@ -53,7 +55,7 @@ def check(p):
             if room[a, y, b]:
                 t = y
                 while t > 0 and not stand[a, t, b]: t -= 1
-                if y - t <= 3 or wet[a, t, b]: yield a, t, b
+                if y - t <= fall or wet[a, t, b]: yield a, t, b
             elif y + 1 < H - 1 and room[a, y + 1, b] and room[x, y + 1, z] and stand[a, y + 1, b]: yield a, y + 1, b
         if wet[x, y, z] or (y and wet[x, y - 1, z]):
             for t in (y + 1, y - 1):
@@ -70,13 +72,28 @@ def check(p):
     while todo:
         for s in back.get(todo.popleft(), []):
             if s not in home: home.add(s); todo.append(s)
+    return ways, home
+
+
+def pockets(kind, down):
+    """Spots somebody can fall into, from any height, and never climb out of."""
+    ways, home = explore(kind, down, 999)
+    return [s for s in ways if s not in home]
+
+
+def check(p):
+    q = p["pieces"][0]
+    v = unpack(p)
+    down = -q["y"]
+    kind = surroundings(v, p["palette"], down, "seabed" in p["pads"][0].get("flags", ""))
+    ways, home = explore(kind, down)
     bad = 0
     for i, c in enumerate(p["chests"]):
         near = [(c["x"] + 1 + a, c["y"] + e, c["z"] + 1 + b) for a in range(-2, 3) for b in range(-2, 3) for e in (-2, -1, 0, 1)]
         ok = any(n in ways and n in home for n in near)
         go = any(n in ways for n in near)
         if not ok: bad += 1; print("  ", p["id"], "chest", i, (c["x"] - q["w"] // 2, c["y"] - down, c["z"] - q["d"] // 2), "can be reached but not left" if go else "can't be reached")
-    trap = [s for s in ways if s not in home]
+    trap = pockets(kind, down)
     print(p["id"], "chests", len(p["chests"]), "bad", bad, " trap cells", len(trap), )
     left, spots = set(trap), []
     while left:

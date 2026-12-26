@@ -12,7 +12,7 @@ blocks = {b["id"] for f in kit.block_files() for b in json.load(open(f))["blocks
 built = [p for f in ("places.earth.json", "places.worlds.json") for p in load(f)["places"]]
 wild = [p for p in load("places.json")["places"] if p["kind"] != "region"]  # places may stand inside a named region
 bad = 0
-NEIGHBOURS = [{"earth_new_york", "earth_statue_of_liberty"}]  # meant to share the same water
+NEIGHBOURS = [{"earth_new_york", "earth_statue_of_liberty"}, {"mirel_drowned_choir", "mirel_the_ice_mirror"}]  # meant to share the same water
 
 
 def say(t):
