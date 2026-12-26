@@ -8,7 +8,7 @@ global uniform vec3 g_anti; // horizon opposite the sun
 global uniform vec4 g_glow; // light scattered around the sun, and how strong
 global uniform vec3 g_sun;  // where the sun is
 global uniform vec4 g_haze; // thickness, 1 / height it thins out over, height it starts at, most it can hide
-global uniform vec4 g_mist; // the same for low mist, last: height of the sea of mist
+global uniform vec4 g_mist; // the same for low mist, height of the sea of mist, blocks of clean air around somebody indoors
 global uniform sampler2D g_puffs : filter_linear_mipmap, repeat_enable;
 global uniform vec4 g_cloud;  // offset in blocks, height of the underside, how tall the tallest are
 global uniform vec4 g_cloud2; // how much of the sky they cover, how dark their shadows are, how wet the ground is, wind
@@ -32,6 +32,7 @@ vec3 air_color(vec3 d) {
 vec4 air_between(vec3 to, float eye) {
 	float len = max(length(to), 0.01);
 	vec3 d = to / len;
+	len = max(len - g_mist.w, 0.01);
 	float a = 0.0;
 	float dy = to.y;
 	if (g_haze.x + g_mist.x <= 0.0) return vec4(0.0);

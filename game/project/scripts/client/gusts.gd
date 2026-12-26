@@ -39,7 +39,7 @@ func apply_quality() -> void:
 
 func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -> void:
 	var wind: float = maxf(v.weather.wind, 0.3) if on and not outer and not v.underwater and v.bend_t <= 0.0 and pl.get("id", "") != "luna" else 0.0
-	wind = wind * (1.0 - v.cave) if v.open_sky or v.weather.wind > 0.6 else 0.0
+	wind = wind * (1.0 - v.cave) if v.open_sky or v.indoors.inside > 0.3 or v.weather.wind > 0.6 else 0.0 # indoors one sees it through the windows
 	visible = wind > 0.05 and eye.y < 420.0
 	if not visible: return
 	position = eye

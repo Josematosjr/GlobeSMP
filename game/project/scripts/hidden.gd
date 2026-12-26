@@ -25,10 +25,29 @@ static func found(b: int, w: GlobeWorld, pos: Array) -> Dictionary:
 		var far := Vector2(Space.wrap_dx(pl, pos[0] - h.x), pos[2] - h.z).length()
 		var up: float = pos[1] - h.y
 		match h.kind:
-			"garden", "heart": if far < h.r and up < h.r and up > -h.r: return h # it has to be entered
+			"garden", "heart", "mine", "pool", "city": if far < h.r and up < h.r and up > -h.r: return h # it has to be entered
 			"sink": if far < h.r + 4 and up < 6: return h
 			_: if far < h.r + ROOM and up < 70 and up > -12: return h
 	return {}
+
+## The hidden place whose ground this is, or {}: for a chest, wherever in the building it stands.
+static func around(b: int, w: GlobeWorld, x: int, z: int) -> Dictionary:
+	var best := {}
+	var least := 41.0 # side caves and galleries reach further than the place itself
+	for h in near(b, w, x, z, 64):
+		var far := maxf(absf(Space.wrap_dx(Data.planets[b], x - h.x)), absf(z - h.z))
+		if far < least:
+			least = far
+			best = h
+	return best
+
+## The keepsake of the people who built it, "" for a place that nobody built. Items: design/tools/relics.py.
+static func relic(h: Dictionary) -> String: return "" if h.is_empty() else relics().get(h.people, "")
+
+static var _relics := {} ## people -> item
+static func relics() -> Dictionary:
+	if _relics.is_empty(): for i in Data.items.values(): if i.has("relic"): _relics[i.relic] = i.id
+	return _relics
 
 ## Name and place from the key alone, for maps and lists of what somebody found: {key, kind, title, text, x, z}, or {}.
 ## The number in the key counts the world's list, so new entries go at the end of a list in design/tools/hidden.py.
@@ -41,4 +60,4 @@ static func about(key: String) -> Dictionary:
 	var words: Array = pl.hidden_words
 	var name_: String = k.names[(q >> 10) % k.names.size()]
 	if "%s" in name_: name_ = name_ % words[q % words.size()]
-	return {"key": key, "kind": k.kind, "title": name_, "text": k.say[(q >> 14) % k.say.size()], "x": int(a[3]), "z": int(a[4])}
+	return {"key": key, "kind": k.kind, "title": name_, "people": k.get("people", ""), "text": k.say[(q >> 14) % k.say.size()], "x": int(a[3]), "z": int(a[4])}

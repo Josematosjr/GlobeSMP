@@ -12,6 +12,7 @@ const KINDS := {
 	"bite": [0.8, 1.3, 9.0, 0.03, 0.5, 1.0, 0.05], ## crumbs while somebody eats
 	"nibble": [0.38, 0.75, 5.0, 0.008, 0.55, 1.0, 0.07], ## the same right in front of the own eyes
 	"splash": [1.8, 5.0, 14.0, 0.13, 0.7, 0.4, 0.3], ## water
+	"steam": [0.1, 1.0, 0.0, 0.09, 1.1, 0.3, 0.05], ## above something hot
 	"spark": [3.2, 3.0, 5.0, 0.07, 0.5, 1.0, 0.1], ## something good happened
 }
 var view: View
