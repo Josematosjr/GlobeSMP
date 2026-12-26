@@ -230,7 +230,7 @@ func step(dt: float) -> void:
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and p.third == 0 and screen == null
+	cross.visible = p.veh == "" and (p.third == 0 or p.shoulder > 0.5) and screen == null
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -303,7 +303,7 @@ func _info(t: Array) -> void:
 ## What the thing in your hand does, shown for new players and whenever the use isn't obvious.
 func _use_hint(p: Player, it: Dictionary) -> String:
 	if it.has("vehicle"): return "[key:RMB] Set it down" if p.target.has("id") else ""
-	if float(it.get("food", 0)) > 0 and not it.has("places") and c.stats.get("food", 20.0) < 15: return "[key:RMB] Eat"
+	if float(it.get("food", 0)) > 0 and not it.has("places") and c.stats.get("food", 20.0) < 15: return "Hold [key:RMB] to eat"
 	if it.has("slot"): return "[key:RMB] Put on"
 	return ""
 

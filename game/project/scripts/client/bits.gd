@@ -9,6 +9,8 @@ const KINDS := {
 	"crumb": [2.6, 4.2, 15.0, 0.15, 0.75, 1.0, 0.36], ## a block that breaks
 	"chip": [1.5, 2.4, 15.0, 0.08, 0.45, 1.0, 0.1], ## while it is being mined
 	"puff": [2.3, 0.9, 0.0, 0.14, 0.5, 0.3, 0.2], ## dust: feet, landing, a block put down
+	"bite": [0.8, 1.3, 9.0, 0.03, 0.5, 1.0, 0.05], ## crumbs while somebody eats
+	"nibble": [0.38, 0.75, 5.0, 0.008, 0.55, 1.0, 0.07], ## the same right in front of the own eyes
 	"splash": [1.8, 5.0, 14.0, 0.13, 0.7, 0.4, 0.3], ## water
 	"spark": [3.2, 3.0, 5.0, 0.07, 0.5, 1.0, 0.1], ## something good happened
 }
@@ -40,9 +42,9 @@ func apply_quality() -> void:
 func pop(at: Vector3, col: Color, n := 6, kind := "crumb", floor_y := INF) -> void:
 	if view.clock - _last > 3.0 or absf(position.x) + absf(position.z) > 3000.0:
 		_base = view.absolute(Vector3.ZERO)
-		follow()
 	_last = view.clock
 	visible = true
+	follow() # now, or the first ones would appear where the view stood before
 	at -= position
 	var k: Array = KINDS[kind]
 	var low := at.y - 0.5 if floor_y == INF else floor_y - position.y

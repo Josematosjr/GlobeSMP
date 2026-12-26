@@ -41,6 +41,19 @@ bool GlobeWorld::natural(int64_t x64, int y, int64_t z64) const {
 	auto g = grown.find(k);
 	return g != grown.end() && g->second.count(i);
 }
+// What the land was made with at a spot that somebody or something changed since, or -1 where nothing changed.
+int GlobeWorld::origin(int64_t x64, int y, int64_t z64) const {
+	const int x = wrapx(x64), z = int(z64);
+	if (y < 0 || y >= WH || z < 0 || z >= gen->D) return -1;
+	const uint64_t k = ck(x >> 5, z >> 5);
+	auto e = edits.find(k);
+	if (e == edits.end() || !e->second.count(uint32_t(sidx(x & 31, y, z & 31)))) return -1;
+	if (!origin_col || origin_key != k) { // making a column takes a while, and people break many blocks at the same spot
+		origin_col = base_column(x >> 5, z >> 5);
+		origin_key = k;
+	}
+	return origin_col->get(x & 31, y, z & 31);
+}
 void GlobeWorld::set_grown(int cx, int cz, const PackedInt32Array &p) {
 	auto &g = grown[ck(cx, cz)];
 	g.clear();

@@ -24,7 +24,7 @@ static func run(ok: Callable, only := "") -> void:
 			var z: float = rng.randf_range(0.12, 0.88) * pl.depth
 			if w.height(int(x), int(z)) < Space.SEA + 1: continue
 			var item: String = ["ship_wren", "ship_heron", "ship_pelican"][trips % 3]
-			_load(w, x, z, 70)
+			_load(w, x, z, 128)
 			for i in 14: # towers and walls, as players build them
 				var tx := int(x) + rng.randi_range(-60, 60)
 				var tz := int(z) + rng.randi_range(-60, 60)
@@ -55,12 +55,12 @@ static func run(ok: Callable, only := "") -> void:
 				var o := Ferry.at(plan, t)
 				if not touched and _touches(w, o, item):
 					touched = true
-					print("      hit: ", item, " leg ", o.part, " at ", o.pos, " t ", t, " of ", plan.time, " way ", plan.way)
+					print("      hit: ", item, " leg ", o.part, " at ", o.pos, " t ", t, " of ", plan.time)
 				if not last.is_empty():
 					var d := Vector3(Space.wrap_dx(pl, o.pos[0] - last.pos[0]), o.pos[1] - last.pos[1], o.pos[2] - last.pos[2]).length()
-					var cut: bool = plan.way < far * 0.9 # the middle of a long trip is skipped
+					var cut: bool = plan.cut > 0 and d > 60.0 # the middle of a long trip is skipped
 					if not cut: jump = maxf(jump, d - maxf(o.speed, last.speed) * 0.125)
-					spin = maxf(spin, (o.q as Quaternion).angle_to(last.q))
+					if not cut: spin = maxf(spin, (o.q as Quaternion).angle_to(last.q))
 				last = o
 				t += 0.1
 			hits += int(touched)

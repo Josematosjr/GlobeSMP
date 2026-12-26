@@ -31,6 +31,8 @@ var sit := {} ## the seat under this player, {"yaw"}: no walking until part_home
 var avatar: Avatar
 var body_yaw := 0.0 ## where the body points; yaw is where the eyes look
 var swings := 0 ## counts arm swings, so others see them
+var meal := 0.0 ## seconds into eating what is in the hand, 0 when not eating
+var shoulder := 0.0 ## 0 to 1: how far the camera is over the shoulder, for fighting in third person
 var sent := 0.0
 var shake := 0.0
 var fov_now := 75.0
@@ -80,7 +82,7 @@ func send() -> void:
 	if view.body >= 0 and planet().kind != "station": p[0] = fposmod(p[0], planet().width)
 	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
 	a.append(attitude() if veh != "" else [])
-	a.append_array([body_yaw, swings])
+	a.append_array([body_yaw, swings, meal > 0.0])
 	Net.send_state(a)
 
 func attitude() -> Array: return [q.x, q.y, q.z, q.w]

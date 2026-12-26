@@ -372,6 +372,8 @@ func _loot_look(w: GlobeWorld, spots: Dictionary) -> void:
 		w.remote_block(at.x, at.y, at.z, spots[at])
 
 func _looted(b: int, d: PackedInt32Array, just_now: bool) -> void:
+	if just_now and b == view.body: # the lid opens before it stays open
+		for q in parts: if q.has_method("lid"): q.lid(Vector3i(d[0], d[1], d[2]), true, d[3])
 	if not looted.has(b): looted[b] = {}
 	for i in range(0, d.size(), 4):
 		var k := Vector2i(d[i] >> 5, d[i + 2] >> 5)
@@ -447,7 +449,7 @@ func _msg(k: String, d: Variant) -> void:
 		"broke":
 			ui.tip("%s broke" % Data.item_name(d))
 			sfx.play("wood", 0, 0.7)
-		"ate": sfx.play("eat")
+		"ate": sfx.play("gulp", -4)
 		"hurt":
 			ui.flash.color.a = 0.32
 			player.shake = maxf(player.shake, 0.12)
@@ -591,7 +593,7 @@ func guarded(t: Dictionary) -> String:
 		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
 	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
-	return "%s is protected. Explore, loot and place torches here." % p.name
+	return Places.KEEP % p.name
 
 func markers() -> Array:
 	var out := []
@@ -643,6 +645,7 @@ func _process(dt: float) -> void:
 				ents.step(dt)
 				flows.step(dt)
 				for q in parts: q.step(dt)
+				ents.flyby.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""

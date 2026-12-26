@@ -75,7 +75,7 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		if (b.shape == SHAPE_LIQUID && b.level < 8) REG.water[b.level] = uint16_t(i);
 		if (b.shape != SHAPE_MODEL) continue;
 		b.dim = d.get("dim", false); b.pass = d.get("pass", false); b.step = d.get("step", false); b.cut = d.get("cut", false); b.clear = d.get("clear", false); b.thin = d.get("thin", false);
-		b.join_solid = d.get("join_solid", false); b.join_turn = d.get("join_turn", false);
+		b.join_solid = d.get("join_solid", false); b.join_turn = d.get("join_turn", false); b.look = d.get("look", false); b.weak = d.get("weak", false);
 		b.join = U(d, "join"); b.model = U(d, "model");
 		b.turn = uint8_t(int(d.get("turn", 0)) & 3);
 		b.tint[0] = uint32_t(int64_t(d.get("tint", 0xFFFFFF))); b.tint[1] = uint32_t(int64_t(d.get("tint2", 0xFFFFFF)));
@@ -143,6 +143,7 @@ void GlobeWorld::configure(const Dictionary &c) {
 	built = nullptr;
 	for (auto &b : g->builders) if (auto p = std::dynamic_pointer_cast<PlaceBuilder>(b)) built = p;
 	gen = g;
+	origin_col.reset();
 }
 
 // ---------------------------------------------------------------- blocks
@@ -231,6 +232,7 @@ ColPtr GlobeWorld::with_edits(const ColPtr &c, const std::unordered_map<uint32_t
 // Empty bytes go back to generated land. Returns false, and changes nothing, if the bytes are damaged.
 // saved: the block numbers are those of the save. Without it they are those of this version, as players are sent.
 bool GlobeWorld::set_kept(int cx, int cz, const PackedByteArray &bytes, bool saved) {
+	origin_col.reset();
 	if (!bytes.is_empty() && !kept_ok(bytes)) return false;
 	uint64_t k = ck(cx, cz);
 	if (bytes.is_empty()) kept.erase(k);
@@ -878,6 +880,13 @@ PackedFloat32Array GlobeWorld::move(int64_t bx, int64_t bz, Vector3 pos, float h
 	w[0] = pos.x; w[1] = pos.y; w[2] = pos.z; w[3] = hit.x; w[4] = hit.y; w[5] = hit.z;
 	return r;
 }
+// What lies flat on the ground, such as pebbles, takes no more room than one sees.
+static std::vector<Box> low_box() {
+	Box b;
+	b.lo[0] = b.lo[2] = 1 / 16.0f; b.lo[1] = 0; b.hi[0] = b.hi[2] = 15 / 16.0f; b.hi[1] = 1 / 16.0f;
+	return { b };
+}
+static const std::vector<Box> LOW = low_box();
 Dictionary GlobeWorld::raycast(int64_t bx, int64_t bz, Vector3 f, Vector3 dir, float len, bool liquids) const {
 	Dictionary r;
 	dir = dir.normalized();
@@ -896,13 +905,13 @@ Dictionary GlobeWorld::raycast(int64_t bx, int64_t bz, Vector3 f, Vector3 dir, f
 		int id = c[1] >= 0 && c[1] < WH ? get_block(bx + c[0], int(c[1]), bz + c[2]) : 0;
 		if (id < 0) break;
 		uint8_t s = REG[uint16_t(id)].shape;
-		if (s == SHAPE_MODEL) { // only its own shape is in the way, one can look past it
+		if (s == SHAPE_MODEL || s == SHAPE_FLAT) { // only its own shape is in the way, one can look past it
 			const BlockDef &d = REG[uint16_t(id)];
 			const uint8_t l = links(bx + c[0], int(c[1]), bz + c[2], d);
 			float best = 1e9f;
 			int face = 0;
 			Vector3 lo(1, 1, 1), hi(0, 0, 0);
-			for (const Box &b : d.boxes) {
+			for (const Box &b : s == SHAPE_FLAT ? LOW : d.boxes) {
 				if (!shown(l, b.need, b.not_)) continue;
 				float in = -1e9f, out = 1e9f;
 				int fa = 0;
@@ -1344,7 +1353,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
-	B(natural, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
+	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz"); B(map_page, "bx", "bz", "step", "n", "found"); B(map_plan); B(map_live, "page", "bx", "bz", "step", "n");
