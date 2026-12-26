@@ -64,9 +64,15 @@ func home(p: Dictionary) -> void:
 
 # ------------------------------------------------------------------ old saves
 ## Until 0.7 land was claimed in squares of 32. Each of them grows into the plot of 64 it lies in. Where two
-## owners share such a plot, or a protected place is in the way, everybody keeps exactly the quarters they had.
+## owners share such a plot, a protected place is in the way, or a chest stands on the free part (it could be
+## anybody's, and they would be locked out), everybody keeps exactly the quarters they had.
 func _old_claims() -> void:
+	if claims.is_empty(): return
 	var group := {}
+	var chests := {} ## quarters with a chest or furnace that has no lock of its own
+	for key in s.boxes:
+		var a: PackedStringArray = key.split(":")
+		if a.size() == 4 and not s.boxes[key].has("lock"): chests["%s:%d:%d" % [a[0], int(a[1]) >> 5, int(a[3]) >> 5]] = true
 	for key in claims:
 		var a: PackedStringArray = key.split(":")
 		var c: Dictionary = claims[key]
@@ -86,6 +92,7 @@ func _old_claims() -> void:
 		for o in q: if o != "": who[o] = true
 		var whole: bool = who.size() == 1 and plots.empty(b, k)
 		for i in 4: if whole and q[i] == "" and Places.no_claim(b, Plots.px(k) * 64 + (i & 1) * 32 + 16, Plots.pz(k) * 64 + (i >> 1) * 32 + 16) != "": whole = false
+		for i in 4: if whole and q[i] == "" and chests.has("%d:%d:%d" % [b, Plots.px(k) * 2 + (i & 1), Plots.pz(k) * 2 + (i >> 1)]): whole = false
 		if not whole:
 			if plots.empty(b, k): plots.set_shared(b, k, q)
 			continue
