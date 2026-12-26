@@ -98,13 +98,14 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 	var paid := 0 ## what it has paid this player today
 	var got := {} ## item -> how many this player bought today, of what is limited
 	var off := 0.0 ## less for friends, 0 to 0.1
+	var lodger := false ## the player has a room here
 	var _goods: Array = []
 	func key() -> String: return "%s@%s" % [id, place if place else world]
 	func card() -> Dictionary: return Trade.shop(id)
 	func purse_key() -> String: return place if place else key()
 	func purse() -> int: return int(card().get("purse", Trade.rate("purse") if place else Trade.rate("shop_purse")))
 	func left() -> int: return maxi(0, purse() - paid)
-	func to_dict() -> Dictionary: return {"id": id, "name": name, "place": place, "world": world, "at": at, "day": day, "plenty": plenty, "paid": paid, "got": got, "off": off}
+	func to_dict() -> Dictionary: return {"id": id, "name": name, "place": place, "world": world, "at": at, "day": day, "plenty": plenty, "paid": paid, "got": got, "off": off, "lodger": lodger}
 	static func from(d: Dictionary) -> Stand:
 		var s := Stand.new()
 		for k in d: s.set(k, d[k])
@@ -131,6 +132,33 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 		if a.size() > 2: most = int(a[2])
 		if price == 0 and Trade.worth(a[0]) <= 0.0: return
 		_goods.append([a[0], price, most, today])
+	## The clothes it has: [[slot, number in Look's list, price, only today]]. In the card: "wear": [["back", "Long cloak", 240], ...],
+	## a slot, the name or number, and a price, or the one of data/wardrobe.json. "rare": {"pick": 2, "from": {world: [...]}} hangs there for a day.
+	func wear() -> Array:
+		var out := []
+		var add := func(q: Array, today: bool) -> void:
+			var v: int = Wear.names(q[0]).find(q[1]) if q[1] is String else int(q[1])
+			var price := int(q[2]) if q.size() > 2 else Wear.price(q[0], v)
+			if v >= 0 and price > 0 and not out.any(func(o): return o[0] == q[0] and o[1] == v): out.append([q[0], v, price, today])
+		for q in card().get("wear", []): add.call(q, false)
+		var more: Dictionary = card().get("rare", {})
+		var from: Array = more.get("from", {}).get(world, []).duplicate()
+		var r := RandomNumberGenerator.new()
+		r.seed = hash("%s wear %d" % [key(), day])
+		for i in mini(int(more.get("pick", 0)), from.size()): add.call(from.pop_at(r.randi() % from.size()), true)
+		return out
+	func wear_price(slot: String, v: int) -> int:
+		for q in wear(): if q[0] == slot and q[1] == v: return q[2]
+		return 0
+	## What the kitchen makes today: [[name, item whose picture it shows, price, food]]
+	func dishes() -> Array:
+		var d: Dictionary = Trade.data().services.meal
+		var from: Array = d.dishes.get(world, d.dishes.earth).duplicate()
+		var r := RandomNumberGenerator.new()
+		r.seed = hash("%s meal %d" % [key(), day])
+		while from.size() > int(d.pick): from.remove_at(r.randi() % from.size())
+		return from
+
 	func good(item: String) -> Array:
 		for q in goods(): if q[0] == item: return q
 		return []
