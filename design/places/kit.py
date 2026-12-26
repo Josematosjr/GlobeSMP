@@ -225,14 +225,20 @@ class Piece:
         t[s > 0] = s[s > 0]
 
     # ---- age
-    def swap(self, names, to, share, cell=6, seed=0, area=None):
+    def swap(self, names, to, share, cell=6, seed=0, area=None, rough=0.25):
         """Turns patches of some blocks into another, such as clean stone into mossy stone."""
         s = area or (slice(None),) * 3
         v = self.v[s]
         ids = [self.p.num(n) for n in ([names] if isinstance(names, str) else names)]
-        n = noise3(*v.shape, cell, (self.p.id, "swap", to, seed)) * 0.75 + 0.25 * rng(self.p.id, "sw", to, seed).random(v.shape)
+        n = noise3(*v.shape, cell, (self.p.id, "swap", to, seed)) * (1 - rough) + rough * rng(self.p.id, "sw", to, seed).random(v.shape)
         cut = np.quantile(n[::3, ::2, ::3], 1 - share)
         v[np.isin(v, ids) & (n > cut)] = self.p.num(to)
+
+    def sweep(self, y, area=None):
+        """Keeps wild plants off paved ground and water at height y. Needed where a pad has the flag keep_plants."""
+        soil = [self.p.num(n) for n in ("grass_block", "jungle_grass", "autumn_grass", "savanna_grass", "moss_block", "forest_floor", "dirt")]
+        v = self.v[area or (slice(None),) * 3]
+        for k in (1, 2, 3): v[:, y + k][(v[:, y] > 1) & ~np.isin(v[:, y], soil) & (v[:, y + k] == 0)] = 1
 
     def crumble(self, height, rough=6, cell=9, seed=0, area=None, keep=()):
         """Everything above a ragged line falls away. height: a number, or an array over x, z."""
@@ -306,14 +312,14 @@ class Piece:
                 v[a, b, c] = np.where(t, ivy, vine)
         if top: self.grow(top if isinstance(top, float) else 0.12, seed, area)
 
-    def grow(self, share, seed=0, area=None, what=("moss_block",), plants=("tall_grass", "fern"), min_y=1):
-        """Moss, grass and ferns on flat open tops."""
+    def grow(self, share, seed=0, area=None, what=("moss_block",), plants=("tall_grass", "fern"), min_y=1, fill=0.75):
+        """Moss, grass and ferns on flat open tops. fill: 1 gives closed patches, which cost far fewer faces."""
         s = area or (slice(None),) * 3
         v = self.v[s]
         w, h, d = v.shape
         r = rng(self.p.id, "grow", seed)
         n = noise2(w, d, 7, (self.p.id, "gr", seed))
-        spot = (n > np.quantile(n, 1 - min(1, share * 1.6))) & (r.random((w, d)) < 0.75)
+        spot = (n > np.quantile(n, 1 - min(1, share * 1.6))) & (r.random((w, d)) < fill)
         for y in range(min_y, h - 1):
             m = (v[:, y] > 1) & (v[:, y + 1] < 2) & spot
             if not m.any(): continue

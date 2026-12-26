@@ -24,7 +24,7 @@ north = Z < 26  # joins the land behind
 floor = np.where(north & (floor < G - 4), G - 4, floor).astype(int)
 for y in range(0, S + 1): a.v[:, y][floor >= y] = V("stone")
 xs, zs = np.nonzero((inside <= 0) & (floor < G))
-a.v[xs, floor[xs, zs], zs] = np.where(r.random(len(xs)) < 0.8, V("gravel"), V("sand"))
+a.v[xs, floor[xs, zs], zs] = np.where(noise2(W, D, 14, "bed")[xs, zs] < 0.62, V("gravel"), V("sand"))  # wide patches: few, large faces
 land = (bank > 4) | ((Z <= 20 + n2_ * 16) & (inside > 0))
 for y in range(G + 1, S + 6): a.v[:, y][floor < y] = 1
 xs, zs = np.nonzero(land); a.v[xs, floor[xs, zs], zs] = V("sand")
@@ -47,7 +47,7 @@ a.v[xs, floor[xs, zs], zs] = np.where(road[xs, zs], np.where(line[xs, zs], V("as
 xs, zs = np.nonzero(quay)
 for dy in (0, 1): a.v[xs, floor[xs, zs] + dy, zs] = V("grey_ashlar")
 for q in (("asphalt", "moss_block", 0.24, 6), ("pavement", "mossy_pavement", 0.4, 5), ("pavement", "grass_block", 0.16, 5), ("asphalt", "grass_block", 0.10, 9), ("grey_ashlar", "mossy_ashlar", 0.4, 6)):
-    a.swap(q[0], q[1], q[2], q[3], 3, (slice(None), slice(G - 3, S + 3), slice(None)))
+    a.swap(q[0], q[1], q[2], q[3], 3, (slice(None), slice(G - 3, S + 3), slice(None)), rough=0.06)
 # ---- subway holes: the road fell into the tunnel
 for x, z, l in ((AV[2], 250, 30), (AV[4], 352, 24)):
     a.box(x + 2, 6, z - 30, x + 8, 11, z + l + 34, "air"); a.walls(x + 1, 5, z - 31, x + 9, 12, z + l + 35, "old_concrete")
