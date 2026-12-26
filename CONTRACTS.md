@@ -79,6 +79,8 @@ Planets keep their order and their size; new ones are added at the end of the li
 - **One place, few blocks**: a landscape has its own ground, up to three other kinds and two other rocks (`calm()` in `library.py`); a region has one other rock in its depth; a cave has one rock (`wall`), one floor and at most one accent in a few patches (`floor2`, `ceil2`). What glows is an accent, never a surface.
 - In a texture alpha 1 means no shine, 0.5 full shine, 0 a hole.
 - `wonders.py` holds the 200 natural places at their real positions. They end up in `places.json` (`kind`: region, peak, volcano, crater, table, falls, springs, arch, lake, rift, spires, cavern).
+- `hidden.py` holds the hidden places (giant hollow trees, sinkholes, sunken gardens, crystal hearts, bones, fallen stars, rings): per world which kinds, biomes, blocks, names and texts. They end up in `planets.json` (`hidden`, `hidden_words`); `native/src/secrets.h` puts at most one in every 1024 x 1024 cell and builds it. New entries only at the end of a list, because the place in the list is part of the key players discover (`hidden:<planet>:<index>:<x>:<z>`). Scripts ask `Hidden.near`, `Hidden.found` and `Hidden.about`. Only their loot chest is protected.
+- All trees are drawn by `grow_tree` in `native/src/grove.h`, for the land and for saplings.
 - `make_maps.py` keeps the crash sites where they are. `--new-sites` picks new ones, only before anyone has played.
 - Order: `build_data.py`, `make_textures.py`, `make_items.py`, `check_data.py`, then `game/tools/import_design.py ../design project`.
 - `animals.json`: `glow` 0 to 1 makes an animal shine by itself.
