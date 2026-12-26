@@ -1,0 +1,165 @@
+{
+ "themes": [
+  "A lighthouse",
+  "A dragon",
+  "A treehouse",
+  "A windmill",
+  "A pirate ship",
+  "A giant animal",
+  "A castle gate",
+  "A rocket",
+  "A snack",
+  "A robot",
+  "A haunted house",
+  "A bridge",
+  "A clock tower",
+  "A garden",
+  "A sea monster",
+  "A café",
+  "A hot air balloon",
+  "A train",
+  "A temple",
+  "A giant instrument",
+  "A volcano",
+  "A wizard's tower",
+  "A market stall",
+  "A fountain",
+  "A greenhouse",
+  "A fishing hut",
+  "A monster under the bed",
+  "A giant plant",
+  "A house on legs",
+  "A birthday cake",
+  "A space station",
+  "A secret door",
+  "A playground",
+  "A statue of a hero",
+  "A cosy bedroom",
+  "A ruin",
+  "A bakery",
+  "A throne",
+  "A submarine",
+  "A beehive",
+  "An upside-down house",
+  "A museum piece",
+  "A landing pad",
+  "A campfire story",
+  "A giant shoe",
+  "A library",
+  "A waterfall",
+  "A carousel",
+  "A guard post",
+  "A flying island",
+  "A mushroom village",
+  "A kitchen disaster",
+  "A time machine",
+  "A pet for a giant",
+  "A winter cabin",
+  "A sunken city",
+  "A chess piece",
+  "A food cart",
+  "A gate to another world",
+  "A sleeping giant"
+ ],
+ "settings": {
+  "meadow": {
+   "name": "Meadow",
+   "top": "grass_block",
+   "under": "dirt",
+   "way": "path_stones",
+   "trim": "white_concrete",
+   "lamp": "lamp",
+   "planet": "earth",
+   "up": 0.5,
+   "sun": [
+    0.5,
+    0.75,
+    0.4
+   ],
+   "air": "#A9D3E6"
+  },
+  "dunes": {
+   "name": "Desert",
+   "top": "sand",
+   "under": "sandstone",
+   "way": "smooth_sandstone",
+   "trim": "polished_marble",
+   "lamp": "amber_lamp",
+   "planet": "earth",
+   "up": 0.06,
+   "sun": [
+    0.62,
+    0.5,
+    0.45
+   ],
+   "air": "#E9B98E"
+  },
+  "snow": {
+   "name": "Snow",
+   "top": "snow_block",
+   "under": "packed_snow",
+   "way": "spruce_planks",
+   "trim": "polished_slate",
+   "lamp": "azure_lamp",
+   "planet": "oruna",
+   "up": 0.4,
+   "sun": [
+    0.4,
+    0.7,
+    0.5
+   ],
+   "air": "#B9CFE8"
+  },
+  "stars": {
+   "name": "Among the stars",
+   "top": "white_concrete",
+   "under": "light_grey_concrete",
+   "way": "grey_concrete",
+   "trim": "black_concrete",
+   "lamp": "lumite_lamp"
+  }
+ },
+ "jury": [
+  {
+   "name": "Madam Orsolo",
+   "taste": "loves it big and tall",
+   "words": [
+    "Where is it? Did I step on it?",
+    "It could stand to grow.",
+    "That fills the sky nicely.",
+    "Magnificent. I had to look up."
+   ]
+  },
+  {
+   "name": "Tik",
+   "taste": "loves many different blocks",
+   "words": [
+    "All one block. All of it.",
+    "A little more variety, please.",
+    "Such a good mix!",
+    "So many blocks! I counted twice."
+   ]
+  },
+  {
+   "name": "Old Wen",
+   "taste": "loves small details and light",
+   "words": [
+    "Nobody could live here.",
+    "It wants a lamp and a chair.",
+    "Somebody thought about this.",
+    "I would move in tomorrow."
+   ]
+  }
+ ],
+ "kit": [
+  "oak_planks",
+  "stone_bricks",
+  "white_concrete",
+  "red_concrete",
+  "blue_concrete",
+  "glass",
+  "oak_stairs",
+  "lamp",
+  "oak_leaves"
+ ]
+}

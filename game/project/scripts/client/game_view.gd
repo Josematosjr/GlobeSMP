@@ -20,6 +20,8 @@ func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## a hint
 func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right click. True: done.
 func table() -> GameTable: return null ## the screen of a game that is played on one, new every time it is opened
 func on_screen() -> bool: return false ## is there something to show in table() now? Then c.ui.open("games") opens it
+func guard(_target: Dictionary) -> Variant: return null ## why this block can't be broken in the game, "" when it can, null: as everywhere
+func offers(_item: String) -> bool: return true ## may this be taken from the list of all things, in a game that lends them?
 func done() -> void: pass ## the game is over or this player left: take away what stands in the world
 func marks() -> Array: return [] ## signs in the world, as in ClientPart
 

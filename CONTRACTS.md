@@ -441,6 +441,10 @@ Races (`"where": "world"`: a game in the open world, on real land). `data/races.
 - What players have comes first. When a save meets a course for the first time, `PlaceGuard` leaves it out in that world for good if anything players made, claimed or parked is on a plot it touches (`courses_known`, `courses_off` in the save, `Race.off` in both programs): it isn't offered there and forbids nothing. So never reuse the id of a course for another way; a course that moves gets a new id.
 - `GameView.driving(keys)` may change the keys shown to somebody at the controls.
 
+Showpiece, the build battle (`scripts/showground.gd`: ground, plots, what may be placed, the jury; `data/showground.json`: themes, grounds, words of the jury; `server/round_showpiece.gd`, `client/game_showpiece.gd`). Its players are lent creative mode, but nothing goes through the server's own building: the round answers `place`, `home_place` and `break` itself with `Stage.change`. So no chest gets a content, nothing falls, grows, burns or is saved, and no part hears of it. A block whose `use` would do something for real has to be in `Showground.NOT`. A new theme or ground is a line in the data. Two more things a view may say, for every game that lends blocks:
+- `GameView.guard(target)`: why a block can't be broken here, `""` when it can, `null` for the usual rules.
+- `GameView.offers(item)`: whether the list of all things shows it.
+
 Speed: nothing runs while nobody plays. A game sends events and plans, not places: whatever moves on a path is worked out from the server's clock on both sides.
 
 ## 11. Land, nations and who may do what where (owned by the nations thread)
