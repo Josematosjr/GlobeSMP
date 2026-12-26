@@ -9,6 +9,7 @@ render_mode cull_back, ambient_light_disabled, specular_disabled, skip_vertex_tr
 #endif
 #include "bend.gdshaderinc"
 #include "air.gdshaderinc"
+#include "wide.gdshaderinc"
 #include "window.gdshaderinc"
 varying vec4 hz;
 varying vec3 wp;
@@ -68,6 +69,7 @@ void fragment() {
 	if (g_bend.w > 0.99 && here.w > 0.0 && (pole < 0.0 || pole > 1.0)) discard;
 	float up_ = g_bend.w;
 	vec3 cl = mix(col, mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.8) * 0.82, up_);
+	if (sea < 0.5) cl *= wide_tint(wide_patch(wp.xz + g_ground_at.xy) * (1.0 - smoothstep(1500.0, 5000.0, length(flatpos) + g_anchor.y)));
 	float far = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	vec2 lamp = texture(lights, here.xy + flatpos * here.zw).rg;
 	float away = length(flatpos);

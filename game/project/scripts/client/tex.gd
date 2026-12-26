@@ -42,12 +42,14 @@ static func _load_art() -> void:
 		if head.loose[i]: loose[head.faces[i]] = true
 
 static var loose := {} ## faces that the ground shaders may slide and mirror from block to block
-## One bit per layer, 32 to a number: is it in loose?
-static func loose_bits() -> PackedInt32Array:
+## One bit per layer, 32 to a number: is it in loose? With turf: is it the top of turf, with more pictures right after it?
+static func loose_bits(turf := false) -> PackedInt32Array:
 	if art.is_empty(): _load_art()
 	var out := PackedInt32Array()
 	out.resize(32)
-	for i in Data.layers.size(): if loose.has("%s.%s" % [Data.layers[i].id, Data.layers[i].pattern]): out[i >> 5] |= 1 << (i & 31)
+	for i in Data.layers.size():
+		var l: Dictionary = Data.layers[i]
+		if art.has("%s.grass_a" % l.id) and l.pattern == "grass_top" if turf else loose.has("%s.%s" % [l.id, l.pattern]): out[i >> 5] |= 1 << (i & 31)
 	return out
 ## The same for painted windows, which light up at night.
 static func glass_bits() -> PackedInt32Array:

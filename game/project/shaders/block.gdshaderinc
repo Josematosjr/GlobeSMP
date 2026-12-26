@@ -40,15 +40,14 @@ void unpack_block(vec3 v, vec4 c0, out vec3 n, out int face, out float la, out v
 #endif
 // How much a pixel shines by itself is kept in its alpha: 1 is not at all, 0.5 is fully.
 float shine(float a) { return clamp(2.0 - a * 2.0 - 0.02, 0.0, 1.0); }
-#ifndef SIMPLE
 uniform ivec4 loose[8]; // one bit per layer: may this face be slid and mirrored from block to block?
 bool is_loose(float la) { int i = int(la); return ((loose[i >> 7][(i >> 5) & 3] >> (i & 31)) & 1) != 0; }
 varying flat vec2 play; // how much of that this face allows: sideways and mirrored, also upright
 // The same picture never sits twice side by side: each block slides, mirrors and tints it by its own place.
 // The size to read is worked out before that, or seams would show between blocks.
-vec4 natural(float far) {
+vec4 natural(float la, float far) {
 	vec2 cell = floor(uvc), u = uvc;
-	vec2 q = fract(cell * vec2(0.7548777, 0.5698403) + layer * 0.31);
+	vec2 q = fract(cell * vec2(0.7548777, 0.5698403) + la * 0.31);
 	q += dot(q, q.yx + 3.7);
 	float r = fract(q.x * q.y * 7.13);
 	vec2 dx = dFdx(uvc) * 16.0, dy = dFdy(uvc) * 16.0;
@@ -59,11 +58,10 @@ vec4 natural(float far) {
 		if (play.y > 0.0 && mod(k, 4.0) > 1.5) u.y = -u.y;
 		u += floor(vec2(k * 0.25, k * 0.5)) * 0.25 * play;
 	}
-	vec4 c = textureLod(tex, vec3(u, layer), lod);
+	vec4 c = textureLod(tex, vec3(u, la), lod);
 	c.rgb *= 1.0 + (r - 0.5) * 0.14 * (1.0 - smoothstep(30.0, 90.0, far));
 	return c;
 }
-#endif
 vec3 indirect() {
 	float s = shade.y * shade.y;
 	return (amb * s + (lamp_light(shade.z) + g_deep) * dim) * mix(0.5, 1.0, shade.x);

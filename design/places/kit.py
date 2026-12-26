@@ -8,7 +8,7 @@
 
 x grows east, z grows south, y up. A piece starts out as "keep" everywhere (leaves the land alone); "air" carves.
 See PLACES.md in the project's toolchain folder and README.md here."""
-import gzip, hashlib, json, math, os
+import collections, gzip, hashlib, json, math, os
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -214,6 +214,98 @@ class Piece:
                 m = lit if lit and r.random() < share else name
                 q = (a, y, z0, a + w - 1, y + h - 1, z0) if along == 0 else (x0, y, a, x0, y + h - 1, a + w - 1)
                 self.box(*q, m)
+
+    def put(self, x, y, z, name, back="n", on=False, flip=False):
+        """A piece of furniture, a door or a real stair with all its parts. back: the side its back stands against (n, w, s, e);
+        a bed has its head there, a stair climbs that way, a door's sheet hangs on that side of its block. on: open or lit. flip: upside down, or a door hinged right."""
+        t = "nwse".index(back); b = furniture()[name]; on = on and "on" in b; flip = flip and "flip" in b
+        for i, c in enumerate(b.get("cells", [{}])):
+            u, v, w = c.get("at", [0, 0, 0])
+            for _ in range(t): u, w = w, -u
+            state = "-".join((["part%d" % i] if i else []) + (["on"] if on else []) + (["flip"] if flip else []))
+            self.box(x + u, y + v, z + w, x + u, y + v, z + w, name + ("~" + state if state else "") + ("~%d" % t if t and b.get("turns", 1) > 1 else ""))
+
+    def homely(self, wood="oak", seed=0, share=0.14, doors=0.6, kitchen=False, area=None):
+        """Real furniture for houses that are already drawn: two blocks of wool on a floor under a roof become a bed with something beside it, narrow
+        doorways get a door that stands open, lamps under a ceiling hang from it, and bare spots along inside walls get a few pieces. Paths to chests stay free."""
+        r, v, names = rng("homely", self.p.id, self.name, seed), self.v, self.p.pal
+        full = np.zeros(256, bool); soft = np.zeros(256, bool)
+        for i, n in enumerate(names):
+            full[i] = i > 1 and n in opaque(); soft[i] = n in ("snow_block", "water") or "leaves" in n or "log" in n
+        bare = np.zeros(256, bool)                   # caves and mines stay empty
+        for i, n in enumerate(names): bare[i] = n in ("stone", "dirt", "coarse_dirt", "gravel", "sand", "red_sand", "granite", "limestone", "andesite", "moss_block", "grass_block")
+        S = full[v] & ~soft[v]; free = v <= 1; w, h, d = v.shape
+        roof = np.zeros_like(S)                      # a ceiling 3 to 8 blocks above this one
+        for k in range(3, 9): roof[:, :h - k] |= S[:, k:]
+        for i, n in enumerate(names):
+            if "awning" in n: roof &= ~np.isin(v, [i])
+        inside = roof & (v != 0)
+        keep = np.zeros((w, d), bool)
+        for c in self.p.chests:
+            if c["piece"] == self.name: keep[max(0, c["x"] - 2):c["x"] + 3, max(0, c["z"] - 2):c["z"] + 3] = True
+        side = {"n": (0, -1), "s": (0, 1), "w": (-1, 0), "e": (1, 0)}; back = {"n": "s", "s": "n", "w": "e", "e": "w"}; count = collections.Counter()
+        ok = lambda x, z: 1 < x < w - 2 and 1 < z < d - 2 and (area is None or area[0] <= x <= area[2] and area[1] <= z <= area[3])
+        have = furniture()
+        # beds
+        for i, n in enumerate(list(names)):
+            if not n.endswith("_wool") or n[:-5] + "_bed" not in have: continue
+            for x, y, z in np.argwhere((v == i) & inside):
+                if not ok(x, z) or v[x, y, z] != i or not S[x, y - 1, z] or not free[x, y + 1, z]: continue
+                near = [q for q, (a, b) in side.items() if v[x + a, y, z + b] == i]
+                if len(near) != 1: continue
+                a, b = side[near[0]]
+                if sum(v[x + a + e, y, z + b + f] == i for e, f in side.values()) != 1 or not S[x + a, y - 1, z + b] or not free[x + a, y + 1, z + b]: continue
+                head = near[0] if S[x + 2 * a, y, z + 2 * b] or S[x + 2 * a, y + 1, z + 2 * b] else back[near[0]]
+                fx, fz = (x, z) if head == near[0] else (x + a, z + b)
+                v[x, y, z] = v[x + a, y, z + b] = 1; self.put(fx, y, fz, n[:-5] + "_bed", head); count["beds"] += 1
+                hx, hz = fx + side[head][0], fz + side[head][1]
+                for q in ("nswe" if head in "we" else "wens")[:2]:
+                    e, f = side[q]
+                    if ok(hx + e, hz + f) and v[hx + e, y, hz + f] == 1 and S[hx + e, y - 1, hz + f] and not keep[hx + e, hz + f] and (S[hx + e + side[head][0], y, hz + f + side[head][1]]):
+                        self.put(hx + e, y, hz + f, "nightstand", head); break
+        # doors
+        shut = np.zeros((w, d), bool)
+        for x, y, z in np.argwhere((v == 1) & (np.roll(v, -1, 1) == 1) & np.roll(S, 1, 1)):
+            if not ok(x, z) or y + 5 >= h or S[x, y + 2, z] == S[x, y + 3, z] == False: continue
+            for (a, b), t in (((1, 0), "n"), ((0, 1), "w")):
+                u, m = v[x - a, y, z - b], v[x + a, y, z + b]
+                if u != m or not S[x - a, y:y + 2, z - b].all() or not S[x + a, y:y + 2, z + b].all(): continue
+                if not all(free[x + s * b, y:y + 2, z + s * a].all() and S[x + s * b, y - 1, z + s * a] and not (S[x + s * b - a, y, z + s * a - b] and S[x + s * b + a, y, z + s * a + b]) for s in (-1, 1)): continue
+                shut[x - 2:x + 3, z - 2:z + 3] = True
+                if r.random() > doors: continue
+                if not S[x, y + 2, z]: v[x, y + 2, z] = v[x - a, y + 1, z - b]
+                self.put(x, y, z, wood + "_door", t, on=True, flip=r.random() < 0.5); count["doors"] += 1; break
+        # lamps that hang
+        for n, to in (("lamp", "ceiling_light"), ("lantern", "pendant_lamp")):
+            if n not in names: continue
+            for x, y, z in np.argwhere((v == names.index(n)) & np.roll(S, -1, 1)):
+                if ok(x, z) and all(free[x + a, y, z + b] for a, b in side.values()) and free[x, y - 1, z]: v[x, y, z] = 1; self.put(x, y, z, to, on=True); count["lamps"] += 1
+        # in the middle of a room: a table with chairs under a lamp, or a rug
+        cloth = ("red", "blue", "green", "yellow", "orange", "purple", "brown", "cyan")
+        for x, y, z in np.argwhere((v == 1) & roof & np.roll(S, 1, 1) & (np.roll(v, -1, 1) == 1)):
+            if not ok(x, z) or bare[v[x, y - 1, z]] or r.random() > share * 1.5: continue
+            q = (slice(x - 2, x + 3), slice(z - 2, z + 3))
+            if shut[q].any() or keep[q].any() or not (v[q[0], y, q[1]] == 1).all() or not (v[q[0], y + 1, q[1]] == 1).all() or not S[q[0], y - 1, q[1]].all() or not roof[q[0], y, q[1]].all(): continue
+            if r.random() < 0.6:
+                self.put(x, y, z, wood + "_table"); e = r.random() < 0.5
+                for t in ("we" if e else "ns"): self.put(x + side[t][0], y, z + side[t][1], wood + "_chair", t)
+                up = next((k for k in range(y + 2, min(h - 1, y + 7)) if v[x, k, z] != 1), None)
+                if up and S[x, up, z] and up > y + 2: self.put(x, up - 1, z, "pendant_lamp", on=True)
+            else:
+                c = cloth[int(r.integers(0, len(cloth)))]
+                for i in (-1, 0, 1):
+                    for j in (-1, 0, 1): self.put(x + i, y, z + j, c + "_rug")
+            shut[x - 4:x + 5, z - 4:z + 5] = True; count["sets"] += 1
+        # along the walls
+        things = [wood + "_chair", "potted_plant", "dresser", "bookcase", "wardrobe", "coffee_table", wood + "_table", "bench"] + (["kitchen_counter", "stove", "kitchen_sink", "fridge"] if kitchen else ["vase", wood + "_chair"])
+        for x, y, z in np.argwhere((v == 1) & roof & np.roll(S, 1, 1) & (np.roll(v, -1, 1) == 1)):
+            if not ok(x, z) or keep[x, z] or shut[x, z] or r.random() > share or v[x, y, z] != 1: continue
+            for q, (a, b) in side.items():
+                if not (S[x + a, y, z + b] and S[x + a, y + 1, z + b]) or bare[v[x + a, y + 1, z + b]] or bare[v[x, y - 1, z]]: continue
+                around = [(x + i, z + j) for i in range(-1, 2) for j in range(-1, 2) if (i * a + j * b) <= 0 and (i, j) != (0, 0)]
+                if all(free[i, y, j] and v[i, y, j] == 1 and S[i, y - 1, j] for i, j in around): self.put(x, y, z, things[int(r.integers(0, len(things)))], q); shut[x - 1:x + 2, z - 1:z + 2] = True; count["pieces"] += 1
+                break
+        return dict(count)
 
     def paste(self, other, x, y, z, turn=0, mirror=False):
         """Copies another piece (or array) in, skipping its keep cells."""
@@ -435,7 +527,7 @@ class Place:
 
     def num(self, name):
         if name not in self.pal:
-            assert name in colors(), f"no block called {name} ({self.id})"
+            assert name.split("~")[0] in colors(), f"no block called {name} ({self.id})"
             assert len(self.pal) < 250, "too many kinds of block in " + self.id
             self.pal.append(name)
         return self.pal.index(name)
@@ -532,6 +624,26 @@ def block_files():
     return [os.path.join(names[f], f) for f in sorted(names)]
 
 
+_furniture = None
+
+
+def furniture():
+    """Everything that is not a cube: how it turns and which parts it has."""
+    global _furniture
+    if _furniture is None: _furniture = {b["id"]: b for f in block_files() for b in json.load(open(f))["blocks"] if b["shape"] == "model"}
+    return _furniture
+
+
+def ways():
+    """The names of all blocks, with every way a piece of furniture can stand (see scripts/pieces.gd)."""
+    out = {b["id"] for f in block_files() for b in json.load(open(f))["blocks"]}
+    for b in furniture().values():
+        kinds = ["-".join((["part%d" % i] if i else []) + (["on"] if on else []) + (["flip"] if flip else []))
+                 for i in range(len(b.get("cells", [{}]))) for on in range(1 + ("on" in b)) for flip in range(1 + ("flip" in b))]
+        out |= {b["id"] + ("~" + k if k else "") + ("~%d" % t if t else "") for k in kinds for t in range(b.get("turns", 1))}
+    return out
+
+
 _opaque = None
 
 
@@ -575,7 +687,7 @@ def preview(place, path, view=0, scale=3, ground="grass_block", only=None):
         s[q.v > 0] = q.v[q.v > 0]
     V[V == 1] = 0
     V = np.rot90(V, view, (0, 2))
-    pal = np.array([colors().get(n, [255, 0, 255]) for n in place.pal], float)
+    pal = np.array([colors().get(n.split("~")[0], [255, 0, 255]) for n in place.pal], float)
     w, h, d = V.shape
     # looking towards -x, -z from above: faces +x, +z and top are visible
     pad = np.zeros((w + 1, h + 1, d + 1), np.uint8); pad[:w, :h, :d] = V

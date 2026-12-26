@@ -68,7 +68,8 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		b.wood = uint8_t(int(d.get("wood", 0)));
 		b.light = uint8_t(int(d.get("light", 0)));
 		b.level = uint8_t(int(d.get("level", 0)));
-		b.top = U(d, "top"); b.side = U(d, "side"); b.bottom = U(d, "bottom");
+		b.top = U(d, "top"); b.side = U(d, "side"); b.bottom = U(d, "bottom"); b.edge = U(d, "edge");
+		b.ground = d.get("ground", false);
 		Color c = d.get("color", Color(1, 0, 1));
 		b.r = uint8_t(c.r * 255); b.g = uint8_t(c.g * 255); b.b = uint8_t(c.b * 255);
 		if (b.shape == SHAPE_LIQUID && b.level < 8) REG.water[b.level] = uint16_t(i);
@@ -1290,7 +1291,7 @@ void GlobeWorld::_bind_methods() {
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz"); B(map_page, "bx", "bz", "step", "n", "found"); B(map_plan); B(map_live, "page", "bx", "bz", "step", "n");
-	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_most, "tris"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
+	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(ground_picture); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_most, "tris"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
 	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
 #ifdef GLOBE_DEV
 	B(dev_view, "x", "y", "z", "yaw", "pitch", "w", "h", "near");

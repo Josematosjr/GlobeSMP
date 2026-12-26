@@ -85,3 +85,4 @@ for x, z in ((104, 44), (92, 78), (88, 112), (62, 121), (118, 112), (146, 122), 
 
 p.chest(a, *cst["bunker"], "settlement", "vault"); q = cst["fort"]; p.chest(a, q[0], Y[2] + 1, q[1], "military", "chest"); q = cst["tidy"]; p.chest(a, q[0], Y[0] + 1, q[1], "settlement", "chest"); p.chest(a, *wt, "ruin_common", "chest"); p.chest(a, *bus, "ruin_common", "crate")
 p.pad(74, 26, y=109, at=(0, 0)); p.pad(50, 24, y=109, at=(-40, 10)); p.pad(50, 24, y=109, at=(40, 10)); p.pad(46, 22, y=109, at=(0, -38))
+a.homely("maple", kitchen=True)

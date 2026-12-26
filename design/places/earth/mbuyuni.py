@@ -74,3 +74,4 @@ for u, v in ((70, 90), (108, 88), (78, 98), (62, 50), (142, 92), (96, 118)): a.l
 
 p.chest(a, 96, bao + 12, 80, "wild", "vault"); p.chest(a, *plane, "settlement", "chest"); p.chest(a, 28 + 21, sc + 1, 76 + 8, "ruin_common", "crate"); p.chest(a, 148, yk + 1, 35, "wild", "chest"); p.chest(a, huts[8][0] + 2, Yh[8] + 1, huts[8][1] - 2, "settlement", "chest")
 p.pad(72, 28, y=109, at=(0, 2)); p.pad(46, 24, y=109, at=(-44, 4)); p.pad(46, 24, y=109, at=(46, 10)); p.pad(40, 22, y=109, at=(0, -48))
+a.homely("acacia")
