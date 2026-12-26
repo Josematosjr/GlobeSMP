@@ -162,7 +162,7 @@ func boom(b: int, pos: Array, r: float, hit: float, what: String, by := {}) -> v
 	if what == "smoke":
 		smoke.append({"b": b, "pos": pos, "r": r, "until": s.time + SMOKE})
 		smoke.sort_custom(func(x, y): return x.until < y.until)
-	s.send_to(s.players.values().filter(func(p): return p.ready and p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN).map(func(p): return p.peer), "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
+	s.send_to(s.players.values().filter(func(p): return p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN).map(func(p): return p.peer), "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
 	for q in s.parts: q.boom(b, pos, r, what, by)
 	if what == "smoke" or b < 0: return
 	var w: GlobeWorld = s.world(b)

@@ -40,7 +40,7 @@ var smooth_y := 0.0
 var pos_ok := false
 var fight ## part_combat.gd: stance, guard, aiming
 var pace := 1.0 ## how fast they can walk with what they do: behind a shield, aiming, stunned
-var zoom := 1.0 ## aiming brings things closer
+var zoom := 1.0 ## the view is this many times closer: aiming (part_combat.gd) and the camera (part_photo.gd)
 var slip := 0.0 ## seconds in which a push carries them on
 var _rush := Vector3.ZERO ## a lunge or a dodge: this speed for so long
 var _rush_t := 0.0

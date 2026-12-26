@@ -19,7 +19,7 @@ func key(_k: Key) -> bool: return false ## a key while no screen is open. True: 
 func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## a hint for the right button or a key
 func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right click. True: done.
 func table() -> GameTable: return null ## the screen of a game that is played on one, new every time it is opened
-func on_screen() -> bool: return Games.info(round_.get("game", "")).get("where", "") == "table" ## is there something to show in table() now? A game in the world can have screens too: c.ui.open("games")
+func on_screen() -> bool: return false ## is there something to show in table() now? Then c.ui.open("games") opens it
 func done() -> void: pass ## the game is over or this player left: take away what stands in the world
 func marks() -> Array: return [] ## signs in the world, as in ClientPart
 

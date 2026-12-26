@@ -20,6 +20,7 @@ func start() -> void:
 func spot(p: Dictionary, o: Dictionary) -> void: s.send(p, "quests_board", o.id.trim_prefix("board:"))
 
 func fresh() -> Dictionary: return {"open": {}, "done": "", "day": 0, "paid": 0, "taken": {}, "track": "", "count": 0}
+func facts(p: Dictionary) -> Array: return [["quest", "Quests finished", str(int(mine(p).count))]]
 func acts() -> Dictionary: return {"quests_take": 1, "quests_give": 1, "quests_end": 2, "quests_drop": 1, "quests_track": 1}
 
 func joined(p: Dictionary) -> void:
@@ -33,6 +34,11 @@ func joined(p: Dictionary) -> void:
 	s.send(p, "quests", {"open": m.open, "done": m.done, "track": m.track, "taken": m.taken, "count": m.count, "paid": m.paid if m.day == s.today() else 0})
 
 func left(p: Dictionary) -> void: for d in [waits, done, stood]: d.erase(p.id)
+
+func midway(p: Dictionary) -> Dictionary: # only those with a clock can be lost
+	var open: Dictionary = mine(p).open
+	var l := open.keys().filter(func(id): return open[id].has("until")).map(func(id): return "\"%s\"" % Quests.get_quest(id, open[id]).get("title", ""))
+	return {} if l.is_empty() else {"text": "The clock of %s keeps running." % l[0] if l.size() == 1 else "The clocks of %s keep running." % " and ".join(l)}
 
 ## A saved job may ask for things that an update renamed or removed.
 func _known(q: Dictionary) -> bool:
