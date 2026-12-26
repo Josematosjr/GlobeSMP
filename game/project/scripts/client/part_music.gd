@@ -18,7 +18,7 @@ var at_ := 0.0 ## seconds into it
 var loud := 0.0
 var from := Vector3.ZERO ## where it comes from, in the view
 var decks: Array[AudioStreamPlayer] = []
-var deck := 0
+var side := 0
 var notes: Array[AudioStreamPlayer] = []
 var note_i := 0
 var tick := -1
@@ -154,7 +154,7 @@ func _listen(dt: float) -> void:
 			since = what[1]
 			from = place
 	loud = most
-	var a := decks[deck]
+	var a := decks[side]
 	if best != song:
 		if best != "":
 			var s := Tune.get_song(best)
@@ -162,8 +162,8 @@ func _listen(dt: float) -> void:
 				best = ""
 				most = 0.0
 			else:
-				deck = 1 - deck
-				a = decks[deck]
+				side = 1 - side
+				a = decks[side]
 				a.stream = s
 				a.volume_db = -60.0
 				a.play(since)
@@ -176,7 +176,7 @@ func _listen(dt: float) -> void:
 			var off := absf(a.get_playback_position() - since)
 			if minf(off, Tunes.length(song) - off) > 0.12: a.seek(since)
 	for i in 2:
-		var to := linear_to_db(maxf(0.0005, most * 0.55)) if i == deck and song != "" else -70.0
+		var to := linear_to_db(maxf(0.0005, most * 0.55)) if i == side and song != "" else -70.0
 		decks[i].volume_db = move_toward(decks[i].volume_db, to, dt * (70.0 / FADE if to < decks[i].volume_db else 90.0))
 		if decks[i].volume_db < -66.0 and decks[i].playing: decks[i].stop()
 
