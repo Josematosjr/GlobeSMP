@@ -148,25 +148,39 @@ func copySet(src, dst string) error {
 	if err := copyDB(filepath.Join(src, "world", worldDB), filepath.Join(dst, "world", worldDB)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err // without a world.db the game server simply never ran
 	}
-	return copyExtras(filepath.Join(src, "backend"), filepath.Join(dst, "backend"))
+	return copyExtras(src, dst)
 }
 
-// copyExtras takes the small files beside the accounts: the game server's key, news and pictures.
+// copyExtras takes the small files beside the two databases, such as keys, news and pictures.
 func copyExtras(src, dst string) error {
 	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(src, p)
+		name := filepath.ToSlash(rel)
 		if d.IsDir() {
-			if rel == "releases" {
+			// Releases are published again. The game's own backups and damaged files are not part of the data.
+			if name == "backend/releases" || name == "world/backups" || strings.HasPrefix(name, "world/damaged-") {
 				return filepath.SkipDir
 			}
 			return os.MkdirAll(filepath.Join(dst, rel), 0o700)
 		}
-		if !d.Type().IsRegular() || strings.HasPrefix(rel, accountsDB) || rel == "release-signing.key" || strings.HasSuffix(rel, ".tmp") {
+		skip := strings.HasPrefix(name, "backend/"+accountsDB) || strings.HasPrefix(name, "world/"+worldDB) ||
+			name == "backend/release-signing.key" || strings.HasSuffix(name, ".tmp") || !strings.Contains(name, "/")
+		if skip || !d.Type().IsRegular() {
 			return nil
 		}
+		return copyFile(p, filepath.Join(dst, rel), 0o600)
+	})
+}
+
+func copyTree(src, dst string) error {
+	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return err
+		}
+		rel, _ := filepath.Rel(src, p)
 		return copyFile(p, filepath.Join(dst, rel), 0o600)
 	})
 }
