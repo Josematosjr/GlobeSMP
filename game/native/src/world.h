@@ -16,6 +16,7 @@
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/string.hpp>
 
 struct sqlite3;
 
@@ -171,6 +172,9 @@ public:
 	godot::Dictionary raycast(int64_t ox, int64_t oz, godot::Vector3 from, godot::Vector3 dir, float len, bool liquids) const;
 	godot::PackedInt32Array tick_fluids(int budget);
 	godot::PackedByteArray map_image(int w, int h) const;
+	godot::PackedByteArray sky_image(int w, int h) const;
+	int lamps(int cx, int cz) const;
+	static godot::PackedByteArray sky_pixels(const godot::PackedByteArray &sky, const godot::PackedInt32Array &placed, const godot::String &kind);
 #ifdef GLOBE_DEV
 	godot::PackedByteArray dev_view(double x, double y, double z, double yaw, double pitch, int w, int h, int near_); // see devview.h
 #endif

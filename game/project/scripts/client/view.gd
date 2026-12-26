@@ -168,7 +168,7 @@ func _make_globes() -> void:
 			a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(a)
 		add_child(root)
-		globes[p.id] = {"node": root, "mat": mt, "atmo": am, "map": null}
+		globes[p.id] = {"node": root, "mat": mt, "atmo": am, "map": null, "sky": PackedByteArray(), "lights": null, "job": -1, "stale": false, "at": -100.0}
 
 ## Planet pictures are made from the same generator as the ground, off the main thread.
 var map_jobs := {}
@@ -178,15 +178,48 @@ func want_map(id: String) -> Image:
 	if not map_jobs.has(id):
 		var w := core(id)
 		var box := []
-		map_jobs[id] = [WorkerThreadPool.add_task(func(): box.append(w.map_image(1536, 768))), box]
+		map_jobs[id] = [WorkerThreadPool.add_task(func(): box.append(w.sky_image(NightLights.W, NightLights.H))), box]
 	elif WorkerThreadPool.is_task_completed(map_jobs[id][0]):
 		WorkerThreadPool.wait_for_task_completion(map_jobs[id][0])
-		var im := Image.create_from_data(1536, 768, false, Image.FORMAT_RGB8, map_jobs[id][1][0])
+		var raw: PackedByteArray = map_jobs[id][1][0]
+		map_jobs[id][1].clear()
+		var im := Image.create_from_data(NightLights.W, NightLights.H, false, Image.FORMAT_RGB8, raw.slice(0, NightLights.W * NightLights.H * 3))
 		g.map = im
+		g.sky = raw
+		g.stale = true
 		var mip: Image = im.duplicate()
 		mip.generate_mipmaps()
 		g.mat.set_shader_parameter("map", ImageTexture.create_from_image(mip))
 	return g.map
+
+# ------------------------------------------------------------------ lights on the night side
+var placed := {} ## planet id -> {cell: brightness}, what players built
+## The server tells which cells of a planet shine, all of them at first and later the ones that changed.
+func more_lights(d: Dictionary) -> void:
+	for b in d:
+		var id: String = Data.planets[b].id
+		if not placed.has(id): placed[id] = {}
+		for v in d[b]: placed[id][v & 0x1fffff] = v
+		globes[id].stale = true
+
+## Lamps and what shines in nature, one picture per planet. Made on another thread, at most every few seconds.
+func _night_map(id: String, g: Dictionary) -> void:
+	if g.job >= 0:
+		if not WorkerThreadPool.is_task_completed(g.job): return
+		WorkerThreadPool.wait_for_task_completion(g.job)
+		g.job = -1
+		if g.lights: g.lights.update(g.made)
+		else: g.lights = ImageTexture.create_from_image(g.made)
+		g.made = null
+		g.mat.set_shader_parameter("lights", g.lights)
+	if not g.stale or not g.map or time - g.at < 4.0 and time > g.at: return
+	g.stale = false
+	g.at = time
+	var list := PackedInt32Array(placed.get(id, {}).values())
+	g.job = WorkerThreadPool.add_task(func():
+		var im := Image.create_from_data(NightLights.W, NightLights.H, false, Image.FORMAT_RG8, GlobeWorld.sky_pixels(g.sky, list, "night"))
+		im.generate_mipmaps()
+		g.made = im)
 
 # ------------------------------------------------------------------ frames
 ## Point the view at a body (or -1 for space) near a position [x, y, z].
@@ -272,6 +305,7 @@ func render(dt: float, eye: Vector3) -> void:
 		bend_t = Space.bend_amount(pl, eye.y)
 		if not station:
 			var f := Space.lat(pl, oz + eye.z)
+			_ground_lights(pl, ox + eye.x, oz + eye.z)
 			_bend(here(), Vector4(pl.radius, sin(f), cos(f), bend_t), eye, Transform3D(Basis(), Vector3(eye.x, 0, eye.z)))
 		var near := eye.y < 620.0
 		here().poll()
@@ -295,6 +329,7 @@ func render(dt: float, eye: Vector3) -> void:
 			var an := Vector3(fl[0] - fx, fl[1], fl[2] - fz)
 			var f := Space.lat(p, fl[2])
 			var foot := Space.to_space(p, fl[0], 0.0, fl[2], time)
+			_ground_lights(p, fl[0], fl[2])
 			_bend(w, Vector4(p.radius, sin(f), cos(f), 1.0), an, Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so)))
 			w.set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
 			w.poll()
@@ -324,11 +359,18 @@ func render(dt: float, eye: Vector3) -> void:
 		var r: float = p.radius - (45.0 + maxf(0.0, d - p.radius) * 0.006 if id == active else 0.0)
 		var bs := to_local.basis * Basis(Vector3.UP, Space.spin(p, time)) * Basis.from_scale(Vector3.ONE * r * k)
 		g.node.transform = Transform3D(bs, eye + to_local.basis * rel * k)
+		_night_map(id, g)
+		g.mat.set_shader_parameter("sun", sun_dir)
 		if g.atmo: g.atmo.set_shader_parameter("sun", sun_dir)
 	var srel := Space.diff(Space.POS.meridian, eye_space)
 	station_proxy.follow(self, station, to_local.basis * srel, dt)
 	_light(pl, space, station, sun_dir, eye, dt)
 
+## Where distant land finds its lights: the place of the view on the planet's picture.
+func _ground_lights(p: Dictionary, x: float, z: float) -> void:
+	var g: Dictionary = globes[p.id]
+	mats[3].set_shader_parameter("lights", g.lights)
+	mats[3].set_shader_parameter("here", Vector4(x / p.width, z / p.depth, 1.0 / p.width, 1.0 / p.depth))
 ## How distant land curves, told to the shaders and to the code that skips what is out of view.
 func _bend(w: GlobeWorld, b: Vector4, at: Vector3, out: Transform3D) -> void:
 	var rs := RenderingServer
@@ -346,6 +388,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var c := {"day": Color(0.03, 0.04, 0.08), "horizon": Color(0.03, 0.04, 0.08), "sunset": Color(0, 0, 0), "night": Color(0.005, 0.007, 0.015)}
 	if not outer: for k in c: c[k] = Color(pl.sky[k])
 	sky_mat.set_shader_parameter("sun", sd)
+	mats[3].set_shader_parameter("sun", sd)
 	sky_mat.set_shader_parameter("space", vac)
 	sky_mat.set_shader_parameter("air", air)
 	for k in c: sky_mat.set_shader_parameter(k, c[k])
@@ -372,7 +415,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
 	sun.shadow_enabled = shadows and vis > 0.02 and not space
 	var dl: Color = c.day.lerp(c.horizon, 0.5).srgb_to_linear()
-	var amb := Vector3(dl.r * 0.92, dl.g * 0.96, dl.b * 1.08) * 0.45 * air * day # cool shade against a warm sun + Vector3(0.05, 0.06, 0.11) * (1.0 - day) + Vector3(0.05, 0.05, 0.055)
+	var amb := Vector3(dl.r * 0.92, dl.g * 0.96, dl.b * 1.08) * 0.45 * air * day + Vector3(0.05, 0.06, 0.11) * (1.0 - day) + Vector3(0.05, 0.05, 0.055)
 	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055)
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	RenderingServer.global_shader_parameter_set("g_ambient", amb)
