@@ -10,6 +10,7 @@ var last := {} ## peer -> [time, id]
 func fresh() -> Dictionary: return {"guide": {}}
 func joined(p: Dictionary) -> void: s.send(p, "photo_guide", mine(p).guide)
 func left(p: Dictionary) -> void: last.erase(p.peer)
+func facts(p: Dictionary) -> Array: return [["camera", "Animals in the field guide", "%d of %d" % [mine(p).guide.keys().filter(func(k): return Data.animal_by_id.has(k)).size(), Data.animals.size()]]]
 func acts() -> Dictionary: return {"photo_take": 1}
 
 func act(p: Dictionary, _kind: String, a: Array) -> void:
@@ -17,7 +18,8 @@ func act(p: Dictionary, _kind: String, a: Array) -> void:
 	var zoom: float = Photos.ZOOM[clampi(int(a[0]), 0, 2)]
 	var got := subject(p, zoom)
 	var was: Array = last.get(p.peer, [-99.0, ""])
-	last[p.peer] = [s.time, got.get("id", "")]
+	var one := str(got.get("beast", got.get("id", "")))
+	last[p.peer] = [s.time, one]
 	if got.is_empty(): return s.send(p, "photo_took", {})
 	var g: Dictionary = mine(p).guide
 	var had := int(g.get(got.id, 0))
@@ -28,7 +30,7 @@ func act(p: Dictionary, _kind: String, a: Array) -> void:
 		g[got.id] = got.stars
 		p.dirty = true
 	if pay > 0: s.pay("globe", p.id, pay, "photo")
-	if got.id != was[1] or s.time - was[0] > 60.0: s.did(p, "photo", got.id, 1) # the same cow ten times is one picture
+	if one != was[1] or s.time - was[0] > 60.0: s.did(p, "photo", got.id, 1) # the same cow ten times is one picture
 	if got.has("beast"):
 		var id: String = s.part("events").lost(p.b, got.beast)
 		if id: s.part("events").found(p, id)

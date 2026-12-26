@@ -22,6 +22,7 @@ func fresh() -> Dictionary: return {"log": {}}
 func joined(p: Dictionary) -> void: s.send(p, "fish_log", [mine(p).log, best])
 func left(p: Dictionary) -> void: _in(p)
 
+func facts(p: Dictionary) -> Array: return [["fish", "Kinds of fish caught", "%d of %d" % [mine(p).log.size(), Fishes.list.size()]]]
 func acts() -> Dictionary: return {"fish_cast": 1, "fish_pull": 0, "fish_end": 1}
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	match kind:

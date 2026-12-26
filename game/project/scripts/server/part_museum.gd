@@ -21,6 +21,7 @@ func _stand(t: Dictionary) -> void:
 
 func spot(p: Dictionary, o: Dictionary) -> void: s.send(p, "museum_open", o.id.trim_prefix("museum:"))
 
+func facts(p: Dictionary) -> Array: return [["star", "Pieces given to the museum", "%d of %d" % [mine(p).gave.size(), Museum.pieces.size()]]]
 func acts() -> Dictionary: return {"museum_give": 1}
 func act(p: Dictionary, _kind: String, a: Array) -> void:
 	var e: Dictionary = Museum.pieces.get(str(a[0]), {})

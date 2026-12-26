@@ -46,6 +46,7 @@ func draw(p: Dictionary, _what = null, far := [320, 900]) -> bool:
 func did(p: Dictionary, what: String, _id: String, _n: int) -> void:
 	if what == "discover" and dice.randf() < LUCK: draw(p)
 
+func facts(p: Dictionary) -> Array: return [["box", "Treasures dug up", str(int(mine(p).found))]]
 func acts() -> Dictionary: return {"treasure_burn": 1}
 func act(p: Dictionary, _kind: String, a: Array) -> void: ## somebody has no use for this map
 	var m := mine(p)
