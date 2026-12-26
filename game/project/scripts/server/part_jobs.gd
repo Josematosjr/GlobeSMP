@@ -17,6 +17,7 @@ const SHOW := 1400.0 ## from here on the land around a stop is looked at
 const ASK := 28.0 ## seconds a request can be answered
 const CALLING := 300.0 ## seconds a player's own call for a taxi stays open
 const STEP_OUT := 90.0 ## seconds a player who rides along may stay outside before the ride is over
+const LOST := 150.0 ## and how long their seat is kept when they lose the connection
 
 var desks := {} ## office id -> {"b", "pos", "yaw", "stand"}
 var out := {} ## ids of vehicles that are lent
@@ -582,7 +583,7 @@ func _with_player(p: Dictionary, sh: Dictionary, t: Dictionary, ship: Dictionary
 	var id: String = t.who.player
 	var q: Dictionary = s.by_id.get(id, {})
 	var f: Dictionary = fares.get(id, {})
-	if f.is_empty() or q.is_empty(): return _drop(p, "Your passenger is gone.")
+	if f.is_empty() or q.is_empty() and t.state == "go": return _drop(p, "Your passenger is gone.")
 	if t.state == "go":
 		if q.veh == ship.id:
 			f.out = 0.0
@@ -597,7 +598,13 @@ func _with_player(p: Dictionary, sh: Dictionary, t: Dictionary, ship: Dictionary
 	t.left -= dt
 	t.rode += dt
 	_look(p, t.to, sh.item)
-	if there(ship, t.to) or q.veh == "" and q.b == int(t.to.b) and _flat(q.b, q.pos, t.to) < 160.0: return _paid(p, sh, t, 1.0)
+	if there(ship, t.to): return _paid(p, sh, t, 1.0)
+	if q.is_empty(): # they lost the connection: the seat stays theirs for a while
+		f.lost = f.get("lost", 0.0) + dt
+		if f.lost > LOST: _paid(p, sh, t, 0.5)
+		return
+	f.lost = 0.0
+	if q.veh == "" and q.b == int(t.to.b) and _flat(q.b, q.pos, t.to) < 160.0: return _paid(p, sh, t, 1.0)
 	f.out = 0.0 if q.veh == ship.id else f.out + dt
 	if f.out > STEP_OUT: _paid(p, sh, t, 0.5)
 
@@ -606,7 +613,7 @@ func _paid(p: Dictionary, sh: Dictionary, t: Dictionary, part: float) -> void:
 	var id: String = t.who.player
 	var n := int(s.purse("pot:ride:" + id) * part)
 	if n > 0: s.pay("pot:ride:" + id, p.id, n, "taxi")
-	_refund(id, "%s has brought you to %s." % [p.name, t.to.name] if part == 1.0 else "You got out on the way. Half of your money is back.")
+	_refund(id, "%s has brought you to %s." % [p.name, t.to.name] if part == 1.0 else "The ride ended on the way. Half of your money is back.")
 	var pair := "%s:%d" % [id, s.today()]
 	if part == 1.0 and sh.get("with", "") != pair: # the same two count once a shift and day
 		sh.with = pair
@@ -672,7 +679,7 @@ func left(p: Dictionary) -> void:
 	if fares.has(p.id):
 		var d: Dictionary = s.by_id.get(fares[p.id].driver, {})
 		if not d.is_empty() and on(d) and shift(d).trip:
-			if shift(d).trip.state == "ride": _paid(d, shift(d), shift(d).trip, 1.0)
+			if shift(d).trip.state == "ride": return # see _with_player
 			else:
 				fares[p.id].driver = ""
 				_refund(p.id, "")
@@ -692,7 +699,22 @@ func loaded(p: Dictionary) -> void:
 		_close(p, 0, "away")
 	elif sh.trip and sh.trip.who.has("player"): sh.trip = {}
 
+## What becomes of all this when somebody is sent off because they do nothing, see part_idle.gd.
+func midway(p: Dictionary) -> Dictionary:
+	if on(p):
+		var t: Dictionary = shift(p).trip
+		var min_ := int(Jobs.book.away) / 60
+		if t and t.who.has("player"): return {"text": "%s gets their money back, and your shift is kept for %d minutes." % [t.who.name, min_]}
+		if t and t.state != "go": return {"text": "%s stays in the taxi. Come back within %d minutes and the ride goes on." % [t.who.name, min_]}
+		return {"text": "Your shift is kept for %d minutes. After that Meridian fetches the taxi." % min_}
+	if not fares.has(p.id): return {}
+	if s.ships.has(p.veh) and _lent(p.veh): return {"slow": true, "text": "Your seat is kept for a moment, then the taxi flies on and half of the fare comes back to you."}
+	return {"text": "The taxi is called off and you have your money back."}
+
 func joined(p: Dictionary) -> void:
+	if fares.has(p.id) and fares[p.id].driver != "" and p.veh == "": # the taxi went on, or stands somewhere
+		var d: Dictionary = s.by_id.get(fares[p.id].driver, {})
+		if not d.is_empty() and on(d) and shift(d).trip: _paid(d, shift(d), shift(d).trip, 0.5)
 	if not fares.has(p.id) and s.purse("pot:ride:" + p.id) > 0: _refund(p.id, "The taxi you called never came. You have your money back.")
 	if p.has("jobs_over"):
 		s.send(p, "jobs_done", p.jobs_over)

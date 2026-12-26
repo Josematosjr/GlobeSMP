@@ -431,7 +431,30 @@ func together() -> void:
 	ask(gus, "board", [ship.id])
 	pass_(1.0)
 	put(fay, 0, [gus.pos[0], 260.0, gus.pos[2]])
-	put(gus, 0, fay.pos)
+	ok("whoever is sent off is told what becomes of it", w.midway(gus).slow and w.midway(fay).text.contains("money back") and w.midway(hal).is_empty())
+	leave(gus)
+	pass_(20.0)
+	gus = back("Gus", 17)
+	ok("a passenger who loses the connection sits in the back again", gus.veh == ship.id and ship.pilot == fay.peer and trip(fay).state == "ride", [gus.veh, ship.crew])
+	leave(gus)
+	fay.credits = 0
+	pass_(w.LOST + 2.0)
+	var cost2: int = fay.credits
+	gus = back("Gus", 18)
+	ok("and after a while the ride is over, half and half", trip(fay).is_empty() and cost2 > 5 and gus.credits == 300 - cost2 and gus.veh == "" and w.fares.is_empty(), [cost2, gus.credits, gus.veh])
+	gus.credits = 300
+	d = desk("riviera")
+	put(gus, 0, [d.pos[0] + 900.0, d.pos[1], d.pos[2]])
+	ask(gus, "jobs_hail", ["earth_maple_court"])
+	for i in 80:
+		if w.asks.get("Fay", {}).get("trip", {}).get("who", {}).has("player"): break
+		if w.asks.has("Fay"): ask(fay, "news_answer", ["jobs:offer", 1])
+		pass_(0.5)
+	ask(fay, "news_answer", ["jobs:offer", 0])
+	put(fay, 0, gus.pos)
+	ask(gus, "board", [ship.id])
+	pass_(1.0)
+	put(fay, 0, [gus.pos[0], 260.0, gus.pos[2]])
 	leave(fay)
 	ok("a driver who is cut off leaves nobody falling: the passenger flies and has their money back", gus.veh == ship.id and ship.pilot == gus.peer and ship.b == 0 and gus.credits == 300, [gus.veh, ship.pilot, gus.credits])
 	ask(gus, "exit", [])
