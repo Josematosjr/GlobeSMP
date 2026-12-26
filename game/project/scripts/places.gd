@@ -58,14 +58,14 @@ static func touching(b: int, x: int, z: int, w := 1, d := 1) -> Dictionary:
 
 static func at(b: int, x: int, z: int) -> Dictionary: return touching(b, x, z)
 
-static func near_site(b: int, x: int, z: int, r: int) -> bool:
+## Where in Data.sites the crash site within r blocks of this spot is, or -1.
+static func nearest_site(b: int, x: int, z: int, r: int) -> int:
 	var pl: Dictionary = Data.planets[b]
-	var s: PackedInt32Array = Data.sites[pl.id]
+	var s: PackedInt32Array = Data.sites.get(pl.id, PackedInt32Array())
 	for i in range(0, s.size(), 2):
-		if absi(z - s[i + 1]) > r: continue
-		var dx := Space.wrap_dx(pl, x - s[i])
-		if dx * dx + (z - s[i + 1]) * (z - s[i + 1]) <= r * r: return true
-	return false
+		if absi(z - s[i + 1]) <= r and Vector2(Space.wrap_dx(pl, x - s[i]), z - s[i + 1]).length() <= r: return i
+	return -1
+static func near_site(b: int, x: int, z: int, r: int) -> bool: return nearest_site(b, x, z, r) >= 0
 
 ## Why the plot around this spot can never belong to anyone, or "" when it can.
 static func no_claim(b: int, x: int, z: int) -> String:

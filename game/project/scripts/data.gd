@@ -2,11 +2,11 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
-const PARTS := ["station", "ships", "characters", "ui", "loot"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
 const PLACES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}

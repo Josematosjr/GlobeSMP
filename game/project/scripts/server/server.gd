@@ -915,6 +915,21 @@ func near_world(p: Dictionary, x: int, y: int, z: int) -> GlobeWorld:
 	if not w.is_loaded(x, z) and reach_ok(p, x, y, z): w.ensure(x >> 5, z >> 5)
 	return w
 
+## Out of a cave or a hole that a player can't dig out of: on protected ground, or while they are still learning.
+func act_climb(p: Dictionary, _a: Array) -> void:
+	if p.b < 0 or p.veh != "" or Data.planets[p.b].kind == "station": return
+	var now := Time.get_ticks_msec()
+	if now - p.get("climbed", -60000) < 20000: return
+	var x := int(floor(p.pos[0]))
+	var z := int(floor(p.pos[2]))
+	var i := Places.nearest_site(p.b, x, z, 48)
+	if i < 0 and p.tut < 0: return
+	p.climbed = now
+	var to := [float(x) + 0.5, 0.0, float(z) + 0.5]
+	if i >= 0: to = [Data.sites[Data.planets[p.b].id][i] + 3.5, 0.0, Data.sites[Data.planets[p.b].id][i + 1] + 0.5]
+	to[1] = ground(p.b, to[0], to[2])
+	teleport(p, p.b, to)
+
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
 	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
@@ -1314,6 +1329,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 			hurt(p, maxf(0.0, (float(a[0]) - 4.0) * g), "fall")
 		"nation": nations.act(p, a)
 		"friend": friends.act(p, a)
+		"climb": act_climb(p, a)
 		"take_creative":
 			if p.mode == "creative" and a.size() == 2 and Data.items.has(str(a[0])): Game.add_to(p.inv, str(a[0]), clampi(int(a[1]), 1, 99))
 			p.inv_dirty = true

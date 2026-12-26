@@ -3,6 +3,7 @@ extends Node
 
 var view := View.new()
 var player := Player.new()
+var flows := FlowView.new()
 var ents := Ents.new()
 var ui := Ui.new()
 var cine := Cine.new()
@@ -46,6 +47,8 @@ func _ready() -> void:
 	add_child(view)
 	view.add_child(ents)
 	view.add_child(player)
+	view.add_child(flows)
+	flows.setup(self)
 	add_child(ui)
 	add_child(menu_layer)
 	add_child(cine)
@@ -522,6 +525,7 @@ func _process(dt: float) -> void:
 				cine.camera()
 				view.render(dt, view.cam.position)
 				ents.step(dt)
+				flows.step(dt)
 	cine.step(dt)
 	ui.step(dt)
 	var fast := clampf(absf(player.speed) / 90.0, 0, 1) if player.veh != "" and state == "play" else 0.0
