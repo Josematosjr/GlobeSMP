@@ -54,6 +54,7 @@ var closing := false
 var managed := false ## started by the server program (server/), which makes the backups and stops us by closing stdin
 var land: Land
 var nearby: Nearby ## who is close to a place
+var regrow_every := 60.0 * float(Data.read_json("crash_sites").starter_ring.regrow_minutes) ## seconds
 var until_empty := false
 var alone := 0
 var visited := false
@@ -570,7 +571,7 @@ func _process(dt: float) -> void:
 		t = Meter.now()
 		save_all()
 		Meter.add("saving", t)
-	if acc.regrow >= 60.0 * float(Data.read_json("crash_sites").starter_ring.regrow_minutes):
+	if acc.regrow >= regrow_every:
 		acc.regrow = 0.0
 		_regrow()
 	if acc.day >= 6 * 3600.0:
