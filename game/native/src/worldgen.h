@@ -57,7 +57,13 @@ struct CaveDef {
 };
 // A hollow stone ball under the ground, lined with crystal.
 struct GeodeDef { uint16_t shell = 0, lining = 0; int min_y = 10, max_y = 80; float chance = 0; };
-enum Kind { PLANET, MOON, STATION };
+enum Kind { PLANET, MOON, STATION, BELT };
+// What floats in an asteroid belt, see rocks.h.
+struct RockOre { uint16_t block = 0; float share = 0, size = 1.5f, deep = 0; };
+struct RockKind { uint16_t rock = 0, vein = 0, crust = 0, gem = 0; float share = 1, gems = 0, hollow = 0; std::vector<RockOre> ores; };
+struct Rock {
+	struct Gem { float a[3], b[3], r; }; // a tall crystal: foot, tip, how thick
+	std::vector<Gem> gems; float x = 0, y = 0, z = 0, r = 0, rx = 0, ry = 0, rz = 0, flat = 0, pit[6][4]; int kind = 0; uint32_t seed = 0; bool hollow = false; };
 enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM, T_CRYSTAL, T_SPIRE, T_DEAD,
 	T_JUNGLE, T_REDWOOD, T_CHERRY, T_MAPLE, T_BAMBOO, T_MANGROVE, T_CYPRESS, T_BUSH, T_LOG, T_PUFF, T_FLAT,
 	T_BOULDER, T_HOODOO, T_CORAL, T_TUBES, T_VENT, T_BERG, T_ICESPIKE, T_SHARDS, T_FANPILE, T_LAST };
@@ -139,12 +145,19 @@ struct Builder {
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
 inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
+inline void rock_column(const Generator &g, int cx, int cz, uint16_t *out); // rocks.h
+inline void place_rocks(Generator &g);
 struct StarterPlans;
 inline void starter_ring(const Generator &g, std::vector<uint16_t> &b, int sx, int sz, int lx, int lz); // starter.h
 struct Generator {
 	int W = 4096, D = 2048;
 	bool wrap = true;
 	Kind kind = PLANET;
+	bool empty() const { return kind >= STATION; } // no ground, only what floats
+	std::vector<RockKind> rock_kinds;
+	std::vector<Rock> rocks;
+	std::vector<int16_t> rock_grid;
+	float rock_fill = 0.3f, rock_min = 14, rock_max = 60;
 	uint32_t seed = 1;
 	int mw = 0, mh = 0;
 	int bands = 1; // moons: the first so many biomes share the ground, the rest only come with named regions
@@ -272,7 +285,8 @@ struct Generator {
 			b.tree_total = b.canopy = 0;
 			for (auto &t : b.trees) { b.tree_total += t.density; if (leafy(t.kind)) b.canopy += t.density; }
 		}
-		if (kind == STATION) return;
+		if (kind == BELT) place_rocks(*this);
+		if (empty()) return;
 		int gw = W / 512, gd = D / 512 + 1;
 		site_grid.assign(size_t(gw) * gd, -1);
 		for (size_t i = 0; i < sites.size(); i++)
@@ -677,7 +691,7 @@ struct Generator {
 	Surface shape(int x, int z) const {
 		Surface s;
 		double fx = x + 0.5, fz = z + 0.5;
-		if (kind == STATION) return s;
+		if (empty()) return s;
 		float d8 = n2(fx, fz, 8, 3), d32 = n2(fx, fz, 32, 2), d64 = n2(fx, fz, 64, 1), d256 = n2(fx, fz, 256, 7);
 		float detail = d256 * 0.5f + d64 * 0.32f + d32 * 0.14f + d8 * 0.04f;
 		float L[L_N], h, open = 1;
@@ -1367,6 +1381,8 @@ struct Generator {
 		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
 		if (kind == STATION) {
 			station_column(*this, cx, cz, b.data());
+		} else if (kind == BELT) {
+			rock_column(*this, cx, cz, b.data());
 		} else
 			land(b, cx * CS, cz * CS);
 		if (edits)

@@ -22,7 +22,7 @@ func tag_of(p: Dictionary) -> String: return all[p.nation].tag if all.has(p.nati
 func nation_of_id(pid: String) -> String: return member.get(pid, "")
 func ckey(b: int, x: int, z: int) -> String:
 	var pl: Dictionary = Data.planets[b]
-	return "%d:%d:%d" % [b, (posmod(x, pl.width) if pl.kind != "station" else x) >> 5, z >> 5]
+	return "%d:%d:%d" % [b, (posmod(x, pl.width) if not Space.flat(pl) else x) >> 5, z >> 5]
 func owner_name(b: int, x: int, z: int) -> String:
 	var c: Dictionary = claims.get(ckey(b, x, z), {})
 	return all[c.nation].name if c.has("nation") and all.has(c.nation) else c.get("name", "nobody")

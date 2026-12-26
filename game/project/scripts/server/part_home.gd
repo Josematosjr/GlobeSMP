@@ -237,7 +237,7 @@ func _row(w: GlobeWorld, at: Vector3i, id: int) -> Array:
 func fresh() -> Dictionary: return {"bed": {}} # the bed: {"b", "x", "y", "z"}
 
 func _bed(p: Dictionary, at: Vector3i) -> void:
-	if Data.planets[p.b].kind == "station": return
+	if Space.flat(Data.planets[p.b]): return
 	var m := mine(p)
 	_forget(p)
 	m.bed = {"b": p.b, "x": posmod(at.x, Data.planets[p.b].width), "y": at.y, "z": at.z}

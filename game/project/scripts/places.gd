@@ -37,7 +37,7 @@ static func _cells(b: int) -> Dictionary:
 static func touching(b: int, x: int, z: int, w := 1, d := 1) -> Dictionary:
 	if b < 0: return {}
 	var pl: Dictionary = Data.planets[b]
-	if pl.kind == "station": return {}
+	if Space.flat(pl): return {}
 	var all := _cells(b)
 	if all.is_empty(): return {}
 	var nc: int = maxi(1, pl.width / CELL)

@@ -120,7 +120,7 @@ func _one(r: Array, vp: RID) -> void:
 	while t < dur and not stop:
 		var p := pos.duplicate()
 		p[0] += r[4] * t
-		if b >= 0 and Data.planets[b].kind != "station" and r[4] > 0 and r[3] < 1000: # follow the ground softly
+		if b >= 0 and not Space.flat(Data.planets[b]) and r[4] > 0 and r[3] < 1000: # follow the ground softly
 			var g := 0.0
 			for k in 5: g += maxf(v.here().height(int(p[0] + (k - 1) * 16), int(p[2])), Space.SEA) / 5.0
 			p[1] = g + r[3] + (4.0 if r[3] < 10 else 0.0)

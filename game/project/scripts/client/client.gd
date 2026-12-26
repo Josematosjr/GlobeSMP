@@ -585,6 +585,7 @@ func land_name(p: Array) -> String:
 	if view.body < 0: return ""
 	var pl: Dictionary = Data.planets[view.body]
 	if pl.kind == "station": return "Neutral ground"
+	if pl.kind == "belt": return pl.rarity
 	var k := "%d:%d:%d" % [view.body, posmod(int(floor(p[0])), pl.width) >> 5, int(floor(p[2])) >> 5]
 	var cl: Dictionary = claims.get(k, {})
 	if cl.has("nation") and nations.has(cl.nation): return nations[cl.nation].name
@@ -609,6 +610,7 @@ func markers() -> Array:
 	var v := view
 	var goal: bool = ui.tut != null and ui.tut.type == "talk"
 	var far: bool = v.body < 0 or (player.veh != "" and player.l.y > 400)
+	var ahead: Vector3 = v.to_local.basis.inverse() * -v.cam.global_basis.z
 	for p in Data.planets:
 		if p.index == v.body: continue
 		var main: bool = goal and p.id == "meridian"
@@ -616,7 +618,8 @@ func markers() -> Array:
 		var o: Array = Space.POS[p.id]
 		var rel := Space.diff(o, v.eye_space)
 		var d := rel.length()
-		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - (240.0 if p.kind == "station" else p.radius)), "main": main, "color": Kit.WARM if main else Color.WHITE})
+		if p.kind == "belt" and d > 260000.0 and rel.normalized().dot(ahead) < 0.995: continue # far belts only where one looks
+		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - Space.size(p)), "main": main, "color": Kit.WARM if main else Color.WHITE})
 	if v.body >= 0 and player.veh == "":
 		for s in ents.ships.values():
 			if s.owner == my_id and s.b == v.body:

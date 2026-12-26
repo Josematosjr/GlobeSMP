@@ -545,9 +545,15 @@ Array GlobeWorld::places() const {
 	}
 	return out;
 }
-int GlobeWorld::biome(int64_t x, int64_t z) const { return gen->kind == STATION ? 0 : gen->biome_at(wrapx(x), int(z)); }
+int GlobeWorld::biome(int64_t x, int64_t z) const { return gen->empty() ? 0 : gen->biome_at(wrapx(x), int(z)); }
+// The asteroids of a belt: x, y, z, radius, kind, height of the level ground on top (0: none), crystals inside.
+PackedFloat32Array GlobeWorld::rocks() const {
+	PackedFloat32Array out;
+	for (const Rock &r : gen->rocks) for (float v : { r.x, r.y, r.z, r.r, float(r.kind), r.flat < 900 ? r.y + r.flat : 0.0f, float(r.hollow) }) out.push_back(v);
+	return out;
+}
 int GlobeWorld::cave_at(int64_t x, int y, int64_t z) const {
-	if (gen->kind == STATION) return 0;
+	if (gen->empty()) return 0;
 	const int wx = wrapx(x);
 	for (uint16_t i : gen->feat_at.at(wx, int(z))) { // the great halls first
 		const Feat &f = gen->feats[i];
@@ -611,7 +617,7 @@ PackedByteArray GlobeWorld::shore(int64_t x, int64_t z, int n) const {
 // Places around here that smoke or steam: kind (0 volcano, 1 hot spring, 2 waterfall), x, y, z and size for each.
 PackedFloat32Array GlobeWorld::plumes(double x, double z, double r) const {
 	PackedFloat32Array out;
-	if (gen->kind == STATION) return out;
+	if (gen->empty()) return out;
 	auto add = [&](int kind, double px, double pz, float y, float size) {
 		double dx = px - x;
 		if (gen->wrap) dx -= std::round(dx / gen->W) * gen->W;
@@ -849,7 +855,7 @@ template <class F> bool GlobeWorld::meet(int64_t bx, int64_t bz, const Vector3 &
 bool GlobeWorld::overlaps(int64_t bx, int64_t bz, Vector3 p, float half, float hgt) const {
 	for (int64_t z = bz + int64_t(std::floor(p.z - half)); z <= bz + int64_t(std::floor(p.z + half)); z++)
 		for (int64_t x = bx + int64_t(std::floor(p.x - half)); x <= bx + int64_t(std::floor(p.x + half)); x++) {
-			if (gen->kind != STATION && (z < 0 || z >= gen->D)) return true;
+			if (!gen->empty() && (z < 0 || z >= gen->D)) return true;
 			if (!col(wrapx(x), int(z))) return p.y < WH; // not generated yet: hold still instead of falling through
 		}
 	return meet(bx, bz, p, half, hgt, [](const Vector3 &, const Vector3 &, const BlockDef &, bool) { return true; });
@@ -1287,7 +1293,7 @@ Vector3 GlobeWorld::current(int64_t x64, int y, int64_t z64) const {
 	if (me > 0 && lvl(get_block(x, y + 1, z)) >= 0 && lvl(get_block(x, y - 1, z)) != 0) fy = -4.0f; // inside a fall
 	if (len > 0.01f) return Vector3(fx / len * 2.6f, fy, fz / len * 2.6f);
 	if (me > 0) return Vector3(0, fy, 0);
-	if (!gen->has_liquid || y > SEA || y < SEA - 40 || gen->kind == STATION) return Vector3();
+	if (!gen->has_liquid || y > SEA || y < SEA - 40 || gen->empty()) return Vector3();
 	// Natural water: look around for its shape. Water that reaches far along one line only is a channel.
 	const int N = 8;
 	float reach[N];
@@ -1342,7 +1348,7 @@ Vector3 GlobeWorld::current(int64_t x64, int y, int64_t z64) const {
 // Writes a block somebody else changed. Kept even when that column is not loaded yet, so nothing is lost.
 void GlobeWorld::remote_block(int64_t x64, int y, int64_t z64, int id) {
 	int x = wrapx(x64), z = int(z64);
-	if (y < 0 || y >= WH || (gen->kind != STATION && (z < 0 || z >= gen->D)) || id < 0 || id >= int(REG.d.size())) return;
+	if (y < 0 || y >= WH || (!gen->empty() && (z < 0 || z >= gen->D)) || id < 0 || id >= int(REG.d.size())) return;
 	const Column *c = col(x, z);
 	if (c && c->get(x & 31, y, z & 31) == id) {
 		auto e = edits.find(ck(x >> 5, z >> 5));
@@ -1387,7 +1393,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_share", "games"), &GlobeWorld::set_share);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(rocks); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");

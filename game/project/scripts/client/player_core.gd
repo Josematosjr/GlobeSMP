@@ -80,7 +80,7 @@ func down(k: Key) -> float: return Controls.down(k) if c.playing() else 0.0
 
 func send() -> void:
 	var p := pos()
-	if view.body >= 0 and planet().kind != "station": p[0] = fposmod(p[0], planet().width)
+	if view.body >= 0 and not Space.flat(planet()): p[0] = fposmod(p[0], planet().width)
 	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
 	a.append(attitude() if veh != "" else [])
 	a.append_array([body_yaw, swings, meal > 0.0])
@@ -120,7 +120,7 @@ func surface(p: Vector3) -> float:
 	var w := world()
 	var hit := w.raycast(view.ox, view.oz, p + Vector3(0, 0.5, 0), Vector3.DOWN, 300.0, true) if p.y < 300 else {}
 	if hit.has("y"): return hit.y + 1.0
-	if planet().kind == "station": return -1000.0
+	if Space.flat(planet()): return -1000.0
 	return maxf(w.height(view.ox + int(floor(p.x)), view.oz + int(floor(p.z))) + 1.0, Space.SEA + 1.0 if planet().get("liquid") else 0.0)
 
 func _angles_from(b: Basis) -> void:

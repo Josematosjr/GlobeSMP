@@ -52,6 +52,7 @@ func recall(p: Dictionary) -> void:
 		if s.has_method("station_recall"): s.station_recall(p)
 		else: s.tell(p, "Ships can't be called inside the station.", "#ffd27a")
 		return
+	if pl.kind == "belt" and ship.pilot == 0 and not busy(ship.id): return s.part("rocks").fetch(p, ship)
 	if busy(ship.id):
 		s.tell(p, "Your ship is on its way.", "#9ff0b0")
 		return
@@ -180,7 +181,7 @@ func _any_spot(b: int, x: float, z: float, item: String, id: String) -> Array:
 func bring_down(ship: Dictionary) -> void:
 	if ship.b < 0 or ship.pilot != 0 or busy(ship.id): return
 	var pl: Dictionary = Data.planets[ship.b]
-	if pl.kind == "station" or not Ships.is_ship(ship.item): return
+	if Space.flat(pl) or not Ships.is_ship(ship.item): return
 	load_near(ship.b, ship.pos[0], ship.pos[2], 14.0)
 	var w: GlobeWorld = s.world(ship.b)
 	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2]))) < 1.6: return

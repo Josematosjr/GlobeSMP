@@ -61,7 +61,7 @@ func world() -> void:
 			var a := w.get_block(cx * 32 + x, y, cz * 32 + z)
 			if a != w2.get_block(cx * 32 + x, y, cz * 32 + z): same = false
 			n[a] = n.get(a, 0) + 1
-		ok("%s terrain is the same every time" % p.id, same and n.size() > 1, "%d kinds, setup %d ms, %s" % [n.size(), made, str(w.bench(100 if p.kind != "station" else 2, cz, 4))])
+		ok("%s terrain is the same every time" % p.id, same and (n.size() > 1 or p.kind == "belt"), "%d kinds, setup %d ms, %s" % [n.size(), made, str(w.bench(100 if p.kind != "station" else 2, cz, 4))])
 		var all := PackedInt32Array()
 		for i in 6:
 			var hx: int = (p.width / 32) * i / 6

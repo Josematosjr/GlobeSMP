@@ -88,8 +88,8 @@ func setup(client) -> void:
 	if b < 0: show_planet(ALL)
 	else:
 		show_planet(Data.planets[b].id, true)
-		if not _station(): mid = _ll(_me().x, _me().y)
-		want_r = _ground_r(last_zoom if last_zoom > 0.0 else 0.6)
+		if not _station() or _belt(): mid = _ll(_me().x, _me().y)
+		if not _belt(): want_r = _ground_r(last_zoom if last_zoom > 0.0 else 0.6)
 		if last_zoom > 0.0: r = want_r # the first time it flies down from space
 	get_viewport().disable_3d = true
 	tree_exiting.connect(func(): get_viewport().disable_3d = false)
@@ -106,12 +106,13 @@ static func forget() -> void:
 func _me() -> Vector2:
 	var q: Array = c.player.pos()
 	return Vector2(q[0], q[2])
-func _station() -> bool: return planet != ALL and p.kind == "station"
+func _station() -> bool: return planet != ALL and Space.flat(p) ## the station or an asteroid belt: a plan, not a ball
+func _belt() -> bool: return planet != ALL and p.kind == "belt"
 func _rad() -> float: return float(p.width) / TAU ## blocks for each radian
 func _ground_r(zoom: float) -> float: return zoom * _rad()
 func _zoom() -> float: return r / _rad() ## pixels per block
 func _page_from() -> float: return maxf(FROM[0], 2.6 * half / _rad())
-func _r_min() -> float: return maxf(150.0, minf(size.y * 0.36, size.x * 0.3)) if not _station() else _ground_r(0.8)
+func _r_min() -> float: return maxf(150.0, minf(size.y * 0.36, size.x * 0.3)) if not _station() else _ground_r(0.8 if not _belt() else 0.14)
 func _r_max() -> float: return _ground_r(CLOSEST)
 func _here() -> bool: return planet != ALL and c.view.body == Data.planet_index[planet]
 
@@ -136,7 +137,7 @@ func show_planet(id: String, at_once := false) -> void:
 				var k: int = d.keys()[-1]
 				mid = _ll((k >> 16) * 64 + 32, (k & 65535) * 64 + 32)
 			else: mid = Vector2(1.6, 0.25)
-		want_r = _r_min() if not _station() else _ground_r(1.05)
+		want_r = _r_min() if not _station() else _ground_r(1.05 if not _belt() else 0.17)
 		if not from.is_empty() and not at_once: r = from.r
 		else: r = want_r * 0.72
 	_title()
@@ -256,6 +257,17 @@ func _bar() -> void:
 
 ## A little ball that shows a world.
 func _face(id: String, d: float) -> Control:
+	if Space.belt(Data.planet_index[id]): # a handful of rocks
+		var f := Control.new()
+		f.mouse_filter = MOUSE_FILTER_IGNORE
+		f.custom_minimum_size = Vector2(d, d) * 1.5
+		var col := Color(Data.planets[Data.planet_index[id]].map_color)
+		f.draw.connect(func():
+			for i in 13:
+				var k := (i - 6) / 6.0
+				var at := Vector2(d * (0.75 + 0.72 * k), d * (0.75 + 0.2 * sin(i * 2.4) + 0.16 * k * k))
+				f.draw_circle(at, d * (0.045 + 0.05 * absf(sin(i * 1.7))) * (1.2 - 0.6 * absf(k)), col.darkened(0.3 * absf(sin(i * 3.1))), true, -1, true))
+		return f
 	if Data.planets[Data.planet_index[id]].kind == "station":
 		var t := Kit.icon(null, d + 10)
 		t.texture_filter = TEXTURE_FILTER_LINEAR
@@ -516,6 +528,7 @@ func _draw_ground() -> void:
 	clock += 1
 	if planet == ALL: return
 	var z := _zoom()
+	if _belt(): return _draw_rocks(z)
 	if _station():
 		if plan:
 			var w := float(p.width) * z
@@ -525,6 +538,24 @@ func _draw_ground() -> void:
 	var now_ := _level()
 	for l in now_ + 1: _draw_level(l, z, l == now_)
 	_draw_claims(z)
+
+## The asteroids of a belt from above, each in the colour of its stone, with its crystals.
+func _draw_rocks(z: float) -> void:
+	var w := float(p.width) * z
+	ground.draw_rect(Rect2(at_block(0, 0), Vector2(w, w)), Color(0.25, 0.42, 0.8, 0.35), false, 1.0)
+	var list: PackedFloat32Array = c.view.core(planet).rocks()
+	for i in range(0, list.size(), 7):
+		var at := at_block(list[i], list[i + 2])
+		var rr := maxf(2.0, list[i + 3] * z)
+		if not Rect2(Vector2.ZERO, size).grow(rr * 1.5).has_point(at): continue
+		var kind: Dictionary = p.rocks.kinds[int(list[i + 4])]
+		var edge := PackedVector2Array()
+		var n := 9 if rr < 8.0 else 18
+		for k in n: edge.append(at + Vector2.from_angle(TAU * k / n) * rr * (1.0 + 0.16 * sin(k * 2.7 + i) + 0.1 * sin(k * 5.1 + i * 2)))
+		var col := Color(Data.blocks[Data.bid(kind.crust)].color).lightened(0.12)
+		ground.draw_colored_polygon(edge, col)
+		if list[i + 5] > 0.0: ground.draw_circle(at, rr * 0.5, col.lightened(0.18)) # level ground
+		if kind.has("gem"): for k in 4: ground.draw_circle(at + Vector2.from_angle(k * 1.7 + i) * rr * 0.8, maxf(1.0, rr * 0.16), Color(Data.blocks[Data.bid(kind.gem)].color))
 
 ## All pages of one kind on the screen. Coarser ones only fill in until the right ones are there.
 func _draw_level(l: int, z: float, ask: bool) -> void:
@@ -683,6 +714,7 @@ func _point(at: Vector2) -> void:
 	where.text = line
 
 # ------------------------------------------------------------------ all worlds
+const BELTS := {"earth": ["quarry", "lantern"], "oruna": ["cinder", "frostfall"], "sun": ["drift"]} ## what each asteroid belt lies closest to
 ## Not to scale: planets on wide rings around the sun, moons close to their planet.
 func _place_discs() -> void:
 	var m := Vector2(size.x * 0.5, size.y * 0.47)
@@ -696,6 +728,11 @@ func _place_discs() -> void:
 			var o := Vector2(96 + 42 * j, 40 + 20 * j)
 			var b := -0.6 + 4.24 * j
 			_disc(kids[j], discs[main[i].id].at + Vector2(cos(b), sin(b)) * o, 15.0, discs[main[i].id].at, o)
+		for j in BELTS.get(main[i].id, []).size(): # further out, on the same rings
+			var o: Vector2 = Vector2(96 + 42 * (kids.size() + j), 40 + 20 * (kids.size() + j))
+			var b: float = 2.6 - 1.5 * float(j)
+			_disc(str(BELTS[main[i].id][j]), discs[main[i].id].at + Vector2(cos(b), sin(b)) * o, 13.0, discs[main[i].id].at, o)
+	for id: String in BELTS.sun: _disc(id, m + Vector2(0.12, 1.0) * Vector2(size.x, size.y * 0.33), 13.0, m, Vector2.ZERO)
 
 func _disc(id: String, at: Vector2, rr: float, around: Vector2, ring: Vector2) -> void:
 	if not discs.has(id):

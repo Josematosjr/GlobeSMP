@@ -4,6 +4,7 @@ extends Node3D
 ## placed relative to a moving origin, so 315,000-block planets and the space between them stay precise.
 
 const FAR_CLAMP := 150000.0
+const BELT_SEEN := 120000.0 ## how far away the rocks of an asteroid belt show
 var cam := Camera3D.new()
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
@@ -233,7 +234,7 @@ var globe_meshes := []
 func _make_globes() -> void:
 	for g in GLOBES: globe_meshes.append(globe_mesh(g[1]))
 	for p in Data.planets:
-		if p.kind == "station": continue
+		if Space.flat(p): continue
 		var root := Node3D.new()
 		var m := MeshInstance3D.new()
 		m.mesh = globe_meshes[0]
@@ -392,6 +393,7 @@ func render(dt: float, eye: Vector3) -> void:
 	var pl: Dictionary = Data.planets[body] if body >= 0 else {}
 	var space := body < 0
 	var station: bool = not space and pl.kind == "station"
+	var belt: bool = not space and pl.kind == "belt"
 	cam.near = 0.15 if space else 0.06 # finer depth far away
 	var show := ""
 	bend_t = 0.0
@@ -414,14 +416,14 @@ func render(dt: float, eye: Vector3) -> void:
 		show = pl.id
 		bend_t = Space.bend_amount(pl, eye.y)
 		if not station:
-			var f := Space.lat(pl, oz + eye.z)
+			var f := Space.lat(pl, oz + eye.z) if not belt else 0.0
 			_ground_lights(pl, ox + eye.x, oz + eye.z)
 			_bend(here(), Vector4(pl.radius, sin(f), cos(f), bend_t), eye, Transform3D(Basis(), Vector3(eye.x, 0, eye.z)))
 		var near := eye.y < 620.0
 		here().poll()
 		here().set_most(most)
 		here().set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
-		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000), near, 2500)
+		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000) if not belt else 12000.0, near, 2500)
 		if not near: near_r = 0.0
 		near_gap = here().near_columns() if near else 0
 	else:
@@ -430,21 +432,23 @@ func render(dt: float, eye: Vector3) -> void:
 		for q in Data.planets:
 			if q.kind == "station": continue
 			var d := Space.altitude(q, eye_space)
+			if q.kind == "belt": d = d * 32000.0 / BELT_SEEN if d > 0.0 else d
 			if d < bd: bd = d; p = q
 		if bd < 32000.0:
+			belt = p.kind == "belt"
 			show = p.id
 			var fl := Space.to_flat(p, eye_space, time)
 			var w := core(p.id)
 			var fx := int(floor(fl[0])); var fz := int(floor(fl[2]))
 			w.set_origin(fx, fz)
 			var an := Vector3(fl[0] - fx, fl[1], fl[2] - fz)
-			var f := Space.lat(p, fl[2])
+			var f := Space.lat(p, fl[2]) if not belt else 0.0
 			var foot := Space.to_space(p, fl[0], 0.0, fl[2], time)
 			_ground_lights(p, fl[0], fl[2])
-			_bend(w, Vector4(p.radius, sin(f), cos(f), 1.0), an, Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so)))
+			_bend(w, Vector4(p.radius, sin(f), cos(f), 0.0 if belt else 1.0), an, Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so)))
 			w.set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
 			w.poll()
-			w.update_view(an, radius, 30000.0, false, 2500)
+			w.update_view(an, radius, 30000.0 if not belt else BELT_SEEN * 1.1, false, 2500)
 			near_r = 0.0
 		near_gap = 0
 	if show != active:
@@ -460,7 +464,7 @@ func render(dt: float, eye: Vector3) -> void:
 	rs.global_shader_parameter_set("g_time", fposmod(clock, 3600.0))
 	# round planets. From the ground small ones look up to twice as large, as the moon does near the horizon; the higher you
 	# fly, the closer they come to their true size
-	var on_ground := 0.0 if space or station else 1.0 - smoothstep(900.0, 5200.0, eye.y)
+	var on_ground := 0.0 if space or station or belt else 1.0 - smoothstep(900.0, 5200.0, eye.y)
 	var seen := [] ## [how large, direction, id] for the glow around them
 	for id in globes:
 		var g: Dictionary = globes[id]
@@ -488,7 +492,7 @@ func render(dt: float, eye: Vector3) -> void:
 		if g.shell: g.shell.set_shader_parameter("sun", sun_dir)
 	var srel := Space.diff(Space.POS.meridian, eye_space)
 	station_proxy.follow(self, station, to_local.basis * srel, dt)
-	_light(pl, space, station, sun_dir, eye, dt)
+	_light(pl, space or belt, station, sun_dir, eye, dt)
 	_halos(seen, sun_dir, on_ground)
 
 ## The glow around the largest worlds in the sky: as bright as the part of them that is lit, and only while the sky is dark.
@@ -508,8 +512,8 @@ func _halos(seen: Array, sun_dir: Vector3, ground: float) -> void:
 
 ## Where distant land finds its lights: the place of the view on the planet's picture.
 func _ground_lights(p: Dictionary, x: float, z: float) -> void:
-	var g: Dictionary = globes[p.id]
-	mats[3].set_shader_parameter("lights", g.lights)
+	mats[3].set_shader_parameter("lights", globes[p.id].lights if globes.has(p.id) else null)
+	mats[3].set_shader_parameter("steep", 1.0 if p.kind == "belt" else 0.0)
 	for i in [0, 3]: mats[i].set_shader_parameter("here", Vector4(x / p.width, z / p.depth, 1.0 / p.width, 1.0 / p.depth))
 ## How distant land curves, told to the shaders and to the code that skips what is out of view.
 func _bend(w: GlobeWorld, b: Vector4, at: Vector3, out: Transform3D) -> void:
@@ -656,16 +660,22 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sun.light_color = (Color(0.56, 0.7, 1.0) if moon else sun_col.linear_to_srgb())
 	sun.light_energy = 0.42 * (1.0 - gloom) * (1.0 - smoothstep(-0.12, -0.04, up)) if moon else power * vis
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
-	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
+	var by_rocks := 0.0 # the sun stands over a belt a little, so that the ground one lands on is not in the dark
+	if outer:
+		dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
+		if active != "" and Space.planet(active).kind == "belt": by_rocks = smoothstep(12000.0, 3000.0, Space.dist(Space.POS[active], eye_space))
+		if by_rocks > 0.0:
+			dir = (sd + to_local.basis.y * 0.62 * by_rocks).normalized()
+			mats[3].set_shader_parameter("sun", dir)
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
-	sun.shadow_enabled = shadows and (vis > 0.02 or up < -0.06) and not space and gloom < 0.7
+	sun.shadow_enabled = shadows and (vis > 0.02 or up < -0.06) and body >= 0 and gloom < 0.7
 	if old_gpu: # see screen.gdshaderinc
 		var full := sun.light_color.srgb_to_linear() * sun.light_energy
 		rs.global_shader_parameter_set("g_screen", Vector4(full.r, full.g, full.b, 1.0 if sun.shadow_enabled else 0.0))
 		if sun.shadow_enabled: sun.light_energy *= 0.62 # added on top in screen colours it looks brighter, for everything else that stands in the sun
 	var amb: Vector3 = v3.call(m.shade) * lerpf(0.6, 0.62, day) * (1.0 - 0.4 * gloom) + Vector3(0.5, 0.58, 0.75) * storms.flash * under
-	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055)
+	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055).lerp(Vector3(0.17, 0.18, 0.24), by_rocks)
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	if station: # down in the black market no sun comes in
 		var dusk := StationView.dusk(eye + Vector3(ox, 0, oz))

@@ -217,7 +217,7 @@ func _sign(s: Dictionary) -> void:
 static func departures() -> String:
 	var out := "DEPARTURES\n"
 	for p in Data.planets:
-		if p.kind != "station": out += "%s\n" % String(p.name).to_upper()
+		if not Space.flat(p): out += "%s\n" % String(p.name).to_upper()
 	return out.strip_edges()
 
 ## Navy cloth with a gold edge and the ringed planet, ending in two tails.
