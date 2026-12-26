@@ -23,4 +23,4 @@ void fragment() {
 	ALBEDO = c;
 }
 // The same few steps of sun as on the land and on people
-void light() { DIFFUSE_LIGHT += sun_step(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI; }
+void light() { DIFFUSE_LIGHT += (LIGHT_IS_DIRECTIONAL ? sun_share() : 1.0) * sun_step(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI; }
