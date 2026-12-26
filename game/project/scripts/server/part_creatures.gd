@@ -5,8 +5,8 @@ extends ServerPart
 
 const LAZY := 45.0 ## farther than this from everybody they think only every third step
 const GONE := 110.0
-const MOST := {"herd": 12, "night": 4, "day": 2, "cave": 4, "sea": 4, "deep": 1} ## around one player, within AREA blocks
-const EVERY := {"night": 7.0, "day": 40.0, "cave": 9.0, "sea": 14.0, "deep": 240.0} ## seconds between two that appear, on average
+const MOST := {"herd": 12, "night": 4, "day": 2, "cave": 4, "sea": 4, "deep": 1, "raid": 3} ## around one player, within AREA blocks
+const EVERY := {"night": 7.0, "day": 40.0, "cave": 9.0, "sea": 14.0, "deep": 240.0, "raid": 150.0} ## seconds between two that appear, on average
 const AREA := 70.0
 const CROWD := 24 ## in a square of 128 blocks
 const TOTAL := 400 ## on one world, whatever happens
@@ -20,6 +20,8 @@ var busy := {} ## peer -> how many are striking at them right now
 var combat: ServerPart = null
 var hurt_by := false ## the server's hurt() also wants to know who did it
 var pace := {} ## player -> clock before which nothing wild starts another blow: also a group leaves room to breathe
+var health := {} ## peer -> their health at the last step
+var raid_due := {} ## the same for the next raiders
 var deep_due := {} ## player id -> clock when the next huge one may come
 
 func start() -> void:
@@ -49,7 +51,9 @@ func set_mode(m: String) -> bool:
 	return true
 
 func joined(p: Dictionary) -> void: _rest(p, GRACE.arrived)
-func left(p: Dictionary) -> void: peace.erase(p.peer)
+func left(p: Dictionary) -> void:
+	peace.erase(p.peer)
+	health.erase(p.peer)
 func fell(p: Dictionary) -> void: _rest(p, GRACE.fell) ## came back after an accident
 func _rest(p: Dictionary, sec: float) -> void: peace[p.peer] = {"till": clock + sec, "seq": p.seq, "look": 0.0, "open": false}
 
@@ -58,18 +62,20 @@ func _to(pl: Dictionary, a: Dictionary, pos: Array) -> Vector3: return Vector3(S
 
 # ------------------------------------------------------------------ for other parts
 ## Puts a creature into the world for an arena, a trap or a quest. o: target (peer it goes for), only (peers it may hurt at all),
-## home ([pos, radius] it never leaves), power and health (factors), loot (false: leaves nothing), gone (Callable(id, by) when it
+## home ([pos, radius] it never leaves), power and health (factors), loot (false: leaves nothing), held and off (what a person's body carries), gone (Callable(id, by) when it
 ## dies or vanishes, by {} when nobody did it). It stays until remove() or its end, and no land is closed to it. Returns its number.
 func spawn(kind: String, b: int, pos: Array, o := {}) -> int:
 	var i := Data.animals.find(Data.animal_by_id.get(kind))
 	if i < 0 or b < 0: return 0
 	s.world(b)
+	var k: Dictionary = Data.animals[i]
 	var id := _add(b, i, pos[0], pos[1], pos[2])
 	var a: Dictionary = s.beasts[b][id]
-	a.merge({"kept": true, "only": o.get("only", []), "home": o.get("home", []), "power": float(o.get("power", 1.0)), "loot": o.get("loot", true)}, true)
+	a.merge({"kept": true, "only": o.get("only", []), "home": o.get("home", []), "power": float(o.get("power", k.get("power", 1.0))), "loot": o.get("loot", true)}, true)
 	a.hp *= float(o.get("health", 1.0))
 	a.full = a.hp
 	if o.has("gone"): a.gone = o.gone
+	if o.has("held") or o.has("off"): arm(a, o.get("held", a.get("held", "")), o.get("off", ""))
 	if o.has("target"):
 		a.who = o.target
 		_mood(b, id, a, "hunt")
@@ -186,7 +192,7 @@ func _dies(b: int, id: int, a: Dictionary, by: Dictionary) -> void:
 		for q in s.players.values(): if q.ready and q != by and a.by.get(q.id, 0.0) >= a.full * 0.05: heirs.append(q)
 	for p in heirs:
 		if a.loot: for d in k.drops: if randf() <= float(d.get("chance", 1)): s.give(p, d.item, int(d.count) if not d.has("most") else randi_range(int(d.count), int(d.most)))
-		s.did(p, "slay", k.id)
+		s.did(p, "slay", k.get("kin", k.id))
 	if a.has("gone"): a.gone.call(id, by)
 
 func _vanish(b: int, id: int) -> void:
@@ -237,6 +243,12 @@ func _clear(b: int, a: Dictionary, k: Dictionary, p: Dictionary, d: Vector3) -> 
 	var to := Vector3(from.x + d.x, p.pos[1] + 1.4, from.z + d.z)
 	return s.world(b).raycast(int(floor(a.x)), int(floor(a.z)), from, to - from, maxf(0.0, from.distance_to(to) - 0.3), false).is_empty()
 
+## May this creature hurt this player right now? For whoever else deals its blows (the combat part).
+func may(a: Dictionary, p: Dictionary) -> bool: return _prey(a, _kind(a), p)
+
+## How hard it hits, on top of what its attack says: the server's mode, its own strength, how wild the world is.
+func force(a: Dictionary) -> float: return a.power * (1.0 if a.kept else Creatures.MODES[mode][1])
+
 # ------------------------------------------------------------------ every step
 func herd(b: int, dt: float) -> void:
 	var pl: Dictionary = Data.planets[b]
@@ -284,7 +296,11 @@ func herd(b: int, dt: float) -> void:
 func step(dt: float) -> void:
 	clock += dt
 	busy.clear()
-	for b in s.beasts: for a in s.beasts[b].values(): if a.mood in ["wind", "go"]: busy[a.who] = busy.get(a.who, 0) + 1
+	for p in s.players.values(): # whoever lost health, by whatever, has a moment before the next blow begins
+		var was: float = health.get(p.peer, 0.0)
+		if p.hp < was: pace[p.peer] = maxf(pace.get(p.peer, 0.0), clock + 1.0)
+		health[p.peer] = p.hp
+	for b in s.beasts: for a in s.beasts[b].values(): if a.mood in ["wind", "go"] or a.get("act", 0.0) > clock: busy[a.who] = busy.get(a.who, 0) + 1
 
 func _mood(b: int, id: int, a: Dictionary, m: String, sec := 0.0) -> void:
 	if a.mood == m and sec == 0.0: return
@@ -370,6 +386,8 @@ func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3
 	var gap := maxf(0.0, flat - float(k.size[2]) * 0.5 - 0.3) # from its nose to the player
 	var high := d.y if k.habitat != "land" else absf(d.y)
 	var yaw := atan2(d.x, d.z)
+	if a.has("held") and combat and combat.get("npc"): # a person's body: fights like one
+		if clock - a.since < 40.0 or a.kept or a.angry > clock: return FighterBrain.fight(self, b, id, a, k, p, d, gap, dt, w, pl)
 	if clock > a.ready_ and (a.kept or clock > pace.get(p.peer, 0.0)) and (busy.get(p.peer, 0) < Creatures.TOGETHER or Creatures.huge(k)):
 		var fit := []
 		for i in k.attacks.size():
@@ -450,7 +468,7 @@ func _strike(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vecto
 		"spit":
 			var mouth := [a.x + sin(a.yaw) * float(k.size[2]) * 0.5, a.y + Creatures.tall(k) * 0.75, a.z + cos(a.yaw) * float(k.size[2]) * 0.5]
 			var aim := Vector3(Space.wrap_dx(Data.planets[b], p.pos[0] - mouth[0]), p.pos[1] + 1.0 - mouth[1], p.pos[2] - mouth[2])
-			combat.shoot(b, mouth, aim.normalized() * float(m.fast), m.get("shot", "gloom_orb"), {"beast": id, "hit": float(m.hit) * a.power * Creatures.MODES[mode][1] if not a.kept else float(m.hit) * a.power})
+			combat.shoot(b, mouth, aim.normalized() * float(m.fast), m.get("shot", "gloom_orb"), {"beast": id, "hit": float(m.hit) * force(a)})
 		_: _land(b, id, a, k, m)
 	_mood(b, id, a, "rest", float(m.rest))
 
@@ -477,8 +495,7 @@ func _land(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary) -> void
 			_wound(b, id, a, k, m, p)
 
 func _wound(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary, p: Dictionary) -> void:
-	var hard: float = 1.0 if a.kept else Creatures.MODES[mode][1]
-	var n: float = float(m.hit) * a.power * hard
+	var n: float = float(m.hit) * force(a)
 	var hp: float = p.hp
 	var out = "hit"
 	if hurt_by: out = s.callv("hurt", [p, n, "animal", {"beast": id, "name": k.name, "pos": [a.x, a.y + Creatures.tall(k) * 0.5, a.z], "push": float(m.push), "way": "touch" if m.do == "touch" else ("blast" if m.do == "slam" else "melee")}])
@@ -626,7 +643,19 @@ func _add(b: int, kind: int, x: float, y: float, z: float, peer := 0) -> int:
 	s.beasts[b][s.next_id] = {"kind": kind, "b": b, "x": x, "y": y, "z": z, "yaw": randf() * TAU, "t": 0.0, "go": false, "hp": hp, "full": hp, "hurt": 0.0, "angry": 0.0, "who": peer, "dist": 0.0, "wait": 0.0, "still": false,
 		"mood": "roam", "since": clock, "sulk": 0.0, "ready_": 0.0, "seen": clock, "stuck": 0.0, "bend": 0.0, "bend_until": 0.0, "move": 0, "path": {}, "push": Vector3.ZERO, "stun": 0.0, "stun_after": 0.0, "slow": [], "by": {},
 		"kept": false, "only": [], "home": [], "power": 1.0, "loot": true, "cell": Vector2i(-1, -1), "open_": false}
+	var k: Dictionary = Data.animals[kind]
+	if k.has("arms"):
+		s.beasts[b][s.next_id].power = Creatures.MODES[mode][1] * float(k.get("power", 1.0))
+		if k.has("ammo"): s.beasts[b][s.next_id].ammo = k.ammo
+		arm(s.beasts[b][s.next_id], _have(k.arms).pick_random(), _have(k.get("offs", [""])).pick_random())
 	return s.next_id
+
+## Gives one with a person's body something to hold: an item for the hand and a shield or "" for the other. The screen hears
+## of it with its place (report.gd, put_arms): held, off, what it is doing (like a player's state) and pitch.
+func arm(a: Dictionary, held: String, off := "") -> void: a.merge({"held": held, "off": "" if off and Arms.two_hands(Data.item(held)) else off, "pitch": 0.0, "main": held}, true)
+func _have(l: Array) -> Array:
+	var out := l.filter(func(i): return i == "" or not Data.item(i).is_empty())
+	return out if out else [""]
 
 ## Creatures in the square of 128 blocks around a point. A huge one counts as four. LIMITS.md: at most 24.
 func _room(set_: Dictionary, pl: Dictionary, x: float, z: float) -> int:
@@ -678,12 +707,14 @@ func _threats(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, s
 	var many: float = Creatures.MODES[mode][0] * ease_
 	if g == "sea" and p.hp > 12 and w.height(int(floor(p.pos[0])), int(floor(p.pos[2]))) < Space.SEA - 22 and randf() < dt * many / EVERY.deep and clock > deep_due.get(p.id, 0.0): _appear(b, p, "deep", w, pl, set_, 1.0)
 	if randf() < dt * many / EVERY[g]: _appear(b, p, g, w, pl, set_, many)
+	var wild: Array = Creatures.DANGER.get(pl.id, Creatures.DANGER["*"])
+	if g in ["night", "day"] and p.hp > 10 and p.played > 900.0 and clock > raid_due.get(p.id, 0.0) and randf() < dt * many * wild[0] / EVERY.raid: _appear(b, p, "raid", w, pl, set_, 1.0)
 
 func _appear(b: int, p: Dictionary, g: String, w: GlobeWorld, pl: Dictionary, set_: Dictionary, many: float) -> void:
 	if _room(set_, pl, p.pos[0], p.pos[2]) < 4: return
 	if _count(set_, pl, p, g) >= maxi(1, int(round(MOST[g] * many))): return
 	for i in 8:
-		var r: float = {"cave": randf_range(12, 28), "sea": randf_range(18, 34), "deep": randf_range(38, 56)}.get(g, randf_range(26, 44))
+		var r: float = {"cave": randf_range(12, 28), "sea": randf_range(18, 34), "deep": randf_range(38, 56), "raid": randf_range(34, 46)}.get(g, randf_range(26, 44))
 		var ang := randf() * TAU
 		var x := fposmod(p.pos[0] + cos(ang) * r, pl.width)
 		var z: float = p.pos[2] + sin(ang) * r
@@ -733,15 +764,18 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 			y = top + (1.0 if k.habitat != "air" else 9.0)
 	if g in ["night", "cave"] and w.light_near(ix, int(y), iz).y > 0.3: return false # lamps and torches keep them away
 	var pack: Array = k.get("pack", [1, 1])
+	if g == "raid": pack = Creatures.DANGER.get(pl.id, Creatures.DANGER["*"])[1]
 	var n := 0
 	for i in randi_range(int(pack[0]), int(pack[1])):
 		var ox: float = x + [0.0, 1.5, -1.5, 0.5, -0.5, 2.4][i % 6]
 		var oz: float = z + [0.0, 0.8, 0.8, -1.6, 2.0, 1.8][i % 6]
 		var oy := y
+		if i > 0 and k.has("kin"): kind = kinds.filter(func(o): return Data.animals[o].get("kin") == k.kin).pick_random() # all sorts of the same people
 		if k.habitat == "land":
 			oy = float(_floor(w, int(floor(ox)), int(y), int(floor(oz)), k, 2, 3))
 			if oy < 0.0: continue
 		_add(b, kind, fposmod(ox, pl.width), oy, oz, p.peer)
 		n += 1
 	if n and g == "deep": deep_due[p.id] = clock + 600.0
+	if n and g == "raid": for q in s.players.values(): if q.b == b and absf(Space.wrap_dx(pl, q.pos[0] - x)) < 100 and absf(q.pos[2] - z) < 100: raid_due[q.id] = clock + 300.0
 	return n > 0

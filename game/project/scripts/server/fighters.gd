@@ -105,6 +105,7 @@ func _land(b: int, id: int, a: Dictionary, it: Dictionary, move: int) -> void:
 		var n: float = float(it.get("damage", 1.5)) * float(m.hit) * might(a) * (1.0 if i == 0 else maxf(st.share, 0.5 if m.has("round") else 0.0))
 		var push := Vector3(hits[i][2].x, 0, hits[i][2].z).normalized() * (2.0 + 1.6 * float(it.get("breaks", 1.0))) * float(m.get("push", 1.0))
 		var how: String = c.strike(b, hits[i][1], n, "animal", by, {"way": "melee", "what": it.get("id", ""), "pos": [a.x, a.y, a.z], "push": push + Vector3(0, 2.0, 0), "breaks": float(it.get("breaks", 1.0)) * float(m.get("breaks", 1.0)), "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
+		if how == "hit" and Data.animals[a.kind].has("touch"): c.afflict(b, hits[i][1].p if hits[i][1].has("p") else hits[i][1].get("id", 0), Data.animals[a.kind].touch[0], float(Data.animals[a.kind].touch[1]), by)
 		if how == "parried": return daze(b, id, a, 1.5)
 func might(a: Dictionary) -> float: return MIGHT * float(a.get("power", 1.0))
 

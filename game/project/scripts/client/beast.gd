@@ -59,6 +59,9 @@ var k_glare := false
 var _ready_in := 0.0
 var _rushing := 0.0
 
+## The right body for a kind.
+static func make(of: int, number: int) -> Beast: return PersonBeast.new(of, number) if Data.animals[of].get("body") == "person" else Beast.new(of, number)
+
 func _init(of := 0, number := 0) -> void:
 	kind = of
 	id = number

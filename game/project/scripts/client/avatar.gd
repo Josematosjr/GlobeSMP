@@ -118,7 +118,7 @@ func face(mood: String) -> void:
 	_mood = mood
 	_paint()
 
-func _look_key() -> String: return Look.bytes(look).hex_encode() + _mood + str(look.get("trim", ""))
+func _look_key() -> String: return Look.bytes(look).hex_encode() + _mood + str(look.get("trim", "")) + str(look.get("dead", ""))
 
 func _paint() -> void:
 	var key := _look_key()

@@ -6,6 +6,9 @@ class_name Creatures
 const REFUGE := 72 ## blocks around a crash site where nothing hunts
 const WILD := ["ruin", "wreck", "underground", "mine", "underwater", "monument"] ## built places where enemies may be. Towns and the rest are safe
 const MODES := {"off": [0.0, 0.0], "calm": [0.5, 0.6], "normal": [1.0, 1.0], "fierce": [1.6, 1.4]} ## how many come, how hard they hit
+## Raiders, the hostile aliens, are on every world but not equally at home: [how often they come, 1 is every five minutes or
+## so, how many at once].
+const DANGER := {"earth": [0.5, [1, 2]], "oruna": [0.9, [1, 3]], "luna": [1.4, [2, 3]], "mirel": [1.4, [2, 3]], "ashka": [1.8, [2, 3]], "*": [1.0, [1, 3]]}
 const TOGETHER := 2 ## enemies that strike at the same player at the same time. The others circle
 
 ## Defaults of an attack, by what it does. range: from how far, [least, most]. hit: health it takes. wind: seconds of warning
@@ -22,7 +25,7 @@ const DOES := {
 
 ## Fills in what a line in the data leaves out, once at the start.
 ## temper: shy runs away, calm only strikes back, proud warns first and wants to be left alone, hunter comes for whoever it sees.
-## group: which limit it counts towards: herd, night, day, cave, sea, deep.
+## group: which limit it counts towards: herd, night, day, cave, sea, deep, raid.
 static func ready(k: Dictionary) -> void:
 	if not k.has("temper"): k.temper = "shy" if k.get("flees", true) else "calm"
 	k.flees = k.temper == "shy"

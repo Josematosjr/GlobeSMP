@@ -2,12 +2,14 @@ class_name Report
 ## Where everybody is, 15 times a second. The server packs each person and creature once, small, and hands the same bytes to
 ## everybody who sees them (GlobeWorld.share_out and share_near pick who that is); net.gd unpacks them again. In the game it looks like this:
 ## person: [peer, body, x, y, z, yaw, pitch, anim, item in hand, ship or craft, how that is turned, flies it, body yaw, swings, eats, bits of Arms]
-## creature: [number, kind, x, y, z, yaw, hurt, look]
+## creature: [number, kind, x, y, z, yaw, hurt, look], and for one that fights like a person also [item in hand, other hand, bits of Arms, pitch].
+## Those four travel in a second record right behind the first, so that all other creatures stay small.
 ## A new value goes at the end of all of these: the list above, put_person() and people().
 
 const FINE := 512.0 ## places are exact to 2 mm, up to 4 million blocks from the middle
 const TURN := 32767.0 / PI
 const BEAST := 23 ## bytes of a creature
+const ARMS := 0xffff ## stands where the kind is: this record belongs to the creature before it
 static var _ids: Array = [] ## of items. Both sides have the same ones, or they would not play together
 static var _num := {}
 
@@ -60,11 +62,14 @@ static func people(d: PackedByteArray) -> Array:
 		var item := d.decode_u16(at + 22)
 		var f := d.decode_u8(at + 24)
 		out.append([d.decode_u32(at), d.decode_s8(at + 4), d.decode_s32(at + 5) / FINE, d.decode_s32(at + 9) / FINE, d.decode_s32(at + 13) / FINE, d.decode_s16(at + 17) / TURN, d.decode_s16(at + 19) / TURN,
-			d.decode_u8(at + 21), _ids[item - 1] if item > 0 and item <= _ids.size() else "", d.slice(at + 34, at + 34 + n).get_string_from_utf8(), q, f & 1 == 1, d.decode_s16(at + 25) / TURN, d.decode_u8(at + 27), f & 2 == 2, d.decode_u32(at + 28)])
+			d.decode_u8(at + 21), _name(item), d.slice(at + 34, at + 34 + n).get_string_from_utf8(), q, f & 1 == 1, d.decode_s16(at + 25) / TURN, d.decode_u8(at + 27), f & 2 == 2, d.decode_u32(at + 28)])
 		at = end
 	return out
 
+static func _room(to: PackedByteArray, at: int) -> void: if at + BEAST > to.size(): to.resize(at + BEAST * 16)
+
 static func put_beast(to: PackedByteArray, at: int, id: int, a: Dictionary) -> void:
+	_room(to, at)
 	to.encode_u32(at, id)
 	to.encode_u16(at + 4, a.kind)
 	_place(to, at + 6, a.x, a.y, a.z)
@@ -72,8 +77,22 @@ static func put_beast(to: PackedByteArray, at: int, id: int, a: Dictionary) -> v
 	to.encode_u8(at + 20, clampi(roundi(a.hurt * 40.0), 0, 255))
 	to.encode_s16(at + 21, int(a.get("look", 0)))
 
+static func put_arms(to: PackedByteArray, at: int, a: Dictionary, bits: int) -> void:
+	if _ids.is_empty(): _items()
+	_room(to, at)
+	to.encode_u16(at + 4, ARMS)
+	to.encode_u16(at + 6, _num.get(a.held, 0))
+	to.encode_u16(at + 8, _num.get(a.off, 0))
+	to.encode_u32(at + 10, bits)
+	to.encode_s16(at + 14, _yaw(a.pitch))
+static func _name(item: int) -> String: return _ids[item - 1] if item > 0 and item <= _ids.size() else ""
+
 static func beasts(d: PackedByteArray) -> Array:
+	if _ids.is_empty(): _items()
 	var out := []
 	for at in range(0, d.size() - BEAST + 1, BEAST):
+		if d.decode_u16(at + 4) == ARMS:
+			if not out.is_empty(): out[-1].append_array([_name(d.decode_u16(at + 6)), _name(d.decode_u16(at + 8)), d.decode_u32(at + 10), d.decode_s16(at + 14) / TURN])
+			continue
 		out.append([d.decode_u32(at), d.decode_u16(at + 4), d.decode_s32(at + 6) / FINE, d.decode_s32(at + 10) / FINE, d.decode_s32(at + 14) / FINE, d.decode_s16(at + 18) / TURN, d.decode_u8(at + 20) / 40.0, d.decode_s16(at + 21)])
 	return out

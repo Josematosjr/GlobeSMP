@@ -474,7 +474,7 @@ func msg(what: String, d: Variant) -> bool:
 		"struck": _struck(d)
 		"clash": _clash(d)
 		"beast_move": # [number, move, what it holds, bits]: a creature with a person's body
-			var who = c.ents.beasts.get(d[0], {}).get("node")
+			var who = Ents.person(c.ents.beasts.get(d[0], {}))
 			if who is Avatar:
 				who.hold(d[2])
 				who.bits = d[3]
@@ -514,7 +514,7 @@ func _struck(d: Array) -> void:
 ## Somebody's fight that everybody near sees: [peer, how, from where]
 func _clash(d: Array) -> void:
 	var own: bool = d[0] == c.me
-	var who = c.player.avatar if own else (c.ents.people.get(d[0], {}) if d[0] > 0 else c.ents.beasts.get(-d[0], {})).get("node")
+	var who = c.player.avatar if own else Ents.person(c.ents.people.get(d[0], {}) if d[0] > 0 else c.ents.beasts.get(-d[0], {}))
 	if who == null: return
 	var at: Vector3 = (c.player.l if own else who.position) + Vector3(0, 1.15, 0)
 	var way := Vector3.ZERO

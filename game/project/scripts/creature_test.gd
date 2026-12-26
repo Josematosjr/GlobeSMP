@@ -30,6 +30,7 @@ static func run(host: Node, check: Callable) -> void:
 	t._roster()
 	t._floor()
 	t._all()
+	t._raiders()
 	t._sea()
 	t.s.closing = true
 	t.s.queue_free()
@@ -80,6 +81,8 @@ func told(kind: String) -> Array: return s.sent.filter(func(e): return e[1] == k
 func run_(sec: float, until := Callable(), each := Callable()) -> bool:
 	for i in int(sec * 5):
 		s.ticks += 1
+		s.time += 0.2
+		life.combat.frame(0.2)
 		s._animals(b, 0.2)
 		life.step(0.2)
 		if each.is_valid(): each.call()
@@ -286,6 +289,11 @@ func _roster() -> void:
 		for q in k.drops: if not (Data.items.has(q.item) or not Data.item(q.item).is_empty()): wrong.append("%s: %s" % [k.id, q.item])
 		if not k.has("glare") and not k.has("colors"): continue
 		if k.temper != "shy" and k.group != "herd" and k.drops.is_empty(): wrong.append("%s leaves nothing" % k.id)
+		if k.body == "person":
+			var man_ := Figure.new().setup(PersonBeast.look_of(k, 0), k.wear, true)
+			if man_._i.size() / 3 > 2200: heavy.append("%s %d" % [k.id, man_._i.size() / 3])
+			for q in k.arms + k.get("offs", []) + k.get("bag", []): if q != "" and Data.item(q).is_empty(): wrong.append("%s: %s" % [k.id, q])
+			continue
 		var sh: BeastShapes = MonsterShapes.of(k).build(k)
 		if sh.s.tris > (4000 if Creatures.huge(k) else 700): heavy.append("%s %d" % [k.id, sh.s.tris])
 		var worst := 0.0 # health a second, for somebody who just stands there
@@ -298,6 +306,67 @@ func _roster() -> void:
 	ok.call("no enemy hits too hard or without a warning", quick.is_empty(), ", ".join(quick))
 	for pl in ["earth", "oruna", "luna", "ashka", "mirel"]: if Data.animals.filter(func(k): return k.get("planet") == pl and Creatures.enemy(k)).size() < 2: same.append(pl)
 	ok.call("every world has enemies of its own", same.is_empty(), ", ".join(same))
+
+## The ones with a person's body: they fight with their heads.
+func _raiders() -> void:
+	clean()
+	X = X - 10 # inside the stone floor
+	var p := man(1)
+	var id := put("raider_gunner", 0, 9, {"target": 1})
+	var least := [99.0]
+	var way := [0.0]
+	var was := [beast(id).x, beast(id).z]
+	run_(20, Callable(), func():
+		p.hp = 20.0
+		least[0] = minf(least[0], far(id, p))
+		way[0] += Vector2(beast(id).x - was[0], beast(id).z - was[1]).length()
+		was = [beast(id).x, beast(id).z])
+	ok.call("a gunner keeps away and doesn't stand still", least[0] > 3.5 and way[0] > 12.0, "%.1f, went %.0f" % [least[0], way[0]])
+	ok.call("and shoots", not told("shot").is_empty() or not told("shots").is_empty(), str(s.sent.map(func(e): return e[1]).reduce(func(d, q): d[q] = 1; return d, {})))
+	ok.call("the screen hears what it holds", range(3).any(func(_i):
+		s.ticks += 1
+		return Report.beasts(s._animals_for(PackedFloat64Array([1, b, beast(id).x, beast(id).z, Data.planets[b].width, 0]))[0]).any(func(e): return e[0] == id and e.size() == 12 and e[8] == beast(id).held)))
+	for z in range(4, 6): for x in range(-1, 2): for y in 3: w.set_block(X + x + 3, Y + 1 + y, Z + z, Data.bid("stone"))
+	beast(id).x = X + 5.5; beast(id).z = Z + 3.0
+	life.harm(b, id, 13.0, p)
+	var hid := run_(4, func():
+		var a := beast(id)
+		return not life._clear(b, a, life._kind(a), p, life._to(Data.planets[b], a, p.pos)))
+	ok.call("wounded it goes behind something", hid, "%s at %.1f %.1f %s, player %.0f %.0f" % [beast(id).get("plan"), beast(id).x - X, beast(id).z - Z, beast(id).mood, X, Z])
+	for z in range(4, 6): for x in range(-1, 2): for y in 3: w.set_block(X + x + 3, Y + 1 + y, Z + z, 0)
+	for kind in ["raider_scout", "raider_guard"]:
+		clean()
+		p = man(1)
+		id = put(kind, 0, 9, {"target": 1})
+		ok.call("%s comes and strikes" % kind, run_(12, func(): return p.hp < 20.0), "%.1f away, %s" % [far(id, p), beast(id).get("mood")])
+	clean()
+	p = man(1)
+	run_(30) # over the first moments in which nobody is hunted
+	for i in 3: wild(["raider_scout", "raider_gunner", "raider_guard"][i], 3.0 * i - 3.0, 9)
+	var lost := [0.0]
+	var moves := {}
+	run_(20, Callable(), func():
+		lost[0] += 20.0 - p.hp
+		p.hp = 20.0)
+	for e in told("beast_move"): moves[Arms.MOVES.has(e[2][1]) as int if e[2][1] < Arms.LUNGE else e[2][1]] = true
+	ok.call("a squad is dangerous but leaves time to answer", lost[0] > 6.0 and lost[0] < 40.0, "%.0f health in 20 s for somebody who stands still, moves %s" % [lost[0], moves.keys()])
+	clean()
+	p = man(1)
+	for z in range(4, 6): for x in range(-6, 7): for y in 3: w.set_block(X + x, Y + 1 + y, Z + z, Data.bid("stone"))
+	id = put("raider_gunner", 0, 13, {"target": 1})
+	ok.call("somebody who hides behind a wall gets a grenade", run_(12, func(): return beast(id).get("bag", ["-"]).is_empty()), str(beast(id).get("bag")))
+	for z in range(4, 6): for x in range(-6, 7): for y in 3: w.set_block(X + x, Y + 1 + y, Z + z, 0)
+	clean()
+	p = man(1)
+	var q := man(2, 3.0)
+	id = put("raider_scout", 0, 9, {"only": [1]})
+	ok.call("a fighter may only hurt whom it was sent for", life.may(beast(id), p) and not life.may(beast(id), q))
+	var st: int = Data.planets.find_custom(func(o): return o.kind == "station")
+	clean()
+	id = life.spawn("raider_guard", st, [100.5, 100.0, 100.5], {"home": [[100.5, 100.0, 100.5], 20.0]})
+	ok.call("they can also stand on a stage in space", id > 0 and s.beasts[st].has(id) and life.near(st, [100.5, 100.0, 100.5], 2.0).size() == 1)
+	life.remove(st, id)
+	X = X + 10
 
 ## The sea monsters in the real sea.
 func _sea() -> void:

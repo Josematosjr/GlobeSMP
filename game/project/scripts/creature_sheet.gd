@@ -47,10 +47,11 @@ static func draw(path: String, tree: SceneTree) -> void:
 		floor_.visible = k.habitat != "water"
 		var tris := 0
 		for i in 4:
-			var b := Beast.new(Data.animals.find(k), 0)
+			var b := Beast.make(Data.animals.find(k), n if k.get("body") == "person" else 0)
 			v.add_child(b)
 			b.dress(0, true)
-			tris = b.sh.s.tris
+			tris = b.sh.s.tris if b.sh else (b as PersonBeast).man.near_mesh.mesh.surface_get_array_index_len(0) / 3
+			if b is PersonBeast and k.has("arms"): b.arms(k.arms[i % k.arms.size()], k.get("offs", [""])[i % k.get("offs", [""]).size()])
 			b.rotation.y = [0.65, 1.5, 0.75, 0.35][i]
 			var a: Dictionary = k.attacks[0] if k.attacks else {"do": "bite"}
 			for f in 40: b.move(0.03, float(k.speed) if i == 1 else 0.0, 0.0)
@@ -62,7 +63,7 @@ static func draw(path: String, tree: SceneTree) -> void:
 				b.strike(a.do)
 				for f in 3: b.move(0.03, 0.0, 0.0)
 			cam.look_at_from_position(Vector3(0.0, float(k.size[1]) * 0.5 + big * 0.75, big * 2.9), Vector3(0, float(k.size[1]) * 0.45, 0))
-			tag.text = "%s  %d triangles, %d wide" % [k.id, tris, b.sh.s.width] if i == 0 else ["", k.habitat, a.do, "strikes"][i]
+			tag.text = "%s  %d triangles, %d wide" % [k.id, tris, b.sh.s.width if b.sh else 0] if i == 0 else ["", k.habitat, a.do, "strikes"][i]
 			for f in 3: await RenderingServer.frame_post_draw
 			im.blit_rect(v.get_texture().get_image(), Rect2i(Vector2i.ZERO, cell), Vector2i(cell.x * i, cell.y * n))
 			b.queue_free()
