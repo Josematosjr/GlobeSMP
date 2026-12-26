@@ -224,7 +224,7 @@ func _hand(dt: float) -> void:
 	hand.visible = veh == "" and third == 0 and not c.hide_ui
 	hand_lamp.visible = hand.visible
 	if not hand.visible: return
-	hand_lamp.light_energy = 0.08 + view.day * 0.27
+	hand_lamp.light_energy = 0.02 if view.old_gpu else 0.08
 	var id: String = c.inv[slot][0] if c.inv.size() and c.inv[slot] else ""
 	rig.dress(avatar)
 	if id != hand_id:

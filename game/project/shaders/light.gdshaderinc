@@ -12,3 +12,11 @@ vec3 soft_light(vec3 n) { return g_ambient * face_step(n); }
 // How much sun a face gets: nearly all or nothing. d: dot of its normal and the way to the sun
 float sun_step(float d) { return smoothstep(-0.02, 0.2, d); }
 float sun_face(vec3 n, float d) { return sun_step(d) * face_step(n); }
+
+// The sun for animals, tools and people, who leave the shade to the engine. In OpenGL it comes in a second pass that adds screen
+// colours instead of light and would bleach them, so it brings a little less.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+float sun_share() { return g_screen.a > 0.5 ? 0.6 : 1.0; }
+#else
+float sun_share() { return 1.0; }
+#endif
