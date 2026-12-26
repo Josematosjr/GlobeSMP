@@ -24,6 +24,7 @@ var skel := Skeleton3D.new()
 var body := MeshInstance3D.new()
 var ready_ := false
 var far := false
+var since := 0.0 ## since it moved last, for those who draw it in bigger steps
 var plan := ""
 var sh: BeastShapes
 var phase := 0.0 ## steps taken
@@ -62,22 +63,25 @@ var _rushing := 0.0
 func _init(of := 0, number := 0) -> void:
 	kind = of
 	id = number
-	k_glare = Data.animals and Data.animals[of].has("glare")
+	k_glare = Data.animals and about(of).has("glare")
 	time = (number * 7.31) if number else 0.0
 	add_child(skel)
 	skel.add_child(body)
 	body.skeleton = NodePath("..")
 	visible = true
 
+## What the data says about a kind. Below 0: the giants of the sky, which no server knows (client/sky_life.gd).
+static func about(of: int) -> Dictionary: return Data.animals[of] if of >= 0 else SkyLife.GIANTS[-1 - of]
+
 # ------------------------------------------------------------------ building, in the background
 static func _make(kind_: int, bald: bool, out: Dictionary) -> void:
-	var b := MonsterShapes.of(Data.animals[kind_]).build(Data.animals[kind_], bald)
+	var b := MonsterShapes.of(about(kind_)).build(about(kind_), bald)
 	out.sh = b
 	out.arrays = b.s.arrays()
 	out.images = {0: Coat.new().paint(b.s)}
 
 static func _coat(kind_: int, n: int, shapes: BeastShapes, out: Dictionary) -> void:
-	out.images[n] = Coat.new().paint(MonsterShapes.of(Data.animals[kind_]).build(Data.animals[kind_], shapes.shorn, n).s)
+	out.images[n] = Coat.new().paint(MonsterShapes.of(about(kind_)).build(about(kind_), shapes.shorn, n).s)
 
 ## The shared parts of a kind, or {} while they are being made. wait: make them now.
 static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
@@ -99,21 +103,21 @@ static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
 		var skin := Skin.new()
 		for r in m.sh.rest: skin.add_bind(skin.get_bind_count(), Transform3D(Basis(), -r))
 		m.skin = skin
-		var size: Array = Data.animals[kind_].size
+		var size: Array = about(kind_).size
 		var r: float = maxf(size[2], size[0]) * 0.9 + 0.3
 		m.mesh.custom_aabb = AABB(Vector3(-r, -0.3, -r), Vector3(r * 2.0, float(size[1]) * 1.4 + 0.5, r * 2.0))
 	for n in m.images.keys():
 		if m.tasks.has(n): continue
 		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://shaders/beast.gdshader")
+		mat.shader = preload("res://shaders/beast.gdshader") if kind_ >= 0 else preload("res://shaders/giant.gdshader")
 		mat.set_shader_parameter("coat", ImageTexture.create_from_image(m.images[n]))
-		if Data.animals[kind_].has("glare") or Data.animals[kind_].get("fades", false): mat.set_shader_parameter("lift", 0.2)
+		if about(kind_).has("glare") or about(kind_).get("fades", false): mat.set_shader_parameter("lift", 0.2)
 		m.coats[n] = mat
 		m.images.erase(n)
 	return m
 
 func coat() -> int:
-	var n := BeastShapes.coats(Data.animals[kind].id)
+	var n := BeastShapes.coats(about(kind).id)
 	var h := Coat.h(id, 5, 1) # two of three wear the first one
 	return 0 if n < 2 or h < 0.66 or id == 0 else 1 + int((h - 0.66) / 0.3401 * (n - 1))
 
@@ -364,6 +368,9 @@ func _quad(dt: float, see: Variant) -> void:
 	var lift := run * 0.6 + jolt * 0.5
 	_rot(S.TAIL, lift - 0.03 + _flop.x * 0.3, wag - bend, shake * 2.0)
 	_rot(S.TAIL2, -lift * 0.4 + _flop.x * 0.35, sin(time * (2.6 + 5.0 * on) + id - 1.1) * 0.4)
+	if sh.info.wings: # folded on the back, open and fluttering in a jump, stretched now and then
+		_flap = lerpf(_flap, maxf(on, maxf(float(flash > 0.0), smoothstep(0.55, 0.8, _drift(0.31, 4.0)))), 1.0 - exp(-8.0 * dt))
+		for i in 2: _rot(S.TRUNK + i, 0.0, (1.0 - 2.0 * i) * 0.75 * (1.0 - _flap), (1.0 - 2.0 * i) * (0.95 - 0.75 * _flap + sin(time * 27.0) * 0.5 * _flap))
 	if sh.info.trunk:
 		var up := maxf(0.0, _drift(0.23, 6.0) - 0.55) * 2.6 * still
 		_rot(S.TRUNK, -sin(time * 0.9 + id) * 0.14 - sin(p) * 0.14 * on - up * 0.9, sin(time * 0.6 + id) * 0.18)

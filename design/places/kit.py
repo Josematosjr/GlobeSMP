@@ -14,7 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "../.."))
 DATA = os.path.join(ROOT, "game/project/data")
-SIZES = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248}
+SIZES = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "aeris": 163840}
 ALL = []  # every place made in this run
 
 

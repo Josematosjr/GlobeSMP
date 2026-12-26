@@ -560,8 +560,10 @@ func _move(a: Dictionary, k: Dictionary, w: GlobeWorld, yaw: float, speed: float
 		if not _may_enter(a, ix, iz): return i > 0
 		if k.habitat == "air":
 			a.x = nx; a.z = nz
-			var over := w.height(ix, iz) + 9.0 + sin(s.time + a.x) * 2.0
-			if a.mood in ["hunt", "rest", "wind"]: over = maxf(a.y + dy + 4.5, w.height(ix, iz) + 1.5)
+			var land := w.height_at(ix, iz, a.y)
+			var over := land + 9.0 + sin(s.time + a.x) * 2.0
+			if a.mood in ["hunt", "rest", "wind"]: over = maxf(a.y + dy + 4.5, land + 1.5)
+			if Space.sunk(Data.planets[a.b], a.y): over = minf(over, maxf(66.0, land + 1.5)) # stays below the clouds
 			a.y = lerpf(a.y, over, minf(1.0, dt / n * (1.0 if a.mood == "roam" else 2.5)))
 			continue
 		var y := _floor(w, ix, int(floor(a.y + 0.2)), iz, k, int(k.get("climb", 1)), 3)
@@ -653,10 +655,10 @@ func _wildlife(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, 
 	var iz := int(floor(z))
 	if not w.is_loaded(ix, iz) or set_.size() >= TOTAL or _room(set_, pl, x, z) < 3: return
 	var kinds := []
-	for n in Data.biome_info(pl.id, w.biome(ix, iz)).get("animals", []): if Data.animal_by_id.has(n) and Data.animal_by_id[n].group == "herd": kinds.append(Data.animal_by_id[n])
+	for n in Data.biome_info(pl.id, w.biome_at(ix, iz, p.pos[1])).get("animals", []): if Data.animal_by_id.has(n) and Data.animal_by_id[n].group == "herd": kinds.append(Data.animal_by_id[n])
 	if kinds.is_empty(): return
 	var k: Dictionary = kinds.pick_random()
-	var top := w.top_y(ix, iz)
+	var top := w.top_at(ix, iz, p.pos[1])
 	var y := top + 1.0
 	var wet: bool = Data.blocks[maxi(0, w.get_block(ix, top + 1, iz))].shape == "liquid"
 	if (k.habitat == "water") != wet: return
@@ -671,14 +673,14 @@ func _danger(w: GlobeWorld, pl: Dictionary, p: Dictionary) -> String:
 	var x := int(floor(p.pos[0]))
 	var z := int(floor(p.pos[2]))
 	if pl.get("liquid") and _wet(p) and w.height(x, z) < Space.SEA - 5: return "sea"
-	if p.pos[1] < w.height(x, z) - 6 and not w.sky_open(x, int(p.pos[1]) + 2, z): return "cave"
-	return "night" if Creatures.dark(pl, p.pos[0], s.time) else "day"
+	if p.pos[1] < w.height_at(x, z, p.pos[1]) - 6 and not w.sky_open(x, int(p.pos[1]) + 2, z): return "cave"
+	return "night" if Creatures.dark(pl, p.pos[0], s.time) or Space.sunk(pl, p.pos[1]) else "day"
 
 func _threats(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, set_: Dictionary) -> void:
 	if not table.has(b) or Creatures.MODES[mode][0] <= 0.0 or not _fair(p) or set_.size() > TOTAL: return
 	var g := _danger(w, pl, p)
 	var ease_ := clampf(0.35 + p.played / 3600.0, 0.35, 1.0) # the first hour is gentle
-	var many: float = Creatures.MODES[mode][0] * ease_
+	var many: float = Creatures.MODES[mode][0] * ease_ * (1.5 if Space.sunk(pl, p.pos[1]) else 1.0) # under a sea of clouds is the worst place there is
 	if g == "sea" and p.hp > 12 and w.height(int(floor(p.pos[0])), int(floor(p.pos[2]))) < Space.SEA - 22 and randf() < dt * many / EVERY.deep and clock > deep_due.get(p.id, 0.0): _appear(b, p, "deep", w, pl, set_, 1.0)
 	if randf() < dt * many / EVERY[g]: _appear(b, p, g, w, pl, set_, many)
 
@@ -698,7 +700,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 	var iz := int(floor(z))
 	if z < 2 or z > pl.depth - 2 or not w.is_loaded(ix, iz) or not _open(b, ix, iz): return false
 	for q in s.players.values(): if q.b == b and q != p and Vector2(Space.wrap_dx(pl, q.pos[0] - x), q.pos[2] - z).length() < 18: return false
-	var land: String = Data.biome_info(pl.id, w.biome(ix, iz)).get("id", "")
+	var land: String = Data.biome_info(pl.id, w.biome_at(ix, iz, p.pos[1])).get("id", "")
 	var kinds: Array = table[b].get(land, {}).get(g, []) + table[b].get("*", {}).get(g, [])
 	if kinds.is_empty(): return false
 	var sum := 0.0
@@ -713,7 +715,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 	var k: Dictionary = Data.animals[kind]
 	var y := -1.0
 	if k.habitat == "water":
-		var low := w.top_y(ix, iz) + 1.5
+		var low := w.top_at(ix, iz, p.pos[1]) + 1.5
 		var room := Creatures.tall(k) + (6.0 if Creatures.huge(k) else 2.0)
 		if Space.SEA - low < room or not Data.watery(w.get_block(ix, int(Space.SEA) - 1, iz)): return false
 		y = clampf(py - (12.0 if g == "deep" else 0.0) + randf_range(-4, 4), low, Space.SEA - room + 1.0)
@@ -727,7 +729,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 				break
 		if y < 0.0: return false
 	else:
-		var top := w.top_y(ix, iz)
+		var top := w.top_at(ix, iz, p.pos[1])
 		if k.habitat == "shore":
 			if top + 1 < Space.SEA - 3: return false # too deep. Marshes high above the sea are fine
 			y = maxf(top + 1.0, Space.SEA - Creatures.tall(k) * 0.62)

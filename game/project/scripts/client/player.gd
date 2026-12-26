@@ -29,9 +29,9 @@ func _climb_out(dt: float) -> void:
 			var by := -1
 			for i in range(0, s.size(), 2):
 				if absf(p[2] - s[i + 1]) < 48 and Vector2(Space.wrap_dx(planet(), p[0] - s[i]), p[2] - s[i + 1]).length() < 48: by = i
-			var deep: bool = world().height(x, z) - l.y > 4.0 and not world().sky_open(x, int(l.y) + 2, z)
+			var deep: bool = world().height_at(x, z, l.y) - l.y > 4.0 and not world().sky_open(x, int(l.y) + 2, z)
 			trapped = (by >= 0 or c.ui.tut != null) and deep
-			if by >= 0 and Vector2(Space.wrap_dx(planet(), p[0] - s[by]), p[2] - s[by + 1]).length() < 26: trapped = deep or world().height(x, z) - l.y > 2.5
+			if by >= 0 and Vector2(Space.wrap_dx(planet(), p[0] - s[by]), p[2] - s[by + 1]).length() < 26: trapped = deep or world().height_at(x, z, l.y) - l.y > 2.5
 			if not trapped and ground: trapped = Places.stuck(world(), view.body, p)
 	climb = climb + dt if trapped and down(KEY_U) > 0 else 0.0
 	if climb > 1.2:

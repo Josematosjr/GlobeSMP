@@ -344,13 +344,31 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 			liq[i] = c.liq_top[ci];
 			top_lo = std::min(top_lo, int(top[i])); top_hi = std::max(top_hi, int(top[i])); liq_hi = std::max(liq_hi, int(liq[i]));
 		}
-	const bool dark = y0 + CS + PAD <= top_lo + 1;
+	const bool cloudy = !cols[4]->glow.empty() && y0 + CS + PAD > 0; // light also comes from the sea of clouds, up and down
+	uint8_t up_to[RS * RS], down_to[RS * RS];
+	bool shone = false;
+	if (cloudy)
+		for (int z = 0; z < RS; z++)
+			for (int x = 0; x < RS; x++) {
+				const Column &c = *cols[(x < PAD ? 0 : (x >= CS + PAD ? 2 : 1)) + (z < PAD ? 0 : (z >= CS + PAD ? 2 : 1)) * 3];
+				const int ci = ((x - PAD) & 31) + ((z - PAD) & 31) * CS, i = x + z * RS;
+				up_to[i] = c.glow[ci]; down_to[i] = c.glow[ci + CS * CS];
+				shone = shone || (up_to[i] >= y0 - PAD && down_to[i] < y0 + CS + PAD && (y0 < GLOW_AT || top[i] > y0 - PAD));
+			}
+	const bool dark = !shone && y0 + CS + PAD <= top_lo + 1;
 	if (dark) std::fill(sky.begin(), sky.end(), uint8_t(0));
 	else {
 		for (int y = -PAD; y < CS + PAD; y++) {
 			const int wy = y0 + y;
 			uint8_t *p = &sky[(y + PAD) * RS * RS];
-			if (wy <= top_lo) memset(p, 0, RS * RS);
+			if (shone) { // softer under an island, the same everywhere under the clouds
+				for (int i = 0; i < RS * RS; i++) {
+					int dep = liq[i] - wy + 1, v = dep > 0 ? std::max(3, 15 - dep / 2) : 15;
+					if (wy >= GLOW_AT) p[i] = uint8_t(wy > top[i] ? v : (wy <= up_to[i] ? 11 : 0));
+					else p[i] = uint8_t(wy >= down_to[i] ? 14 : 0);
+				}
+			}
+			else if (wy <= top_lo) memset(p, 0, RS * RS);
 			else if (wy > top_hi && wy > liq_hi) memset(p, 15, RS * RS);
 			else
 				for (int i = 0; i < RS * RS; i++) {
@@ -359,7 +377,16 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 				}
 		}
 		q.clear();
-		for (int z = 0; z < RS; z++)
+		if (shone)
+			for (int y = 0, c = 0; y < RS; y++)
+				for (int z = 0; z < RS; z++)
+					for (int x = 0; x < RS; x++, c++) {
+						const int v = sky[c];
+						if (v <= 1 || v <= away[x] + away[y] + away[z]) continue;
+						auto less = [&](int j) { return sky[j] + 1 < v && !opaque(j); };
+						if ((x > 0 && less(c - 1)) || (x < RS - 1 && less(c + 1)) || (z > 0 && less(c - RS)) || (z < RS - 1 && less(c + RS)) || (y > 0 && less(c - RS * RS)) || (y < RS - 1 && less(c + RS * RS))) q.push_back(c);
+					}
+		else for (int z = 0; z < RS; z++)
 			for (int x = 0; x < RS; x++) {
 				const int i = x + z * RS, t = top[i], w = liq[i];
 				int hi = t + 1; // open cells up to here can have a darker neighbour

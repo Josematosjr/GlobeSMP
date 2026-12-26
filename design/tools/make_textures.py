@@ -517,11 +517,11 @@ def furnace(T):
         for y in range(15 - hgt, 15): T.px(x, y, "#ff8a24" if y < 13 else "#ffd05a", 0.4 if y == 15 - hgt else 0, 1.0)
 
 
-LEAF = {"spruce_leaves": "needle", "redwood_leaves": "needle", "cypress_leaves": "needle", "palm_leaves": "big", "glowcap_leaves": "big", "cherry_leaves": "bloom", "bamboo_leaves": "big", "birch_leaves": "small", "maple_leaves": "maple", "crimson_leaves": "maple",
-        "duskwood_leaves": "square", "station_blossom": "bloom", "goldleaf_leaves": "small", "acacia_leaves": "small", "glassleaf_leaves": "big"}
+LEAF = {"spruce_leaves": "needle", "redwood_leaves": "needle", "cypress_leaves": "needle", "palm_leaves": "big", "glowcap_leaves": "big", "gloomcap_leaves": "big", "cherry_leaves": "bloom", "bamboo_leaves": "big", "birch_leaves": "small", "maple_leaves": "maple", "crimson_leaves": "maple",
+        "duskwood_leaves": "square", "station_blossom": "bloom", "goldleaf_leaves": "small", "acacia_leaves": "small", "glassleaf_leaves": "big", "skyblossom_leaves": "bloom", "wild_leaves": "square"}
 FLOWERY = {"bloom_grass": ["#f7f3e6", "#f2d24b", "#e07ad0"], "rose_turf": ["#ffc0cc", "#8a3a58"], "glow_turf": ["#9affe0", "#e8fff4"]}
 HOST = {"#7d7d80": ROCK["stone"], "#5d4679": ROCK["violet_stone"], "#a35f42": lambda T: boulder(T, 0.8, -1.2), "#80838b": lambda T: stone(T, 0.5, 0.2), "#3a3335": ROCK["ash_rock"], "#78b0dc": ice,
-        "#4c5058": ROCK["slate"], "#d9b26a": ROCK["sandstone"], "#a8502c": ROCK["red_rock"], "#cfc7ae": ROCK["limestone"], "#a4553a": ROCK["rust_rock"]}
+        "#4c5058": ROCK["slate"], "#d9b26a": ROCK["sandstone"], "#a8502c": ROCK["red_rock"], "#cfc7ae": ROCK["limestone"], "#a4553a": ROCK["rust_rock"], "#9a91b4": ROCK["limestone"], "#454058": ROCK["slate"]}
 HOST = {vivid(k, .55): v for k, v in HOST.items()}
 RING = {"birch_log": "#d8c48f", "marble_pillar": "#efece4", "petrified_log": "#8fa8c8", "bamboo_log": "#d9c25e", "glowcap_log": "#b9c8d8"}
 
@@ -593,12 +593,12 @@ def face(b, pat):
     elif i == "cactus":
         T.t += np.choose(X % 4, [0.35, 0.35, -0.1, -0.9])
         for x, y in ((1, 3), (5, 8), (9, 2), (13, 11), (1, 12), (9, 13), (13, 5)): T.px(x, y, "#f3efc8", 0.4)
-    elif i == "glowcap_leaves":   # a mushroom's cap: smooth, with pale shining spots
+    elif i in ("glowcap_leaves", "gloomcap_leaves"):   # a mushroom's cap: smooth, with pale shining spots
         patches(T, 0.35); marks(T, 4, CLOD, -0.6, 1); T.glow[:] = 0.04
         for x, y, w, h in ((2, 2, 3, 3), (9, 1, 2, 2), (12, 6, 3, 3), (5, 8, 4, 3), (1, 12, 2, 2), (10, 12, 3, 2)):
             m = (X >= x) & (X < x + w) & (Y >= y) & (Y < y + h); T.put(m, "#c8fbff", np.where(Y == y, 0.5, -0.2), 0.6)
     elif pat == "leaves":
-        leaves(T, LEAF.get(i, "square"), {"cherry_leaves": "#e0487a", "station_blossom": "#f6d860"}.get(i))
+        leaves(T, LEAF.get(i, "square"), {"cherry_leaves": "#e0487a", "skyblossom_leaves": "#ffd9ee", "station_blossom": "#f6d860"}.get(i))
         if b.get("light"): lum = np.nan_to_num(T.over).mean(2); T.glow = np.where(lum > np.percentile(lum[lum > 0], 70), 0.38, 0.05)
     elif pat == "glass": glass(T) if i == "glass" else tinted(T)
     elif pat == "crystal":
@@ -623,7 +623,7 @@ def face(b, pat):
     elif pat == "furnace_top": T = Tile(col, "ft"); polished(T); T.put((EDGE > 4), "#2c2a34", np.where(EDGE == 5, -0.8, 0.3))
     elif pat == "ore": ore(T, b["ore_color"], 0.5 if b.get("light") else (0.0 if i.endswith("coal_ore") else 0.05), HOST[b["color"]])   # metal and gems glint a little in the dark
     elif pat == "plant":
-        import plant_art, farm_art   # farm_art adds the crops and saplings
+        import plant_art, farm_art, aeris_art   # farm_art adds the crops and saplings
         T = plant_art.draw(b, Tile(col, i))
         if T is None: return None
     else: return None
@@ -665,9 +665,12 @@ def town_blocks():
 
 
 def farm(kind):
-    """What farm.py adds to the blocks or items."""
-    p = os.path.join(os.path.dirname(ROOT), f"game/project/data/{kind}.farm.json")
-    return json.load(open(p))[kind] if os.path.exists(p) else []
+    """What farm.py and aeris.py add to the blocks or items."""
+    out = []
+    for part in ("farm", "aeris"):
+        p = os.path.join(os.path.dirname(ROOT), f"game/project/data/{kind}.{part}.json")
+        if os.path.exists(p): out += json.load(open(p))[kind]
+    return out
 
 
 def main():

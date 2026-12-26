@@ -4,6 +4,9 @@
 uniform sampler2D coat : source_color, filter_nearest_mipmap;
 uniform float lift = 0.0; // creatures of the dark keep a little of their colour at night, so that people see what is coming
 varying vec4 face;
+#ifdef GIANT // seen from kilometres away, through the same air as the land
+varying vec4 hz;
+#endif
 void fragment() {
 	vec3 c = texture(coat, UV).rgb;
 	vec2 wide = min(vec2(1.0), face.zw * 0.3);
@@ -18,6 +21,10 @@ void fragment() {
 	ROUGHNESS = mix(1.0, 0.55, COLOR.g);
 	EMISSION = c * (COLOR.b + lift);
 	ALBEDO = c;
+#ifdef GIANT
+	ALBEDO = c * (1.0 - hz.a);
+	EMISSION = EMISSION * (1.0 - hz.a) + shown(hz.rgb) * hz.a;
+#endif
 }
 // The same few steps of sun as on the land and on people
 void light() { DIFFUSE_LIGHT += (LIGHT_IS_DIRECTIONAL ? sun_share() : 1.0) * sun_step(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI; }

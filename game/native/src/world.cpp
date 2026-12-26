@@ -565,6 +565,42 @@ Array GlobeWorld::places() const {
 	return out;
 }
 int GlobeWorld::biome(int64_t x, int64_t z) const { return gen->empty() ? 0 : gen->biome_at(wrapx(x), int(z)); }
+// The same questions as biome, height and top_y for somebody at height y: under a sea of clouds the answers are about the ground
+// down there, not about the island far above. On all other worlds y changes nothing.
+static bool under(const Generator &g, double y) { return g.kind == SKY && y < GLOW_AT + 6; }
+int GlobeWorld::biome_at(int64_t x, int64_t z, double y) const { return under(*gen, y) ? sky_biome(*gen, wrapx(x), int(std::min<int64_t>(gen->D - 1, std::max<int64_t>(0, z))), true) : biome(x, z); }
+double GlobeWorld::height_at(int64_t x, int64_t z, double y) const {
+	if (!under(*gen, y)) return height(x, z);
+	SkyCol c;
+	sky_low(*gen, wrapx(x), int(std::min<int64_t>(gen->D - 1, std::max<int64_t>(0, z))), c);
+	return std::floor(c.low);
+}
+int GlobeWorld::top_at(int64_t x, int64_t z, double y) const { return under(*gen, y) ? floor_y(x, GLOW_AT + 5, z) : top_y(x, z); }
+// The first solid block straight down from y, or -1 if the land there isn't loaded.
+int GlobeWorld::floor_y(int64_t x, int y, int64_t z) const {
+	const Column *c = col(wrapx(x), int(z));
+	if (!c) return -1;
+	for (y = std::min(y, WH - 1); y > 0; y--) if (REG[c->get(int(x & 31), y, int(z & 31))].solid) return y;
+	return 0;
+}
+// Waterfalls that leave floating islands: x, height, z, the way they go (x and z), half their width and how far down they reach.
+PackedFloat32Array GlobeWorld::sky_falls(double x, double z, double r) const {
+	PackedFloat32Array out;
+	if (gen->kind != SKY) return out;
+	std::vector<SkyFall> v;
+	globe::sky_falls(*gen, x, z, float(r), v);
+	for (const SkyFall &f : v) for (float k : { float(f.x), f.top, float(f.z), f.ux, f.uz, f.wide, f.bottom }) out.push_back(k);
+	return out;
+}
+// Winds that rise from the storm ground: x, the ground there, z, and how far up they carry.
+PackedFloat32Array GlobeWorld::sky_vents(double x, double z, double r) const {
+	PackedFloat32Array out;
+	if (gen->kind != SKY) return out;
+	std::vector<SkyVent> v;
+	globe::sky_vents(*gen, x, z, float(r), v);
+	for (const SkyVent &f : v) for (float k : { float(f.x), f.low, float(f.z), f.high }) out.push_back(k);
+	return out;
+}
 // The asteroids of a belt: x, y, z, radius, kind, height of the level ground on top (0: none), crystals inside.
 PackedFloat32Array GlobeWorld::rocks() const {
 	PackedFloat32Array out;
@@ -604,8 +640,8 @@ int GlobeWorld::top_y(int64_t x, int64_t z) const {
 	for (int y = WH - 1; y > 0; y--) if (REG[c->get(int(x & 31), y, int(z & 31))].solid) return y;
 	return 0;
 }
-// For rain: the first free height above every one of n by n columns of blocks. 0 where nothing is loaded.
-PackedByteArray GlobeWorld::roofs(int64_t x, int64_t z, int n) const {
+// For rain: the first free height above every one of n by n columns of blocks, for somebody at height y. 0 where nothing is loaded.
+PackedByteArray GlobeWorld::roofs(int64_t x, int64_t z, int n, int y) const {
 	PackedByteArray out;
 	out.resize(int64_t(n) * n);
 	uint8_t *o = out.ptrw();
@@ -615,7 +651,9 @@ PackedByteArray GlobeWorld::roofs(int64_t x, int64_t z, int n) const {
 		for (int64_t i = x; i < x + n; i++) {
 			if (!c || (i >> 5) != cx || (j >> 5) != cz) { c = col(wrapx(i), int(j)); cx = i >> 5; cz = j >> 5; }
 			int at = int(i & 31) + int(j & 31) * CS;
-			*o++ = c ? uint8_t(std::min(255, std::max(int(c->cover_top[at]), int(c->liq_top[at])) + 1)) : 0;
+			int wet = c ? c->liq_top[at] : 0;
+			if (y < GLOW_AT && wet >= GLOW_AT) wet = 0; // a lake of the land above
+			*o++ = c ? uint8_t(std::min(255, std::max(c->cover(at, y), wet) + 1)) : 0;
 		}
 	return out;
 }
@@ -639,7 +677,7 @@ PackedInt32Array GlobeWorld::room(int64_t x0, int y0, int64_t z0) const {
 		const int64_t x = x0 + dx, z = z0 + dz;
 		if (roof[k] < 0) {
 			const Column *c = cs[k] = col(wrapx(x), int(z));
-			int t = c ? c->cover_top[(x & 31) + (z & 31) * CS] : 0;
+			int t = c ? c->cover(int(x & 31) + int(z & 31) * CS, y0) : 0;
 			while (t > 0) { const BlockDef &b = REG[c->get(int(x & 31), t, int(z & 31))]; if (b.cover && b.wood != 2) break; t--; }
 			roof[k] = t;
 		}
@@ -708,6 +746,12 @@ PackedByteArray GlobeWorld::shore(int64_t x, int64_t z, int n) const {
 PackedFloat32Array GlobeWorld::plumes(double x, double z, double r) const {
 	PackedFloat32Array out;
 	if (gen->empty()) return out;
+	if (gen->kind == SKY) { // where falling water reaches the clouds
+		std::vector<SkyFall> v;
+		globe::sky_falls(*gen, x, z, float(std::min(r, 600.0)), v);
+		for (const SkyFall &f : v) for (float k : { 2.0f, float(f.x + f.ux * 9), f.bottom, float(f.z + f.uz * 9), 5.0f + f.wide * 1.5f }) out.push_back(k);
+		return out;
+	}
 	auto add = [&](int kind, double px, double pz, float y, float size) {
 		double dx = px - x;
 		if (gen->wrap) dx -= std::round(dx / gen->W) * gen->W;
@@ -738,7 +782,7 @@ PackedFloat32Array GlobeWorld::plumes(double x, double z, double r) const {
 }
 bool GlobeWorld::sky_open(int64_t x, int y, int64_t z) const {
 	const Column *c = col(wrapx(x), int(z));
-	return !c || y > c->sky_top[(x & 31) + (z & 31) * CS];
+	return !c || c->open(int(x & 31), y, int(z & 31));
 }
 
 // What small effects can hang on around here: five numbers each (kind, block, x, y, z). `kinds` says for every block what to look
@@ -1195,10 +1239,42 @@ PackedByteArray GlobeWorld::sky_image(int w, int h) const {
 					size_t i = size_t(y) * w + x;
 					int l = g->far_sample(int(int64_t(x) * g->W / w), int(int64_t(y) * g->D / h), 0, hh, o + i * 3);
 					o[n * 3 + i] = uint8_t(clampf(hh, 1, 255));
+					if (g->kind == SKY && hh > CLOUD_HI) { // its woods in the colour of their crowns
+						const BiomeDef &b = g->biomes[globe::sky_biome(*g, int(int64_t(x) * g->W / w), int(int64_t(y) * g->D / h), false)];
+						const float woods = std::min(0.88f, b.giant * 0.6f + b.canopy * 13.0f);
+						if (b.giant_leaves && woods > 0.15f) { const BlockDef &l = REG[b.giant_leaves]; const float leaf[3] = { float(l.r), float(l.g), float(l.b) }; for (int j = 0; j < 3; j++) o[i * 3 + j] = uint8_t(lerpf(o[i * 3 + j], leaf[j] * 0.95f, woods)); }
+					}
 					o[n * 4 + i] = uint8_t(std::min(255, l * 17));
+					if (g->kind == SKY && hh <= CLOUD_HI) { // the sea of clouds, in wide soft bands of lavender and rose
+						const float u = 6.2831853f * x / w, v = 3.1415927f * y / h;
+						const float k = 0.5f + 0.5f * std::sin(v * 11 + 1.5f * std::sin(u * 2 + v * 3) + 0.8f * std::sin(u * 5 - v * 7));
+						const float light = 0.94f + 0.06f * o[i * 3 + 1] / 255.0f;
+						const float lav[3] = { 186, 194, 250 }, rose[3] = { 250, 214, 234 };
+						for (int j = 0; j < 3; j++) o[i * 3 + j] = uint8_t(lerpf(lav[j], rose[j], k) * light);
+					}
 				}
 		});
 	for (auto &t : ts) t.join();
+	if (g->kind == SKY) { // a pixel stands for a hundred blocks: without this every pond and grove becomes a speck
+		const std::vector<uint8_t> was(o, o + n * 4);
+		auto land = [&](size_t i) { return was[n * 3 + i] > CLOUD_HI; };
+		for (int y = 1; y < h - 1; y++)
+			for (int x = 0; x < w; x++) {
+				const size_t i = size_t(y) * w + x;
+				int sum[3] = {}, many = 0, same = 0, high = 0;
+				const int me = land(i);
+				for (int k = 0; k < 9; k++) same += land(size_t(y + k / 3 - 1) * w + imod(x + k % 3 - 1, w)) == me;
+				const int want = same <= 3 ? !me : me; // the odd one out joins the others
+				for (int k = 0; k < 9; k++) {
+					const size_t j = size_t(y + k / 3 - 1) * w + imod(x + k % 3 - 1, w);
+					if (land(j) != want) continue;
+					many++; high += was[n * 3 + j];
+					for (int c = 0; c < 3; c++) sum[c] += was[j * 3 + c];
+				}
+				for (int c = 0; c < 3; c++) o[i * 3 + c] = uint8_t(sum[c] / many);
+				o[n * 3 + i] = uint8_t(high / many);
+			}
+	}
 	std::vector<float> sum(n, 0.0f);
 	for (const auto &b : g->builders)
 		b->lights(*g, [&](int x, int z, int l) { if (z >= 0 && z < g->D) sum[size_t(int64_t(z) * h / g->D) * w + size_t(int64_t(x) * w / g->W)] += l; });
@@ -1313,6 +1389,7 @@ PackedByteArray GlobeWorld::map_live(const PackedByteArray &page, int bx, int bz
 			const Column *c = col(px, pz);
 			if (!c) continue;
 			const int i = (px & 31) + (pz & 31) * CS, y = top(c, px, pz);
+			if (gen->kind == SKY && y < GLOW_AT) continue; // clouds lie over it
 			const BlockDef &b = REG[c->get(px & 31, y, pz & 31)];
 			const bool wet = c->liq_top[i] > c->sky_top[i];
 			const float s = wet ? lerpf(1.0f, 0.55f, clampf((c->liq_top[i] - c->sky_top[i]) / 30.0f, 0, 1)) : 1.0f;
@@ -1494,7 +1571,8 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_share", "games"), &GlobeWorld::set_share);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	ClassDB::bind_method(D_METHOD("roofs", "x", "z", "n", "y"), &GlobeWorld::roofs, DEFVAL(999)); // y: whose roofs, only asked in worlds with two lands
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");

@@ -5,7 +5,7 @@ class_name CreatureSheet
 static func draw(path: String, tree: SceneTree) -> void:
 	await tree.process_frame
 	var only: String = preload("res://scripts/main.gd").arg("--only")
-	var list := Data.animals.filter(func(k): return k.id in only.split(",") if only else k.has("attacks") and k.attacks and k.has("name"))
+	var list: Array = (Data.animals + SkyLife.GIANTS).filter(func(k): return k.id in only.split(",") if only else k.has("attacks") and k.attacks and k.has("name"))
 	var cell := Vector2i(360, 270)
 	var im := Image.create(cell.x * 4, cell.y * list.size(), false, Image.FORMAT_RGBA8)
 	var v := SubViewport.new()
@@ -16,6 +16,7 @@ static func draw(path: String, tree: SceneTree) -> void:
 	tree.root.add_child(v)
 	var cam := Camera3D.new()
 	cam.fov = 30
+	cam.far = 4000.0
 	v.add_child(cam)
 	var e := WorldEnvironment.new()
 	e.environment = Environment.new()
@@ -47,13 +48,14 @@ static func draw(path: String, tree: SceneTree) -> void:
 		floor_.visible = k.habitat != "water"
 		var tris := 0
 		for i in 4:
-			var b := Beast.new(Data.animals.find(k), 0)
+			var b := Beast.new(Data.animals.find(k) if k in Data.animals else -1 - SkyLife.GIANTS.find(k), 0)
 			v.add_child(b)
 			b.dress(0, true)
 			tris = b.sh.s.tris
 			b.rotation.y = [0.65, 1.5, 0.75, 0.35][i]
-			var a: Dictionary = k.attacks[0] if k.attacks else {"do": "bite"}
-			for f in 40: b.move(0.03, float(k.speed) if i == 1 else 0.0, 0.0)
+			var a: Dictionary = k.attacks[0] if k.get("attacks") else {"do": "bite"}
+			if k.id == "sky_whale": b.get_child(0).add_sibling(_garden())
+			for f in 40: b.move(0.03, float(k.get("speed", 1.5)) if i == 1 else 0.0, 0.0)
 			b.angry = i > 1
 			if i > 1:
 				b.threaten(a.do, 1.0)
@@ -64,10 +66,19 @@ static func draw(path: String, tree: SceneTree) -> void:
 			cam.look_at_from_position(Vector3(0.0, float(k.size[1]) * 0.5 + big * 0.75, big * 2.9), Vector3(0, float(k.size[1]) * 0.45, 0))
 			tag.text = "%s  %d triangles, %d wide" % [k.id, tris, b.sh.s.width] if i == 0 else ["", k.habitat, a.do, "strikes"][i]
 			for f in 3: await RenderingServer.frame_post_draw
-			im.blit_rect(v.get_texture().get_image(), Rect2i(Vector2i.ZERO, cell), Vector2i(cell.x * i, cell.y * n))
+			var shot := v.get_texture().get_image()
+			shot.convert(im.get_format())
+			im.blit_rect(shot, Rect2i(Vector2i.ZERO, cell), Vector2i(cell.x * i, cell.y * n))
 			b.queue_free()
 	im.save_png(path)
 	print("sheet: %d creatures in %s" % [list.size(), path])
+
+static func _garden() -> MeshInstance3D:
+	var g := MeshInstance3D.new()
+	g.mesh = SkyLife._grow()
+	g.material_override = ShaderMaterial.new()
+	g.material_override.shader = preload("res://shaders/skylife.gdshader")
+	return g
 
 ## `--headless -- --selftest creatures --find earth`: a wild place in every landscape of a world, for films and tests.
 static func find(planet: String) -> void:

@@ -20,6 +20,7 @@ var _old := 0.0
 var _roof: ImageTexture
 var _roof_at := Vector2i(1 << 30, 0)
 var _roof_old := 0.0
+var _roof_y := 0
 var _body := -9
 
 ## What the counted sides mean: [how much it is a room, how much it is a home], 0 to 1.
@@ -64,10 +65,11 @@ func _roofs(v: View, eye: Vector3, outer: bool, dt: float) -> void:
 	var use: bool = not outer and eye.y < 420.0 and v.bend_t <= 0.0
 	_roof_old -= dt
 	var at := Vector2i(v.ox + floori(eye.x), v.oz + floori(eye.z))
-	if use and (_roof_old <= 0.0 or (at - _roof_at).length_squared() > 36):
+	if use and (_roof_old <= 0.0 or (at - _roof_at).length_squared() > 36 or absf(eye.y - _roof_y) > 12.0):
 		_roof_old = 2.0
 		_roof_at = at
-		var im := Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_R8, v.here().roofs(at.x - SIDE / 2, at.y - SIDE / 2, SIDE))
+		_roof_y = int(eye.y)
+		var im := Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_R8, v.here().roofs(at.x - SIDE / 2, at.y - SIDE / 2, SIDE, _roof_y))
 		if _roof: _roof.update(im)
 		else:
 			_roof = ImageTexture.create_from_image(im)

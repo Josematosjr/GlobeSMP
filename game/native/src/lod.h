@@ -1,5 +1,7 @@
 // Distant terrain: one height and one colour per cell, straight from the generator.
 #pragma once
+#include "mesher.h"
+#include "sky_lod.h"
 #include "rocks.h"
 
 namespace globe {
@@ -7,6 +9,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 	if (g.kind == BELT) return mesh_rocks(g, tx, tz, step, out, ymin, ymax);
 	int bx = tx * LN * step, bz = tz * LN * step;
 	step *= LN / cells; // fewer cells on the same ground, for planets seen from high up
+	if (g.kind == SKY) return mesh_sky_lod(g, bx, bz, step, cells, out, ymin, ymax);
 	const int M = cells + 2;
 	struct Slab { int16_t lo = 0, hi = -1; uint8_t biome = 0; bool arch = false; }; // floating islands and arches, one layer
 	std::vector<float> h(M * M);

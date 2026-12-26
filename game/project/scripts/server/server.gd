@@ -534,14 +534,14 @@ func teleport(p: Dictionary, b: int, pos: Array) -> void:
 	p.dirty = true
 	send(p, "tp", {"b": b, "pos": pos, "seq": p.seq})
 
-func ground(b: int, x: float, z: float) -> float:
+func ground(b: int, x: float, z: float, y := 999.0) -> float: ## y: for somebody at that height
 	var w := world(b)
 	w.ensure(int(floor(x)) >> 5, int(floor(z)) >> 5)
-	return maxf(w.top_y(int(floor(x)), int(floor(z))) + 1.0, Space.SEA + 1.0 if Data.planets[b].get("liquid") else 0.0)
+	return maxf(w.top_at(int(floor(x)), int(floor(z)), y) + 1.0, Space.SEA + 1.0 if Data.planets[b].get("liquid") else 0.0)
 
 ## The floor a few blocks above or below the player: under trees and roofs the highest block is the wrong one.
 func floor_near(p: Dictionary, x: float, z: float) -> float:
-	var top := ground(p.b, x, z)
+	var top := ground(p.b, x, z, p.pos[1])
 	if absf(top - p.pos[1]) < 3.0: return top
 	var hit := world(p.b).raycast(int(floor(x)), int(floor(z)), Vector3(0.5, p.pos[1] + 2.5, 0.5), Vector3.DOWN, 12.0, true)
 	return hit.y + 1.0 if hit.has("y") and hit.y < p.pos[1] + 2.0 else top
@@ -861,7 +861,7 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 			return
 		var h := Hidden.found(p.b, w, p.pos)
 		if not h.is_empty(): see(p, h.key, h.title, h.text, "hidden")
-		var bi: Dictionary = Data.biome_info(pl.id, w.biome(int(floor(p.pos[0])), int(floor(p.pos[2]))))
+		var bi: Dictionary = Data.biome_info(pl.id, w.biome_at(int(floor(p.pos[0])), int(floor(p.pos[2])), p.pos[1]))
 		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
 	for q in Data.places[pl.id]:
 		var dx := absi(int(p.pos[0]) - q.x)
@@ -894,7 +894,7 @@ func _regrow() -> void:
 			if worlds[b].is_loaded(s[i], s[i + 1]) and not part("tutorial").sites.has([b, i]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
 
 # ------------------------------------------------------------------ survival
-const LOST := {"ship": "lost their ship for a moment", "fall": "fell too far", "air": "ran out of air", "void": "drifted away", "hunger": "starved", "animal": "lost to wildlife", "burn": "burned", "poison": "was poisoned", "blast": "was caught in a blast", "spark": "was struck by a storm crystal"}
+const LOST := {"ship": "lost their ship for a moment", "fall": "fell too far", "air": "ran out of air", "void": "drifted away", "hunger": "starved", "animal": "lost to wildlife", "burn": "burned", "poison": "was poisoned", "blast": "was caught in a blast", "spark": "was struck by a storm crystal", "lightning": "was struck by lightning"}
 ## Every loss of health goes through here. by: who did it and how, see CONTRACTS.md section 7.
 ## Returns "hit", or what stopped it: "blocked", "parried", "dodged", "broken" (through a shield), "" (nothing happened).
 func hurt(p: Dictionary, n: float, why: String, by := {}) -> String:

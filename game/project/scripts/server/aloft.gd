@@ -23,7 +23,7 @@ func flying(ship: Dictionary) -> bool:
 		return not ship.get("stored", false) and (pad < 0 or Space.dist(ship.pos, Station.pad(pad).pos) > 1.0)
 	if ship.pos[1] > 256.0: return true
 	s.yard.load_near(ship.b, ship.pos[0], ship.pos[2], 1.0)
-	return ship.pos[1] - Ships.floor_at(s.world(ship.b), pl, int(floor(ship.pos[0])), int(floor(ship.pos[2]))) > 1.6
+	return ship.pos[1] - Ships.floor_at(s.world(ship.b), pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) > 1.6
 
 func spot(ship: Dictionary) -> Dictionary:
 	var near: Dictionary = Space.nearest(ship.pos) if ship.b < 0 else Data.planets[ship.b]
