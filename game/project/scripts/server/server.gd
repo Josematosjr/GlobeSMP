@@ -458,7 +458,7 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 		return
 	if p.pos[1] > 900: return
 	see(p, "planet:" + pl.id, pl.name, pl.get("discover_text", ""), "planet")
-	var r := 2 if p.veh == "" else 3
+	var r := 2
 	var cx := int(p.pos[0]) >> 6
 	var cz := int(p.pos[2]) >> 6
 	if not p.disc.has(pl.id): p.disc[pl.id] = {}
@@ -530,7 +530,7 @@ func _slow(dt: float) -> void:
 				var pl: Dictionary = Data.planets[p.b]
 				air = pl.breathable
 				var head: int = world(p.b).get_block(int(floor(p.pos[0])), int(floor(p.pos[1] + 1.6)), int(floor(p.pos[2])))
-				if head > 0 and Data.blocks[head].shape == "liquid": air = false
+				if Data.watery(head): air = false
 			var a0: float = p.air
 			p.air = minf(1.0, p.air + dt * 0.5) if air else p.air - dt / breath_seconds(p)
 			if p.air <= 0:
@@ -624,7 +624,7 @@ func _animals(b: int, dt: float) -> void:
 			var ny: float = clampf(a.y + randf_range(-0.4, 0.4) * dt * speed, 2.0, Space.SEA - 0.5)
 			var bl := w.get_block(ix, int(floor(ny)), iz)
 			var up := w.get_block(ix, int(floor(ny + float(k.size[1]))), iz)
-			if bl > 0 and Data.blocks[bl].shape == "liquid" and up > 0 and Data.blocks[up].shape == "liquid":
+			if Data.watery(bl) and Data.watery(up):
 				a.x = nx; a.y = ny; a.z = nz
 			else: a.t = 0.0
 			continue
@@ -878,7 +878,7 @@ func act_break(p: Dictionary, a: Array) -> void:
 		return
 	var pl: Dictionary = Data.planets[p.b]
 	var key := "%d:%d:%d:%d" % [p.b, posmod(x, pl.width), y, z]
-	set_block(p.b, x, y, z, 0, p.peer)
+	set_block(p.b, x, y, z, Data.after(id), p.peer)
 	wear(p)
 	if boxes.has(key):
 		for s in boxes[key].slots: if s: give(p, s[0], s[1], s[2])
@@ -889,7 +889,7 @@ func act_break(p: Dictionary, a: Array) -> void:
 	# plants fall with the ground under them
 	var up := w.get_block(x, y + 1, z)
 	if up > 0 and Data.blocks[up].shape == "cross":
-		set_block(p.b, x, y + 1, z, 0)
+		set_block(p.b, x, y + 1, z, Data.after(up))
 		if p.mode != "creative": for d in Data.blocks[up].get("drops", []): if randf() <= float(d.get("chance", 1)): give(p, d.item, int(d.count))
 
 func act_place(p: Dictionary, a: Array) -> void: # x, y, z
@@ -908,6 +908,9 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 		undo(p, x, y, z)
 		return
 	var bl: Dictionary = Data.blocks[id]
+	if bl.id in Data.WET and Data.blocks[old].shape != "liquid":
+		undo(p, x, y, z)
+		return
 	if bl.shape == "cross":
 		var g := w.get_block(x, y - 1, z)
 		if g <= 0 or not Data.blocks[g].solid or (bl.has("grows_to") and Data.blocks[g].get("tool") != "shovel"):

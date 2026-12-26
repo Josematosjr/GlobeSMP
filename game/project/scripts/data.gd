@@ -5,6 +5,7 @@ const PROTOCOL := 1
 const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.1.0"
 
+const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
@@ -107,11 +108,15 @@ func _load_blocks() -> void:
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
 		defs.append({"shape": 0 if b.id == "air" else SHAPES[b.shape], "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"falls": b.id in ["sand", "red_sand", "gravel", "ash", "regolith"], "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"wet": b.id in WET, "falls": b.id in ["sand", "red_sand", "gravel", "ash", "regolith"], "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "color": top_c})
 		b.layer_top = top
 		b.layer_side = side
 	GlobeWorld.set_blocks(defs)
+
+## What is left when this block goes away: water plants leave water.
+func after(id: int) -> int: return bid("water") if blocks[id].id in WET else 0
+func watery(id: int) -> bool: return id > 0 and (blocks[id].shape == "liquid" or blocks[id].id in WET)
 
 func _load_items() -> void:
 	for b in blocks:
@@ -183,7 +188,7 @@ func make_world(planet: String) -> GlobeWorld:
 	for i in bs.size(): bi[bs[i].id] = i
 	var out := []
 	for b in bs:
-		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "roughness": b.get("roughness", 0.3), "trees": [], "plants": [], "patches": []}
+		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "roughness": b.get("roughness", 0.3), "trees": [], "plants": [], "patches": [], "heads": bid("coral_block") if b.id == "coral_reef" else 0}
 		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
 		for q in b.get("plants", []): o.plants.append({"block": bid(q.block), "density": q.density * 0.5})
 		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})

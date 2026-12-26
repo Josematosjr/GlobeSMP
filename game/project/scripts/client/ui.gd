@@ -297,6 +297,7 @@ func open(n: String) -> void:
 	name_ = n
 	carry = {}
 	refresh = Callable()
+	if n == "bag": bag_tab = "all" if c.stats.get("mode") == "creative" else "craft"
 	var maker := {"bag": _bag, "map": _map, "nation": _nation, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n) as Callable
 	screen = full(Control.new())
 	if n not in ["chat", "players"]:

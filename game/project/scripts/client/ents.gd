@@ -177,23 +177,33 @@ static func beast(k: Dictionary) -> Node3D:
 			var bh := h * (0.3 if tall else 0.42)
 			if tall: leg = h * 0.42
 			box.call(Vector3(w, bh, d * 0.72), Vector3(0, leg + bh / 2, -d * 0.06), c1)
-			box.call(Vector3(w * 1.02, bh * 0.5, d * 0.3), Vector3(0, leg + bh * 0.4, -d * 0.12), c2)
+			var big: bool = k.id == "elephant"
+			if k.id in ["cow", "jaguar", "giraffe"]: # markings
+				var n := 2 if k.id == "cow" else 4
+				for i in n:
+					var sz := bh * (0.5 if n == 2 else 0.3)
+					box.call(Vector3(w * 1.02, sz * (0.8 + 0.3 * (i % 2)), sz * 1.1), Vector3(0, leg + bh * (0.35 + 0.35 * (i % 2)), d * (0.2 - 0.5 * i / (n - 1.0))), c2)
+			elif not big: box.call(Vector3(w * 0.9, bh * 0.3, d * 0.6), Vector3(0, leg + bh * 0.1, -d * 0.06), c1.lerp(c2, 0.6))
 			var hd: Node3D = joint.call("head", Vector3(0, leg + bh * 0.85, d * 0.3))
 			var top := h - leg - bh * 0.85
 			if tall: box.call(Vector3(w * 0.32, top, w * 0.34), Vector3(0, top * 0.45, w * 0.1), c1, hd)
 			var hy := top * (0.9 if tall else 0.45)
 			box.call(Vector3(w * 0.56, minf(h * 0.3, w * 0.6), d * 0.26), Vector3(0, hy, d * 0.12), c1, hd)
-			box.call(Vector3(w * 0.36, w * 0.24, d * 0.12), Vector3(0, hy - w * 0.12, d * 0.28), c2, hd)
+			box.call(Vector3(w * 0.36, w * 0.24, d * 0.12), Vector3(0, hy - w * 0.12, d * 0.28), c1.darkened(0.08) if big else c2, hd)
 			eyes.call(hd, w * 0.28, hy + w * 0.08, d * 0.18, clampf(w * 0.1, 0.04, 0.14))
 			for i in [-1, 1]:
-				box.call(Vector3(w * 0.12, w * 0.2, w * 0.08), Vector3(w * 0.22 * i, hy + minf(h * 0.3, w * 0.6) * 0.6, d * 0.06), c2, hd)
+				if not big: box.call(Vector3(w * 0.12, w * 0.2, w * 0.08), Vector3(w * 0.22 * i, hy + minf(h * 0.3, w * 0.6) * 0.6, d * 0.06), c2, hd)
 				if k.id in ["deer", "reindeer", "amber_deer", "goat", "shale_goat"]: box.call(Vector3(0.05, h * 0.26, 0.05), Vector3(w * 0.18 * i, hy + h * 0.24, d * 0.02), Color(0.75, 0.68, 0.55), hd).rotation.z = -0.35 * i
 				for j in [-1, 1]:
 					var lg: Node3D = joint.call("leg%d%d" % [i, j], Vector3(w * 0.32 * i, leg, d * 0.26 * j - d * 0.05))
 					box.call(Vector3(w * 0.26, leg, w * 0.28), Vector3(0, -leg / 2, 0), c1.darkened(0.12), lg)
-			if k.id == "elephant":
-				box.call(Vector3(w * 0.18, h * 0.45, w * 0.18), Vector3(0, hy - h * 0.2, d * 0.34), c1, hd)
-				for i in [-1, 1]: box.call(Vector3(w * 0.1, h * 0.3, d * 0.16), Vector3(w * 0.42 * i, hy, d * 0.04), c2, hd)
+			if k.id == "lion": box.call(Vector3(w * 0.86, h * 0.56, d * 0.14), Vector3(0, hy, d * 0.02), c2, hd)
+			if big:
+				box.call(Vector3(w * 0.2, h * 0.28, w * 0.2), Vector3(0, hy - h * 0.16, d * 0.34), c1.darkened(0.08), hd)
+				box.call(Vector3(w * 0.15, h * 0.26, w * 0.15), Vector3(0, hy - h * 0.42, d * 0.36), c1.darkened(0.12), hd)
+				for i in [-1, 1]:
+					box.call(Vector3(w * 0.42, h * 0.32, w * 0.08), Vector3(w * 0.46 * i, hy, d * 0.0), c1.darkened(0.16), hd).rotation.y = 0.5 * i
+					box.call(Vector3(w * 0.06, w * 0.06, d * 0.16), Vector3(w * 0.18 * i, hy - h * 0.12, d * 0.36), c2, hd).rotation.x = -0.4
 			var t: Node3D = joint.call("tail", Vector3(0, leg + bh * 0.8, -d * 0.42))
 			box.call(Vector3(w * 0.12, bh * 0.7, w * 0.12), Vector3(0, -bh * 0.3, 0), c2, t)
 	return root

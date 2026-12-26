@@ -46,6 +46,13 @@ func world() -> void:
 			if a != w2.get_block(cx * 32 + x, y, cz * 32 + z): same = false
 			n[a] = n.get(a, 0) + 1
 		ok("%s terrain is the same every time" % p.id, same and n.size() > 1, "%d kinds, setup %d ms, %s" % [n.size(), made, str(w.bench(100 if p.kind != "station" else 2, cz, 4))])
+		var all := PackedInt32Array()
+		for i in 6:
+			var hx: int = (p.width / 32) * i / 6
+			var hz: int = (p.depth / 32) * (i + 1) / 8
+			w.ensure(hx, hz)
+			for y in range(1, 256, 3): for z in range(0, 32, 3): for x in range(0, 32, 3): all.append(w.get_block(hx * 32 + x, y, hz * 32 + z))
+		print("hash  %s %s" % [p.id, all.to_byte_array().hex_encode().sha256_text().left(16)])
 		if p.kind == "station": continue
 		var bad := 0
 		for z in range(1000, p.depth, p.depth / 7): if absf(w.height(0, z) - w.height(p.width, z)) > 0.01 or absf(w.height(-5, z) - w.height(p.width - 5, z)) > 0.01: bad += 1

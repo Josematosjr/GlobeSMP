@@ -25,6 +25,7 @@ struct BlockDef {
 	bool opaque = false; // hides neighbour faces and stops light
 	bool sky_block = false; // casts sky shadow (opaque blocks and leaves)
 	bool falls = false;
+	bool wet = false; // plants that stand in water: the water goes on around them
 	uint8_t light = 0;
 	uint8_t level = 0; // liquids: 0 source, 1..7 flowing
 	uint16_t top = 0, side = 0, bottom = 0; // texture layers
@@ -38,6 +39,7 @@ struct Registry {
 	const BlockDef &operator[](uint16_t i) const { return d[i < d.size() ? i : 0]; }
 };
 extern Registry REG;
+inline bool watery(const BlockDef &b) { return b.shape == SHAPE_LIQUID || b.wet; }
 
 // ---------------------------------------------------------------- storage
 // Immutable once published. Edits clone, so worker threads can read without locks.
@@ -110,7 +112,7 @@ struct Column {
 		int s = 0, l = 0;
 		for (int y = WH - 1; y > 0 && !s; y--) {
 			const BlockDef &b = REG[get(x, y, z)];
-			if (b.shape == SHAPE_LIQUID && !l) l = y;
+			if (watery(b) && !l) l = y;
 			if (b.sky_block) s = y;
 		}
 		sky_top[x + z * CS] = uint8_t(s);
@@ -156,6 +158,7 @@ struct BiomeDef {
 	std::vector<PlantDef> plants;
 	float tree_total = 0;
 	std::vector<PatchDef> patches;
+	uint16_t heads = 0; // rounded clumps on the sea floor, for reefs
 	uint16_t dome = 0;
 	int dome_min = 25, dome_max = 70;
 };
@@ -642,6 +645,23 @@ struct Generator {
 					const BiomeDef &bd = biomes[s.biome];
 					if (h >= WH - 2 || !b[sidx(x, h, z)]) continue;
 					uint16_t *c = &b[sidx(x, h + 1, z)];
+					if (bd.heads && has_liquid && h < SEA - 4) {
+						// one clump per 6x6 cell, from its own dice, so neighbouring columns agree
+						int wx = imod(bx + x, W), wz = bz + z, up = 0;
+						for (int k = 0; k < 9; k++) {
+							int gx = wx / 6 + k % 3 - 1, gz = wz / 6 + k / 3 - 1;
+							uint32_t q = hash2(imod(gx, W / 6), gz, seed ^ 7717);
+							if (h01(q) > 0.62f) continue;
+							float cx = gx * 6 + 1 + 4 * h01(mix32(q)), cz = gz * 6 + 1 + 4 * h01(mix32(q ^ 91)), rr = 0.9f + 2.0f * h01(mix32(q ^ 17));
+							float dx = wx + 0.5f - cx, dz = wz + 0.5f - cz, t = rr * rr - dx * dx - dz * dz;
+							if (t > 0) up = std::max(up, 1 + int(std::sqrt(t) * (0.8f + h01(mix32(q ^ 5)))));
+						}
+						up = std::min(up, int(SEA) - 2 - h);
+						if (up > 0) {
+							for (int k = 1; k <= up; k++) b[sidx(x, h + k, z)] = bd.heads;
+							continue;
+						}
+					}
 					Rng r{ hash2(imod(bx + x, W), bz + z, seed ^ 4321) };
 					float roll = r.f();
 					bool under = REG[*c].shape == SHAPE_LIQUID;

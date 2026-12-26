@@ -59,6 +59,7 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		b.opaque = d.get("opaque", false);
 		b.sky_block = d.get("sky_block", false);
 		b.falls = d.get("falls", false);
+		b.wet = d.get("wet", false);
 		b.light = uint8_t(int(d.get("light", 0)));
 		b.level = uint8_t(int(d.get("level", 0)));
 		b.top = U(d, "top"); b.side = U(d, "side"); b.bottom = U(d, "bottom");
@@ -125,6 +126,7 @@ void GlobeWorld::configure(const Dictionary &c) {
 			b.patches.push_back(q);
 		}
 		b.dome = U(d, "dome");
+		b.heads = U(d, "heads");
 		b.dome_min = d.get("dome_min", 25); b.dome_max = d.get("dome_max", 70);
 		if (b.dome) g->any_dome = true;
 		g->biomes.push_back(b);
@@ -427,7 +429,7 @@ PackedInt32Array GlobeWorld::tick_fluids(int budget) {
 	size_t n = std::min(fluid.size(), size_t(budget));
 	struct Ch { int x, y, z, id; };
 	std::vector<Ch> ch;
-	auto lvl = [&](int id) { return id > 0 && REG[uint16_t(id)].shape == SHAPE_LIQUID ? int(REG[uint16_t(id)].level) : -1; };
+	auto lvl = [&](int id) { return id > 0 && watery(REG[uint16_t(id)]) ? int(REG[uint16_t(id)].level) : -1; };
 	for (size_t i = 0; i < n; i++) {
 		uint64_t k = fluid.front();
 		fluid.pop_front();

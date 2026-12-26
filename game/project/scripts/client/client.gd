@@ -315,7 +315,9 @@ func _msg(k: String, d: Variant) -> void:
 			player.place_at(d.b, d.pos)
 		"who": ents.who(d)
 		"gone": ents.gone(d)
-		"chat": ui.say(d[0], d[1], d[2])
+		"chat":
+			ui.say(d[0], d[1], d[2])
+			if d[0] == "" and ui.name_ == "console": ui.console_line("   " + str(d[1]).replace("\n", "\n   "))
 		"inv":
 			inv = d
 			ui.inv_changed()

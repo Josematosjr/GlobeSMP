@@ -120,7 +120,7 @@ func set_gear(head: String, body: String, back: String) -> void:
 			var b := BoxMesh.new()
 			b.size = (PARTS[k][0] + Vector3(0.9, 0.2, 0.9)) * S
 			m.mesh = b
-			m.material_override = solid.call(Color(0.93, 0.94, 0.96) if i else Color(0.88, 0.9, 0.93), 0.7)
+			m.material_override = solid.call(Color(0.74, 0.77, 0.82) if i else Color(0.66, 0.69, 0.75), 0.7)
 			m.position = PARTS[k][4] * S
 			limb[k].add_child(m)
 			gear[k] = m

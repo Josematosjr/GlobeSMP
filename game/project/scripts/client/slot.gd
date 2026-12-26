@@ -29,7 +29,8 @@ func _draw() -> void:
 
 static func paint(on: Control, r: Rect2, s, alpha := 1.0, ghost_ := "") -> void:
 	var pad := r.size.x * 0.14
-	var inner := r.grow(-pad)
+	var side := minf(r.size.x, r.size.y) - pad * 2.0
+	var inner := Rect2(r.get_center() - Vector2.ONE * side / 2, Vector2.ONE * side)
 	on.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if s == null:
 		if ghost_ != "": on.draw_texture_rect(Tex.icon(ghost_), inner, false, Color(1, 1, 1, 0.13))

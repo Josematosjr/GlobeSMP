@@ -358,9 +358,9 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	env.fog_enabled = underwater or (not outer and vac < 0.9)
 	if underwater:
 		var wc := Color(pl.get("water_color", "#3f76d6"))
-		env.fog_light_color = wc.darkened(0.45 + 0.4 * (1.0 - day))
+		env.fog_light_color = wc.darkened(0.3 + 0.55 * (1.0 - day))
 		env.fog_depth_begin = 0.0
-		env.fog_depth_end = 38.0
+		env.fog_depth_end = 64.0
 		env.fog_density = 1.0
 		env.fog_sky_affect = 1.0
 	elif env.fog_enabled:

@@ -207,6 +207,7 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 				uint16_t id = R[i];
 				if (!id) continue;
 				const BlockDef &d = REG.d[id];
+				auto wat = [&](uint16_t k) { return k && k != FLOOR && watery(REG.d[k]); };
 				if (d.shape == SHAPE_CROSS) {
 					uint32_t r = hash3(x, y0 + y, z, 5);
 					float ox = d.light ? 0 : (h01(r) - 0.5f) * 0.3f, oz = d.light ? 0 : (h01(mix32(r)) - 0.5f) * 0.3f;
@@ -222,18 +223,20 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 						}
 						out.g[1].quad(P, A, false);
 					}
-				} else if (d.shape == SHAPE_LIQUID) {
-					bool under = R[ridx(x, y + 1, z)] && R[ridx(x, y + 1, z)] != FLOOR && REG.d[R[ridx(x, y + 1, z)]].shape == SHAPE_LIQUID;
+				}
+				if (watery(d)) {
+					uint16_t face = REG.d[REG.water[0]].top;
+					bool under = wat(R[ridx(x, y + 1, z)]);
 					float top = under ? 1.0f : 0.875f - d.level * 0.11f;
 					for (int f = 0; f < 6; f++) {
 						int j = i + DI[f];
 						if (R[j] == FLOOR) continue;
 						const BlockDef &n = REG.d[R[j]];
 						float lo = 0;
-						if (n.shape == SHAPE_LIQUID) {
+						if (watery(n)) {
 							if (f == 2 || f == 3) continue;
 							uint16_t nu = R[j + RS * RS];
-							bool nunder = nu && nu != FLOOR && REG.d[nu].shape == SHAPE_LIQUID;
+							bool nunder = wat(nu);
 							lo = nunder ? 1.0f : 0.875f - n.level * 0.11f;
 							if (lo >= top) continue;
 						} else if (n.opaque && f != 2) continue;
@@ -257,8 +260,8 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 						}
 						uint8_t A[4][4];
 						for (int c = 0; c < 4; c++) {
-							A[c][0] = uint8_t(d.top & 255);
-							A[c][1] = uint8_t((d.top >> 8) | f << 2 | 3 << 5);
+							A[c][0] = uint8_t(face & 255);
+							A[c][1] = uint8_t((face >> 8) | f << 2 | 3 << 5);
 							A[c][2] = uint8_t(std::max(sky[j], sky[i]) * 17);
 							A[c][3] = uint8_t(std::max(blk[j], d.light) * 17);
 						}

@@ -7,7 +7,7 @@ var s
 const HELP := {
 	"help": ["", "Show commands"], "list": ["", "Who is online"], "pay": ["<player> <credits>", "Send credits"], "where": ["", "Your position"], "spawn": ["", "Go back to your bed or crash site"],
 	"gamemode": ["survival|creative [player]", "Change mode"], "fly": ["[player]", "Turn flying on or off"], "give": ["<player> <item> [count]", "Give an item"],
-	"tp": ["<player> | <x> <y> <z> | <planet>", "Teleport"], "bring": ["<player>", "Bring a player to you"], "time": ["day|noon|night|<0-24>", "Set the time where you stand"],
+	"tp": ["<player> | <x> <y> <z> | <planet> [x z]", "Teleport"], "bring": ["<player>", "Bring a player to you"], "time": ["day|noon|night|<0-24>", "Set the time where you stand"],
 	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
@@ -80,6 +80,12 @@ func run(p: Dictionary, line: String) -> String:
 					var x := float(c[0]) + 30 if c.size() else 1000.0
 					var z = float(c[1]) if c.size() else Data.planets[b].depth / 2.0
 					s.teleport(p, b, [x, s.ground(b, x, z), z])
+				return "Welcome to %s." % Data.planets[b].name
+			if a.size() == 3 and Data.planet_index.has(a[0]) and a[0] != "meridian":
+				var b: int = Data.planet_index[a[0]]
+				var x := fposmod(float(a[1]), Data.planets[b].width)
+				var z := clampf(float(a[2]), 0, Data.planets[b].depth - 1)
+				s.teleport(p, b, [x, s.ground(b, x, z), z])
 				return "Welcome to %s." % Data.planets[b].name
 			if a.size() == 3 and p.b >= 0:
 				for i in 3: if a[i].begins_with("~"): a[i] = str(p.pos[i] + float(a[i].substr(1)))
@@ -170,7 +176,7 @@ func run(p: Dictionary, line: String) -> String:
 			return "Saved."
 		"backup": return "Backup written to " + s.store.backup("manual")
 		"status":
-			var out := ["%d players, %.0f updates per second, memory %.0f MB" % [s.by_id.size(), Engine.get_frames_per_second(), OS.get_static_memory_usage() / 1048576.0]]
+			var out := ["%d players, %.0f updates per second%s" % [s.by_id.size(), Engine.get_frames_per_second(), _memory()]]
 			for b in s.worlds.size():
 				if s.worlds[b]:
 					var st: Dictionary = s.worlds[b].stats()
@@ -189,4 +195,10 @@ func run(p: Dictionary, line: String) -> String:
 		"stop":
 			s.stop.call_deferred()
 			return "Stopping."
+	return ""
+
+## Released builds do not count their own memory, so ask the system where it says (Linux, where servers run).
+func _memory() -> String:
+	for l in FileAccess.get_file_as_string("/proc/self/status").split("\n") if FileAccess.file_exists("/proc/self/status") else PackedStringArray():
+		if l.begins_with("VmRSS:"): return ", memory %d MB" % (int(l.substr(6)) / 1024)
 	return ""

@@ -248,7 +248,7 @@ func _walk(dt: float) -> void:
 func liquid(p: Vector3) -> bool:
 	if view.body < 0: return false
 	var id := world().get_block(view.ox + int(floor(p.x)), int(floor(p.y)), view.oz + int(floor(p.z)))
-	return id > 0 and Data.blocks[id].shape == "liquid"
+	return Data.watery(id)
 
 # ------------------------------------------------------------------ vehicles
 func board(id: String, is_pilot: bool) -> void:
@@ -590,13 +590,13 @@ func _hand(_dt: float) -> void:
 			var m := MeshInstance3D.new()
 			m.mesh = Avatar.box(Vector3(4, 12, 4), Vector2(40, 16))
 			m.material_override = avatar.mat
-			m.rotation = Vector3(1.05, 0.35, 0.12)
-			m.scale = Vector3.ONE * 0.5
-			m.position = Vector3(0.12, -0.1, 0.0)
+			m.rotation = Vector3(1.95, 0.3, 0.1)
+			m.scale = Vector3.ONE * 0.42
+			m.position = Vector3(0.1, -0.06, 0.08)
 			hand.add_child(m)
 		else:
 			var m := Avatar.held_mesh(id, 0.24)
-			if m.mesh is QuadMesh: m.rotation = Vector3(0.1, 1.25, 0.25)
+			if m.mesh is QuadMesh: m.rotation = Vector3(0.05, 0.75, 0.15)
 			else: m.rotation = Vector3(0.1, 0.6, 0)
 			hand.add_child(m)
 	for ch in hand.get_children():
@@ -663,7 +663,7 @@ func _mine(dt: float) -> void:
 	wait = 0.2 if c.creative() else 0.06
 	c.sfx.play(Sfx.block_sound(bl), -3)
 	c.ents.burst(target.at + Vector3.ONE * 0.5, Color(bl.get("color_top", bl.color)))
-	world().set_block(target.x, target.y, target.z, 0)
+	world().set_block(target.x, target.y, target.z, Data.after(maxi(0, world().get_block(target.x, target.y, target.z))))
 	Net.act("break", [target.x, target.y, target.z])
 
 var dig_sound := 0.0

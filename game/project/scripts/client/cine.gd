@@ -303,6 +303,9 @@ func _space_cam(s: Array, look: Vector3) -> void:
 
 # ------------------------------------------------------------------ discovery
 func discover(d: Dictionary, camera: bool) -> void:
+	# only the newest place of each kind waits its turn, so names never lag behind a fast traveller
+	titles = titles.filter(func(x): return x.kind != d.kind)
+	queue = queue.filter(func(x): return x.kind != d.kind)
 	titles.append(d)
 	if camera: queue.append(d)
 

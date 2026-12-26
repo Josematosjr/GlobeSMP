@@ -28,6 +28,28 @@ func _ready() -> void:
 				c.player.yaw = float(a[1])
 				c.player.pitch = float(a[2])
 				c.player.q = Quaternion(Basis(Vector3.UP, c.player.yaw) * Basis(Vector3.RIGHT, c.player.pitch))
+			"near": # stand beside the closest animal of a kind: near cow 5
+				var best := {}
+				for i in 900:
+					for x in c.ents.beasts.values():
+						if str(Data.animals[x.kind].id) == a[1] and (best.is_empty() or Space.dist(x.pos, c.player.pos()) < Space.dist(best.pos, c.player.pos())): best = x
+					if not best.is_empty(): break
+					await get_tree().process_frame
+				if best.is_empty():
+					print("film: no ", a[1], " here, only ", c.ents.beasts.values().map(func(x): return Data.animals[x.kind].id))
+					continue
+				var r := float(a[2])
+				var at: Array = best.pos.duplicate()
+				var side := Vector3(0, 0, 1).rotated(Vector3.UP, float(best.yaw) + 1.0) * r
+				at[0] += side.x
+				at[2] += side.z
+				at[1] += float(a[3]) if a.size() > 3 else 0.4
+				Net.act("command", ["tp %f %f %f" % at])
+				await get_tree().create_timer(1.2).timeout
+				var to: Vector3 = best.node.position + Vector3(0, float(Data.animals[best.kind].size[1]) * 0.55, 0) - c.view.cam.position
+				c.player.yaw = atan2(-to.x, -to.z)
+				c.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+				await get_tree().create_timer(0.3).timeout
 			"key":
 				for down in [true, false]:
 					var e := InputEventKey.new()
