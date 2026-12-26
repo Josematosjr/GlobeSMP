@@ -77,9 +77,9 @@ func again(w: Dictionary) -> void:
 func built(w: Dictionary) -> void:
 	var k: Dictionary = w.get("back", {})
 	ok("somebody built there: back above it", k.has("id") and k.air and w.pos[1] > 241.0 and w.pos[1] < 275.0 and near([w.pos[0], 0, w.pos[2]], [AIR[0], 0, AIR[2]]), str(w.pos))
-	await fly(-1, luna([4000.5, 5200.25, -300.0]))
+	await fly(-1, luna([14000.5, 9200.25, -300.0]))
 func space(w: Dictionary) -> void:
-	inside(w, "in space: back at the same place beside Luna", -1, luna([4000.5, 5200.25, -300.0]), true)
+	inside(w, "in space: back at the same place beside Luna", -1, luna([14000.5, 9200.25, -300.0]), true)
 	ok("and same direction there", turned(ship.q))
 
 # ------------------------------------------------------------------ with Ben

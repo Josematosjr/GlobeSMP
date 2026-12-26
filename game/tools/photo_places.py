@@ -14,9 +14,10 @@ for f in ("places.json", "places.earth.json", "places.worlds.json"):
     path = os.path.join(proj, "data", f)
     if os.path.exists(path):
         for p in json.load(open(path))["places"]: places[p["id"]] = p
-film = ["until c.state != 'connect' and c.state != 'menu' or c.menu != null", "wait 1", "act start ['earth']", "until c.state == 'intro' or c.state == 'play'", "wait 1.2",
+film = ["until c.state != 'connect' and c.state != 'menu' or c.menu != null", "wait 1", "gd c.cine.reset()", "gd c.show_menu(null)", "act start ['earth']", "until c.state == 'intro' or c.state == 'play'", "wait 1.2",
         "gd c.cine.input()", "until c.state == 'play'", "wait 1", "gd c.show_menu(null)", "cmd tutorial skip", "cmd gamemode creative", "wait 1", "gd c.set('hide_ui', true)",
         "gd v.set('radius', %s)" % os.environ.get("RADIUS", "12")]
+film.insert(0, "fast 1")  # draws only the frames that end up in a picture
 last = None
 for s in shots:
     name, pid, hour = s[:3]
@@ -29,7 +30,7 @@ for s in shots:
     film += [f"cmd time {hour}", f"gd p.set('fly', true)", f"gd get_node('/root/Net').act('command', ['tp %f %f %f' % [{p['x'] + 0.5 + e[0]}, {g} + {1 + e[1] - 1.62}, {p['z'] + 0.5 + e[2]}]])", "wait 1",
              f"gd p.set('yaw', atan2({e[0] - t[0]}, {e[2] - t[2]}))", f"gd p.set('pitch', atan2({t[1] - e[1]}, {max(0.01, ((e[0] - t[0]) ** 2 + (e[2] - t[2]) ** 2) ** 0.5)}))"]
     if len(s) > 5: film += [f"gd p.set('fov_now', {s[5]})", f"gd v.cam.set('fov', {s[5]})"]
-    film += ["gd c.show_menu(null)", "wait 2", "until v.near_r > %s" % os.environ.get("NEAR", "300"), "wait 2.5", "shot " + name]
+    film += ["gd c.show_menu(null)", "wait 2", "until v.near_r > %s" % os.environ.get("NEAR", "300"), "wait 1.5", "gd c.cine.titles.clear()", "until c.cine.title_t < 0", "shot " + name]
 d = tempfile.mkdtemp()
 open(d + "/film.txt", "w").write("\n".join(film) + "\n")
 port = random.randint(25000, 29000)

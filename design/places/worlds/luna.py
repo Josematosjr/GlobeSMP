@@ -1,6 +1,6 @@
 """Built places of Luna, first set: the Quiet Works, where Meridian Station was made. Drawings in _luna.py."""
 from worlds._fit import fit
-from worlds import _luna as d, _luna2 as e
+from worlds import _luna as d, _luna2 as e, _luna3 as f
 
 fit("luna_tranquility_base", "Tranquility Base", "luna", 46108, 18787, d.tranquility_base(), "settlement",
     "The heart of the Quiet Works. Every chair faces Earth.", lights=2,
@@ -27,3 +27,8 @@ fit("luna_boneyard", "The Boneyard", "luna", 51949, 16754, e.boneyard(), "indust
 fit("luna_last_light", "Last Light", "luna", 43764, 39271, e.last_light(), "industrial",
     "The sun never climbs over the rim here, so they built something tall enough to reach it.", lights=2,
     chests=[((-26, -16, -16), "science", "chest"), ((-6, 1, 6), "farm", "crate")])
+fit("luna_long_throw", "The Long Throw", "luna", 47765, 23112, f.long_throw(), "industrial",
+    "No engine and no fuel: a sled on magnets, and at the end of the track nothing but sky.", lights=2,
+    chests=[((-26, 1, -18), "science", "chest"), ((82, 55, 1), "industrial", "crate"), ((-58, 1, 20), "industrial", "crate")])
+fit("luna_small_garden", "The Small Garden", "luna", 45486, 17401, f.small_garden(), "monument",
+    "Twenty-four stones for the first crew who stayed. The last one has no name on it.", lights=1)

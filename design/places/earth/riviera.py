@@ -28,8 +28,8 @@ mine = (edge > 5) | (g < G)
 for y in range(0, H):
     lay = a.v[:, y]
     lay[mine & (g >= y)] = V("stone")
-    lay[mine & (g < y) & (y <= G)] = V("water")
-    if G < y < G + 62: lay[mine & (g < y)] = 1
+    lay[mine & (g < y) & (y < G)] = V("water")
+    if G - 1 < y < G + 62: lay[mine & (g < y)] = 1
 xs, zs = np.nonzero(mine & (g >= G + 3)); a.v[xs, g[xs, zs], zs] = V("grass_block")
 for k in (1, 2): a.v[xs, g[xs, zs] - k, zs] = V("dirt")
 xs, zs = np.nonzero(mine & (g < G + 3)); a.v[xs, g[xs, zs], zs] = V("sand")
@@ -168,6 +168,6 @@ for k in range(16):  # palms and tables along the quay
         else: a.box(x, G + 4, z, x, G + 5, z, "oak_planks"); a.box(x - 1, G + 6, z - 1, x + 1, G + 6, z + 1, ["gold_awning", "awning_red", "awning_blue"][k // 2 % 3])
 # ---- boats at their moorings
 for x, z, l, al, h, m in ((cx - 18, cz - 12, 9, "z", "plaster_blue", 0), (cx - 9, cz - 20, 9, "z", "red_wool", 0), (cx + 4, cz - 21, 11, "z", "plaster_white", 10), (cx + 15, cz - 14, 9, "z", "plaster_ochre", 0), (cx - 20, cz + 8, 13, "x", "dark_beam", 13), (cx + 2, cz + 26, 9, "x", "green_wool", 0), (cx - 40, cz + 48, 15, "x", "plaster_white", 15)):
-    boat(a, x, G, z, l, al, h, m)
+    boat(a, x, G - 1, z, l, al, h, m)
 for x in (cx - 13, cx + 10): a.box(x, G + 1, cz - 30, x + 1, G + 1, cz - 12, "driftwood"); a.box(x, 5, cz - 13, x, G, cz - 13, "dark_beam")
 p.pad(118, 40, y=99, at=(0, -40)); p.pad(75, 30, y=86, flags="seabed", at=(0, 95)); p.pad(60, 30, y=85, flags="seabed", at=(0, 150))

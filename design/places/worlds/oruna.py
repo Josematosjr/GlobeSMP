@@ -1,6 +1,6 @@
 """Built places of Oruna, first set. The drawings are in _oruna_old.py (Domewrights) and _oruna_new.py (the Namers)."""
 from worlds._fit import fit
-from worlds import _oruna_old as old, _oruna_new as new, _oruna_old2 as old2, _oruna_new2 as new2
+from worlds import _oruna_old as old, _oruna_new as new, _oruna_old2 as old2, _oruna_new2 as new2, _oruna3 as f
 
 fit("oruna_silent_gate", "The Silent Gate", "oruna", 226964, 20318, old.silent_gate(), "ruin",
     "A ring on the shore that frames the moons. Whatever it opened to, it is closed.",
@@ -36,3 +36,9 @@ fit("oruna_amber_harbor", "Amber Harbor", "oruna", 309927, 45936, new2.amber_har
 fit("oruna_glasshouses", "The Glasshouses", "oruna", 242769, 19852, new2.glasshouses(), "settlement",
     "Bread for three worlds grew here. The harvest went on without anybody.", lights=2,
     chests=[((0, 1, -18), "farm", "chest"), ((-16, 1, -42), "farm", "crate"), ((11, 1, 38), "settlement", "crate")])
+fit("oruna_long_spiral", "The Long Spiral", "oruna", 280889, 112577, f.long_spiral(), "ruin",
+    "A shell as tall as a hill. The path winds up between its ribs to a light that nobody lit.",
+    chests=[((8, 1, 7), "ancient", "chest"), ((-6, 67, 3), "ancient", "chest")])
+fit("oruna_bottle_kilns", "The Bottle Kilns", "oruna", 299935, 30405, f.bottle_kilns(), "industrial",
+    "Every window on Oruna was blown here. The shapes behind the shed are the ones nobody ordered.", lights=2,
+    chests=[((14, 1, 4), "industrial", "chest"), ((17, 1, 34), "settlement", "crate"), ((-42, 1, 12), "settlement", "crate")])
