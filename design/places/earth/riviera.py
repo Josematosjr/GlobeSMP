@@ -85,6 +85,7 @@ a.cyl(sx + 7, y, sz + 1, 6, y + 13, "plaster_cream", inner=5); a.box(sx + 2, y, 
 for q in range(sz + 7, sz + 20, 3): a.box(sx + 3, y, q, sx + 5, y, q, "oak_planks"); a.box(sx + 9, y, q, sx + 11, y, q, "oak_planks")
 a.box(sx + 6, y, sz - 1, sx + 8, y, sz - 1, "limestone_bricks"); a.box(sx + 7, y + 7, sz + 12, sx + 7, y + 7, sz + 12, "lantern")
 tower_house(a, sx + 15, y, sz + 14, 7, 30, "plaster_cream", "roof_tile_red", "limestone_bricks")
+a.box(sx + 4, y, sz - 2, sx + 10, y + 7, sz, "air"); a.box(sx + 6, y, sz - 1, sx + 8, y, sz - 1, "limestone_bricks")
 p.chest(a, sx + 7, y, sz - 2, "settlement", "chest")
 # observatory on the crown of the hill
 ox, oz = 60, 34; oy = gy(ox, oz) + 1

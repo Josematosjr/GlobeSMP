@@ -15,6 +15,7 @@ func _ready() -> void:
 	await wait(Net.online)
 	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": Main.arg("--name", "Tester"), "token": "", "skin": PackedByteArray()}])
 	if not await wait(func(): return got.has("welcome")): return done("REFUSED %s" % str(got.get("kick")))
+	Data.leave_out(got.welcome.get("off", {}))
 	var at := Main.arg("--at", "0,0").split(",")
 	var x := int(at[0])
 	var z := int(at[1])

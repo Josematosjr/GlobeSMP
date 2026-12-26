@@ -57,10 +57,11 @@ for x, z, l in ((AV[2], 250, 30), (AV[4], 352, 24)):
         for k in range(l):
             if top[i, k] + min(k, l - k) * 0.5 > 4: a.box(x + 2 + i, 7, z + k, x + 2 + i, S + 1, z + k, "air")
             elif k % 3: a.box(x + 2 + i, 6, z + k, x + 2 + i, 6 + int(top[i, k]), z + k, "gravel")
-    a.box(x + 3, 6, z + 4, x + 7, 9, z + 22, "white_steel"); a.box(x + 4, 7, z + 5, x + 6, 8, z + 21, "air")
-    a.box(x + 3, 8, z + 6, x + 3, 8, z + 20, "office_window"); a.box(x + 7, 8, z + 6, x + 7, 8, z + 20, "office_window")
+    t = z + S - 2  # the train, behind the foot of the stairs
+    a.box(x + 3, 6, t, x + 7, 9, t + 18, "white_steel"); a.box(x + 4, 7, t + 1, x + 6, 8, t + 17, "air")
+    a.box(x + 3, 8, t + 2, x + 3, 8, t + 16, "office_window"); a.box(x + 7, 8, t + 2, x + 7, 8, t + 16, "office_window"); a.box(x + 5, 7, t, x + 5, 8, t, "air")
     for k in range(S - 6): a.box(x + 2, 6 + k, z + 1 + k, x + 3, 6 + k, z + 2 + k, "old_concrete"); a.box(x + 2, 7 + k, z + 1 + k, x + 3, 9 + k, z + 2 + k, "air")
-p.chest(a, AV[2] + 5, 6, 262, "city", "crate")
+p.chest(a, AV[2] + 5, 7, 250 + S + 6, "city", "crate")
 
 # ---- what stands on each block. Column (between avenues), row (between streets)
 def lot(c, k): return AV[c] + AW, ST[k] + SW, AV[c + 1] - 1, ST[k + 1] - 1
@@ -91,6 +92,9 @@ for c in range(5):
             b, y = put(x0, z0, x1, z1, "deco", 31, seed, "spire", [(0.16, 0), (0.30, 5), (0.80, 10), (0.93, 13), (1.0, 16)], 0.0, 0.03, 4)
             p.chest(a, x0 + 6, y, z0 + 6, "city", "chest")
             q = b.last
+            tx, tz = x0 - 2 + (q[0] + q[3]) // 2, z0 - 2 + (q[2] + q[5]) // 2
+            a.box(tx - 3, y + q[4] + 1, tz - 3, tx + 3, y + q[4] + 3, tz + 3, "air"); a.box(tx, y + q[4] + 1, z0 - 2 + q[2] + 1, tx, y + q[4] + 2, tz, "air")
+            a.spiral(tx, tz, y - 1, y + q[4], "old_concrete", r=2, pole="old_concrete")
             p.chest(a, x0 - 2 + q[0] + 1, y + q[4] + 1, z0 - 2 + q[2] + 2, "city", "vault")
         elif kind == "chrysler":
             put(x0 + 2, z0 + 2, x1 - 4, z1 - 2, "deco", 27, seed, "scales", [(0.3, 0), (0.45, 4), (1.0, 8)], 0.0, 0.03)
@@ -165,6 +169,8 @@ PX = (X >= px0) & (X <= px1) & (Z >= pz0) & (Z <= pz1)
 edge = np.minimum(np.minimum(X - px0, px1 - X), np.minimum(Z - pz0, pz1 - Z))
 ph = np.where(PX, S + np.clip(hill, -3, 7) * np.clip(edge / 8, 0, 1), 0)
 lake = PX & (((X - 165) / 38) ** 2 + ((Z - 150) / 24) ** 2 + (n2_ - 0.5) * 0.7 < 1)
+shore = ((X - 165) / 38) ** 2 + ((Z - 150) / 24) ** 2 + (n2_ - 0.5) * 0.7  # banks low enough to climb out
+for q, h in ((1.5, 2), (1.3, 1), (1.15, 0)): ph = np.where(shore < q, np.minimum(ph, G + h), ph)
 ph = np.where(lake, G - 3, ph).astype(int)
 for y in range(G - 5, S + 9):
     m = PX & (y <= ph); a.v[:, y][m] = V("dirt"); a.v[:, y][PX & (y > ph)] = 1
@@ -210,6 +216,11 @@ for k in range(3):
     for u in range(z + 2, z + 14):
         if u % 4: a.box(ex, S + 11, u, ex, S + 11, u, "office_window"); a.box(ex + 5, S + 11, u, ex + 5, S + 11, u, "office_window")
         else: a.box(ex, S + 10, u, ex, S + 12, u, "air")
+for q in (ex + 6, ex + 7):  # a small station with stairs to the street
+    a.box(q, S + 8, 252, q, S + 8, 268, "driftwood"); a.box(q, S + 9, 252, q, S + 12, 268, "air"); a.flight(q, S + 8, 269, 0, 1, 8, "rusty_steel", wide=0, up=-1)
+a.box(ex + 6, S + 13, 254, ex + 7, S + 13, 266, "green_copper")
+for u in (254, 260, 266): a.box(ex + 7, S + 1, u, ex + 7, S + 12, u, "rusty_steel")
+for u in range(255, 267): a.box(ex + 5, S + 10, u, ex + 5, S + 12, u, "air") if u % 4 == 0 else None
 p.chest(a, ex + 3, S + 10, 258, "city", "crate")
 
 # ---- the old stone bridge across the river

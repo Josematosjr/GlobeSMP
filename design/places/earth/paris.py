@@ -96,28 +96,10 @@ for y, extra, th in ((27, 3, 4), (54, 2, 3), (110, 3, 2)):  # three floors
         a.walls(tx - o + 3, F + y + 1, tz - o + 3, tx + o - 3, F + y + 3, tz + o - 3, "office_window"); a.walls(tx - o + 3, F + y + 4, tz - o + 3, tx + o - 3, F + y + 4, tz + o - 3, "rusty_steel", 2)
         for q in (-1, 0, 1): a.box(tx + q, F + y + 1, tz - o + 3, tx + q, F + y + 3, tz + o - 3, "air"); a.box(tx - o + 3, F + y + 1, tz + q, tx + o - 3, F + y + 3, tz + q, "air")
 a.room(tx - 2, F + 111, tz - 2, tx + 2, F + 114, tz + 2, "office_window", None, "old_steel"); a.box(tx, F + 115, tz, tx, F + 124, tz, "girder_steel"); a.box(tx, F + 125, tz, tx, F + 125, tz, "lamp")
-# stairs: up the south-east foot, then around the shaft
-def step(x, y, z): a.box(x - 1, y, z, x + 1, y, z, "old_steel"); a.box(x - 1, y + 1, z, x + 1, y + 3, z, "air")
-for y in range(0, 28):
-    o = halfw(y) - max(3.0, 11 - y * 0.10) / 2
-    x = int(round(tx + o)); z = int(round(tz + o))
-    q = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)][y % 8]
-    a.box(x - 2, F + y, z - 2, x + 2, F + y, z + 2, "air")
-    for j in range(2): q = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (0, 3), (0, 2), (0, 1)][(y * 1 + j) % 12]; a.box(x - 2 + q[0], F + y, z - 2 + q[1], x - 2 + q[0], F + y, z - 2 + q[1], "old_steel")
-a.box(tx + 11, F + 27, tz + 11, tx + 24, F + 27, tz + 24, "old_steel"); a.box(tx + 15, F + 27, tz + 15, tx + 17, F + 30, tz + 17, "air")
-ring = [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (4, 1), (4, 2), (4, 3), (4, 4), (3, 4), (2, 4), (1, 4), (0, 4), (0, 3), (0, 2), (0, 1)]
+# stairs: up the south-east foot, then around the middle
+a.walls(tx - 13, F + 28, tz - 13, tx + 13, F + 30, tz + 13, "air", 3)  # a way around inside the glass, through the legs
 a.box(tx - 13, F + 27, tz - 2, tx + 13, F + 27, tz + 2, "old_steel")
-for y in range(27, 111):
-    a.box(tx - 1, F + y, tz - 1, tx + 1, F + y, tz + 1, "air") if y > 27 else None
-    g = 2 if y < 88 else 1
-    rr = ring if g == 2 else [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
-    a.box(tx, F + y, tz, tx, F + y, tz, "girder_steel")
-    for j in range(2 if g == 2 else 1): q = rr[(y + j) % len(rr)]; a.box(tx - g + q[0], F + y, tz - g + q[1], tx - g + q[0], F + y, tz - g + q[1], "old_steel")
-for q in ring + [(k, l) for k in range(5) for l in range(5)]:  # hole for the stair in the floors
-    for y in (54, 110): a.box(tx - 2 + q[0], F + y, tz - 2 + q[1], tx - 2 + q[0], F + y, tz - 2 + q[1], "air" if y == 54 or (abs(q[0] - 2) < 2 and abs(q[1] - 2) < 2) else "old_steel")
-for y in (54,):
-    for j in range(2): q = ring[(y + j) % 16]; a.box(tx - 2 + q[0], F + y, tz - 2 + q[1], tx - 2 + q[0], F + y, tz - 2 + q[1], "old_steel")
-q = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)][110 % 8]; a.box(tx - 1 + q[0], F + 110, tz - 1 + q[1], tx - 1 + q[0], F + 110, tz - 1 + q[1], "old_steel"); a.box(tx, F + 54, tz, tx, F + 54, tz, "girder_steel"); a.box(tx, F + 110, tz, tx, F + 114, tz, "girder_steel")
+a.spiral(tx + 12, tz + 12, F - 1, F + 27, r=2); a.spiral(tx, tz, F + 27, F + 72, r=2, floors=(F + 54,)); a.spiral(tx, tz, F + 72, F + 110)
 p.chest(a, tx + 2, F + 111, tz - 1, "city", "vault")
 p.chest(a, tx - 12, F + 28, tz + 9, "city", "chest")
 a.swap(iron, "rusty_steel", 0.10, 9, 1, (slice(tx - 40, tx + 41), slice(F, H), slice(tz - 40, tz + 41)))
@@ -188,6 +170,11 @@ def bridge(x, half, broken=False):
         a.box(x - half, up + 1, z, x - half, up + 1, z, "worn_limestone"); a.box(x + half, up + 1, z, x + half, up + 1, z, "worn_limestone"); a.box(x - half + 1, up + 1, z, x + half - 1, up + 4, z, "air")
         if (z - zc) % 14 == 0: a.box(x - half, up + 2, z, x - half, up + 4, z, "old_steel"); a.box(x - half, up + 5, z, x - half, up + 5, z, "street_lantern")
 bridge(150, 6); bridge(236, 5, True); bridge(300, 5); bridge(424, 4)
+for x in (64, 116, 192, 268, 470):  # steps from the river up to the streets
+    for s in (-1, 1):
+        zc = 250 + 46 * math.sin((x - 60) / 118.0) + (x - 260) * 0.05
+        a.flight(x, G + 2, int(math.ceil(zc + 30)) if s > 0 else int(math.floor(zc - 30)), 0, s, 3, "worn_limestone", up=1, under=G + 1)
+        q = int(math.ceil(zc + 26)) if s > 0 else int(math.floor(zc - 26)); a.box(x - 1, 3, q - 1, x + 1, G, q + 1, "worn_limestone")
 # ---- trees in rows, wrecks, boats
 trees = [(tx + s * u, z) for s in (-1, 1) for u in (40, 48) for z in range(36, 236, 11)]
 for k, (x, z) in enumerate(trees):

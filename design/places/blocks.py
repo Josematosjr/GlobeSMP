@@ -81,7 +81,6 @@ add("awning_red", "Red Striped Awning", "#c33d38", "awning", 0.4, None, 0, line=
 add("awning_blue", "Blue Striped Awning", "#345f9a", "awning", 0.4, None, 0, line="#efe8da")
 add("paper_lantern", "Paper Lantern", "#ff7a4a", "lantern", 0.4, None, 0, light=13)
 add("street_lantern", "Street Lantern", "#ffc46b", "lantern", 0.6, None, 0, light=14)
-add("hay_bale", "Hay Bale", "#d2ab4c", "thatch", 0.5, None, 0)
 # second planet and moons
 add("violet_polished", "Polished Violet Stone", "#7a62a0", "ashlar")
 add("crimson_bricks", "Shell Bricks", "#a63a4e", "brick")
@@ -90,7 +89,6 @@ add("black_iron", "Black Iron", "#2f2e36", "sheet", 2.6, tier=2)
 add("frost_glass", "Frost Glass", "#9fe4ff", "glass", 0.4, None, 0, clear=True)
 # growing over it all
 add("ivy_block", "Ivy", "#4c7d37", "leaves", 0.2, None, 0, clear=True)
-add("moss_block", "Moss", "#50692f", "noise", 0.4, "shovel", 0)
 add("hanging_vines", "Hanging Vines", "#4f8238", "vines", 0, None, 0, clear=True, shape="cross", solid=False)
 
 if __name__ == "__main__":

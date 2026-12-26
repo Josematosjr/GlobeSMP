@@ -41,10 +41,11 @@ A place is drawn in Python as boxes of blocks, baked to a small file, and stampe
 `base`: a block id. Under every solid block in layer 0 it fills down to the first solid ground, at most 48 blocks.
 
 ## In the game
-`GlobeWorld.places()` gives an array with the index entry number, final height of every piece and world positions of chests. `GlobeWorld.set_places_off([ids])` before any column is made leaves places out, so the server can hide a new place where somebody has already built. Distant terrain shows places too: height and colour, and real shapes with gaps for bridges and arches.
+`GlobeWorld.places()` gives an array with the index entry number, final height of every piece and world positions of chests. When a save meets a place for the first time, `server/place_guard.gd` looks for changed or claimed ground and ships within 64 blocks of its edge; such a place stays switched off in that world (`Data.places_off`, told to every player on joining). Distant terrain shows places too: height and colour, and real shapes with gaps for bridges and arches.
 
 ## Rules
-- Limits: 480 x 480 per piece, world height 255 (about 140 above plains), 250 palette entries per place.
+- Limits: 900 x 900 per piece, world height 255 (about 140 above plains), 250 palette entries per place.
 - Keep 160 blocks from crash sites. `design/places/check.py` checks this, overlaps between places, and unknown block ids.
+- `game/tools/walk_places.sh [id ...]` walks and swims to every chest on the finished land. Every chest has to be reachable without breaking or placing a block.
 - Ids are forever. After launch, changing a place is a terrain change (update safety keeps old land around player builds).
 - Every place gets its own drawing. Shared helpers draw parts (walls, arches, windows), never a whole building twice: pass a random seed and vary size, plan, damage and materials.

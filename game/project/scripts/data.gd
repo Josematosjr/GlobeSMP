@@ -199,6 +199,14 @@ func _load_places() -> void:
 			for k in ["x", "z", "r"]: p[k] = int(p[k])
 			if places.has(p.planet): places[p.planet].append(p)
 
+## Tells the land which places this server leaves out. True if that is news, then land made before is out of date.
+func leave_out(off: Dictionary) -> bool:
+	if off.hash() == places_off.hash(): return false
+	places_off = off
+	Places.refresh()
+	Land.changed()
+	return true
+
 ## The built places of one world, with block names turned into numbers.
 func _built(planet: String) -> Array:
 	var out := []

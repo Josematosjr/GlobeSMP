@@ -44,6 +44,7 @@ for k, (cx, cz, s, t) in enumerate([(300, 92, 20, 17), (300, 140, 19, 21), (301,
 # ---- inside the Great Pyramid: down from the north face, up the gallery, to the king's chamber
 door_z = gz - 104
 y = G + 12
+a.box(gx - 3, G + 1, door_z - 14, gx + 3, y - 1, door_z - 2, "worn_limestone")
 for k in range(0, 34):  # entrance passage going south and down a little
     a.box(gx - 1, y - k // 3, door_z - 14 + k, gx + 1, y + 2 - k // 3, door_z - 14 + k, "air")
 a.box(gx - 3, y - 1, door_z - 10, gx + 3, y + 4, door_z - 8, "worn_limestone")  # stone frame
@@ -130,7 +131,7 @@ for k in range(420):
     x, z = int(gx + np.clip(math.cos(t) * 1.5, -1, 1) * q), int(gz + np.clip(math.sin(t) * 1.5, -1, 1) * q)
     if 0 < x < W - 4 and 0 < z < D - 4: a.box(x, G + 1, z, x + int(r.integers(0, 3)), G + 1 + int(r.random() < 0.3), z + int(r.integers(0, 2)), "limestone_block" if k % 2 else "worn_limestone")
 sand = noise2(W, D, 28, "dune") * 9 + noise2(W, D, 9, "dune2") * 2 - 5
-near = np.zeros((W, D), bool)
+tombs = np.zeros((W, D), bool); tombs[284:384, :92] = True  # only a thin drift here, so the doors stay open
 solid = (a.v[:, G + 1] > 1)
 grow = solid.copy()
 for k in range(1, 9):
@@ -138,9 +139,10 @@ for k in range(1, 9):
     g[2:] |= grow[:-2]; g[:-2] |= grow[2:]; g[:, 2:] |= grow[:, :-2]; g[:, :-2] |= grow[:, 2:]
     ring = g & ~grow
     for yy in range(1, 9):
-        m = ring & (sand + 5 - k >= yy) & (a.v[:, G + yy] == 0)
+        m = ring & (sand + 5 - k >= yy) & (a.v[:, G + yy] == 0) & ~(tombs & (yy > 1))
         a.v[:, G + yy][m] = p.num("sand")
     grow = g
+a.flight(gx, G + 11, door_z - 15, 0, -1, 11, "worn_limestone", wide=2, up=-1, under=G + 1)  # up to the door
 a.turf(G, 238, "sand", plants=("dead_bush",), share=0.004)
 for k in range(9): a.palm(int(r.integers(396, 446)), G + 1, int(r.integers(175, 235)), 7 + k % 4, k)
 a.box(408, G, 190, 432, G, 214, "sand")

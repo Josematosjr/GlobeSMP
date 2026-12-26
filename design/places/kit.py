@@ -146,6 +146,26 @@ class Piece:
             if axis == "x": self.box(at, y0, c + k, at + thick - 1, top - 1, c + k, name)
             else: self.box(c + k, y0, at, c + k, top - 1, at + thick - 1, name)
 
+    def spiral(self, cx, cz, y0, y1, name="old_steel", r=1, pole="girder_steel", floors=()):
+        """A winding stair from floor y0 to floor y1, 2 r + 1 blocks wide. Stairs on the same spot join up. floors: levels that get a landing."""
+        for f in floors: self.box(cx - r - 1, f, cz - r - 1, cx + r + 1, f, cz + r + 1, name)
+        ring = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)]
+        wide = [(-2, -2), (-1, -2), (0, -2), (1, -2), (2, -2), (2, -1), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (-1, 2), (-2, 2), (-2, 1), (-2, 0), (-2, -1)]
+        for y in range(y0, y1 + 1):
+            i = y % 8
+            for u, w in [ring[i]] + (wide[i * 2:i * 2 + 2] if r == 2 else []):
+                if y > y0: self.box(cx + u, y, cz + w, cx + u, y, cz + w, name)
+                self.box(cx + u, y + 1, cz + w, cx + u, y + 3, cz + w, "air")
+            if pole: self.box(cx, y, cz, cx, y + (1 if y == y1 else 0), cz, pole)
+
+    def flight(self, x, y, z, dx, dz, n, name, wide=1, up=1, under=None):
+        """n steps from (x, y, z), each one block further and higher (up=-1: lower), wide blocks to both sides."""
+        for k in range(n):
+            u, h, w = x + dx * k, y + up * k, z + dz * k
+            q = (abs(dz) * wide, abs(dx) * wide)
+            self.box(u - q[0], h, w - q[1], u + q[0], h, w + q[1], name); self.box(u - q[0], h + 1, w - q[1], u + q[0], h + 4, w + q[1], "air")
+            if under is not None: self.box(u - q[0], under, w - q[1], u + q[0], h - 1, w + q[1], name)
+
     def gable(self, x0, y0, z0, x1, z1, roof, wall=None, along="x", over=1, step=1, thick=1):
         """Pitched roof whose ridge runs along x or z. over: how far it hangs out. Gives back the ridge height."""
         a0, a1 = (z0 - over, z1 + over) if along == "x" else (x0 - over, x1 + over)
@@ -451,6 +471,11 @@ class Place:
                     hid[tuple(lo)] &= shut[tuple(hi)]; hid[tuple(hi)] &= shut[tuple(lo)]
                     for e in (0, -1): lo[ax] = e; hid[tuple(lo)] = False
                 q.v[hid] = self.more["fill"]
+        at = {q.name: q for q in self.pieces}
+        for i, c in enumerate(self.chests):  # later strokes must not bury or replace a chest
+            v, x, y, z = at[c["piece"]].v, c["x"], c["y"], c["z"]
+            assert self.pal[v[x, y, z]] == "loot_" + c["grade"], f"{self.id} chest {i}: drawn over with {self.pal[v[x, y, z]]}"
+            assert any(self.pal[v[x + a, y + b, z + d]] not in opaque() for a, b, d in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0))), f"{self.id} chest {i} is walled in"
         for q in self.pieces:
             v = np.ascontiguousarray(q.v.transpose(2, 0, 1)).reshape(-1, q.h)  # z, x, then height
             n = len(v)

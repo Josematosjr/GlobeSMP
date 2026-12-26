@@ -101,8 +101,10 @@ func _bring_up_to_date(v: int) -> String:
 	else:
 		var why := _block_ids()
 		if why != "": return why
+	var bad := PlaceGuard.prepare(self)
+	if bad != "": return bad
 	land = Land.new(self)
-	var bad := land.prepare()
+	bad = land.prepare()
 	if bad != "": return bad
 	set_meta_value("land", Land.current())
 	set_meta_value("content", Data.content_hash)

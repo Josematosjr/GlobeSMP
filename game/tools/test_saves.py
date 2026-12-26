@@ -142,6 +142,30 @@ def case_new_terrain():
     ok("the terrain of this version again", c["ok"] and c["counts"]["kept_differs"] == check(world("straight"))["counts"]["kept_differs"] <= n["kept"], str(c["counts"]["kept_differs"]))
 
 
+def case_new_places():
+    """An update adds a place beside a player's house and one far away: only the far one may appear."""
+    def add(d):
+        f = d + "/data/places.earth.json"
+        j = json.load(open(f))
+        one = next(p for p in j["places"] if p["id"] == "earth_stonehenge")
+        x, z = map(int, HOUSE.split(","))
+        j["places"] += [{**one, "id": "test_near", "x": x + one["r"] + 40, "z": z}, {**one, "id": "test_far", "x": x + 4000, "z": z}]
+        json.dump(j, open(f, "w"))
+    def off(d):
+        db = sqlite3.connect(d + "/world.db")
+        r = json.loads(db.execute("SELECT value FROM meta WHERE key='places_off'").fetchone()[0])
+        db.close()
+        return r
+    p, d = project("places", add), world("places")
+    ok("new places: the old world opens", check(d)["ok"] and off(d) == [], str(off(d)))
+    s = Server(d, p)
+    s.ready()
+    out = s.bot("look", "--at", HOUSE, p=p)
+    ok("new places: the one beside a house stays away, for the player too", off(d) == ["test_near"] and PICTURE in out, f"{off(d)} {out.split('PICTURE')[-1]}")
+    s.stop()
+    ok("new places: decided once", check(d, p)["ok"] and off(d) == ["test_near"], str(off(d)))
+
+
 def case_stop_in_the_middle():
     old = finished = broken = 0
     t = time.time() # how long a start takes here and now, so the kills land before, in and after the upgrade

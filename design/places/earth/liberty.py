@@ -92,16 +92,10 @@ for k in range(15): a.box(c + 5 + k // 5, F + 25 + k, c + 8 + (k // 4), c + 11 +
 a.box(c - 3, F, c + 9, c + 1, F + 1, c + 12, "green_copper")  # a foot under the hem
 # ---- hollow with a stair to the crown
 inner = (t >= 0) & (t <= 1.0) & (R < np.minimum(4.6, prof - 2)); a.v[inner] = 1
-for y in range(S, hy + 4):
-    k = (y - S) * 0.42
-    q = 3.4 if y < ny - 3 else 1.6
-    if y >= ny - 6: a.v[(np.sqrt(XX ** 2 + ZZ ** 2) < 2.3) & (Y == y)] = 1
-    for j in range(5):
-        x, z = c + math.cos(k + j * 0.13) * q, c + math.sin(k + j * 0.13) * q
-        a.box(int(round(x)), y, int(round(z)), int(round(x)), y, int(round(z)), "old_steel")
-    a.box(c, y, c, c, y, c, "girder_steel")
+for y in range(ny - 6, hy + 4): a.v[(np.sqrt(XX ** 2 + ZZ ** 2) < 2.3) & (Y == y)] = 1
 a.v[(((XX / 3.4) ** 2 + ((Y - hy - 3) / 2.2) ** 2 + ((ZZ - 0.4) / 3.6) ** 2) < 1)] = 1
-a.box(c - 2, hy, c - 2, c + 2, hy, c + 3, "old_steel"); a.box(c - 1, hy, c - 1, c + 1, hy, c + 1, "air"); a.box(c, hy, c, c, hy, c, "girder_steel")
+a.box(c - 2, hy, c - 2, c + 2, hy, c + 3, "old_steel"); a.box(c - 2, hy + 1, c - 2, c + 2, hy + 4, c + 3, "air"); 
+a.spiral(c, c, S - 1, ny - 7, r=2); a.spiral(c, c, ny - 7, hy)
 p.chest(a, c + 2, hy + 1, c + 3, "city", "chest")
 p.chest(a, c - 3, S, c - 3, "city", "crate")
 # ---- time

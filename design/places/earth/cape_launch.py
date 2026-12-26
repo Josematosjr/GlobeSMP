@@ -84,7 +84,7 @@ def launch_pad(x, z, whole):
     for e in (-6, 6): a.box(x + e, S - 6, z - 34, x + e, top, z + 34, "brick_block")
     for k in range(12): a.box(x - 5, S - 6 + k, z - 1 - (11 - k) // 2, x + 5, S - 6 + k, z + 1 + (11 - k) // 2, "black_iron")
     for k in range(1, 8): 
-        for e in (-1, 1): a.box(x - 5, S - 7 + k, z + e * (27 + k), x + 5, S - 7 + k, z + e * 34, "old_concrete")
+        for e in (-1, 1): a.box(x - 5, S - 7 + k, min(z + e * (27 + k), z + e * 34), x + 5, S - 7 + k, max(z + e * (27 + k), z + e * 34), "old_concrete")
     P = top + 1
     a.box(x - 13, P, z - 12, x + 13, P + 3, z + 12, "old_steel"); a.walls(x - 13, P + 3, z - 12, x + 13, P + 3, z + 12, "hazard_stripe"); a.box(x - 4, P, z - 11, x + 4, P + 3, z + 11, "air")
     for q in ((-4, 0), (4, 0)): a.box(x + q[0] - 1, P + 3, z - 11, x + q[0] + 1, P + 3, z + 11, "old_steel")
@@ -140,13 +140,14 @@ for k in range(86):  # the rocket on its side, snapped in two
 scorch = (np.sqrt((X - 356) ** 2 + (Z - 176) ** 2) + n2_ * 14) < 34
 m = scorch & np.isin(a.v[:, S], [0, V("grass_block"), V("old_concrete")]) & (n2_ > 0.4)
 ground(m, "black_iron"); a.rubble(["old_steel", "white_steel", "rusty_steel", "old_concrete"], 0.16, S + 1, 9, (328, 150, 392, 190), 3)
-p.chest(a, 372, S + 2, 158, "science", "crate")
+a.box(356, S + 1, 171, 359, S + 3, 173, "air"); a.box(356, S, 171, 359, S, 173, "black_iron")
+p.chest(a, 357, S + 1, 172, "science", "crate")
 # ---- the crawler, half way to the pad
 mx, mz = 232, 92
 for q in ((-13, -8), (9, -8), (-13, 5), (9, 5)): a.box(mx + q[0], S + 1, mz + q[1], mx + q[0] + 7, S + 3, mz + q[1] + 3, "black_iron"); a.box(mx + q[0] + 1, S + 4, mz + q[1], mx + q[0] + 6, S + 4, mz + q[1] + 3, "old_steel")
 a.box(mx - 13, S + 5, mz - 10, mx + 16, S + 7, mz + 10, "old_steel"); a.walls(mx - 13, S + 8, mz - 10, mx + 16, S + 8, mz + 10, "hazard_stripe")
 a.room(mx + 12, S + 5, mz - 14, mx + 16, S + 8, mz - 11, "container_yellow", "old_steel", "container_yellow"); a.box(mx + 16, S + 6, mz - 13, mx + 16, S + 7, mz - 12, "office_window")
-for k in range(5): a.box(mx - 14 - k, S + 7 - k - 0, mz - 1, mx - 14 - k, S + 7 - k, mz + 1, "metal_grate")
+for k in range(7): a.box(mx - 14 - k, S + 7 - k - 0, mz - 1, mx - 14 - k, S + 7 - k, mz + 1, "metal_grate")
 for k in range(3): a.box(mx - 4 + k * 5, S + 8, mz - 4, mx - 2 + k * 5, S + 9, mz + 4, "container_blue")
 p.chest(a, mx, S + 8, mz + 7, "industrial", "crate")
 # ---- launch control: long and low, with a wall of tilted glass facing the pads
@@ -160,7 +161,7 @@ for row in range(4):  # rows of desks with screens, stepping up
     x = cx0 + 34 - row * 6; a.box(x, S + 7, cz0 + 4, x + 5, S + 7, cz0 + 16, "old_steel") if row else None
     for z in range(cz0 + 4, cz0 + 17, 2): a.box(x + 1, S + 8, z, x + 1, S + 8, z, "white_steel"); a.box(x + 2, S + 8, z, x + 2, S + 9, z, "energy_block" if r.random() < 0.55 else "tower_glass")
 for z in range(cz0 + 3, cz0 + 18, 3): a.box(cx0 + 2, S + 9, z, cx0 + 2, S + 11, z + 1, "energy_block")
-a.windows(cx0, S + 2, cz0, cx0 + 44, S + 4, cz0 + 20, "office_window", 3, 2, 2, 3); a.box(cx0 + 20, S + 1, cz0 + 20, cx0 + 23, S + 3, cz0 + 20, "air")
+a.windows(cx0, S + 2, cz0, cx0 + 44, S + 4, cz0 + 20, "office_window", 3, 2, 2, 3); a.box(cx0 + 20, S + 2, cz0 + 20, cx0 + 23, S + 4, cz0 + 20, "air"); a.box(cx0 + 19, S + 1, cz0 + 21, cx0 + 24, S + 1, cz0 + 21, "old_concrete"); a.box(cx0 + 19, S, cz0 + 22, cx0 + 24, S, cz0 + 23, "old_concrete")
 for k in range(7): a.box(cx0 + 4 + k, S + 1 + k, cz0 + 16, cx0 + 4 + k, S + 1 + k, cz0 + 18, "old_concrete"); a.box(cx0 + 4 + k, S + 2 + k, cz0 + 16, cx0 + 4 + k, S + 4 + k, cz0 + 17, "air")
 a.box(cx0 + 5, S + 6, cz0 + 16, cx0 + 10, S + 7, cz0 + 17, "air"); 
 for k in range(7): a.box(cx0 + 4 + k, S + 1 + k, cz0 + 16, cx0 + 4 + k, S + 1 + k, cz0 + 17, "old_concrete")
