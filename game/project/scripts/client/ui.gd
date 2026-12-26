@@ -260,6 +260,7 @@ func step(dt: float) -> void:
 			elif int(b.get("tier", 0)) > 0 and not Game.can_drop(b, p.held()): a = b.name + "  (needs a better pickaxe)"
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
+	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
 	aim_label.text = a
 	hint.text = h
 	flight.text = _flight(p)
@@ -964,7 +965,7 @@ func _help() -> void:
 		["[key:LMB]", "Break, hit"], ["[key:T]", "Chat"], ["[key:V]", "Change camera"],
 		["[key:RMB]", "Place, use, eat, wear"], ["[key:/]", "Commands"], ["[key:F1]", "Hide the screen texts"],
 		["[key:Wheel] [key:1]-[key:9]", "Choose item"], ["[key:Esc]", "Menu"], ["[key:F2]", "Take a picture"],
-		["[key:Q][key:Q]", "Throw item away"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
+		["[key:U]", "Climb out near a crash"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
 		g.add_child(Kit.keys(q[0], 15))
 		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 150))
 	p.add_child(Kit.col([title("Controls"), g], 18))

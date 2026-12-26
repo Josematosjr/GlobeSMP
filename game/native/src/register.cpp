@@ -1,4 +1,5 @@
 #include "world.h"
+#include "land_v1.h"
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
@@ -7,6 +8,7 @@ static void init(ModuleInitializationLevel l) {
 	if (l != MODULE_INITIALIZATION_LEVEL_SCENE) return;
 	GDREGISTER_CLASS(globe::GlobeWorld);
 	GDREGISTER_CLASS(globe::GlobeDB);
+	GDREGISTER_CLASS(globe::LandV1);
 }
 static void fini(ModuleInitializationLevel l) { if (l == MODULE_INITIALIZATION_LEVEL_SCENE) globe::Pool::get().shutdown(); }
 extern "C" GDExtensionBool GDE_EXPORT globe_core_init(GDExtensionInterfaceGetProcAddress a, GDExtensionClassLibraryPtr b, GDExtensionInitialization *c) {
