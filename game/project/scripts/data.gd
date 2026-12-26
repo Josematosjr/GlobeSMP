@@ -50,8 +50,12 @@ func _ready() -> void:
 	_load_items()
 	_load_planets()
 	_load_places()
-	animals = read_json("animals").animals
-	for a in animals: animal_by_id[a.id] = a
+	for a in read_json("animals").animals: # one listed again changes the earlier one, like items
+		if animal_by_id.has(a.id): animal_by_id[a.id].merge(a, true)
+		else:
+			animal_by_id[a.id] = a
+			animals.append(a)
+	for a in animals: Creatures.ready(a)
 	tutorial = read_json("tutorial").steps
 	rules = read_json("rules")
 	intro = read_json("intro").lines
