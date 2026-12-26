@@ -19,7 +19,7 @@ var until := 0.0 ## server time at which the countdown or the results end
 var at := {} ## {b, x, y, z} of the table, {} for a game that was opened from the menu
 var results: Array = []
 var changed := true ## tell everybody in it how things stand
-var slot := -1 ## number of its stage, see stage.gd
+var stage: Stage ## its place in space, if it has one
 var rng := RandomNumberGenerator.new()
 
 # ------------------------------------------------------------------ for each game
@@ -32,7 +32,7 @@ func gone(_seat: Dictionary) -> void: pass ## this seat is "away" or "out" now
 func back(_seat: Dictionary) -> void: pass ## and is "in" again. facts() is sent afterwards.
 func watch(_p: Dictionary) -> void: pass ## somebody starts watching: lend() them if they have to be there
 func finished() -> void: pass ## the game is over, everybody still is where they were
-func over() -> void: pass ## everybody went home: take the stage away
+func over() -> void: pass ## everybody went home
 func allows(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a request of somebody with lent things, such as "place". True: do it as always. Whatever is not allowed doesn't happen.
 func versus(_p: Dictionary, _q: Dictionary) -> bool: return false ## may p hurt q? Both have lent things in this game.
 func soften(_p: Dictionary, _n: float, _why: String, _by: Dictionary) -> float: return 0.0 ## how much of this damage somebody with lent things takes
@@ -77,6 +77,16 @@ func out(q: Dictionary) -> void:
 func lend(p: Dictionary, kit: Dictionary) -> void: hub.lend(p, self, kit)
 func move(p: Dictionary, b: int, pos: Array, yaw := 0.0) -> void: hub.move(p, b, pos, yaw)
 func unseen(p: Dictionary, on: bool) -> void: hub.unseen(p, on)
+
+## Builds a place for this game in space, see stage.gd. It is taken away by itself when everybody has gone home.
+func raise(build: Callable) -> void:
+	var used: Array = hub.rounds.values().filter(func(r): return r.stage).map(func(r): return r.stage.slot)
+	var n := 0
+	while n in used: n += 1
+	stage = Stage.new(n)
+	build.call(stage)
+	stage.show(s)
+func spot(p: Vector3) -> Array: return Stage.at(stage.slot, p)
 
 # ------------------------------------------------------------------ the end
 ## ranks: [{id, place, note}], place 1 is the winner, several may share a place. Seats left out come last.
