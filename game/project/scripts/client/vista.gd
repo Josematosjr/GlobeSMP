@@ -1,0 +1,84 @@
+extends Node
+## Development tool: `-- --windowed --vista <list.txt> --shots <folder>` photographs fixed views of every world, without a server.
+## The same list on two versions of the game gives pictures that can be laid side by side.
+## Each line: name body x z height hour yaw pitch fov [set=value ...]
+##   height: above the ground (or the sea), with = in front an exact height. hour: 0 to 24, sun position there.
+##   yaw: degrees, 0 north and 90 west, or `sun` plus an offset such as sun+20. body `space`: x z height are space coordinates (x, z, y), yaw looks at a planet by name.
+##   set: weather=rain, wind=1 and so on go to View.vista_set when it exists; under=1 means the camera is in water; people=1 puts someone in front.
+var c
+
+func _ready() -> void:
+	c = get_parent()
+	var Main := preload("res://scripts/main.gd")
+	var out := Main.arg("--shots", "user://shots")
+	DirAccess.make_dir_recursive_absolute(out)
+	await get_tree().process_frame
+	c._reset()
+	c.show_menu(null)
+	c.state = "bench"
+	for l in FileAccess.get_file_as_string(Main.arg("--vista")).split("\n", false):
+		var a := l.split(" ", false)
+		if a.is_empty() or l.begins_with("#"): continue
+		await _one(a, out)
+	get_tree().quit()
+
+func _one(a: PackedStringArray, out: String) -> void:
+	var v: View = c.view
+	var RS := RenderingServer
+	var opts := {}
+	for s in a.slice(9): opts[s.get_slice("=", 0)] = s.get_slice("=", 1)
+	RS.render_loop_enabled = false
+	if v.has_method("vista_set"): v.vista_set(opts)
+	var b: int = -1 if a[1] == "space" else Data.planet_index[a[1]]
+	var pos: Array
+	if b < 0:
+		pos = [float(a[2]), float(a[4]), float(a[3])]
+		v.time = float(a[5]) * 50.0
+	else:
+		var pl: Dictionary = Data.planets[b]
+		var x := float(a[2])
+		var z := float(a[3])
+		v.set_frame(b, [x, 100.0, z])
+		v.time = fposmod(float(a[5]) / 24.0 - Space.local_time(pl, x, 0.0), 1.0) * float(pl.day_minutes) * 60.0
+		var h: float = float(a[4].substr(1)) if a[4].begins_with("=") else maxf(v.here().height(int(x), int(z)), Space.SEA if pl.liquid else 0.0) + float(a[4])
+		pos = [x, h, z]
+	v.set_frame(b, pos)
+	var l := v.loc(pos)
+	v.underwater = opts.has("under")
+	v.cam.fov = float(a[8])
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		v.cam.position = l
+		v.render(0.0, l)
+		_turn(v, b, pos, a)
+		await get_tree().process_frame
+		if b < 0:
+			if v.globes.values().all(func(g): return g.map != null) and Time.get_ticks_msec() - t0 > 1500: break
+			continue
+		var s: Dictionary = v.here().stats()
+		if not s.busy and s.inflight == 0 and s.gen == 0 and s.lod_inflight == 0 and Time.get_ticks_msec() - t0 > 600 and (v.bend_t <= 0.0 or v.globes[a[1]].map): break
+	RS.render_loop_enabled = true
+	for i in 12: # a few frames, so the sky's soft light and slow things settle
+		v.render(1.0 / 60.0, l)
+		_turn(v, b, pos, a)
+		if i < 8: RS.render_loop_enabled = false
+		else: RS.render_loop_enabled = true
+		await get_tree().process_frame
+	await RS.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join(a[0] + ".png"))
+	var vp := get_viewport().get_viewport_rid()
+	print("vista %s  %.1f s  draws %d  tris %d" % [a[0], (Time.get_ticks_msec() - t0) / 1000.0, RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
+
+func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
+	var y := a[6]
+	var pitch := deg_to_rad(float(a[7]))
+	if b < 0:
+		var to := Space.diff(Space.POS[y.get_slice("+", 0)], pos).normalized() if Space.POS.has(y.get_slice("+", 0)) else (Space.SUN if y.begins_with("sun") else Vector3(0, 0, -1))
+		v.cam.basis = Basis.looking_at(to, Vector3.UP) * Basis(Vector3.UP, deg_to_rad(float(y.get_slice("+", 1)) if "+" in y else 0.0)) * Basis(Vector3.RIGHT, pitch)
+		return
+	var yaw := 0.0
+	if y.begins_with("sun"):
+		var s := (v.to_local.basis * Space.SUN)
+		yaw = atan2(-s.x, -s.z) + deg_to_rad(float(y.substr(3)))
+	else: yaw = deg_to_rad(float(y))
+	v.cam.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)

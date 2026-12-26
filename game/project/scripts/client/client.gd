@@ -77,6 +77,7 @@ func _ready() -> void:
 		join(Main.arg("--join"))
 	else: main_menu()
 	if "--bench" in OS.get_cmdline_user_args(): bench()
+	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
 
 # ------------------------------------------------------------------ settings
