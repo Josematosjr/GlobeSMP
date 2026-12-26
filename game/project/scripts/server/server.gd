@@ -1108,7 +1108,7 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, handy := f
 		if not quiet: tell(p, "Meridian is neutral ground. No building here.", "#ffd27a")
 		return false
 	if Places.near_site(b, x, z, 24):
-		if not quiet: tell(p, "Crash sites are protected. Build at least 24 blocks away.", "#ffd27a")
+		if not quiet: tell(p, "Near your pod you can place a workbench, a furnace and torches. Build at least 24 blocks away." if p.tut >= 0 else "Crash sites are protected. Build at least 24 blocks away.", "#ffd27a")
 		return false
 	var place := Places.at(b, x, z)
 	if not place.is_empty() and not handy and not nations.claimed(b, x, z): # land claimed before the place was added stays its owner's

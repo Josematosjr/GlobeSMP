@@ -572,6 +572,9 @@ func guarded(t: Dictionary) -> String:
 	if parts.any(func(q): return q.allow(t)): return ""
 	if Data.blocks[t.id].get("use") == "loot": return "Loot chests can't be broken. Open them with [key:RMB]."
 	if view.body < 0: return ""
+	if Places.near_site(view.body, t.x, t.z, 24):
+		if ui.tut == null: return "Crash sites are protected. Dig and build at least 24 blocks away."
+		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
 	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
 	return "%s is protected. Explore, loot and place torches here." % p.name
