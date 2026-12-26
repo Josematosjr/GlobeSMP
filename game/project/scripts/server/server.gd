@@ -888,7 +888,7 @@ func _animals(b: int, dt: float) -> void:
 		for t in [y + 1, y, y - 1, y - 2, y - 3]:
 			var g := w.get_block(ix, t - 1, iz)
 			var h := w.get_block(ix, t, iz)
-			if g > 0 and Data.blocks[g].solid and h >= 0 and not Data.blocks[h].solid and Data.blocks[h].shape != "liquid":
+			if g > 0 and Data.blocks[g].solid and not Data.blocks[g].get("tall", false) and h >= 0 and not Data.blocks[h].solid and Data.blocks[h].shape != "liquid":
 				ny = t
 				break
 		if k.habitat == "air":

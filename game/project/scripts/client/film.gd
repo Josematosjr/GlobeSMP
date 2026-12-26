@@ -51,6 +51,34 @@ func _ready() -> void:
 				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
 				n.transform = Transform3D(Basis(Vector3.UP, c.player.yaw + PI + float(a[4])), to)
 				cast.append(n)
+			"beast": # beast sheep 1.5 -4 0.3 [look] [speed]: an animal beside the player, look 1 is shorn
+				var kind := -1
+				for i in Data.animals.size(): if Data.animals[i].id == a[1]: kind = i
+				var n := Beast.new(kind, cast.size())
+				c.view.add_child(n)
+				n.dress(int(a[5]) if a.size() > 5 else 0, true)
+				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
+				for h in 12: # down to the ground, or up out of it
+					var b: int = c.player.world().get_block(c.view.ox + int(floor(to.x)), int(floor(to.y + 6 - h)), c.view.oz + int(floor(to.z)))
+					if b > 0 and Data.blocks[b].get("solid", true) and Data.blocks[b].shape == "cube":
+						to.y = floor(to.y + 6 - h) + 1.0
+						break
+				n.transform = Transform3D(Basis(Vector3.UP, c.player.yaw + float(a[4])), to)
+				for i in 90: n.move(0.02, float(a[6]) if a.size() > 6 else 0.0, 0.0)
+				cast.append(n)
+			"flat": # flat 10 [grass_block]: level ground around the player, on this screen only
+				var w = c.player.world()
+				var at: Array = c.player.pos()
+				var top: int = Data.block_id[a[2]] if a.size() > 2 else w.get_block(int(floor(at[0])), int(floor(at[1])) - 1, int(floor(at[2])))
+				for x in range(-int(a[1]), int(a[1]) + 1): for z in range(-int(a[1]), int(a[1]) + 1):
+					for y in range(-1, 14): w.set_block(int(floor(at[0])) + x, int(floor(at[1])) + y, int(floor(at[2])) + z, top if y < 0 else 0)
+			"hit": # hits the closest animal
+				var best := -1
+				for id in c.ents.beasts: if best < 0 or Space.dist(c.ents.beasts[id].pos, c.player.pos()) < Space.dist(c.ents.beasts[best].pos, c.player.pos()): best = id
+				Net.act("hit", [best])
+			"clear": # takes the people and animals of the film away
+				for n in cast: n.queue_free()
+				cast.clear()
 			"aim": # look at a place in the view: aim <expression>
 				var to: Vector3 = _ev(rest) - c.view.cam.position
 				c.player.yaw = atan2(-to.x, -to.z)
@@ -150,12 +178,15 @@ func _ready() -> void:
 	get_tree().quit()
 
 func _process(dt: float) -> void:
-	for n in cast: n.animate(dt, 0, 0.0)
+	for n in cast:
+		if n is Beast: n.move(dt, n.go, 0.0)
+		else: n.animate(dt, 0, 0.0)
 	if not face or c.ents.beasts.is_empty(): return
 	var best: Dictionary = c.ents.beasts.values().reduce(func(x, y): return x if Space.dist(x.pos, c.player.pos()) < Space.dist(y.pos, c.player.pos()) else y)
 	var to: Vector3 = best.node.position + Vector3(0, float(Data.animals[best.kind].size[1]) * 0.55, 0) - c.view.cam.position
 	c.player.yaw = atan2(-to.x, -to.z)
 	c.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+
 ## Nothing is drawn while waiting with "fast 1", so scripted play runs near full speed on a PC without a graphics card.
 func _draw_on(v: bool) -> void:
 	if fast: RenderingServer.render_loop_enabled = v

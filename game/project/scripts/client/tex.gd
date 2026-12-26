@@ -116,8 +116,10 @@ static func icon(id: String) -> Texture2D:
 	var it: Dictionary = Data.item(id)
 	if it.is_empty(): return null
 	var t: Texture2D
-	var raw := _item(id)
-	if raw.size(): t = ImageTexture.create_from_image(Image.create_from_data(PIC, PIC, false, Image.FORMAT_RGBA8, raw.slice(0, PIC * PIC * 4)))
+	var tool := ToolArt.has(id)
+	var raw := PackedByteArray() if tool else _item(id)
+	if tool: t = ImageTexture.create_from_image(ToolArt.icon(id))
+	elif raw.size(): t = ImageTexture.create_from_image(Image.create_from_data(PIC, PIC, false, Image.FORMAT_RGBA8, raw.slice(0, PIC * PIC * 4)))
 	elif it.has("block") and Data.blocks[it.block].shape == "model": t = Models.icon(it.block)
 	elif it.has("block") and Data.blocks[it.block].shape in ["cube", "liquid"]: t = _cube(Data.blocks[it.block])
 	elif it.has("block"):
