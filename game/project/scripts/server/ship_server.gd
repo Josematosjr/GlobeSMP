@@ -216,6 +216,9 @@ func board(p: Dictionary, a: Array) -> void:
 		s.tell(p, "Wait until it has landed.", "#ffd27a")
 		return
 	if Vector3(Space.wrap_dx(Data.planets[p.b], ship.pos[0] - p.pos[0]), ship.pos[1] - p.pos[1], ship.pos[2] - p.pos[2]).length() > 6.0 + Ships.radius(ship.item): return
+	if ship.get("stored", false): # there is no way to fly out of the hangar's hall
+		s.station.launch(p, ship.id)
+		return
 	if not may_fly(p, ship):
 		s.tell(p, "This belongs to %s. Join their nation to fly together." % ship.owner_name, "#ffd27a")
 		return
@@ -244,12 +247,9 @@ func leave(p: Dictionary) -> void:
 		if ship.pilot != 0 and s.players.has(ship.pilot): s.send(s.players[ship.pilot], "aboard", {"id": ship.id, "pilot": true, "air": true})
 		if ship.pilot == 0 and ship.b < 0:
 			# left in open space: the autopilot brings it to the station
-			var near: Dictionary = Space.nearest(ship.pos)
-			ship.b = Data.planet_index["meridian"]
-			ship.pos = [128.0 + 92.0, 101.2, 128.0]
+			s.station.adopt(ship, Station.spawn())
 			p.b = ship.b
-			p.pos = [128.0 + 84.0, 101.0, 128.5]
-			if near.id != "meridian": p.pos = [128.5, 101.0, 140.5]
+			p.pos = Station.spawn()
 	s.mark("ship", ship.id)
 	s.broadcast("ship", ship)
 	bring_down(ship)

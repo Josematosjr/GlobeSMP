@@ -83,12 +83,10 @@ func undock() -> void:
 func dock(pad: Dictionary, done := Callable()) -> void:
 	if mode == GROUND: return
 	var to := Vector3(pad.pos[0], pad.pos[1], pad.pos[2])
-	var out: Array = p.pos()
-	var d := Vector3(pad.dir.x, 0, pad.dir.z) if pad.dir is Vector3 else Vector3(pad.dir[0], 0, pad.dir[-1])
-	var far := to + d.normalized() * 30.0 + Vector3(0, 40, 0)
+	var at: Array = p.pos()
 	_legs = []
-	if out[1] < to.y + 40.0: _legs.append({"to": [out[0], to.y + 40.0, out[2]], "v": 26.0})
-	_legs.append({"to": [far.x, far.y, far.z], "v": 46.0, "turn": true})
+	var way := Station.route(p.world(), Vector3(at[0], at[1], at[2]), pad)
+	for i in way.size(): _legs.append({"to": [way[i].x, way[i].y, way[i].z], "v": 46.0, "turn": true, "pass": 22.0 if i < way.size() - 1 and Vector2(way[i].x - 256.0, way[i].z - 256.0).length() > Station.ROUND - 1.0 else 0.0})
 	_legs.append({"to": [to.x, to.y + 13.0, to.z], "v": 17.0, "yaw": pad.yaw, "gear": 1.0})
 	_legs.append({"to": pad.pos.duplicate(), "v": 6.0, "yaw": pad.yaw, "gear": 1.0, "down": true})
 	_go(done)
@@ -211,7 +209,7 @@ func _land(dt: float) -> void:
 		if absf(p.vel.y) * dt > dist: p.vel = d / maxf(dt, 0.001)
 	else:
 		brake = maxf(brake, p.vel.length_squared() / (2.0 * maxf(dist, 1.0)) * 1.1)
-		p.vel = p.vel.move_toward(d.normalized() * minf(leg.v, sqrt(2.0 * brake * dist * 0.75)), brake * 1.6 * dt)
+		p.vel = p.vel.move_toward(d.normalized() * (leg.v if leg.get("pass", 0.0) > 0 else minf(leg.v, sqrt(2.0 * brake * dist * 0.75))), brake * 1.6 * dt)
 		if leg.has("over"):
 			_guard(dt, false)
 			if p.l.y < leg.over: p.vel.y = maxf(p.vel.y, minf(CLIMB, (leg.over - p.l.y) * 2.0))
@@ -231,7 +229,7 @@ func _land(dt: float) -> void:
 	p.pitch = lerpf(p.pitch, 0.1 * far, 1.0 - exp(-2.6 * dt)) # nose a little up while braking
 	p.roll = lerpf(p.roll, -rates.y * 0.35 * far, 1.0 - exp(-3 * dt))
 	_turned()
-	if dist < (0.03 if leg.get("down", false) else 1.2):
+	if dist < (0.03 if leg.get("down", false) else maxf(1.2, leg.get("pass", 0.0))):
 		if leg.get("yaw") != null and absf(e) > 0.06 and _legs.size() > 1: return # finish the turn first
 		_legs.pop_front()
 		if _legs.is_empty(): _touch(to)
