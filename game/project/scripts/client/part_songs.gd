@@ -176,10 +176,9 @@ func marks() -> Array:
 	var far := at.distance_to(c.player.l)
 	return [] if far < 12.0 else [{"name": "Where the stone points", "at": c.view.cam.position + (at - c.view.cam.position).limit_length(1500), "dist": far, "color": Color(OldSongs.COLORS.get(next.get_slice(":", 1), "#ffffff"))}]
 
-func pages() -> Array: return [["songs", "Old songs  %d / %d" % [songs.size(), OldSongs.all().size()], _page]]
-
-func _page() -> Control:
-	var v := Kit.col([], 10)
+## The lower half of the page "Music" in the journal, see part_music.gd.
+func page(v: Control) -> void:
+	v.add_child(Kit.head("Old songs  %d / %d" % [songs.size(), OldSongs.all().size()], 17))
 	v.add_child(Kit.label("Stones in ruins and under the ground hum four notes. Take an instrument, play them back, and the stone opens. Play outdoors, and a hidden place nearby may answer.", 14, Kit.DIM, true))
 	if next != "": v.add_child(Kit.row([Kit.grow(Kit.label("The last stone points to a place you have not seen. Its sign is on your compass.", 14, Kit.WARM, true)), Kit.sized(Kit.button("Forget it", func(): Net.act("songs_forget", [])), 130, 34)], 12))
 	for pl in Data.planets:
@@ -197,7 +196,6 @@ func _page() -> Control:
 			p.add_child(Kit.row([Kit.grow(Kit.label(OldSongs.all()[id].name if have else "Not heard yet", 14, Kit.TEXT if have else Kit.DIM))] + ([_score(id, Color(OldSongs.COLORS[pl.id]))] if have else []), 8))
 			g.add_child(p)
 		v.add_child(g)
-	return Kit.scroll(v, 960, 500)
 
 ## The four notes as small bars, low to high.
 func _score(id: String, col: Color) -> Control:
