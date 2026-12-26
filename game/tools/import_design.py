@@ -30,4 +30,7 @@ for p in planets:
     h.update(raw)
     open(f"{dst}/{p['id']}.map", "wb").write(gzip.compress(raw, 6, mtime=0))
     print(p["id"], hm.shape, len(raw))
+for f in ["blocks", "items"]:   # pictures painted by design/tools/make_textures.py and make_items.py
+    if os.path.exists(f"{src}/maps/{f}.art"):
+        open(f"{dst}/{f}.art.map", "wb").write(open(f"{src}/maps/{f}.art", "rb").read())
 print("content", h.hexdigest()[:16])

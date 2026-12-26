@@ -156,7 +156,68 @@ static func beast(k: Dictionary) -> Node3D:
 	var eyes := func(p: Node3D, half: float, y: float, z: float, s: float) -> void:
 		for i in [-1, 1]: box.call(Vector3(s * 0.4, s, s), Vector3(half * i, y, z), Color(0.06, 0.06, 0.08), p)
 	match k.get("body", "quadruped"):
-		"fish", "whale", "ray", "dolphin":
+		"shark": # long and pointed, seals and dolphins too
+			var seal: bool = k.id == "seal"
+			var warm: bool = seal or k.id in ["dolphin", "blue_whale"] # their tails lie flat
+			box.call(Vector3(w, h * 0.72, d * 0.42), Vector3(0, h * 0.46, d * 0.06), c1)
+			box.call(Vector3(w * 0.84, h * 0.2, d * 0.5), Vector3(0, h * 0.14, d * 0.08), c2)
+			box.call(Vector3(w * 0.78, h * 0.56, d * 0.18), Vector3(0, h * 0.48, d * 0.35), c1)
+			box.call(Vector3(w * 0.5, h * 0.32, d * 0.12), Vector3(0, h * 0.5, d * 0.47), c1.lightened(0.06) if not seal else c2)
+			for i in [-1, 1]:
+				box.call(Vector3(w * 0.7, h * 0.07, d * 0.15), Vector3(w * 0.72 * i, h * 0.24, d * 0.1), c1.darkened(0.14)).rotation = Vector3(0, 0.5 * i, -0.35 * i)
+				if not warm: for j in 3: box.call(Vector3(0.02, h * 0.24, d * 0.012), Vector3(w * 0.505 * i, h * 0.46, d * (0.2 - j * 0.035)), c1.darkened(0.4))
+			if not seal: box.call(Vector3(w * 0.1, h * (0.24 if d > 6.0 else 0.52), d * (0.05 if d > 6.0 else 0.14)), Vector3(0, h * (0.84 if d > 6.0 else 0.98), d * (-0.08 if d > 6.0 else 0.02)), c1.darkened(0.12)).rotation.x = -0.45
+			var t: Node3D = joint.call("fluke" if warm else "tail", Vector3(0, h * 0.46, -d * 0.14))
+			box.call(Vector3(w * 0.66, h * 0.5, d * 0.18), Vector3(0, 0, -d * 0.07), c1, t)
+			box.call(Vector3(w * 0.36, h * 0.3, d * 0.16), Vector3(0, 0, -d * 0.2), c1, t)
+			if warm: for i in [-1, 1]: box.call(Vector3(w * 0.5, h * 0.08, d * 0.13), Vector3(w * 0.26 * i, 0, -d * 0.31), c1.darkened(0.14), t).rotation.y = 0.5 * i
+			else:
+				box.call(Vector3(w * 0.1, h * 0.7, d * 0.12), Vector3(0, h * 0.3, -d * 0.32), c1.darkened(0.12), t).rotation.x = -0.6
+				box.call(Vector3(w * 0.1, h * 0.4, d * 0.1), Vector3(0, -h * 0.16, -d * 0.3), c1.darkened(0.12), t).rotation.x = 0.6
+			eyes.call(root, w * 0.4, h * 0.6, d * 0.37, minf(0.1, h * 0.14))
+		"ray": # wings that beat, a thin tail
+			box.call(Vector3(w * 0.34, h, d * 0.62), Vector3(0, h * 0.5, d * 0.06), c1)
+			box.call(Vector3(w * 0.28, h * 0.3, d * 0.5), Vector3(0, h * 0.02, d * 0.06), c2)
+			for i in [-1, 1]:
+				box.call(Vector3(w * 0.05, h * 0.5, d * 0.16), Vector3(w * 0.13 * i, h * 0.4, d * 0.43), c1.darkened(0.15))
+				var wg: Node3D = joint.call("fin%d" % i, Vector3(w * 0.16 * i, h * 0.5, d * 0.06))
+				box.call(Vector3(w * 0.2, h * 0.5, d * 0.5), Vector3(w * 0.09 * i, 0, 0), c1, wg)
+				box.call(Vector3(w * 0.14, h * 0.36, d * 0.32), Vector3(w * 0.25 * i, 0, -d * 0.04), c1.lerp(c2, 0.15), wg)
+				box.call(Vector3(w * 0.08, h * 0.24, d * 0.16), Vector3(w * 0.34 * i, 0, -d * 0.1), c1.lerp(c2, 0.3), wg)
+			var t: Node3D = joint.call("tail", Vector3(0, h * 0.5, -d * 0.24))
+			box.call(Vector3(w * 0.03, h * 0.16, d * 0.5), Vector3(0, 0, -d * 0.24), c1.darkened(0.2), t)
+			eyes.call(root, w * 0.175, h * 0.7, d * 0.28, 0.07)
+		"jelly": # a bell with a skirt and hanging arms
+			box.call(Vector3(w * 0.6, h * 0.12, d * 0.6), Vector3(0, h * 0.94, 0), c1.lightened(0.25))
+			box.call(Vector3(w, h * 0.24, d), Vector3(0, h * 0.76, 0), c1)
+			box.call(Vector3(w * 0.86, h * 0.08, d * 0.86), Vector3(0, h * 0.61, 0), c2)
+			var t: Node3D = joint.call("arms", Vector3(0, h * 0.58, 0))
+			for i in 4:
+				var a := Vector3([-1, 1, -1, 1][i] * w * 0.32, 0, [-1, -1, 1, 1][i] * d * 0.32)
+				var l: float = h * [0.5, 0.38, 0.42, 0.56][i]
+				box.call(Vector3(w * 0.08, l, w * 0.08), a - Vector3(0, l * 0.5, 0), c1.lightened(0.12), t)
+			for i in 2: box.call(Vector3(w * 0.16, h * 0.34, w * 0.16), Vector3((i - 0.5) * w * 0.26, -h * 0.17, 0), c2, t)
+		"squid":
+			if k.id.ends_with("eel"):
+				box.call(Vector3(w, h, d * 0.2), Vector3(0, h * 0.5, d * 0.38), c1)
+				box.call(Vector3(w * 0.8, h * 0.3, d * 0.14), Vector3(0, h * 0.2, d * 0.44), c2)
+				box.call(Vector3(w * 0.84, h * 0.84, d * 0.3), Vector3(0, h * 0.5, d * 0.14), c1.darkened(0.08))
+				for i in 4: box.call(Vector3(w * 0.88, h * 0.2, d * 0.03), Vector3(0, h * 0.62, d * (0.28 - i * 0.09)), c2)
+				var t: Node3D = joint.call("tail", Vector3(0, h * 0.5, 0))
+				box.call(Vector3(w * 0.66, h * 0.7, d * 0.28), Vector3(0, 0, -d * 0.13), c1, t)
+				box.call(Vector3(w * 0.4, h * 0.9, d * 0.24), Vector3(0, 0, -d * 0.36), c2, t)
+				eyes.call(root, w * 0.5, h * 0.7, d * 0.4, 0.07)
+			else:
+				box.call(Vector3(w * 0.62, h * 0.7, d * 0.4), Vector3(0, h * 0.5, d * 0.18), c1)
+				box.call(Vector3(w * 0.36, h * 0.44, d * 0.12), Vector3(0, h * 0.5, d * 0.43), c1.lightened(0.08))
+				for i in [-1, 1]: box.call(Vector3(w * 0.4, h * 0.1, d * 0.16), Vector3(w * 0.4 * i, h * 0.5, d * 0.36), c2).rotation.y = -0.5 * i
+				box.call(Vector3(w * 0.5, h * 0.56, d * 0.12), Vector3(0, h * 0.5, -d * 0.07), c2)
+				var t: Node3D = joint.call("tail", Vector3(0, h * 0.5, -d * 0.12))
+				for i in 6:
+					var l: float = d * (0.36 if i < 4 else 0.46)
+					box.call(Vector3(w * 0.1, w * 0.1, l), Vector3([-1, 1, -1, 1, 0, 0][i] * w * 0.2, [-1, -1, 1, 1, 1, -1][i] * h * (0.16 if i < 4 else 0.24), -l * 0.5), c1.darkened(0.1 + 0.05 * (i % 2)), t)
+				eyes.call(root, w * 0.27, h * 0.5, -d * 0.07, 0.13)
+		"fish", "whale", "dolphin":
 			var flat := h < w * 0.4
 			box.call(Vector3(w * (0.5 if flat else 1.0), h, d * 0.62), Vector3(0, h / 2, d * 0.1), c1)
 			box.call(Vector3(w * (0.4 if flat else 0.8), h * 0.4, d * 0.6), Vector3(0, h * 0.18, d * 0.12), c2)
@@ -187,7 +248,10 @@ static func beast(k: Dictionary) -> Node3D:
 				for j in 3 if k.body == "crab" else 2:
 					var lg: Node3D = joint.call("leg%d%d" % [i, j], Vector3(w * 0.45 * i, h * 0.4, d * (0.3 - j * 0.3)))
 					box.call(Vector3(w * 0.3, h * 0.2, d * 0.12), Vector3(w * 0.12 * i, -h * 0.2, 0), c2, lg)
-			eyes.call(root, w * 0.15, h * 0.95, d * 0.4, 0.07)
+			if k.body == "turtle":
+				box.call(Vector3(w * 0.72, h * 0.22, d * 0.56), Vector3(0, h * 0.98, -d * 0.02), c1.lightened(0.1))
+				eyes.call(root, w * 0.2, h * 0.64, d * 0.58, 0.07)
+			else: eyes.call(root, w * 0.15, h * 0.95, d * 0.4, 0.07)
 		_:
 			var leg := h * 0.45
 			var tall := h > d * 1.5
@@ -247,7 +311,7 @@ static func melt(from: Node3D, into: Array, at := Transform3D(), deep := true) -
 			for i in a[Mesh.ARRAY_INDEX]: into[3].append(base + i)
 			melt(ch, into, t, deep)
 		elif deep: melt(ch, into, at * ch.transform, deep)
-static func melted(from: Node3D, deep: bool) -> ArrayMesh:
+static func melted(from: Node3D, deep: bool, shine := Color.BLACK) -> ArrayMesh:
 	var into := [[], [], [], []] # corners, normals, colours, order
 	melt(from, into, Transform3D(), deep)
 	var arr := []
@@ -263,7 +327,12 @@ static func melted(from: Node3D, deep: bool) -> ArrayMesh:
 		paint.vertex_color_use_as_albedo = true
 		paint.vertex_color_is_srgb = true
 		paint.roughness = 1.0
-	m.surface_set_material(0, paint)
+	var own := paint
+	if shine != Color.BLACK: # some animals of dark places shine by themselves
+		own = paint.duplicate()
+		own.emission_enabled = true
+		own.emission = shine
+	m.surface_set_material(0, own)
 	return m
 
 static func model(kind: int) -> Dictionary:
@@ -271,6 +340,7 @@ static func model(kind: int) -> Dictionary:
 	var k: Dictionary = Data.animals[kind]
 	var root := beast(k)
 	var parts := []
+	var shine := Color(k.color) * float(k.get("glow", 0.0))
 	for j in root.get_children():
 		if j is MeshInstance3D: continue
 		var n := String(j.name)
@@ -282,9 +352,12 @@ static func model(kind: int) -> Dictionary:
 		elif n.begins_with("wing"):
 			how = "wing" if k.habitat == "air" else ""
 			way = -1.0 if n.ends_with("-1") else 1.0
-		elif n in ["tail", "head"]: how = n
-		parts.append([melted(j, true), j.position, how, way])
-	models[kind] = {"parts": parts, "body": melted(root, false), "whole": melted(root, true)}
+		elif n.begins_with("fin"):
+			how = "fin"
+			way = -1.0 if n.ends_with("-1") else 1.0
+		elif n in ["tail", "head", "fluke", "arms"]: how = n
+		parts.append([melted(j, true, shine), j.position, how, way])
+	models[kind] = {"parts": parts, "body": melted(root, false, shine), "whole": melted(root, true, shine)}
 	root.free()
 	return models[kind]
 
@@ -352,6 +425,9 @@ func step(dt: float) -> void:
 			match q[2]:
 				"leg": j.rotation.x = sw * q[3]
 				"tail": j.rotation.y = sin(a.phase) * 0.35
+				"fluke": j.rotation.x = sin(a.phase * 0.8) * 0.28
+				"fin": j.rotation.z = (sin(a.phase * 0.7) * 0.45 + 0.05) * q[3]
+				"arms": j.scale = Vector3(1.0 - 0.14 * sin(a.phase), 1.0 + 0.12 * sin(a.phase), 1.0 - 0.14 * sin(a.phase))
 				"wing": j.rotation.z = (sin(a.phase * 4.0) * 0.9 + 0.6) * q[3]
 				"head": j.rotation.x = sin(a.phase * 0.3) * 0.08
 	for i in range(bits.size() - 1, -1, -1):

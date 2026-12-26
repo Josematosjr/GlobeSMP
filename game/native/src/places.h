@@ -192,6 +192,25 @@ struct PlaceBuilder : Builder {
 			}
 		});
 	}
+	void lights(const Generator &g, const std::function<void(int, int, int)> &f) const override {
+		for (size_t i = 0; i < places.size(); i++) {
+			const PlaceDef &p = places[i];
+			if (p.off || !std::any_of(p.pal.begin(), p.pal.end(), [](uint16_t id) { return REG[id].light > 5; })) continue;
+			auto d = data(int(i));
+			for (size_t k = 0; k < p.pieces.size(); k++) {
+				const PieceDef &q = p.pieces[k];
+				const PieceData &pd = d->pieces[k];
+				if (pd.pal.empty()) continue;
+				for (int c = 0; c < q.w * q.d; c++)
+					for (uint32_t r = pd.at[c]; r < pd.at[c + 1]; r++) {
+						int v = pd.pal[r], l = v > 1 && v < int(p.pal.size()) ? REG[p.pal[v]].light : 0, ox, oz;
+						if (l < 6) continue;
+						turned(p.turn, q.dx + c % q.w, q.dz + c / q.w, ox, oz);
+						f(imod(p.x + ox, W), p.z + oz, l * pd.len[r]);
+					}
+			}
+		}
+	}
 	// What a point looks like from far away at ground level. Everything that stands above is added by mesh_far.
 	bool far(const Generator &g, int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side) const override {
 		bool hit = false;
@@ -252,7 +271,9 @@ struct PlaceBuilder : Builder {
 			const int cx0 = std::max(-1, cell(p.x0 - px)), cx1 = std::min(N, cell(p.x1 - px)), cz0 = std::max(-1, cell(p.z0 - pz)), cz1 = std::min(N, cell(p.z1 - pz));
 			const int wx = cx1 - cx0 + 1, wz = cz1 - cz0 + 1;
 			if (wx <= 0 || wz <= 0) return;
-			std::vector<uint16_t> cnt(size_t(wx) * wz * H, 0), who(cnt.size(), 0);
+			std::vector<uint16_t> cnt(size_t(wx) * wz * H, 0);
+			std::vector<uint32_t> who(cnt.size(), 0);
+			std::vector<uint8_t> lit(cnt.size(), 0); // the brightest lamp in it
 			std::vector<std::array<uint32_t, 4>> sum(cnt.size(), { 0, 0, 0, 0 }); // colour of what can be seen, and how much of it
 			for (size_t k = 0; k < p.pieces.size(); k++) {
 				const PieceDef &q = p.pieces[k];
@@ -268,10 +289,13 @@ struct PlaceBuilder : Builder {
 							y += pd.len[r];
 							if (v < 2) continue;
 							uint16_t id = p.pal[v];
-							if (REG[id].shape != SHAPE_CUBE) continue;
+							const int lamp = REG[id].light;
+							if (REG[id].shape != SHAPE_CUBE && lamp < 6) continue;
 							while (a < e) {
 								int n = std::min(e, (a / s + 1) * s) - a;
 								size_t j = at + size_t(a / s - lo) * wx * wz;
+								if (lamp > lit[j]) lit[j] = uint8_t(lamp);
+								if (REG[id].shape != SHAPE_CUBE) break;
 								cnt[j] = uint16_t(cnt[j] + n);
 								const BlockDef &bd = REG[id];
 								const uint32_t much = v == p.fill ? 1 : uint32_t(n) * 64;
@@ -286,14 +310,14 @@ struct PlaceBuilder : Builder {
 			for (size_t j = 0; j < cnt.size(); j++)
 				if (cnt[j] >= need) {
 					uint32_t t = std::max(1u, sum[j][3]);
-					who[j] = uint16_t(0x8000 | std::min(31u, (sum[j][0] / t + 4) / 8) << 10 | std::min(31u, (sum[j][1] / t + 4) / 8) << 5 | std::min(31u, (sum[j][2] / t + 4) / 8));
+					who[j] = uint32_t(0x8000 | lit[j] << 16 | std::min(31u, (sum[j][0] / t + 4) / 8) << 10 | std::min(31u, (sum[j][1] / t + 4) / 8) << 5 | std::min(31u, (sum[j][2] / t + 4) / 8));
 				}
-			auto full = [&](int x, int y, int z) -> uint16_t {
+			auto full = [&](int x, int y, int z) -> uint32_t {
 				if (x < 0 || z < 0 || y < 0 || x >= wx || z >= wz || y >= H) return 0;
 				size_t j = size_t(x) + size_t(z) * wx + size_t(y) * wx * wz;
 				return who[j];
 			};
-			std::vector<uint16_t> mask;
+			std::vector<uint32_t> mask;
 			const int dim[3] = { wx, H, wz };
 			for (int f = 0; f < 6; f++) {
 				if (f == 3 && s > 4) continue;
@@ -305,10 +329,10 @@ struct PlaceBuilder : Builder {
 						for (int a = 0; a < dim[u]; a++) {
 							int c[3];
 							c[ax] = k; c[u] = a; c[v] = b;
-							uint16_t &t = mask[size_t(a) + size_t(b) * dim[u]];
+							uint32_t &t = mask[size_t(a) + size_t(b) * dim[u]];
 							t = 0;
 							if (c[0] + cx0 < 0 || c[0] + cx0 >= N || c[2] + cz0 < 0 || c[2] + cz0 >= N) continue; // the neighbour tile draws it
-							uint16_t id = full(c[0], c[1], c[2]);
+							uint32_t id = full(c[0], c[1], c[2]);
 							if (!id) continue;
 							c[ax] += dir;
 							if (full(c[0], c[1], c[2])) continue;
@@ -318,7 +342,7 @@ struct PlaceBuilder : Builder {
 					if (!any) continue;
 					for (int b = 0; b < dim[v]; b++)
 						for (int a = 0; a < dim[u];) {
-							uint16_t id = mask[size_t(a) + size_t(b) * dim[u]];
+							uint32_t id = mask[size_t(a) + size_t(b) * dim[u]];
 							if (!id) { a++; continue; }
 							int w = 1, h = 1;
 							while (a + w < dim[u] && mask[size_t(a + w) + size_t(b) * dim[u]] == id) w++;
@@ -331,14 +355,14 @@ struct PlaceBuilder : Builder {
 							float P[4][3];
 							uint8_t A[4][4];
 							const int off[3] = { cx0, lo, cz0 };
-							const uint8_t red = uint8_t(std::min(255, (id >> 10 & 31) * 8)), green = uint8_t(std::min(255, (id >> 5 & 31) * 8)), blue = uint8_t(std::min(255, (id & 31) * 8));
+							const uint8_t red = uint8_t((id >> 10 & 31) * 8), green = uint8_t((id >> 5 & 31) * 8), blue = uint8_t((id & 31) * 8);
 							for (int c = 0; c < 4; c++) {
 								P[c][ax] = float((k + off[ax] + (f & 1 ? 0 : 1)) * s);
 								P[c][u] = float((a + off[u] + (c == 1 || c == 2 ? w : 0)) * s);
 								P[c][v] = float((b + off[v] + (c >= 2 ? h : 0)) * s);
 								P[c][1] += 0.45f;
 								ymax = std::max(ymax, P[c][1]);
-								A[c][0] = red; A[c][1] = green; A[c][2] = blue; A[c][3] = uint8_t(f * 30);
+								A[c][0] = red; A[c][1] = green; A[c][2] = blue; A[c][3] = uint8_t(f * 30 + (id >> 16 & 15));
 							}
 							if ((dir < 0) != (ax == 2)) out.quad(P, A, false);
 							else {
