@@ -237,7 +237,8 @@ static func dist_text(d: float) -> String:
 func step(dt: float) -> void:
 	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
 	var p: Player = c.player
-	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"]
+	var game: GameView = c.part("games").view # a group game may need neither the hotbar nor the name of the land
+	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
@@ -290,11 +291,12 @@ func step(dt: float) -> void:
 				h = own
 				break
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
-	aim_label.text = a
+	aim_label.text = a if game == null or game.bag() else ""
 	hint.text = h
 	flight.text = _flight(p)
 	var v: View = c.view
-	if v.body >= 0:
+	if game and game.place(): _info(game.place())
+	elif v.body >= 0:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()
 		var tod := Space.local_time(pl, q[0], v.time) * 24.0
