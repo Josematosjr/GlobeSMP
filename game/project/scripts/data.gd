@@ -3,7 +3,7 @@ extends Node
 
 const PROTOCOL := 1
 const WORLDGEN := 3 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.3.0"
+const VERSION := "0.3.1"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
@@ -195,6 +195,8 @@ func _load_items() -> void:
 		it.merge(i, true)
 		it.stack = int(it.get("stack", 99))
 		items[i.id] = it
+	var words: Dictionary = read_json("info").info # sentences for items that don't bring their own
+	for id in words: if items.has(id) and items[id].get("info", "") == "": items[id].info = words[id]
 	for id in items:
 		for g in items[id].get("groups", []):
 			var k: String = "#" + g

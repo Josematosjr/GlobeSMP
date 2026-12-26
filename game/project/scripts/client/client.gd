@@ -24,6 +24,7 @@ var inv: Array = []
 var stats := {}
 var disc := {}
 var seen := {}
+var home := {} ## {b, pos}: where this player wakes up
 var nations := {}
 var claims := {}
 var looted := {} ## body -> {column: {spot: opened block}}: loot chests that are open for this player only
@@ -324,6 +325,7 @@ func _reset() -> void:
 	friends = []
 	mates = {}
 	looted = {}
+	home = {}
 	for q in parts: q.reset()
 
 func quit_to_menu() -> void:
@@ -456,6 +458,7 @@ func _msg(k: String, d: Variant) -> void:
 		"disc":
 			if not disc.has(d[0]): disc[d[0]] = {}
 			for q in d[1]: disc[d[0]][q] = 1
+		"home": home = d
 		"discover":
 			seen[d.key] = 1
 			var early: bool = ui.tut != null and ui.tut.n < 2
