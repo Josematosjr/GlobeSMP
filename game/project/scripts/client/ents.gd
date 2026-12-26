@@ -8,10 +8,12 @@ var people := {} ## peer -> {node, card, b, pos, yaw, ...}
 var ships := {} ## id -> server record plus node
 var beasts := {}
 var pods := {}
+var pops := Pops.new() ## dust from feet, hit stars, puffs. Pieces of blocks are in bits.gd
 var pod_wait := 0.0
 
 func setup(client) -> void:
 	add_child(blobs)
+	add_child(pops)
 	c = client
 	view = c.view
 
@@ -43,6 +45,7 @@ func who(k: Dictionary) -> void:
 		a.add_child(t)
 		a.visible = false
 		people[k.peer] = {"node": a, "label": t, "b": -9, "pos": [0.0, 0.0, 0.0], "tp": [0.0, 0.0, 0.0], "yaw": 0.0, "tyaw": 0.0, "body": 0.0, "tbody": 0.0, "v": Vector3.ZERO, "at": 0.0, "swings": -1, "pitch": 0.0, "anim": 0, "hand": "", "veh": ""}
+		a.on_step = func(hard: float) -> void: _kick_up(a, people[k.peer].pos, hard)
 	var p: Dictionary = people[k.peer]
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
@@ -115,11 +118,15 @@ func states(d: Array) -> void: # time, players, animals
 		if x.is_empty():
 			x = {"node": Beast.new(a[1], a[0]), "wait": 0.0, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "sp": 0.0, "hurt": 0.0}
 			x.node.visible = false
+			x.node.on_step = _dust.bind(x)
 			add_child(x.node)
 			beasts[a[0]] = x
 		x.tp = [a[2], a[3], a[4]]
 		x.tyaw = a[5]
-		if a[6] > x.hurt + 0.5: x.node.hurt()
+		if a[6] > x.hurt + 0.5:
+			x.node.hurt()
+			var big: Array = Data.animals[a[1]].size
+			if x.node.visible: pops.star(x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0), clampf(float(big[1]) * 0.26, 0.2, 0.45))
 		x.hurt = a[6]
 		x.look = int(a[7]) if a.size() > 7 else 0 # see Beast: shorn, eating, young
 		x.b = view.body
@@ -149,6 +156,9 @@ func step(dt: float) -> void:
 		p.node.hold(p.hand)
 	for id in ships: _craft(ships[id], dt, k)
 	for id in beasts.keys(): _beast(id, beasts[id], dt, eye)
+	var own: Avatar = c.player.avatar
+	if own and not own.on_step.is_valid(): own.on_step = func(k: float) -> void: _kick_up(own, c.player.pos(), k)
+	pops.step(dt)
 	if not view.shadows: # Low has no sun shadows
 		var who_ := [[c.player.avatar, 1.5]] if c.player.avatar.visible else []
 		for id in people: if people[id].node.visible: who_.append([people[id].node, 1.5])
@@ -191,6 +201,26 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 		see = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 	n.move(minf(a.wait, 0.2), a.sp, a.spin, see, clampf(atan2(a.climb, maxf(a.sp, 0.8)), -0.6, 0.6))
 	a.wait = 0.0
+
+## Somebody runs or lands.
+func _kick_up(who_: Node3D, p: Array, k: float) -> void:
+	var col := ground(p)
+	if col.a > 0.0 and who_.is_inside_tree(): pops.dust((view.loc(p) if who_ == c.player.avatar else who_.position) + Vector3(0, 0.08, 0), col, 2 if k < 1.0 else int(3.0 + k * 1.6), 0.1 + 0.03 * k)
+
+## The colour of the dust where somebody stands, see-through where there is none.
+func ground(p: Array) -> Color:
+	var w := view.here()
+	var id := w.get_block(floori(p[0]), floori(p[1] - 0.3), floori(p[2])) if w else -1
+	if id <= 0 or Data.watery(id): return Color.TRANSPARENT
+	return Color(Data.blocks[id].get("color_top", Data.blocks[id].color)).lerp(Color("#fff4e2"), 0.45)
+
+## A foot came down: a little dust in the colour of the ground, for those close enough to see it.
+func _dust(at: Vector3, k: float, a: Dictionary) -> void:
+	var n: Beast = a.node
+	if n.position.distance_squared_to(view.cam.position) > 24.0 * 24.0: return
+	var p: Array = a.pos
+	var col := ground(p)
+	if col.a > 0.0: pops.dust(n.transform * at + Vector3(0, 0.06, 0), col, 2 if k > 0.5 else 1, clampf(float(Data.animals[a.kind].size[1]) * 0.1, 0.07, 0.24) * (0.6 + 0.4 * k))
 
 ## Somebody of a kind that just died here falls over.
 func fall(at: Vector3) -> void:
@@ -244,6 +274,8 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 	if s.b >= 0 and Ships.is_ship(s.item) == false:
 		var d := Vector3(Space.wrap_dx(Data.planets[s.b], s.show[0] - was[0]), 0, s.show[2] - was[2])
 		n.roll(dt, -(Basis(s.turn).z.dot(d)), 0.0)
+
+func shift(s: Vector3) -> void: pops.shift(s)
 
 func mixp(b: int, a: Array, t: Array, k: float) -> Array:
 	var dx: float = t[0] - a[0]

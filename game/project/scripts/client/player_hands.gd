@@ -73,7 +73,7 @@ func _aim(dt: float) -> void:
 	if id != armed:
 		armed = id
 		struck = c.now
-		swing_time = 0.3 if held().get("tool") == "axe" else 0.22
+		swing_time = {"axe": 0.38, "sword": 0.3, "pickaxe": 0.34}.get(held().get("tool", ""), 0.3)
 	wait -= dt
 	use_wait -= dt
 	hit_wait -= dt

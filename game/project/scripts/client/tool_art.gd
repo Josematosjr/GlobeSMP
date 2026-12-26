@@ -5,16 +5,16 @@ extends RefCounted
 ## The menu pictures are drawn once with tools/bake_tools.sh into data/tools.art.map (run it
 ## after adding or changing a tool); a tool missing there is drawn when needed, about 0.04 seconds each.
 
-const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears"]
+const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket"]
 const PIC := 64
 const BAKED := "res://data/tools.art.map"
-const WOODEN := Color("#9a6b3d")
-const LEATHER := Color("#5b3c28")
-const DARK := Color("#3a3d4a")
-## What a tool is made of, by the first part of its id: texture, shine, handle, grip, trim, glow of the trim
+const DOT := 0.031 ## blocks; all shapes below are written in dots
+## What a tool is made of, by the first part of its id: head, its lighter edge, handle, wrap around it, collar and pommel,
+## and how strongly head and handle glow. Clean and flat, after Jose's sheet: titanium shines cyan, tungsten violet.
 const MADE := {
-	"wood": ["wood", [0.0, 0.12, 0.0], "#8a5f36", "#6b4526", "#c9a06a", 0.0], "stone": ["stone", [0.0, 0.12, 0.0], "#8a5f36", "#5b3c28", "#b89a6a", 0.0],
-	"iron": ["metal", [0.7, 0.62, 0.0], "#7a5232", "#4a3226", "#c8963a", 0.0], "titanium": ["metal", [0.55, 0.75, 0.0], "#4a5064", "#2b2f3d", "#5ce1ff", 0.9], "tungsten": ["metal", [0.75, 0.6, 0.0], "#35363f", "#23242c", "#ff8a2c", 0.9]}
+	"wood": ["#a8917f", "#cdb7a4", "#c4772f", "#96531f", "#dba05c", 0.0, 0.0], "stone": ["#8f8d9c", "#bbbac8", "#b06f3c", "#7d4a26", "#a9a8b8", 0.0, 0.0],
+	"iron": ["#dcdee9", "#ffffff", "#c06f2c", "#8a4a1e", "#c3c7d6", 0.0, 0.0], "titanium": ["#25c8f4", "#a4f6ff", "#3fb4de", "#8d6b5c", "#6fe8ff", 0.45, 0.25],
+	"tungsten": ["#9b57f2", "#d9b6ff", "#96507e", "#6b3259", "#b98aff", 0.42, 0.0]}
 
 static var _made := {} ## id -> [mesh, material]
 static var _baked: Variant ## id -> png
@@ -39,70 +39,92 @@ static func get_tool(id: String) -> Array:
 		_made[id] = [Shaper.mesh(s.arrays(false)), mat]
 	return _made[id]
 
-static func at(x: float, y: float, z: float, hw: float, hh: float) -> Array: return Shaper.at(x, y, z, hw, hh)
+static func _flat(c: Color, glow := 0.0, more := {}) -> Dictionary: return {"c": c, "tone": 0.045, "shine": [0.0, 0.35, glow]}.merged(more, true)
+## Rows of [x, y, z, width, height] in dots, as in BeastShapes.
+static func _taper(s: Shaper, st: Dictionary, rows: Array, o := {}) -> void:
+	s.loft(st, rows.map(func(r): return Shaper.at(r[0] * DOT, r[1] * DOT, r[2] * DOT, r[3] * DOT * 0.5, r[4] * DOT * 0.5)), o)
+static func _b(s: Shaper, st: Dictionary, x: float, y: float, z: float, w: float, h: float, l: float, turn := Vector3.ZERO) -> void:
+	s.box(st, Vector3(x, y + h * 0.5, z) * DOT, Vector3(w, h, l) * DOT, 0, turn)
 
 ## Every new kind of tool gets a branch here and its name in KINDS.
 static func shape(id: String) -> Shaper:
-	var it: Dictionary = Data.item(id)
-	var m: Array = MADE.get(id.get_slice("_", 0), MADE.iron)
-	if id.begins_with("wooden"): m = MADE.wood
-	var c := Color(it.get("color", "#d9dbe0"))
-	var s := Shaper.new()
-	s.unit = 0.011
-	s.most = 72.0
-	s.width = 64
-	var tier: int = MADE.keys().find(id.get_slice("_", 0))
-	var head := {"c": c, "tex": m[0], "shine": m[1], "k": 0.9}
-	var edge := head.merged({"tip": c.lightened(0.4), "tip0": 0.72})
-	var rod := {"c": Color(m[2]), "tex": "wood" if tier < 3 else "metal", "shine": [0.0, 0.2, 0.0] if tier < 3 else [0.4, 0.5, 0.0]}
-	var grip := {"c": Color(m[3]), "tex": "fur", "mark": "rings", "c2": Color(m[3]).lightened(0.14), "size": 0.05, "much": 0.5, "shine": [0.0, 0.2, 0.0]}
-	var trim := {"c": Color(m[4]), "tex": "smooth", "shine": [0.6 if m[5] == 0.0 and tier > 1 else 0.0, 0.6, m[5]]}
+	var made := id.get_slice("_", 0)
+	if made == "wooden": made = "wood"
+	var m: Array = MADE.get(made, MADE.iron)
 	var kind := kind_of(id)
-	var top := 0.62 if kind != "shovel" else 0.5
-	if kind not in ["sword", "shears"]:
-		s.loft(rod, [at(0, -0.13, 0, 0.029, 0.033), at(0, 0.1, 0.004, 0.026, 0.03), at(0, top * 0.6, 0.008, 0.026, 0.03), at(0, top, 0, 0.028, 0.032)], {"bev": 0.35 if tier > 2 else 0.0})
-		s.loft(grip, [at(0, -0.1, 0, 0.034, 0.038), at(0, 0.09, 0.003, 0.032, 0.036)])
-		s.box(trim if tier > 1 else rod, Vector3(0, -0.14, 0), Vector3(0.074, 0.04, 0.082))
+	var s := Shaper.new()
+	s.px = DOT
+	s.unit = DOT * 0.42
+	var tier := MADE.keys().find(made)
+	var c := Color(m[0])
+	var head := _flat(c, m[5])
+	var light := _flat(Color(m[1]), m[5])
+	var trim := _flat(Color(m[4]), m[5])
+	var brown: bool = kind in ["shovel", "sword"] and made == "titanium"
+	var rod_c := Color(m[2]) if not brown else Color("#b0694a")
+	var wrap := Color(m[3]) if not brown else Color("#7c4433")
+	var marks := []
+	for i in 7: marks.append(["rlse", 0, 1.6 + i * 2.6, 0, 2.6 + i * 2.6, wrap])
+	var rod := _flat(rod_c, m[6] if not brown else 0.0, {"marks": marks})
+	var up_ := {"up": Vector3.BACK}
 	match kind:
-		"pickaxe":
-			for w in [-1.0, 1.0]: # two arms that bend down to a point
-				var q := 1.0 if w < 0 else 0.92
-				s.loft(edge, [at(0, top - 0.02, 0.0, 0.034, 0.042), at(0, top - 0.032, w * 0.15 * q, 0.03, 0.036), at(0, top - 0.085, w * 0.27 * q, 0.023, 0.026), at(0, top - 0.15, w * 0.35 * q, 0.009, 0.01)], {"caps": "end", "bev": 0.2})
-			s.box(head.merged({"c": c.darkened(0.18)}, true), Vector3(0, top - 0.02, 0), Vector3(0.088, 0.105, 0.1), 0, Vector3.ZERO, {"bev": 0.22})
-			s.box(trim, Vector3(0, top - 0.02, 0), Vector3(0.098, 0.028, 0.06))
-			s.box(rod, Vector3(0, top + 0.042, 0), Vector3(0.04, 0.03, 0.05))
-		"axe":
-			var y := top - 0.06
-			s.loft(edge, [at(0, y, 0.03, 0.034, 0.055), at(0, y, -0.06, 0.03, 0.06), at(0, y - 0.015, -0.16, 0.019, 0.105), at(0, y - 0.025, -0.25, 0.005, 0.15)], {"caps": "end"})
-			s.loft(head.merged({"c": c.darkened(0.16)}, true), [at(0, y, 0.01, 0.04, 0.056), at(0, y, 0.1, 0.034, 0.05)], {"bev": 0.2})
-			s.box(trim, Vector3(0, y, -0.02), Vector3(0.086, 0.03, 0.05))
-			s.box(rod, Vector3(0, top + 0.012, 0), Vector3(0.04, 0.03, 0.05))
-		"shovel":
-			s.loft(head.merged({"c": c.darkened(0.14)}, true), [at(0, top - 0.09, 0.0, 0.031, 0.034), at(0, top + 0.03, 0.0, 0.036, 0.034)], {"bev": 0.25})
-			s.loft(edge, [at(0, top + 0.0, 0.0, 0.05, 0.02), at(0, top + 0.05, 0.012, 0.112, 0.014), at(0, top + 0.17, 0.016, 0.108, 0.011), at(0, top + 0.25, 0.004, 0.072, 0.009), at(0, top + 0.29, -0.008, 0.03, 0.006)])
-			s.box(head.merged({"c": c.darkened(0.2)}, true), Vector3(0, top + 0.09, -0.004), Vector3(0.026, 0.15, 0.03))
-			s.box(trim, Vector3(0, top - 0.06, 0), Vector3(0.074, 0.024, 0.08))
-			s.box(grip, Vector3(0, -0.16, 0), Vector3(0.15, 0.04, 0.046))
-		"hoe":
-			s.loft(head, [at(0, top - 0.03, 0.03, 0.03, 0.032), at(0, top - 0.02, -0.08, 0.026, 0.026), at(0, top - 0.05, -0.16, 0.03, 0.02)], {"bev": 0.2})
-			s.loft(edge, [at(0, top - 0.03, -0.13, 0.05, 0.016), at(0, top - 0.08, -0.2, 0.095, 0.014), at(0, top - 0.17, -0.235, 0.105, 0.007)])
-			s.box(trim, Vector3(0, top - 0.03, 0.0), Vector3(0.08, 0.03, 0.05))
-		"sword":
-			var fine := head.merged({"bands": []})
-			if tier > 2: fine.bands = [[0.05, 0.12, Color(m[4])]]
-			s.loft(fine, [at(0, 0.11, 0, 0.022, 0.056), at(0, 0.5, 0, 0.019, 0.052), at(0, 0.74, 0, 0.016, 0.046), at(0, 0.87, -0.006, 0.004, 0.006)], {"bev": 0.62, "caps": "end"})
-			if tier > 1: s.box(trim if tier > 2 else head.merged({"c": c.darkened(0.22)}, true), Vector3(0, 0.34, 0), Vector3(0.046, 0.4, 0.018))
-			s.loft(trim if tier in [2] else head.merged({"c": (c if tier < 2 else Color(m[2])).darkened(0.12)}, true), [at(0, 0.115, 0.13, 0.022, 0.016), at(0, 0.095, 0.05, 0.032, 0.025), at(0, 0.095, -0.05, 0.032, 0.025), at(0, 0.115, -0.13, 0.022, 0.016)], {"bev": 0.2})
-			s.loft(grip, [at(0, -0.1, 0, 0.028, 0.033), at(0, 0.08, 0, 0.029, 0.035)])
-			s.box(trim, Vector3(0, -0.125, 0), Vector3(0.058, 0.055, 0.066), 0, Vector3.ZERO, {"bev": 0.3})
-		"shears":
-			var handle := {"c": Color("#c8502c"), "tex": "smooth", "shine": [0.0, 0.4, 0.0]}
+		"pickaxe", "axe", "hoe":
+			_b(s, rod, 0, -4.4, 0, 2.6, 22.6, 2.8)
+			_b(s, trim, 0, -5.6, 0, 3.3, 2.0, 3.5)
+	match kind:
+		"pickaxe": # one thick bow with blunt ends
 			for w in [-1.0, 1.0]:
-				var x: float = w * 0.008
-				s.loft(edge, [at(x, 0.12, w * 0.015, 0.008, 0.024), at(x, 0.24, -w * 0.036, 0.007, 0.03), at(x, 0.42, -w * 0.02, 0.003, 0.006)], {"caps": "both"})
-				var ring := [Vector2(0.015, 0.12), Vector2(0.045, 0.06), Vector2(0.1, 0.02), Vector2(0.105, -0.06), Vector2(0.05, -0.095), Vector2(0.018, -0.045), Vector2(0.03, 0.03)]
-				for i in ring.size() - 1: s.loft(handle, [at(x, ring[i].y, w * ring[i].x, 0.014, 0.014), at(x, ring[i + 1].y, w * ring[i + 1].x, 0.014, 0.014)], {"caps": "none"})
-			s.box(trim, Vector3(0, 0.125, 0), Vector3(0.05, 0.03, 0.03))
+				_taper(s, head, [[0, 16.2, 0, 3.0, 4.2], [0, 15.8, w * 4.6, 2.9, 3.9], [0, 13.6, w * 8.6, 2.6, 3.3], [0, 10.4, w * 11.2, 2.2, 2.6]], {"caps": "end"})
+				_taper(s, light, [[0, 17.4, w * 0.4, 1.7, 2.6], [0, 17.0, w * 4.9, 1.7, 2.4], [0, 14.5, w * 9.4, 1.6, 2.2], [0, 10.2, w * 12.3, 1.3, 1.7]], {"caps": "end"})
+			_b(s, trim, 0, 13.4, 0, 3.8, 5.4, 3.6)
+			_b(s, rod, 0, 18.0, 0, 2.6, 2.0, 2.8)
+		"axe": # a big block that flares at both ends, the working side is wider
+			_taper(s, head, [[0, 14.6, -8.6, 2.4, 10.4], [0, 14.8, -4.6, 4.2, 7.8], [0, 14.8, 3.4, 4.2, 7.8], [0, 14.6, 6.4, 3.4, 9.4]])
+			_taper(s, light, [[0, 14.6, -9.8, 1.0, 11.0], [0, 14.6, -8.4, 2.7, 10.8]])
+			_taper(s, light, [[0, 14.6, 6.2, 3.7, 9.8], [0, 14.6, 7.2, 3.0, 9.8]])
+			_b(s, trim, 0, 10.2, -0.4, 4.9, 9.2, 2.8)
+			_b(s, rod, 0, 18.4, -0.2, 2.6, 2.0, 2.8)
+		"shovel": # a house-shaped blade on a short thick handle
+			_b(s, rod, 0, -4.6, 0, 2.7, 14.4, 2.7)
+			_b(s, trim, 0, -6.0, 0, 3.5, 2.0, 3.5)
+			_b(s, trim, 0, 9.0, 0, 3.5, 2.6, 3.3)
+			_taper(s, light, [[0, 10.4, 0.1, 7.6, 1.7], [0, 11.4, 0.1, 9.6, 1.7], [0, 18.0, 0.1, 10.2, 1.6], [0, 24.6, 0.1, 0.8, 1.2]], up_)
+			_taper(s, head, [[0, 12.0, 0.0, 6.6, 2.7], [0, 17.8, 0.0, 7.2, 2.5], [0, 22.4, 0.0, 0.8, 2.0]], up_)
+		"sword": # broad and straight, a light edge around a darker middle
+			_taper(s, light if made != "wood" else _flat(Color("#f7c68e")), [[0, 4.0, 0, 1.5, 5.4], [0, 21.0, 0, 1.4, 5.0], [0, 26.0, 0, 0.9, 0.8]], up_)
+			_taper(s, head if made != "wood" else _flat(Color("#e79a4e")), [[0, 4.0, 0, 2.3, 2.6], [0, 20.4, 0, 2.1, 2.4], [0, 23.4, 0, 1.0, 0.7]], up_)
+			_b(s, trim, 0, 2.6, 0, 3.6, 2.6, 7.2)
+			for w in [-1.0, 1.0]: _b(s, trim, 0, 3.0, w * 4.8, 2.9, 3.2, 2.8, Vector3(w * -0.2, 0, 0))
+			_b(s, rod, 0, -4.0, 0, 2.3, 7.0, 2.7)
+			_b(s, trim, 0, -6.4, 0, 3.4, 2.8, 3.6)
+		"hoe":
+			_b(s, head, 0, 14.4, -2.6, 3.0, 3.4, 9.6)
+			_taper(s, head, [[0, 16.0, -7.0, 3.4, 3.4], [0, 14.0, -9.4, 6.6, 2.4], [0, 9.8, -10.8, 7.6, 1.8]])
+			_taper(s, light, [[0, 10.4, -10.6, 8.2, 2.1], [0, 8.4, -11.2, 7.8, 1.0]])
+			_b(s, trim, 0, 13.6, 0.4, 3.8, 4.8, 3.6)
+			_b(s, rod, 0, 18.0, 0, 2.6, 1.2, 2.8)
+		"shears":
+			var red := _flat(Color("#e9533c"))
+			for w in [-1.0, 1.0]:
+				var x: float = w * 0.5
+				_taper(s, light, [[x, 4.0, w * 0.4, 1.0, 2.6], [x, 9.0, -w * 1.2, 1.0, 2.6], [x, 14.4, -w * 0.5, 0.8, 0.8]], up_)
+				_b(s, red, x, 0.6, w * 1.4, 1.3, 3.8, 1.6, Vector3(w * 0.35, 0, 0))
+				_b(s, red, x, -4.0, w * 1.4, 1.3, 1.5, 3.4)
+				_b(s, red, x, -4.0, w * 3.6, 1.3, 5.6, 1.5)
+				_b(s, red, x, 0.2, w * 2.6, 1.3, 1.5, 3.2)
+			_b(s, _flat(Color("#ffd05a")), 0, 3.4, 0, 2.6, 1.6, 1.6)
+		"bucket": # held by its handle
+			var steel := _flat(Color("#c9cedb"), 0.0, {"tone": 0.05})
+			var rim := _flat(Color("#f4f6fc"))
+			_taper(s, steel, [[0, -12.4, 0, 7.4, 7.4], [0, -4.6, 0, 9.6, 9.6]], up_)
+			for w in [-1.0, 1.0]:
+				_b(s, rim, w * 4.6, -5.4, 0, 1.4, 1.9, 10.8)
+				_b(s, rim, 0, -5.4, w * 4.6, 10.6, 1.9, 1.4)
+				_b(s, _flat(Color("#8f94a6")), 0, -4.6, w * 5.2, 1.1, 4.4, 1.1)
+			_b(s, _flat(Color("#8f94a6")), 0, -0.9, 0, 1.1, 1.1, 11.4)
+			_b(s, _flat(Color(MADE.iron[2])), 0, -1.2, 0, 1.9, 1.8, 4.6)
+			var inside := _flat(Color("#3fa4f2"), 0.12, {"marks": [["e", 1.4, 5.6, 4.0, 6.6, Color("#8fd4ff")], ["e", 4.6, 2.0, 7.0, 3.0, Color("#8fd4ff")]]}) if id.begins_with("water") else _flat(Color("#7f8498"))
+			_b(s, inside, 0, -5.0 if id.begins_with("water") else -5.3, 0, 8.4, 0.9 if id.begins_with("water") else 0.8, 8.4)
 	s.finish()
 	return s
 
@@ -127,9 +149,11 @@ static func bake() -> int:
 static func draw(id: String) -> Image:
 	var s := shape(id)
 	var paint := Coat.new().paint(s)
-	const K := 3
+	const K := 3 ## drawn larger, then made smaller
 	var w := PIC * K
-	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.24) * Basis(Vector3.UP, PI * 0.5 + (0.5 if kind_of(id) != "shovel" else 1.2))
+	var kind := kind_of(id)
+	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind != "shovel" else 1.2))
+	if kind == "bucket": view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, PI * 0.25)
 	var pts := PackedVector3Array()
 	var lo := Vector2(9, 9)
 	var hi := -lo
@@ -157,8 +181,8 @@ static func draw(id: String) -> Image:
 		var n: Vector3 = view * (s._n[s._i[t]] + s._n[s._i[t + 1]] + s._n[s._i[t + 2]]).normalized()
 		if n.z < 0.0: continue
 		var c0: Color = s._c[s._i[t]]
-		var bright := 0.62 + 0.62 * maxf(0.0, n.dot(light)) + (0.22 * pow(maxf(0.0, n.dot(Vector3(-0.25, 0.42, 0.87))), 12.0) if c0.r > 0.3 else 0.0)
-		if c0.b > 0.3: bright = 1.25
+		var bright := 0.72 + 0.36 * maxf(0.0, n.dot(light)) # few steps, no gloss
+		bright = lerpf(bright, 1.08, minf(1.0, c0.b * 1.4))
 		for y in range(maxi(0, int(minf(q[0].y, minf(q[1].y, q[2].y)))), mini(w, int(maxf(q[0].y, maxf(q[1].y, q[2].y))) + 2)):
 			for x in range(maxi(0, int(minf(q[0].x, minf(q[1].x, q[2].x)))), mini(w, int(maxf(q[0].x, maxf(q[1].x, q[2].x))) + 2)):
 				var a: float = ((q[1].x - x) * (q[2].y - y) - (q[2].x - x) * (q[1].y - y)) / area

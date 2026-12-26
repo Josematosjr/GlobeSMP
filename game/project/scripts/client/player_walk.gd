@@ -135,9 +135,8 @@ func _walk(dt: float) -> void:
 			stepped = 0.0
 			var u := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y - 0.1)), view.oz + int(floor(l.z)))
 			if u > 0: c.sfx.play(Sfx.block_sound(Data.blocks[u]), -18, 0.8)
-			if sprinting: _puff(w, 2)
 
-## Dust from the feet in the colour of the ground.
+## A hard landing throws up a ring of dust in the colour of the ground. Dust from steps is in pops.gd.
 func _puff(w: GlobeWorld, n: int) -> void:
 	var u := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y - 0.1)), view.oz + int(floor(l.z)))
 	if u > 0: view.bits.pop(l + Vector3(0, 0.1, 0), Data.color_of(u).lightened(0.3), n, "puff")

@@ -6,8 +6,9 @@ extends RefCounted
 ## Safe to use in another thread.
 
 enum {RIGHT, LEFT, TOP, BOTTOM, START, END}
-var width := 128 ## of the picture; it is square
-var most := 40.0 ## picture dots per block, fewer when they don't fit
+var width := 32 ## of the picture; it is square and grows up to WIDEST
+const WIDEST := 256
+var px := 1.0 / 16.0 ## the shape's own dot, in blocks: one dot in the picture where a style doesn't ask for finer ones
 var unit := 0.032 ## how wide the soft edges are
 var tris := 0
 var _v := PackedVector3Array()
@@ -177,8 +178,10 @@ func _quad(a: int, b: int, c: int, d: int) -> void:
 
 ## Gives every face its place in the picture, as finely as it fits.
 func finish() -> void:
-	dots = most
-	while not _pack(): dots *= 0.93
+	dots = 1.0 / px
+	while not _pack():
+		if width < WIDEST: width *= 2
+		else: dots *= 0.93
 	for i in _u.size():
 		var r: Rect2i = spots[_of[i]]
 		_u[i] = (Vector2(r.position) + Vector2(0.08, 0.08) + _u[i].clampf(0.0, 1.0) * (Vector2(r.size) - Vector2(0.16, 0.16))) / width
