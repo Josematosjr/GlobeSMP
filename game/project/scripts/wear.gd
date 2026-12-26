@@ -143,13 +143,13 @@ static func counter(b: int, pos: Array, kind := "") -> Dictionary:
 			best = q
 	return best
 
-## Is this one of the mirrors that stand beside the counters? What was just bought can be put on there.
-static func at_mirror(b: int, pos: Array) -> bool:
+## Is this the wardrobe that stands beside the counter of a shop? What was just bought can be put on there.
+static func at_wardrobe(b: int, pos: Array) -> bool:
 	if b < 0 or Data.planets[b].kind != "station": return false
 	for q in counters():
-		var m := mirror(q)
+		var m := wardrobe(q)
 		if absf(m.y - pos[1]) < 2.0 and Vector2(m.x - pos[0], m.z - pos[2]).length() < 2.6: return true
 	return false
 
-static func mirror(q: Dictionary) -> Vector3: # see shop() in tools/station/decor.py: 5.1 to the side, 1.35 in front of the seller
-	return Vector3(q.x, q.y, q.z) + Vector3(cos(q.yaw), 0, -sin(q.yaw)) * 5.1 - Vector3(sin(q.yaw), 0, cos(q.yaw)) * 1.35
+static func wardrobe(q: Dictionary) -> Vector3: # see shop() in tools/station/decor.py: 5.2 to the side, 1.15 in front of the seller
+	return Vector3(q.x, q.y, q.z) + Vector3(cos(q.yaw), 0, -sin(q.yaw)) * 5.2 - Vector3(sin(q.yaw), 0, cos(q.yaw)) * 1.15
