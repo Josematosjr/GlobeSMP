@@ -47,7 +47,7 @@ vec4 air_between(vec3 to, float eye) {
 vec4 cave_between(vec4 air, vec3 to, float sky) {
 	if (g_cave.a <= 0.0) return air;
 	float len = length(to);
-	float k = (1.0 - exp(-len * 0.012)) * 0.72 * g_cave.a * (1.0 - smoothstep(0.35, 0.95, sky));
+	float k = (1.0 - exp(-len * 0.012)) * 0.52 * g_cave.a * (1.0 - smoothstep(0.35, 0.95, sky));
 	vec3 c = g_cave.rgb * (0.8 + 0.55 * to.y / max(len, 0.01));
 	float a = k + air.a * (1.0 - k);
 	return vec4(mix(air.rgb, c, k / max(a, 1e-4)), a);

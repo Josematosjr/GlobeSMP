@@ -41,7 +41,7 @@ static func at(p: Dictionary, biome: String, x: float, y: float, z: float, t: fl
 		o.merge(KINDS[forced], true)
 		return o
 	var f := front(p, x, z, t, 11 + Data.planet_index[p.id])
-	var wet := smoothstep(0.55, 0.66, f)
+	var wet := smoothstep(0.58, 0.69, f)
 	o.wind = 0.3 + 0.5 * smoothstep(0.5, 0.85, f)
 	match p.id:
 		"ashka": o.ash = 0.45 + 0.55 * wet
