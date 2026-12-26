@@ -23,6 +23,7 @@ func _ready() -> void:
 	elif m == "station": StationTest.run(ok)
 	elif m == "ships": ShipTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "traffic": TrafficTest.run(ok)
+	elif m == "flight": FlightTest.run(ok, preload("res://scripts/main.gd").arg("--part"))
 	elif m == "loot": loot_check()
 	elif m == "home": HomeTest.run(ok)
 	elif m == "looks": await LookTest.run(ok, get_tree())
