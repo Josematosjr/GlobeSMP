@@ -114,6 +114,47 @@ func build(item: String) -> Vehicle:
 	thrust(0.0)
 	return self
 
+static var painted := {} ## [mesh, light, mark] -> the same mesh in other colours
+
+## Paints the light plates and the stripes in other colours. The first call after build().
+func dress(light: Color, mark: Color) -> void:
+	for i in get_children():
+		if not (i is MeshInstance3D and i.mesh.get_surface_count() > 0 and i.mesh.surface_get_material(0) == Hull.paint()): continue
+		if not i.has_meta("plain"): i.set_meta("plain", i.mesh)
+		var m: ArrayMesh = i.get_meta("plain")
+		var k := [m, light, mark]
+		if not painted.has(k): painted[k] = _coat(m, light, mark)
+		i.mesh = painted[k]
+
+static func _coat(m: ArrayMesh, light: Color, mark: Color) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		if c[i].a < 0.75: continue # glass and lamps
+		for q in [[Hull.LIGHT, light], [Curved.WHITE, light], [Hull.ORANGE, mark]]:
+			var d: Color = c[i] - q[0]
+			if absf(d.r) + absf(d.g) + absf(d.b) < 0.03:
+				c[i] = Color(q[1], c[i].a)
+				break
+	a[Mesh.ARRAY_COLOR] = c
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	out.surface_set_material(0, Hull.paint())
+	return out
+
+## The colours its owner chose at the shipyard.
+func wear(fit: Dictionary) -> void:
+	var id: String = fit.get("paint", "white")
+	if id == get_meta("paint", "white"): return
+	set_meta("paint", id)
+	var q: Dictionary = Refit.book().paints.get(id, Refit.book().paints.white)
+	dress(Color(q.hull), Color(q.mark))
+
+## Where the shots of a ship leave its guns.
+static func guns(item: String) -> Array:
+	if not built.has(item): built[item] = _shape(item)
+	return built[item].get("guns", [Vector3(0, 1.5, -4)])
+
 func _inst(m: Mesh, p: Node3D = null) -> MeshInstance3D:
 	var i := MeshInstance3D.new()
 	i.mesh = m
@@ -158,27 +199,28 @@ static func _beam_mesh(at: Array, down: bool) -> ArrayMesh:
 	return m
 
 static func _shape(item: String) -> Dictionary:
+	Hull.rough = false
 	var s := _parts(item)
 	Hull.rough = true
 	s.far = _parts(item).body
 	Hull.rough = false
 	if s.has("gear"):
-		var h := Hull.new()
+		var h := Curved.new()
 		for g in s.gear: h.join(s.leg, g[0], g[2])
 		s.legs = h.mesh()
 	return s
 
 static func _parts(item: String) -> Dictionary:
 	match item:
-		"ship_heron": return _heron()
-		"ship_pelican": return _pelican()
+		"ship_heron": return ShipShapes.heron()
+		"ship_pelican": return ShipShapes.pelican()
 		"rover": return _rover()
 		"otter": return _otter()
 		"hovercraft": return _hover()
 		"npc_barge": return TrafficShips.barge()
 		"npc_dart": return TrafficShips.dart()
 		"npc_manta": return TrafficShips.manta()
-	return _wren()
+	return ShipShapes.wren()
 
 ## A square engine: dark housing, light collar, glowing throat. Returns where the exhaust starts.
 static func _engine(h: Hull, at: Vector3, w: float, hgt: float, l: float, shell := Hull.DARK) -> void:
@@ -187,178 +229,6 @@ static func _engine(h: Hull, at: Vector3, w: float, hgt: float, l: float, shell 
 	h.loft([[at.z - 0.4, w * 0.9, hgt * 0.9, at.y, at.x, 0.12], [at.z - 0.02, w * 0.8, hgt * 0.8, at.y, at.x, 0.1]], Hull.BLACK)
 	h.box(Vector3(at.x, at.y, at.z), Vector3(w * 0.6, hgt * 0.6, 0.05), Color(0.45, 0.8, 1.0), 0.0, Hull.GLOW)
 	for i in 3: h.box(Vector3(at.x, at.y + hgt * 0.51, at.z - l + 0.5 + i * (l - 1.1) / 3.0), Vector3(w * 0.7, 0.05, 0.12), Hull.BLACK, 0.0)
-
-static func _leg() -> Hull:
-	var h := Hull.new()
-	h.box(Vector3(0, 0.62, 0), Vector3(0.22, 0.9, 0.26), Hull.DARK, 0.04)
-	h.box(Vector3(0, 0.36, 0), Vector3(0.15, 0.6, 0.17), Hull.LIGHT, 0.03)
-	h.box(Vector3(0, 0.07, 0), Vector3(0.5, 0.14, 0.72), Hull.DARK, 0.05)
-	h.box(Vector3(0, 0.15, 0), Vector3(0.34, 0.06, 0.4), Hull.ORANGE, 0.02)
-	return h
-
-## Interceptor: long nose, blue canopy, two raked fins, pods on the wing tips.
-static func _wren() -> Dictionary:
-	var h := Hull.new()
-	# spine and nose
-	h.loft([[-5.1, 0.7, 0.42, 1.12, 0, 0.12], [-4.75, 0.95, 0.56, 1.14, 0, 0.16]], Hull.LIGHT)
-	h.box(Vector3(0, 1.12, -5.1), Vector3(0.52, 0.2, 0.06), Hull.BLUE, 0.0, Hull.GLOW)
-	h.loft([[-4.72, 0.86, 0.48, 1.13, 0, 0.14], [-4.6, 0.86, 0.48, 1.13, 0, 0.14]], Hull.BLACK)
-	h.loft([[-4.62, 1.02, 0.6, 1.15, 0, 0.18], [-2.9, 1.5, 0.86, 1.28, 0, 0.24], [-2.75, 1.5, 0.86, 1.28, 0, 0.24]], Hull.LIGHT)
-	h.loft([[-2.78, 1.4, 0.76, 1.28, 0, 0.2], [-2.62, 1.42, 0.78, 1.29, 0, 0.2]], Hull.BLACK)
-	h.loft([[-2.64, 1.62, 0.94, 1.31, 0, 0.26], [-0.4, 2.0, 1.12, 1.42, 0, 0.3], [2.4, 2.0, 1.12, 1.45, 0, 0.3], [3.5, 1.5, 0.9, 1.5, 0, 0.26]], Hull.MID)
-	h.loft([[-4.2, 0.7, 0.3, 0.86], [-2.6, 1.15, 0.4, 0.86], [2.6, 1.4, 0.44, 0.88], [3.3, 0.9, 0.3, 1.0]], Hull.DARK)
-	h.box(Vector3(0, 1.5, -3.9), Vector3(0.36, 0.1, 0.9), Hull.DARK, 0.03)
-	# canopy
-	h.loft([[-3.05, 0.6, 0.1, 1.72, 0, 0.04], [-2.2, 0.95, 0.62, 1.9, 0, 0.22], [-1.0, 1.08, 0.92, 2.02, 0, 0.28], [-0.1, 1.04, 0.92, 2.04, 0, 0.28]], Color("2f7fae"), Hull.GLASS)
-	h.loft([[-2.24, 1.01, 0.68, 1.9, 0, 0.23], [-2.12, 1.03, 0.72, 1.91, 0, 0.23]], Hull.LIGHT)
-	h.loft([[-1.12, 1.13, 0.96, 2.01, 0, 0.29], [-0.98, 1.14, 0.98, 2.02, 0, 0.29]], Hull.LIGHT)
-	h.loft([[-0.22, 1.16, 1.0, 2.03, 0, 0.3], [0.35, 1.2, 1.0, 2.03, 0, 0.3], [0.45, 1.2, 0.98, 2.02, 0, 0.3]], Hull.ORANGE)
-	h.loft([[0.42, 1.14, 0.94, 2.0, 0, 0.28], [1.7, 1.05, 0.74, 1.95, 0, 0.24], [3.0, 0.7, 0.4, 1.95, 0, 0.14]], Hull.LIGHT)
-	h.box(Vector3(0, 2.38, 1.2), Vector3(0.3, 0.12, 1.1), Hull.DARK, 0.03)
-	h.pair(func() -> void:
-		# side plates, stripes and intakes
-		h.box(Vector3(0.95, 1.4, -1.35), Vector3(0.26, 0.6, 1.8), Hull.LIGHT, 0.07)
-		h.box(Vector3(1.05, 1.36, -1.55), Vector3(0.16, 0.16, 1.1), Hull.ORANGE, 0.02)
-		h.box(Vector3(0.72, 1.3, -3.5), Vector3(0.12, 0.2, 1.0), Hull.ORANGE, 0.02)
-		h.loft([[-0.5, 0.5, 0.72, 1.35, 1.15, 0.1], [0.1, 0.66, 0.9, 1.4, 1.18, 0.12], [2.2, 0.7, 0.96, 1.45, 1.18, 0.14]], Hull.LIGHT)
-		h.box(Vector3(1.16, 1.36, -0.5), Vector3(0.34, 0.5, 0.06), Hull.BLACK, 0.0)
-		h.lamp(Vector3(1.54, 1.52, 0.75), Vector3(0.05, 0.12, 0.7))
-		# wing: dark core with light plates on top
-		h.slab(Vector3(1.2, 1.42, -0.1), Vector3(1.2, 1.42, 2.6), 0.13, Vector3(3.95, 1.24, 1.05), Vector3(3.95, 1.24, 2.75), 0.09, Hull.DARK)
-		h.slab(Vector3(1.35, 1.6, 0.12), Vector3(1.35, 1.6, 1.45), 0.06, Vector3(3.6, 1.4, 1.05), Vector3(3.6, 1.4, 1.8), 0.05, Hull.LIGHT)
-		h.slab(Vector3(1.35, 1.59, 1.58), Vector3(1.35, 1.59, 2.42), 0.05, Vector3(3.6, 1.39, 1.9), Vector3(3.6, 1.39, 2.6), 0.04, Hull.MID)
-		h.slab(Vector3(2.7, 1.52, 0.72), Vector3(2.7, 1.52, 1.62), 0.035, Vector3(3.1, 1.485, 0.86), Vector3(3.1, 1.485, 1.7), 0.035, Hull.ORANGE)
-		h.box(Vector3(2.3, 1.18, 1.35), Vector3(0.9, 0.22, 1.1), Hull.DARK, 0.05)
-		# wing tip pod
-		h.loft([[-0.2, 0.34, 0.4, 1.22, 4.18, 0.08], [0.15, 0.52, 0.62, 1.24, 4.18, 0.1], [0.75, 0.52, 0.62, 1.24, 4.18, 0.1]], Hull.ORANGE)
-		h.loft([[0.74, 0.46, 0.56, 1.24, 4.18, 0.08], [0.84, 0.46, 0.56, 1.24, 4.18, 0.08]], Hull.BLACK)
-		h.loft([[0.84, 0.54, 0.66, 1.24, 4.18, 0.1], [2.7, 0.54, 0.66, 1.24, 4.18, 0.1], [3.05, 0.4, 0.46, 1.24, 4.18, 0.08]], Hull.LIGHT)
-		h.lamp(Vector3(4.18, 1.22, -0.21), Vector3(0.22, 0.24, 0.04))
-		h.box(Vector3(4.18, 1.62, 1.8), Vector3(0.18, 0.24, 1.1), Hull.MID, 0.05)
-		h.lamp(Vector3(4.18, 1.24, 3.06), Vector3(0.2, 0.2, 0.04), Color(1.0, 0.25, 0.15))
-		# raked fin
-		h.slab(Vector3(1.05, 1.9, 1.5), Vector3(1.05, 1.9, 3.4), 0.1, Vector3(1.62, 3.05, 2.9), Vector3(1.62, 3.05, 3.9), 0.07, Hull.LIGHT, Vector3(0.9, -0.42, 0))
-		h.slab(Vector3(1.47, 2.7, 2.52), Vector3(1.47, 2.7, 3.76), 0.11, Vector3(1.64, 3.08, 2.95), Vector3(1.64, 3.08, 3.93), 0.09, Hull.ORANGE, Vector3(0.9, -0.42, 0))
-		_engine(h, Vector3(1.02, 1.5, 4.55), 1.02, 0.96, 2.3))
-	return {"body": h.mesh(), "leg": _leg(), "gear": [[Vector3(0, 0, -2.9), 0.75, 0.85], [Vector3(1.25, 0, 1.7), 0.85, 0.95], [Vector3(-1.25, 0, 1.7), 0.85, 0.95]],
-		"jets": [[Vector3(1.02, 1.5, 4.56), 0.36], [Vector3(-1.02, 1.5, 4.56), 0.36]],
-		"lifts": [[Vector3(0, 0.72, -2.4), 0.26], [Vector3(2.3, 1.06, 1.35), 0.32], [Vector3(-2.3, 1.06, 1.35), 0.32]]}
-
-## Explorer: heavy shoulders, sensor nose, dorsal turret, broad wings with engine blocks.
-static func _heron() -> Dictionary:
-	var h := Hull.new()
-	h.loft([[-6.9, 1.35, 0.72, 1.5, 0, 0.2], [-6.5, 1.5, 0.86, 1.52, 0, 0.22]], Hull.DARK)
-	h.box(Vector3(0, 1.5, -6.92), Vector3(1.0, 0.4, 0.08), Hull.BLUE, 0.0, Hull.GLOW)
-	h.pair(func() -> void: h.lamp(Vector3(0.76, 1.52, -6.62), Vector3(0.06, 0.26, 0.26), Hull.BLUE))
-	h.loft([[-6.5, 1.45, 0.8, 1.52, 0, 0.2], [-6.35, 1.45, 0.8, 1.52, 0, 0.2]], Hull.BLACK)
-	h.loft([[-6.38, 1.6, 0.95, 1.55, 0, 0.26], [-4.3, 2.3, 1.45, 1.75, 0, 0.36]], Hull.MID)
-	h.loft([[-4.32, 2.2, 1.35, 1.75, 0, 0.3], [-4.1, 2.2, 1.35, 1.76, 0, 0.3]], Hull.BLACK)
-	h.loft([[-4.12, 2.5, 1.6, 1.8, 0, 0.4], [-1.6, 3.0, 2.0, 1.95, 0, 0.45], [-1.5, 3.0, 2.0, 1.95, 0, 0.45]], Hull.LIGHT)
-	h.loft([[-1.52, 2.8, 1.85, 1.95, 0, 0.4], [-1.3, 2.8, 1.85, 1.95, 0, 0.4]], Hull.BLACK)
-	h.loft([[-1.32, 3.2, 2.15, 2.0, 0, 0.5], [3.2, 3.2, 2.2, 2.05, 0, 0.5], [4.6, 2.5, 1.7, 2.1, 0, 0.4]], Hull.MID)
-	h.loft([[-5.4, 1.1, 0.4, 1.0], [-3.8, 1.8, 0.5, 0.98], [3.4, 2.2, 0.6, 0.95], [4.4, 1.6, 0.4, 1.1]], Hull.DARK)
-	# canopy
-	h.loft([[-5.4, 0.9, 0.1, 2.0, 0, 0.04], [-4.4, 1.4, 0.7, 2.35, 0, 0.26], [-3.2, 1.6, 1.0, 2.55, 0, 0.34], [-2.3, 1.55, 1.0, 2.62, 0, 0.34]], Color("2b5f80"), Hull.GLASS)
-	for q in [[-4.5, 1.46, 0.74, 2.34], [-3.3, 1.66, 1.03, 2.54]]: h.loft([[q[0], q[1], q[2], q[3], 0, 0.3], [q[0] + 0.16, q[1] + 0.03, q[2] + 0.04, q[3] + 0.01, 0, 0.3]], Hull.DARK)
-	h.box(Vector3(0, 3.02, -3.3), Vector3(0.2, 0.12, 2.0), Hull.DARK, 0.03)
-	h.loft([[-2.42, 1.8, 1.12, 2.62, 0, 0.36], [-1.2, 2.0, 1.16, 2.7, 0, 0.36], [1.4, 1.9, 0.9, 2.8, 0, 0.3]], Hull.LIGHT)
-	# dorsal turret
-	h.box(Vector3(0, 3.36, 0.6), Vector3(1.5, 0.3, 1.9), Hull.DARK, 0.08)
-	h.loft([[-0.35, 0.9, 0.7, 3.75, 0, 0.12], [0.0, 1.3, 0.95, 3.85, 0, 0.18], [1.5, 1.3, 0.95, 3.85, 0, 0.18], [1.8, 1.0, 0.7, 3.8, 0, 0.14]], Hull.MID)
-	h.box(Vector3(0, 3.78, -0.36), Vector3(0.6, 0.42, 0.08), Color("2f6d92"), 0.0, Hull.GLASS)
-	h.loft([[0.5, 1.36, 1.0, 3.86, 0, 0.2], [0.95, 1.36, 1.0, 3.86, 0, 0.2]], Hull.ORANGE)
-	h.box(Vector3(0.4, 4.5, 1.3), Vector3(0.07, 0.5, 0.07), Hull.DARK, 0.0)
-	h.pair(func() -> void:
-		# cheek boxes with lamps
-		h.loft([[-4.5, 0.6, 0.6, 1.35, 1.35, 0.1], [-4.1, 0.95, 0.85, 1.4, 1.4, 0.12], [-2.2, 1.0, 0.95, 1.45, 1.5, 0.14]], Hull.MID)
-		h.lamp(Vector3(1.4, 1.52, -4.34), Vector3(0.5, 0.12, 0.24))
-		h.lamp(Vector3(1.9, 1.3, -3.4), Vector3(0.05, 0.16, 0.8))
-		h.box(Vector3(1.82, 1.75, -3.2), Vector3(0.26, 0.1, 1.5), Hull.ORANGE, 0.02)
-		# shoulders
-		h.loft([[-1.6, 0.9, 1.1, 2.2, 1.7, 0.18], [-1.1, 1.2, 1.5, 2.25, 1.75, 0.22], [2.4, 1.2, 1.5, 2.3, 1.75, 0.22], [3.4, 0.8, 1.0, 2.2, 1.65, 0.18]], Hull.LIGHT)
-		h.box(Vector3(1.8, 3.02, 0.8), Vector3(0.7, 0.1, 1.9), Hull.ORANGE, 0.03)
-		h.box(Vector3(1.8, 3.05, 2.2), Vector3(0.6, 0.1, 0.5), Hull.DARK, 0.02)
-		h.lamp(Vector3(2.36, 2.45, -0.3), Vector3(0.05, 0.14, 0.9))
-		# wing
-		h.slab(Vector3(2.1, 1.9, -0.7), Vector3(2.1, 1.9, 3.2), 0.24, Vector3(5.3, 1.75, 0.4), Vector3(5.3, 1.75, 3.3), 0.18, Hull.DARK)
-		h.slab(Vector3(2.35, 2.2, -0.45), Vector3(2.35, 2.2, 1.6), 0.09, Vector3(5.0, 2.0, 0.45), Vector3(5.0, 2.0, 1.8), 0.08, Hull.LIGHT)
-		h.slab(Vector3(2.35, 2.19, 1.75), Vector3(2.35, 2.19, 3.0), 0.08, Vector3(5.0, 1.99, 1.95), Vector3(5.0, 1.99, 3.1), 0.07, Hull.MID)
-		h.slab(Vector3(2.5, 2.24, -0.52), Vector3(2.5, 2.24, -0.2), 0.08, Vector3(4.95, 2.04, 0.36), Vector3(4.95, 2.04, 0.66), 0.07, Hull.ORANGE)
-		h.lamp(Vector3(3.3, 1.86, -0.32), Vector3(0.2, 0.2, 0.12))
-		h.box(Vector3(3.6, 1.5, 1.4), Vector3(1.4, 0.3, 1.6), Hull.DARK, 0.06)
-		# wing block
-		h.loft([[-0.5, 0.8, 0.8, 1.8, 5.75, 0.12], [-0.1, 1.05, 1.05, 1.82, 5.75, 0.16], [0.7, 1.05, 1.05, 1.82, 5.75, 0.16]], Hull.MID)
-		h.lamp(Vector3(5.75, 1.8, -0.52), Vector3(0.5, 0.46, 0.06))
-		h.loft([[0.68, 0.92, 0.92, 1.82, 5.75, 0.12], [0.84, 0.92, 0.92, 1.82, 5.75, 0.12]], Hull.BLACK)
-		h.loft([[0.82, 1.1, 1.1, 1.84, 5.75, 0.16], [2.2, 1.1, 1.1, 1.84, 5.75, 0.16]], Hull.LIGHT)
-		h.loft([[2.18, 1.14, 1.14, 1.84, 5.75, 0.16], [2.5, 1.14, 1.14, 1.84, 5.75, 0.16]], Hull.ORANGE)
-		_engine(h, Vector3(5.75, 1.84, 4.3), 0.95, 0.95, 1.8)
-		h.slab(Vector3(5.9, 2.35, 1.2), Vector3(5.9, 2.35, 2.9), 0.09, Vector3(6.1, 3.15, 2.2), Vector3(6.1, 3.15, 3.2), 0.07, Hull.LIGHT, Vector3(1, -0.2, 0))
-		_engine(h, Vector3(1.15, 2.1, 6.4), 1.5, 1.4, 2.6))
-	return {"body": h.mesh(), "leg": _leg(), "gear": [[Vector3(0, 0, -4.4), 0.9, 1.15], [Vector3(2.3, 0, 2.4), 1.0, 1.3], [Vector3(-2.3, 0, 2.4), 1.0, 1.3]],
-		"jets": [[Vector3(1.15, 2.1, 6.42), 0.54], [Vector3(-1.15, 2.1, 6.42), 0.54], [Vector3(5.75, 1.84, 4.32), 0.34], [Vector3(-5.75, 1.84, 4.32), 0.34]],
-		"lifts": [[Vector3(0, 0.78, -3.6), 0.36], [Vector3(3.6, 1.34, 1.4), 0.5], [Vector3(-3.6, 1.34, 1.4), 0.5]]}
-
-## Hauler: a long box of a ship with a raised bridge, orange containers and four engines.
-static func _pelican() -> Dictionary:
-	var h := Hull.new()
-	# nose block
-	h.loft([[-9.4, 2.2, 1.8, 2.2, 0, 0.25], [-9.1, 2.6, 2.2, 2.2, 0, 0.3], [-7.6, 2.7, 2.3, 2.25, 0, 0.32]], Hull.LIGHT)
-	h.box(Vector3(0, 2.2, -9.42), Vector3(1.3, 1.1, 0.1), Hull.BLACK, 0.02)
-	h.box(Vector3(0, 2.2, -9.47), Vector3(1.0, 0.8, 0.06), Hull.DARK, 0.0)
-	h.loft([[-7.62, 2.4, 2.0, 2.25, 0, 0.25], [-7.35, 2.4, 2.0, 2.25, 0, 0.25]], Hull.BLACK)
-	h.loft([[-7.38, 2.9, 2.5, 2.3, 0, 0.36], [-3.0, 3.1, 2.6, 2.35, 0, 0.36]], Hull.MID)
-	h.loft([[-3.02, 2.8, 2.3, 2.35, 0, 0.3], [-2.75, 2.8, 2.3, 2.35, 0, 0.3]], Hull.BLACK)
-	h.loft([[-2.78, 3.4, 2.7, 2.4, 0, 0.4], [6.4, 3.4, 2.7, 2.4, 0, 0.4], [7.4, 2.8, 2.2, 2.4, 0, 0.36]], Hull.MID)
-	h.loft([[-8.6, 1.6, 0.4, 1.05], [-7.0, 2.2, 0.6, 1.0], [6.0, 2.6, 0.7, 0.98], [7.0, 1.8, 0.5, 1.1]], Hull.DARK)
-	h.box(Vector3(0, 3.52, -7.9), Vector3(1.5, 0.3, 1.8), Hull.DARK, 0.07)
-	h.box(Vector3(0, 3.7, -8.2), Vector3(0.7, 0.2, 0.7), Hull.MID, 0.05)
-	# bridge
-	h.loft([[-6.2, 1.4, 0.12, 3.6, 0, 0.05], [-5.6, 1.9, 0.9, 3.95, 0, 0.26], [-4.6, 2.1, 1.25, 4.1, 0, 0.32], [-3.9, 2.1, 1.25, 4.1, 0, 0.32]], Color("2b5f80"), Hull.GLASS)
-	h.loft([[-5.7, 1.98, 0.95, 3.94, 0, 0.27], [-5.52, 2.02, 1.0, 3.96, 0, 0.28]], Hull.LIGHT)
-	h.loft([[-4.7, 2.18, 1.3, 4.1, 0, 0.33], [-4.52, 2.18, 1.3, 4.1, 0, 0.33]], Hull.LIGHT)
-	h.loft([[-4.0, 2.4, 1.45, 4.1, 0, 0.36], [-2.4, 2.4, 1.45, 4.1, 0, 0.36], [-2.1, 2.1, 1.2, 4.0, 0, 0.3]], Hull.LIGHT)
-	h.loft([[-3.4, 2.46, 1.5, 4.1, 0, 0.36], [-3.0, 2.46, 1.5, 4.1, 0, 0.36]], Hull.ORANGE)
-	h.box(Vector3(0.7, 5.2, -2.7), Vector3(0.08, 0.9, 0.08), Hull.DARK, 0.0)
-	h.lamp(Vector3(0.7, 5.68, -2.7), Vector3(0.12, 0.1, 0.12), Color(1.0, 0.3, 0.2))
-	# containers on the back
-	for z in 3:
-		for x in 2:
-			var at := Vector3(-0.78 + x * 1.56, 4.42, -0.95 + z * 1.95)
-			h.box(at, Vector3(1.46, 1.3, 1.82), Hull.ORANGE if (x + z) % 3 != 1 else Color("c9c3b4"), 0.07)
-			for r in 3: h.box(at + Vector3(0, 0, -0.55 + r * 0.55), Vector3(1.52, 1.35, 0.08), Color("a8540f") if (x + z) % 3 != 1 else Hull.MID, 0.0)
-	h.box(Vector3(0, 3.78, 1.0), Vector3(3.3, 0.14, 6.2), Hull.DARK, 0.03)
-	# engine block tower
-	h.loft([[4.9, 2.4, 1.5, 4.3, 0, 0.3], [5.3, 2.9, 2.0, 4.4, 0, 0.36], [7.4, 2.9, 2.0, 4.4, 0, 0.36], [7.8, 2.4, 1.6, 4.3, 0, 0.3]], Hull.MID)
-	h.loft([[5.9, 2.98, 2.08, 4.4, 0, 0.38], [6.4, 2.98, 2.08, 4.4, 0, 0.38]], Hull.ORANGE)
-	h.box(Vector3(0, 5.55, 6.2), Vector3(1.4, 0.4, 1.6), Hull.DARK, 0.1)
-	h.pair(func() -> void:
-		h.lamp(Vector3(1.12, 2.2, -9.24), Vector3(0.16, 1.2, 0.1))
-		h.box(Vector3(1.36, 3.1, -8.4), Vector3(0.12, 0.3, 1.2), Hull.ORANGE, 0.02)
-		# side modules
-		h.loft([[-7.1, 0.7, 1.6, 2.4, 1.6, 0.12], [-6.8, 0.95, 1.9, 2.42, 1.66, 0.16], [-3.4, 0.95, 1.9, 2.42, 1.66, 0.16]], Hull.LIGHT)
-		h.box(Vector3(2.12, 2.4, -5.1), Vector3(0.1, 0.9, 2.3), Hull.DARK, 0.02)
-		for i in 3: h.lamp(Vector3(2.17, 2.55, -5.85 + i * 0.75), Vector3(0.05, 0.34, 0.4))
-		h.box(Vector3(2.14, 1.82, -5.1), Vector3(0.1, 0.16, 2.6), Hull.ORANGE, 0.0)
-		h.loft([[-2.4, 0.9, 1.8, 2.4, 1.85, 0.16], [-2.0, 1.2, 2.2, 2.45, 1.95, 0.2], [2.6, 1.2, 2.2, 2.45, 1.95, 0.2], [3.0, 1.0, 1.9, 2.45, 1.9, 0.18]], Hull.LIGHT)
-		h.box(Vector3(2.56, 2.7, 0.3), Vector3(0.1, 0.24, 3.4), Hull.ORANGE, 0.02)
-		h.lamp(Vector3(2.58, 2.1, -0.6), Vector3(0.05, 0.16, 1.4))
-		# stub wing
-		h.slab(Vector3(2.4, 2.2, 1.4), Vector3(2.4, 2.2, 5.8), 0.36, Vector3(5.8, 2.1, 2.4), Vector3(5.8, 2.1, 5.8), 0.3, Hull.DARK)
-		h.slab(Vector3(2.7, 2.64, 1.65), Vector3(2.7, 2.64, 3.8), 0.1, Vector3(5.6, 2.48, 2.5), Vector3(5.6, 2.48, 4.0), 0.09, Hull.LIGHT)
-		h.slab(Vector3(2.7, 2.63, 3.95), Vector3(2.7, 2.63, 5.6), 0.09, Vector3(5.6, 2.47, 4.15), Vector3(5.6, 2.47, 5.6), 0.08, Hull.LIGHT)
-		h.slab(Vector3(4.7, 2.62, 2.2), Vector3(4.7, 2.62, 5.5), 0.06, Vector3(5.2, 2.6, 2.35), Vector3(5.2, 2.6, 5.5), 0.06, Hull.ORANGE)
-		h.lamp(Vector3(3.6, 2.12, 1.62), Vector3(0.24, 0.34, 0.2))
-		h.box(Vector3(4.2, 1.7, 3.8), Vector3(1.9, 0.4, 2.2), Hull.DARK, 0.08)
-		h.loft([[1.5, 1.2, 1.3, 2.15, 6.4, 0.16], [1.9, 1.5, 1.6, 2.17, 6.4, 0.2], [3.0, 1.5, 1.6, 2.17, 6.4, 0.2]], Hull.MID)
-		h.lamp(Vector3(6.4, 2.15, 1.48), Vector3(0.7, 0.8, 0.08))
-		h.loft([[2.98, 1.56, 1.66, 2.17, 6.4, 0.2], [5.0, 1.56, 1.66, 2.17, 6.4, 0.2]], Hull.LIGHT)
-		h.loft([[4.4, 1.62, 1.72, 2.17, 6.4, 0.2], [4.8, 1.62, 1.72, 2.17, 6.4, 0.2]], Hull.ORANGE)
-		_engine(h, Vector3(6.4, 2.17, 7.2), 1.35, 1.35, 2.3)
-		_engine(h, Vector3(1.25, 2.35, 9.1), 1.8, 1.8, 2.7))
-	return {"body": h.mesh(), "leg": _leg(), "gear": [[Vector3(0.9, 0, -6.6), 0.95, 1.25], [Vector3(-0.9, 0, -6.6), 0.95, 1.25], [Vector3(2.6, 0, 3.0), 1.1, 1.6], [Vector3(-2.6, 0, 3.0), 1.1, 1.6]],
-		"jets": [[Vector3(1.25, 2.35, 9.12), 0.66], [Vector3(-1.25, 2.35, 9.12), 0.66], [Vector3(6.4, 2.17, 7.22), 0.48], [Vector3(-6.4, 2.17, 7.22), 0.48]],
-		"lifts": [[Vector3(0, 0.75, -6.0), 0.5], [Vector3(4.2, 1.48, 3.8), 0.66], [Vector3(-4.2, 1.48, 3.8), 0.66]]}
 
 ## Six fat wheels, a white cab with a sloped nose, orange flanks and a camera mast.
 static func _rover() -> Dictionary:

@@ -1,7 +1,8 @@
 extends ClientPart
-## The people who live on the station. Where everybody is comes from AlienRound, how they move from AlienMoves; this file
+## The people who live on the station and in the towns. Where everybody is comes from AlienRound, how they move from AlienMoves; this file
 ## picks the ones worth drawing, chooses what each does from moment to moment, and handles meeting them.
-## Only the nearest ones are drawn: LIMITS.md gives them 14 draws and 12,000 triangles on Low.
+## There is one crowd at a time: the one of the station or of the town the player is in. Its people are read when the player
+## comes near. Only the nearest ones are drawn: LIMITS.md gives them 14 draws and 12,000 triangles on Low.
 
 ## per graphics level: how many are drawn, how many are kept ready, how far away, and up to where in full detail
 const CROWD := [[14, 26, 46.0, 7.0], [24, 38, 60.0, 14.0], [44, 60, 80.0, 24.0], [64, 80, 100.0, 40.0]]
@@ -36,6 +37,7 @@ class Body: ## somebody who is on the screen or may be in a moment
 	var far := 0.0 ## squared, from the eye
 	var size := 0.0 ## grows when they appear, shrinks when they go
 	var shown := false
+	var shut := false ## a player has built where they are
 	var wants := false
 	var yaw := 0.0
 	var aside := Vector3.ZERO ## making room for others
@@ -66,6 +68,9 @@ var arrow := Label3D.new()
 var blobs := Blobs.new()
 var music := AlienMusic.new()
 var station: StationClient
+var where := "" ## the station, the id of a town, or nowhere
+var town := {} ## its entry in data/towns.json
+var _ask_where := 0.0
 var _off := Vector3.ZERO ## from places on the station to places in the scene
 var _look_at := 0 ## the next one to be looked up
 var _dist := PackedFloat32Array()
@@ -123,21 +128,29 @@ func _notification(what: int) -> void:
 
 # ------------------------------------------------------------------ every frame
 func step(dt: float) -> void:
-	if c.view.body < 0 or c.view.body != Station.body():
-		if _here: _leave()
+	_ask_where -= dt
+	if _ask_where <= 0.0 or (c.view.body == Station.body()) != (where == AlienRound.STATION):
+		_ask_where = 0.5
+		_go_where()
+	if where == "":
+		if goal.size() or arrow.visible: _arrow(c.player.l)
 		return
 	if people.is_empty():
-		if _loading < 0: _loading = WorkerThreadPool.add_task(func(): _loaded = AlienRound.everybody())
+		if _loading < 0: _loading = WorkerThreadPool.add_task(_read.bind(where))
 		if not WorkerThreadPool.is_task_completed(_loading): return
 		WorkerThreadPool.wait_for_task_completion(_loading)
 		_loading = -1
+		if _loaded.size() and _loaded[0].where != where: # somewhere else by now
+			_loaded = []
+			return
 		people = _loaded
+		_look_at = 0
 		_dist.resize(people.size())
 	if AlienMoves.library() == null: return
 	var v: View = c.view
 	var eye := v.cam.position
 	var crowd: Array = CROWD[Quality.level]
-	_off = v.loc([256.0, 0.0, 256.0]) - Vector3(256, 0, 256) # the same for the whole station
+	_off = v.loc([256.0, 0.0, 256.0]) - Vector3(256, 0, 256) if town.is_empty() else v.loc([float(town.x), 0.0, float(town.z)]) # the same for everybody
 	if not _here:
 		_here = true
 		for a in people: _find(a, eye)
@@ -179,7 +192,8 @@ func step(dt: float) -> void:
 		b.far = at.distance_squared_to(eye)
 		var chest := at + Vector3(0, 1, 0)
 		var in_view := b.far < 9.0 or v.cam.is_position_in_frustum(chest.move_toward(eye + front * maxf(0.0, front.dot(chest - eye)), 1.4)) # an arm may still be in the picture
-		b.wants = b.shown and not a.gone and (not in_view or drawn < int(crowd[0]))
+		if town.size() and (b.skip + a.i) % 12 == 0: b.shut = _shut(a)
+		b.wants = b.shown and not a.gone and not b.shut and (not in_view or drawn < int(crowd[0]))
 		if in_view and b.wants: drawn += 1
 		b.size = clampf(b.size + past * (4.0 if b.wants else -6.0), 0.0, 1.0)
 		n.visible = b.size > 0.0 and in_view
@@ -213,14 +227,39 @@ func step(dt: float) -> void:
 
 static func _pop(k: float) -> float: return 1.0 if k >= 1.0 else maxf(0.01, 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0)) ## grows a little too big, then settles
 
+func _read(at: String) -> void: _loaded = AlienRound.everybody(at)
+
+func _go_where() -> void:
+	var b: int = c.view.body
+	var to := ""
+	if b >= 0 and b == Station.body(): to = AlienRound.STATION
+	elif b >= 0 and c.view.cam:
+		var at: Array = c.view.absolute(c.view.cam.position)
+		to = Towns.at(b, at[0], at[2], 40.0)
+		if to == "" and town.size() and Towns.at(b, at[0], at[2], 90.0) == where: to = where
+	if to == where: return
+	var on := goal if goal.get("b", -1) == b else {} # still on the way to where somebody pointed
+	_leave()
+	goal = on
+	where = to
+	town = Towns.of(where)
+	people = []
+
 ## Cleaning robots and carts stop for these.
-func _tell_robots(at: Array[Vector3]) -> void: _life.get("people").append_array(at)
+func _tell_robots(at: Array[Vector3]) -> void: if where == AlienRound.STATION: _life.get("people").append_array(at)
 
 func _find(a: AlienRound, eye: Vector3) -> void:
 	a.go(c.view.time - lag.get(a.i, 0.0))
 	var d := a.pos + _off - eye
 	d.y *= 2.5 # other floors matter less
 	_dist[a.i] = d.length_squared()
+
+## Players may build in towns. Whoever's way leads through a wall now is not drawn there.
+func _shut(a: AlienRound) -> bool:
+	var w: GlobeWorld = c.view.here()
+	if w == null: return false
+	var b := w.get_block(floori(a.pos.x + float(town.x)), floori(a.pos.y + 1.2), floori(a.pos.z + float(town.z)))
+	return b > 0 and Data.blocks[b].get("solid", true) and Data.blocks[b].shape == "cube"
 
 func _choose(crowd: Array) -> void:
 	var reach: float = crowd[2]
@@ -269,7 +308,8 @@ func _body(a: AlienRound) -> Body:
 	b.yaw = a.yaw
 	add_child(b.node)
 	b.node.wear(look_of(a))
-	var glare: Array = AlienRound.texts().get("eyes", {}).get(a.job, []) # eyes that shine in the dark
+	if town.has("suits"): b.node.set_gear("space_helmet", "space_suit", "oxygen_tank") # there is no air where they live
+	var glare: Array = AlienRound.texts(where).get("eyes", {}).get(a.job, []) # eyes that shine in the dark
 	if glare.size(): b.node.mat.set_shader_parameter("glare", Color(glare[a.i % glare.size()]).srgb_to_linear())
 	if a.doing() == "sell" and a.acts[0][9].is_empty(): b.node.stand_on("step")
 	if a.doing() == "drum": b.node.stand_on("drums")
@@ -279,8 +319,13 @@ func _body(a: AlienRound) -> Body:
 static func look_of(a: AlienRound) -> Dictionary:
 	var sp := -1
 	for n in Look.SPECIES.size(): if Look.SPECIES[n].id == a.card.get("species", ""): sp = n
-	var o := Look.random(7100 + a.i * 13, sp, int(a.card.get("gender", -1)))
-	var looks: Array = AlienRound.texts().get("looks", {}).get(a.job, []) # several looks for one job, from the data
+	var seed_ := 7100 + a.i * 13
+	if a.where != AlienRound.STATION:
+		seed_ += hash(a.where) % 100000
+		var folk: Array = Towns.of(a.where).folk
+		if sp < 0: for n in Look.SPECIES.size(): if Look.SPECIES[n].id == folk[(a.i * 7 + 3) % folk.size()]: sp = n
+	var o := Look.random(seed_, sp, int(a.card.get("gender", -1)))
+	var looks: Array = AlienRound.texts(a.where).get("looks", {}).get(a.job, []) # several looks for one job, from the data
 	if a.card.is_empty() and looks.size(): _put(o, looks[a.i % looks.size()])
 	elif a.card.is_empty() and JOB_LOOK.has(a.job): _put(o, JOB_LOOK[a.job])
 	elif a.job == "kid": _put(o, JOB_LOOK.kid)
@@ -453,7 +498,7 @@ func _sounds(dt: float, eye: Vector3) -> void:
 	_chat -= dt
 	if _chat <= 0.0:
 		_chat = randf_range(1.6, 3.4) if Quality.level else randf_range(2.6, 4.6)
-		var lines: Dictionary = AlienRound.texts().bubble
+		var lines: Dictionary = AlienRound.texts(where).bubble
 		var list := order.filter(func(b): return b.node.visible and b.wants and b.far < 260.0 and b.said == null and not b.who.walks and lines.has(b.who.doing()) and not (talk and talk.who == b) and b.node.move not in ASLEEP)
 		if list.size():
 			var b: Body = list.pick_random()
@@ -466,7 +511,13 @@ func _sounds(dt: float, eye: Vector3) -> void:
 			if b.node.visible and b.node.move == "weld" and b.far < 700.0:
 				c.ents.pops.star(b.node.to_global(Vector3(-0.12, 0.98, -0.95)), 0.16, Color("#bdf6ff") if randf() < 0.5 else Color("#ffe25a"), 3)
 				break
-	music.near(eye.distance_to(c.view.loc([132.6, 110.0, 132.6])))
+	var far := INF
+	if town.is_empty(): far = eye.distance_to(c.view.loc([132.6, 110.0, 132.6]))
+	elif town.has("music"):
+		var m: Array = town.music # where, and from when to when
+		var now := Space.local_time(Data.planets[c.view.body], town.x, c.view.time)
+		if now > m[3] and now < m[4]: far = eye.distance_to(Vector3(m[0], m[1], m[2]) + _off)
+	music.near(far)
 
 func _hint() -> void:
 	hint = ""
@@ -482,7 +533,7 @@ func key(k: Key) -> bool:
 
 func _hello(b: Body) -> void:
 	var a := b.who
-	var list: Array = AlienRound.texts().hail.get(a.job, AlienRound.texts().hail.visitor)
+	var list: Array = AlienRound.texts(where).hail.get(a.job, AlienRound.texts(where).hail.visitor)
 	held[a.i] = c.now + HELD
 	say(b, list[(a.i + int(c.now / 4.0)) % list.size()], 3.4)
 	voice(a.i)
@@ -496,27 +547,31 @@ func voice(i: int) -> void:
 	for j in 3: get_tree().create_timer(j * 0.09).timeout.connect(func(): c.sfx.play("pop", -13.0, p * [1.0, 1.25, 0.9][j]))
 
 ## What other parts are told about somebody.
-func info(a: AlienRound) -> Dictionary: return {"id": a.id, "name": a.card.get("name", ""), "title": a.card.get("title", ""), "job": a.job, "where": "meridian", "b": Station.body(), "pos": a.pos}
+func info(a: AlienRound) -> Dictionary: return {"id": a.id, "name": a.card.get("name", ""), "title": a.card.get("title", ""), "job": a.job, "where": a.where, "b": c.view.body, "pos": a.pos + (Vector3(float(town.x), 0, float(town.z)) if town.size() else Vector3.ZERO)}
 
 func _talk(b: Body) -> void:
 	talk = AlienTalk.new()
 	talk.start(self, b, b.who.card.id not in met)
-	Net.act("aliens_talk", [b.who.i, true])
+	Net.act("aliens_talk", [b.who.i, true, where])
 	busy[b.who.i] = true
 
 func ended(b: Body) -> void:
 	talk = null
 	busy.erase(b.who.i)
-	Net.act("aliens_talk", [b.who.i, false])
+	Net.act("aliens_talk", [b.who.i, false, where])
 
 func msg(kind: String, d: Variant) -> bool:
 	match kind:
 		"aliens_met":
+			var m: Array = d
 			var all: int = AlienRound.texts().people.size()
-			if met.size() and d.size() > met.size() or met.is_empty() and d.size() == 1 and talk:
+			d = d.filter(func(id): return not id.contains("/")) # those of the station
+			var had := met.filter(func(id): return not id.contains("/")).size()
+			if met.size() and d.size() > had or met.is_empty() and d.size() == 1 and talk:
 				c.ui.tip("You know %d of the %d regulars of the station" % [d.size(), all] if d.size() < all else "You know everybody on the station. They know you, too.")
-			met = d
+			met = m
 		"aliens_busy":
+			if d[2] != where: return true
 			if talk and talk.who.who.i == int(d[0]): return true
 			if d[1]: busy[int(d[0])] = true
 			else: busy.erase(int(d[0]))
@@ -535,7 +590,10 @@ func cheer() -> void:
 # ------------------------------------------------------------------ the way
 func point_to(id: String) -> void:
 	var p := Station.place(id)
-	goal = {"name": p.name, "pos": p.pos, "until": c.now + 240.0}
+	goal = {"name": p.name, "pos": p.pos, "until": c.now + 240.0, "b": c.view.body}
+
+## The same for a place on this world: [x, y, z].
+func point_at(name_: String, pos: Array) -> void: goal = {"name": name_, "pos": pos, "until": c.now + 600.0, "b": c.view.body}
 
 func _arrow(me: Vector3) -> void:
 	arrow.visible = false
