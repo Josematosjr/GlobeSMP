@@ -72,7 +72,7 @@ func key(k: Key) -> bool:
 func marks() -> Array:
 	var out := []
 	for d in tracks.values():
-		if not d.has("at") or int(d.at[0]) != c.view.body or c.view.body < 0: continue
+		if not d.has("at") or int(d.at[0]) != c.view.body: continue
 		var at: Vector3 = c.view.loc([d.at[1], d.at[2], d.at[3]])
 		var far: float = at.distance_to(c.player.l)
 		if far > 4: out.append({"name": d.get("mark", d.title), "at": c.view.cam.position + (at - c.view.cam.position).limit_length(1500), "dist": far, "main": true, "color": _color(d)})
