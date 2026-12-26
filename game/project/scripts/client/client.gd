@@ -643,9 +643,13 @@ func markers() -> Array:
 	return out
 
 # ------------------------------------------------------------------ frame
+var tidy_at := 0.0
 func _process(dt: float) -> void:
 	var began := Meter.now()
 	now += dt
+	if now > tidy_at and state == "play": # what loading needed goes back to the computer
+		tidy_at = now + 45.0
+		GlobeWorld.tidy_memory()
 	match state:
 		"menu", "connect", "choose": _backdrop(dt)
 		"play":

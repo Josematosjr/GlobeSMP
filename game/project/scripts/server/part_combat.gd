@@ -82,13 +82,13 @@ func may(by: Dictionary, q: Dictionary) -> bool:
 	return by.player == q.id or (not p.is_empty() and foes(p, q))
 
 # ------------------------------------------------------------------ whom something can meet
-## Everybody by could harm around a place: [{"p": player} or {"beast": number, "a": animal}, and "size": half the width and the height].
-func around(b: int, pos: Array, r: float, by: Dictionary, own := false) -> Array:
+## Everybody by could harm around a place (ask: false leaves out whether they may): [{"p": player} or {"beast": number, "a": animal}, and "size": half the width and the height].
+func around(b: int, pos: Array, r: float, by: Dictionary, own := false, ask := true) -> Array:
 	var out := []
 	if b < 0: return out
-	for q in s.players.values():
+	for q in s.nearby.people(b, pos, r + 1.0):
 		if not q.ready or not q.started or q.b != b or q.veh != "" or (not own and by.get("player", "") == q.id): continue
-		if shots.gap(b, pos, q.pos).length() < r + 1.0 and may(by, q): out.append({"p": q, "size": Vector2(0.3, 1.8)})
+		if shots.gap(b, pos, q.pos).length() < r + 1.0 and (not ask or may(by, q)): out.append({"p": q, "size": Vector2(0.3, 1.8)})
 	if by.has("beast") or by.get("only", "") == "players": return _boxes(out)
 	for q in s.part("creatures").near(b, pos, r):
 		var k: Dictionary = Data.animals[q[1].kind]
