@@ -88,7 +88,7 @@ func _load_blocks() -> void:
 	var known := {}
 	for b in read_json("blocks").blocks: # a block listed again changes the earlier one, like items
 		if known.has(b.id): known[b.id].merge(b, true)
-		else:
+		elif b.has("name"): # without one it only says more about a block that is gone
 			known[b.id] = b
 			raw.append(b)
 	for b in raw: if b.id == "air": b.shape = "air"
