@@ -39,7 +39,7 @@ var address := ""
 var own_server := false
 var retry := 0
 var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
-	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false,
+	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
@@ -59,6 +59,7 @@ func _ready() -> void:
 	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
+	view.storms.sfx = sfx
 	view.add_child(ents)
 	view.add_child(player)
 	view.add_child(flows)
@@ -388,6 +389,7 @@ func _msg(k: String, d: Variant) -> void:
 			if Data.leave_out(d.off): _forget_land()
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
 			view.time = d.time
+			view.forced = d.get("sky", "")
 			disc = d.disc; seen = d.seen; nations = d.nations; claims = d.claims
 			player.seq = d.seq
 			player.can_fly = d.mode == "creative"
@@ -494,6 +496,7 @@ func _msg(k: String, d: Variant) -> void:
 			player.fly = d
 		"role": role = d
 		"time": view.time = d
+		"sky": view.forced = d
 		"log": ui.console_line(d)
 		"poof":
 			ents.fall(view.loc(d))

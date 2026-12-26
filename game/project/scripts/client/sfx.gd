@@ -6,6 +6,7 @@ var lib := {}
 var pool: Array[AudioStreamPlayer] = []
 var engine: AudioStreamPlayer
 var wind: AudioStreamPlayer
+var rain: AudioStreamPlayer
 var n := 0
 
 func _ready() -> void:
@@ -28,6 +29,7 @@ func _ready() -> void:
 	lib.boom = make(2.2, func(t, r): return (r * exp(-t * 2.4) + sin(t * 260.0 * exp(-t)) * exp(-t * 2.0)) * 0.8, 0.12)
 	engine = loop(make(1.0, func(t, r): return sin(t * TAU * 55.0) * 0.35 + sin(t * TAU * 110.0) * 0.2 + sin(t * TAU * 83.0) * 0.12 + r * 0.12, 0.3))
 	wind = loop(make(2.0, func(t, r): return r * (0.5 + 0.2 * sin(t * TAU * 0.5)), 0.05))
+	rain = loop(make(1.3, func(_t, r): return r * 0.6, 0.55))
 
 func make(sec: float, f: Callable, smooth := 1.0) -> AudioStreamWAV:
 	var rate := 22050

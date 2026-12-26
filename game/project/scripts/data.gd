@@ -156,7 +156,7 @@ func _load_blocks() -> void:
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
 		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else FORMS.get(b.get("form"), SHAPES[b.shape])), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "window": pat in ["glass", "window", "pane"], "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "color": top_c})
 		if b.shape == "model":
 			defs[num].merge(Pieces.core(b, block_id, defs, models), true)

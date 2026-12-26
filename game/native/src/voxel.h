@@ -27,6 +27,7 @@ struct BlockDef {
 	uint8_t shape = SHAPE_AIR;
 	bool solid = false;
 	bool opaque = false; // hides neighbour faces and stops light
+	bool window = false; // glass and painted windows
 	bool sky_block = false; // casts sky shadow (opaque blocks and leaves)
 	bool falls = false;
 	bool wet = false; // plants that stand in water: the water goes on around them

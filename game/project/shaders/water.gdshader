@@ -9,6 +9,8 @@ uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec3 wpos;
 varying flat float is_top;
 global uniform vec3 g_near;
+uniform sampler2D shore : filter_linear, repeat_disable, hint_default_black; // 1 beside land, 0 from five blocks on
+uniform vec4 shore_at = vec4(0.0); // corner of that picture in the view, 1 / size, on or off
 // Water hides what lies behind it where a look through it would reach past the edge of the real blocks,
 // because there is no sea floor any more. The simpler far sea takes over at that edge.
 float brim(vec3 to) {
@@ -64,7 +66,7 @@ void fragment() {
 	if (is_top > 0.5 && !FRONT_FACING) { // from below: a bright window straight up, a mirror of the deep around it
 		float window = smoothstep(0.55, 0.8, face);
 		ALBEDO = vec3(0.0);
-		EMISSION = mix(g_hor * 0.8, g_zen * 1.5 + g_side * 0.3, window);
+		EMISSION = mix(g_hor * 0.8, g_zen * 1.5 + g_side * 0.3, window) + vec3(0.5, 0.8, 0.9) * g_ambient * caustic(wpos * 1.4) * 0.8;
 		ALPHA = 0.88;
 	} else {
 		float fres = 0.025 + 0.975 * pow(1.0 - face, 5.0);
@@ -75,7 +77,18 @@ void fragment() {
 		float sunny_ = cloud_shade(wpos);
 		ALBEDO = c * (1.0 - fres) * sunny_;
 		EMISSION = c * (indirect() + held_light(shade.z, shade.x)) * (0.75 + 0.25 * face) * (1.0 - fres) + (sky * fres + g_glow.rgb * g_glow.a * glint * 3.0 * sunny_) * open;
-		ALPHA = mix(mix(0.62 + 0.2 * smoothstep(0.0, 90.0, far), 0.985, fres), 1.0, brim(to * far));
+		float foam = 0.0;
+		if (is_top > 0.5 && shore_at.w > 0.5 && abs(wpos.y - 96.9) < 1.0) { // small waves that run up and fall back
+			vec2 q = floor(wpos.xz * 4.0) / 4.0;
+			float s = textureLod(shore, (q - shore_at.xy) * shore_at.z, 0.0).r;
+			float g = textureLod(g_puffs, (q + g_cloud.xy * 0.02) / 23.0, 0.0).r;
+			float run = 0.5 + 0.5 * sin(g_time * 0.9 + g * 7.0 + q.x * 0.05);
+			foam = smoothstep(0.58, 0.68, s + (g - 0.5) * 0.35 - run * 0.16) * 0.8 + smoothstep(0.05, 0.0, abs(s - 0.35 - run * 0.3 + (g - 0.5) * 0.3)) * 0.35 * step(0.02, s);
+			foam *= 1.0 - smoothstep(40.0, 62.0, far);
+			ALBEDO = mix(ALBEDO, vec3(0.85) * sunny_, foam);
+			EMISSION = mix(EMISSION, (g_ambient * open + held_light(shade.z, shade.x)) * 0.9, foam);
+		}
+		ALPHA = mix(mix(0.62 + 0.2 * smoothstep(0.0, 90.0, far), 0.985, fres), 1.0, max(brim(to * far), foam));
 	}
 	FOG = hz;
 }

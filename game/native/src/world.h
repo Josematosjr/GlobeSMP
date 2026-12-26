@@ -88,6 +88,8 @@ class GlobeWorld : public godot::RefCounted {
 	uint64_t frame = 0, away_since = 0;
 	int inflight = 0, lod_inflight = 0, gen_inflight = 0;
 	float near_r = 0;
+	int most = 0; // triangles of real blocks around the player before the simpler far land takes over, 0: no limit
+	int cut = 1 << 30; // where that is now, in columns squared
 	int near_gap = 0; // every column nearer than this, in columns squared from the player's, is drawn for real
 	bool near_on = true, force_place = false, stale = true, busy = true, lod_stale = true;
 	int last_cx = 0, last_cz = 0, last_sy = 0;
@@ -178,6 +180,9 @@ public:
 	int biome(int64_t x, int64_t z) const;
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
+	godot::PackedByteArray roofs(int64_t x, int64_t z, int n) const;
+	godot::PackedByteArray shore(int64_t x, int64_t z, int n) const;
+	godot::PackedFloat32Array plumes(double x, double z, double r) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
 	int pocket(double x, double y, double z, int most) const;
 	godot::PackedInt32Array forage(double x, double y, double z, int r, const godot::PackedInt32Array &ids) const;
@@ -212,6 +217,7 @@ public:
 	void set_camera(const godot::Array &frustum, float detail, int deep_columns, int fine_columns);
 	void set_bend(const godot::Vector4 &bend, const godot::Vector3 &anchor, const godot::Transform3D &out);
 	int near_columns() const { return near_gap; }
+	void set_most(int tris) { if (tris != most) stale = true; most = tris; }
 	double update_view(godot::Vector3 pos, int radius, float lod_radius, bool near, int budget_us);
 	void clear_render();
 	void clear_lods();

@@ -212,9 +212,9 @@ struct PlaceBuilder : Builder {
 		}
 	}
 	// What a point looks like from far away at ground level. Everything that stands above is added by mesh_far.
-	bool far(const Generator &g, int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side) const override {
-		bool hit = false;
-		if (step > 32) return false;
+	int far(const Generator &g, int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side) const override {
+		int hit = 0;
+		if (step > 32) return 0;
 		touching(x, z, x, z, [&](int i) {
 			const PlaceDef &p = places[i];
 			auto d = data(i);
@@ -239,12 +239,12 @@ struct PlaceBuilder : Builder {
 					const BlockDef &w = REG[g.water];
 					h = float(wet);
 					rgb[0] = uint8_t(w.r * 0.8f); rgb[1] = uint8_t(w.g * 0.9f); rgb[2] = uint8_t(w.b * 0.9f);
-					hit = true;
+					hit = 2;
 				} else if (floor_y >= 0) {
 					const BlockDef &w = REG[id];
 					h = float(floor_y);
 					rgb[0] = w.r; rgb[1] = w.g; rgb[2] = w.b;
-					hit = true;
+					hit = 1;
 				}
 			}
 		});
@@ -254,7 +254,7 @@ struct PlaceBuilder : Builder {
 	// arches and bridge decks still open underneath.
 	void mesh_far(const Generator &g, int x0, int z0, int size, int step, Geo &out, float &ymax) const override {
 		if (step > 64) return;
-		const int cells = far_cells, s = std::max(cells < 4 ? 4 : 2, step / cells), N = size / s, M = N + 2;
+		const int cells = far_cells, s = std::max(int(far_least), step / cells), N = size / s, M = N + 2;
 		touching(x0 - s, z0 - s, x0 + size + s - 1, z0 + size + s - 1, [&](int i) {
 			const PlaceDef &p = places[i];
 			auto d = data(i);
@@ -265,6 +265,9 @@ struct PlaceBuilder : Builder {
 			lo = std::max(0, std::max(lo, ground - 8)) / s; hi = std::min(WH, hi) / s + 1;
 			const int H = hi - lo;
 			if (H <= 0) return;
+			// a building with glass in it gets lit windows at night, painted by lod.gdshader (code 17)
+			bool glazed = H * s > 11;
+			if (glazed) { glazed = false; for (uint16_t id : p.pal) glazed = glazed || REG[id].window; }
 			// the part of the tile that this place touches
 			const int px = across(p.x, x0), pz = z0 - p.z;
 			auto cell = [&](int v) { return int(std::floor(v / double(s))); };
@@ -362,7 +365,7 @@ struct PlaceBuilder : Builder {
 								P[c][v] = float((b + off[v] + (c >= 2 ? h : 0)) * s);
 								P[c][1] += 0.45f;
 								ymax = std::max(ymax, P[c][1]);
-								A[c][0] = red; A[c][1] = green; A[c][2] = blue; A[c][3] = uint8_t(f * 30 + (id >> 16 & 15));
+								A[c][0] = red; A[c][1] = green; A[c][2] = blue; A[c][3] = uint8_t(f * 30 + (glazed && ax != 1 && !(id >> 16 & 15) ? 17 : (id >> 16 & 15)));
 							}
 							if ((dir < 0) != (ax == 2)) out.quad(P, A, false);
 							else {

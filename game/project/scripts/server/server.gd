@@ -32,6 +32,8 @@ var save_fails := 0 ## in a row
 var save_again := 0 ## when to try again after a failed save
 var saved_at := 0 ## when the last save worked
 var time := 300.0
+var sky := "" ## weather chosen by an admin, "" leaves it to Weather
+var sky_until := 0.0
 var next_id := 1
 var turn := 0 ## counts what is sent about moving things
 var ticks := 0 ## counts the steps of water and animals
@@ -150,6 +152,11 @@ func send(p: Dictionary, kind: String, data: Variant = null) -> void:
 func tell(p: Dictionary, text: String, color := "") -> void: send(p, "chat", ["", text, color])
 func broadcast(kind: String, data: Variant) -> void:
 	for p in players.values(): if p.ready: send(p, kind, data)
+## An admin's weather, the same everywhere, for ten minutes.
+func set_sky(kind: String) -> void:
+	sky = kind
+	sky_until = time + 600.0
+	broadcast("sky", sky)
 func announce(text: String, color := "") -> void:
 	say(text)
 	broadcast("chat", ["", text, color])
@@ -332,7 +339,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.last = Time.get_ticks_msec()
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
-		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back})
+		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back, "sky": sky})
 	send(p, "lights", lights.everything())
 	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
@@ -480,6 +487,7 @@ func _process(dt: float) -> void:
 		acc.half = 0.0
 	if acc.sec >= 1.0:
 		acc.sec = 0.0
+		if sky != "" and time > sky_until: set_sky("")
 		if until_empty: # started by a player's own game: close shortly after they leave
 			alone = alone + 1 if players.is_empty() else 0
 			if alone > (6 if visited else 90): stop()

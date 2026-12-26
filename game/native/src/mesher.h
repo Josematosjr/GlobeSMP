@@ -212,11 +212,11 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 	thread_local std::vector<uint8_t> flags; // per block id
 	thread_local std::vector<int> q, lamps, dims;
 	thread_local std::vector<uint64_t> shut(RS * RS); // opaque blocks, one bit per x
-	enum { OPAQUE = 1, CUBE = 2, OTHER = 4, LAMP = 8, DIM = 16 };
+	enum { OPAQUE = 1, CUBE = 2, OTHER = 4, LAMP = 8, DIM = 16, LEAF = 32 };
 	flags.assign(65536, 0);
 	for (size_t i = 0; i < REG.d.size(); i++) {
 		const BlockDef &d = REG.d[i];
-		flags[i] = (d.opaque ? OPAQUE : 0) | (d.shape == SHAPE_CUBE ? CUBE : 0) | (plantlike(d) || d.shape == SHAPE_MODEL || watery(d) ? OTHER : 0) | (d.light ? LAMP : 0) | (d.dim ? DIM : 0);
+		flags[i] = (d.opaque ? OPAQUE : 0) | (d.shape == SHAPE_CUBE ? CUBE : 0) | (plantlike(d) || d.shape == SHAPE_MODEL || watery(d) ? OTHER : 0) | (d.light ? LAMP : 0) | (d.dim ? DIM : 0) | (d.shape == SHAPE_CUBE && !d.opaque && d.sky_block ? LEAF : 0);
 	}
 	flags[FLOOR] = OPAQUE;
 	const uint8_t *fl = flags.data();
@@ -255,6 +255,50 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 				any_glass = any_glass || g;
 			}
 		}
+	}
+	// Crowns further away lose their notches and single twigs, which take many small faces and can't be seen from there.
+	if (rough && any_glass) {
+		const int E = CS + 2, E2 = E + 2; // one block more than the section on every side, so sections fit together
+		uint64_t leaf[E2 * E2], full[E2 * E2], put[E * E], cut[E * E]; // by row, from -2 and from -1
+		for (int y = 0; y < E2; y++)
+			for (int z = 0; z < E2; z++) {
+				const uint16_t *row = &R[ridx(-PAD, y - 2, z - 2)];
+				uint64_t l = 0;
+				for (int x = PAD - 2; x < PAD + CS + 2; x++) l |= uint64_t((fl[row[x]] & LEAF) != 0) << x;
+				leaf[z + y * E2] = l;
+				full[z + y * E2] = l | shut[(z - 2 + PAD) + (y - 2 + PAD) * RS];
+			}
+		auto count = [](const uint64_t n[6], uint64_t &one, uint64_t &two, uint64_t &four) { // six bits added up, for all x at once
+			one = two = four = 0;
+			for (int k = 0; k < 6; k++) { uint64_t c = one & n[k]; one ^= n[k]; uint64_t e = two & c; two ^= c; four |= e; }
+		};
+		for (int y = 0; y < E; y++)
+			for (int z = 0; z < E; z++) {
+				const int i = (z + 1) + (y + 1) * E2;
+				uint64_t one, two, four, air = ~full[i];
+				const uint64_t a[6] = { full[i] << 1, full[i] >> 1, full[i + 1], full[i - 1], full[i + E2], full[i - E2] };
+				count(a, one, two, four);
+				put[z + y * E] = air & four; // four sides or more are closed
+				const uint64_t b[6] = { leaf[i] << 1, leaf[i] >> 1, leaf[i + 1], leaf[i - 1], leaf[i + E2], leaf[i - E2] };
+				count(b, one, two, four);
+				cut[z + y * E] = leaf[i] & ~two & ~four; // one neighbour at most
+			}
+		const uint64_t in = ((1ull << E) - 1) << (PAD - 1);
+		for (int y = -1; y <= CS; y++)
+			for (int z = -1; z <= CS; z++) {
+				const int i = (z + 1) + (y + 1) * E;
+				uint16_t *row = &R[ridx(-PAD, y, z)];
+				for (uint64_t m = cut[i] & in; m; m &= m - 1) row[__builtin_ctzll(m)] = 0;
+				uint64_t m = put[i] & in, own = 0;
+				for (; m; m &= m - 1) {
+					const int x = __builtin_ctzll(m);
+					if (row[x]) continue; // only air
+					uint16_t id = 0;
+					for (int o : { RS * RS, 1, -1, RS, -RS, -RS * RS }) if (const uint16_t n = row[x + o]; n != FLOOR && fl[n] & LEAF) { id = n; break; }
+					if (id) { row[x] = id; own |= 1ull << x; }
+				}
+				if (y >= 0 && y < CS && z >= 0 && z < CS) glass[z + y * CS] = (glass[z + y * CS] | uint32_t(own >> PAD)) & ~uint32_t(cut[i] >> PAD);
+			}
 	}
 	const uint16_t *Rp = R.data();
 	auto opaque = [&](int i) { return bool(fl[Rp[i]] & OPAQUE); };
@@ -403,6 +447,7 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 							if (rough) { all_sk += sk; all_bl += std::max(bl, int(d.light)); continue; }
 							key |= uint64_t(ao) << (12 + c * 2) | uint64_t(sk) << (20 + c * 4) | uint64_t(std::max(bl, int(d.light))) << (36 + c * 4);
 						}
+						if (rough && cut && d.sky_block && all_sk) all_sk = f == 2 ? 60 : (f == 3 ? 24 : 48); // crowns are lit by the way they face, so whole sides become one face
 						if (rough) key = 255ull << 12 | uint64_t(even_light(all_sk, watery(REG.d[Rp[n]])) * 0x1111) << 20 | uint64_t(even_light(all_bl, false) * 0x1111) << 36;
 						mask[a + b * CS] = key | (f == 2 ? d.top : (f == 3 ? d.bottom : d.side));
 					}

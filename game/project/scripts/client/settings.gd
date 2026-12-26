@@ -93,6 +93,8 @@ func _graphics() -> void:
 	check("Shadows", "Sun shadows of land, trees, people and ships.", "shadows")
 	check("Simple lighting", "Flatter light without sun shadows. Much faster on old computers.", "simple")
 	check("Clouds", "Clouds in the sky.", "clouds")
+	check("Rain and small things in the air", "Rain, snow, leaves, sparks and distant storms.", "motes")
+	check("Bright flashes", "The land lights up with lightning. Turn off if flashing light bothers you.", "flashes")
 	check("Glow around lights", "A soft shine around lamps, windows and engines.", "bloom")
 	check("Low-resolution textures", "Coarser blocks. Saves a little memory.", "lowtex")
 
