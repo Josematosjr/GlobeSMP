@@ -7,6 +7,7 @@ class Quiet: ## the real server, but it writes down what it would send
 	extends "res://scripts/server/server.gd"
 	var sent := []
 	func send(p: Dictionary, k: String, d: Variant = null) -> void: sent.append([p.peer, k, d])
+	func send_to(to: Array, k: String, d: Variant = null) -> void: for i in to: sent.append([i, k, d])
 	func broadcast(k: String, d: Variant) -> void: sent.append([0, k, d])
 
 var s: Quiet
