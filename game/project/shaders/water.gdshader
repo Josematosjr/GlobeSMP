@@ -8,6 +8,9 @@ render_mode cull_disabled, ambient_light_disabled, depth_draw_always;
 uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec3 wpos;
 varying flat float is_top;
+#ifndef SIMPLE
+varying float sunny_;
+#endif
 void vertex() {
 	vec3 n; int f;
 	float la; vec2 u; vec3 sh;
@@ -16,39 +19,68 @@ void vertex() {
 	NORMAL = n;
 	is_top = f == 2 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	SURROUND(wpos, n)
+	if (f == 2 && fract(wpos.y) > 0.8) VERTEX.y += (sin(wpos.x * 0.35 + g_time * 1.1) + sin(wpos.z * 0.42 - g_time * 0.9)) * 0.03 * step(0.5, shade.y);
 #ifdef SIMPLE
 	lit = all_light(n, 0.0);
 #endif
 }
 #ifdef SIMPLE
 void fragment() {
-	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
-	ALBEDO = water_color.rgb * lit + g_ambient * fres * 0.8 * shade.y;
-	ALPHA = mix(0.62, 0.93, fres);
+	vec3 to = normalize(wpos - CAMERA_POSITION_WORLD), n = is_top > 0.5 ? vec3(0.0, FRONT_FACING ? 1.0 : -1.0, 0.0) : normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float fres = 0.03 + 0.97 * pow(1.0 - clamp(abs(dot(n, to)), 0.0, 1.0), 4.0);
+	vec3 r = reflect(to, n);
+	r.y = abs(r.y);
+	ALBEDO = water_color.rgb * lit * (1.0 - fres) + (air_color(r) + g_glow.rgb * g_glow.a * pow(max(dot(r, g_sun), 0.0), 90.0) * 2.0) * fres * shade.y;
+	ALPHA = mix(0.66, 0.97, fres);
+	FOG = hz;
 }
 #else
+// Small waves of blocks: heights on a grid of quarter blocks, calmer far away so nothing glitters
+vec2 wave(vec2 p, float far) {
+	p = floor(p * 4.0) / 4.0;
+	float a = sin(p.x * 0.9 + g_time * 1.1) + sin(p.y * 1.1 - g_time * 0.9) + sin((p.x + p.y) * 2.3 + g_time * 1.7) * 0.6;
+	float b = cos(p.x * 1.3 - g_time) + cos(p.y * 0.8 + g_time * 1.2) + cos((p.x - p.y) * 1.9 + g_time * 1.5) * 0.6;
+	return vec2(a, b) * mix(0.028, 0.006, smoothstep(10.0, 160.0, far));
+}
 void fragment() {
-	vec3 nw = N[2];
+	vec3 to = wpos - CAMERA_POSITION_WORLD;
+	float far = length(to);
+	to /= max(far, 0.01);
+	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (is_top > 0.5) {
-		vec2 p = floor(wpos.xz * 4.0) / 4.0;
-		float a = sin(p.x * 0.9 + g_time * 1.1) + sin(p.y * 1.1 - g_time * 0.9) + sin((p.x + p.y) * 2.3 + g_time * 1.7) * 0.5;
-		float b = cos(p.x * 1.3 - g_time) + cos(p.y * 0.8 + g_time * 1.2) + cos((p.x - p.y) * 1.9 + g_time * 1.5) * 0.5;
-		nw = normalize(vec3(a * 0.03, 1.0, b * 0.03));
-		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+		vec2 v = wave(wpos.xz, far) * (1.0 + g_cloud2.w * 0.6);
+		n = normalize(vec3(v.x, 1.0, v.y));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
 	}
-	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
-	vec2 sq = floor(wpos.xz * 2.0 + vec2(g_time * 0.35, g_time * 0.2)); // chunky patches that drift
-	float patch_ = fract(sin(dot(floor(sq / vec2(3.0, 2.0)), vec2(12.99, 78.23))) * 437.58);
-	vec3 c = water_color.rgb * (0.86 + 0.28 * patch_ * is_top);
-	ALBEDO = c;
-	ROUGHNESS = 0.12;
-	EMISSION = c * indirect() * 0.8 + g_ambient * fres * 0.8 * shade.y;
-	ALPHA = mix(0.68, 0.94, fres);
+	float open = shade.y;
+	vec3 c = water_color.rgb;
+	float face = clamp(abs(dot(n, to)), 0.0, 1.0);
+	if (is_top > 0.5 && !FRONT_FACING) { // from below: a bright window straight up, a mirror of the deep around it
+		float window = smoothstep(0.55, 0.8, face);
+		ALBEDO = vec3(0.0);
+		EMISSION = mix(g_hor * 0.8, g_zen * 1.5 + g_side * 0.3, window) + vec3(0.5, 0.8, 0.9) * g_ambient * caustic(wpos * 1.4) * 0.8;
+		ALPHA = 0.88;
+	} else {
+		float fres = 0.025 + 0.975 * pow(1.0 - face, 5.0);
+		vec3 r = reflect(to, n);
+		r.y = abs(r.y) + 0.002;
+		vec3 sky = air_color(r);
+		// clouds in the mirror, from the same pattern as the real ones
+		vec2 q = wpos.xz + r.xz / max(r.y, 0.05) * (g_cloud.z - wpos.y) + g_cloud.xy;
+		float k = puff(q / (PUFF * PUFFS), g_cloud2.x) * smoothstep(0.05, 0.25, r.y) * step(0.001, g_cloud2.y);
+		sky = mix(sky, (g_ambient + g_side * 0.6) * 1.1, k * 0.75);
+		float glint = pow(max(dot(r, g_sun), 0.0), mix(420.0, 160.0, smoothstep(10.0, 200.0, far)));
+		// foam where the picture breaks, only in wind
+		sunny_ = cloud_shade(wpos);
+		ALBEDO = c * (1.0 - fres);
+		EMISSION = c * indirect() * (0.75 + 0.25 * face) * (1.0 - fres) + (sky * fres + g_glow.rgb * g_glow.a * glint * 3.0 * sunny_) * open;
+		ALPHA = mix(0.62 + 0.2 * smoothstep(0.0, 90.0, far), 0.985, fres);
+	}
+	FOG = hz;
 }
 void light() {
 	float open = smoothstep(0.3, 1.0, shade.y);
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR * open / PI;
-	vec3 h = normalize(LIGHT + VIEW);
-	SPECULAR_LIGHT += pow(max(dot(NORMAL, h), 0.0), 220.0) * LIGHT_COLOR * ATTENUATION * open * 1.4;
+	DIFFUSE_LIGHT += (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * mix(0.4, 1.0, ATTENUATION) * sunny_ * LIGHT_COLOR * open * 0.8 / PI;
 }
 #endif

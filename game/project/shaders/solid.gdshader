@@ -5,14 +5,20 @@ render_mode cull_back, unshaded;
 render_mode cull_back, ambient_light_disabled, specular_disabled;
 #endif
 #include "block.gdshaderinc"
+#ifndef SIMPLE
+varying float sunny;
+global uniform float g_under;
+#endif
 void vertex() {
 	vec3 n; int f;
 	float la; vec2 u; vec3 sh;
 	unpack_block(VERTEX, CUSTOM0, n, f, la, u, sh);
 	layer = la; uvc = u; shade = sh;
 	NORMAL = n;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	SURROUND(w, n)
 #ifdef SIMPLE
-	lit = all_light(n, 0.0);
+	lit = all_light_at(n, 0.0, w);
 #else
 	play = is_loose(la) ? vec2(1.0, f == 2 || f == 3 ? 1.0 : 0.0) : vec2(0.0);
 #endif
@@ -27,13 +33,19 @@ void fragment() {
 	float glow = shine(q.a);
 #ifdef SIMPLE
 	ALBEDO = c * lit + c * glow;
+	FOG = hz;
 }
 #else
+	vec3 wet = vec3(0.0);
+	rain_on(c, wet, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, normalize(wp - CAMERA_POSITION_WORLD));
+	sunny = cloud_shade(wp);
 	ALBEDO = c;
-	EMISSION = c * indirect() + c * glow * 1.35;
+	EMISSION = c * indirect() + c * glow * 1.35 + wet;
+	if (g_under > 0.0) EMISSION += c * caustic(wp) * g_under * shade.y * 0.9;
+	FOG = hz;
 }
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * sunny * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
 }
 #endif

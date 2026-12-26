@@ -8,6 +8,14 @@ varying float facing;
 render_mode cull_back, ambient_light_disabled, specular_disabled, skip_vertex_transform, shadows_disabled;
 #endif
 #include "bend.gdshaderinc"
+#include "air.gdshaderinc"
+varying vec4 hz;
+varying vec3 wp;
+#ifndef SIMPLE
+varying float sunny;
+#else
+varying float shadow;
+#endif
 global uniform vec3 g_ambient;
 global uniform vec3 g_near; // the player's place in their column, and how far whole columns of blocks are drawn
 varying vec3 col;
@@ -29,6 +37,12 @@ void vertex() {
 	flatpos = v.xz - g_anchor.xz;
 	// seen from afar, step sides melt into the ground instead of glittering at sunset
 	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.92 * smoothstep(500.0, 3500.0, length(flatpos) + g_anchor.y)));
+	vec3 fv = v;
+	wp = fv;
+#ifdef SIMPLE
+	shadow = cloud_shade(fv);
+#endif
+	hz = air_between(vec3(flatpos.x, v.y - g_anchor.y, flatpos.y), g_anchor.y);
 	bend(v, n);
 	night = 1.0 - smoothstep(-0.12, 0.12, dot(n, sun));
 	VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
@@ -53,13 +67,24 @@ void fragment() {
 	lamp.r *= smoothstep(400.0, 4000.0, away) * mix(window, 1.0, smoothstep(6000.0, 16000.0, away));
 	vec3 own = (vec3(1.0, 0.56, 0.2) * (lamp.r * 0.8 + shine * shine * step(0.3, shine) * 0.5) + col * shine * 1.6) * (0.12 + 0.88 * night);
 	vec3 dark = g_ambient * (1.0 - 0.7 * night * g_bend.w); // from high up the night side is dark
-	vec3 around = own + (col * 0.92 + vec3(0.62) * sea * (0.25 + 0.75 * far)) * dark;
+	vec3 mirror = vec3(0.0);
+	if (sea > 0.01) { // the far sea mirrors the sky, with a path of light towards the sun
+		vec3 to = normalize(vec3(flatpos.x, wp.y - g_anchor.y, flatpos.y));
+		vec3 r = normalize(vec3(to.x, abs(to.y) + 0.04, to.z));
+		float fr = 0.03 + 0.97 * pow(1.0 - clamp(r.y, 0.0, 1.0), 5.0);
+		vec3 h = normalize(g_sun - to);
+		mirror = air_color(r) * fr * 0.85 + g_glow.rgb * g_glow.a * pow(max(h.y, 0.0), 180.0) * 1.6;
+	}
+	vec3 around = own + col * 0.92 * dark * (1.0 - 0.5 * sea) + mirror * sea * (1.0 - 0.8 * night * g_bend.w);
 #ifdef SIMPLE
-	ALBEDO = col * facing * g_sun_light + around;
+	ALBEDO = col * facing * shadow * g_sun_light + around;
+	FOG = hz;
 }
 #else
+	sunny = cloud_shade(wp);
 	ALBEDO = col;
 	EMISSION = around;
+	FOG = hz;
 }
-void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * LIGHT_COLOR / PI; }
+void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * sunny * LIGHT_COLOR / PI; }
 #endif

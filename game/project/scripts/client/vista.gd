@@ -27,7 +27,7 @@ func _one(a: PackedStringArray, out: String) -> void:
 	var RS := RenderingServer
 	var opts := {}
 	for s in a.slice(9): opts[s.get_slice("=", 0)] = s.get_slice("=", 1)
-	RS.render_loop_enabled = false
+	_draw(false)
 	if v.has_method("vista_set"): v.vista_set(opts)
 	var b: int = -1 if a[1] == "space" else Data.planet_index[a[1]]
 	var pos: Array
@@ -47,22 +47,32 @@ func _one(a: PackedStringArray, out: String) -> void:
 	v.underwater = opts.has("under")
 	v.cam.fov = float(a[8])
 	var t0 := Time.get_ticks_msec()
+	var said := t0
+	var frames := 0
+	var spent := 0
 	while Time.get_ticks_msec() - t0 < 60000:
 		v.cam.position = l
+		var q := Time.get_ticks_usec()
 		v.render(0.0, l)
+		spent += Time.get_ticks_usec() - q
 		_turn(v, b, pos, a)
 		await get_tree().process_frame
 		if b < 0:
 			if v.globes.values().all(func(g): return g.map != null) and Time.get_ticks_msec() - t0 > 1500: break
 			continue
 		var s: Dictionary = v.here().stats()
+		frames += 1
+		if Time.get_ticks_msec() - said > 5000:
+			said = Time.get_ticks_msec()
+			print("  waiting, drawn " + str(Engine.get_frames_drawn()) + str(RS.render_loop_enabled) + " %d frames, view %d ms, %s, %d columns, %d in work" % [frames, spent / 1000, [s.inflight, s.gen, s.lod_inflight, s.chunks, s.shown, s.near], s.columns, s.inflight + s.gen + s.lod_inflight])
 		if not s.busy and s.inflight == 0 and s.gen == 0 and s.lod_inflight == 0 and Time.get_ticks_msec() - t0 > 600 and (v.bend_t <= 0.0 or v.globes[a[1]].map): break
-	RS.render_loop_enabled = true
+	_draw(true)
+	if b >= 0: print("ready after %d ms %s" % [Time.get_ticks_msec() - t0, str(v.here().stats())])
 	for i in 12: # a few frames, so the sky's soft light and slow things settle
 		v.render(1.0 / 60.0, l)
 		_turn(v, b, pos, a)
-		if i < 8: RS.render_loop_enabled = false
-		else: RS.render_loop_enabled = true
+		if i < 8: _draw(false)
+		else: _draw(true)
 		await get_tree().process_frame
 	await RS.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(a[0] + ".png"))
@@ -82,3 +92,8 @@ func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
 		yaw = atan2(-s.x, -s.z) + deg_to_rad(float(y.substr(3)))
 	else: yaw = deg_to_rad(float(y))
 	v.cam.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+
+## Loading goes much faster without drawing. render_loop_enabled alone does not stop this engine from drawing.
+func _draw(on: bool) -> void:
+	RenderingServer.render_loop_enabled = on
+	RenderingServer.viewport_set_update_mode(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS if on else RenderingServer.VIEWPORT_UPDATE_DISABLED)

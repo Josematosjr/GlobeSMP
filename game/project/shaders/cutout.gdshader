@@ -5,6 +5,9 @@ render_mode cull_disabled, unshaded;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #endif
 #include "block.gdshaderinc"
+#ifndef SIMPLE
+varying float sunny;
+#endif
 varying flat float plant;
 void vertex() {
 	vec3 n; int f;
@@ -12,16 +15,24 @@ void vertex() {
 	unpack_block(VERTEX, CUSTOM0, n, f, la, u, sh);
 	layer = la; uvc = u; shade = sh;
 	NORMAL = n;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// wind: gusts roll over the land, tops move, roots stay
+	float gust = sin(g_time * 0.7 + w.x * 0.035 + w.z * 0.05) * 0.5 + 0.5;
+	float blow = g_cloud2.w * (0.35 + 0.65 * gust);
+	if (f >= 6) {
+		float top = (VERTEX_ID & 3) >= 2 ? 1.0 : 0.0;
+		VERTEX.x += top * (sin(g_time * 2.1 + w.x * 0.7 + w.z * 0.4) * 0.09 + 0.1) * blow;
+		VERTEX.z += top * cos(g_time * 1.7 + w.z * 0.8 + w.x * 0.3) * 0.07 * blow;
+	} else { // leaves: neighbours share corners, so whole crowns breathe together
+		VERTEX += vec3(sin(g_time * 1.6 + w.x * 0.9 + w.y * 0.7 + w.z * 0.5), sin(g_time * 1.3 + w.x * 0.6 + w.z * 0.8) * 0.6, cos(g_time * 1.5 + w.z * 0.9 + w.y * 0.6)) * 0.055 * blow;
+	}
+	SURROUND(w, n)
 #ifdef SIMPLE
-	lit = all_light(n, 0.35);
+	lit = all_light_at(n, 0.35, w);
 #else
 	play = is_loose(la) ? vec2(1.0) : vec2(0.0);
 #endif
 	plant = f >= 6 ? 1.0 : 0.0;
-	if (f >= 6) {
-		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		VERTEX.xz += sin(g_time * 1.7 + w.x * 0.6 + w.z * 0.4) * 0.05;
-	}
 }
 void fragment() {
 #ifdef SIMPLE
@@ -33,8 +44,11 @@ void fragment() {
 	float glow = shine(c.a);
 #ifdef SIMPLE
 	ALBEDO = c.rgb * lit + c.rgb * glow;
+	FOG = hz;
 }
 #else
+	sunny = cloud_shade(wp);
+	FOG = hz;
 	ALBEDO = c.rgb;
 	EMISSION = c.rgb * indirect() + c.rgb * glow * 1.35;
 	NORMAL = plant > 0.5 ? normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) : NORMAL;
@@ -42,6 +56,9 @@ void fragment() {
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);
 	float d = mix(max(dot(NORMAL, LIGHT), 0.0), 0.75, 0.35);
-	DIFFUSE_LIGHT += d * ATTENUATION * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
+	DIFFUSE_LIGHT += d * ATTENUATION * sunny * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
+	// sun through thin leaves
+	float through = pow(max(dot(-VIEW, LIGHT), 0.0), 5.0);
+	DIFFUSE_LIGHT += vec3(1.0, 1.05, 0.55) * LIGHT_COLOR * through * smoothstep(0.35, 1.0, shade.y) * mix(0.35, 1.0, ATTENUATION) * sunny * 0.75 / PI;
 }
 #endif
