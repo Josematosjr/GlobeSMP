@@ -21,8 +21,8 @@ func _ready() -> void:
 
 ## [id, count, uses left] under the mouse, or null.
 func under() -> Variant:
-	if (ui.screen == null and ui.c.menu == null) or not ui.carry.is_empty() or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE: return null
-	var n: Node = get_viewport().gui_get_hovered_control()
+	if (ui.screen == null and ui.c.menu == null) or not ui.carry.is_empty() or not Controls.pointing(): return null
+	var n: Node = Controls.pointed(get_viewport())
 	for i in 4: # a label or picture inside a button counts as the button
 		if n == null or n == ui.root: return null
 		if n is Slot: return n.item()
@@ -42,10 +42,12 @@ func step() -> void:
 	visible = true
 	size = get_combined_minimum_size()
 	var room: Vector2 = ui.root.size
-	var m: Vector2 = ui.root.get_local_mouse_position()
+	var m: Vector2 = Controls.mouse(ui.root)
+	var on := Controls.pointed(get_viewport())
+	if Controls.pad and on: m.x += on.size.x * 0.5 # beside what is chosen, not over it
 	var p := m + Vector2(18, 14)
-	if p.x + size.x > room.x - 6: p.x = m.x - size.x - 12
-	p.y = minf(p.y, room.y - size.y - 6)
+	if p.x + size.x > room.x - 6: p.x = m.x - size.x - 12 - (on.size.x if Controls.pad and on else 0.0)
+	p.y = minf(p.y, room.y - size.y - (52 if Controls.pad else 6)) # a controller has a line with its buttons down there
 	position = Vector2(maxf(6, p.x), maxf(6, p.y)).round()
 
 func _build(id: String, left: int) -> void:

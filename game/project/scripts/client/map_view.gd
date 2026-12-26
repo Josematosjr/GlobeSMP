@@ -181,7 +181,8 @@ func _controls() -> void:
 	holder.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 	holder.grow_horizontal = GROW_DIRECTION_BOTH
 	holder.grow_vertical = GROW_DIRECTION_BEGIN
-	holder.offset_top = -16; holder.offset_bottom = -16
+	holder.offset_top = -58 if Controls.pad else -16 # above the line with the buttons
+	holder.offset_bottom = holder.offset_top
 	# all of them, then each planet with its moons and what floats nearby
 	var groups := [[ALL]]
 	for q in Data.planets:
@@ -382,7 +383,7 @@ func _process(dt: float) -> void:
 		if spots_n != c.seen.size(): _title()
 		_params() # the sun moves on
 		marks.queue_redraw()
-		_point(get_local_mouse_position())
+		_point(Controls.mouse(self))
 
 func _params() -> void:
 	mat.set_shader_parameter("size", size)
@@ -649,7 +650,7 @@ func _draw_marks() -> void:
 func _point(at: Vector2) -> void:
 	var best: Dictionary = {}
 	var near := 15.0
-	var inside: bool = get_viewport().gui_get_hovered_control() == self
+	var inside: bool = (Controls.pointed(get_viewport()) == self or Controls.pad and Controls.me.pointer.roam)
 	if inside: for q in on_screen: if q[0].distance_to(at) < near:
 		near = q[0].distance_to(at)
 		best = q[1]
@@ -718,7 +719,7 @@ func _draw_worlds() -> void:
 	worlds.draw_circle(m, 40, Color(1.0, 0.55, 0.16), true, -1, true)
 	worlds.draw_circle(m, 34, Color(1.0, 0.72, 0.3), true, -1, true)
 	worlds.draw_circle(m, 25, Color(1.0, 0.86, 0.52), true, -1, true)
-	var over := _disc_at(get_local_mouse_position())
+	var over := _disc_at(Controls.mouse(self))
 	var in_space: String = Space.nearest(c.player.pos()).id if c.view.body < 0 and c.player.pos_ok else ""
 	for id in discs:
 		var d: Dictionary = discs[id]
@@ -740,6 +741,26 @@ func _draw_worlds() -> void:
 func _disc_at(at: Vector2) -> String:
 	for id in discs: if discs[id].at.distance_to(at) < discs[id].r + 10: return id
 	return ALL
+
+# ------------------------------------------------------------------ controller
+## The left stick moves over the map, the triggers and the right stick go closer. Between the worlds the pointer moves instead.
+func pad_help() -> String: return "[pad:ls] Move   [pad:rs] Zoom"
+
+func pad_sticks(ls: Vector2, rs: Vector2, dt: float) -> bool:
+	var q: Pointer = Controls.me.pointer
+	if planet != ALL:
+		var by := -rs.y + float(Controls.me.held.get("rt", 0.0)) - float(Controls.me.held.get("lt", 0.0))
+		if absf(by) > 0.05: zoom_by(exp(by * 2.2 * dt), size / 2)
+	if ls == Vector2.ZERO: return q.roam
+	if planet == ALL:
+		if not q.roam: q.spot = size / 2 if q.on == null else q.spot
+		q.spot = (q.spot + ls * 620.0 * dt).clamp(Vector2(20, 20), size - Vector2(20, 20))
+		return true
+	goal = null
+	hold = null
+	mid += Vector2(ls.x / lerpf(maxf(0.25, cos(mid.y)), 1.0, flat_k), -ls.y) * 640.0 * dt / r
+	q.spot = size / 2
+	return true
 
 # ------------------------------------------------------------------ mouse
 func _gui_input(e: InputEvent) -> void:

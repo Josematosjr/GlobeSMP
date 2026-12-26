@@ -8,6 +8,7 @@ var ents := Ents.new()
 var held_light := HeldLight.new()
 var parts: Array = [] ## features in their own files, see part.gd
 var ui := Ui.new()
+var controls := Controls.new() ## keyboard, mouse and controller, see controls.gd
 var cine := Cine.new()
 var sfx := Sfx.new()
 var state := "menu" ## menu, connect, choose, intro, play
@@ -40,7 +41,8 @@ var own_server := false
 var retry := 0
 var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
-	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
+	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
+	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
 
@@ -76,6 +78,8 @@ func _ready() -> void:
 	parts = ClientPart.all(self)
 	for q in parts: ui.more.merge(q.screens())
 	cine.setup(self)
+	add_child(controls)
+	controls.setup(self)
 	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
@@ -209,6 +213,7 @@ func menu_settings() -> void:
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(p)
 	r.add_child(cc)
+	r.set_meta("back", func(): main_menu())
 	show_menu(r)
 
 ## Once, in the story of a new player. Later only clothes change, at a wardrobe: part_wardrobe.gd.
@@ -260,7 +265,7 @@ func choose_world() -> void:
 
 func mouse_free(v: bool) -> void:
 	mouse_is_free = v
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if v else Input.MOUSE_MODE_CAPTURED
+	Controls.mouse_free(v)
 
 # ------------------------------------------------------------------ connecting
 func join(a: String) -> void:
@@ -556,6 +561,7 @@ func bench() -> void:
 	cc.add_child(p)
 	var pg := page()
 	pg.add_child(cc)
+	pg.set_meta("back", func(): main_menu())
 	show_menu(pg)
 
 func intro_done() -> void:

@@ -14,6 +14,7 @@ t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
+t controls timeout 60 $G --headless --path ../project -- --selftest controls || bad=1
 t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
 t creatures timeout 100 $G --headless --path ../project -- --selftest creatures --port 24621 --data $(mktemp -d) || bad=1
@@ -37,9 +38,10 @@ t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=
 t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 t eat ./test_eat.sh & a=$!
+t pad ./test_pad.sh & d=$!
 t wardrobe ./test_wardrobe.sh & b=$!
 t trade ./test_trade.sh & c=$!
-t combat ./test_combat.sh & d=$!
+t combat ./test_combat.sh & e=$!
 t gear ./test_gear.sh & f=$!
-wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $f || bad=1
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1; wait $f || bad=1
 exit $bad

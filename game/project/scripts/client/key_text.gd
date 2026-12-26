@@ -9,6 +9,7 @@ var align := HORIZONTAL_ALIGNMENT_LEFT
 var wrap := false ## break lines at this control's width
 var outline := 0
 var parts := []
+var said := "" ## the text with the keys or buttons it shows now
 var rows := [] ## [first, last, width]
 var line := 0.0
 
@@ -24,10 +25,24 @@ static func make(t: String, size_ := 15, c := Kit.TEXT, wrap_width := 0.0, outli
 	return k
 
 func set_text(t: String) -> void:
-	if t == text and not parts.is_empty(): return
+	if t == text and said != "": return
 	text = t
-	parts = Keys.parse(t)
+	_read()
+
+func _read() -> void:
+	said = Controls.words(text)
+	parts = Keys.parse(said)
 	_flow()
+
+## Another device is used, or its buttons mean something else now.
+func again() -> void:
+	if not text.contains("["): return
+	if Controls.words(text) != said: _read()
+	queue_redraw() # the same button looks different on another controller
+
+func _enter_tree() -> void:
+	add_to_group("keytext")
+	again()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_RESIZED: _flow()
@@ -38,7 +53,7 @@ func _w(p: Array) -> float:
 
 func _flow() -> void:
 	rows = []
-	line = px * (1.75 if text.contains("[key:") else 1.4)
+	line = px * (1.75 if (said.contains("[key:") or said.contains("[pad:")) else 1.4)
 	var room := maxf(size.x, custom_minimum_size.x) if wrap else INF
 	var x := 0.0
 	var first := 0

@@ -122,7 +122,11 @@ static func _cost(ok: Callable) -> void:
 		inv.resize(Game.EQUIP)
 		inv[38] = [id, 1, 600]
 		part.s.players[i] = {"ready": true, "started": true, "gear": Gear.kind_of(inv[38]), "gear_at": 0, "gear_use": 0.0, "gear_told": 0.0, "gear_kept": 0.0, "anim": [Avatar.GLIDE, Avatar.JET][i % 2], "veh": "", "mode": "survival", "inv": inv, "slot": 0, "dirty": false, "inv_dirty": false}
-	var t := Time.get_ticks_usec()
-	for i in 50: part.step(0.2) # the server asks five times a second
-	var ms := (Time.get_ticks_usec() - t) / 1000.0 / 10.0
+	var took := []
+	for i in 50: # the server asks five times a second
+		var t := Time.get_ticks_usec()
+		part.step(0.2)
+		took.append(Time.get_ticks_usec() - t)
+	took.sort()
+	var ms: float = took[25] * 5 / 1000.0 # the middle one, so that other work on this computer doesn't count
 	ok.call("forty flying players cost next to nothing", ms < 5.0 and part.s.players[1].inv[38][2] == 500 and part.s.players[0].inv[38][2] == 590, "%.2f ms a second, %.1f short messages a second each" % [ms, part.s.sent / 10.0 / 40.0])
