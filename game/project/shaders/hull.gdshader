@@ -2,14 +2,33 @@ shader_type spatial;
 // Every craft: painted plates, dark glass and lamps in one draw call. The vertex alpha says which: 1 plate, 0.88 smooth paint, 0.5 glass, 0 lamp.
 uniform sampler2D plates : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D sheet : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D emblems : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable; // data/decals.map
+instance uniform vec4 side = vec4(0.0); // an emblem on both sides: its square + 1, z, y, half its height
+instance uniform vec4 top = vec4(0.0); // and seen from above on both wings: 1, x, z, half its height
+instance uniform vec4 ink = vec4(1.0); // its colour, and how far it is stretched along the hull
 global uniform vec3 g_ambient;
 varying flat float kind;
 varying vec3 col;
+varying vec3 own;
+varying vec3 own_n;
+float cell(vec2 q) { // -1 to 1 in both directions
+	vec2 uv = (vec2(mod(side.x - 1.0, 4.0), floor((side.x - 1.0) / 4.0)) + clamp(q * 0.5 + 0.5, 0.0, 1.0)) / vec2(4.0, 2.0);
+	return step(max(abs(q.x), abs(q.y)), 1.0) * textureGrad(emblems, uv, dFdx(q) * vec2(0.125, 0.25), dFdy(q) * vec2(0.125, 0.25)).r;
+}
+float emblem() { // the nose is to the right of the picture
+	float a = abs(own_n.x) > 0.35 ? cell(vec2((side.y - own.z) / (side.w * ink.w), (side.z - own.y) / side.w)) : 0.0;
+	if (top.x > 0.5 && own_n.y > 0.6) a = max(a, cell(vec2((abs(own.x) - top.y) * sign(own.x), own.z - top.z) / top.w));
+	return a;
+}
 void vertex() {
+	own = VERTEX;
+	own_n = NORMAL;
 	kind = COLOR.a;
 	col = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 }
 void fragment() {
+	vec3 col = col;
+	if (side.x > 0.5 && kind > 0.75) col = mix(col, ink.rgb, emblem());
 	if (kind > 0.75 && kind < 0.95) {
 		float t = texture(sheet, UV).r;
 		ALBEDO = col * t * t;

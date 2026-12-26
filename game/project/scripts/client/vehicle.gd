@@ -144,18 +144,40 @@ static func _coat(m: ArrayMesh, light: Color, mark: Color) -> ArrayMesh:
 
 ## What its owner had done at a shipyard: the paint, and what was bolted on (ship_kit.gd).
 func wear(fit: Dictionary) -> void:
-	var id: String = fit.get("paint", "white")
+	_emblem(fit)
+	var id: String = Refit.look(fit, "paint")
 	var levels: Array = Refit.parts(kind).map(func(k: String) -> int: return clampi(int(fit.get(k, 0)), 0, 3))
-	var now := "%s %s" % [id, levels]
-	if now == get_meta("worn", "white [0, 0, 0, 0]") or body == null: return
+	var lamps: String = Refit.look(fit, "lights")
+	var now := "%s %s %s" % [id, levels, lamps]
+	if now == get_meta("worn", "white [0, 0, 0, 0] none") or body == null: return
 	set_meta("worn", now)
 	body.mesh = ShipKit.with(kind, built[kind].body, built[kind], levels)
+	if lamps != "none": body.mesh = ShipKit.lit(kind, body.mesh, Color(Refit.looks("lights")[lamps].color))
 	body.set_meta("plain", body.mesh)
 	if data.get("kind", "") == "boat": _arm(levels[-1])
 	if id == "white" and not has_meta("painted"): return
 	set_meta("painted", true)
 	var q: Dictionary = Refit.book().paints.get(id, Refit.book().paints.white)
 	dress(Color(q.hull), Color(q.mark))
+
+var trail := "" ## what it leaves behind in flight, drawn by trails.gd
+## The picture on its sides and wings, and the colour of its engines.
+func _emblem(fit: Dictionary) -> void:
+	var now := "%s %s %s" % [fit.get("decal"), fit.get("trail"), fit.get("paint")]
+	if now == get_meta("emblem", "<null> <null> <null>") or body == null: return
+	set_meta("emblem", now)
+	var o: Dictionary = Refit.looks("decal").get(Refit.look(fit, "decal"), {})
+	var at: Array = ShipKit.EMBLEM.get(kind, [])
+	var on: bool = o.has("cell") and not at.is_empty()
+	for i in get_children(): if i is MeshInstance3D and (i == body or i.visibility_range_begin > 0.0):
+		var ink := Color(Refit.looks("paint").get(Refit.look(fit, "paint"), Refit.looks("paint").white).mark).srgb_to_linear()
+		i.set_instance_shader_parameter("side", Vector4(o.cell + 1.0, at[0][0], at[0][1], at[0][2]) if on else Vector4.ZERO)
+		i.set_instance_shader_parameter("top", Vector4(1.0, at[1][0], at[1][1], at[1][2]) if on else Vector4.ZERO)
+		i.set_instance_shader_parameter("ink", Vector4(ink.r, ink.g, ink.b, o.get("wide", 1.0)))
+	trail = Refit.look(fit, "trail")
+	if trail == "none": trail = ""
+	var c := Color(Refit.looks("trail")[trail].color).srgb_to_linear() if trail else Color.BLACK
+	for f in [plumes, lifts]: if f: f.set_instance_shader_parameter("tint", Vector4(c.r, c.g, c.b, 1.0 if trail else 0.0))
 
 var bow: MeshInstance3D ## the harpoon gun of a boat, which turns by itself
 func _arm(n: int) -> void:

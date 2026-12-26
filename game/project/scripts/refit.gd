@@ -1,6 +1,6 @@
 class_name Refit
 ## What a ship can do: how it was built plus what its owner had built in later. The same on both sides.
-## A ship keeps "fit": {"guns": 0 to 3, "engines", "shield", "hold", "paint": id}. All numbers are in data/space.json.
+## A ship keeps "fit": {"guns": 0 to 3, "engines", "shield", "hold", "paint": id, "decal": id, "trail": id, "lights": id}. All numbers are in data/space.json.
 ## Boats work the same way with parts of their own (motor, plates, locker, harpoon), from data/boats.json.
 
 static var _book := {}
@@ -14,6 +14,10 @@ static func boats() -> Dictionary:
 	if _boats.is_empty(): _boats = JSON.parse_string(FileAccess.get_file_as_string("res://data/boats.json"))
 	return _boats
 static func is_boat(item: String) -> bool: return Data.item(item).get("vehicle", {}).get("kind", "") == "boat"
+## What only changes how a ship looks: the key in "fit" -> [its list in space.json, what a new ship has].
+const LOOKS := {"paint": ["paints", "white"], "decal": ["decals", "none"], "trail": ["trails", "none"], "lights": ["lights", "none"]}
+static func look(fit: Dictionary, what: String) -> String: return fit.get(what, LOOKS[what][1])
+static func looks(what: String) -> Dictionary: return book()[LOOKS[what][0]]
 const SHIP := ["guns", "engines", "shield", "hold"]
 ## What can be built into this kind of craft, in the order everything shows it.
 static func parts(item: String) -> Array: return boats().parts if is_boat(item) else SHIP

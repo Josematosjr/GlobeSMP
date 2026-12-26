@@ -26,13 +26,13 @@ func act(p: Dictionary, a: Array) -> void: # what, more
 		"away":
 			var ship: Dictionary = s.station.own_ship(p)
 			if not ship.is_empty() and ship.get("yard", "") != "": leave(ship)
-		"refit", "paint", "repair", "fuel":
+		"refit", "paint", "decal", "trail", "lights", "repair", "fuel":
 			if a.size() < 3: return
 			var ship := _here(p, a[2])
 			if ship.is_empty(): return
 			match a[0]:
 				"refit": _build(p, ship, a[1])
-				"paint": _paint(p, ship, a[1])
+				"paint", "decal", "trail", "lights": _look(p, ship, a[0], a[1])
 				"repair": _repair(p, ship)
 				"fuel": _fuel(p, ship)
 
@@ -130,10 +130,12 @@ func _build(p: Dictionary, ship: Dictionary, what: String) -> void:
 	ship.fit = fit
 	done(p, ship, what)
 
-func _paint(p: Dictionary, ship: Dictionary, id: String) -> void:
-	var o: Dictionary = Refit.book().paints.get(id, {})
-	if o.is_empty() or ship.get("fit", {}).get("paint", "white") == id: return
+## Paint, emblem, trail and lights: what only looks good.
+func _look(p: Dictionary, ship: Dictionary, what: String, id: String) -> void:
+	var o: Dictionary = Refit.looks(what).get(id, {})
+	if o.is_empty() or Refit.look(ship.get("fit", {}), what) == id: return
 	if Refit.is_boat(ship.item): # at a dock the owner does it with a dye
+		if what != "paint": return
 		var dye: String = Refit.boats().coat[id]
 		if p.mode != "creative":
 			if Game.count_of(p.inv, dye) < 1: return _tell(p, "%s needs a %s." % [o.name, Data.item_name(dye)])
@@ -141,7 +143,7 @@ func _paint(p: Dictionary, ship: Dictionary, id: String) -> void:
 			p.inv_dirty = true
 	elif not s.part("trade").charge(p, int(o.credits), "paint"): return
 	var fit: Dictionary = ship.get("fit", {})
-	fit.paint = id
+	fit[what] = id
 	ship.fit = fit
 	done(p, ship, "paint")
 

@@ -169,6 +169,10 @@ static func paint() -> ShaderMaterial:
 		look.shader = preload("res://shaders/hull.gdshader")
 		look.set_shader_parameter("plates", plates())
 		look.set_shader_parameter("sheet", Curved.sheet())
+		var im := Image.new()
+		im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://data/decals.map"))
+		im.generate_mipmaps()
+		look.set_shader_parameter("emblems", ImageTexture.create_from_image(im))
 	return look
 
 ## Panel lines and worn plates, 16 pixels to a metre like the blocks.

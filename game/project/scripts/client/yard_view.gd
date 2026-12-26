@@ -8,7 +8,7 @@ extends Control
 
 const FAR := 26.0
 const WIDE := 400.0
-const NAMES := {"guns": "Blasters", "engines": "Engines and fuel", "shield": "Shield", "hold": "Cargo hold", "paint": "Paint", "hull": "Hull",
+const NAMES := {"guns": "Blasters", "engines": "Engines and fuel", "shield": "Shield", "hold": "Cargo hold", "paint": "Paint and looks", "hull": "Hull",
 	"motor": "Motors", "plates": "Hull plating", "locker": "Lockers", "harpoon": "Harpoon gun"}
 
 var c
@@ -143,7 +143,7 @@ func _place() -> void:
 
 func _sub(k: String) -> String:
 	var s := ship()
-	if k == "paint": return Refit.book().paints.get(s.get("fit", {}).get("paint", "white"), {}).get("name", "")
+	if k == "paint": return Refit.looks("paint").get(Refit.look(s.get("fit", {}), "paint"), {}).get("name", "")
 	if k == "hull": return "Dented, %d%% left" % roundi(100.0 * (1.0 - float(s.dent))) if float(s.get("dent", 0.0)) > 0.005 else "In good shape"
 	var n := Refit.level(s, k)
 	return Refit.steps(k)[n - 1].name if n > 0 else "As it was built"
@@ -205,7 +205,7 @@ func fill() -> void:
 	list.add_child(title)
 	list.add_child(Kit.label("%s, %s. %s" % [Data.item_name(s.item), Ships.spec(s.item)["class"], yard.get("name", "")], 13, Kit.DIM))
 	match open:
-		"paint": _paints(s)
+		"paint": _looks(s)
 		"hull": _hull(s)
 		_:
 			_steps(s, open, yard)
@@ -280,27 +280,74 @@ func _hull(s: Dictionary) -> void:
 	b.disabled = c.stats.get("credits", 0) < cost and not c.creative()
 	list.add_child(_box(Kit.col([Kit.row([Kit.label("%d%% of the hull is left" % roundi(100 - dent * 100), 16), Kit.space(), b], 8), Kit.label("Without repairs your ship can take that much less.", 13, Kit.DIM, true)], 4)))
 
-func _paints(s: Dictionary) -> void:
-	var now: String = s.get("fit", {}).get("paint", "white")
+const TABS := {"paint": "Paint", "decal": "Emblem", "trail": "Trail", "lights": "Lights"}
+var tab := "paint"
+var _pictures := {} ## emblem -> its picture
+
+func _looks(s: Dictionary) -> void:
+	if Refit.is_boat(s.item): tab = "paint"
+	else:
+		var row := Kit.row([], 6)
+		for k in TABS:
+			var b := Kit.button(TABS[k], func():
+				tab = k
+				fill())
+			b.disabled = k == tab
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
+			row.add_child(b)
+		list.add_child(row)
+	_choices(s, tab)
+
+## One of the squares of data/decals.map.
+func _picture(cell: int) -> Texture2D:
+	if not _pictures.has(cell):
+		var all: Texture2D = Hull.paint().get_shader_parameter("emblems")
+		var im := all.get_image()
+		im.clear_mipmaps()
+		var one := im.get_region(Rect2i(cell % 4 * 128, cell / 4 * 128, 128, 128))
+		var out := Image.create(128, 128, false, Image.FORMAT_LA8)
+		for y in 128: for x in 128: out.set_pixel(x, y, Color(1, 1, 1, one.get_pixel(x, y).r))
+		out.resize(40, 40, Image.INTERPOLATE_LANCZOS)
+		_pictures[cell] = ImageTexture.create_from_image(out)
+	return _pictures[cell]
+
+func _swatch(on: Control, what: String, o: Dictionary, s: Dictionary) -> void:
+	var r := Rect2(Vector2.ZERO, on.size)
+	match what:
+		"paint":
+			on.draw_style_box(Kit.box(Color(o.hull), 5), r)
+			on.draw_rect(Rect2(on.size.x - 30, 0, 12, on.size.y), Color(o.mark))
+		"decal":
+			var paint: Dictionary = Refit.looks("paint")[Refit.look(s.get("fit", {}), "paint")]
+			on.draw_style_box(Kit.box(Color(paint.hull), 5), r)
+			if o.has("cell"): on.draw_texture_rect(_picture(o.cell), Rect2(r.get_center() - Vector2(18.0 * o.get("wide", 1.0), 18), Vector2(36.0 * o.get("wide", 1.0), 36)), false, Color(paint.mark))
+		_:
+			on.draw_style_box(Kit.box(Color(0.02, 0.03, 0.07), 5), r)
+			if not o.has("color"): return
+			var a := Color(o.color)
+			var b := Color(o.get("end", o.color))
+			if what == "lights": for i in 6: on.draw_rect(Rect2(10 + i * (on.size.x - 20) / 6.0, r.get_center().y - 2, (on.size.x - 20) / 6.0 - 5, 4), a)
+			else: for i in 24: on.draw_rect(Rect2(8 + i * (on.size.x - 16) / 24.0, r.get_center().y - 5.0 * (1.0 - i / 26.0), (on.size.x - 16) / 24.0 + 0.5, 10.0 * (1.0 - i / 26.0)), Color(a.lerp(b, i / 23.0), 1.0 - i / 25.0))
+
+func _choices(s: Dictionary, what: String) -> void:
+	var now := Refit.look(s.get("fit", {}), what)
 	var g := GridContainer.new()
 	g.columns = 3
 	for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 8)
-	for k in Refit.book().paints:
-		var o: Dictionary = Refit.book().paints[k]
+	for k in Refit.looks(what):
+		var o: Dictionary = Refit.looks(what)[k]
 		var dot := Control.new()
-		dot.custom_minimum_size = Vector2(104, 26)
+		dot.custom_minimum_size = Vector2(112, 40 if what == "decal" else 26)
 		dot.mouse_filter = MOUSE_FILTER_IGNORE
-		dot.draw.connect(func():
-			dot.draw_style_box(Kit.box(Color(o.hull), 5), Rect2(Vector2.ZERO, dot.size))
-			dot.draw_rect(Rect2(dot.size.x - 30, 0, 12, dot.size.y), Color(o.mark)))
+		dot.draw.connect(func(): _swatch(dot, what, o, s))
 		var dye: String = Refit.boats().coat[k] if Refit.is_boat(s.item) else ""
 		var ok: bool = c.creative() or (Game.count_of(c.inv, dye) > 0 if dye else c.stats.get("credits", 0) >= int(o.credits))
-		var b := Kit.button("On it now" if k == now else (Data.item_name(dye) if dye else Kit.money(int(o.credits))), _act("paint", k), false)
+		var b := Kit.button("On it now" if k == now else (Data.item_name(dye) if dye else (Kit.money(int(o.credits)) if int(o.credits) > 0 else "Take it off")), _act(what, k), false)
 		b.disabled = k == now or not ok
-		b.set_meta("try", {"paint": k})
+		b.set_meta("try", {what: k})
 		var box := _box(Kit.col([dot, Kit.label(o.name, 13), b], 5), k == now)
 		box.mouse_filter = MOUSE_FILTER_PASS
-		box.set_meta("try", {"paint": k})
+		box.set_meta("try", {what: k})
 		g.add_child(box)
 	list.add_child(g)
 
