@@ -454,7 +454,8 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var m := Air.mood("luna" if outer else pl.id, up)
 	# clouds overhead take the colour out of the light and the sky
 	var gloom: float = clampf(weather.storm * 0.75 + weather.rain * 0.45 + weather.snow * 0.3, 0.0, 0.85) * air
-	var dull: Color = m.shade * (0.62 - 0.25 * weather.storm)
+	var grey: Color = m.shade
+	var dull: Color = grey.lerp(Color(1, 1, 1) * grey.get_luminance(), 0.6) * (0.55 - 0.3 * weather.storm)
 	var ash := Color(0.42, 0.27, 0.15) if not outer and pl.id == "earth" else Color(0.5, 0.2, 0.08)
 	for k in ["zen", "hor", "side", "anti"]:
 		m[k] = (m[k] as Color).lerp(dull, gloom * (0.85 if k == "zen" else 0.7))
@@ -543,7 +544,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var cover: float = 0.0 if outer else (weather.cover if weather.cover >= 0.0 else float(m.cover))
 	var tile := 14.0 * 256.0
 	var base := 300.0
-	var tall: float = 96.0 + 70.0 * weather.storm
+	var tall: float = 128.0 + 70.0 * weather.storm
 	clouds.visible = clouds_on and not outer and cover > 0.0 and vac < 0.98 and not underwater
 	rs.global_shader_parameter_set("g_cloud", Vector4(fposmod(ox + time * 1.6, tile), fposmod(oz, tile), base, tall))
 	rs.global_shader_parameter_set("g_cloud2", Vector4(cover, 0.62 * vis * (1.0 - 0.6 * gloom) * smoothstep(0.02, 0.2, up) if clouds.visible else 0.0, maxf(weather.rain, 0.0) * float(bend_t <= 0.0), weather.wind if not outer else 0.0))

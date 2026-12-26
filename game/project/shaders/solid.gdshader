@@ -6,7 +6,6 @@ render_mode cull_back, ambient_light_disabled, specular_disabled;
 #endif
 #include "block.gdshaderinc"
 #ifndef SIMPLE
-varying float sunny;
 global uniform float g_under;
 #endif
 void vertex() {
@@ -38,14 +37,13 @@ void fragment() {
 #else
 	vec3 wet = vec3(0.0);
 	rain_on(c, wet, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, normalize(wp - CAMERA_POSITION_WORLD));
-	sunny = cloud_shade(wp);
-	ALBEDO = c;
+	ALBEDO = c * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
 	EMISSION = c * indirect() + c * glow * 1.35 + wet;
 	if (g_under > 0.0) EMISSION += c * caustic(wp) * g_under * shade.y * 0.9;
 	FOG = hz;
 }
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * sunny * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
 }
 #endif

@@ -5,9 +5,6 @@ render_mode cull_disabled, unshaded;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #endif
 #include "block.gdshaderinc"
-#ifndef SIMPLE
-varying float sunny;
-#endif
 varying flat float plant;
 void vertex() {
 	vec3 n; int f;
@@ -47,18 +44,17 @@ void fragment() {
 	FOG = hz;
 }
 #else
-	sunny = cloud_shade(wp);
 	FOG = hz;
-	ALBEDO = c.rgb;
+	ALBEDO = c.rgb * cloud_shade(wp);
 	EMISSION = c.rgb * indirect() + c.rgb * glow * 1.35;
 	NORMAL = plant > 0.5 ? normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) : NORMAL;
 }
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);
 	float d = mix(max(dot(NORMAL, LIGHT), 0.0), 0.75, 0.35);
-	DIFFUSE_LIGHT += d * ATTENUATION * sunny * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
+	DIFFUSE_LIGHT += d * ATTENUATION * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
 	// sun through thin leaves
 	float through = pow(max(dot(-VIEW, LIGHT), 0.0), 5.0);
-	DIFFUSE_LIGHT += vec3(1.0, 1.05, 0.55) * LIGHT_COLOR * through * smoothstep(0.35, 1.0, shade.y) * mix(0.35, 1.0, ATTENUATION) * sunny * 0.75 / PI;
+	DIFFUSE_LIGHT += vec3(1.0, 1.05, 0.55) * LIGHT_COLOR * through * smoothstep(0.35, 1.0, shade.y) * mix(0.35, 1.0, ATTENUATION) * 0.75 / PI;
 }
 #endif

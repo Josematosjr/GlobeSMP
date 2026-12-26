@@ -56,7 +56,7 @@ void fragment() {
 		float e = min(min(next.x, next.y), len);
 		float h = puff((id + 0.5) * unit, cover);
 		if (h > 0.03) {
-			h = ceil(h * 9.0) / 9.0;
+			h = ceil(pow(h, 1.35) * 10.0) / 10.0;
 			float lo = g_cloud.z - 12.0 * step(0.5, h), hi = g_cloud.z + g_cloud.w * h;
 			float y0 = o.y + d.y * (t0 + t);
 			float a = (lo - y0) / d.y, b = (hi - y0) / d.y;
@@ -68,9 +68,9 @@ void fragment() {
 				// how much cloud lies between here and the sun
 				float h2 = puff((id + 0.5) * unit + toward * 1.7 * unit * (0.4 + 0.6 * (1.0 - g_sun.y)), cover), h3 = h;
 				float deep = max(h2 * g_cloud.w - (y - g_cloud.z), 0.0) * (1.0 - g_sun.y * 0.7) + max(hi - y, 0.0) * (0.25 + 0.75 * max(g_sun.y, 0.0));
-				float light = exp(-deep * 0.021) * (0.72 + 0.28 * face);
+				float light = exp(-deep * 0.026) * (0.7 + 0.3 * face);
 				float rise = clamp((y - lo) / (g_cloud.w * 0.7), 0.0, 1.0);
-				vec3 c = mix(dark * (0.78 + 0.3 * rise + 0.08 * face), lit, light);
+				vec3 c = mix(dark * (0.66 + 0.42 * rise + 0.1 * face), lit, light) + g_side * (1.0 - rise) * smoothstep(0.3, 0.0, abs(g_sun.y)) * 0.16;
 				float al = 1.0 - exp(-(i1 - i0) * dense * 14.0 / C * (0.45 + h));
 				c += g_glow.rgb * g_glow.a * ahead * (1.0 - al * 0.55) * 0.5; // edges light up around the sun
 				sum += c * al * T;

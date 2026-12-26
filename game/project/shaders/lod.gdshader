@@ -11,9 +11,7 @@ render_mode cull_back, ambient_light_disabled, specular_disabled, skip_vertex_tr
 #include "air.gdshaderinc"
 varying vec4 hz;
 varying vec3 wp;
-#ifndef SIMPLE
-varying float sunny;
-#else
+#ifdef SIMPLE
 varying float shadow;
 #endif
 global uniform vec3 g_ambient;
@@ -81,10 +79,9 @@ void fragment() {
 	FOG = hz;
 }
 #else
-	sunny = cloud_shade(wp);
-	ALBEDO = col;
+	ALBEDO = col * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
 	EMISSION = around;
 	FOG = hz;
 }
-void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * sunny * LIGHT_COLOR / PI; }
+void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * LIGHT_COLOR / PI; }
 #endif

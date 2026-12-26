@@ -36,7 +36,7 @@ void sky() {
 			vec2 p = d.xz / (d.y + 0.18) * up;
 			float n = texture(g_puffs, p * vec2(0.055, 0.02) + vec2(TIME * 0.0012, 0.31)).r;
 			float line = smoothstep(0.075, 0.0, abs(n - 0.5));
-			float ray = 0.5 + 0.5 * texture(g_puffs, p * vec2(0.5, 0.03) + TIME * 0.002).r;
+			float ray = 0.5 + 0.5 * texture(g_puffs, p * vec2(0.34, 0.03) + TIME * 0.002).r * smoothstep(0.05, 0.3, d.y);
 			sum += mix(aurora_a, aurora_b, float(i) / 8.0) * line * ray * exp(-float(i) * 0.32);
 		}
 		c += sum * aurora * 0.42 * smoothstep(0.02, 0.22, d.y);

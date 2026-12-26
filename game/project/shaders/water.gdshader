@@ -8,9 +8,6 @@ render_mode cull_disabled, ambient_light_disabled, depth_draw_always;
 uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec3 wpos;
 varying flat float is_top;
-#ifndef SIMPLE
-varying float sunny_;
-#endif
 void vertex() {
 	vec3 n; int f;
 	float la; vec2 u; vec3 sh;
@@ -41,7 +38,7 @@ vec2 wave(vec2 p, float far) {
 	p = floor(p * 4.0) / 4.0;
 	float a = sin(p.x * 0.9 + g_time * 1.1) + sin(p.y * 1.1 - g_time * 0.9) + sin((p.x + p.y) * 2.3 + g_time * 1.7) * 0.6;
 	float b = cos(p.x * 1.3 - g_time) + cos(p.y * 0.8 + g_time * 1.2) + cos((p.x - p.y) * 1.9 + g_time * 1.5) * 0.6;
-	return vec2(a, b) * mix(0.028, 0.006, smoothstep(10.0, 160.0, far));
+	return vec2(a, b) * mix(0.026, 0.0015, smoothstep(6.0, 110.0, far));
 }
 void fragment() {
 	vec3 to = wpos - CAMERA_POSITION_WORLD;
@@ -71,9 +68,8 @@ void fragment() {
 		float k = puff(q / (PUFF * PUFFS), g_cloud2.x) * smoothstep(0.05, 0.25, r.y) * step(0.001, g_cloud2.y);
 		sky = mix(sky, (g_ambient + g_side * 0.6) * 1.1, k * 0.75);
 		float glint = pow(max(dot(r, g_sun), 0.0), mix(420.0, 160.0, smoothstep(10.0, 200.0, far)));
-		// foam where the picture breaks, only in wind
-		sunny_ = cloud_shade(wpos);
-		ALBEDO = c * (1.0 - fres);
+		float sunny_ = cloud_shade(wpos);
+		ALBEDO = c * (1.0 - fres) * sunny_;
 		EMISSION = c * indirect() * (0.75 + 0.25 * face) * (1.0 - fres) + (sky * fres + g_glow.rgb * g_glow.a * glint * 3.0 * sunny_) * open;
 		ALPHA = mix(0.62 + 0.2 * smoothstep(0.0, 90.0, far), 0.985, fres);
 	}
@@ -81,6 +77,6 @@ void fragment() {
 }
 void light() {
 	float open = smoothstep(0.3, 1.0, shade.y);
-	DIFFUSE_LIGHT += (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * mix(0.4, 1.0, ATTENUATION) * sunny_ * LIGHT_COLOR * open * 0.8 / PI;
+	DIFFUSE_LIGHT += (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * mix(0.4, 1.0, ATTENUATION) * LIGHT_COLOR * open * 0.8 / PI;
 }
 #endif
