@@ -136,6 +136,15 @@ try {
   await w.locator('#w-name', { hasText: 'Luna' }).waitFor(); await w.getByText("You're docked at Meridian Station.").waitFor();
   await w.locator('#dock button', { hasText: 'New Oruna' }).waitFor({ state: 'attached' }); await pause(3500); await shot(w, '12b-server-worlds');
 
+  // They leave the game in the middle of a flight: the ship is on the home screen, where it was.
+  const news = w.getByRole('button', { name: 'News' }), home = w.getByRole('button', { name: 'Home' }), flying = { item: 'ship_heron', name: 'Heron', near: 'luna', frame: 'space', pos: [-19000, 9000, 14000], q: [0, 0.6, 0, 0.8] };
+  await put(`/v1/server/players/${id}/summary`, { ship: flying });
+  await news.click(); await home.click(); await w.getByText("You're aboard the Heron, 12,710 blocks up.").waitFor(); await pause(4500); await shot(w, '12c-ship');
+  await w.mouse.move(850, 380); await w.mouse.down(); await w.mouse.move(700, 330, { steps: 6 }); await w.mouse.up(); await pause(300); await shot(w, '12d-ship-turned');
+  await w.getByRole('button', { name: 'Map', exact: true }).click(); await w.locator('#c-name', { hasText: 'Luna' }).waitFor(); await pause(4500);
+  await w.locator('.tag.you', { hasText: 'Your ship' }).waitFor({ state: 'attached' }); await shot(w, '12e-ship-on-map');
+  await put(`/v1/server/players/${id}/summary`, { ship: null }); await home.click(); await w.getByText("You're docked at Meridian Station.").waitFor(); await pause(3500); await shot(w, '12f-ship-gone');
+
   // Backend down, then recovery from another computer signs this one out.
   server.kill(); await new Promise((r) => server.once('exit', r));
   await w.getByRole('button', { name: 'News' }).click(); await w.getByRole('button', { name: 'Home' }).click();

@@ -59,6 +59,13 @@ Safe to repeat. A player only ever receives tiles for cells reported here, so un
 `PUT /v1/server/players/{player_id}/summary` every 30 s or so and when they leave:
 `{"world":"earth","x":812,"z":470,"credits":250,"nation":"Atlantis","playtime_s":5400}` (all optional; omitted fields keep their value)
 
+In flight the same call carries the ship, for the pilot and for passengers, every 30 s and when they leave. The launcher shows it on the home screen, where it was:
+`{"ship":{"item":"ship_wren","name":"Wren","near":"luna","frame":"space","pos":[-9000,6000,-14000],"q":[0,0.6,0,0.8]}}`
+- `near` is the closest world or station, `pos` the way from its centre in blocks, `q` the rotation (nose at -Z).
+- `frame` is `space` for fixed axes, or `world` when the ship stays over the same ground; then `pos` and `q` are for spin 0 and turn with the world.
+- `null` means on foot, landed, docked or in another vehicle. Left out, the last value stays. In space leave out `world`, `x` and `z`.
+- The launcher draws the ships in `src/ui/ships/`. After changing a ship's model or adding a ship, run `tools/ships.gd` in the game project and add new ones to `SHIPS` in `src/ui/space/ship.js`.
+
 If the backend is down, keep the game running and retry later; only new joins fail.
 
 ## 4. Releases
