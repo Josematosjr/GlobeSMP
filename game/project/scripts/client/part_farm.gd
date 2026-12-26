@@ -39,6 +39,9 @@ func use(t: Dictionary, it: Dictionary) -> bool:
 		var at := Vector3i(t.x, t.y, t.z)
 		if Data.fills(t.id): at += Vector3i(t.normal)
 		p.use_wait = 0.4
+		var old := w.get_block(at.x, at.y, at.z)
+		if old >= 0 and not Data.fills(old): w.set_block(at.x, at.y, at.z, Data.bid("water")) # there at once, so it can break a fall
+		p.send() # the server should know how far down we are by now
 		Net.act("farm_pour", [at.x, at.y, at.z])
 		return _swing("splash", -8, 1.2)
 	if it.get("tool") == "hoe":
@@ -71,6 +74,10 @@ func msg(kind: String, d: Variant) -> bool:
 			c.ents.burst(c.view.loc([d[0], d[1], d[2]]), Color(d[3]), 8)
 			c.sfx.play("click", -4, 0.7)
 		"fell": _tree(d)
+		"farm_dry": # no water there after all: a fall that it seemed to break counts
+			var p: Player = c.player
+			if c.now - p.saved[1] < 2.0 and p.saved[0] > 4.0 and not p.can_fly: Net.act("fall", [p.saved[0]])
+			p.saved = [0.0, -9.0]
 		_: return false
 	return true
 

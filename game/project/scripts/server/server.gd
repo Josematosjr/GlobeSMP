@@ -649,8 +649,21 @@ func _tick(dt: float) -> void:
 ## Tells everyone who is near about changed blocks. Whoever is far away or on another planet is sent the
 ## whole column when they come close: their version of it is out of date. The one who made the change hears it
 ## too: they already show it, but somebody else's news may have crossed it on the way.
+var gathers := false
+var gathered := PackedInt32Array()
+## Everything f changes on this world reaches the players as one message: for whatever takes several blocks at once.
+func together(b: int, f: Callable) -> void:
+	if gathers: return f.call()
+	gathers = true
+	f.call()
+	gathers = false
+	var ch := gathered
+	gathered = PackedInt32Array()
+	send_blocks(b, ch)
+
 func send_blocks(b: int, ch: PackedInt32Array) -> void:
 	if ch.is_empty(): return
+	if gathers: return gathered.append_array(ch)
 	yard.changed(b, ch)
 	var pl: Dictionary = Data.planets[b]
 	var touched := {}
@@ -984,7 +997,9 @@ func wear(p: Dictionary) -> void:
 	var s = p.inv[p.slot]
 	if s == null or s[2] <= 0 or p.mode == "creative": return
 	s[2] -= 1
-	if s[2] <= 0:
+	if s[2] <= 0 and Data.item(s[0]).has("tank"): # an empty tank is no reason to throw a tool away
+		if not Gear.refill(p.inv, p.slot): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
+	elif s[2] <= 0:
 		p.inv[p.slot] = null
 		send(p, "broke", s[0])
 	p.inv_dirty = true
@@ -1065,7 +1080,7 @@ func act_quick(p: Dictionary, a: Array) -> void: # shift-click
 		else: left = Game.add_to(t[0], s[0], s[1], 0, t[0].size(), s[2])
 		p.inv[i] = [s[0], left, s[2]] if left > 0 else null
 		_moved(p, i, 100, s[0], s[1] - left)
-	elif it.has("slot") and p.inv[Game.SLOT_OF[it.slot]] == null: act_move(p, [i, Game.SLOT_OF[it.slot], 1])
+	elif it.has("slot"): act_move(p, [i, Game.SLOT_OF[it.slot], s[1]]) # what was worn there comes into this slot
 	else:
 		p.inv[i] = null
 		var left := Game.add_to(p.inv, s[0], s[1], Game.HOTBAR if i < Game.HOTBAR else 0, Game.INV if i < Game.HOTBAR else Game.HOTBAR, s[2])
@@ -1249,38 +1264,58 @@ func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
 	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
 
-func act_break(p: Dictionary, a: Array) -> void:
-	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
+func act_break(p: Dictionary, a: Array) -> void: # x, y, z, and for big tools the side that is hit, see gear.gd
+	var at := Vector3i(int(a[0]), int(a[1]), int(a[2]))
 	if p.b < 0: return
-	var w := near_world(p, x, y, z)
-	var id := w.get_block(x, y, z)
+	var w := near_world(p, at.x, at.y, at.z)
+	var id := w.get_block(at.x, at.y, at.z)
 	if id <= 0: return
-	var bl: Dictionary = Data.blocks[id]
-	var held: Dictionary = Data.item(p.inv[p.slot][0]) if p.inv[p.slot] else {}
-	var t := Game.break_time(bl, held, p.mode == "creative")
+	var held := Gear.working(p.inv[p.slot])
+	var side := int(a[3]) if a.size() > 3 and a[3] is int else -1
+	var all := Gear.cells(w, at, side, held)
+	var t := Gear.cells_time(w, all, held, p.mode == "creative")
 	var now := Time.get_ticks_msec()
 	# Leaky bucket: honest lag is fine, breaking faster than the tool allows is not.
 	p.burst = maxf(0.0, p.burst - (now - p.brk) / 1000.0) + t * 0.85
 	p.brk = now
-	if t == INF or p.burst > t * 0.85 + 0.6 or not reach_ok(p, x, y, z) or (bl.get("admin", false) and p.role != "admin") or not may_break(p, x, y, z, id):
+	if t == INF or p.burst > t * 0.85 + 0.6 or not reach_ok(p, at.x, at.y, at.z) or (Data.blocks[id].get("admin", false) and p.role != "admin") or not may_break(p, at.x, at.y, at.z, id):
 		p.burst = minf(p.burst, 2.0)
-		undo(p, x, y, z)
+		_still_there(p, Gear.reach(at, side, held) if side >= 0 else all)
 		return
-	var pl: Dictionary = Data.planets[p.b]
-	var key := "%d:%d:%d:%d" % [p.b, posmod(x, pl.width), y, z]
-	gone(p.b, x, y, z, id)
+	if all.size() == 1: _take(p, at, held)
+	else: together(p.b, func():
+		for c in all: # the tool may give up half way
+			if Gear.working(p.inv[p.slot]).get("id", "") != held.id: break
+			var o := w.get_block(c.x, c.y, c.z)
+			if o > 0 and (c == at or may_break(p, c.x, c.y, c.z, o, true)): _take(p, c, held))
+	if side >= 0 and held.has("area"): _still_there(p, Gear.reach(at, side, held))
+
+## The game of this player took these away already: tells it about those that are still there.
+func _still_there(p: Dictionary, list: Array[Vector3i]) -> void:
+	var ch := PackedInt32Array()
+	for c in list:
+		var id := world(p.b).get_block(c.x, c.y, c.z)
+		if id > 0: ch.append_array([c.x, c.y, c.z, id])
+	if not ch.is_empty(): Net._s_blocks.rpc_id(p.peer, p.b, ch)
+
+## One block goes into the player's bag, with everything that belongs to it. Whether they may is asked before.
+func _take(p: Dictionary, at: Vector3i, held: Dictionary) -> void:
+	var w := world(p.b)
+	var id := w.get_block(at.x, at.y, at.z)
+	var key := "%d:%d:%d:%d" % [p.b, posmod(at.x, int(Data.planets[p.b].width)), at.y, at.z]
+	gone(p.b, at.x, at.y, at.z, id)
 	wear(p)
 	if boxes.has(key):
 		for s in boxes[key].slots: if s: give(p, s[0], s[1], s[2])
 		boxes.erase(key)
 		mark("box", key)
 	if p.mode != "creative": for d in loot_of(p, id, held): give(p, d[0], d[1])
-	for q in parts: q.broken(p, x, y, z, id, held)
+	for q in parts: q.broken(p, at.x, at.y, at.z, id, held)
 	did(p, "break", Data.base(id))
 	# plants fall with the ground under them
-	var up := w.get_block(x, y + 1, z)
+	var up := w.get_block(at.x, at.y + 1, at.z)
 	if up > 0 and Data.blocks[up].shape == "cross":
-		set_block(p.b, x, y + 1, z, Data.after(up))
+		set_block(p.b, at.x, at.y + 1, at.z, Data.after(up))
 		if p.mode != "creative": for d in loot_of(p, up, held): give(p, d[0], d[1])
 
 func act_place(p: Dictionary, a: Array) -> void: # x, y, z
@@ -1500,7 +1535,7 @@ func _on_state(peer: int, s: Array) -> void:
 		if b != p.b: return
 		var pl: Dictionary = Data.planets[b]
 		var flat := Vector2(Space.wrap_dx(pl, pos[0] - p.pos[0]), pos[2] - p.pos[2]).length()
-		var lim := 40.0 if p.fly else 11.0
+		var lim := 40.0 if p.fly else preload("res://scripts/server/part_gear.gd").fastest(p)
 		if flat > lim * dt * 1.6 + 2.5 or pos[1] - p.pos[1] > (40.0 if p.fly else 16.0) * dt + 3.0:
 			p.seq += 1
 			send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})

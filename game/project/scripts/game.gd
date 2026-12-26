@@ -16,8 +16,7 @@ static func break_time(block: Dictionary, item: Dictionary, creative := false) -
 	if h < 0: return 0.0 if creative and block.get("admin", false) else INF # admins only, checked by the server
 	if creative: return 0.0
 	if h == 0 or (item.get("tool", "") == "shears" and block.get("pattern") in ["leaves", "wool"]): return 0.05
-	var right: bool = block.get("tool") != null and item.get("tool", "") == block.tool
-	if right: return maxf(0.05, h * 1.5 / float(item.get("speed", 1)))
+	if Gear.fits(item, block.get("tool")): return maxf(0.05, h * 1.5 / float(item.get("speed", 1)))
 	return h * (5.0 if int(block.get("tier", 0)) > 0 else 1.5)
 
 # ------------------------------------------------------------------ fighting
@@ -36,7 +35,7 @@ static func hit_damage(item: Dictionary, ready: float) -> float: return float(it
 static func can_drop(block: Dictionary, item: Dictionary) -> bool:
 	var tier := int(block.get("tier", 0))
 	if tier <= 0: return true
-	return item.get("tool", "") == block.get("tool") and int(item.get("tier", 0)) >= tier
+	return Gear.fits(item, block.get("tool")) and int(item.get("tier", 0)) >= tier
 
 static func add_to(slots: Array, id: String, count: int, from := 0, to := INV, dur := -1) -> int:
 	var it: Dictionary = Data.item(id)

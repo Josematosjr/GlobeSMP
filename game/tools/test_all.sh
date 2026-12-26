@@ -37,11 +37,11 @@ t build ./test_build.sh & e=$!
 t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=$!
 t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
-t eat ./test_eat.sh & a=$!
-t pad ./test_pad.sh & d=$!
-t wardrobe ./test_wardrobe.sh & b=$!
-t trade ./test_trade.sh & c=$!
-t combat ./test_combat.sh & e=$!
-wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
+# Every other test_*.sh in this folder runs by itself, four at a time: a new one needs no line here, only a port of its own.
+n=0; w=()
+for f in $(ls test_*.sh | grep -v "test_all\|test_speed"); do grep -q "[.]/$f" test_all.sh && continue
+	t $(basename ${f#test_} .sh) ./$f & w+=($!); n=$((n+1))
+	if [ $((n%4)) = 0 ]; then for q in ${w[@]}; do wait $q || bad=1; done; w=(); fi; done
+for q in ${w[@]}; do wait $q || bad=1; done
 t speed ./test_speed.sh || bad=1 # alone: it measures time
 exit $bad

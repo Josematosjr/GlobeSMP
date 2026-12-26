@@ -101,6 +101,7 @@ func _ready() -> void:
 	if "--bench" in OS.get_cmdline_user_args(): bench()
 	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
+	if "--geartest" in OS.get_cmdline_user_args(): add_child(load("res://scripts/geartest.gd").new())
 
 # ------------------------------------------------------------------ settings
 func save_options() -> void:
