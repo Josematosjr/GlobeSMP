@@ -40,7 +40,7 @@ func slow(dt: float) -> void:
 	if not l.is_empty(): happen(l[dice.randi() % l.size()])
 
 func _may(p: Dictionary) -> bool:
-	return p.ready and p.started and p.b >= 0 and p.mode != "creative" and Data.planets[p.b].kind != "station" and p.pos[1] < 300 and not s.part("tutorial").learning(p)
+	return p.ready and p.started and p.b >= 0 and p.mode != "creative" and not Space.flat(Data.planets[p.b]) and p.pos[1] < 300 and not s.part("tutorial").learning(p)
 
 # ------------------------------------------------------------------ what can happen here and now
 ## when: {"night": true or false, "weather": [any of these], "calm": true, "biomes": [...]}
@@ -64,7 +64,7 @@ func _can(e: Dictionary, p: Dictionary) -> bool:
 func _shows(e: Dictionary, b: int, at: Array) -> Array: return e.kinds.filter(func(k): return k.world == Data.planets[b].id and fits(k.when, b, at))
 
 func happen(p: Dictionary, which := "", way := -1) -> String:
-	if p.b < 0 or Data.planets[p.b].kind == "station": return ""
+	if p.b < 0 or Space.flat(Data.planets[p.b]): return ""
 	var l := data.filter(func(e): return e.id == which if which else e.get("weight", 0) > 0 and _can(e, p))
 	if l.is_empty(): return ""
 	var e: Dictionary = l[_weighted(l.map(func(x): return maxi(1, int(x.get("weight", 1)))))]

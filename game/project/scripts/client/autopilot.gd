@@ -106,7 +106,7 @@ func go(id: String) -> void:
 ## Where the player wakes up, {b, pos}, or {} if there is none to fly to.
 func home() -> Dictionary:
 	var h: Dictionary = p.c.home
-	if not h.has("pos") or int(h.get("b", -1)) < 0 or Data.planets[h.b].kind == "station": return {}
+	if not h.has("pos") or int(h.get("b", -1)) < 0 or Space.flat(Data.planets[h.b]): return {}
 	return h
 
 func title(id: String) -> String: return "home" if id == HOME else (str(spot(JOB).get("name", "")) if id == JOB else str(Space.planet(id).name))
@@ -209,8 +209,8 @@ func _turn() -> Basis:
 	var at: Array = p.pos()
 	return Space.basis(p.planet(), at[0], at[2], p.view.time).transposed()
 
-static func size(q: Dictionary) -> float: return 240.0 if q.kind == "station" else float(q.radius)
-static func close(q: Dictionary) -> float: return CLOSE_STATION if q.kind == "station" else float(q.radius) + CLOSE
+static func size(q: Dictionary) -> float: return Space.size(q)
+static func close(q: Dictionary) -> float: return CLOSE_STATION if q.kind == "station" else float(q.radius) + 900.0 if q.kind == "belt" else float(q.radius) + CLOSE
 
 ## The place the nose points at, HOME, or "".
 func ahead() -> String:
@@ -237,7 +237,7 @@ func ahead() -> String:
 
 func _hidden(here: Array, dir: Vector3, dist: float, but: Dictionary) -> bool:
 	for q in Data.planets:
-		if q.id == but.id or q.kind == "station": continue
+		if q.id == but.id or Space.flat(q): continue
 		var c := Space.diff(Space.POS[q.id], here)
 		var t := c.dot(dir)
 		if t > 0 and t < dist and (c - dir * t).length() < size(q) * 0.99: return true
@@ -281,6 +281,7 @@ func way(here: Array, goal: Dictionary, spot := []) -> Vector3:
 			if along <= 0 or along > dist: continue # over the horizon already
 			var round_ := (-c).angle_to(Space.diff(spot, Space.POS[q.id]))
 			r = float(q.radius) + Space.TOP + 800.0 + float(q.radius) * 0.4 * smoothstep(0.1, 1.2, round_) # wide and fast first, then in a spiral down
+		elif q.kind == "belt": r = float(q.radius) * 1.15 # around the rocks
 		elif q.kind != "station": # wide around planets, where a ship is fast
 			r = minf(maxf(float(q.radius) * 1.45, float(q.radius) + Space.TOP + 1500.0), Space.dist(Space.POS[q.id], Space.POS[goal.id]) * 0.93)
 		if far >= r and (along <= 0 or along > dist): continue
@@ -303,7 +304,7 @@ func steer(dt: float) -> Dictionary:
 	var goal: Dictionary = Space.planet(to)
 	var here := _here()
 	left = Space.dist(here, Space.POS[to]) - close(goal)
-	if left < (30.0 if goal.kind == "station" else 350.0): stopping = true
+	if left < (30.0 if Space.flat(goal) else 350.0): stopping = true
 	if stopping and absf(p.speed) < 3.0:
 		p.c.ui.tip("%s is right ahead. The ship is yours." % goal.name)
 		p.c.sfx.play("place", -4, 1.2)

@@ -185,7 +185,7 @@ func me() -> Dictionary:
 
 func _world() -> String:
 	var b: int = c.view.body
-	if b < 0 or Data.planets[b].kind == "station": b = int(c.home.get("b", 0))
+	if b < 0 or Space.flat(Data.planets[b]): b = int(c.home.get("b", 0))
 	return Data.planets[clampi(b, 0, Data.planets.size() - 1)].id if b >= 0 else "earth"
 
 func offers(where: String) -> Array:

@@ -142,11 +142,17 @@ static func _coat(m: ArrayMesh, light: Color, mark: Color) -> ArrayMesh:
 	out.surface_set_material(0, Hull.paint())
 	return out
 
-## The colours its owner chose at the shipyard.
+## What its owner had done at a shipyard: the paint, and what was bolted on (ship_kit.gd).
 func wear(fit: Dictionary) -> void:
 	var id: String = fit.get("paint", "white")
-	if id == get_meta("paint", "white"): return
-	set_meta("paint", id)
+	var levels: Array = ["guns", "engines", "shield", "hold"].map(func(k: String) -> int: return clampi(int(fit.get(k, 0)), 0, 3))
+	var now := "%s %s" % [id, levels]
+	if now == get_meta("worn", "white [0, 0, 0, 0]") or body == null: return
+	set_meta("worn", now)
+	body.mesh = ShipKit.with(kind, built[kind].body, built[kind], levels)
+	body.set_meta("plain", body.mesh)
+	if id == "white" and not has_meta("painted"): return
+	set_meta("painted", true)
 	var q: Dictionary = Refit.book().paints.get(id, Refit.book().paints.white)
 	dress(Color(q.hull), Color(q.mark))
 

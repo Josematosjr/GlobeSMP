@@ -188,7 +188,7 @@ func _screens() -> void:
 	var pl: Dictionary = p.planet()
 	_text(Vector2(530, 38), "OPEN SPACE" if space else str(pl.name).to_upper(), 20)
 	o = Vector2(640, 118)
-	if space or pl.kind != "station":
+	if space or not Space.flat(pl):
 		_draw.draw_arc(o, 54, 0, TAU, 40, TEAL, 2.0, true)
 		for i in [-1, 1]: _draw.draw_arc(o + Vector2(i * -70, 0), 88, -0.66 if i > 0 else PI - 0.66, 0.66 if i > 0 else PI + 0.66, 16, dim, 1.5, true)
 		_draw.draw_line(o - Vector2(54, 0), o + Vector2(54, 0), dim, 1.5)
@@ -205,7 +205,7 @@ func _screens() -> void:
 		var near := Space.nearest(p.pos())
 		line = "%s  %s" % [near.name, Ui.dist_text(maxf(0, Space.altitude(near, p.pos())))]
 	elif kind == "submersible": line = "DEPTH %d m" % maxf(0, Space.SEA + 1 - p.l.y)
-	elif pl.kind != "station": line = "ALT %s" % Ui.dist_text(maxf(0, p.l.y - Space.SEA))
+	elif not Space.flat(pl): line = "ALT %s" % Ui.dist_text(maxf(0, p.l.y - Space.SEA))
 	_text(Vector2(520, 212), line, 19, Color(0.85, 0.97, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 240)
 	_draw.draw_rect(Rect2(530, 226, 220, 5), Color(TEAL, 0.18))
 	_draw.draw_rect(Rect2(530, 226, 220 * clampf(absf(p.speed) / maxf(1.0, p.c.ents.ships[p.veh].get("top", 90.0)), 0, 1), 5), TEAL)

@@ -142,8 +142,8 @@ func _borders() -> void:
 	if view.body >= 0:
 		var pl := planet()
 		var p := pos()
-		if pl.kind == "station":
-			if Space.dist(Space.to_space(pl, p[0], p[1], p[2], t), Space.POS.meridian) > Space.STATION_RANGE + 80.0: _to_space(pl, p)
+		if Space.flat(pl):
+			if Space.outside(pl, Space.to_space(pl, p[0], p[1], p[2], t)) > 80.0: _to_space(pl, p)
 			return
 		if p[2] < 0 or p[2] > pl.depth: # over a pole and down the other side
 			p[2] = -p[2] if p[2] < 0 else pl.depth * 2.0 - p[2]
@@ -156,13 +156,12 @@ func _borders() -> void:
 		if l.y > Space.TOP: _to_space(pl, pos())
 		return
 	var s := pos()
-	if Space.dist(s, Space.POS.meridian) < Space.STATION_RANGE:
-		var st := Space.planet("meridian")
-		_to_body(st, s)
-		c.ui.tip("Welcome to %s." % st.name)
-		return
 	for pl in Data.planets:
-		if pl.kind != "station" and Space.altitude(pl, s) < Space.TOP - Space.SEA - 150: 
+		if Space.flat(pl) and Space.outside(pl, s) <= 0.0:
+			_to_body(pl, s)
+			c.ui.tip("Welcome to %s." % pl.name if pl.kind == "station" else "%s. %s." % [pl.name, pl.rarity])
+			return
+		if not Space.flat(pl) and Space.altitude(pl, s) < Space.TOP - Space.SEA - 150: 
 			_to_body(pl, s)
 			return
 

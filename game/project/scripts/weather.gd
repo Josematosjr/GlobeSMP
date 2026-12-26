@@ -35,7 +35,7 @@ static func front(p: Dictionary, x: float, z: float, t: float, s: int) -> float:
 ## Weather of a place, 0 to 1 each. forced: an admin's choice, one of KINDS, or "".
 static func at(p: Dictionary, biome: String, x: float, y: float, z: float, t: float, forced := "") -> Dictionary:
 	var o := NONE.duplicate()
-	if p.kind == "station" or p.id == "luna": return o
+	if Space.flat(p) or p.id == "luna": return o
 	if p.id == "ashka": o.ash = 0.45
 	if forced != "":
 		o.merge(KINDS[forced], true)

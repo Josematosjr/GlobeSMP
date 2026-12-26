@@ -128,7 +128,7 @@ func land() -> void:
 		if station_land.is_valid(): station_land.call()
 		else: p.c.ui.tip("Fly closer to a landing pad.")
 		return
-	if height > 170.0:
+	if height > 170.0 and pl.kind != "belt":
 		p.c.ui.tip("Fly lower to land.")
 		return
 	var at: Array = p.pos()
@@ -140,9 +140,12 @@ func land() -> void:
 	var pad: Dictionary = garage.landing(p, PAD_REACH) if garage else {}
 	if pad.is_empty() and p.c.get_node_or_null("part_jobs"): pad = p.c.get_node_or_null("part_jobs").landing(p, PAD_REACH) # beside the passenger
 	if garage: for q in garage.pads.values(): if q.b == p.view.body: taken.append([q.pos[0], q.pos[2], Pads.half(q.item).y + 0.5])
-	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height)
+	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height if height < INF else -99.0)
 	if to.is_empty():
-		p.c.ui.tip("No level, open ground here. Try another place.")
+		p.c.ui.tip("No level, open ground here. Try another place." if pl.kind != "belt" else "Fly over a large asteroid with a level top to land.")
+		return
+	if pl.kind == "belt" and to[1] > p.l.y - 1.0:
+		p.c.ui.tip("Fly higher, over the top of the asteroid, to land.")
 		return
 	# above everything between here and there
 	var r := Ships.radius(item())
@@ -306,13 +309,14 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	var fast: bool = can and _key(KEY_SHIFT) > 0
 	var f := _key(KEY_W) - _key(KEY_S)
 	var share := 1.0
+	var more := boosts()
 	if auto.on:
 		auto.pace = clampf(auto.pace + f * 0.5 * dt, 0.1, 1.0)
 		fast = can and _straight and not auto.stopping and auto.pace > 0.6
 		f = 1.0
 	elif p.cruise:
 		fast = fast or can and hold_boost
-		var all := most * (1.7 if fast else 1.0)
+		var all := most * (more if fast else 1.0)
 		if f > 0:
 			hold = minf(hold, all) + all * 0.45 * dt
 			if hold >= all: hold = INF
@@ -325,7 +329,7 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 			f = 1.0
 			share = minf(1.0, hold / all)
 	elif fast and f == 0: f = 1.0
-	if fast: top *= 1.7
+	if fast: top *= more
 	if auto.on:
 		top *= auto.pace
 		if not _straight: top = minf(top, maxf(top * 0.3, absf(p.speed) if _off > 0 else 0.0)) # turns without losing its speed
@@ -344,15 +348,19 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	boost = lerpf(boost, 1.0 if fast and f > 0 and want > most * 0.9 else 0.0, 1.0 - exp(-4 * dt))
 	p.c.ents.ships[p.veh].top = top
 
+## How much faster the boost makes it: little without fuel, but never nothing.
+func boosts() -> float: return 1.7 if Refit.tank(p.c.ents.ships.get(p.veh, {})) > 0.0 else 1.0 + 0.7 * float(Refit.book().fuel.sip)
+
 ## How hard the speed is felt, about -1 to 1.
 func felt() -> float: return clampf(acc / maxf(40.0, top * 0.6), -1.0, 1.0)
 
 # ------------------------------------------------------------------ over a planet or at the station
 func _air(v: Dictionary, dt: float) -> void:
-	var station: bool = p.planet().kind == "station"
+	var station: bool = Space.flat(p.planet())
 	var alt: float = p.l.y - Space.SEA
 	var most: float
-	if station:
+	if p.planet().kind == "belt": most = Space.ship_speed(v, 0.0, false)
+	elif station:
 		var at: Array = p.pos()
 		most = 50.0 + maxf(0.0, Space.dist(Space.to_space(p.planet(), at[0], at[1], at[2], 0), Space.POS.meridian) - 380.0) * 0.14
 	else:
@@ -366,8 +374,9 @@ func _air(v: Dictionary, dt: float) -> void:
 	var nose := _key(KEY_UP) - _key(KEY_DOWN)
 	var slip := _key(KEY_E) - _key(KEY_Q)
 	var quick := 1.0 - exp(-lerpf(4.2, 8.0, clampf(stick.length() * 4.0, 0, 1)) * dt) # the mouse is felt at once
-	rates.y = lerpf(rates.y, turn * lerpf(1.25, 0.8, fast) + stick.x * MOUSE.x, quick)
-	var tilt := clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * MOUSE.y
+	var agile: float = v.get("agile", 1.0) # only by hand: the autopilot flies every ship alike
+	rates.y = lerpf(rates.y, (turn * lerpf(1.25, 0.8, fast) + stick.x * MOUSE.x) * agile, quick)
+	var tilt := (clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * MOUSE.y) * agile
 	if way != Vector3.ZERO: # by itself: turn there and climb out of the air
 		var e := wrapf(atan2(-way.x, -way.z) - p.yaw, -PI, PI) if Vector2(way.x, way.z).length() > 0.05 else 0.0
 		rates.y = lerpf(rates.y, clampf(-e * 1.6, -0.9, 0.9), 1.0 - exp(-4.2 * dt))
@@ -416,7 +425,7 @@ func _air(v: Dictionary, dt: float) -> void:
 ## in the open air that holds it at a few blocks per second. _guard keeps it high enough there.
 func _solid(at: Vector3) -> bool:
 	var w: GlobeWorld = p.world()
-	if p.planet().kind == "station": # its blocks repeat every 512 like the land of a planet, but only the first copy is there
+	if Space.flat(p.planet()): # its blocks repeat every 512 like the land of a planet, but only the first copy is there
 		var x: float = p.view.ox + at.x
 		if x < 2.0 or x > p.planet().width - 2.0: return false
 	for x in [-1.9, 1.9]: for z in [-1.9, 1.9]: if not w.is_loaded(p.view.ox + int(floor(at.x + x)), p.view.oz + int(floor(at.z + z))): return false
@@ -474,15 +483,14 @@ func _guard(dt: float, nose: bool) -> void:
 func _space(v: Dictionary, dt: float) -> void:
 	var here: Array = p.pos()
 	var na := INF
-	for q in Data.planets: if q.kind != "station": na = minf(na, Space.altitude(q, here))
+	for q in Data.planets: if not Space.flat(q): na = minf(na, Space.altitude(q, here))
 	var most := Space.ship_speed(v, na, true)
-	var sd := Space.dist(here, Space.POS.meridian)
-	if sd < 60000: most = minf(most, 95.0 + maxf(0.0, sd - Space.STATION_RANGE) * 0.4)
+	for q in Data.planets: if Space.flat(q): most = minf(most, 95.0 + Space.outside(q, here) * 0.4)
 	if p.c.get_node_or_null("part_jobs"): most = minf(most, p.c.get_node_or_null("part_jobs").cap()) # slow among the rocks of a meteor shower
 	var way := _follow(dt)
 	_throttle(dt, most, v)
 	var want := Vector3(clampf(_key(KEY_SPACE) - _key(KEY_C) + _key(KEY_UP) - _key(KEY_DOWN), -1, 1) * 0.95 + stick.y * MOUSE_SPACE.y,
-		clampf(_key(KEY_D) - _key(KEY_A) + _key(KEY_RIGHT) - _key(KEY_LEFT), -1, 1) * 1.05 + stick.x * MOUSE_SPACE.x, (_key(KEY_E) - _key(KEY_Q)) * 1.5)
+		clampf(_key(KEY_D) - _key(KEY_A) + _key(KEY_RIGHT) - _key(KEY_LEFT), -1, 1) * 1.05 + stick.x * MOUSE_SPACE.x, (_key(KEY_E) - _key(KEY_Q)) * 1.5) * float(v.get("agile", 1.0))
 	if way != Vector3.ZERO:
 		var d := Basis(aim).transposed() * way
 		var off := Vector2(d.x, d.y).normalized() * minf(acos(clampf(-d.z, -1, 1)) * 2.0, 1.2) if Vector2(d.x, d.y).length() > 0.0005 else Vector2(0, 1.2 if d.z > 0 else 0.0)
@@ -513,7 +521,7 @@ func _follow(dt: float) -> Vector3:
 		flat = flat.normalized() * cos(tilt)
 		o.dir = Vector3(flat.x, sin(tilt), flat.y)
 	_off = (Basis(aim) * Vector3.FORWARD).dot(o.dir)
-	_straight = _off > 0.97 or p.view.body >= 0 and p.planet().kind != "station" and p.pitch > 0.5
+	_straight = _off > 0.97 or p.view.body >= 0 and not Space.flat(p.planet()) and p.pitch > 0.5
 	return o.dir
 
 ## Flying almost straight at a place: hold the course to it, so nobody has to correct by hand.
@@ -525,7 +533,7 @@ func _course(here: Array) -> Vector3:
 		var dist := d.length()
 		if d.z > 0 or (q.kind == "station" and dist > 400000.0): continue
 		var off := Vector2(d.x, d.y).length() / dist
-		var size: float = 0.0 if q.kind == "station" else float(q.radius) / dist
+		var size: float = 0.0 if Space.flat(q) else float(q.radius) / dist
 		if off < 0.12 + size * 0.3 and size < 0.5: return Vector3(d.y / dist, d.x / dist, 0) * 1.6
 	return Vector3.ZERO
 
