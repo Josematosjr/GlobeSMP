@@ -7,6 +7,7 @@ t lint ./lint.sh || exit 1
 t shaders ./test_shaders.sh || bad=1
 t traffic timeout 100 $G --headless --path ../project -- --selftest traffic || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
+t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
