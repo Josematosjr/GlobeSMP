@@ -62,6 +62,11 @@ static func land(w: GlobeWorld, ok: Callable) -> void:
 	for id in ["liftstone", "stormglass", "aerolith_iron_ore", "aerolith_coal_ore", "storm_titanium_ore"]: ok.call("there is %s to dig" % id, count.get(Data.bid(id), 0) > 3, str(count.get(Data.bid(id), 0)))
 	ok.call("there is ground under the clouds", deep > 5.0, str(deep))
 	ok.call("no name of a block is missing", not count.has(-1))
+	var gx := 42240
+	var gz := 41180
+	for cz in range(-1, 2): for cx in range(-1, 2): w.ensure((gx >> 5) + cx, (gz >> 5) + cz)
+	var gy := w.floor_y(gx, 80, gz)
+	ok.call("below the clouds one is outside, the land above is no roof", w.height(gx, gz) > 100.0 and w.room(gx, gy + 1, gz).is_empty() and w.roofs(gx, gz, 1, gy + 2)[0] <= gy + 1, str([w.height(gx, gz), gy, w.room(gx, gy + 1, gz), w.roofs(gx, gz, 1, gy + 2)[0]]))
 
 ## Whales and rays never swim through a mountain.
 static func life(w: GlobeWorld, ok: Callable) -> void:

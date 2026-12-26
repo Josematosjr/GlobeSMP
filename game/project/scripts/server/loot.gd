@@ -39,8 +39,8 @@ func of_places(b: int) -> Dictionary:
 func about(b: int, x: int, y: int, z: int) -> Dictionary:
 	var c: Dictionary = of_places(b).get(Vector3i(x, y, z), {})
 	if not c.is_empty(): return c
-	# put there by an admin
-	return {"key": "%s@%d,%d,%d" % [Data.planets[b].id, x, y, z], "place": Places.at(b, x, z).get("name", ""), "table": "wild"}
+	var h := Hidden.around(b, s.world(b), x, z) # else put there by an admin
+	return {"key": "%s@%d,%d,%d" % [Data.planets[b].id, x, y, z], "place": h.get("title", Places.at(b, x, z).get("name", "")), "table": "wild", "relic": Hidden.relic(h)}
 
 # ------------------------------------------------------------------ rolling
 func _pick(from: Array, weight: Callable) -> Variant:
@@ -52,9 +52,10 @@ func _pick(from: Array, weight: Callable) -> Variant:
 		if r < 0: return e
 	return from[-1]
 
-func roll(planet: String, table: String, grade: String) -> Array:
+func roll(planet: String, table: String, grade: String, relic := "") -> Array:
 	var slots := []
 	slots.resize(SLOTS)
+	if relic != "": slots[_free(slots)] = [relic, 1, 0] # what the people of these ruins left behind
 	var world: Dictionary = data.worlds.get(planet, data.worlds.earth)
 	var weights: Dictionary = data.tables.get(table, data.tables.ruin_common)
 	var g: Dictionary = data.grades.get(grade, data.grades.chest)
@@ -88,7 +89,7 @@ func open(p: Dictionary, x: int, y: int, z: int, bl: Dictionary) -> void:
 	var c := about(p.b, x, y, z)
 	var fresh: bool = not p.loot.has(c.key)
 	if fresh:
-		p.loot[c.key] = {"at": int(Time.get_unix_time_from_system()), "slots": roll(Data.planets[p.b].id, c.table, bl.grade)}
+		p.loot[c.key] = {"at": int(Time.get_unix_time_from_system()), "slots": roll(Data.planets[p.b].id, c.table, bl.grade, c.get("relic", ""))}
 		_changed(p, c.key)
 		s.send(p, "looted", [p.b, PackedInt32Array([x, y, z, opened(bl)]), true])
 	s.look_into(p, PRE + c.key)

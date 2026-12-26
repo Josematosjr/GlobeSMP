@@ -196,7 +196,7 @@ func _walk_camera(dt: float) -> Transform3D:
 	for i in n: # a soft spring, so a landing settles instead of stopping dead
 		_dip_v += (-_dip * 260.0 - _dip_v * 24.0) * dt / n
 		_dip += _dip_v * dt / n
-	_low = lerpf(_low, 0.36 if not sit.is_empty() else (0.2 if crouching() else 0.0), 1.0 - exp(-14.0 * dt))
+	_low = lerpf(_low, low(), 1.0 - exp(-14.0 * dt))
 	var e := l + Vector3(0, Game.EYE - _low, 0)
 	var flat := Vector2(vel.x, vel.z).length()
 	_amp = lerpf(_amp, clampf(flat / 5.2, 0, 1.1) if ground and not fly and not in_water else 0.0, 1.0 - exp(-7.0 * dt))
@@ -291,7 +291,7 @@ func _body(dt: float) -> void:
 	avatar.visible = veh == "" and third > 0
 	if avatar.visible:
 		avatar.transform = Transform3D(Basis(Vector3.UP, body_yaw), l)
-		avatar.hold(c.inv[slot][0] if c.inv.size() and c.inv[slot] else "")
+		avatar.hold(in_hand())
 		avatar.eating = meal > 0.0
 		avatar.animate(dt, anim(), pitch, {"vel": vel.rotated(Vector3.UP, -body_yaw), "head": angle_difference(body_yaw, yaw), "turn": turn, "lean": lean, "push": push})
 	else: avatar.swing = maxf(0.0, avatar.swing - dt * 4.5)

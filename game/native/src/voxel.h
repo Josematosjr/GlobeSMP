@@ -29,6 +29,9 @@ struct BlockDef {
 	bool opaque = false; // hides neighbour faces and stops light
 	bool window = false; // glass and painted windows
 	bool sky_block = false; // casts sky shadow (opaque blocks and leaves)
+	bool cover = false; // rain does not fall past it: a slab, a stair or glass as much as a full block
+	bool shut = false; // fills one side of its cell, so it closes a room
+	bool made = false; // nobody finds it in the wild: planks, bricks, furniture
 	bool falls = false;
 	bool wet = false; // plants that stand in water: the water goes on around them
 	uint8_t wood = 0; // 1 a tree's trunk, 2 its leaves
@@ -145,28 +148,36 @@ struct Column {
 	uint8_t sky_top[CS * CS]; // highest block that shades the sky, 0 if none
 	uint8_t liq_top[CS * CS]; // highest liquid, 0 if none
 	// Only in worlds with a sea of clouds (sky.h), which glows upwards and downwards: how far open air goes straight up from it, and
-	// after that how far straight down. Empty everywhere else.
+	// after that how far straight down, and last the highest block under it that keeps rain out. Empty everywhere else.
 	std::vector<uint8_t> glow;
+	uint8_t cover_top[CS * CS]; // highest block that keeps rain out, 0 if none. Never below sky_top
 	uint16_t get(int x, int y, int z) const {
 		if (y < 0 || y >= WH) return 0;
 		return sec[y >> 5]->get(sidx(x, y & 31, z));
 	}
 	void rescan(int x, int z) {
-		int s = 0, l = 0;
+		int s = 0, l = 0, r = 0;
 		for (int y = WH - 1; y > 0 && !s; y--) {
 			const BlockDef &b = REG[get(x, y, z)];
+			if (b.cover && !r) r = y;
 			if (watery(b) && !l) l = y;
 			if (b.sky_block) s = y;
 		}
 		sky_top[x + z * CS] = uint8_t(s);
 		liq_top[x + z * CS] = uint8_t(l);
+		cover_top[x + z * CS] = uint8_t(std::max(r, s));
 		if (glow.empty()) return;
 		int up = GLOW_AT, down = GLOW_AT;
 		while (up < WH - 1 && !REG[get(x, up, z)].sky_block) up++;
 		while (down > 1 && !REG[get(x, down - 1, z)].sky_block) down--;
 		glow[x + z * CS] = uint8_t(up - 1);
 		glow[x + z * CS + CS * CS] = uint8_t(down);
+		int roof = GLOW_AT - 1;
+		while (roof > 0 && !REG[get(x, roof, z)].cover) roof--;
+		glow[x + z * CS + CS * CS * 2] = uint8_t(roof);
 	}
+	// The highest block that keeps rain out for somebody at this height: under the clouds the land above them does not count.
+	int cover(int i, int y) const { return y < GLOW_AT && !glow.empty() ? glow[i + CS * CS * 2] : cover_top[i]; }
 	// Which sections daylight reaches, one bit each.
 	uint8_t lit() const {
 		int lo = 255, up = 0, down = 255;
