@@ -28,10 +28,13 @@ func _ready() -> void:
 	r.hint.modulate.a = 0.85 if from < 9 else 0.28
 	ms = Time.get_ticks_msec()
 	var n := 0
+	var think := 0
 	var most := [0, 0, 0.0]
 	var f := int(ceil(from * fps - 0.001))
 	while f / fps < to - 0.0001:
+		var us := Time.get_ticks_usec()
 		r.draw_at(f / fps)
+		think += Time.get_ticks_usec() - us
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(out.path_join("%06d.jpg" % f), 0.94)
 		var id: RID = r.port.get_viewport_rid()
@@ -40,7 +43,7 @@ func _ready() -> void:
 		if tris > most[0]: most = [tris, info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), f / fps]
 		f += 1
 		n += 1
-	print("reel: ", n, " pictures, ", (Time.get_ticks_msec() - ms) / maxi(1, n), " ms each")
+	print("reel: ", n, " pictures, ", (Time.get_ticks_msec() - ms) / maxi(1, n), " ms each, of which %.2f ms is the film's own code" % (think / 1000.0 / maxi(1, n)))
 	print("reel: busiest picture at %.1f s has %d triangles in %d draw calls" % [most[2], most[0], most[1]])
 	r.free_sets()
 	get_tree().quit()

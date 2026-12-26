@@ -201,8 +201,8 @@ func fall_street(u: float, dt: float, cam: Camera3D) -> void:
 	witness.visible = true
 	var turn := ramp(u, 0.5, 1.2) - ramp(u, 3.5, 4.0) # looks back at the falling sky, then runs
 	var go := maxf(0.0, u - 3.9)
-	witness.position = Vector3(-0.78 + go * 0.4, -0.12, 5.7 + go * go * 1.7)
-	witness.rotation.y = PI + 0.3 + turn * 0.25
+	witness.position = Vector3(-0.78 - go * go * 1.6, -0.12, 5.7 + go * go * 0.9)
+	witness.rotation.y = PI + 0.3 + turn * 0.25 - ramp(go, 0.0, 0.4) * 1.2
 	story.Cast.move(witness, dt, 2 if go > 0 else 0, go * 3.4, {"face": "worried" if u < 1.0 else "shocked", "head": 0.1 + turn * 0.35, "pitch": 0.05 + turn * 0.12})
 	front.position = Vector3(0.9, 2.3, 7.5)
 	front.light_energy = 2.4

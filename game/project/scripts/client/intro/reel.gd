@@ -114,8 +114,8 @@ func _draw_logo() -> void:
 	if on == "dive" or u < 0: return
 	var a := smoothstep(0.0, 1.4, u) * (1.0 - smoothstep(9.0, 10.0, t - 196.0))
 	var s := logo.size
-	var mid := Vector2(s.x * 0.235, s.y * 0.44)
-	var big := s.y * 0.062
+	var mid := Vector2(s.x * 0.25, s.y * 0.44)
+	var big := s.y * 0.057
 	var f: Font = fonts[0]
 	var step := big * lerpf(1.5, 1.36, smoothstep(0.0, 4.0, u))
 	var word := "THE GLOBE"
@@ -180,6 +180,9 @@ func _plan() -> void:
 			return
 
 func prepare(names := ["space"]) -> void:
+	var set_base: GDScript = load("res://scripts/client/intro/stage.gd")
+	set_base.plain = set_base.low()
+	port.scaling_3d_scale = 0.7 if set_base.plain else 1.0
 	for n in names:
 		if job and job_name == n: _collect()
 		if sets.has(n): continue

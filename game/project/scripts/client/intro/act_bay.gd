@@ -177,8 +177,8 @@ func board(u: float, dt: float, cam: Camera3D) -> void: ## 61 to 76: one seat, a
 		C.move(m, dt, 0, 0, {"face": "shocked" if k < 1.3 else "sad", "head": turn * 0.85, "pitch": 0.15 - turn * 0.3})
 		C.move(c, dt, 0, 0, {"face": "worried", "head": ramp(k, 2.0, 2.6) * 0.6, "pitch": ramp(k, 2.0, 2.6) * 0.5})
 		key.position = Vector3(0.0, 2.1, -0.4)
-		key.light_energy = 2.0
-		look(cam, Vector3(1.5 - k * 0.1, 1.5, -1.35 + k * 0.1), Vector3(0.87, 1.42, 2.1), 40)
+		key.light_energy = 3.0
+		look(cam, Vector3(1.4 - k * 0.1, 1.45, -1.0 + k * 0.1), Vector3(0.87, 1.4, 2.1), 36)
 	elif u < 11.6: # a parent kneels
 		var k := u - 6.6
 		var base := POD + Vector3(0.75, -0.25, 4.6)
@@ -220,10 +220,10 @@ func _through_glass(dt: float, lift: float, press: float, face: String) -> void:
 	var up := 1.0 * press
 	C.move(f, dt, 0, 0, {"face": face, "pitch": -0.22 + sin(t * 1.7) * 0.02, "head": 0.12, "tilt": 0.09, "arm_l": Vector3(up, 0, 0.1), "fore_l": Vector3(0.75 * press, 0, 0), "arm_r": Vector3(up * 0.95, 0, -0.1), "fore_r": Vector3(0.8 * press, 0, 0)})
 	C.move(m, dt, 0, 0, {"face": face, "pitch": -0.26 + sin(t * 1.5 + 1.0) * 0.02, "head": -0.12, "tilt": -0.09, "arm_r": Vector3(up, 0, -0.1), "fore_r": Vector3(0.75 * press, 0, 0), "arm_l": Vector3(up * 0.95, 0, 0.1), "fore_l": Vector3(0.8 * press, 0, 0)})
-	var c := _stand("child", cabin.position + Vector3(0, 0.12, 0.3), PI)
+	var c := _stand("child", cabin.position + Vector3(0, 0.06, 0.3), PI)
 	C.move(c, dt, 0, 0, {"face": "sad", "pitch": 0.18, "head": sin(t * 0.9) * 0.16})
-	key.position = POD + Vector3(0, 1.75, 1.0)
-	key.light_energy = 1.05 + 0.12 * sin(t * 9.0)
+	key.position = POD + Vector3(0, 1.85, 0.75)
+	key.light_energy = 1.1 + 0.12 * sin(t * 9.0)
 	key.omni_range = 5
 	seat_lamp.light_energy = 0.12
 	for n in family: family[n].visible = true
