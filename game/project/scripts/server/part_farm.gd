@@ -261,7 +261,7 @@ func broken(p: Dictionary, x: int, y: int, z: int, id: int, held: Dictionary) ->
 	order.shuffle()
 	var mixed := PackedInt32Array()
 	for i in order: mixed.append_array(leaves.slice(i * 3, i * 3 + 3))
-	fades[str(next_fade)] = {"b": p.b, "list": mixed, "many": order.size(), "log": id, "at": [x, y, z], "by": "" if free else p.id}
+	fades[str(next_fade)] = {"b": p.b, "list": mixed, "many": order.size(), "log": Data.blocks[id].id, "at": [x, y, z], "by": "" if free else p.id}
 	next_fade += 1
 
 func _fade(id: String) -> void:
