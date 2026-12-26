@@ -50,6 +50,7 @@ func _process(dt: float) -> void:
 		if menu: close()
 		if dark > 0 and c.state == "menu": dark = 0.0
 		return
+	_life()
 	look -= dt
 	if look <= 0.0:
 		look = 0.12
@@ -69,6 +70,29 @@ func _process(dt: float) -> void:
 			card.offset_left = -card.size.x / 2
 			card.offset_right = card.size.x / 2
 	card.visible = not offer.is_empty() and not c.hide_ui
+
+## Tells the moving things of the station who is near and where ships are parked.
+func _life() -> void:
+	StationLife.people.clear()
+	if not _here(): return
+	var at: Array = c.player.pos()
+	if c.player.veh == "": StationLife.people.append(Vector3(at[0], at[1], at[2]))
+	for p in c.ents.people.values():
+		if p.b == c.view.body and absf(p.pos[0] - at[0]) + absf(p.pos[2] - at[2]) < 60.0: StationLife.people.append(Vector3(p.pos[0], p.pos[1], p.pos[2]))
+	var life: StationLife = c.view.station_proxy.life
+	if life == null or Engine.get_process_frames() % 30: return
+	if not life.greeted.is_connected(_greet): life.greeted.connect(_greet)
+	var near := []
+	for s in c.ents.ships.values():
+		if s.b != c.view.body or s.pilot != 0 or not s.node.visible: continue
+		var d := Vector3(s.pos[0] - at[0], s.pos[1] - at[1], s.pos[2] - at[2]).length()
+		if d < 70.0: near.append([Vector3(s.pos[0], s.pos[1], s.pos[2]), Ships.radius(s.item), d])
+	near.sort_custom(func(a, b): return a[2] < b[2])
+	life.ships = near
+
+func _greet(at: Vector3) -> void:
+	var me: Array = c.player.pos()
+	if at.distance_to(Vector3(me[0], me[1], me[2])) < 6.0: c.sfx.play("chime", -16, 1.9)
 
 # ------------------------------------------------------------------ what can be done here
 func _here() -> bool: return c.view.body >= 0 and Data.planets[c.view.body].kind == "station"

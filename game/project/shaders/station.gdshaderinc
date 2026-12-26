@@ -20,7 +20,7 @@ vec3 station_light(vec3 p, vec3 n, float corner, float sky, float lamp) {
 	float room = 1.0 - s;
 	vec3 fill = vec3(0.105, 0.098, 0.165); // the shade: soft blue violet, never grey or black
 	if (r < 46.0) {
-		if (p.y < 98.0) fill = vec3(0.21, 0.145, 0.115) + vec3(0.05, 0.14, 0.28) * smoothstep(0.0, 46.0, c.x);
+		if (p.y < 98.0) fill = vec3(0.30, 0.205, 0.17) + vec3(0.05, 0.14, 0.28) * smoothstep(0.0, 46.0, c.x);
 		else if (p.y < 147.0) {
 			vec3 d = vec3(256.0, 121.5, 256.0) - p;
 			fill = vec3(0.10, 0.105, 0.19) + vec3(0.10, 0.42, 1.05) * falloff(d, 13.0) * facing(d, n) * 1.0;
@@ -34,7 +34,8 @@ vec3 station_light(vec3 p, vec3 n, float corner, float sky, float lamp) {
 		// the ring: pink market in the east, green homes, blue transit hall, amber promenade
 		vec2 d = c.xz / r;
 		fill += vec3(0.20, 0.055, 0.15) * smoothstep(0.6, 1.0, dot(d, vec2(0.707, -0.707))) + vec3(0.045, 0.15, 0.03) * smoothstep(0.3, 1.0, dot(d, vec2(0.707, 0.707)))
-			+ vec3(0.01, 0.11, 0.24) * smoothstep(0.3, 1.0, dot(d, vec2(-0.5, 0.866))) + vec3(0.22, 0.105, 0.0) * smoothstep(0.3, 1.0, dot(d, vec2(-0.707, -0.707)));
+			+ vec3(0.01, 0.11, 0.24) * smoothstep(0.3, 1.0, dot(d, vec2(-0.5, 0.866))) + vec3(0.22, 0.105, 0.0) * smoothstep(0.3, 1.0, dot(d, vec2(-0.707, -0.707)))
+			+ vec3(0.07, 0.11, 0.22) * smoothstep(0.93, 1.0, -d.y); // and the great window, lit by the planet
 		fill *= 0.9 + 0.2 * n.y;
 	}
 	l += fill * room;

@@ -4,6 +4,7 @@ extends Node
 ## Each line: name body x z height hour yaw pitch fov [set=value ...]
 ##   height: above the ground (or the sea), with = in front an exact height. hour: 0 to 24, sun position there.
 ##   yaw: degrees, 0 north and 90 west, or `sun` plus an offset such as sun+20. body `space`: x z height are space coordinates (x, z, y), yaw looks at a planet by name; that works on the ground too, with +20 to put it left of the middle.
+##   clock=600: exact seconds of the world's clock instead of the hour. film=5: a short film, see _film.
 ##   set: rain=1, wind=1, aurora=1, strike=300 and so on go to View.vista_set when it exists; under=1 means the camera is in water; torch=1 carries one.
 var c
 
@@ -41,6 +42,7 @@ func _one(a: PackedStringArray, out: String) -> void:
 		v.time = fposmod(float(a[5]) / 24.0 - Space.local_time(pl, x, 0.0), 1.0) * float(pl.day_minutes) * 60.0
 		var h: float = float(a[4].substr(1)) if a[4].begins_with("=") else maxf(v.here().height(int(x), int(z)), Space.SEA if pl.liquid else 0.0) + float(a[4])
 		pos = [x, h, z]
+	if opts.has("clock"): v.time = float(opts.clock) # to catch something that moves
 	v.set_frame(b, pos)
 	var l := v.loc(pos)
 	v.underwater = opts.has("under")
@@ -77,9 +79,28 @@ func _one(a: PackedStringArray, out: String) -> void:
 		await get_tree().process_frame
 	await RS.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(a[0] + ".png"))
+	if opts.has("film"): await _film(v, b, pos, a, opts, l, out)
 	var vp := get_viewport().get_viewport_rid()
 	var st: Dictionary = v.here().stats() if v.here() else {"lit_tris": 0, "dark_tris": 0, "lod_tris": 0, "lods": 0}
 	print("vista %s  %.1f s  draws %d  tris %d  (blocks %d, caves %d, far land %d in %d tiles)" % [a[0], (Time.get_ticks_msec() - t0) / 1000.0, RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), st.lit_tris, st.dark_tris, st.lod_tris, st.lods])
+
+## film=5 go=3,0,-4 turn=10: five seconds at 24 pictures a second, while the camera slides (right, up, back) and turns that far.
+func _film(v: View, b: int, pos: Array, a: PackedStringArray, opts: Dictionary, l: Vector3, out: String) -> void:
+	var n := int(float(opts.film) * 24.0)
+	var go: PackedStringArray = opts.get("go", "0,0,0").split(",")
+	var slide := v.cam.basis * Vector3(float(go[0]), float(go[1]), float(go[2]))
+	var from := v.time
+	var yaw := float(a[6])
+	for i in n:
+		var k := smoothstep(-0.25, 1.25, i / float(n))
+		v.time = from + i / 24.0
+		a[6] = str(yaw + float(opts.get("turn", "0")) * k)
+		v.cam.position = l + slide * k
+		_turn(v, b, pos, a)
+		v.render(1.0 / 24.0, l + slide * k)
+		_turn(v, b, pos, a)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%04d.jpg" % [a[0], i]), 0.92)
 
 func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
 	var y := a[6]

@@ -85,12 +85,13 @@ func one_ann() -> void:
 	Net.act("wardrobe_wear", [[["outfit", 16, 11, 11, 9]]])
 	await rest(0.5)
 	ok("one doesn't change at the counter", seen("Ann").outfit == me.outfit)
-	var m := Wear.mirror(Wear.counters().filter(func(k): return k.kind == "clothes")[0])
+	var shop: Dictionary = Wear.counters().filter(func(k): return k.kind == "clothes")[0]
+	var m := Wear.wardrobe(shop) - Vector3(sin(shop.yaw), 0, cos(shop.yaw)) * 2.1 # in front of its doors
 	var s: int = P.seq
 	cmd("tp %f %f %f" % [m.x, m.y, m.z])
 	await wait(func(): return P.seq != s)
 	await rest(0.25)
-	ok("but at the mirror beside it", await put_on([["outfit", 16, 11, 11, 9]]) and seen("Ann").outfit == 16)
+	ok("but at the wardrobe beside it", await put_on([["outfit", 16, 11, 11, 9]]) and seen("Ann").outfit == 16)
 	await rest(1.1)
 	await home_again()
 	await open(0, 0, 0)
@@ -103,9 +104,11 @@ func one_ann() -> void:
 func one_ben() -> void:
 	ok("Ben sees Ann in her new clothes", await wait(func(): return seen("Ann").get("outfit") == 16, 60))
 	await go(0, 0, 3)
-	await put("standing_mirror", 3, 0, 0)
+	await put("standing_mirror", 3, 0, 2)
+	ok("a mirror is only a mirror", (await open(3, 0, 2)).is_empty() and Data.blocks.all(func(b): return not b.has("dress") or not b.id.contains("mirror") or b.id.begins_with("mirror_wardrobe")))
+	await put("clothes_rail", 3, 0, 0)
 	var own: Array = await open(3, 0, 0)
-	ok("a mirror does as well", own == Wear.pieces(Look.of(3)), str(own))
+	ok("a clothes rail is a wardrobe too", own == Wear.pieces(Look.of(3)), str(own))
 	var first := start_skin()
 	await to_shop("clothes")
 	cmd("credits Ben 500")
@@ -125,5 +128,5 @@ func one_ben() -> void:
 
 func two_ann() -> void:
 	ok("she comes back dressed as she was", SkinArt.open(got.welcome.skin)[1].outfit == 16)
-	await put("wall_mirror", 0, 0, -4)
+	await go(0, 0, 3)
 	ok("and still owns everything", (await open(0, 0, 0)).size() == Wear.pieces(Look.of(1, 1)).size() + 2, str(got.get("wardrobe")))
