@@ -1,7 +1,8 @@
 class_name Flight
 extends RefCounted
 ## Flying a ship from the keyboard. It goes straight up first, hovers, then W brings the speed; landing is the
-## same backwards. The mouse only looks around (hold a button and drag) or nudges the nose a little.
+## same backwards. Moving the mouse turns the ship, more in space than over land; with a button held it looks around.
+## autopilot.gd flies to a planet, a moon or the station when R is held.
 ##
 ## The station uses: dock(pad, done), undock(), landed, busy, station_land. See the notes at those names.
 
@@ -11,6 +12,8 @@ const HOVER := 3.0 ## closest a flying ship comes to the ground
 const CLIMB := 34.0 ## fastest climb over something in the way
 const NOSE_DOWN := -0.85
 const NOSE_UP := 1.25
+const MOUSE := Vector2(1.7, 1.25) ## how fast a full push of the mouse turns the ship right and up, rad/s
+const MOUSE_SPACE := Vector2(2.6, 2.3) ## the same in open space, where nothing is near
 
 var p ## the player at the controls
 var mode := GROUND
@@ -30,6 +33,9 @@ var gear := 1.0
 var height := 0.0 ## above the ground, for the display
 var lifted := 0.0 ## how far the ship raised its own nose over a hill, given back afterwards
 var warned := 0.0 ## the ground is being avoided, 0..1
+var auto := Autopilot.new()
+var _limit := INF ## how fast the autopilot may go
+var _straight := false ## and whether the nose points where it wants to go
 var _t := 0.0
 var _goal := 0.0
 var _from := 0.0
@@ -37,6 +43,11 @@ var _legs: Array = []
 var _done := Callable()
 var _armed := false
 var _idle := 0.0
+
+func setup(player) -> void:
+	p = player
+	auto.p = player
+	auto.f = self
 
 func _landed() -> bool: return mode == GROUND
 func _busy() -> bool: return mode == LIFT or mode == LAND
@@ -54,6 +65,7 @@ func enter(air: bool) -> void:
 	boost = 0.0
 	aim = p.q
 	lifted = 0.0
+	auto.reset()
 	_armed = false
 	_legs.clear()
 	_done = Callable()
@@ -94,6 +106,7 @@ func dock(pad: Dictionary, done := Callable()) -> void:
 	_go(done)
 
 func _go(done: Callable) -> void:
+	auto.stop()
 	_done = done
 	mode = LAND
 	p.landing = 0.0
@@ -141,8 +154,9 @@ func land() -> void:
 
 # ------------------------------------------------------------------ every frame
 func step(v: Dictionary, dt: float) -> void:
-	stick *= exp(-5.5 * dt)
+	stick *= exp(-4.0 * dt)
 	_measure()
+	if mode == FLY: auto.step(dt)
 	match mode:
 		GROUND: _ground(dt)
 		LIFT: _lift(dt)
@@ -266,9 +280,12 @@ func _fwd() -> Vector3: return Basis(Vector3.UP, p.yaw) * Basis(Vector3.RIGHT, p
 # ------------------------------------------------------------------ speed
 func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	top = most
-	var fast: bool = _key(KEY_SHIFT) > 0 and v.get("boost", false)
+	var fast: bool = (_key(KEY_SHIFT) > 0 or auto.on and _straight and not auto.stopping) and v.get("boost", false)
 	if fast: top *= 1.7
 	var f := _key(KEY_W) - _key(KEY_S)
+	if auto.on:
+		f = 1.0
+		top = minf(top if _straight else top * 0.3, _limit)
 	if f < 0: p.cruise = false
 	if p.cruise or (fast and f == 0): f = 1.0
 	var want := top * f if f >= 0 else -minf(9.0, top * 0.1)
@@ -276,7 +293,7 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	if f == 0: strong = 0.35 # coasts down gently to a hover
 	elif f < 0: strong = 1.5
 	elif p.speed < 25: strong = 0.9 * lerpf(0.45, 1.0, clampf(p.speed / 25.0, 0, 1)) # the push builds up
-	if absf(p.speed) > top: strong = 4.0
+	if absf(p.speed) > top: strong = 4.0 if not auto.stopping else 1.2
 	acc = lerpf(acc, (want - p.speed) * strong, 1.0 - exp(-(14.0 if absf(p.speed) > top else 5.0) * dt))
 	p.speed += acc * dt
 	if f == 0 and absf(p.speed) < 0.15: p.speed = 0.0
@@ -298,14 +315,22 @@ func _air(v: Dictionary, dt: float) -> void:
 	else:
 		most = Space.ship_speed(v, alt, false)
 		most *= 1.0 - 0.5 * drag(alt)
+	var way := _follow(dt)
 	_throttle(dt, most, v)
 	var fast := smoothstep(16.0, 48.0, p.speed)
 	var turn := clampf(_key(KEY_D) - _key(KEY_A) + _key(KEY_RIGHT) - _key(KEY_LEFT), -1, 1)
 	var rise := _key(KEY_SPACE) - _key(KEY_C)
 	var nose := _key(KEY_UP) - _key(KEY_DOWN)
 	var slip := _key(KEY_E) - _key(KEY_Q)
-	rates.y = lerpf(rates.y, turn * lerpf(1.25, 0.8, fast) + stick.x * 0.45, 1.0 - exp(-4.2 * dt))
-	var tilt := clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * 0.35
+	var quick := 1.0 - exp(-lerpf(4.2, 8.0, clampf(stick.length() * 4.0, 0, 1)) * dt) # the mouse is felt at once
+	rates.y = lerpf(rates.y, turn * lerpf(1.25, 0.8, fast) + stick.x * MOUSE.x, quick)
+	var tilt := clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * MOUSE.y
+	if way != Vector3.ZERO: # by itself: turn there and climb out of the air
+		var e := wrapf(atan2(-way.x, -way.z) - p.yaw, -PI, PI) if Vector2(way.x, way.z).length() > 0.05 else 0.0
+		rates.y = lerpf(rates.y, clampf(-e * 1.6, -0.9, 0.9), 1.0 - exp(-4.2 * dt))
+		var up_to := asin(clampf(way.y, -1, 1)) if station else clampf(asin(clampf(way.y, -1, 1)), 0.7, 1.15)
+		tilt = clampf((up_to - p.pitch) * 1.8, -0.8, 0.8)
+		fast = 1.0
 	if absf(tilt) < 0.02 and absf(p.pitch) < 0.14: tilt = -p.pitch * 1.4 # nearly level: finish it
 	tilt -= p.pitch * (1.0 - fast) * 1.6 # hovering ships stay flat
 	if absf(rise * fast + nose) > 0.1: lifted = 0.0 # the pilot decides
@@ -316,7 +341,7 @@ func _air(v: Dictionary, dt: float) -> void:
 		if p.pitch > 0: tilt = minf(tilt, 0.0)
 	if p.pitch < NOSE_DOWN: tilt = maxf(tilt, 0.75)
 	elif p.pitch > NOSE_UP: tilt = minf(tilt, -0.75)
-	rates.x = lerpf(rates.x, tilt, 1.0 - exp(-4.2 * dt))
+	rates.x = lerpf(rates.x, tilt, quick)
 	p.yaw -= rates.y * dt
 	p.pitch += rates.x * dt
 	if p.pitch > NOSE_DOWN - 0.03 and p.pitch < NOSE_UP + 0.03: p.pitch = clampf(p.pitch, NOSE_DOWN, NOSE_UP)
@@ -398,11 +423,16 @@ func _space(v: Dictionary, dt: float) -> void:
 	var most := Space.ship_speed(v, na, true)
 	var sd := Space.dist(here, Space.POS.meridian)
 	if sd < 60000: most = minf(most, 95.0 + maxf(0.0, sd - Space.STATION_RANGE) * 0.4)
+	var way := _follow(dt)
 	_throttle(dt, most, v)
-	var want := Vector3(clampf(_key(KEY_SPACE) - _key(KEY_C) + _key(KEY_UP) - _key(KEY_DOWN), -1, 1) * 0.75 + stick.y * 0.35,
-		clampf(_key(KEY_D) - _key(KEY_A) + _key(KEY_RIGHT) - _key(KEY_LEFT), -1, 1) * 0.8 + stick.x * 0.4, (_key(KEY_E) - _key(KEY_Q)) * 1.5)
-	if want.length() < 0.05: want += _course(here)
-	rates = rates.lerp(want, 1.0 - exp(-3.6 * dt))
+	var want := Vector3(clampf(_key(KEY_SPACE) - _key(KEY_C) + _key(KEY_UP) - _key(KEY_DOWN), -1, 1) * 0.95 + stick.y * MOUSE_SPACE.y,
+		clampf(_key(KEY_D) - _key(KEY_A) + _key(KEY_RIGHT) - _key(KEY_LEFT), -1, 1) * 1.05 + stick.x * MOUSE_SPACE.x, (_key(KEY_E) - _key(KEY_Q)) * 1.5)
+	if way != Vector3.ZERO:
+		var d := Basis(aim).transposed() * way
+		var off := Vector2(d.x, d.y).normalized() * minf(acos(clampf(-d.z, -1, 1)) * 2.0, 1.2) if Vector2(d.x, d.y).length() > 0.0005 else Vector2(0, 1.2 if d.z > 0 else 0.0)
+		want = Vector3(off.y, off.x, 0)
+	elif want.length() < 0.05: want += _course(here)
+	rates = rates.lerp(want, 1.0 - exp(-lerpf(3.6, 8.0, clampf(stick.length() * 4.0, 0, 1)) * dt))
 	aim = (aim * Quaternion(Vector3.UP, -rates.y * dt) * Quaternion(Vector3.RIGHT, rates.x * dt) * Quaternion(Vector3.BACK, -rates.z * dt)).normalized()
 	p.roll = lerpf(p.roll, -rates.y * 0.6, 1.0 - exp(-4 * dt))
 	p.q = (aim * Quaternion(Vector3.BACK, p.roll)).normalized()
@@ -413,6 +443,14 @@ func _space(v: Dictionary, dt: float) -> void:
 	p.vel = Basis(aim) * Vector3.FORWARD * p.speed
 	p.l += p.vel * dt
 	p._borders()
+
+## With the autopilot on: the direction to fly, in the ship's own frame of the world it is in. Zero without it.
+func _follow(dt: float) -> Vector3:
+	if not auto.on: return Vector3.ZERO
+	var o := auto.steer(dt)
+	_limit = o.most
+	_straight = (Basis(aim) * Vector3.FORWARD).dot(o.dir) > 0.985 or p.view.body >= 0 and p.planet().kind != "station" and p.pitch > 0.5
+	return o.dir
 
 ## Flying almost straight at a place: hold the course to it, so nobody has to correct by hand.
 func _course(here: Array) -> Vector3:
