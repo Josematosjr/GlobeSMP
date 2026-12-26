@@ -41,7 +41,7 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "music": 0.8, "others": true, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
 	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true} ## see Quality and Tuner
@@ -138,6 +138,7 @@ func apply_options() -> void:
 	opt.invert = -1.0 if opt.flip else 1.0
 	Quality.apply(opt, view)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, opt.vol)))
+	Sfx.music_volume(opt.music)
 	if DisplayServer.get_name() != "headless" and not "--windowed" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
 		var m := DisplayServer.WINDOW_MODE_FULLSCREEN if opt.full else DisplayServer.WINDOW_MODE_WINDOWED

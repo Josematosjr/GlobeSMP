@@ -5,7 +5,7 @@ extends RefCounted
 ## The menu pictures are drawn once with tools/bake_tools.sh into data/tools.art.map (run it
 ## after adding or changing a tool); a tool missing there is drawn when needed, about 0.04 seconds each.
 
-const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill", "hook", "rod", "camera"]
+const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill", "hook", "rod", "camera", "guitar", "flute", "hand_drum"]
 const PACKS := ["chute", "glider", "jet"] ## worn on the back, see gear.gd; here is what the hand and the menus show
 const MOTOR := ["saw", "drill"] ## these run instead of swinging
 const PIC := 64
@@ -249,6 +249,36 @@ static func shape(id: String, picture := false) -> Shaper:
 			_b(s, _flat(Color(MADE.iron[2])), 0, -1.2, 0, 1.9, 1.8, 4.6)
 			var inside := _flat(Color("#3fa4f2"), 0.12, {"marks": [["e", 1.4, 5.6, 4.0, 6.6, Color("#8fd4ff")], ["e", 4.6, 2.0, 7.0, 3.0, Color("#8fd4ff")]]}) if id.begins_with("water") else _flat(Color("#7f8498"))
 			_b(s, inside, 0, -5.0 if id.begins_with("water") else -5.3, 0, 8.4, 0.9 if id.begins_with("water") else 0.8, 8.4)
+		"guitar": # carried by its neck, the strings look to -z
+			var amber := _flat(Color("#d98a3c"))
+			var rim_ := _flat(Color("#8a4a24"))
+			var dark := _flat(Color("#4a2a1c"))
+			for q in [[11.0, 8.6, 9.6], [18.6, 12.6, 9.6]]:
+				_b(s, rim_, 0, q[0], 0, q[1], q[2], 3.6)
+				_b(s, rim_, 0, q[0] + 1.6, 0, q[1] + 2.4, q[2] - 3.2, 3.6)
+				_b(s, amber, 0, q[0] + 0.7, -1.7, q[1] - 0.8, q[2] - 1.4, 0.8)
+				_b(s, amber, 0, q[0] + 2.1, -1.7, q[1] + 1.4, q[2] - 4.2, 0.8)
+			_b(s, amber, 0, 17.4, -1.7, 7.6, 4.0, 0.8)
+			_b(s, dark, 0, 16.4, -2.0, 3.6, 3.6, 0.5)
+			_b(s, dark, 0, 23.2, -2.1, 5.4, 1.2, 0.9)
+			_b(s, dark, 0, -5.0, -1.4, 2.4, 21.0, 1.6)
+			_b(s, rim_, 0, -10.6, -1.0, 3.8, 6.0, 1.6)
+			for w in [-1.0, 1.0]: for y in [-9.6, -7.2]: _b(s, _flat(Color("#f0d9a0")), w * 2.5, y, -1.0, 1.2, 1.2, 1.2)
+			for w in [-0.7, 0.0, 0.7]: _b(s, _flat(Color("#fff4da")), w, -5.0, -2.5, 0.26, 28.6, 0.3)
+		"flute":
+			var gold := _flat(Color("#f0c766"))
+			_b(s, _flat(Color("#c98d4a")), 0, -7.0, 0, 2.2, 28.0, 2.2)
+			for y in [-7.6, 1.0, 15.4, 20.2]: _b(s, gold, 0, y, 0, 2.7, 1.4, 2.7)
+			for i in 6: _b(s, _flat(Color("#4a2a1c")), 0, 2.9 + i * 2.0, -1.1, 0.9, 1.0, 0.3)
+			_b(s, _flat(Color("#4a2a1c")), 0, 17.6, -1.2, 1.1, 1.6, 0.3)
+		"hand_drum": # a frame with a skin on it, held at its lower edge
+			for q in [[0.0, 0.0], [PI / 4, 0.0]]:
+				_b(s, _flat(Color("#b8553a")), 0, 1.0, 0, 7.4, 17.0, 4.6, Vector3(0, 0, q[0]))
+				_b(s, _flat(Color("#b8553a")), 0, 5.8, 0, 17.0, 7.4, 4.6, Vector3(0, 0, q[0]))
+				_b(s, _flat(Color("#f4e6c8")), 0, 1.8, -2.2, 6.4, 15.4, 0.9, Vector3(0, 0, q[0]))
+				_b(s, _flat(Color("#f4e6c8")), 0, 6.3, -2.2, 15.4, 6.4, 0.9, Vector3(0, 0, q[0]))
+			_b(s, _flat(Color("#e0a03c")), 0, 6.6, -2.8, 5.8, 5.8, 0.4, Vector3(0, 0, PI / 4))
+			for a in 4: _b(s, _flat(Color("#ffd98a")), cos(a * PI / 2 + PI / 4) * 8.4, 9.5 + sin(a * PI / 2 + PI / 4) * 8.4 - 0.8, 0, 1.8, 1.8, 2.4)
 		_: if kind in ArmArt.KINDS: ArmArt.shape(s, id, kind, picture)
 	s.finish()
 	return s
@@ -277,7 +307,7 @@ static func draw(id: String) -> Image:
 	const K := 3 ## drawn larger, then made smaller
 	var w := PIC * K
 	var kind := kind_of(id)
-	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind not in ["shovel", "spade"] else 1.2))
+	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind not in ["shovel", "spade", "guitar", "hand_drum"] else 1.2))
 	if kind in PACKS: view = Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, 0.55) if kind != "glider" else Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.95) * Basis(Vector3.UP, PI + 0.35)
 	if kind == "bucket": view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, PI * 0.25)
 	if kind == "gun": view = Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.3) * Basis(Vector3.UP, -PI * 0.5 + 0.35)

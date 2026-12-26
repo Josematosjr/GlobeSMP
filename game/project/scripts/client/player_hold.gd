@@ -190,6 +190,22 @@ class HandRig extends Node3D:
 		thing = m
 		base = m.transform
 
+	## An instrument is played: it lies across the picture and shakes with every note.
+	const PLAYED := {"guitar": [Vector3(0.12, -0.02, 1.12), Vector3(0.32, -0.06, -0.12), 0.72], "flute": [Vector3(0.1, 0.1, 1.42), Vector3(0.16, 0.2, -0.12), 0.8], "hand_drum": [Vector3(-0.5, 0.2, 0.1), Vector3(-0.16, -0.06, -0.14), 0.8]}
+	var strum := 0.0
+	var _in := 0.0
+	func playing(dt: float) -> void:
+		swing(0.0)
+		strum = maxf(0.0, strum - dt * 5.0)
+		_in = lerpf(_in, 1.0, 1.0 - exp(-11.0 * dt))
+		var h: Array = PLAYED[kind]
+		var to := Transform3D(Basis.from_euler(h[0] + Vector3(0.05, 0, 0.03) * strum * strum).scaled(Vector3.ONE * h[2]), h[1] + Vector3(0, -0.012, 0) * strum)
+		thing.transform = base.interpolate_with(to, _in)
+	func rest() -> void:
+		if _in <= 0.0: return
+		_in = 0.0
+		if thing and base: thing.transform = base
+
 	## How far a blow is, for k from 0 to 1: a short windup, a very quick hit that goes too far, a springy way back.
 	static func blow(k: float) -> float:
 		if k <= 0.0 or k >= 1.0: return 0.0
@@ -413,7 +429,10 @@ func _hand(dt: float) -> void:
 	rig._shake = fposmod(rig._shake + dt * 95.0, TAU * 1000.0)
 	var o: Array = _fighting(dt)
 	if o: rig.fight(o[0], o[1], o[2], o[3])
-	else: rig.swing(1.0 - hand_swing if rig.kind not in ToolArt.MOTOR and hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
+	elif avatar.tune != "" and rig.kind == avatar.tune: rig.playing(minf(dt, 0.1))
+	else:
+		rig.rest()
+		rig.swing(1.0 - hand_swing if rig.kind not in ToolArt.MOTOR and hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
 	# the hand lags a little behind the eyes, walks along with the steps and dips when the item changes
 	var turn := Vector2(angle_difference(_hand_look.x, yaw), pitch - _hand_look.y) / maxf(dt, 0.004)
 	_hand_look = Vector2(yaw, pitch)

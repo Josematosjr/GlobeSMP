@@ -404,5 +404,6 @@ func _note(p: Dictionary, x: int, y: int, z: int, n: int) -> void:
 	if now - int(noise.get(p.id, 0)) < 90 or not s.reach_ok(p, x, y, z): return
 	noise[p.id] = now
 	if Pieces.of(maxi(0, s.near_world(p, x, y, z).get_block(x, y, z))).get("use") != "piano": return
+	s.part("music").struck(p, clampi(n, 0, 24))
 	for q in s.players.values():
 		if q.ready and q.b == p.b and Space.dist(q.pos, p.pos) < HEAR: s.send(q, "home_note", [p.b, x, y, z, clampi(n, 0, 24)])

@@ -1,0 +1,10 @@
+{"recipes": [
+{"id":"music_radio","in":[{"item":"iron_ingot","count":2},{"item":"copper_ingot","count":1},{"item":"#planks","count":2}],"out":{"item":"radio","count":1},"station":"crafting_table","time":0},
+{"id":"music_record_player","in":[{"item":"#planks","count":4},{"item":"copper_ingot","count":1},{"item":"gold_ingot","count":1}],"out":{"item":"record_player","count":1},"station":"crafting_table","time":0},
+{"id":"music_guitar","in":[{"item":"#planks","count":5},{"item":"#wool","count":2},{"item":"iron_ingot","count":1}],"out":{"item":"guitar","count":1},"station":"crafting_table","time":0},
+{"id":"music_flute","in":[{"item":"reeds","count":2},{"item":"copper_ingot","count":1}],"out":{"item":"flute","count":1},"station":"crafting_table","time":0},
+{"id":"music_hand_drum","in":[{"item":"#planks","count":3},{"item":"leather","count":1},{"item":"#wool","count":1}],"out":{"item":"hand_drum","count":1},"station":"crafting_table","time":0},
+{"id":"music_record_ember_road","in":[{"item":"coal","count":3},{"item":"red_dye","count":1}],"out":{"item":"record_ember_road","count":1},"station":"crafting_table","time":0},
+{"id":"music_record_promenade","in":[{"item":"coal","count":3},{"item":"blue_dye","count":1}],"out":{"item":"record_promenade","count":1},"station":"crafting_table","time":0},
+{"id":"music_record_zero_gravity","in":[{"item":"coal","count":3},{"item":"yellow_dye","count":1}],"out":{"item":"record_zero_gravity","count":1},"station":"crafting_table","time":0}
+]}
