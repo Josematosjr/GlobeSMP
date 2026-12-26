@@ -16,6 +16,7 @@ DECK_HALF = 8.5      # degrees either side of north taken by the observation dec
 NO_PAD = {(0, 0), (11, 1)}  # (pier, place): the deck's windows are there
 HANGAR_FLOOR = 67
 ATRIUM_FLOOR = 150
+BLACK_FLOOR = 90     # the black market, see black.py
 
 # block name in the game for every number the builder uses
 PALETTE = ["air", "station_hull", "station_hull_mid", "station_hull_dark", "station_deep", "station_glow_window", "station_window",

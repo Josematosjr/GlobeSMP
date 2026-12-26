@@ -17,11 +17,12 @@ import numpy as np
 from numba import njit
 from scipy.ndimage import distance_transform_edt
 import build
+import black
 import decor
 from plan import *
 
 ROUND = 900.0
-LEVELS = {"main": FLOOR, "atrium": ATRIUM_FLOOR, "hangar": HANGAR_FLOOR}
+LEVELS = {"main": FLOOR, "atrium": ATRIUM_FLOOR, "hangar": HANGAR_FLOOR, "black": BLACK_FLOOR}
 BODY = 0.6           # room a person needs on each side, counted from the middle of the nearest half block that is not free
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../project/data/")
 rng = np.random.default_rng(2612)
@@ -115,6 +116,27 @@ def places_by_hand(d):
     add("info", 180, 24.5, 5.4, 180)
     add("info", 0, 24.5, -5.4, 180)
     for a in PIERS: add("dock", a, 188.2, 5.9, 200, (188.2, 4.6))
+    def black_(kind, x, z, yaw, near=None, group=-1):     # down in the black market, straight in x and z; yaw as a player's
+        d.notes.append({"kind": kind, "p": (x, z), "y": BLACK_FLOOR, "yaw": yaw, "near": near or (x, z), "group": group})
+    south, east, west = math.pi, -math.pi / 2, math.pi / 2
+    for i in range(3): black_("counter", 389.0 + 3.5 * i, 173.3, 0.0, group=700 + i)
+    for i, (x, z) in enumerate(black.STALLS): black_("counter", x - 0.1, z, east, group=710 + i)
+    for i in range(5): black_("chair", black.COUNTER[0] + (i - 2) * 2.3, black.COUNTER[1] - 1.5, south, (black.COUNTER[0] + (i - 2) * 2.3, black.COUNTER[1] - 2.6), 720 + i)
+    for x, z in black.BOARDS: black_("console", x - 1.9, z, east, (x - 2.4, z))
+    for x, z in black.STALLS:
+        for s in (-1.1, 1.1): black_("browse", x + 2.9, z + s, west, (x + 3.4, z + s), 730 + int(z))
+    for x, z, y in ((383.4, 159.0, west), (386.5, 166.0, east), (397.4, 159.0, west), (400.6, 166.0, east), (384.8, 157.3, 0.0), (398.8, 167.6, south), (400.2, 151.6, south), (406.0, 152.4, south), (388.0, 151.3, south), (406.4, 173.8, west), (384.6, 173.9, 0.0)):
+        black_("lurk", x, z, y)
+    for x, z, y in ((379.4, 151.4, 0.5), (383.6, 151.4, 0.0)): black_("guard", x, z, y)
+    g = 950
+    for n, x, z in ((2, 394.6, 154.6), (3, 389.2, 165.2), (2, 402.8, 158.4), (2, 388.0, 155.0), (3, 402.8, 165.4)): 
+        g += 1
+        for i in range(n):
+            t = i * math.tau / n + x
+            w = 0.95 * (0.72 + 0.1 * n)
+            black_("circle", x + math.sin(t) * w, z + math.cos(t) * w, math.atan2(math.sin(t), math.cos(t)), (x + math.sin(t) * (w + 0.5), z + math.cos(t) * (w + 0.5)), g)
+    x, z = 398.6, 152.2                                   # somebody up in the market who watches the way in
+    d.notes.append({"kind": "lurk", "p": (x, z), "y": FLOOR, "yaw": math.pi * 0.7, "near": (x, z), "group": -1})
     g = 900
     def ring_of(n, ang, r, lat=0.0, y=FLOOR, wide=0.95):  # friends in a circle
         nonlocal g
@@ -269,7 +291,7 @@ class Ways:
         return [(round(float(x), 2), round(float(z), 2)) for x, z in P[keep]]
 
 
-def level_of(y): return "atrium" if y > 140 else ("hangar" if y < 90 else "main")
+def level_of(y): return "atrium" if y > 140 else ("hangar" if y < 80 else ("black" if y < 100 else "main"))
 
 
 def area_of(s):
@@ -288,7 +310,7 @@ def area_of(s):
 
 # what people like to do in their free time: kind of place -> [activity, how long at least, at most, how popular]
 FREE = {"bench": ["sit", 45, 110, 3.0], "chair": ["cafe", 60, 150, 4.0], "browse": ["browse", 14, 34, 4.0], "gaze": ["gaze", 12, 30, 3.0], "pool": ["gaze", 15, 40, 2.0], "lotus": ["lotus", 60, 140, 0.8],
-        "console": ["type", 12, 30, 2.0], "rail": ["lean", 25, 70, 3.0], "scope": ["scope", 14, 30, 2.5], "board": ["wait", 20, 50, 2.5], "dance": ["dance", 35, 90, 4.0], "circle": ["chat", 40, 100, 3.0]}
+        "console": ["type", 12, 30, 2.0], "rail": ["lean", 25, 70, 3.0], "scope": ["scope", 14, 30, 2.5], "board": ["wait", 20, 50, 2.5], "dance": ["dance", 35, 90, 4.0], "circle": ["chat", 40, 100, 3.0], "lurk": ["lurk", 40, 110, 3.0]}
 WORK = {"sweeper": {"plants": ["sweep", 10, 20], "browse": ["sweep", 8, 16], "gaze": ["sweep", 10, 20], "board": ["sweep", 10, 20], "bench": None},
         "gardener": {"plants": ["water", 14, 30], "pool": ["water", 10, 18]},
         "porter": {"crate": ["stack", 6, 12], "dock": ["lift", 5, 9], "browse": ["deliver", 5, 9]},
@@ -351,7 +373,7 @@ class Plan:
         k, i = c[rng.choice(len(c), p=w / w.sum())]
         if n == 1: return [i] if k != "circle" else None
         g = self.S[i]["group"]
-        mates = [j for j in self.by_kind[k] if self.S[j]["group"] == g and g >= 0] if k in ("bench", "chair", "circle", "browse") else sorted(self.by_kind[k], key=lambda j: math.dist(self.S[j]["p"], self.S[i]["p"]))[:n]
+        mates = [j for j in self.by_kind[k] if self.S[j]["group"] == g and g >= 0] if k in ("bench", "chair", "circle", "browse") else sorted((j for j in self.by_kind[k] if self.S[j]["lev"] == self.S[i]["lev"]), key=lambda j: math.dist(self.S[j]["p"], self.S[i]["p"]))[:n]
         if len(mates) < n or (k == "circle" and len(mates) != n) or max(math.dist(self.S[j]["p"], self.S[i]["p"]) for j in mates[:n]) > 6: return None
         return mates[:n]
 
@@ -440,7 +462,7 @@ def main():
         if s["kind"] not in ("stage", "counter", "shop"):
             c = W.cell(lev, s["near"])
             if c is None or W.room(lev, s["near"]) < 0.3: continue
-            home = {"main": (C, C + 26.0), "atrium": (C, C + 34.0), "hangar": (C - 28.0, C + 4)}[lev]
+            home = {"main": (C, C + 26.0), "atrium": (C, C + 34.0), "hangar": (C - 28.0, C + 4), "black": (392.5, 156.5)}[lev]
             if not W.way(lev, home, s["near"], 0.0): continue
         good.append(s)
     kinds = {}
@@ -458,7 +480,7 @@ def main():
         if j[0] == "roam":
             P.roam([p], {a: 1.0 for a in j[1]}, FREE if q["job"] not in WORK else {k: v for k, v in WORK[q["job"]].items()}, j[2])
             continue
-        i = P.best(j[0], j[1], door(j[2], j[3]))
+        i = P.best(j[0], j[1], look(*[(392.5, 173.3), *black.STALLS, (402.6, 171.6)][j[2]]) if j[1] == "black" else door(j[2], j[3]))
         if i < 0 or not P.stay(p, i, j[4]): print("NO PLACE for", q["id"])
     n0 = len(P.folk)
     for area, n in (("market", 13),):                     # the other sellers
@@ -468,6 +490,17 @@ def main():
     for i in range(3):
         k = P.best("stage", "promenade", lambda s: s["p"][0])
         if k >= 0: P.stay({"job": "band"}, k, ("strum", "drum", "keys")[i])
+    for k in range(3):                                    # the brokers' helpers
+        k = P.best("counter", "black", look(392.5, 173))
+        if k >= 0: P.stay({"job": "shady"}, k, "sell")
+    k = P.best("lurk", "market", look(398, 152))
+    if k >= 0: P.stay({"job": "shady"}, k, "lurk")
+    k = P.best("guard", "black", look(383, 151))
+    if k >= 0: P.stay({"job": "shady"}, k, "guard")
+    for g in (951, 952, 954):                             # people who whisper all day
+        s = [i for i in P.by_kind["circle"] if P.S[i]["group"] == g]
+        if len(s) == (3 if g == 952 else 2): [P.stay({"job": "shady", "pals": [9000 + g, len(s), n]}, i, "chat") for n, i in enumerate(s)]
+    for k in range(5): P.stay({"job": "shady"}, P.best("lurk", "black", look(*[(406, 152), (384, 159), (400, 166), (388, 151), (384, 174)][k])), "lurk")
     for a in (75, 165, 255, 345): P.stay({"job": "docker"}, P.best("dock", "docks", door(a, 188)), "signal")
     for a in (0, 180, 270): P.stay({"job": "guard"}, P.best("guard", "concourse", door(a, 39)), "guard")
     every = {"concourse": 1.0, "bridge": 0.2}
@@ -481,6 +514,8 @@ def main():
              ({"concourse": 1.0, "market": 1.0, "deck": .6}, 5, 1), ({"concourse": 1.0, "transit": 1.0, "promenade": .6}, 5, 1), ({"concourse": 1.0, "atrium": 1.0, "market": .6}, 4, 1), ({"transit": 1.0, "homes": 1.0, "concourse": .6}, 3, 1), ({"concourse": 1.0, "atrium": 1.0, "promenade": 1.0}, 2, 2), ({"docks": .5, "transit": 1.0, "concourse": 1.0}, 3, 1)]
     for areas, groups, n in crowd:
         for i in range(groups): R([{"job": "visitor"} for _ in range(n)], areas, FREE, float(rng.uniform(1.7, 2.35)) if n == 1 else float(rng.uniform(1.6, 1.95)), 110.0)
+    for groups, n in ((9, 1), (2, 2)):                    # and those who prefer the dark
+        for i in range(groups): R([{"job": "shady"} for _ in range(n)], {"black": 1.0}, FREE, float(rng.uniform(1.3, 1.7)), 110.0)
     kids(P, W)
     out = {"round": ROUND, "people": P.folk}
     raw = json.dumps(out, separators=(",", ":")).encode()
