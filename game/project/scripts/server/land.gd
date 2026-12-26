@@ -19,8 +19,19 @@ var fresh := [] ## [planet id, Vector2i, bytes] made, waiting for the next save
 
 func _init(s: Store) -> void: store = s
 
+static var _current := ""
+
 ## Changes with every change that could move ground. Changes that turn out to make the same ground cost nothing.
-static func current() -> String: return Data.content_hash + "-" + GlobeWorld.land_code()
+static func current() -> String:
+	if _current == "":
+		var all := GlobeWorld.land_code()
+		for p in Data.planets:
+			var h := HashingContext.new()
+			h.start(HashingContext.HASH_SHA256)
+			h.update(var_to_bytes(Data.world_settings(p.id)))
+			all += h.finish().hex_encode()
+		_current = all.sha256_text()
+	return _current
 
 static func pack(b: PackedByteArray) -> PackedByteArray: return b.compress(FileAccess.COMPRESSION_GZIP)
 static func unpack(b: PackedByteArray) -> PackedByteArray: return b.decompress_dynamic(4 << 20, FileAccess.COMPRESSION_GZIP)

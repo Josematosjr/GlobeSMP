@@ -38,8 +38,6 @@ def project(name, change):
     d = os.path.join(TMP, "project-" + name)
     shutil.copytree(PROJECT, d, ignore=shutil.ignore_patterns("*.dll"))
     change(d)
-    with open(d + "/data/content_hash.txt", "w") as f:
-        f.write("test-" + name)
     return d
 
 
@@ -139,9 +137,9 @@ def case_new_terrain():
     s.ready()
     ok("new terrain: other places are new", far.split("PICTURE")[-1].split()[0] != s.bot("look", "--at", "40000,40000").split("PICTURE")[-1].split()[0])
     s.kill()
-    # and back to terrain that is the same as the stored ground
+    # and back to this version's terrain: only what 0.1.0 made differently still needs its stored ground
     c = check(d)
-    ok("the same terrain again needs no stored ground", c["ok"] and c["counts"]["kept_differs"] == 0, c["message"])
+    ok("the terrain of this version again", c["ok"] and c["counts"]["kept_differs"] == check(world("straight"))["counts"]["kept_differs"] < n["kept"], str(c["counts"]["kept_differs"]))
 
 
 def case_stop_in_the_middle():
