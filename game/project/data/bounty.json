@@ -1,0 +1,11 @@
+{"version":1,"on":true,
+"pots":[1000,2500,5000,10000],
+"minutes":{"10":0,"15":150,"20":300},
+"head_start":60,
+"hunters":5,"guards":3,
+"catcher":0.8,"survivor":0.5,"guard":0.1,"called_off":0.5,"never_came_back":0.8,
+"own_land_pace":0.5,"hide_minutes":45,
+"rest_minutes":60,"per_day":3,"new_player_minutes":60,"idle_seconds":180,
+"same_target_hours":24,"placed_per_day":3,"away_hours":24,
+"sighting_seconds":60,"close":140,
+"drop":150,"drop_range":[340,460],"drop_wait":240}
