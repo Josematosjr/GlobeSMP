@@ -72,6 +72,7 @@ func build() -> void:
 				c.tell("Globe tries the normal graphics mode the next time it starts."))
 		"play":
 			slide("Mouse speed", "How far you turn when you move the mouse.", "sens", 0.2, 3.0, 0.05, percent)
+			slide("Ship steering", "How far the mouse turns your ship. In space it always turns more.", "ship_sens", 0.2, 3.0, 0.05, percent)
 			check("Turn mouse up and down around", "Moving the mouse up looks down.", "flip")
 			slide("Volume", "All sounds and music.", "vol", 0.0, 1.0, 0.05, percent)
 	_marks()
