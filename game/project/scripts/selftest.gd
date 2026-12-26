@@ -393,12 +393,13 @@ func play() -> void:
 	print(chat[-1])
 
 func second_visit() -> void:
-	ok("remembers me", got.welcome.nations.size() == 1 and got.welcome.claims.size() >= 1 and got.welcome.ships.size() == 1, "%d nations, %d claims, %d ships" % [got.welcome.nations.size(), got.welcome.claims.size(), got.welcome.ships.size()])
-	ok("bag is saved", await wait(func(): return count("iron_ingot") > 5, 3))
-	var glass := false
+	# first of all, the land may arrive while the bag is being checked
 	Net.column.connect(func(_b, cx, cz, d: PackedInt32Array):
 		if not got.has("cols"): got.cols = []
 		got.cols.append([cx, cz, d]))
+	ok("remembers me", got.welcome.nations.size() == 1 and got.welcome.claims.size() >= 1 and got.welcome.ships.size() == 1, "%d nations, %d claims, %d ships" % [got.welcome.nations.size(), got.welcome.claims.size(), got.welcome.ships.size()])
+	ok("bag is saved", await wait(func(): return count("iron_ingot") > 5, 3))
+	var glass := false
 	P.b = got.welcome.b; P.pos = got.welcome.pos; P.seq = got.welcome.seq
 	stand()
 	ok("built blocks are saved", await wait(func(): return got.has("cols"), 4))
