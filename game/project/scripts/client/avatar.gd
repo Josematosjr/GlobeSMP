@@ -12,8 +12,17 @@ const PARTS := { # picture layout: size in 1/16 blocks (w, h, d) and uv corner
 	"leg_l": [Vector3(4, 12, 4), Vector2(16, 48)],
 }
 const S := Figure.S
-enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY, GLIDE, CHUTE, JET, FALL, HOOK, FLIP} ## the numbers sent over the network
+enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY, GLIDE, CHUTE, JET, FALL, HOOK, FLIP, LOUNGE, SOAK, RECLINE, LIE, FLOP} ## the numbers sent over the network
 const NEAR := 40.0 ## blocks; further away the light mesh is drawn
+const POSES := {"lounge": LOUNGE, "soak": SOAK, "recline": RECLINE, "lie": LIE, "flop": FLOP} ## the words for "pose" of a piece of furniture
+## Leaning back and lying, on top of sitting: [hips, chest, head, thigh, shin, arm, arm to the side, arm turned, forearm], and
+## where the eyes are: how much lower than of somebody who stands, and how far back.
+const REST := {
+	LOUNGE: {"eye": Vector2(0.44, 0.34), "p": [0.5, -0.08, -0.22, 0.95, -0.7, 0.25, 0.3, 0.0, 0.75]},
+	SOAK: {"eye": Vector2(0.38, 0.12), "p": [0.16, 0.0, -0.06, 1.35, -0.3, 0.1, 1.15, 0.0, 0.35]},
+	RECLINE: {"eye": Vector2(0.55, 0.55), "p": [0.88, 0.0, -0.3, 0.68, -0.06, 2.75, 0.75, 0.0, 2.0]},
+	LIE: {"eye": Vector2(0.86, 0.80), "p": [1.52, 0.0, -0.12, 0.04, -0.05, 0.16, 0.2, 0.75, 0.62]},
+	FLOP: {"eye": Vector2(0.86, 0.80), "p": [1.52, 0.0, -0.06, 0.05, -1.35, 2.75, 0.75, 0.0, 2.0]}}
 const PIVOT := Vector3(0, 0.95, 0) ## the body tips around this point when swimming and flying
 
 var look := {}
@@ -375,6 +384,8 @@ var _run := 0.0
 var _air := 0.0
 var _swim := 0.0
 var _sit := 0.0
+var _rest := 0.0 ## how far they lean back or lie
+var _rests := LOUNGE
 var _crouch := 0.0
 var _fly := 0.0
 var _aloft := 0.0
@@ -443,7 +454,11 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_run = near(_run, smoothstep(4.7, 5.8, speed) if land else 0.0, 7, dt)
 	_air = near(_air, 1.0 if anim == AIR else 0.0, 13, dt)
 	_swim = near(_swim, 1.0 if wet else 0.0, 6, dt)
-	_sit = near(_sit, 1.0 if anim == SIT else 0.0, 14, dt)
+	_sit = near(_sit, 1.0 if anim == SIT or anim in REST else 0.0, 14, dt)
+	_rest = near(_rest, 1.0 if anim in REST else 0.0, 6, dt)
+	if anim in REST and _rests != anim:
+		_rests = anim
+		if _sit < 0.5: _rest = _sit
 	_crouch = near(_crouch, 1.0 if anim == CROUCH else 0.0, 13, dt)
 	_fly = near(_fly, 1.0 if anim == FLY else 0.0, 7, dt)
 	var up_there := anim >= GLIDE and anim <= FLIP
@@ -544,6 +559,17 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	if _sit > 0.001:
 		var pose := {Figure.LEG_R: Vector3(1.5, 0, 0.08), Figure.SHIN_R: Vector3(-1.4, 0, 0), Figure.LEG_L: Vector3(1.5, 0, -0.08), Figure.SHIN_L: Vector3(-1.4, 0, 0), Figure.ARM_R: Vector3(0.6, 0, 0.1), Figure.FORE_R: Vector3(0.85, 0, 0),
 			Figure.ARM_L: Vector3(0.6, 0, -0.1), Figure.FORE_L: Vector3(0.85, 0, 0), Figure.TORSO: Vector3(0.04 + sin(_time * 1.7) * 0.012, 0, 0), Figure.HIPS: Vector3.ZERO}
+		if _rest > 0.001:
+			var r: Array = REST[_rests].p
+			var breath := sin(_time * 1.3) * 0.014
+			var lean := {Figure.HIPS: Vector3(r[0], 0, 0), Figure.TORSO: Vector3(r[1] + breath, 0, 0)}
+			for i in 2:
+				var out := 1.0 if i == 0 else -1.0
+				lean[Figure.LEG_R + i * 2] = Vector3(r[3], 0, out * 0.1)
+				lean[Figure.SHIN_R + i * 2] = Vector3(r[4] + (0.12 if i else 0.0), 0, 0)
+				lean[Figure.ARM_R + i * 2] = Vector3(r[5] - breath * 2.0, out * r[7], out * r[6])
+				lean[Figure.FORE_R + i * 2] = Vector3(r[8], 0, 0)
+			for b in lean: pose[b] = pose.get(b, Vector3.ZERO).lerp(lean[b], _rest)
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _sit)
 		if playing or _cards > 0.01: _play(dt)
 	# ---- a fight
@@ -608,6 +634,8 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_p[Figure.TORSO].y += _head.y * 0.22
 	_s[Figure.TORSO].y += _head.y * 0.1
 	var hx := clampf(ph, -1.3, 1.15)
+	var rests := _rest * _sit
+	if rests > 0.001: hx = lerpf(hx, hx * 0.3 + REST[_rests].p[2], rests) # the head stays on the cushion
 	_p[Figure.HEAD] = Vector3(hx, clampf(_head.y * 0.78 + sw * 0.14 - _twist, -1.35, 1.35), 0) + (_p[Figure.HEAD] if fighting else Vector3.ZERO)
 	_s[Figure.HEAD] = Vector3(hx, _head.y * 0.9, 0)
 
@@ -633,6 +661,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		_p[Figure.COAT_R + leg].x = maxf(_p[Figure.LEG_R + leg * 2].x, -0.1) * 0.85 - _cape.x * 0.1
 		_s[Figure.COAT_R + leg].x = maxf(_s[Figure.LEG_R + leg * 2].x, -0.1) * 0.85 - _cape.x * 0.1
 	_p[Figure.COAT_B].x = minf(minf(_p[Figure.LEG_R].x, _p[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
+	_p[Figure.COAT_B].x = lerpf(_p[Figure.COAT_B].x, _p[Figure.LEG_R].x * 0.96, _sit) # who sits, sits on it
 	_s[Figure.COAT_B].x = minf(minf(_s[Figure.LEG_R].x, _s[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
 
 	# ---- eating: the hand comes up, a push and a nod for every bite
