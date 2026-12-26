@@ -43,9 +43,15 @@ func missing(kind := "") -> int:
 	for i in range(0, list.size(), 4): if (kind == "" or Data.blocks[list[i + 3]].id.contains(kind)) and W.get_block(list[i], list[i + 1], list[i + 2]) != list[i + 3]: n += 1
 	return n
 
-## Everything of wood or leaves around the first tree, also what is out of reach.
+## The foot of the first standing tree. Logs also lie on the ground, and those have nothing to fall.
+func trunk() -> Vector3i:
+	var logs := spots("_log")
+	for p in logs: if not (p + Vector3i.DOWN) in logs and (p + Vector3i.UP) in logs and (p + Vector3i.UP * 2) in logs: return p
+	return logs[0]
+
+## Everything of wood or leaves around that tree, also what is out of reach.
 func tree(kind: String) -> int:
-	var p: Vector3i = spots("_log")[0]
+	var p := trunk()
 	var n := 0
 	for x in range(p.x - 6, p.x + 7): for z in range(p.z - 6, p.z + 7): for y in range(p.y - 2, p.y + 16):
 		if Data.blocks[maxi(0, W.get_block(x, y, z))].id.contains(kind): n += 1
@@ -98,7 +104,7 @@ func one_ann() -> void:
 	Net.act("close", [])
 	await hold("iron_pickaxe")
 	for p in spots("iron_ore"): await mine(p)
-	ok("Ann takes all the iron", missing("iron_ore") == spots("iron_ore").size() and count("raw_iron") == spots("iron_ore").size(), "%d of %d, %d in the bag" % [missing("iron_ore"), spots("iron_ore").size(), count("raw_iron")])
+	ok("Ann takes all the iron", await wait(func(): return missing("iron_ore") == spots("iron_ore").size() and count("raw_iron") == spots("iron_ore").size(), 3), "%d of %d, %d in the bag" % [missing("iron_ore"), spots("iron_ore").size(), count("raw_iron")])
 	print("NOTE Ann done")
 	var bare := await wait(func(): return tree("_leaves") < leaves, 30)
 	await go(at.x + 3.5, at.y + 1.0, at.z + 0.5)
@@ -116,10 +122,10 @@ func one_ann() -> void:
 
 func one_ben() -> void:
 	await tool_("iron_axe")
-	var logs := spots("_log")
+	var foot := trunk()
 	var before := count("#logs")
 	var stood := tree("_log")
-	for i in 3: await mine(logs[i])
+	for i in 3: await mine(foot + Vector3i.UP * i)
 	ok("Ben may take wood, and a cut tree falls whole into the bag", await wait(func(): return count("#logs") >= before + 3 and count("#logs") - before == stood - tree("_log"), 3), "%d logs, %d gone" % [count("#logs") - before, stood - tree("_log")])
 	await wait(func(): return missing("iron_ore") == spots("iron_ore").size(), 90)
 	await wait(func(): return missing("iron_ore") == 0, 40)
