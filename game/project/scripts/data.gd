@@ -2,7 +2,7 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 3 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 4 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.3.1"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
@@ -146,7 +146,7 @@ func _load_blocks() -> void:
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
 		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else SHAPES[b.shape]), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"wet": b.get("wet", false), "falls": b.id in FALLING, "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "color": top_c})
 		b.layer_top = top
 		b.layer_side = side
@@ -321,6 +321,7 @@ func world_settings(planet: String) -> Dictionary:
 		var land := PackedFloat32Array()
 		for k in LANDS: land.append(b.get("land", {}).get(k, 0.0))
 		o.land = land
+		if b.has("mix"): o.mix = b.mix.map(func(q): return {"top": bid(q.top), "under": bid(q.get("under")), "share": q.share, "size_blocks": int(q.size_blocks), "rock": q.get("rock", false)})
 		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
 		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})
 		for f in b.get("features", []):
@@ -340,7 +341,10 @@ func world_settings(planet: String) -> Dictionary:
 	cfg.sites = sites[planet]
 	cfg.bands = bs.size() - bs.filter(func(b): return b.get("only", false)).size()
 	for k in p.get("ground", {}): cfg[k] = bid(p.ground[k]) if p.ground[k] is String else int(p.ground[k])
-	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "floor": bid(c.floor), "ceil": bid(c.ceil), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
+	cfg.beds = _bids(p.get("beds", []))
+	cfg.deep_beds = _bids(p.get("deep_beds", []))
+	cfg.geodes = p.get("geodes", []).map(func(q): return {"shell": bid(q.shell), "lining": bid(q.lining), "min_y": int(q.min_y), "max_y": int(q.max_y), "chance": float(q.chance)})
+	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "floor": bid(c.floor), "ceil": bid(c.ceil), "floor2": bid(c.get("floor2")), "ceil2": bid(c.get("ceil2")), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
 	var scatter := []
 	for q in p.get("scatter", []):
 		var f := _wonder(q, bi)

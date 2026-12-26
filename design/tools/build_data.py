@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Source of truth for Globe's content. Edit the tables, run it, then run check_data.py. Usage: build_data.py <data dir>"""
 import json, sys
+import library
 OUT = sys.argv[1]
 def dump(f, d):
     with open(f"{OUT}/{f}.json", "w") as h: json.dump({"version": 1, **d}, h, indent=1, ensure_ascii=False)
@@ -181,6 +182,7 @@ made("bookshelf", "Bookshelf", "#a9743f", "planks", 1.4, "axe", 0); made("barrel
 DYES = [("red", "Red", "#c8352f"), ("orange", "Orange", "#e8802f"), ("yellow", "Yellow", "#f2cc3a"), ("green", "Green", "#4f9a3f"), ("blue", "Blue", "#2f5fc8"), ("purple", "Purple", "#8b4fd0"), ("pink", "Pink", "#f09ac0"), ("black", "Black", "#2a2a30")]
 for i_, n_, c_ in DYES: W3(f"{i_}_wool", f"{n_} Wool", c_, groups=["wool"])
 for i_, n_, c_ in DYES[:1] + DYES[2:6]: made(f"{i_}_glass", f"{n_} Glass", c_, "glass", .3, None, 0, transparent=True)
+library.blocks(b, D, B)   # third round: rocks, ground, crystals, corals and building materials
 # Station (unbreakable except in admin creative)
 b("station_wall", "Station Wall", "#dfe3e8", "panel", -1, drops=[]); b("station_floor", "Station Floor", "#5b626e", "metal", -1, drops=[])
 b("station_trim", "Station Trim", "#ef7f2f", "metal", -1, drops=[]); b("station_light", "Station Light", "#fff1d6", "lamp", -1, drops=[], light=15)
@@ -200,6 +202,7 @@ it("lumite", "Lumite", "#c65cff", "gem"); it("helion", "Helion", "#7df0e0", "gem
 it("quartz", "Quartz", "#f7e6e0", "gem"); [it(i_, n_, c_, "gem") for i_, n_, c_ in GEMS]; it("bronze_ingot", "Bronze Ingot", "#c98a4a", "ingot")
 it("crystal_shard", "Crystal Shard", "#b78cff", "gem"); it("sulfur", "Sulfur", "#e6d23a", "lump", fuel=2); it("alloy_ingot", "Alloy Ingot", "#aeb6c0", "ingot"); it("paper", "Paper", "#f2ead6", "generic"); it("book", "Book", "#8a3a34", "generic")
 for i_, n_, c_ in DYES: it(f"{i_}_dye", f"{n_} Dye", c_, "lump")
+library.items(it)
 it("raw_rubber", "Raw Rubber", "#efe8d2", "lump"); it("rubber", "Rubber", "#3a3a3e", "lump")
 it("clay_brick", "Brick", "#a4533f", "ingot"); it("leather", "Leather", "#a0683c", "generic")
 it("wheat", "Wheat", "#e4c455", "food"); it("wheat_seeds", "Wheat Seeds", "#9cb45a", "seed", places="wheat_sprout")
@@ -285,8 +288,9 @@ for c_ in ("red", "yellow", "green", "blue", "purple"): r(f"{c_}_glass", 8, t, (
 r("maple_syrup", 1, f, ("maple_log", 1), time=8); r("dried_kelp", 1, f, ("kelp", 1), time=3); r("mushroom_stew", 1, h, ("red_mushroom", 1), ("brown_mushroom", 1), ("berries", 1)); r("fish_stew", 1, t, ("cooked_fish", 1), ("dried_kelp", 1), ("brown_mushroom", 1))
 r("fruit_salad", 2, h, ("apple", 1), ("cherries", 1), ("coconut", 1)); r("fruit_salad", 2, h, ("ember_fruit", 1), ("star_fruit", 1), ("berries", 1), id="fruit_salad_two_worlds"); r("glow_broth", 1, t, ("glow_kelp", 2), ("raw_fish", 1)); r("berry_pie", 1, t, ("wheat", 2), ("berries", 3))
 
-# third round: ores
+# third round: ores, then everything in library.py
 r("bronze_ingot", 3, t, ("copper_ingot", 2), ("tin_ingot", 1))
+library.recipes(r, h, t, f)
 
 # ================= PLANETS =================
 C = json.load(open(f"{OUT}/maps.json"))["biome_colors"]
@@ -320,7 +324,7 @@ earth = [
  bio("deep_ocean", "Deep Ocean", "gravel", "gravel", "basalt", dict(rough=.6, crack=.7), [T("vent", "basalt", "magma_rock", .006), rock_("basalt", .02), T("fanpile", "pale_coral", None, .008)], P(anemone=.02, gold_fan=.01), "Something very large is breathing down there.", sea=True, crack_fill="magma_rock"),
  bio("coral_reef", "Coral Reef", "sand", "sand", "limestone", dict(rough=.3, step=.4), [coral("coral_block", "orange_coral", .10), coral("purple_coral", "blue_coral", .08), T("tubes", "yellow_coral", "purple_coral", .07), T("fanpile", "red_coral", None, .05), T("tubes", "sponge", None, .02)], P(sea_grass=.12, pink_fan=.12, blue_fan=.10, gold_fan=.08, anemone=.07), "A city, built by no one.", sea=True, heads=REEF),
  bio("beach", "Beach", "sand", "sand", "sandstone", .05, [palm(.05), rock_("limestone", .01)], P(agave=.01, dry_grass=.03, pebbles=.02), "Your first footprints here. Anyone's first."),
- bio("grassland", "Grassland", G, DI, S, dict(rough=.2, river=.9), [oak(.04), rock_("stone", .006, "mossy_stone"), bush("oak_leaves", .02)], P(tall_grass=.3, wild_wheat=.03, berry_bush=.01, daisy=.02) + patch("poppy", .03) + patch("bluebell", .03) + patch("clover", .06) + pads(.05), "Good ground for a town.", falls=1),
+ bio("grassland", "Grassland", G, DI, S, dict(rough=.2, river=.9), [oak(.04), rock_("stone", .006, "mossy_stone"), bush("oak_leaves", .02)], P(tall_grass=.3, wild_wheat=.03, berry_bush=.01, daisy=.02, wildflower=.02) + patch("poppy", .03) + patch("bluebell", .03) + patch("clover", .06) + pads(.05), "Good ground for a town.", falls=1),
  bio("temperate_forest", "Temperate Forest", G, DI, S, dict(rough=.4, river=.9), [oak(.36), birch(.14), log_("oak", .03, "moss_block"), rock_("mossy_stone", .02, "stone"), bush("oak_leaves", .06)], P(tall_grass=.12, fern=.10, berry_bush=.03, brown_mushroom=.012) + patch("bluebell", .06) + patch("lavender", .03) + pads(.08), "Every tree here planted itself."),
  bio("taiga", "Taiga", "cold_grass", DI, "granite", dict(rough=.5, river=.8), [spruce(.42), log_("spruce", .03, "moss_block"), rock_("granite", .03, "mossy_stone")], P(fern=.12, berry_bush=.04, red_mushroom=.012, brown_mushroom=.01, tall_grass=.05) + patch("clover", .03), "Quiet enough to hear snow land.", snow_y=150, snow="snow_block"),
  bio("tundra", "Tundra", "snow_block", DI, "slate", dict(rough=.25, river=.6), [spruce(.01), rock_("slate", .012, "snow_block")], P(dead_bush=.02, snow_grass=.16, pebbles=.02), "Flat, white and honest."),
@@ -475,6 +479,8 @@ CAVES = dict(
  mirel=[cave(.32, "packed_snow", None, P(frost_bloom=.06), tall("icicle", .22, 2)), cave(.20, None, None, P(crystal_cluster=.10, frost_bloom=.06), P(icicle=.10)), cave(.14, "blue_moss_turf", None, P(glow_shroom=.12, glow_moss=.12), P(icicle=.06), 0, 60)])
 GROUND = dict(earth=dict(deep="slate", gravel="gravel", clay="clay", cave_pool="magma_rock"), oruna=dict(deep="deep_violet", gravel="salt_block", clay="oruna_soil", cave_pool="magma_rock"), luna=dict(deep="moon_basalt"), ashka=dict(deep="basalt", cave_pool="magma_rock", pool_y=30), mirel=dict(deep="rime_rock", cave_pool="clear_ice", pool_y=24))
 import wonders
+library.caves(CAVES, cave, P, tall)
+library.spread(PL, o, T)
 # Rocks with ore in them lie about on every world, so the first ore can be seen from afar.
 OUTCROP = dict(earth=[("coal_ore", .0045), ("iron_ore", .0035), ("copper_ore", .003), ("tin_ore", .002)], oruna=[("ember_ore", .0045), ("violet_iron_ore", .0035), ("violet_copper_ore", .003), ("violet_quartz_ore", .002)],
  luna=[("moon_iron_ore", .004), ("moon_quartz_ore", .004), ("helion_ore", .0025)], ashka=[("ash_iron_ore", .004), ("ash_ember_ore", .004), ("tungsten_ore", .0025)], mirel=[("ice_copper_ore", .004), ("ice_silver_ore", .004), ("frostglass_ore", .0025)])

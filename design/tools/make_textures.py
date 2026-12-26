@@ -452,10 +452,18 @@ def furnace(T):
 
 LEAF = {"spruce_leaves": "needle", "redwood_leaves": "needle", "cypress_leaves": "needle", "palm_leaves": "big", "glowcap_leaves": "big", "cherry_leaves": "small", "bamboo_leaves": "needle",
         "duskwood_leaves": "square", "station_blossom": "small", "goldleaf_leaves": "small", "acacia_leaves": "small", "glassleaf_leaves": "big"}
+FLOWERY = {"bloom_grass": ["#f7f3e6", "#f2d24b", "#e07ad0"], "rose_turf": ["#ffc0cc", "#8a3a58"], "glow_turf": ["#9affe0", "#e8fff4"]}
 HOST = {"#7d7d80": ROCK["stone"], "#5d4679": ROCK["violet_stone"], "#a35f42": lambda T: boulder(T, 0.8, -1.2), "#80838b": lambda T: stone(T, 0.5, 0.2), "#3a3335": ROCK["ash_rock"], "#78b0dc": ice,
         "#4c5058": ROCK["slate"], "#d9b26a": ROCK["sandstone"], "#a8502c": ROCK["red_rock"], "#cfc7ae": ROCK["limestone"], "#a4553a": ROCK["rust_rock"]}
 RING = {"birch_log": "#d8c48f", "marble_pillar": "#efece4", "petrified_log": "#8fa8c8", "bamboo_log": "#d9c25e", "glowcap_log": "#b9c8d8"}
 
+
+_lib = {}
+def library():
+    if not _lib:
+        import library_art
+        _lib.update(library_art.painters(sys.modules[__name__]))
+    return _lib
 
 def face(b, pat):
     """One face as 16x16 colour and alpha, or None when the pattern belongs to someone else."""
@@ -467,6 +475,9 @@ def face(b, pat):
         else: {"planks": planks, "brick": brick, "glass": glass, "leaves": leaves}[pat](T)
         if "moss" in b: town_art.moss(T, b)
         return T.out()
+    if pat not in ("grass_side", "grass_top", "soil", "log_top"):
+        paint = library().get("concrete" if i.endswith("_concrete") and i != "reinforced_concrete" else i)
+        if paint: paint(T); return T.out()
     if pat == "stone": (ROCK.get(i) or stone)(T)
     elif pat == "cobble": tiles(T) if i == "path_stones" else cobble(T); (mossy(T) if "mossy" in i else None)
     elif pat == "brick":
@@ -489,7 +500,10 @@ def face(b, pat):
         elif i in ("navy_banner",): banner(T)
         elif i in ("hay_bale", "thatch"): hay(T, i == "hay_bale")
         else: wool(T)
-    elif pat == "grass_top": T = Tile(b["color_top"], i + "." + pat); (soil if i == "forest_floor" else turf)(T)
+    elif pat == "grass_top":
+        T = Tile(b["color_top"], i + "." + pat); (soil if i == "forest_floor" else turf)(T)
+        if i in FLOWERY:
+            for k in range(9): x, y = T.r.integers(0, 15, 2); c = FLOWERY[i][k % len(FLOWERY[i])]; T.px(x, y, c, 0.5, 0.8 if b.get("light") else None); T.px(x + 1, y, c, -0.2, 0.8 if b.get("light") else None)
     elif pat == "grass_side": T = Tile(b["color_side"], i + "." + pat); grass_side(T, b["color_top"], b["color_side"] == "#9c5a34" or i == "forest_floor")
     elif pat == "soil": T = Tile(b["color_side"], i + "." + pat); soil(T)
     elif pat == "log":

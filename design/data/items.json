@@ -325,6 +325,77 @@
    "stack": 99
   },
   {
+   "id": "white_dye",
+   "name": "White Dye",
+   "color": "#f2f0ea",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "light_grey_dye",
+   "name": "Light Grey Dye",
+   "color": "#a9aaa8",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "grey_dye",
+   "name": "Grey Dye",
+   "color": "#5a5d64",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "brown_dye",
+   "name": "Brown Dye",
+   "color": "#7a5030",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "cyan_dye",
+   "name": "Cyan Dye",
+   "color": "#2a9aa8",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "light_blue_dye",
+   "name": "Light Blue Dye",
+   "color": "#66b0e8",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "lime_dye",
+   "name": "Lime Dye",
+   "color": "#8cc83a",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "magenta_dye",
+   "name": "Magenta Dye",
+   "color": "#c84ab0",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "steel_ingot",
+   "name": "Steel Ingot",
+   "color": "#7e868f",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "cement",
+   "name": "Cement",
+   "color": "#b8b4aa",
+   "icon": "lump",
+   "stack": 99,
+   "info": "Mixed with sand and gravel it sets to concrete."
+  },
+  {
    "id": "raw_rubber",
    "name": "Raw Rubber",
    "color": "#efe8d2",
