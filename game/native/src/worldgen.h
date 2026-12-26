@@ -21,6 +21,7 @@ struct PlantDef {
 struct PatchDef { int biome = 0, cell = 256; float cut = 1; };
 struct BiomeDef {
 	uint16_t top = 0, under = 0, rock = 0;
+	uint16_t quarry = 0; // the rock at crash sites, one that tools and furnaces can be made of
 	float land[L_N] = { 0.3f };
 	std::vector<TreeDef> trees;
 	std::vector<PlantDef> plants;
@@ -132,6 +133,8 @@ struct Builder {
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
 inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
+struct StarterPlans;
+inline void starter_ring(const Generator &g, std::vector<uint16_t> &b, int sx, int sz, int lx, int lz); // starter.h
 struct Generator {
 	int W = 4096, D = 2048;
 	bool wrap = true;
@@ -153,7 +156,8 @@ struct Generator {
 	std::vector<uint16_t> layout_ids; // block for each number in the layout
 	bool has_liquid = true, any_over = false;
 	float sea_rgb[3] = { 43, 98, 174 }; // the sea from afar
-	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
+	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // what grows and lies around crash sites
+	std::shared_ptr<StarterPlans> starters;
 
 	std::vector<Feat> feats;
 	std::vector<ScatterDef> scatter;
@@ -1209,47 +1213,6 @@ struct Generator {
 			}
 		}
 	}
-	// Trees, open ore and food 24 to 60 blocks from every crash site, so nobody starts stuck.
-	void starter_ring(std::vector<uint16_t> &b, int sx, int sz, int lx, int lz) const {
-		Brush w{ b };
-		Rng r{ hash2(sx, sz, seed ^ 2222) };
-		for (int k = 0; k < 24; k++) {
-			int ox = 0, oz = 0, h = 0;
-			bool ok = false;
-			for (int t = 0; t < 40 && !ok; t++) {
-				ox = r.range(121) - 60;
-				oz = r.range(121) - 60;
-				int d2 = ox * ox + oz * oz;
-				if (d2 < 26 * 26 || d2 > 60 * 60) continue;
-				h = int(height_f(imod(sx + ox, W), sz + oz));
-				ok = h > SEA || !has_liquid;
-			}
-			if (!ok) continue;
-			int x = lx + ox, z = lz + oz;
-			if (x < -6 || z < -6 || x > CS + 6 || z > CS + 6) { r.next(); continue; }
-			Rng rr{ r.next() };
-			const BiomeDef &bd = biomes[biome_at(imod(sx + ox, W), sz + oz)];
-			if (k < 10) {
-				uint16_t ore = k < 3 ? s_iron : (k < 5 ? s_copper : (k < 7 ? s_coal : (bd.rock ? bd.rock : stone)));
-				uint16_t rock = bd.rock ? bd.rock : stone;
-				for (int dy = -2; dy <= 0; dy++)
-					for (int dz = -1; dz <= 1; dz++)
-						for (int dx = -1; dx <= 1; dx++)
-							if (uint16_t *c = w.cell(x + dx, h + dy, z + dz)) *c = rock;
-				static const int P[6][3] = { { 0, 1, 0 }, { 1, 1, 0 }, { 0, 1, 1 }, { 0, 2, 0 }, { -1, 1, 0 }, { 0, 1, -1 } };
-				for (int i = 0; i < 6; i++)
-					if (uint16_t *c = w.cell(x + P[i][0], h + P[i][1], z + P[i][2])) *c = i < 4 ? ore : rock;
-			} else if (k < 17) {
-				TreeDef t;
-				t.kind = T_OAK; t.log = s_log; t.leaves = s_leaves;
-				if (uint16_t *c = w.cell(x, h, z)) if (!*c) *c = bd.under;
-				tree(w, x, h + 1, z, t, rr);
-			} else {
-				if (uint16_t *c = w.cell(x, h, z)) if (!*c) *c = bd.under;
-				w.put(x, h + 1, z, s_food, false);
-			}
-		}
-	}
 	ColPtr finish(std::vector<uint16_t> &b) const {
 		auto c = std::make_shared<Column>();
 		for (int s = 0; s < SECS; s++) c->sec[s] = Section::pack(&b[size_t(s) * CS * CS * CS]);
@@ -1636,7 +1599,7 @@ struct Generator {
 				int dx = st.first - (bx + 16), dz = st.second - (bz + 16);
 				if (dx > W / 2) dx -= W;
 				if (dx < -W / 2) dx += W;
-				if (std::abs(dx) < 90 && std::abs(dz) < 90) starter_ring(b, st.first, st.second, dx + 16, dz + 16);
+				if (std::abs(dx) < 90 && std::abs(dz) < 90) starter_ring(*this, b, st.first, st.second, dx + 16, dz + 16);
 			}
 		for (const auto &p : builders) p->build(*this, b, bx, bz);
 	}
