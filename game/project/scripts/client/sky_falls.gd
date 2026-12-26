@@ -56,7 +56,7 @@ func follow(v: View, pl: Dictionary, eye: Vector3, on: bool, light: Vector3) -> 
 func _find(v: View, pl: Dictionary) -> void:
 	var raw: PackedFloat32Array = v.here().sky_falls(_at.x, _at.z, FAR)
 	var list := []
-	for i in range(0, raw.size(), 6):
+	for i in range(0, raw.size(), 7):
 		var x := _at.x + Space.wrap_dx(pl, raw[i] - _at.x)
 		list.append([Vector2(x - _at.x, raw[i + 2] - _at.z).length_squared(), i, x])
 	list.sort_custom(func(a, b): return a[0] < b[0])
@@ -65,6 +65,6 @@ func _find(v: View, pl: Dictionary) -> void:
 		var i: int = s[1]
 		var out := Vector3(raw[i + 3], 0, raw[i + 4])
 		multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP.cross(-out), Vector3.UP, -out), Vector3(s[2], raw[i + 1], raw[i + 2])))
-		multimesh.set_instance_custom_data(n, Color(raw[i + 5] + 0.4, raw[i + 1] - 82.0, fposmod(raw[i] * 0.137, 1.0), 0.0))
+		multimesh.set_instance_custom_data(n, Color(raw[i + 5] + 0.4, raw[i + 1] - raw[i + 6] + 4.0, fposmod(raw[i] * 0.137, 1.0), 0.0))
 		n += 1
 	multimesh.visible_instance_count = n

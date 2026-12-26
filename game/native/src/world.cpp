@@ -564,13 +564,13 @@ int GlobeWorld::floor_y(int64_t x, int y, int64_t z) const {
 	for (y = std::min(y, WH - 1); y > 0; y--) if (REG[c->get(int(x & 31), y, int(z & 31))].solid) return y;
 	return 0;
 }
-// Waterfalls that leave floating islands: x, height, z, the way they go (x and z) and half their width.
+// Waterfalls that leave floating islands: x, height, z, the way they go (x and z), half their width and how far down they reach.
 PackedFloat32Array GlobeWorld::sky_falls(double x, double z, double r) const {
 	PackedFloat32Array out;
 	if (gen->kind != SKY) return out;
 	std::vector<SkyFall> v;
 	globe::sky_falls(*gen, x, z, float(r), v);
-	for (const SkyFall &f : v) for (float k : { float(f.x), f.top, float(f.z), f.ux, f.uz, f.wide }) out.push_back(k);
+	for (const SkyFall &f : v) for (float k : { float(f.x), f.top, float(f.z), f.ux, f.uz, f.wide, f.bottom }) out.push_back(k);
 	return out;
 }
 // Winds that rise from the storm ground: x, the ground there, z, and how far up they carry.
@@ -666,7 +666,7 @@ PackedFloat32Array GlobeWorld::plumes(double x, double z, double r) const {
 	if (gen->kind == SKY) { // where falling water reaches the clouds
 		std::vector<SkyFall> v;
 		globe::sky_falls(*gen, x, z, float(std::min(r, 600.0)), v);
-		for (const SkyFall &f : v) for (float k : { 2.0f, float(f.x + f.ux * 9), float(CLOUD_HI), float(f.z + f.uz * 9), 5.0f + f.wide * 1.5f }) out.push_back(k);
+		for (const SkyFall &f : v) for (float k : { 2.0f, float(f.x + f.ux * 9), f.bottom, float(f.z + f.uz * 9), 5.0f + f.wide * 1.5f }) out.push_back(k);
 		return out;
 	}
 	auto add = [&](int kind, double px, double pz, float y, float size) {
@@ -1157,7 +1157,7 @@ PackedByteArray GlobeWorld::sky_image(int w, int h) const {
 					int l = g->far_sample(int(int64_t(x) * g->W / w), int(int64_t(y) * g->D / h), 0, hh, o + i * 3);
 					o[n * 3 + i] = uint8_t(clampf(hh, 1, 255));
 					o[n * 4 + i] = uint8_t(std::min(255, l * 17));
-					if (g->kind == SKY && hh < 90) { // the sea of clouds, in wide soft bands of lavender and rose
+					if (g->kind == SKY && hh <= CLOUD_HI) { // the sea of clouds, in wide soft bands of lavender and rose
 						const float u = 6.2831853f * x / w, v = 3.1415927f * y / h;
 						const float k = 0.5f + 0.5f * std::sin(v * 11 + 1.5f * std::sin(u * 2 + v * 3) + 0.8f * std::sin(u * 5 - v * 7));
 						const float light = 0.94f + 0.06f * o[i * 3 + 1] / 255.0f;

@@ -2,6 +2,9 @@
 import plant_art as p, farm_art
 
 def windgrass(T, c, b): p.tuft(T, c, [8, 12, 9, 14, 10, 7])
+def sunreed(T, c, b):
+    p.tuft(T, c, [10, 14, 11, 15, 13, 9], 1, -0.2)
+    for x, y in ((2, 4), (6, 1), (10, 2), (13, 5)): p.box(T, x, y, 2, 4, "#fff0a8", 0.2) # ears full of light
 def skybell(T, c, b):
     p.tuft(T, p.GREEN, [5, 4, 6, 4], 2, -0.3)
     for x, top in ((3, 3), (8, 1), (12, 5)):          # bells that hang from a bent stem
@@ -19,7 +22,7 @@ def tendril(T, c, b):
     p.strands(T, c)
     for x, y in ((3, 4), (10, 9), (6, 13)): p.box(T, x, y, 2, 2, "#ffc0e4", 0.2)
 
-p.PLANTS.update({"windgrass": windgrass, "skybell": skybell, "puffbloom": puffbloom, "sky_tendril": tendril,
+p.PLANTS.update({"windgrass": windgrass, "sunreed": sunreed, "skybell": skybell, "puffbloom": puffbloom, "sky_tendril": tendril,
                  "skyblossom_sapling": farm_art.sapling("round"),
                  "silkbloom": farm_art.shrub("#5f9a86", "#ffd6ee"), "silkbloom_bare": farm_art.shrub("#5f9a86", None)})
 

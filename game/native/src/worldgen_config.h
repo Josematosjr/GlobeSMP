@@ -52,7 +52,7 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	g->deep = U(c, "deep"); g->gravel = U(c, "gravel"); g->clay = U(c, "clay"); g->cave_pool = U(c, "cave_pool");
 	g->pool_y = c.get("pool_y", 14);
 	g->has_liquid = g->water != 0 && g->kind != SKY; // no sea there, only water on the islands
-	g->sky_root = U(c, "sky_root"); g->sky_moss = U(c, "sky_moss"); g->sky_vine = U(c, "sky_vine"); g->sky_pool = U(c, "sky_pool"); g->sky_vent = U(c, "sky_vent"); g->sky_ring = U(c, "sky_ring");
+	g->sky_root = U(c, "sky_root"); g->sky_moss = U(c, "sky_moss"); g->sky_vine = U(c, "sky_vine"); g->sky_pool = U(c, "sky_pool"); g->sky_vent = U(c, "sky_vent"); g->sky_ring = U(c, "sky_ring"); g->sky_road = U(c, "sky_road");
 	const int sea = c.get("sea_rgb", 0x2b62ae);
 	for (int k = 0; k < 3; k++) g->sea_rgb[k] = float((sea >> (16 - 8 * k)) & 255);
 	PackedByteArray lay = c.get("layout", PackedByteArray());
@@ -117,6 +117,7 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 		b.rock_y = d.get("rock_y", 999); b.snow_y = d.get("snow_y", 999);
 		b.snow = U(d, "snow"); b.crack_fill = U(d, "crack_fill"); b.lava = U(d, "lava");
 		b.giant_log = U(d, "giant_log"); b.giant_leaves = U(d, "giant_leaves"); b.giant = d.get("giant", 0.0);
+		b.giant_other = U(d, "giant_other"); b.giant_size = d.get("giant_size", 1.0); b.tower = U(d, "tower"); b.zone = d.get("zone", 0);
 		b.sea = d.get("sea", false); b.floes = d.get("floes", false);
 		g->biomes.push_back(b);
 	}

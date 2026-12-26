@@ -12,7 +12,7 @@ const MOTHS := [10, 18, 30, 44]
 const FAR := [1300.0, 1700.0, 2300.0, 3000.0]
 const STEPS := 96 ## points of a round trip at which the land below is looked up
 const LONG := 50 ## blocks from nose to tail
-const LOW := 128.0
+const LOW := 146.0
 const FLEET := 4.6 ## blocks a second
 
 static var _models := {}
@@ -73,7 +73,7 @@ static func trip(w: GlobeWorld, pl: Dictionary, a: int, b: int, whale: bool) -> 
 	var r: float = side * (0.2 + 0.16 * luck.call(1))
 	var t := {"x": (a + 0.38 + 0.24 * luck.call(2)) * side, "z": (b + 0.38 + 0.24 * luck.call(3)) * side, "r": r, "way": 1.0 if luck.call(4) < 0.5 else -1.0, "from": luck.call(5) * TAU,
 		"v": FLEET * (0.85 + 0.3 * luck.call(6)) * (1.0 if whale else 1.9), "luck": luck.call(7), "whale": whale, "n": 4 + int(luck.call(8) * 4.0)}
-	var low := LOW if whale else 100.0
+	var low := LOW if whale else 122.0
 	var free := 40.0 if whale else 16.0 # above the ground, over trees
 	var h := PackedFloat32Array()
 	for i in STEPS:
@@ -81,7 +81,7 @@ static func trip(w: GlobeWorld, pl: Dictionary, a: int, b: int, whale: bool) -> 
 		var y := low
 		for o in ([-9.0, 0.0, 9.0] if whale else [-3.0, 3.0]):
 			var g := w.height(int(floor(t.x + cos(u) * (r + o))), int(floor(t.z + sin(u) * (r + o))))
-			if g > 90.0: y = maxf(y, g + free)
+			if g > 107.0: y = maxf(y, g + free)
 		h.append(y)
 	for k in 2: # climbs early and sinks late, then all of it gently
 		var o := h.duplicate()
@@ -110,7 +110,7 @@ static func place(t: Dictionary, time: float, back := 0.0, out := 0.0, up := 0.0
 	return [t.x + cos(u) * r, y + up + sin(time * 0.21 + t.luck * 40.0) * (2.5 if t.whale else 1.2), t.z + sin(u) * r, atan2(-head.x, -head.y), clampf(climb, -0.6, 0.6), u]
 
 ## Looks for them. A new round trip takes a moment to work out, so there are only a few in each frame. False: not done yet.
-func _look(w: GlobeWorld, pl: Dictionary, x: float, z: float, most := 2) -> bool:
+func _look(w: GlobeWorld, pl: Dictionary, x: float, z: float, most := 1) -> bool:
 	var out := {}
 	for q in [[CELL, _near, true, FAR[Quality.level]], [FLOCK, _flocks, false, FAR[Quality.level] * 0.4]]:
 		var side := float(pl.width) / maxi(4, roundi(float(pl.width) / q[0]))
@@ -145,7 +145,7 @@ func follow(v: View, pl: Dictionary, dt: float) -> void:
 	if whales.visible: _show(v, pl, whales.multimesh, _near, eye)
 	if rays.visible: _show(v, pl, rays.multimesh, _flocks, eye)
 	var many := 0.0
-	if show_ and v.cave < 0.5 and v.weather.rain < 0.5: many = {"glowfen": 1.0, "rootwild": 0.8, "blossom_isles": 0.7, "liftstone_reach": 0.5, "windmeadow": 0.4}.get(v.biome, 0.0) * (1.0 if low else clampf(1.25 - v.day * 1.1, 0.15, 1.0))
+	if show_ and v.cave < 0.5 and v.weather.rain < 0.5: many = {"gloomwood": 1.0, "elderwood": 0.8, "blossom_vale": 0.7, "sunreed_plains": 0.4, "liftstone_reach": 0.5, "windmeadow": 0.4}.get(v.biome, 0.0) * (1.0 if low else clampf(1.25 - v.day * 1.1, 0.15, 1.0))
 	moths.visible = many > 0.02 and eye.y < 260.0
 	if moths.visible:
 		moths.position = eye

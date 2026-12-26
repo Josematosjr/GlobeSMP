@@ -59,21 +59,21 @@ static func at(p: Dictionary, biome: String, x: float, y: float, z: float, t: fl
 				o.fog = smoothstep(0.45, 0.7, front(p, x, z, t, 77)) * smoothstep(4.0, 5.5, h) * (1.0 - smoothstep(7.5, 9.5, h)) * (1.0 - wet)
 	return o
 
-## Worlds of floating islands: wind and sun above the sea of clouds, showers now and then, and storms where stormglass grows.
+## Worlds over a sea of clouds: wind and sun above the sea of clouds, showers now and then, and storms where stormglass grows.
 ## Under the clouds it rains more often than not.
-const STORMY := {"stormglass_crags": 0.62, "shatterfields": 0.34, "understorm": 0.42, "glowfen": 0.56} ## where storms begin: the lower, the more of them
+const STORMY := {"crystal_heights": 0.66, "storm_spires": 0.34, "broken_expanse": 0.46, "gloomwood": 0.60, "black_shores": 0.52, "ember_wastes": 0.80} ## where storms begin: the lower, the more of them
 static func _sky(p: Dictionary, biome: String, y: float, t: float, x: float, f: float, wet: float, o: Dictionary) -> Dictionary:
 	var from: float = STORMY.get(biome, 0.9)
 	o.storm = smoothstep(from, from + 0.12, f)
 	if Space.sunk(p, y):
 		o.rain = maxf(o.storm, smoothstep(from - 0.12, from + 0.04, f) * 0.7)
-		o.fog = 0.55 * (1.0 - o.storm) if biome == "glowfen" else 0.0
+		o.fog = 0.55 * (1.0 - o.storm) if biome == "gloomwood" else 0.0
 		o.wind = maxf(0.35, o.storm)
 	else:
 		o.rain = maxf(o.storm * 0.8, wet * 0.6)
 		var h := Space.local_time(p, x, t) * 24.0
-		o.fog = 0.3 * smoothstep(4.5, 6.0, h) * (1.0 - smoothstep(7.0, 9.0, h)) * (1.0 - o.rain) if biome in ["blossom_isles", "rootwild"] else 0.0
-		o.wind = maxf(0.75 if biome == "windmeadow" else 0.45, maxf(o.storm, o.wind))
+		o.fog = 0.3 * smoothstep(4.5, 6.0, h) * (1.0 - smoothstep(7.0, 9.0, h)) * (1.0 - o.rain) if biome in ["blossom_vale", "elderwood"] else 0.0
+		o.wind = maxf(0.75 if biome in ["windmeadow", "sunreed_plains"] else 0.45, maxf(o.storm, o.wind))
 	return o
 
 const SLOT := 8.0 ## seconds

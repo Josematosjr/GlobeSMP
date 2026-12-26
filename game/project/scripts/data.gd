@@ -350,7 +350,9 @@ func world_settings(planet: String) -> Dictionary:
 		var land := PackedFloat32Array()
 		for k in LANDS: land.append(b.get("land", {}).get(k, 0.0))
 		o.land = land
-		if b.has("giant"): o.merge({"giant": b.giant.chance, "giant_log": bid(b.giant.log), "giant_leaves": bid(b.giant.leaves)})
+		if b.has("giant"): o.merge({"giant": b.giant.chance, "giant_log": bid(b.giant.log), "giant_leaves": bid(b.giant.leaves), "giant_other": bid(b.giant.get("other")), "giant_size": b.giant.get("size", 1.0)})
+		if b.has("tower"): o.tower = bid(b.tower)
+		if b.has("zone"): o.zone = int(b.zone)
 		if b.has("mix"): o.mix = b.mix.map(func(q): return {"top": bid(q.top), "under": bid(q.get("under")), "share": q.share, "size_blocks": int(q.size_blocks), "rock": q.get("rock", false)})
 		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
 		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})

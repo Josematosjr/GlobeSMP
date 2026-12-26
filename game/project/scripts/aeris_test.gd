@@ -75,29 +75,32 @@ static func life(w: GlobeWorld, ok: Callable) -> void:
 	var wild := Data.animals.filter(func(a): return a.planet == "aeris" and a.group != "herd")
 	for b in Space.planet("aeris").biomes: ok.call("%s has life of its own" % b.name, (wild if b.get("below") else gentle).any(func(a): return b.id in a.biomes))
 
-static func draw(w: GlobeWorld, file: String) -> void:
-	var n := 1024
-	var step := 8
-	var im := Image.create(n, n, false, Image.FORMAT_RGB8)
+## The map of a small part (`--sheet file.png[,step]`): left the land above, right the one below.
+static func draw(w: GlobeWorld, to: String) -> void:
+	var n := 640
+	var step := maxi(1, int(to.get_slice(",", 1))) if "," in to else 12
+	var im := Image.create(n * 2, n, false, Image.FORMAT_RGB8)
 	var found := {}
+	var share := {}
 	for j in n: for i in n:
 		var x := X + i * step
 		var z := Z + j * step
-		var h := w.height(x, z)
-		var b: Dictionary = Data.biome_info("aeris", w.biome(x, z))
-		var c := Color("#dcd4f0")
-		if h > 95.0:
-			c = Color(b.map_color).lerp(Color.WHITE, clampf((h - 120.0) / 160.0, 0.0, 0.6))
-			if i % 4 == 0 and j % 4 == 0:
-				var wide := 0
-				for k in 8: if w.height(x + int(cos(k * TAU / 8) * 90), z + int(sin(k * TAU / 8) * 90)) > 95.0: wide += 1
-				if wide == 8 and (not found.has(b.id) or found[b.id].size() < 6): found[b.id] = found.get(b.id, []) + [[x, z, int(h)]]
-		im.set_pixel(i, j, c)
-	im.save_png(file)
-	var f := w.sky_falls(X + 2800, Z + 200, 700.0)
-	for i in range(0, f.size(), 6): print("fall  %d %d %d way %.1f %.1f wide %.1f" % [f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 4], f[i + 5]])
-	f = w.sky_vents(X + 2800, Z + 200, 900.0)
-	for i in range(0, f.size(), 4): print("vent  %d %d %d up to %d" % [f[i], f[i + 1], f[i + 2], f[i + 3]])
+		for low in 2:
+			var h := w.height_at(x, z, 30.0 if low else 200.0)
+			var e := w.height_at(x + step, z + step, 30.0 if low else 200.0)
+			var b: Dictionary = Data.biome_info("aeris", w.biome_at(x, z, 30.0 if low else 200.0))
+			var c := Color(b.map_color).lerp(Color.WHITE, clampf((h - 130.0) / 180.0, 0.0, 0.6)) if not low else Color(b.map_color).lerp(Color.WHITE, clampf((h - 30.0) / 150.0, 0.0, 0.5))
+			c = c.darkened(clampf((e - h) / step * 0.35, 0.0, 0.6)).lightened(clampf((h - e) / step * 0.2, 0.0, 0.3))
+			if low and h < 24.0: c = Color("#0a1024")
+			if not low and h < 100.0: c = Color("#dcd4f0")
+			else: share[b.id] = share.get(b.id, 0) + 1
+			im.set_pixel(i + low * n, j, c)
+			if i % 16 == 8 and j % 16 == 8 and (low or h > 100.0) and found.get(b.id, []).size() < 6 and w.biome_at(x + 90, z, 30.0 if low else 200.0) == w.biome_at(x - 90, z + 60, 30.0 if low else 200.0): found[b.id] = found.get(b.id, []) + [[x, z, int(h)]]
+	im.save_png(to.get_slice(",", 0))
+	for k in share: print("share  %s %.1f%%" % [k, share[k] * 100.0 / n / n])
+	for q in [["fall", w.sky_falls(X + 2800, Z + 2800, 2000.0), 7], ["vent", w.sky_vents(X + 2800, Z + 2800, 2000.0), 4]]:
+		print(q[0], "s within 2000 blocks: ", q[1].size() / q[2])
+		for i in range(0, mini(q[1].size(), 12 * q[2]), q[2]): print(q[0], "  ", Array(q[1].slice(i, i + q[2])).map(func(v): return snappedf(v, 0.1)))
 	for k in found: print("spot  ", k, " ", found[k])
 
 ## Whales near a place, for pictures: `--whales x,z`

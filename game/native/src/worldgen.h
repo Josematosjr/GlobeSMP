@@ -38,6 +38,9 @@ struct BiomeDef {
 	uint16_t snow = 0, crack_fill = 0, lava = 0;
 	bool sea = false, floes = false;
 	uint16_t giant_log = 0, giant_leaves = 0; float giant = 0; // sky.h: trees far taller and wider than the others, chance per 64 block cell
+	uint16_t giant_other = 0; float giant_size = 1; // a second colour for some of them
+	uint16_t tower = 0; // sky.h: what its needles of rock are made of
+	int zone = 0; // sky.h: SkyZone
 };
 struct OreDef {
 	uint16_t block = 0; int min_y = 0, max_y = 64, vein = 6; float per_chunk = 4; uint64_t biomes = ~0ULL;
@@ -184,8 +187,9 @@ struct Generator {
 	float sea_rgb[3] = { 43, 98, 174 }; // the sea from afar
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // what grows and lies around crash sites
 	std::shared_ptr<StarterPlans> starters;
-	uint16_t sky_root = 0, sky_moss = 0, sky_vine = 0, sky_pool = 0, sky_vent = 0, sky_ring = 0; // sky.h: root bridges, what grows on them, the climb beside a root, glowing pools, the great vents
-	float sky_giants = 0, sky_trees = 0; // the densest of all landscapes
+	uint16_t sky_root = 0, sky_moss = 0, sky_vine = 0, sky_pool = 0, sky_vent = 0, sky_ring = 0, sky_road = 0; // sky.h: root bridges, what grows on them, the climb beside a root, glowing pools, the great vents
+	float sky_giants = 0, sky_trees = 0, sky_arches = 0; // the densest of all landscapes
+	std::vector<uint8_t> sky_zone[5]; // landscapes by where they lie, see SkyZone
 
 	std::vector<Feat> feats;
 	std::vector<ScatterDef> scatter, hidden;
@@ -294,6 +298,8 @@ struct Generator {
 			for (auto &t : b.trees) { b.tree_total += t.density; if (leafy(t.kind)) b.canopy += t.density; }
 			sky_trees = std::max(sky_trees, b.tree_total);
 			sky_giants = std::max(sky_giants, b.giant);
+			sky_arches = std::max(sky_arches, b.arches);
+			sky_zone[std::min(4, std::max(0, b.zone))].push_back(uint8_t(&b - &biomes[0]));
 		}
 		if (kind == STATION) return;
 		int gw = W / 512, gd = D / 512 + 1;

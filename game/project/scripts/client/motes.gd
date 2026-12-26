@@ -143,5 +143,5 @@ func _life(id: String, biome: String, day: float, wet: bool) -> String:
 		"oruna": return "spores" if day < 0.5 or biome in ["bloom_thicket", "glow_marsh", "violet_highlands", "mushroom_forest", "crimson_grove", "blackwood", "purple_swamp", "blue_moss"] else "pollen"
 		"ashka": return "embers"
 		"mirel": return "glitter"
-		"aeris": return {"blossom_isles": "petals" if day > 0.3 else "flies", "windmeadow": "pollen" if day > 0.3 else "flies", "rootwild": "spores", "glowfen": "spores", "liftstone_reach": "glitter", "shatterfields": "glitter"}.get(biome, "")
+		"aeris": return {"blossom_vale": "petals" if day > 0.3 else "flies", "windmeadow": "pollen" if day > 0.3 else "flies", "sunreed_plains": "pollen" if day > 0.3 else "flies", "elderwood": "spores", "gloomwood": "spores", "liftstone_reach": "glitter", "crystal_heights": "glitter", "storm_spires": "glitter", "ember_wastes": "embers"}.get(biome, "")
 	return ""

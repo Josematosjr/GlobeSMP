@@ -688,10 +688,10 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	if underwater: amb = amb * 0.45 + v3.call(m.zen) * 0.75
 	rs.global_shader_parameter_set("g_ambient", amb)
 	if sea_now: # water loses its colour in the dark, like everything
-		var dim := smoothstep(0.1, -0.16, sd.y) * (1.0 - vac)
+		var dim := smoothstep(0.1, -0.16, sd.y) * (1.0 - vac) if sunk < 0.5 else 2.0
 		if absf(dim - _dim) > 0.01:
 			_dim = dim
-			for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now).lerp(Color(0.13, 0.2, 0.29), dim * 0.8))
+			for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now).lerp(Color(0.13, 0.2, 0.29), dim * 0.8) if dim < 1.5 else Color("#0e1a30"))
 	var deep_sea := Color(sea_now if sea_now else "#000000").srgb_to_linear()
 	sky_mat.set_shader_parameter("under", Vector4(deep_sea.r * amb.x, deep_sea.g * amb.y, deep_sea.b * amb.z, 0.0 if outer or underwater or sea_now == "" else 1.0 - vac))
 	if sea_of_clouds:

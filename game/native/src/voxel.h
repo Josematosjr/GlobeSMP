@@ -137,7 +137,7 @@ struct Section {
 };
 using SecPtr = std::shared_ptr<const Section>;
 
-constexpr int GLOW_AT = 72; // the underside of a sea of clouds
+constexpr int GLOW_AT = 92; // the underside of a sea of clouds
 inline int sidx(int x, int y, int z) { return x + z * CS + y * CS * CS; }
 
 struct Column {
