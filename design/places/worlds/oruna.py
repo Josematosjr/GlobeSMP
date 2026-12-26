@@ -31,7 +31,7 @@ fit("oruna_lost_library", "The Lost Library", "oruna", 205029, 86561, old2.lost_
     chests=[((-34, -61, 0), "ancient", "vault"), ((0, -61, -16), "ancient", "chest"), ((19, -20, 0), "science", "crate")])
 fit("oruna_amber_harbor", "Amber Harbor", "oruna", 309927, 45936, new2.amber_harbor(), "town",
     "Everything that ever left Oruna by sea left from here. Nobody remembers who feeds the light.", lights=3, turn=3, pad_y=98,
-    pads=[(-36, -26, 40, 22), (0, -28, 40, 22), (36, -26, 40, 22), (-4, 18, 36, 8)],
+    pads=[(-36, -26, 40, 22), (0, -28, 40, 22), (36, -26, 40, 22), (-4, 18, 36, 8), (-42, 20, 20, 8), (36, 20, 20, 8)],
     chests=[((14, 38, 56), "shipwreck", "chest"), ((-34, 1, -20), "city", "chest"), ((25, 1, -20), "settlement", "crate"), ((8, 1, -20), "farm", "crate"), ((46, 1, -14), "city", "crate")])
 fit("oruna_glasshouses", "The Glasshouses", "oruna", 242769, 19852, new2.glasshouses(), "settlement",
     "Bread for three worlds grew here. The harvest went on without anybody.", lights=2,

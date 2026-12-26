@@ -104,7 +104,7 @@ def fit(id, name, planet, x, z, c, kind, text, lights=0, chests=(), edge=26, sit
     a = p.piece("all", 2 * c.rx + 1, c.up + c.down + 1, 2 * c.rz + 1, at=(-c.rx, -c.rz), sit=sit, y=-c.down)
     used = np.unique(c.a_)
     to = np.zeros(int(used.max()) + 1, np.uint8)
-    for n in used:
+    for n in sorted(used, key=lambda n: (n > 1, _draw.NAMES[n] if n > 1 else str(n))):  # by name, so a place bakes the same whether or not other worlds are baked with it
         to[n] = 0 if n == 0 else 1 if n == 1 else p.num(_draw.NAMES[n])
     a.v[:] = to[c.a_]
     for near, table, grade in chests:
