@@ -21,6 +21,9 @@ func _ready() -> void:
 		if fast: print("film %.1f s: %s" % [Time.get_ticks_msec() / 1000.0, l.left(70)])
 		match a[0]:
 			"fast": fast = a[1] == "1"
+			"draw": # draw 1: also while waiting with "fast 1", for the player's own camera
+				RenderingServer.render_loop_enabled = a[1] == "1"
+				RenderingServer.viewport_set_update_mode(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS if a[1] == "1" else RenderingServer.VIEWPORT_UPDATE_DISABLED)
 			"face": face = a[1] == "1"
 			"wait": await get_tree().create_timer(float(a[1])).timeout
 			"until":
@@ -210,6 +213,12 @@ func _ready() -> void:
 				var t := Time.get_ticks_usec()
 				for i in 200: f.call(rest.get_extension(), float(a[1]))
 				print("takes %s: %.1f microseconds" % [a[2], (Time.get_ticks_usec() - t) / 200.0])
+			"nudge": # nudge 30 0: the mouse moves this many pixels, as a hand does it
+				var e := InputEventMouseMotion.new()
+				e.relative = Vector2(float(a[1]), float(a[2]))
+				e.screen_relative = e.relative
+				Input.parse_input_event(e)
+				await get_tree().process_frame
 			"point", "click", "wheel": # the mouse on a screen of 1280 by 720: point 640 300 | click 640 300 | wheel 640 300 5
 				var to := Vector2(float(a[1]), float(a[2]))
 				var e := InputEventMouseMotion.new()

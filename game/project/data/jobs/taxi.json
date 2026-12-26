@@ -1,0 +1,61 @@
+{
+"id": "taxi",
+"name": "Meridian Taxi",
+"title": "Taxi driver",
+"icon": "taxi",
+"color": "#ffa63d",
+"about": "Pick up passengers and take them to their destination safely.",
+"points": ["Use a Meridian Taxi while you are on shift", "Earn credits for every ride", "Never the same list of passengers", "Local routes first, other worlds later", "Tips for a smooth and quick flight"],
+"words": {"one": "ride", "many": "rides", "ask": "Taxi request", "go": "Pick up {who}", "ride": "Take {who} to {to}", "done": "{who} paid {n} credits"},
+"board": 4.5,
+"off": 3.0,
+"rest": [7, 16],
+"first": 4,
+"pay": {"start": 20, "far": 44, "near": 36, "system": 62, "tip": 0.2, "bonus": 0.2, "rough": 0.15},
+"ranks": [
+	{"name": "Trainee", "at": 0, "scope": ["local"], "pay": 1.0},
+	{"name": "Licensed driver", "at": 5, "scope": ["local", "near"], "pay": 1.05},
+	{"name": "Interstellar driver", "at": 18, "scope": ["local", "near", "far"], "pay": 1.12},
+	{"name": "Senior driver", "at": 45, "scope": ["local", "near", "far"], "pay": 1.2},
+	{"name": "Meridian Captain", "at": 110, "scope": ["local", "near", "far"], "pay": 1.3}
+],
+"counts": {"local": 1, "near": 2, "far": 3},
+"vehicles": [
+	{"item": "taxi_cab", "rank": 0, "seats": 3, "text": "Quick and small. Lands where others only look."},
+	{"item": "taxi_liner", "rank": 3, "seats": 5, "text": "Room for groups. They pay for every seat."}
+],
+"sights": ["volcano", "crater", "falls", "springs", "arch", "lake", "spires", "table", "peak", "rift", "landmark", "monument", "ruin"],
+"names": [["Tomas Reed", "Ada Lindqvist", "Marco Bell", "Priya Nair", "Jonah Weiss", "Lena Okoro", "Sami Haddad", "Ruth Calloway", "Kenji Mori", "Clara Voss"], ["Aelis", "Ilune", "Seoma", "Vael", "Orie", "Luma", "Isenn", "Eolh"], ["Raxa", "Vikk", "Zarn", "Kessa", "Drev", "Tarka", "Azzik", "Morrit"], ["Gorm", "Hilda Stonn", "Bardo", "Runa", "Thane", "Ulva", "Borrik", "Signe"], ["Tirrik", "Sso", "Quen", "Issil", "Tikka", "Rill", "Zeth", "Nixa"], ["Kael Dhun", "Naruu", "Soren Vey", "Mahk", "Ishara", "Oruk", "Tamsin Kesh", "Dhala"]],
+"folk": {"earth": [6, 1, 1, 1, 1, 1], "meridian": [2, 2, 2, 2, 2, 2], "luna": [4, 1, 1, 2, 1, 1], "oruna": [2, 4, 2, 1, 2, 3], "ashka": [1, 1, 3, 3, 1, 3], "mirel": [1, 3, 1, 3, 2, 1]},
+"people": {
+	"tourist": {"name": "Tourist", "weight": 5, "to": ["#sights", "city", "settlement"], "pay": 1.0, "text": ["I have three hours, one camera and no plan. {to}, please.", "Everybody at home says {to} looks better in person. Let us find out.", "Is it true you can see {to} from far off? Take the pretty way.", "I saved for two years to see {to}. No hurry. Well, a little hurry."]},
+	"scientist": {"name": "Scientist", "weight": 4, "to": ["science", "#sights", "ruin"], "pay": 1.1, "text": ["I need to be at {to} before my samples warm up.", "{to}, please. If the case hums, that is normal. If it stops humming, tell me.", "My colleagues at {to} have found something, and they will touch it if I am not there.", "Can you take me to {to}? I'm late for a research council meeting."]},
+	"worker": {"name": "Worker", "weight": 5, "to": ["industrial", "mine", "settlement", "town"], "pay": 0.95, "text": ["Shift starts soon at {to}. Yours has already, I see.", "{to}. My boots are clean, I promise. Cleaner than yesterday.", "The bus to {to} left without me. Again.", "Just {to}, friend. I'll be asleep before we are up."]},
+	"merchant": {"name": "Merchant", "weight": 4, "to": ["town", "settlement", "city"], "pay": 1.15, "load": "parcel", "text": ["Me and this box, to {to}. The box gets the window seat.", "I sell in {to} today. Mind the bumps, half of it is glass.", "{to}, and please fly level. It is jam. It is a lot of jam.", "A small delivery and a small merchant for {to}."]},
+	"traveler": {"name": "Traveller", "weight": 3, "to": ["town", "city", "settlement", "station"], "scope": ["near", "far"], "pay": 1.1, "text": ["I have been on the way for eleven days. {to} is the last piece.", "You fly to {to}? Really? The last three said no.", "My sister lives near {to}. She thinks I arrive next week.", "{to}, please. I have never been this far from home, so talk to me."]},
+	"urgent": {"name": "Urgent request", "weight": 2, "to": ["city", "town", "settlement", "industrial", "science"], "pay": 1.35, "hurry": 0.62, "bonus": 0.4, "text": ["{to}, as fast as this thing goes. I'll pay for it.", "They are waiting for me at {to} and they are not good at waiting.", "I'm a doctor and I'm needed at {to}. Please.", "There is a wedding in {to}. It is mine."]},
+	"group": {"name": "Group", "weight": 4, "to": ["#sights", "city", "town", "station"], "seats": 4, "pay": 1.45, "text": ["Four of us to {to}. We only sing when we are happy.", "A school trip to {to}. They are quiet. For now.", "The whole crew, to {to}. We just finished the night shift.", "We won this trip to {to} in a raffle. Is there a snack bar?"]}
+},
+"events": [
+	{"id": "change_near", "weight": 4, "title": "A change of plan", "text": ["I just got a message. Could we go to {to} instead? I'll add something for it.", "Forget what I said before. {to}. That is where they really are."], "to": ["town", "city", "settlement", "science", "#sights"], "answers": [{"say": "Change course", "tell": "Thank you. I know how that sounded.", "turn": true, "pay": 0.3}, {"say": "Keep the route", "tell": "No, you are right. A plan is a plan."}]},
+	{"id": "scenic", "weight": 3, "kinds": ["tourist", "group"], "title": "The pretty way", "text": ["Could we go a little slower? I want to remember this."], "answers": [{"say": "Take your time", "tell": "I will tell everybody about this window.", "clock": 90, "comfort": 15}, {"say": "We have a schedule", "tell": "Of course. The photos will be a bit blurry, then."}]},
+	{"id": "hurry", "weight": 3, "title": "A little faster", "text": ["They just called. If we make it in {clock}, there is something extra in it for you."], "answers": [{"say": "Hold on tight", "tell": "I am holding. Both hands.", "hurry": 0.6, "pay": 0.25}, {"say": "Safe is fast enough", "tell": "My mother would like you.", "comfort": 8}]},
+	{"id": "distress", "weight": 2, "title": "A distress signal", "text": ["Did you hear that on the radio? Somebody is in trouble out there. I can wait, you know."], "answers": [{"say": "We go and help", "tell": "Good. I would not have slept tonight.", "call": true, "comfort": 12}, {"say": "Others are closer", "tell": "I hope so. I really do."}]},
+	{"id": "rocks", "weight": 4, "where": "space", "hazard": "rocks", "seconds": 26, "title": "Meteor shower", "text": ["Meridian Control to all taxis: small rocks on your way. Speed is limited until you are through. Fly around the big ones."], "comfort": 0, "pay": 0.15, "tell": "Clear again. That was better than the brochure."},
+	{"id": "storm", "weight": 6, "where": "weather", "hazard": "storm", "seconds": 30, "title": "Rough air", "text": ["Meridian Control: heavy weather on your route. Keep it level, your passenger can feel every turn."], "pay": 0.15, "tell": "We are through. My stomach arrives in a minute."},
+	{"id": "window", "weight": 2, "title": "A question from the back", "text": ["Can I open a window?"], "answers": [{"say": "Please don't", "tell": "It was only a question."}, {"say": "Tell me when you find it", "tell": "Ha. Fair enough. You are all right.", "comfort": 10}]},
+	{"id": "sick", "weight": 2, "title": "Somebody looks pale", "text": ["I should not have had the fish soup. Could you fly very, very gently?"], "answers": [{"say": "Gently it is", "tell": "You are a kind person.", "clock": 60, "comfort": 12}, {"say": "Bag is under the seat", "tell": "Oh. Oh no. Thank you.", "comfort": -6}]},
+	{"id": "box", "weight": 2, "kinds": ["merchant", "worker"], "title": "The box moved", "text": ["Did you hear that? No? Good. The box did not move, then."], "answers": [{"say": "What is in the box?", "tell": "Snails. Racing snails. They wake up when we climb.", "comfort": 4}, {"say": "I heard nothing", "tell": "I like how you work. Here, for not hearing.", "pay": 0.15}]},
+	{"id": "secret", "weight": 2, "kinds": ["scientist", "traveler", "urgent"], "title": "Somebody asks for quiet", "text": ["If anybody asks, you flew alone today. It is a surprise party, before you worry."], "answers": [{"say": "I flew alone", "tell": "Perfect. There will be cake. I'll save you a piece.", "pay": 0.1, "item": ["bread", 2]}, {"say": "I write down every ride", "tell": "Then write that I was very handsome."}]},
+	{"id": "map", "weight": 2, "kinds": ["traveler", "scientist", "tourist"], "title": "An old map", "text": ["I found this in my grandfather's coat. Is that mark near where we are going?"], "answers": [{"say": "That is a real place", "tell": "Then I know what I do tomorrow. You have a good eye.", "comfort": 8, "rep": ["explorer", 2]}, {"say": "Looks like a coffee stain", "tell": "He did drink a lot of coffee."}]},
+	{"id": "scared", "weight": 2, "kinds": ["worker", "tourist", "traveler"], "title": "First flight", "text": ["I have never flown before. Is it supposed to make that sound?"], "answers": [{"say": "That sound is good", "tell": "Then I will listen to it. It is almost nice.", "comfort": 10}, {"say": "What sound?", "tell": "That is not funny. It is a bit funny.", "comfort": -2}]},
+	{"id": "job", "weight": 1, "kinds": ["worker", "merchant"], "title": "How is the pay?", "text": ["Do you like this job? I was thinking of signing on myself."], "answers": [{"say": "Best window in the world", "tell": "I will ask for a form.", "comfort": 6, "rep": ["diplomat", 1]}, {"say": "Ask me on a Monday", "tell": "Same as everywhere, then."}]},
+	{"id": "bill", "weight": 2, "kinds": ["worker", "traveler", "tourist"], "title": "A short purse", "text": ["This is hard to say. I counted again and I am a bit short. Can I pay less?"], "answers": [{"say": "Pay what you can", "tell": "I will not forget this. I mean it.", "pay": -0.35, "rep": ["diplomat", 5]}, {"say": "The price is the price", "tell": "Then I walk the last bit with a lighter bag. Fair."}]}
+],
+"regulars": [
+	{"id": "odile", "name": "Odile Marchetti", "species": 0, "gender": 1, "kind": "tourist", "rides": [{"text": "I am ninety-one and I have a list. {to} is number four. Can you take me?", "tell": "Number four. Shorter than I imagined. So am I."}, {"text": "You again! Number seven on my list: {to}. My knees say hello.", "tell": "My husband wanted to see this one. I told it hello from him."}, {"text": "Last one, driver. {to}. After that I need a new list.", "tell": "Finished. Take this pin, I bought it for the best driver I had. There were eleven.", "pay": 0.5}]},
+	{"id": "brann", "name": "Brann", "species": 3, "gender": 0, "kind": "worker", "rides": [{"text": "First day at the new place. {to}. Do I look like I know what I'm doing?", "tell": "Wish me luck. No, wish them luck."}, {"text": "They kept me! {to}, please, I'm on the early shift now.", "tell": "I fixed a pump yesterday. Nobody asked me to. It was not broken."}, {"text": "{to}. I'm the one who trains the new ones now. Imagine that.", "tell": "First thing I tell them: call a Meridian taxi, ask for you.", "pay": 0.4}]},
+	{"id": "sel", "name": "Dr. Sel Aum", "species": 1, "gender": 1, "kind": "scientist", "rides": [{"text": "I count birds. {to}, please. Quietly, if the ship can.", "tell": "Fourteen. Last year there were nine. That is a very good number."}, {"text": "{to} again. The birds moved, so I move.", "tell": "Twenty-two, and one that is not in any book. Please tell nobody where."}, {"text": "The new bird needs a name. {to}, and think of something on the way.", "tell": "I wrote your name on the form. It is a small bird. It is very loud.", "pay": 0.4}]},
+	{"id": "tikk", "name": "Tikk", "species": 4, "gender": 0, "kind": "merchant", "rides": [{"text": "One box, one Tikk, to {to}. Do not ask about the box.", "tell": "You did not ask. Tikk noticed that."}, {"text": "Two boxes today. Business grows. {to}!", "tell": "Fine, Tikk says it. Buttons. The boxes are full of buttons."}, {"text": "Tikk has a shop now! {to}. The box is empty, Tikk just likes the box.", "tell": "First customer gets a discount. You are the first customer. You buy nothing? Also fine.", "pay": 0.4}]}
+]
+}

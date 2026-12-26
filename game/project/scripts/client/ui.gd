@@ -247,7 +247,7 @@ func step(dt: float) -> void:
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and (p.third == 0 or p.shoulder > 0.5) and screen == null
+	cross.visible = p.veh == "" and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -285,6 +285,7 @@ func step(dt: float) -> void:
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
+		if game and not game.bag(): h = ""
 		for q in c.parts:
 			var own: String = q.says(p.target, p.held())
 			if own != "":
@@ -647,7 +648,7 @@ func near_bench(block := "crafting_table") -> bool:
 	return c.creative() or (c.view.body >= 0 and Game.station(c.player.world(), c.player.pos(), block) != null)
 
 ## The player as others see them, turning slowly.
-func _portrait() -> Control:
+func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
 	var vp := SubViewportContainer.new()
 	vp.stretch = true
 	vp.custom_minimum_size = Vector2(170, 190)
@@ -659,8 +660,8 @@ func _portrait() -> Control:
 	vp.add_child(sv)
 	var a := Avatar.new()
 	sv.add_child(a)
-	a.set_skin(c.player.avatar.picture())
-	var id := func(i: int) -> String: return c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
+	a.set_skin(card.skin if card else c.player.avatar.picture())
+	var id := func(i: int) -> String: return card[["head", "body", "back"][i - 36]] if card else c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()
 	cam.fov = 28
@@ -946,7 +947,7 @@ func console_line(t: String) -> void:
 func _players() -> void:
 	var p := Kit.panel()
 	var body := Kit.col([], 7)
-	body.custom_minimum_size.x = 640
+	body.custom_minimum_size.x = 760
 	p.add_child(body)
 	center(p)
 	refresh = func():
@@ -954,7 +955,7 @@ func _players() -> void:
 		body.add_child(title("Players"))
 		var how := {}
 		for f in c.friends: how[f[0]] = f
-		body.add_child(_person(c.my_name, "you", Kit.ACCENT, []))
+		body.add_child(_person(c.my_name, "you", Kit.ACCENT, [Kit.button("Profile", func(): c.part("plate").show_of(""))]))
 		var online := {}
 		for q in c.ents.people.values():
 			if not q.has("card"): continue
@@ -966,16 +967,17 @@ func _players() -> void:
 			if not m.is_empty():
 				where = "in space" if m.b < 0 else Data.planets[m.b].name
 				if m.b == c.view.body and m.b >= 0: where += ", " + dist_text(Space.dist([Space.wrap_dx(Data.planets[m.b], m.pos[0] - c.player.pos()[0]), m.pos[1], m.pos[2]], [0.0, c.player.pos()[1], c.player.pos()[2]])) + " away"
-			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _friend_buttons(id, state)))
+			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
 		body.add_child(c.part("combat").switch())
 		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet.", 13, Kit.DIM, true))
 	refresh.call()
 
-func _person(who: String, where: String, col: Color, buttons: Array) -> Control:
+func _person(who: String, where: String, col: Color, buttons: Array, card := {}) -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 8, Color(Kit.LINE, 0.4)))
-	p.add_child(Kit.row([Kit.icon(Glyph.tex("people"), 20), Kit.label(who, 16, col), Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
+	var fame: Array = card.get("rep", [])
+	p.add_child(Kit.row([Kit.icon(Glyph.tex(Repute.paths[fame[0]].icon if fame else "people"), 20), Kit.label(who, 16, col)] + ([Kit.label(Repute.title(fame[0], fame[1]), 13, Color(Repute.paths[fame[0]].color))] if fame else []) + [Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
 	return p
 
 func _friend_buttons(id: String, state: String) -> Array:
