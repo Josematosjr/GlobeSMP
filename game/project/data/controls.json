@@ -16,7 +16,7 @@
 {"when": "foot", "key": "Q", "pad": "down", "name": "Drop one"},
 {"when": "foot", "key": "V", "pad": "right", "name": "Change camera"},
 {"when": "foot", "key": "X", "pad": "b", "name": "Dodge"},
-{"when": "foot", "key": "R", "pad": "left", "name": "Reload"},
+{"when": "foot", "key": "R", "pad": "left", "name": "Reload, lock on with a blade"},
 {"when": "foot", "key": "J", "pad": "left", "name": "Give the first answer", "asked": true},
 {"when": "foot", "key": "K", "pad": "right", "name": "Give the second answer", "asked": true},
 {"when": "foot", "key": "L", "pad": "down", "name": "Give the third answer", "asked": true},
