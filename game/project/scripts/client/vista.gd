@@ -125,8 +125,8 @@ func _cast(v: View, a: PackedStringArray, pos: Array, list: String) -> void:
 		n.position = v.loc([pos[0] + at.x, y, pos[2] + at.z])
 		n.rotation.y = yaw + PI + deg_to_rad(float(q[4]))
 		n.set_meta("moves", PackedFloat32Array([float(q[5]) if q.size() > 5 else 0.0, float(q[7]) if q.size() > 7 else 0.0]))
-		for i in 120 + cast.size() * 23: n.move(0.02, n.get_meta("moves")[0], n.get_meta("moves")[1])
 		n._blink = 99.0 # nobody blinks in a photograph
+		for i in 120 + cast.size() * 23: n.move(0.02, n.get_meta("moves")[0], n.get_meta("moves")[1])
 		cast.append(n)
 
 func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
