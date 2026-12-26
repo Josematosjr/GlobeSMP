@@ -13,6 +13,7 @@ static var _num := {}
 
 static func _items() -> void:
 	_ids = Data.items.keys()
+	for i in Data.items: if Data.items[i].has("serving"): _ids.append("dish:" + i) # eats from it, see client/dining.gd
 	for i in _ids.size(): _num[_ids[i]] = i + 1
 
 static func _place(to: PackedByteArray, at: int, x: float, y: float, z: float) -> void:

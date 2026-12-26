@@ -43,7 +43,10 @@ func alert(d: Dictionary) -> void:
 			waiting[i] = d
 			if i == 0: _hide()
 			return
-	waiting.append(d)
+	if d.get("first", false): # a warning doesn't wait behind good news
+		waiting.push_front(d)
+		_hide()
+	else: waiting.append(d)
 
 func drop(id: String) -> void:
 	waiting = waiting.filter(func(d): return d.id != id)

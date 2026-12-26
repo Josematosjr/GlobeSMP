@@ -13,6 +13,7 @@ var hand: Node3D
 var rig: HandRig
 var hand_lamp: OmniLight3D ## a soft light from the eyes, so hand and tool stay readable in the shade
 var hand_id := "?"
+var plate: Dining.Plate ## in front of the player while they eat from a dish
 var hide_hand := false ## for a picture taken with the camera
 var hand_swing := 0.0
 var digs := false ## at work on a block right now
@@ -26,6 +27,7 @@ var _ready_low := 0.0 ## the weapon hangs lower until the next full hit is ready
 
 ## Arm and item, also used for pictures without a player.
 class HandRig extends Node3D:
+	const FORK := 0.62 ## of its size on the table
 	var arm: MeshInstance3D
 	var hold: MeshInstance3D ## the fingers around the handle
 	var item := Node3D.new()
@@ -145,6 +147,13 @@ class HandRig extends Node3D:
 		bow = null
 		cell = null
 		if id == "": return
+		if Dining.is_dish(id):
+			kind = "fork"
+			thing = Dining.fork(Dining.of(id))
+			_mark(thing)
+			_mark(thing.get_child(0))
+			item.add_child(thing)
+			return
 		if kind == "bow":
 			bow = BowRig.new()
 			bow.mark = 1 | 4
@@ -224,7 +233,14 @@ class HandRig extends Node3D:
 		var at := pose(k)
 		var to: Transform3D = at[0]
 		item.basis = at[1]
-		if absf(mouth) > 0.001:
+		if kind == "fork": # from the plate to the mouth and back
+			var k_ := Meal.fork(meal)
+			to = Transform3D(Basis.from_euler(Vector3(0.1 + 0.2 * k_, 0.4, 0.2 * k_)), to.origin + Vector3(-0.12, 0.05, -0.1).lerp(Vector3(-0.2, 0.12, 0.06), k_) * mouth)
+			var y := Vector3(-0.8, -0.25, -0.55).slerp(Vector3(-0.8, 0.55, 0.0), k_).normalized() # where the prongs point
+			var x := y.cross(Vector3(0, 1, 0.35)).normalized()
+			thing.get_child(0).visible = Meal.loaded(meal)
+			thing.transform = Transform3D(Basis(x, y, x.cross(y)) * Basis.from_scale(Vector3.ONE * FORK), -y * 0.05)
+		elif absf(mouth) > 0.001:
 			var bite := Meal.push(meal)
 			var turn := Vector3(0.1 + bite * 0.22, 0.5, 0.16 + bite * 0.1) * mouth
 			to = Transform3D(Basis.from_euler(turn), to.origin + Vector3(-0.25, 0.03 + bite * 0.04, 0.09 + bite * 0.08) * mouth)
@@ -364,13 +380,30 @@ func _setup_hold() -> void:
 	hand_lamp.position = Vector3(-0.35, 0.45, 0.1)
 	view.cam.add_child(hand_lamp)
 
+## The plate in front of the player while they eat from a dish.
+func _serve(id: String) -> void:
+	var want := Dining.of(id) if Dining.is_dish(id) else ""
+	if (plate.dish if plate else "") != want:
+		if plate: plate.queue_free()
+		plate = null
+		if want != "":
+			plate = Dining.Plate.new(want)
+			view.cam.add_child(plate)
+			plate.scale = Vector3.ONE * 0.5
+			for m in plate.get_children(): rig._mark(m)
+	if plate == null: return
+	plate.left(Meal.left(meal) if meal > 0.0 else 0.001)
+	plate.position = Vector3(-0.1, -0.235 - (1.0 - _mouth.x) * 0.25, -0.56)
+	plate.rotation = Vector3(0.45, 0, 0)
+
 func _hand(dt: float) -> void:
 	hand.visible = veh == "" and third == 0 and not c.hide_ui and not hide_hand and (zoom <= 1.0 or held().get("id", "") != "camera") and not busy_hands()
 	hand_lamp.visible = hand.visible
-	if not hand.visible: return
+	if not hand.visible: return _serve("")
 	hand_lamp.light_energy = 0.02 if view.old_gpu else 0.08
-	var id: String = c.inv[slot][0] if c.inv.size() and c.inv[slot] else ""
+	var id := in_hand()
 	rig.dress(avatar)
+	_serve(id)
 	if id != hand_id:
 		_raise = Vector2(1.0, 0.0)
 		hand_id = id
