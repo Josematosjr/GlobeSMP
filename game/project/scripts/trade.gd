@@ -20,6 +20,7 @@ static func data() -> Dictionary:
 			var more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 			_d.shops.append_array(more.get("shops", []))
 			for k in ["values", "services", "worlds", "sorts"]: _d[k].merge(more.get(k, {}), true)
+			for q in _d.shops: for l in more.get("also", {}).get(q.id, {}): q[l].append_array(more.also[q.id][l]) # "also": {"cook": {"buys": [..]}} adds to a shop of another part
 	return _d
 static func rate(k: String) -> float: return float(data().rates[k])
 

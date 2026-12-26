@@ -288,6 +288,7 @@ func _roster() -> void:
 		var giant: bool = k.id == "blue_whale"
 		var most: int = 4000 if Creatures.huge(k) else 700 if far == sh.s.tris else 1300 if giant else 900
 		if sh.s.tris > most or (far < sh.s.tris and far > (800 if Creatures.huge(k) else 400 if giant else 350)): heavy.append("%s %d, far %d" % [k.id, sh.s.tris, far])
+	_finds(ok)
 	var quick := []
 	var same := []
 	for k in Data.animals:
@@ -419,3 +420,34 @@ func _sea() -> void:
 func _night() -> float:
 	for i in 200: if Space.local_time(Data.planets[b], X, i * 20.0) < 0.05: return i * 20.0
 	return 0.0
+
+## What creatures leave: each something that fits it, never a heap of kinds, and nothing that is good for nothing.
+static func _finds(ok: Callable) -> void:
+	var bad := []
+	var kinds := {}
+	for k in Data.animals:
+		if k.id.begins_with("t_"): continue
+		if k.drops.is_empty(): bad.append(k.id + " leaves nothing")
+		if k.drops.size() > (5 if k.body == "person" else 3): bad.append("%s leaves %d kinds" % [k.id, k.drops.size()])
+		for q in k.drops: kinds[q.item] = true
+	ok.call("every creature leaves something, and never a heap", bad.is_empty(), str(bad))
+	bad.clear()
+	var asked := {}
+	var cooked := {}
+	for r in Data.recipes:
+		for q in r["in"]:
+			asked[q.item] = true
+			if r.station == "furnace": cooked[q.item] = r.out.item
+	for id in kinds:
+		var groups: Array = Data.item(id).get("groups", [])
+		if "meats" in groups or "fishes" in groups:
+			if not cooked.has(id): bad.append(id + " can't be cooked")
+			elif Data.item(cooked[id]).food <= Data.item(id).food: bad.append(id + " is no better cooked")
+			elif not ("cooked_meats" if "meats" in groups else "cooked_fishes") in Data.item(cooked[id]).get("groups", []): bad.append(cooked[id] + " is in no group")
+		elif Data.items.has(id) and not asked.has(id) and not groups.any(func(g): return asked.has("#" + g)) and Trade.worth(id) <= 0.0: bad.append(id + " is good for nothing")
+	ok.call("meat and fish can be cooked, the rest is good for something", bad.is_empty(), "%d kinds %s" % [kinds.size(), bad])
+	bad.clear()
+	for q in [["raw_meat", "cook"], ["venison", "cook"], ["crab_meat", "fisher"], ["steak", "tavern"], ["frost_pelt", "tailor"], ["antler", "grocer"]]:
+		if not Data.item(q[0]).has("food") and Trade.worth(q[0]) <= 0.0: bad.append(q[0])
+		if not Trade.data().shops.any(func(s): return s.id == q[1] and s.buys.any(func(b): return b == q[0] or (b.begins_with("#") and Data.matches(b, q[0])))): bad.append("%s: %s" % [q[1], q[0]])
+	ok.call("shops buy what fits them", bad.is_empty(), str(bad))

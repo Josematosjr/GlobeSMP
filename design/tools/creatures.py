@@ -117,6 +117,18 @@ I = [dict(id=i, name=n, color=c, icon="gem", stack=99, info=t) for i, n, c, t in
     ("old_bone", "Old Bone", "#e6dfcc", "From skeletons. Grinds down to white dye."),
     ("pearl", "Pearl", "#f2e6f4", "From the deep. Traders pay well for it."),
     ("great_scale", "Great Scale", "#3f6cae", "From the giants of the sea. Strong enough for a heat shield."))]
+# --- what animals leave: each its own meat, and at most one or two things more. Every dish and shop that wants "#meats" or "#fishes" takes any of them.
+def food(i, n, c, f, g, t): I.append(dict(id=i, name=n, color=c, icon="food", stack=99, food=f, groups=[g], info=t))
+for q in (("beef", "Beef", "#c8453f", 2, "From cattle and bison. A furnace makes a steak of it."), ("pork", "Pork", "#ee9a90", 2, "From pigs and boars. A furnace roasts it."), ("mutton", "Mutton", "#c25a5a", 2, "From sheep and goats. A furnace roasts it."),
+    ("poultry", "Poultry", "#f2c4a8", 2, "From hens and ducks. A furnace roasts it."), ("venison", "Venison", "#9c3038", 2, "From deer and reindeer. A furnace roasts it."),
+    ("frost_meat", "Frost Meat", "#7f9fd0", 3, "From animals of the ice. Keeps for ages. Cook it in a furnace."), ("tail_meat", "Tail Meat", "#e8b8a0", 2, "From the tail of something with too many teeth. Cook it in a furnace.")): food(*q[:4], "meats", q[4])
+for q in (("salmon_fillet", "Salmon Fillet", "#ff8f66", 2, "From salmon. A furnace grills it."), ("tuna_steak", "Tuna Steak", "#d8506a", 3, "From tuna. A furnace sears it."), ("crab_meat", "Crab Meat", "#f0704a", 2, "From crabs. Cook it in a furnace."), ("tentacle", "Tentacle", "#c86a8a", 2, "From squid and worse. Cook it in a furnace.")): food(*q[:4], "fishes", q[4])
+for q in (("steak", "Steak", "#8a4028", 9, "Beef, done right."), ("roast_pork", "Roast Pork", "#c8824a", 8, "Crisp on the outside."), ("roast_mutton", "Roast Mutton", "#94502c", 8, "Best shared."), ("roast_poultry", "Roast Poultry", "#d8944a", 7, "One leg for you, one for a friend."), ("roast_venison", "Roast Venison", "#6e3024", 9, "A dinner from the forest.")): food(*q[:4], "cooked_meats", q[4])
+for q in (("grilled_salmon", "Grilled Salmon", "#e08a50", 7, "Pink inside."), ("seared_tuna", "Seared Tuna", "#b0606a", 8, "Seared on both sides.")): food(*q[:4], "cooked_fishes", q[4])
+I += [dict(id=i, name=n, color=c, icon="gem", stack=99, info=t, **({"groups": ["horns"]} if i in ("antler", "tusk", "horn") else {})) for i, n, c, t in (
+    ("pelt", "Pelt", "#b9763c", "Warm fur. Three make a bed, tailors like it."), ("frost_pelt", "Frost Pelt", "#e8f2fa", "Thick fur from the ice. Lines a space suit."),
+    ("antler", "Antler", "#c9a878", "From deer. A good grip for a dagger."), ("tusk", "Tusk", "#f2e8d0", "From boars. Makes points for arrows and the grip of a dagger."), ("horn", "Horn", "#8a7058", "From goats and bison. Makes points for arrows and the grip of a dagger."),
+    ("feather", "Feather", "#f4f1ea", "Makes arrows fly straight, and beds soft."), ("fish_scale", "Fish Scale", "#6fd0d8", "Shines. A lot of them are as strong as one great scale."), ("jelly", "Jelly", "#9ae8f0", "Cool and wobbly. Makes coolant without frostglass."))]
 # --- raiders: hostile aliens on every world (how many and how hard: Creatures.DANGER). Bodies like players, see person_beast.gd
 RAID=dict(kin="raider",power=0.75,planets=[E,O,L,A,M],body="person",size=[0.8,1.85,0.8],speed=2.4,temper="hunter",group="raid",biomes=["*"],sight=26)
 def raider_looks(c1, c2): return [dict(species=s_, body=b_, height=h_, gender=0, c1=c1_, c2=c2_, c3=10, outfit=0, hair=0, back=0, neck=0, head=0) for s_, b_, h_, c1_, c2_ in ((1,1,8,c1[0],c2[0]),(4,1,9,c1[1],c2[1]),(5,3,6,c1[0],c2[1]))]
@@ -130,20 +142,27 @@ c("raider_guard","Raider Guard",E,**dict(RAID,size=[1.0,1.95,1.0]),color="#3d394
 def r(id, out, n, *inp): return dict(id=id, station="crafting_table", time=0, out=dict(item=out, count=n), **{"in": [dict(item=a, count=c_) for a, c_ in inp]})
 X = [r("white_dye_from_bone", "white_dye", 2, ("old_bone", 1)), r("arrow_from_fang", "arrow", 6, ("fang", 1), ("stick", 1)), r("seal_from_shell", "seal", 1, ("shell_plate", 2)), r("fuel_cell_from_shard", "fuel_cell", 1, ("dark_shard", 2), ("copper_ingot", 1)),
      r("circuit_from_core", "circuit", 2, ("golem_core", 1), ("wiring", 1), ("glass", 1)), r("heat_shield_from_scale", "heat_shield", 1, ("great_scale", 2))]
-MEAT, HIDE = drop("raw_meat", 1, 2), drop("leather", 1, None, .6)
+X += [dict(r(o, o, 1, (i, 1)), station="furnace", time=5) for i, o in (("beef", "steak"), ("pork", "roast_pork"), ("mutton", "roast_mutton"), ("poultry", "roast_poultry"), ("venison", "roast_venison"), ("salmon_fillet", "grilled_salmon"), ("tuna_steak", "seared_tuna"))]
+X += [dict(r(o + "_from_" + i, o, 1, (i, 1)), station="furnace", time=5) for i, o in (("frost_meat", "cooked_meat"), ("tail_meat", "cooked_meat"), ("crab_meat", "cooked_fish"), ("tentacle", "cooked_fish"))]
+X += [r("bed_from_pelts", "bed", 1, ("#planks", 3), ("pelt", 3)), r("bed_from_feathers", "bed", 1, ("#planks", 3), ("feather", 6)), r("space_suit_from_frost_pelt", "space_suit", 1, ("frost_pelt", 4), ("wiring", 1), ("iron_ingot", 2)), r("arrow_from_horn", "arrow", 8, ("#horns", 1), ("stick", 2)), r("arrow_from_feather", "arrow", 10, ("feather", 1), ("stick", 2), ("#cobble", 1)),
+      r("dagger_from_horn", "iron_dagger", 1, ("iron_ingot", 1), ("#horns", 1)), r("great_scale_from_scales", "great_scale", 1, ("fish_scale", 24)), r("coolant_from_jelly", "coolant", 1, ("jelly", 4), ("glass", 1))]
+HIDE = drop("leather", 1, None, .6)
+TAIL, PELT, FROST = drop("tail_meat", 1, 2), drop("pelt"), drop("frost_pelt")
 FANG, FANGS = drop("fang", 1, None, .5), drop("fang", 1, 2)
 SHELL, SHARD, CORE = drop("shell_plate", 1, 2, .8), drop("dark_shard", 1, 2, .8), drop("golem_core")
-LEAVES = dict(night_panther=[FANG, HIDE], horned_brute=[drop("raw_meat", 2, 4), drop("leather", 1, 3)], crocodile=[MEAT, drop("leather", 1, 2), FANG], dune_scorpion=[SHELL], cave_crawler=[SHELL], shade=[SHARD], gloom_caster=[SHARD], dusk_golem=[drop("dark_shard", 2, 4), CORE],
-    thorn_stalker=[FANG, HIDE], shardback=[drop("crystal_shard", 1, 3), CORE], marsh_lurker=[MEAT, drop("leather", 1, 2), FANG], rift_scorpion=[SHELL], screecher=[FANG], hollow_shade=[SHARD], glimmer_crawler=[SHELL],
-    dust_crawler=[SHELL], pale_caster=[SHARD], ash_crawler=[SHELL], moon_golem=[CORE], cinder_hound=[FANG, drop("emberstone", 1, None, .5)], magma_golem=[CORE, drop("emberstone", 1, 3)], frost_stalker=[FANG, HIDE], rime_crawler=[SHELL],
-    needlefin=[drop("raw_fish")], great_shark=[drop("raw_fish", 2, 3), FANGS], reef_octopus=[drop("raw_fish", 1, 2), drop("pearl", 1, None, .25)], emberfin=[drop("raw_fish")], stinger_jelly=[drop("pearl", 1, None, .15)], volt_eel=[drop("raw_fish", 1, 2), drop("pearl", 1, None, .25)],
-    tide_crab=[drop("shell_plate", 2, 4), drop("pearl", 1, None, .5)], kraken=[drop("great_scale", 1, 2), drop("pearl", 2, 4)], leviathan=[drop("great_scale", 2, 3), FANGS, drop("pearl", 1, 2)], abyss_serpent=[drop("great_scale", 2, 3), FANGS, drop("pearl", 1, 2)])
+LEAVES = dict(night_panther=[FANG, PELT], horned_brute=[drop("beef", 2, 4), drop("leather", 1, 2), drop("horn", 1, 2)], crocodile=[TAIL, drop("leather", 1, 2), FANG], dune_scorpion=[SHELL], cave_crawler=[SHELL], shade=[SHARD], gloom_caster=[SHARD], dusk_golem=[drop("dark_shard", 2, 4), CORE],
+    thorn_stalker=[FANG, PELT], shardback=[drop("crystal_shard", 1, 3), CORE], marsh_lurker=[TAIL, drop("leather", 1, 2), FANG], rift_scorpion=[SHELL], screecher=[FANG], hollow_shade=[SHARD], glimmer_crawler=[SHELL],
+    dust_crawler=[SHELL], pale_caster=[SHARD], ash_crawler=[SHELL], moon_golem=[CORE], cinder_hound=[FANG, drop("emberstone", 1, None, .5)], magma_golem=[CORE, drop("emberstone", 1, 3)], frost_stalker=[FANG, FROST, drop("frost_meat", 1, 2)], rime_crawler=[SHELL],
+    needlefin=[drop("raw_fish"), drop("fish_scale", 1, None, .5)], great_shark=[drop("raw_fish", 2, 3), FANGS], reef_octopus=[drop("tentacle", 1, 2), drop("pearl", 1, None, .25)], emberfin=[drop("raw_fish"), drop("fish_scale", 1, None, .5)], stinger_jelly=[drop("jelly", 1, 2), drop("pearl", 1, None, .15)], volt_eel=[drop("raw_fish", 1, 2), drop("pearl", 1, None, .25)],
+    tide_crab=[drop("crab_meat", 2, 4), drop("shell_plate", 2, 4), drop("pearl", 1, None, .5)], kraken=[drop("tentacle", 4, 6), drop("great_scale", 1, 2), drop("pearl", 2, 4)], leviathan=[drop("great_scale", 2, 3), FANGS, drop("pearl", 1, 2)], abyss_serpent=[drop("great_scale", 2, 3), FANGS, drop("pearl", 1, 2)])
 for x in R:
     if x["id"] in LEAVES: x["drops"] = LEAVES.pop(x["id"])
 assert not LEAVES, LEAVES
 if not ARROWS: X = [x for x in X if x["out"]["item"] != "arrow"]
 for f, l in (("animals", R), ("items", I), ("recipes", X)):
     open(f"{OUT}/{f}.creatures.json", "w").write('{"%s": [\n' % f + ",\n".join("\t" + json.dumps(x) for x in l) + "\n]}\n")
-VALUE = dict(fang=5, old_bone=3, shell_plate=6, dark_shard=8, golem_core=32, pearl=28, great_scale=64)
-json.dump({"values": VALUE}, open(f"{OUT}/trade.creatures.json", "w"))
+VALUE = dict(fang=5, old_bone=3, shell_plate=6, dark_shard=8, golem_core=32, pearl=28, great_scale=64, beef=5, pork=4, mutton=4.5, poultry=4, venison=6, frost_meat=6, tail_meat=6,
+    salmon_fillet=4.5, tuna_steak=6, crab_meat=5, tentacle=6, pelt=7, frost_pelt=10, antler=8, tusk=7, horn=7, feather=1.5, fish_scale=2.6, jelly=4)
+ALSO = dict(cook=["#meats", "#fishes"], tavern=["#cooked_meats", "#cooked_fishes"], fisher=["#fishes", "fish_scale"], tailor=["pelt", "frost_pelt", "feather"], grocer=["feather", "#horns"], outfitter=["frost_pelt", "jelly"]) # what shops of trade.json buy as well
+json.dump({"values": VALUE, "also": {k: {"buys": v} for k, v in ALSO.items()}}, open(f"{OUT}/trade.creatures.json", "w"), indent="\t")
 print(len(R), "creatures", len(I), "items", len(X), "recipes")
