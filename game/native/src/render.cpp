@@ -116,6 +116,7 @@ void GlobeWorld::set_camera(const Array &f, float detail, int deep_columns, int 
 	planes.clear();
 	for (int i = 0; i < f.size(); i++) planes.push_back(f[i]);
 	if (detail != lod_detail) lod_stale = true;
+	if (int cells = detail < 0.6f ? 2 : 4; cells != far_cells) { far_cells = cells; clear_lods(); }
 	if (deep_columns != deep || fine_columns != fine) stale = true;
 	lod_detail = detail;
 	deep = deep_columns;
@@ -580,9 +581,8 @@ void GlobeWorld::draw_lods(const Vector3 &p) {
 		if (on != d.n->shown) { rs->instance_set_visible(d.n->inst, on); d.n->shown = on; }
 	}
 }
-void GlobeWorld::clear_render() {
+void GlobeWorld::clear_lods() {
 	RenderingServer *rs = RenderingServer::get_singleton();
-	forget_near();
 	for (auto &e : lods) {
 		if (e.second.inst.is_valid()) rs->free_rid(e.second.inst);
 		if (e.second.mesh.is_valid()) rs->free_rid(e.second.mesh);
@@ -590,6 +590,10 @@ void GlobeWorld::clear_render() {
 	lods.clear();
 	lod_list.clear();
 	lod_stale = true;
+}
+void GlobeWorld::clear_render() {
+	forget_near();
+	clear_lods();
 }
 
 static int64_t column_bytes(const Column &c) {

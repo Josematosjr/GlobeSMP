@@ -1,6 +1,7 @@
 // Turns the design data into land: a pure function of position, the same on every computer.
 // Only + - * / sqrt and floor are used on floats, because other maths functions differ between compilers.
 #pragma once
+#include <atomic>
 #include <functional>
 #include "voxel.h"
 
@@ -112,6 +113,7 @@ struct CellIndex {
 
 struct Generator;
 // Built places. One subclass per file, see places.h.
+inline std::atomic<int> far_cells{ 4 }; // cells of a distant building per step of the land around it; fewer on Low
 struct Builder {
 	virtual ~Builder() {}
 	virtual void init(Generator &) {} // choose places, call add_pad
@@ -509,6 +511,10 @@ struct Generator {
 				d += n64 * 0.10f * d + n16 * 0.02f;
 				uint8_t m = 0;
 				float cone = cone_of(d, f.H, m);
+				if (f.sharp) { // slopes that get steeper towards a flat top, seen from far away
+					const float up = 1 - clampf(d, 0, 1);
+					cone = f.H * std::min(0.96f, 0.22f * up + 0.98f * up * up) - (d < 0.07f ? 6.0f : 0.0f);
+				}
 				h = lerpf(h, std::max(f.base, has_liquid ? float(SEA) : 0.0f), 1 - smooth(0.5f, 1.0f, d)) + cone;
 				if (f.sharp) { // asleep: forest at the foot, bare rock, then snow
 					float t = cone / f.H + n64 * 0.05f + n16 * 0.03f;
@@ -1626,7 +1632,7 @@ struct Generator {
 		uint8_t band[3];
 		const bool layered = !bd.strata.empty() && h > SEA && !s.wet;
 		if (layered) far_layers(bd, int(h), band);
-		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[rock_of(bd, x, z, int(h) - 2)], 0.95f); }
+		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[s.paint ? s.paint : rock_of(bd, x, z, int(h) - 2)], 0.95f); }
 		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return REG[s.fluid].light; }
 		if (has_liquid && h < SEA) {
 			if (ice && (edge_dist(x, z) < D / 26 || (bd.floes && n2(x + 0.5, z + 0.5, 32, 46) > 0.02f))) c = &REG[ice];

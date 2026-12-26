@@ -1,4 +1,4 @@
-GLOBE prototype 0.2.1
+GLOBE prototype 0.3.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.

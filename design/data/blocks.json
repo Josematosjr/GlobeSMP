@@ -1404,7 +1404,7 @@
   {
    "id": "glowcap_leaves",
    "name": "Glowcap",
-   "color": "#3fb6c8",
+   "color": "#2f98ae",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,

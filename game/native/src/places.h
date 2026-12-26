@@ -250,11 +250,11 @@ struct PlaceBuilder : Builder {
 		});
 		return hit;
 	}
-	// Buildings seen from far away: the same blocks, melted into cells of a quarter of the land's step, with
+	// Buildings seen from far away: the same blocks, melted into cells of a quarter of the land's step (bigger on Low), with
 	// arches and bridge decks still open underneath.
 	void mesh_far(const Generator &g, int x0, int z0, int size, int step, Geo &out, float &ymax) const override {
 		if (step > 64) return;
-		const int s = std::max(2, step / 4), N = size / s, M = N + 2;
+		const int cells = far_cells, s = std::max(cells < 4 ? 4 : 2, step / cells), N = size / s, M = N + 2;
 		touching(x0 - s, z0 - s, x0 + size + s - 1, z0 + size + s - 1, [&](int i) {
 			const PlaceDef &p = places[i];
 			auto d = data(i);
