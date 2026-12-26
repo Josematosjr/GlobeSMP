@@ -82,6 +82,7 @@ export class MapView {
     g.font = '500 14px Rubik'; g.textBaseline = 'middle';
     const taken = [];
     for (const p of w.places) {
+      if (p.kind === 'planet') continue; // the whole world, not a spot on it
       const [x, y] = at(p);
       if (x < -100 || y < -20 || x > W + 100 || y > H + 20) continue;
       g.fillStyle = '#2c1a45'; g.fillRect(x - 6, y - 6, 12, 12);

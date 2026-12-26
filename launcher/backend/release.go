@@ -152,8 +152,14 @@ func publishRelease(dataDir string, o releaseOpts) (*manifest, error) {
 	}
 	seen, hasExe := map[string]bool{}, false
 	err = filepath.WalkDir(o.dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
 			return err
+		}
+		if d.IsDir() {
+			if d.Name() == "server_data" || d.Name() == "server-data" {
+				return filepath.SkipDir // a world saved beside the game must never reach players
+			}
+			return nil
 		}
 		if !d.Type().IsRegular() {
 			return fmt.Errorf("%s is a link or special file, which releases can't contain", p)
