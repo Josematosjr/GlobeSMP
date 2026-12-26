@@ -40,7 +40,7 @@ func spots(kind: String) -> Array:
 	return out
 func missing(kind := "") -> int:
 	var n := 0
-	for i in range(0, list.size(), 4): if Data.blocks[list[i + 3]].id.contains(kind) and W.get_block(list[i], list[i + 1], list[i + 2]) != list[i + 3]: n += 1
+	for i in range(0, list.size(), 4): if (kind == "" or Data.blocks[list[i + 3]].id.contains(kind)) and W.get_block(list[i], list[i + 1], list[i + 2]) != list[i + 3]: n += 1
 	return n
 
 ## Breaks one block the way a player does: near it, and as fast as the tool allows.
@@ -93,6 +93,7 @@ func one_ann() -> void:
 	await go(at.x + 3.5, at.y + 1.0, at.z + 0.5)
 	ok("it grows back while Ben needs it", await wait(func(): return missing("iron_ore") < spots("iron_ore").size() - 2, 40), str(missing("iron_ore")))
 	await wait(func(): return chat.has("Ben left"), 60)
+	await wait(func(): return chat.has("Cat left"), 30)
 	ok("what Ben broke is back when he leaves", await wait(func(): return missing("_log") == 0 and missing("iron_ore") == 0, 4), "%d logs, %d iron" % [missing("_log"), missing("iron_ore")])
 	ok("the hole Ann dug stays while she learns", block(soil) == "air")
 	await hold("iron_pickaxe")
@@ -106,13 +107,13 @@ func one_ben() -> void:
 	var logs := spots("_log")
 	var before := count("#logs")
 	for i in 3: await mine(logs[i])
-	ok("Ben may take wood", count("#logs") == before + 3, str(count("#logs")))
+	ok("Ben may take wood", await wait(func(): return count("#logs") == before + 3, 3), str(count("#logs")))
 	await wait(func(): return missing("iron_ore") == spots("iron_ore").size(), 90)
 	await wait(func(): return missing("iron_ore") == 0, 40)
 	ok("Ben finds iron although Ann took all of it", missing("iron_ore") == 0, str(missing("iron_ore")))
 	await tool_("iron_pickaxe")
-	await mine(spots("iron_ore")[0])
-	ok("and can take it", count("raw_iron") == 1)
+	var took := await mine(spots("iron_ore")[0])
+	ok("and can take it", await wait(func(): return count("raw_iron") == 1, 3), "broke it: %s, has %d" % [took, count("raw_iron")])
 
 func one_cat() -> void:
 	await tool_("iron_axe")

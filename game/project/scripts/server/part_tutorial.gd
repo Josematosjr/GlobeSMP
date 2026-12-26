@@ -158,8 +158,21 @@ func slow(_dt: float) -> void:
 		here[k].append(p)
 	for k in sites.keys(): if not here.has(k): sites.erase(k)
 	for k in here:
-		if not sites.has(k): _open(k, here[k])
+		if not sites.has(k):
+			if not _loaded(k): continue
+			_open(k, here[k])
 		_stock(sites[k], k[0], here[k], 2.0)
+
+## Is the ground of the whole site there? What isn't is on its way, for the next look.
+func _loaded(k: Array) -> bool:
+	var t: PackedInt32Array = Data.sites[Data.planets[k[0]].id]
+	var w: GlobeWorld = s.world(k[0])
+	var all := true
+	for cz in range((t[k[1] + 1] - GROUND) >> 5, ((t[k[1] + 1] + GROUND) >> 5) + 1): for cx in range((t[k[1]] - GROUND) >> 5, ((t[k[1]] + GROUND) >> 5) + 1):
+		if not w.is_loaded(cx * 32, cz * 32):
+			w.request(cx, cz)
+			all = false
+	return all
 
 ## Somebody starts at a site where nobody else is learning: whatever is still missing there comes back first.
 func _open(k: Array, ps: Array) -> void:
