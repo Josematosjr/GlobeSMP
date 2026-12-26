@@ -200,7 +200,7 @@ func step(dt: float) -> void:
 		p.c.sfx.play("boom", -4, 1.6)
 		p.shake = maxf(p.shake, 0.25)
 	_warped = warp > 0.35 if not _warped else warp > 0.12
-	if air > 0 and _high != 0.0 and (_high - 262.0) * (p.l.y - 262.0) < 0 and sp > 25 and pl.breathable: _mist = maxf(_mist, 0.62) # through the clouds
+	if air > 0 and _high != 0.0 and (_high - 340.0) * (p.l.y - 340.0) < 0 and sp > 25 and pl.breathable: _mist = maxf(_mist, 0.62) # through the clouds
 	_high = p.l.y if not space else 0.0
 	_mist = move_toward(_mist, 0.0, dt * 1.7)
 	p.shake = maxf(p.shake, heat * 0.13 + warp * 0.035 + (p.flight.boost * 0.02 if ship else 0.0))
