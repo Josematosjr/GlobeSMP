@@ -6,7 +6,8 @@ extends RefCounted
 const VERSION := 2
 ## Saved in this order. Only ever add to the end: old pictures simply miss the last ones and get the default.
 const KEYS := ["species", "body", "height", "tone", "marks", "mark_c", "brows", "eyes", "mouth", "ears", "hair", "hair_c",
-	"outfit", "c1", "c2", "c3", "neck", "neck_c", "back", "back_c", "head", "ear_gear", "shoulder", "waist", "emblem", "beard"]
+	"outfit", "c1", "c2", "c3", "neck", "neck_c", "back", "back_c", "head", "ear_gear", "shoulder", "waist", "emblem", "beard",
+	"gender", "lips", "head_c"]
 
 const BODIES := ["Standard", "Slim", "Curvy", "Athletic", "Stocky"]
 const MARKS := ["None", "Streaks", "Bands", "Freckles", "Flecks", "Marble", "War paint"]
@@ -14,14 +15,21 @@ const BROWS := ["Straight", "Heavy", "Soft", "Thin", "None"]
 const MOUTHS := ["Calm", "Smile", "Stern", "Smirk"]
 const EARS := ["Rounded", "Pointed", "None"]
 const BEARDS := ["None", "Stubble", "Beard", "Long beard"]
-const HAIRS := ["None", "Buzz", "Crop", "Tousled", "Swept", "Layered", "Fringe", "Bob", "Long", "Ponytail", "Topknot", "Short locks", "Long locks", "Swept locks", "Braids", "Crest"]
-const OUTFITS := ["Plain", "Explorer", "Pilot", "Engineer", "Merchant", "Civilian", "Formal", "Ranger", "Envoy", "Guard", "Evacuee"]
-const NECKS := ["None", "Scarf", "Shawl", "High collar", "Gold chain"]
-const BACKS := ["None", "Cape", "Long cloak", "Backpack", "Tech pack"]
-const HEADS := ["None", "Goggles", "Goggles up", "Visor", "Hood", "Headband", "Cap"]
-const EAR_GEAR := ["None", "Comm unit", "Gold cuffs", "Earrings"]
+const HAIRS := ["None", "Buzz", "Crop", "Tousled", "Swept", "Layered", "Fringe", "Bob", "Long", "Ponytail", "Topknot", "Short locks", "Long locks", "Swept locks", "Braids", "Crest",
+	"Pixie", "High ponytail", "Side braid", "Twin tails", "Bun", "Space buns", "Waves", "Half up", "Long braid", "Curls"]
+## Offered first when creating a woman or a man. Everybody may wear every style.
+const HAIR_FIRST := [[1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 15], [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 7, 8, 9, 12, 13, 14]]
+const GENDERS := ["Man", "Woman"]
+const LIPS := ["Natural", "Rose", "Red", "Plum", "Coral", "Blue"]
+const LIP_C := ["#ffffff", "#c9607a", "#b8303c", "#74345c", "#de6a4c", "#4a6ab8"]
+const OUTFITS := ["Plain", "Explorer", "Pilot", "Engineer", "Merchant", "Civilian", "Formal", "Ranger", "Envoy", "Guard", "Evacuee",
+	"Summer dress", "Skirt and jacket", "Tunic", "Overalls", "Sportswear", "Evening gown", "Wrap robe", "Royal robe"]
+const NECKS := ["None", "Scarf", "Shawl", "High collar", "Gold chain", "Choker", "Pendant", "Bow"]
+const BACKS := ["None", "Cape", "Long cloak", "Backpack", "Tech pack", "Shoulder bag"]
+const HEADS := ["None", "Goggles", "Goggles up", "Visor", "Hood", "Headband", "Cap", "Flower", "Hair bow", "Glasses", "Sunglasses", "Beret", "Wide hat", "Tiara", "Crown"]
+const EAR_GEAR := ["None", "Comm unit", "Gold cuffs", "Earrings", "Hoops", "Drops", "Crystals"]
 const SHOULDERS := ["None", "Plates", "Lights"]
-const WAISTS := ["None", "Pouches", "Sash"]
+const WAISTS := ["None", "Pouches", "Sash", "Wide belt"]
 const EMBLEMS := ["None", "Globe", "Star", "Peak"]
 
 const DYES := ["#ddd3d6", "#a49caa", "#6d6878", "#3d3945", "#26232c", "#5a4038", "#97694a", "#cdaa80", "#e0802e", "#e3b04a",
@@ -34,80 +42,103 @@ const MARK_C := ["#ffffff", "#e0a452", "#2a2430", "#7fb6f2", "#b98ae8", "#d8566a
 const SPECIES := [
 	{"id": "humanid", "name": "Humanid", "info": "Adaptable and stubborn. At home almost anywhere.", "w": 1.0, "s": 1.0, "leg": 0.0, "neck": 0.0, "head": 1.0,
 		"tones": ["#f4cfb4", "#eeb48c", "#d69a78", "#c07f62", "#a4644c", "#8a5038", "#f0a06a", "#b46f4c", "#7c4634", "#683a2c", "#54302a", "#40272a"],
-		"def": {"tone": 6, "hair": 3, "hair_c": 1, "eyes": 0, "outfit": 1}},
+		"def": {"tone": 6, "hair": 3, "hair_c": 1, "eyes": 0, "outfit": 1},
+		"her": {"hair": 22, "hair_c": 5, "eyes": 2, "outfit": 1, "lips": 1}},
 	{"id": "aelari", "name": "Aelari", "info": "Tall star readers with pale streaks in their skin.", "w": 0.93, "s": 0.98, "leg": 0.7, "neck": 0.3, "head": 0.98,
 		"tones": ["#4f97e6", "#6faeee", "#94c6f4", "#3f78cc", "#5b7fd6", "#8fb8d8"],
-		"def": {"tone": 0, "hair": 12, "hair_c": 8, "eyes": 0, "marks": 1, "mark_c": 0, "outfit": 8, "ear_gear": 2}},
+		"def": {"tone": 0, "hair": 12, "hair_c": 8, "eyes": 0, "marks": 1, "mark_c": 0, "outfit": 8, "ear_gear": 2},
+		"her": {"hair": 23, "outfit": 13, "ear_gear": 6, "lips": 5}},
 	{"id": "vekran", "name": "Vekran", "info": "Traders and storytellers with golden eyes.", "w": 0.98, "s": 1.0, "leg": 0.2, "neck": 0.2, "head": 1.0,
 		"tones": ["#8a50c6", "#7440b0", "#a06ad8", "#6b55b8", "#9a5cae", "#5a3a92"],
-		"def": {"tone": 0, "hair": 13, "hair_c": 10, "eyes": 1, "outfit": 4, "neck": 2, "neck_c": 11, "ears": 1}},
+		"def": {"tone": 0, "hair": 13, "hair_c": 10, "eyes": 1, "outfit": 4, "neck": 2, "neck_c": 11, "ears": 1},
+		"her": {"hair": 24, "outfit": 4, "neck": 0, "ear_gear": 4, "lips": 3}},
 	{"id": "thoran", "name": "Thoran", "info": "Broad, patient builders with thick skin.", "w": 1.1, "s": 1.04, "leg": -0.8, "neck": -0.3, "head": 1.03,
 		"tones": ["#7fa03a", "#93b048", "#667f34", "#5d8a4a", "#a0a850", "#4f6a38"],
-		"def": {"tone": 0, "hair": 2, "hair_c": 12, "eyes": 0, "brows": 1, "outfit": 7, "ear_gear": 1}},
+		"def": {"tone": 0, "hair": 2, "hair_c": 12, "eyes": 0, "brows": 1, "outfit": 7, "ear_gear": 1},
+		"her": {"hair": 20, "brows": 0, "outfit": 14, "ear_gear": 2}},
 	{"id": "syrith", "name": "Syrith", "info": "Quiet scholars from the far cold.", "w": 0.92, "s": 0.96, "leg": 0.5, "neck": 0.3, "head": 0.98,
 		"tones": ["#b494e2", "#c9b2ea", "#d8cbe8", "#a7a6de", "#c39ccc", "#9a86c4"],
-		"def": {"tone": 0, "hair": 8, "hair_c": 6, "eyes": 0, "marks": 0, "mark_c": 0, "outfit": 2, "ears": 0}},
+		"def": {"tone": 0, "hair": 8, "hair_c": 6, "eyes": 0, "marks": 0, "mark_c": 0, "outfit": 2, "ears": 0},
+		"her": {"hair": 8, "outfit": 12, "neck": 6, "lips": 1}},
 	{"id": "kaelor", "name": "Kaelor", "info": "Warm-blooded wanderers of the red deserts.", "w": 1.02, "s": 1.07, "leg": 0.0, "neck": 0.0, "head": 1.0,
 		"tones": ["#c8505a", "#b43c48", "#dc6c6c", "#a4485c", "#d86a50", "#8c343e"],
-		"def": {"tone": 0, "hair": 13, "hair_c": 11, "eyes": 1, "outfit": 9, "ear_gear": 3}},
+		"def": {"tone": 0, "hair": 13, "hair_c": 11, "eyes": 1, "outfit": 9, "ear_gear": 3},
+		"her": {"hair": 17, "outfit": 9, "ear_gear": 4, "lips": 2}},
 ]
 
+## Only sold in shops, never offered when a character is made.
+const SHOP_ONLY := {"outfit": [16, 17, 18], "head": [10, 12, 13, 14], "ear_gear": [5], "back": [5], "waist": [3]}
+const HERS := {"outfit": [11, 12, 16], "head": [7, 8, 13], "ear_gear": [4, 5], "neck": [5, 6]} ## what random men don't get
 ## Colours an outfit starts with: main, second, accent.
-const OUTFIT_C := [[16, 3, 9], [0, 3, 8], [3, 4, 17], [8, 3, 9], [1, 13, 9], [5, 3, 1], [15, 3, 1], [5, 4, 9], [0, 15, 17], [12, 3, 5], [4, 3, 9]]
+const OUTFIT_C := [[16, 3, 9], [0, 3, 8], [3, 4, 17], [8, 3, 9], [1, 13, 9], [5, 3, 1], [15, 3, 1], [5, 4, 9], [0, 15, 17], [12, 3, 5], [4, 3, 9],
+	[17, 0, 9], [15, 0, 9], [18, 5, 9], [16, 0, 9], [3, 17, 0], [11, 11, 9], [10, 4, 9], [13, 0, 9]]
 
+const HER := {"brows": 2, "mouth": 1, "beard": 0}
 const DEFAULT := {"v": 2, "species": 0, "body": 0, "height": 5, "tone": 6, "marks": 0, "mark_c": 0, "brows": 0, "eyes": 0, "mouth": 0, "ears": 0, "hair": 3, "hair_c": 1,
-	"outfit": 1, "c1": 0, "c2": 3, "c3": 8, "neck": 0, "neck_c": 11, "back": 0, "back_c": 14, "head": 0, "ear_gear": 0, "shoulder": 0, "waist": 0, "emblem": 1, "beard": 0}
+	"outfit": 1, "c1": 0, "c2": 3, "c3": 8, "neck": 0, "neck_c": 11, "back": 0, "back_c": 14, "head": 0, "ear_gear": 0, "shoulder": 0, "waist": 0, "emblem": 1, "beard": 0,
+	"gender": 0, "lips": 0, "head_c": 10}
 
 static func options(key: String) -> int:
 	return {"species": SPECIES.size(), "body": BODIES.size(), "height": 11, "tone": 12, "marks": MARKS.size(), "mark_c": MARK_C.size(), "brows": BROWS.size(), "eyes": EYES.size(), "mouth": MOUTHS.size(),
 		"ears": EARS.size(), "hair": HAIRS.size(), "hair_c": HAIR_C.size(), "outfit": OUTFITS.size(), "neck": NECKS.size(), "back": BACKS.size(), "head": HEADS.size(), "ear_gear": EAR_GEAR.size(),
-		"shoulder": SHOULDERS.size(), "waist": WAISTS.size(), "emblem": EMBLEMS.size(), "beard": BEARDS.size()}.get(key, DYES.size())
+		"shoulder": SHOULDERS.size(), "waist": WAISTS.size(), "emblem": EMBLEMS.size(), "beard": BEARDS.size(), "gender": GENDERS.size(), "lips": LIPS.size()}.get(key, DYES.size())
 
 static func tone(o: Dictionary) -> Color:
 	var t: Array = SPECIES[o.species].tones
 	return Color(t[o.tone % t.size()])
 
-## A typical member of a species.
-static func of(species: int) -> Dictionary:
+## A typical man (0) or woman (1) of a species.
+static func of(species: int, gender := 0) -> Dictionary:
 	var o := DEFAULT.duplicate()
 	o.species = clampi(species, 0, SPECIES.size() - 1)
 	o.merge(SPECIES[o.species].def, true)
+	o.gender = clampi(gender, 0, 1)
+	if o.gender: o.merge(HER, true); o.merge(SPECIES[o.species].her, true)
 	dress(o, o.outfit)
 	return o
+
+## The same person as a man or a woman: skin, eyes, markings and clothes stay, the face and hair follow.
+static func turned(o: Dictionary, gender: int) -> Dictionary:
+	var out := o.duplicate()
+	if gender == o.gender: return out
+	var like := of(o.species, gender)
+	for k in ["gender", "hair", "brows", "beard", "lips"]: out[k] = like[k]
+	return out
 
 ## Puts on an outfit together with its own colours.
 static func dress(o: Dictionary, outfit: int) -> void:
 	o.outfit = outfit
 	for i in 3: o["c%d" % (i + 1)] = OUTFIT_C[outfit][i]
 
-static func random(s: int, species := -1) -> Dictionary:
+## Somebody of this kind in clothes that can be chosen at the start. gender: 0 a man, 1 a woman, -1 either.
+static func random(s: int, species := -1, gender := -1) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = s
-	var o := of(species if species >= 0 else r.randi() % SPECIES.size())
+	var she := gender == 1 or (gender < 0 and r.randf() < 0.5)
+	var o := of(species if species >= 0 else r.randi() % SPECIES.size(), int(she))
+	var one := func(key: String) -> int: # one that isn't only for sale; hats, dresses and bows go to whoever they usually suit
+		var list := range(options(key)).filter(func(i): return i not in SHOP_ONLY.get(key, []) and (she or i not in HERS.get(key, [])))
+		return list[r.randi() % list.size()]
 	o.body = r.randi() % BODIES.size()
 	o.height = 2 + r.randi() % 7
 	o.tone = r.randi() % SPECIES[o.species].tones.size()
-	o.brows = r.randi() % 4
+	o.brows = [0, 2, 3][r.randi() % 3] if she else r.randi() % 4
 	o.mouth = r.randi() % MOUTHS.size()
-	if r.randf() < 0.6: o.hair = 2 + r.randi() % (HAIRS.size() - 2)
+	if r.randf() < 0.75: o.hair = HAIR_FIRST[o.gender][r.randi() % HAIR_FIRST[o.gender].size()]
 	if o.species == 0: o.hair_c = r.randi() % 8
 	elif r.randf() < 0.35: o.hair_c = r.randi() % HAIR_C.size()
-	if o.species == 0 and r.randf() < 0.25: o.beard = 1 + r.randi() % 3
+	if o.species == 0 and not she and r.randf() < 0.25: o.beard = 1 + r.randi() % 3
+	if she and r.randf() < 0.6: o.lips = r.randi() % LIPS.size()
 	if o.species != 0:
 		if r.randf() < 0.6: o.marks = r.randi() % MARKS.size()
 		o.mark_c = r.randi() % 5
 		o.ears = r.randi() % 2
 	if r.randf() < 0.5: o.eyes = r.randi() % EYES.size()
-	dress(o, r.randi() % OUTFITS.size())
+	dress(o, one.call("outfit"))
 	if r.randf() < 0.4: o.c1 = r.randi() % DYES.size()
 	if r.randf() < 0.3: o.c3 = r.randi() % DYES.size()
-	if r.randf() < 0.35: o.neck = r.randi() % NECKS.size()
-	if r.randf() < 0.35: o.back = r.randi() % BACKS.size()
-	o.neck_c = r.randi() % DYES.size()
-	o.back_c = r.randi() % DYES.size()
-	if r.randf() < 0.3: o.head = r.randi() % HEADS.size()
-	if r.randf() < 0.3: o.ear_gear = r.randi() % EAR_GEAR.size()
-	if r.randf() < 0.25: o.waist = r.randi() % WAISTS.size()
+	for q in [["neck", 0.35], ["back", 0.3], ["head", 0.35], ["ear_gear", 0.4 if she else 0.25], ["waist", 0.25]]: if r.randf() < q[1]: o[q[0]] = one.call(q[0])
+	for k in ["neck_c", "back_c", "head_c"]: o[k] = r.randi() % DYES.size()
 	return o
 
 ## Makes any saved look safe to use, and turns the first prototype's choices into the closest new ones.
