@@ -39,6 +39,10 @@ func _ready() -> void:
 	lib.thump = make(0.5, func(t, r): return (sin(t * 420.0 * exp(-t * 4.0)) * 0.9 + r * exp(-t * 20.0) * 0.5) * exp(-t * 7.0), 0.25)
 	lib.twang = make(0.35, func(t, r): return (sin(t * 1180.0 + sin(t * 190.0) * 1.4) * 0.5 + r * exp(-t * 70.0) * 0.6) * exp(-t * 13.0), 0.6)
 	lib.creak = make(0.7, func(t, r): return r * absf(sin(t * (150.0 + t * 90.0))) * sin(minf(t / 0.7, 1.0) * PI) * 0.3, 0.3)
+	# furniture
+	lib.squeak = make(0.22, func(t, _r): return sin(t * 7200.0 + sin(t * 26.0) * 34.0) * sin(minf(t / 0.22, 1.0) * PI) * 0.16)
+	lib.bubble = make(0.5, func(t, r): return (sin(t * (900.0 + sin(t * 61.0) * 260.0 + t * 700.0)) * absf(sin(t * 38.0)) * 0.24 + r * 0.16) * sin(minf(t / 0.5, 1.0) * PI), 0.2)
+	lib.page = make(0.2, func(t, r): return r * sin(minf(t / 0.2, 1.0) * PI) * (0.5 + 0.5 * absf(sin(t * 90.0))) * 0.34, 0.75)
 	# the arena
 	lib.cheer = make(2.4, func(t, r): return r * (0.55 + 0.25 * sin(t * 31.0) * sin(t * 7.3)) * sin(minf(t / 2.4, 1.0) * PI) * (0.8 + 0.2 * sin(t * 900.0)), 0.22)
 	lib.gong = make(2.6, func(t, r): return (sin(t * 610.0) * 0.5 + sin(t * 1013.0) * 0.32 * exp(-t * 1.2) + sin(t * 1687.0) * 0.2 * exp(-t * 2.5) + r * exp(-t * 50.0) * 0.4) * exp(-t * 1.7) * 0.8)

@@ -63,10 +63,12 @@ func planet() -> Dictionary: return Data.planets[view.body] if view.body >= 0 el
 
 func pos() -> Array: return view.absolute(l)
 
-func eye() -> Vector3: return l + Vector3(0, Game.EYE - low(), 0)
+func eye() -> Vector3:
+	var e := l + Vector3(0, Game.EYE - low(), 0)
+	return e + Basis(Vector3.UP, sit.yaw) * Vector3(0, 0, Avatar.REST[sit.pose].eye.y) if sit.get("pose", Avatar.SIT) in Avatar.REST else e # who leans back has the head further back
 
 ## How much lower the eyes are than of somebody who stands.
-func low() -> float: return 0.36 if not sit.is_empty() else (0.2 if crouching() else 0.0)
+func low() -> float: return Avatar.REST.get(sit.get("pose"), {"eye": Vector2(0.36, 0)}).eye.x if not sit.is_empty() else (0.2 if crouching() else 0.0)
 
 func crouching() -> bool: return veh == "" and not fly and Controls.down(KEY_SHIFT) > 0 and c.playing()
 
