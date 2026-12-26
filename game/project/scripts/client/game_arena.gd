@@ -261,7 +261,7 @@ func _paint() -> void:
 		var a := clampf(minf(t * 8.0, (long - t) * 3.0), 0.0, 1.0)
 		var px := int(lerpf(96.0, 64.0, 1.0 - pow(1.0 - clampf(t * 5.0, 0.0, 1.0), 3.0)))
 		px = mini(px, int(px * s.x * 0.6 / Kit.wide().get_string_size(str(title[0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x))
-		var y := s.y * (0.34 if w.state != Arena.END else 0.2)
+		var y := s.y * (0.34 if w.state != Arena.END else 0.26)
 		mid.call(str(title[0]).to_upper(), s.x / 2, y, px, Color(title[3], a), Kit.wide())
 		if title[1]: mid.call(title[1], s.x / 2, y + 38, 20, Color(1, 1, 1, a))
 
