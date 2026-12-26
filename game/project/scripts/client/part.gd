@@ -1,0 +1,28 @@
+class_name ClientPart
+extends Node3D
+## One feature of the game in its own file: client/part_<name>.gd, "extends ClientPart". It is found by its name
+## in ServerPart.NAMES. Every function here may be left out.
+
+var c ## the client
+
+static func all(client) -> Array:
+	var out := []
+	for n in ServerPart.NAMES:
+		var path := "res://scripts/client/part_%s.gd" % n
+		if not ResourceLoader.exists(path): continue
+		var p: ClientPart = load(path).new()
+		p.c = client
+		p.name = "part_" + n
+		client.add_child(p)
+		p.setup()
+		out.append(p)
+	return out
+
+func setup() -> void: pass ## screen parts go into c.ui.hud, things in the world are placed with c.view.loc([x, y, z])
+func reset() -> void: pass ## back in the menu, or before joining again
+func step(_dt: float) -> void: pass ## every frame while playing
+func msg(_kind: String, _data: Variant) -> bool: return false ## a message of the server that nobody else knows. True: it was yours.
+func key(_k: Key) -> bool: return false ## a key while no screen is open, before anybody else gets it. True: done.
+func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right click on foot, before anything else happens. target is {} in the air. True: done.
+func allow(_target: Dictionary) -> bool: return false ## the hand may start to break this, although the place is protected. The server decides.
+func attack(_animal: Dictionary, _item: Dictionary) -> void: pass ## the player strikes at an animal
