@@ -64,6 +64,14 @@ func _ready() -> void:
 				e.keycode = e.physical_keycode
 				e.pressed = a[0] == "press"
 				Input.parse_input_event(e)
+			"hold":
+				for down in [true, false]:
+					var e := InputEventKey.new()
+					e.physical_keycode = OS.find_keycode_from_string(a[1])
+					e.keycode = e.physical_keycode
+					e.pressed = down
+					Input.parse_input_event(e)
+					await get_tree().create_timer(float(a[2]) if down else 0.05).timeout
 			"mouse":
 				var e := InputEventMouseButton.new()
 				e.button_index = int(a[1])

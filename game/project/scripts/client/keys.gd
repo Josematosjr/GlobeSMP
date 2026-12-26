@@ -1,0 +1,82 @@
+class_name Keys
+extends RefCounted
+## Pictures of keyboard keys and mouse buttons. In any text, [key:F] becomes the picture of that key.
+
+const WIDE := {"Space": 2.6, "Shift": 1.9, "Ctrl": 1.6, "Tab": 1.6, "Esc": 1.45, "Enter": 1.8, "F10": 1.35, "F11": 1.35}
+const MOUSE := ["LMB", "RMB", "MMB", "Wheel", "Mouse"]
+
+static func width(key: String, h: float) -> float:
+	if key in MOUSE: return h * 0.78
+	return h * WIDE.get(key, 1.0 if key.length() < 2 else 1.25)
+
+## Draws one key with its top left corner at `p` and returns its width.
+static func draw(on: CanvasItem, p: Vector2, key: String, h: float, alpha := 1.0) -> float:
+	var w := width(key, h)
+	if key in MOUSE:
+		_mouse(on, Rect2(p, Vector2(w, h)), key, alpha)
+		return w
+	var lip := maxf(2.0, h * 0.13)
+	on.draw_style_box(_box(Color(0.42, 0.5, 0.66, alpha), h * 0.2), Rect2(p, Vector2(w, h)))
+	on.draw_style_box(_box(Color(0.93, 0.95, 1.0, alpha), h * 0.2), Rect2(p, Vector2(w, h - lip)))
+	var c := Color(0.05, 0.08, 0.17, alpha)
+	var m := p + Vector2(w, h - lip) / 2
+	if key in ["Up", "Down", "Left", "Right"]:
+		var a: float = {"Up": 0.0, "Right": PI / 2, "Down": PI, "Left": -PI / 2}[key]
+		var s := h * 0.22
+		on.draw_colored_polygon([m + Vector2(0, -s).rotated(a), m + Vector2(s, s * 0.7).rotated(a), m + Vector2(-s, s * 0.7).rotated(a)], c)
+		return w
+	var f := Kit.bold()
+	var fs := int(h * (0.58 if key.length() < 2 else 0.46))
+	var tw := f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	on.draw_string(f, m + Vector2(-tw / 2, (f.get_ascent(fs) - f.get_descent(fs)) / 2), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+	return w
+
+static func _box(c: Color, r: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.set_corner_radius_all(int(r))
+	return s
+
+static func _mouse(on: CanvasItem, r: Rect2, key: String, alpha: float) -> void:
+	var w := r.size.x
+	var body := _box(Color(0.93, 0.95, 1.0, alpha), w * 0.46)
+	on.draw_style_box(body, r)
+	var dark := Color(0.05, 0.08, 0.17, alpha)
+	var hot := Color(0.31, 0.66, 1.0, alpha)
+	var top := r.size.y * 0.44
+	if key in ["LMB", "RMB"]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = hot
+		if key == "LMB": b.corner_radius_top_left = int(w * 0.42)
+		else: b.corner_radius_top_right = int(w * 0.42)
+		on.draw_style_box(b, Rect2(r.position + Vector2(1.5 if key == "LMB" else w / 2 + 0.5, 1.5), Vector2(w / 2 - 2, top - 1.5)))
+	on.draw_line(r.position + Vector2(w / 2, 1), r.position + Vector2(w / 2, top), dark, 1.2)
+	on.draw_line(r.position + Vector2(1, top), r.position + Vector2(w - 1, top), dark, 1.2)
+	on.draw_style_box(_box(hot if key in ["Wheel", "MMB"] else dark, 2), Rect2(r.position + Vector2(w / 2 - 2, top * 0.3), Vector2(4, top * 0.52)))
+
+## A text split into words and keys: [[is_key, text, space before]...]
+static func parse(t: String) -> Array:
+	var out := []
+	for part in t.split("\n"):
+		if not out.is_empty(): out.append([2, "", false])
+		var i := 0
+		var gap := false
+		while i < part.length():
+			if part.substr(i, 5) == "[key:":
+				var e := part.find("]", i)
+				out.append([1, part.substr(i + 5, e - i - 5), gap])
+				i = e + 1
+				gap = false
+			elif part[i] == " ":
+				gap = true
+				i += 1
+			else:
+				var j := i
+				while j < part.length() and part[j] != " " and part.substr(j, 5) != "[key:": j += 1
+				out.append([0, part.substr(i, j - i), gap])
+				gap = false
+				i = j
+	return out
+static func plain(t: String) -> String:
+	var r := RegEx.create_from_string("\\[key:([^\\]]+)\\]")
+	return r.sub(t, "$1", true)

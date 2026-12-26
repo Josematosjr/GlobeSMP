@@ -111,7 +111,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#69a544",
+   "color_top": "#5e8c3a",
    "color_side": "#7a5638"
   },
   {
@@ -140,7 +140,7 @@
   {
    "id": "red_sand",
    "name": "Red Sand",
-   "color": "#c4662f",
+   "color": "#c4703c",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -340,7 +340,7 @@
   {
    "id": "oak_leaves",
    "name": "Oak Leaves",
-   "color": "#4b8a35",
+   "color": "#3f7034",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -796,7 +796,7 @@
   {
    "id": "maple_leaves",
    "name": "Maple Leaves",
-   "color": "#d8572a",
+   "color": "#cc5f30",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1176,7 +1176,7 @@
   {
    "id": "goldleaf_leaves",
    "name": "Goldleaf Leaves",
-   "color": "#f0b92e",
+   "color": "#e3ad3a",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1252,7 +1252,7 @@
   {
    "id": "duskwood_leaves",
    "name": "Duskwood Leaves",
-   "color": "#8d4fc4",
+   "color": "#7b4ba0",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1328,7 +1328,7 @@
   {
    "id": "crimson_leaves",
    "name": "Crimsonwood Leaves",
-   "color": "#c22f3a",
+   "color": "#b0343f",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1501,7 +1501,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#e08a3c",
+   "color_top": "#d99a56",
    "color_side": "#9c5a34"
   },
   {
@@ -1761,7 +1761,7 @@
   {
    "id": "blue_ice",
    "name": "Blue Ice",
-   "color": "#6fb2ea",
+   "color": "#78b0dc",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -1933,7 +1933,7 @@
   {
    "id": "obsidian",
    "name": "Obsidian",
-   "color": "#241a33",
+   "color": "#211a2c",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2114,7 +2114,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#3f9a34",
+   "color_top": "#3f8238",
    "color_side": "#7a5638"
   },
   {
@@ -2487,7 +2487,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#8a4fb0",
+   "color_top": "#7d5396",
    "color_side": "#9c5a34"
   },
   {
@@ -2509,7 +2509,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#b8402f",
+   "color_top": "#a8483a",
    "color_side": "#9c5a34"
   },
   {
@@ -2839,7 +2839,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#3f78c8",
+   "color_top": "#3f6fa8",
    "color_side": "#9c5a34"
   },
   {
@@ -3079,7 +3079,7 @@
   {
    "id": "sulfur_block",
    "name": "Sulfur Crust",
-   "color": "#d8c53a",
+   "color": "#cfb648",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -3099,7 +3099,7 @@
   {
    "id": "lava_crust",
    "name": "Lava Crust",
-   "color": "#4a2620",
+   "color": "#46302c",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -3434,7 +3434,7 @@
   {
    "id": "frostglass_ore",
    "name": "Frostglass Ore",
-   "color": "#6fb2ea",
+   "color": "#78b0dc",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,

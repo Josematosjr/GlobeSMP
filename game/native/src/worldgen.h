@@ -116,6 +116,7 @@ struct Builder {
 	virtual void init(Generator &) {} // choose places, call add_pad
 	virtual void build(const Generator &, std::vector<uint16_t> &, int, int) const {} // write into one column of blocks, runs on worker threads
 	virtual bool far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return false; } // the distant view
+	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
 inline uint16_t station_block(const Generator &g, int x, int y, int z); // station.h
 struct Generator {
@@ -208,12 +209,15 @@ struct Generator {
 			if (f.ux == 0 && f.uz == 0) { uint32_t q = hash2(f.x, f.z, seed ^ 77) & 7; f.ux = DIR[q][0]; f.uz = DIR[q][1]; }
 			if (f.kind == F_ARCH) {
 				Over o;
-				o.kind = O_ARCH; o.x = f.x; o.z = f.z; o.rad = f.r; o.base = std::max(f.base, has_liquid ? SEA - 6.0f : 0.0f); o.H = f.H; o.thick = f.r * 0.24f; o.ux = f.ux; o.uz = f.uz; o.q = 0; o.biome = biome_at(f.x, f.z);
+				o.kind = O_ARCH; o.x = f.x; o.z = f.z; o.rad = f.r; o.base = std::max(f.base, has_liquid ? SEA - 6.0f : 0.0f); o.H = f.H; o.thick = f.r * 0.24f; o.ux = f.ux; o.uz = f.uz; o.q = (hash2(f.x, f.z, seed ^ 5150) & ~7u) | uint32_t(f.y); o.biome = biome_at(f.x, f.z);
 				arches.push_back(o);
 				any_over = true;
 			}
 		}
 		index_feats();
+	}
+	void index_pads() {
+		pad_at.build(W, D, pads.size(), [&](size_t i, int &x, int &z, float &r) { x = pads[i].x; z = pads[i].z; r = pads[i].r + pads[i].edge; });
 	}
 	void place_pads() {
 		for (auto &b : builders) b->init(*this);
@@ -221,7 +225,7 @@ struct Generator {
 			p.x = imod(p.x, W);
 			if (p.y == 0) { p.y = int(shape(p.x, p.z).h); if (has_liquid && !(p.flags & PAD_SEABED)) p.y = std::max(p.y, SEA + 2); }
 		}
-		pad_at.build(W, D, pads.size(), [&](size_t i, int &x, int &z, float &r) { x = pads[i].x; z = pads[i].z; r = pads[i].r + pads[i].edge; });
+		index_pads();
 	}
 
 	// Call once after the fields are filled.
@@ -249,18 +253,25 @@ struct Generator {
 
 	// Lattice noise that repeats every W blocks, so the east and west edges meet.
 	// Doubles, because planets are 315,000 blocks around and floats would lose the fraction.
+	// Neighbouring points mostly share their four corners, so the corners of each kind of noise are remembered.
+	struct Corner { uint32_t key = 0; int size = 0, ix = 0, iz = 0; uint8_t g[4] = {}; };
 	float n2(double x, double z, int cell, uint32_t s) const {
+		static thread_local Corner memo[256];
+		static const float G[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { .7071f, .7071f }, { -.7071f, .7071f }, { .7071f, -.7071f }, { -.7071f, -.7071f } };
 		double fx = x / cell, fz = z / cell;
 		int ix = int(std::floor(fx)), iz = int(std::floor(fz));
 		float tx = float(fx - ix), tz = float(fz - iz);
-		int per = std::max(1, W / cell);
-		auto g = [&](int gx, int gz, float dx, float dz) {
-			uint32_t h = hash2(imod(gx, per), gz, s ^ seed);
-			static const float G[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { .7071f, .7071f }, { -.7071f, .7071f }, { .7071f, -.7071f }, { -.7071f, -.7071f } };
-			return G[h & 7][0] * dx + G[h & 7][1] * dz;
-		};
+		const uint32_t key = s ^ seed;
+		Corner &c = memo[(key ^ (key >> 8) ^ uint32_t(cell) * 7u) & 255];
+		const int size = cell | W << 12; // worlds of another width wrap elsewhere
+		if (c.key != key || c.size != size || c.ix != ix || c.iz != iz) {
+			int per = std::max(1, W / cell), x0 = imod(ix, per), x1 = imod(ix + 1, per);
+			c.key = key; c.size = size; c.ix = ix; c.iz = iz;
+			c.g[0] = hash2(x0, iz, key) & 7; c.g[1] = hash2(x1, iz, key) & 7; c.g[2] = hash2(x0, iz + 1, key) & 7; c.g[3] = hash2(x1, iz + 1, key) & 7;
+		}
+		auto g = [&](int k, float dx, float dz) { return G[c.g[k]][0] * dx + G[c.g[k]][1] * dz; };
 		float u = fade(tx), v = fade(tz);
-		return 1.5f * lerpf(lerpf(g(ix, iz, tx, tz), g(ix + 1, iz, tx - 1, tz), u), lerpf(g(ix, iz + 1, tx, tz - 1), g(ix + 1, iz + 1, tx - 1, tz - 1), u), v);
+		return 1.5f * lerpf(lerpf(g(0, tx, tz), g(1, tx - 1, tz), u), lerpf(g(2, tx, tz - 1), g(3, tx - 1, tz - 1), u), v);
 	}
 	float n3(double x, double y, double z, int cell, uint32_t s) const {
 		double fx = x / cell, fy = y / cell, fz = z / cell;
@@ -427,28 +438,37 @@ struct Generator {
 	}
 	float craters(double fx, double fz) const {
 		static const int CELL[4] = { 2048, 512, 128, 32 };
+		struct Hole { double x, z; float rad; };
+		struct Near { const Generator *g = nullptr; uint32_t seed = 0; int cx = 0, cz = 0, n = 0; Hole h[9]; }; // the craters around the last cell asked for
+		static thread_local Near near_by[4];
 		float h = 0;
 		for (int layer = 0; layer < 4; layer++) {
 			int cell = CELL[layer];
 			int cx = int(std::floor(fx / cell)), cz = int(std::floor(fz / cell));
-			for (int dz = -1; dz <= 1; dz++)
-				for (int dx = -1; dx <= 1; dx++) {
-					uint32_t q = hash2(imod(cx + dx, W / cell), cz + dz, seed ^ (500u + layer));
-					if ((q & 3) == 0) continue;
-					double ox = (cx + dx + 0.2 + 0.6 * h01(mix32(q + 1))) * cell, oz = (cz + dz + 0.2 + 0.6 * h01(mix32(q + 2))) * cell;
-					float rad = cell * (0.10f + 0.24f * h01(mix32(q + 3)));
-					float ax = float(fx - ox), az = float(fz - oz);
-					float d = std::sqrt(ax * ax + az * az) / rad;
-					if (d > 1.6f) continue;
-					if (layer < 2) d += n2(fx, fz, 64, 33) * 0.06f;
-					float depth = std::min(rad * 0.30f, 38.0f), rim = depth * 0.34f;
-					if (d < 1.0f) {
-						// flat floor, terraced wall, and a peak in the middle of the big ones
-						float wall = smooth(0.62f, 1.0f, d);
-						h += lerpf(-depth, rim, wall);
-						if (layer == 0) h += depth * 0.75f * (1.0f - smooth(0.0f, 0.2f, d));
-					} else h += rim * (1.0f - smooth(1.0f, 1.6f, d));
-				}
+			Near &m = near_by[layer];
+			if (m.g != this || m.seed != seed || m.cx != cx || m.cz != cz) {
+				m.g = this; m.seed = seed; m.cx = cx; m.cz = cz; m.n = 0;
+				for (int dz = -1; dz <= 1; dz++)
+					for (int dx = -1; dx <= 1; dx++) {
+						uint32_t q = hash2(imod(cx + dx, W / cell), cz + dz, seed ^ (500u + layer));
+						if ((q & 3) == 0) continue;
+						m.h[m.n++] = { (cx + dx + 0.2 + 0.6 * h01(mix32(q + 1))) * cell, (cz + dz + 0.2 + 0.6 * h01(mix32(q + 2))) * cell, cell * (0.10f + 0.24f * h01(mix32(q + 3))) };
+					}
+			}
+			for (int i = 0; i < m.n; i++) {
+				const float rad = m.h[i].rad, ax = float(fx - m.h[i].x), az = float(fz - m.h[i].z), d2 = ax * ax + az * az;
+				if (d2 > rad * rad * 2.6f) continue;
+				float d = std::sqrt(d2) / rad;
+				if (d > 1.6f) continue;
+				if (layer < 2) d += n2(fx, fz, 64, 33) * 0.06f;
+				float depth = std::min(rad * 0.30f, 38.0f), rim = depth * 0.34f;
+				if (d < 1.0f) {
+					// flat floor, terraced wall, and a peak in the middle of the big ones
+					float wall = smooth(0.62f, 1.0f, d);
+					h += lerpf(-depth, rim, wall);
+					if (layer == 0) h += depth * 0.75f * (1.0f - smooth(0.0f, 0.2f, d));
+				} else h += rim * (1.0f - smooth(1.0f, 1.6f, d));
+			}
 		}
 		return h;
 	}
@@ -480,6 +500,15 @@ struct Generator {
 				uint8_t m = 0;
 				float cone = cone_of(d, f.H, m);
 				h = lerpf(h, std::max(f.base, has_liquid ? float(SEA) : 0.0f), 1 - smooth(0.5f, 1.0f, d)) + cone;
+				if (f.sharp) { // asleep: forest at the foot, bare rock, then snow
+					float t = cone / f.H + n64 * 0.05f + n16 * 0.03f;
+					uint16_t snow = f.biome >= 0 ? biomes[f.biome].snow : 0;
+					if (t > 0.42f && snow) s.paint = snow;
+					else if (t > 0.2f) s.paint = f.a;
+					s.solid = true;
+					s.clear = t > 0.2f;
+					return;
+				}
 				// streams of lava down the sides
 				if (cone > 2) { s.volcano = m; if (m == 1 && std::fabs(n2(fx, fz, 128, 115) + n16 * 0.1f) < 0.018f * (1.2f - d)) { s.volcano = 2; h -= 1; } }
 				s.clear = s.solid = true;
@@ -506,7 +535,7 @@ struct Generator {
 				if (d > 1.2f) return;
 				float un = u / f.r, wn = w / f.r, base = std::max(f.base, has_liquid ? SEA + 2.0f : 0.0f), top = std::floor(base + f.H), sw = clampf(f.r * 0.075f, 3.0f, 16.0f) + n2(u, 0.5, 32, 116) * 2;
 				if (f.sharp) sw = f.r * 0.34f; // the wide ones: Niagara, Victoria
-				float bow = 1 - wn * wn / 0.2f, e = (bow > 0 ? -0.2f * bow : 0.0f) + n16 * 0.012f; // the cliff bends back in the middle
+				float bow = 1 - wn * wn / 0.2f, e = (bow > 0 ? -0.2f * bow : 0.0f) + n16 * 0.012f + n2(w, 0.5, 32, 118) * smooth(sw, sw + 14, std::fabs(w)) * 9 / f.r; // the cliff bends back in the middle, with ribs in its face
 				float side = 1 - smooth(0.55f, 1.05f, std::fabs(wn) + n64 * 0.12f), back = smooth(-1.1f, -0.55f, un + n64 * 0.1f);
 				float w2 = w + n2(fx, fz, 64, 117) * 7 * smooth(e * f.r - 4, e * f.r - 40, u);
 				float pool = std::sqrt((un - e - 0.16f) * (un - e - 0.16f) + wn * wn * (f.sharp ? 0.35f : 1.0f)) / 0.2f + n16 * 0.1f;
@@ -594,7 +623,7 @@ struct Generator {
 		}
 	}
 	// Regions with their own biome bring its landforms with them.
-	void lean(int x, int z, double fx, double fz, float *L) const {
+	void lean(int x, int z, double fx, double fz, float *L, float *base = nullptr, float *sunk = nullptr) const {
 		for (uint16_t i : feat_at.at(x, z)) {
 			const Feat &f = feats[i];
 			if (f.biome < 0) continue;
@@ -602,6 +631,7 @@ struct Generator {
 			if (w <= 0) continue;
 			for (int k = 0; k < L_N; k++) L[k] *= 1 - w;
 			add_land(f.biome, fx, fz, w, L);
+			if (base && f.kind == F_REGION && f.H != 0) { *base = lerpf(*base, SEA + f.H + n2(fx, fz, 128, 119) * 5.0f, w); *sunk = w; } // a bay, or land raised to one height
 		}
 	}
 	Surface shape(int x, int z) const {
@@ -617,11 +647,12 @@ struct Generator {
 			double wx = fx + d256 * 95.0 + n2(fx, fz, 64, 5) * 30.0 + d8 * 2.0;
 			double wz = fz + n2(fx, fz, 256, 9) * 95.0 + n2(fx, fz, 64, 6) * 30.0;
 			wz = wz < 0 ? 0 : (wz > D - 1 ? D - 1 : wz);
-			float base;
+			float base, sunk = 0;
 			sample(wx, wz, fx, fz, base, L);
-			lean(x, z, fx, fz, L);
+			lean(x, z, fx, fz, L, &base, &sunk);
 			s.land = base - float(SEA);
 			open = s.land > 0 ? smooth(0.0f, 9.0f, s.land) : smooth(0.0f, 14.0f, -s.land) * 0.6f;
+			open = std::max(open, sunk);
 			for (int k = 0; k < L_N; k++) L[k] *= k == L_ROUGH ? 0.3f + 0.7f * calm : calm;
 			h = base + detail * (2.0f + L[L_ROUGH] * 46.0f * open);
 		} else {
@@ -769,7 +800,7 @@ struct Generator {
 				float roll = h01(mix32(q + 3)), size = h01(mix32(q + 9));
 				if (b.dome && roll < 0.3f) { o.kind = O_DOME; o.rad = b.dome_min + size * (b.dome_max - b.dome_min); }
 				else if (roll < b.isles) { o.kind = O_ISLE; o.rad = 18 + size * size * 44; }
-				else if (roll < b.isles + b.arches) { o.kind = O_ARCH; o.rad = 16 + size * 20; }
+				else if (roll < b.isles + b.arches) { o.kind = O_ARCH; o.rad = 16 + size * 20; o.q = (q & ~7u) | uint32_t(mix32(q + 21) % 5); }
 				else continue;
 				if (o.x + o.rad * 1.3f < x0 || o.x - o.rad * 1.3f > x1 || o.z + o.rad * 1.3f < z0 || o.z - o.rad * 1.3f > z1) continue;
 				if (site_dist(o.x, o.z) < o.rad + 90) continue;
@@ -809,15 +840,31 @@ struct Generator {
 			top = int(o.base + up); bot = int(o.base - down);
 			return bot > ground + 6;
 		}
-		float u = std::fabs(dx * o.ux + dz * o.uz), w = std::fabs(dx * o.uz - dz * o.ux) + n2(x + 0.5, z + 0.5, 8, 56) * 1.2f;
-		float hw = o.thick * (0.42f + 0.30f * u / o.rad);
-		if (u >= o.rad || w >= hw) return false;
-		float in = o.rad - o.thick;
-		float side = std::sqrt(1.0f - w * w / (hw * hw)) * 1.5f - 1.5f;
-		top = int(o.base + o.H * std::sqrt(1.0f - u * u / (o.rad * o.rad)) + side);
-		bot = u < in ? int(o.base - 1 + (o.H - o.thick * 0.8f) * std::sqrt(1.0f - u * u / (in * in)) - side) : ground + 1;
-		bot = std::max(bot, ground + 1);
-		top = std::min(top, 240);
+		// Arches. No two alike: each leans, bends and swells its own way.
+		// style 0: one bow, 1: a level bridge, 2: two bows on a middle pillar, 3: a row of bows like a cathedral, 4: broken in the middle
+		const int style = o.q & 7;
+		auto way = [&](int k) { return h01(mix32((o.q >> 3) + k)) * 2.0f - 1.0f; };
+		float r = o.rad, us = dx * o.ux + dz * o.uz, w = dx * o.uz - dz * o.ux;
+		us += way(1) * r * 0.22f * (1 - us * us / (r * r));
+		float u = std::fabs(us);
+		if (u >= r) return false;
+		w += way(2) * r * 0.30f * (1 - us * us / (r * r)) + n2(x + 0.5, z + 0.5, 32, 57) * o.thick * 0.35f;
+		float H = o.H, thick = o.thick * (1.0f + 0.35f * way(3) * us / r + 0.4f * n2(us + o.x, 0.5, 32, 58));
+		if (style == 3) { float s3 = r * 0.72f, k = std::floor(w / s3 + 0.5f); if (std::fabs(k) > 1) return false; w -= k * s3; thick *= 0.8f; H *= 1 - 0.14f * std::fabs(k); }
+		w = std::fabs(w) + n2(x + 0.5, z + 0.5, 8, 56) * 1.2f;
+		float hw = thick * (0.42f + 0.30f * u / r);
+		if (w >= hw) return false;
+		if (style == 4) { float cut = r * (0.16f + 0.08f * way(4)); if (std::fabs(us - way(5) * r * 0.3f) < cut + n2(x + 0.5, z + 0.5, 8, 59) * 3) return false; }
+		float side = std::sqrt(1.0f - w * w / (hw * hw)) * 1.5f - 1.5f, bow = std::sqrt(1.0f - u * u / (r * r));
+		float over = o.base + H * bow, in = r - thick, hole = u < in ? (H - thick * 0.8f) * std::sqrt(1.0f - u * u / (in * in)) : -1.0f;
+		if (style == 1) over = o.base + H * (0.86f + 0.10f * bow) * std::min(1.0f, (1 - u / r) * 7.0f);
+		if (style == 2) {
+			float m = std::fabs(u - r * 0.46f), half = r * 0.40f;
+			hole = m < half - thick * 0.3f ? (H * 0.8f - thick * 0.6f) * std::sqrt(1.0f - m * m / (half * half)) : -1.0f;
+		}
+		top = int(over + side + n2(x + 0.5, z + 0.5, 16, 60) * 2.0f);
+		bot = hole > 0 ? std::max(int(o.base - 1 + hole - side), ground + 1) : ground + 1;
+		top = std::min(top, 244);
 		return top >= bot;
 	}
 
@@ -1295,13 +1342,14 @@ struct Generator {
 					c2[i] = n3(wx, wy * 1.6, wz, 32, 203) - 0.30f * fine;
 					c3[i] = y * 4 < 92 ? n3(wx, wy * 2.0, wz, 64, 205) + 0.22f * c1[i] : -1.0f;
 				}
-		auto tri = [&](const std::vector<float> &c, int x, int y, int z) {
-			int gx = x >> 2, gy = y >> 2, gz = z >> 2;
-			float tx = (x & 3) * 0.25f, ty = (y & 3) * 0.25f, tz = (z & 3) * 0.25f;
-			const float *p = &c[size_t(gy) * G * G + gz * G + gx];
-			const float *q = p + G * G;
-			return lerpf(lerpf(lerpf(p[0], p[1], tx), lerpf(p[G], p[G + 1], tx), tz), lerpf(lerpf(q[0], q[1], tx), lerpf(q[G], q[G + 1], tx), tz), ty);
+		// The three fields in one block column, still coarse in height.
+		float v1[70], v2[70], v3[70];
+		auto pillar = [&](const std::vector<float> &c, int x, int z, float *out) {
+			float tx = (x & 3) * 0.25f, tz = (z & 3) * 0.25f;
+			const float *p = &c[size_t(z >> 2) * G + (x >> 2)];
+			for (int y = 0; y < gh; y++, p += G * G) out[y] = lerpf(lerpf(p[0], p[1], tx), lerpf(p[G], p[G + 1], tx), tz);
 		};
+		auto at = [](const float *v, int y) { return v[y >> 2] + (v[(y >> 2) + 1] - v[y >> 2]) * ((y & 3) * 0.25f); };
 		const int polar = D / 26;
 		for (int z = 0; z < CS; z++)
 			for (int x = 0; x < CS; x++) {
@@ -1320,22 +1368,25 @@ struct Generator {
 				const bool layered = !bd.strata.empty();
 				const uint16_t rock0 = bd.rock ? bd.rock : stone;
 				int wob = layered ? int((n2(wx, wz, 256, 41) + 1.0f) * 7.0f) : 0;
+				size_t band = layered ? size_t(wob) / 2 % bd.strata.size() : 0; // goes up by one every second block
+				if (!solid) { pillar(c1, x, z, v1); pillar(c2, x, z, v2); pillar(c3, x, z, v3); }
 				for (int y = 0; y <= h; y++) {
-					uint16_t id = y == h ? top : (y > h - soil ? under : (deep && y < deep_y ? deep : (layered && y > SEA - 30 ? bd.strata[size_t(y + wob) / 2 % bd.strata.size()] : rock0)));
+					if (layered && y > 0 && ((y + wob) & 1) == 0 && ++band == bd.strata.size()) band = 0;
+					uint16_t id = y == h ? top : (y > h - soil ? under : (deep && y < deep_y ? deep : (layered && y > SEA - 30 ? bd.strata[band] : rock0)));
 					if (y < 2 || (y < 4 && (hash3(wx, y, wz, seed) & 1))) id = bedrock;
 					else if (solid || (shore && y > 34)) {}
 					else if (y < h - (drowned ? 5 : 0)) {
 						if (drowned && y >= 36 && y < 40) {}
 						else {
 							float lim = 0.085f + (y < 50 ? 0.03f : 0.0f);
-							float a = tri(c1, x, y, z);
-							bool air = std::fabs(a) < lim && std::fabs(tri(c2, x, y, z)) < lim;
-							if (!air && y > 5 && y < 88) air = tri(c3, x, y, z) > 0.40f + (y > 60 ? (y - 60) * 0.012f : 0.0f);
+							float a = at(v1, y);
+							bool air = std::fabs(a) < lim && std::fabs(at(v2, y)) < lim;
+							if (!air && y > 5 && y < 88) air = at(v3, y) > 0.40f + (y > 60 ? (y - 60) * 0.012f : 0.0f);
 							if (air) id = drowned && y >= 40 ? water : (y <= pool_y ? cave_pool : 0);
 						}
 					} else if (y == h && !drowned && !shore) {
 						// let some tunnels break the surface
-						if (std::fabs(tri(c1, x, y, z)) < 0.055f && std::fabs(tri(c2, x, y, z)) < 0.055f) id = 0;
+						if (std::fabs(at(v1, y)) < 0.055f && std::fabs(at(v2, y)) < 0.055f) id = 0;
 					}
 					b[sidx(x, y, z)] = id;
 				}

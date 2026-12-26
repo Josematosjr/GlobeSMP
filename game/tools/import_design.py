@@ -30,5 +30,4 @@ for p in planets:
     h.update(raw)
     open(f"{dst}/{p['id']}.map", "wb").write(gzip.compress(raw, 6, mtime=0))
     print(p["id"], hm.shape, len(raw))
-open(f"{dst}/content_hash.txt", "w").write(h.hexdigest()[:16])
 print("content", h.hexdigest()[:16])

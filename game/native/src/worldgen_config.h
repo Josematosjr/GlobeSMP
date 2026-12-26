@@ -1,7 +1,7 @@
 // Reads the settings that data.gd hands over into a Generator.
 #pragma once
 #include "worldgen.h"
-#include "places.h"
+#include "places_config.h"
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>

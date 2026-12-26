@@ -5,7 +5,7 @@ const PROTOCOL := 1
 const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.1.1"
 
-const PARTS := ["station", "ships", "characters", "ui"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
@@ -31,13 +31,14 @@ var tutorial: Array = []
 var rules := {}
 var intro: Array = []
 var WET := [] ## ids of plants that stand in water
-var places: Array = [] ## natural wonders and named regions
+var wonders: Array = [] ## natural wonders and named regions
 var sites := {} ## planet -> PackedInt32Array x,z
 var content_hash := ""
 var layers: Array = [] ## texture recipes: {pattern, color, ...}
 
 func _ready() -> void:
-	content_hash = FileAccess.get_file_as_string("res://data/content_hash.txt").strip_edges() + "-%d" % WORLDGEN
+	content_hash = _hash()
+	if "--print-hash" in OS.get_cmdline_user_args(): print("HASH ", content_hash)
 	_load_blocks()
 	_load_items()
 	_load_planets()
@@ -46,6 +47,16 @@ func _ready() -> void:
 	tutorial = read_json("tutorial").steps
 	rules = read_json("rules")
 	intro = read_json("intro").lines
+
+## Client and server only play together when they hold the same data and the same terrain code.
+func _hash() -> String:
+	var all := ""
+	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial"]:
+		for e in [""] + PARTS:
+			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
+			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
+	for f in ["earth.map", "oruna.map", "crash_sites.json"]: all += FileAccess.get_sha256("res://data/" + f)
+	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
 func read_json(n: String) -> Dictionary:
 	var v = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % n))
@@ -149,7 +160,7 @@ func _load_items() -> void:
 
 func _load_planets() -> void:
 	planets = read_json("planets").planets
-	places = read_json("places").places
+	wonders = read_json("places").places
 	var cs: Dictionary = read_json("crash_sites")
 	for i in planets.size():
 		var p: Dictionary = planets[i]
@@ -179,8 +190,13 @@ func item_name(id: String) -> String:
 
 ## Builds the terrain generator for one planet or station.
 func make_world(planet: String) -> GlobeWorld:
-	var p: Dictionary = planets[planet_index[planet]]
 	var w := GlobeWorld.new()
+	w.configure(world_settings(planet))
+	return w
+
+## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
+func world_settings(planet: String) -> Dictionary:
+	var p: Dictionary = planets[planet_index[planet]]
 	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
 		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice"),
@@ -235,11 +251,10 @@ func make_world(planet: String) -> GlobeWorld:
 			for b in q.biomes: f.biomes |= 1 << int(bi[b])
 		scatter.append(f)
 	cfg.scatter = scatter
-	cfg.wonders = places.filter(func(q): return q.planet == planet and WONDERS.has(q.kind)).map(func(q): return _wonder(q, bi))
+	cfg.wonders = wonders.filter(func(q): return q.planet == planet and WONDERS.has(q.kind)).map(func(q): return _wonder(q, bi))
 	cfg.planet = planet
 	cfg.blocks = block_id
-	w.configure(cfg)
-	return w
+	return cfg
 
 func _bids(l: Array) -> PackedInt32Array: return PackedInt32Array(l.map(func(n): return bid(n)))
 func _plants(l: Array, much := 1.0) -> Array:

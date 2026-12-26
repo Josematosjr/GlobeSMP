@@ -1564,6 +1564,39 @@
      "patches": []
     },
     {
+     "id": "basalt_coast",
+     "name": "Basalt Coast",
+     "map_color": "#46505a",
+     "top": "basalt",
+     "under": "basalt",
+     "rock": "basalt",
+     "land": {
+      "rough": 0.15,
+      "hex": 1
+     },
+     "trees": [
+      {
+       "kind": "bush",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "fern",
+       "density": 0.04
+      },
+      {
+       "block": "tall_grass",
+       "density": 0.03
+      }
+     ],
+     "animals": [],
+     "discover_text": "Somebody very large was paving a road.",
+     "patches": []
+    },
+    {
      "id": "volcanic",
      "name": "Volcanic Land",
      "map_color": "#3d3a40",
@@ -3611,7 +3644,7 @@
     {
      "id": "sulfur_basin",
      "name": "Sulfur Basin",
-     "map_color": "#d8c53a",
+     "map_color": "#cfb648",
      "top": "sulfur_block",
      "under": "ochre_rock",
      "rock": "ochre_rock",
@@ -4027,7 +4060,7 @@
     {
      "id": "blue_moss",
      "name": "Blue Moss",
-     "map_color": "#3f78c8",
+     "map_color": "#3f6fa8",
      "top": "blue_moss_turf",
      "under": "oruna_soil",
      "rock": "hexstone",
@@ -4348,6 +4381,10 @@
       "rust_desert",
       "amber_plains",
       "hex_barrens"
+     ],
+     "y": [
+      0,
+      5
      ]
     },
     {
@@ -4919,7 +4956,11 @@
       34,
       70
      ],
-     "biomes": null
+     "biomes": null,
+     "y": [
+      0,
+      5
+     ]
     },
     {
      "kind": "cavern",
@@ -5679,7 +5720,7 @@
     "night": "#040a16"
    },
    "fog": "#16304a",
-   "water_color": "#6fb2ea",
+   "water_color": "#78b0dc",
    "liquid": null,
    "height_map": null,
    "biome_map": null,
@@ -5789,7 +5830,7 @@
     {
      "id": "frost_spires",
      "name": "Frost Spires",
-     "map_color": "#6fb2ea",
+     "map_color": "#78b0dc",
      "top": "blue_ice",
      "under": "blue_ice",
      "rock": "rime_rock",

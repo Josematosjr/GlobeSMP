@@ -371,5 +371,6 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 				}
 			}
 		}
+	for (auto &q : g.builders) q->mesh_far(g, bx, bz, LN * step, step, out, ymax);
 }
 } // namespace globe
