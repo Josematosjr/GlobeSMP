@@ -197,7 +197,7 @@ func _dies(b: int, id: int, a: Dictionary, by: Dictionary) -> void:
 		for q in s.players.values(): if q.ready and q != by and a.by.get(q.id, 0.0) >= a.full * 0.05: heirs.append(q)
 	for p in heirs:
 		if a.loot: for d in k.drops: if randf() <= float(d.get("chance", 1)): s.give(p, d.item, int(d.count) if not d.has("most") else randi_range(int(d.count), int(d.most)))
-		s.did(p, "slay", k.get("kin", k.id))
+		if not k.get("post", false): s.did(p, "slay", k.get("kin", k.id))
 	if a.has("gone"): a.gone.call(id, by)
 
 func _vanish(b: int, id: int) -> void:
@@ -319,6 +319,7 @@ func _mood(b: int, id: int, a: Dictionary, m: String, sec := 0.0) -> void:
 func _think(b: int, id: int, a: Dictionary, p: Variant, dt: float, w: GlobeWorld, pl: Dictionary) -> void:
 	var k := _kind(a)
 	var temper: String = k.temper
+	if k.get("post", false): return _posted(a, dt)
 	_shoved(a, k, w, dt)
 	if k.get("fades", false) and not a.kept and a.mood != "go" and Creatures.dark(pl, a.x, s.time) == false and w.sky_open(int(floor(a.x)), int(a.y + 1.0), int(floor(a.z))):
 		a.fade = a.get("fade", randf_range(1.0, 9.0)) - dt # the sun takes them, one after the other
@@ -373,6 +374,27 @@ func _think(b: int, id: int, a: Dictionary, p: Variant, dt: float, w: GlobeWorld
 			if a.mood == "rest" and p != null and k.habitat != "water" and d.length() < 4.0 and not Creatures.huge(k): _move(a, k, w, atan2(-d.x, -d.z), float(k.speed) * 0.45, dt, 0.0, true)
 			elif a.mood == "rest" and k.habitat == "water": _move(a, k, w, a.yaw + dt * 0.8, float(k.speed), dt, 0.0)
 			if a.t <= 0.0: _mood(b, id, a, "hunt")
+
+## Targets of a training ground ("post" in the data) stay where they were put. rail: slides to and fro, gaze: "you" or "round".
+func _posted(a: Dictionary, dt: float) -> void:
+	if a.has("rail"):
+		a.x = a.rail.x + sin((s.time - a.rail.from) * TAU / a.rail.beat) * a.rail.wide
+		a.still = false
+	match a.get("gaze", ""):
+		"round": a.yaw = wrapf(a.yaw + dt * 0.8, -PI, PI)
+		"you":
+			var p: Dictionary = s.players.get(a.only[0], {}) if a.only else {}
+			if p: a.yaw = rotate_toward(a.yaw, atan2(p.pos[0] - a.x, p.pos[2] - a.z), dt * 1.3)
+		_: return
+	a.still = false
+## One of them that shoots, with a warning before it: its first attack says how.
+func fire_at(b: int, id: int, p: Dictionary, wind: float) -> void:
+	var a: Dictionary = s.beasts.get(b, {}).get(id, {})
+	if a.is_empty(): return
+	var k := _kind(a)
+	a.yaw = atan2(p.pos[0] - a.x, p.pos[2] - a.z)
+	_tell(b, a, "beast_does", [id, 0, wind])
+	combat.npc.later(wind, b, id, a, func(_b, _id, _a): if p.ready and p.b == b: _spit(b, id, a, k, p, k.attacks[0]))
 
 ## After somebody: gets close, waits for its turn, picks an attack that fits the distance.
 func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3, dt: float, w: GlobeWorld, pl: Dictionary) -> void:
@@ -470,12 +492,14 @@ func _strike(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vecto
 			_tell(b, a, "beast_goes", [id, [], [], float(m.long), 0.0, a.move])
 			_mood(b, id, a, "go", float(m.long))
 			return
-		"spit":
-			var mouth := [a.x + sin(a.yaw) * float(k.size[2]) * 0.5, a.y + Creatures.tall(k) * 0.75, a.z + cos(a.yaw) * float(k.size[2]) * 0.5]
-			var aim := Vector3(Space.wrap_dx(Data.planets[b], p.pos[0] - mouth[0]), p.pos[1] + 1.0 - mouth[1], p.pos[2] - mouth[2])
-			combat.shoot(b, mouth, aim.normalized() * float(m.fast), m.get("shot", "gloom_orb"), {"beast": id, "hit": float(m.hit) * force(a)})
+		"spit": _spit(b, id, a, k, p, m)
 		_: _land(b, id, a, k, m)
 	_mood(b, id, a, "rest", float(m.rest))
+
+func _spit(b: int, id: int, a: Dictionary, k: Dictionary, p: Dictionary, m: Dictionary) -> void:
+	var mouth := [a.x + sin(a.yaw) * float(k.size[2]) * 0.5, a.y + Creatures.tall(k) * 0.75, a.z + cos(a.yaw) * float(k.size[2]) * 0.5]
+	var aim := Vector3(Space.wrap_dx(Data.planets[b], p.pos[0] - mouth[0]), p.pos[1] + 1.0 - mouth[1], p.pos[2] - mouth[2])
+	combat.shoot(b, mouth, aim.normalized() * float(m.fast), m.get("shot", "gloom_orb"), {"beast": id, "hit": float(m.hit) * force(a)})
 
 ## Whoever the attack reaches now is hurt.
 func _land(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary) -> void:
@@ -579,8 +603,10 @@ func _move(a: Dictionary, k: Dictionary, w: GlobeWorld, yaw: float, speed: float
 		if not _may_enter(a, ix, iz): return i > 0
 		if k.habitat == "air":
 			a.x = nx; a.z = nz
-			var over := w.height(ix, iz) + 9.0 + sin(s.time + a.x) * 2.0
-			if a.mood in ["hunt", "rest", "wind"]: over = maxf(a.y + dy + 4.5, w.height(ix, iz) + 1.5)
+			var land := w.height_at(ix, iz, a.y)
+			var over := land + 9.0 + sin(s.time + a.x) * 2.0
+			if a.mood in ["hunt", "rest", "wind"]: over = maxf(a.y + dy + 4.5, land + 1.5)
+			if Space.sunk(Data.planets[a.b], a.y): over = minf(over, maxf(66.0, land + 1.5)) # stays below the clouds
 			a.y = lerpf(a.y, over, minf(1.0, dt / n * (1.0 if a.mood == "roam" else 2.5)))
 			continue
 		var y := _floor(w, ix, int(floor(a.y + 0.2)), iz, k, int(k.get("climb", 1)), 3)
@@ -686,10 +712,10 @@ func _wildlife(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, 
 	var iz := int(floor(z))
 	if not w.is_loaded(ix, iz) or set_.size() >= TOTAL or _room(set_, pl, x, z) < 3: return
 	var kinds := []
-	for n in Data.biome_info(pl.id, w.biome(ix, iz)).get("animals", []): if Data.animal_by_id.has(n) and Data.animal_by_id[n].group == "herd": kinds.append(Data.animal_by_id[n])
+	for n in Data.biome_info(pl.id, w.biome_at(ix, iz, p.pos[1])).get("animals", []): if Data.animal_by_id.has(n) and Data.animal_by_id[n].group == "herd": kinds.append(Data.animal_by_id[n])
 	if kinds.is_empty(): return
 	var k: Dictionary = kinds.pick_random()
-	var top := w.top_y(ix, iz)
+	var top := w.top_at(ix, iz, p.pos[1])
 	var y := top + 1.0
 	var wet: bool = Data.blocks[maxi(0, w.get_block(ix, top + 1, iz))].shape == "liquid"
 	if (k.habitat == "water") != wet: return
@@ -704,17 +730,17 @@ func _danger(w: GlobeWorld, pl: Dictionary, p: Dictionary) -> String:
 	var x := int(floor(p.pos[0]))
 	var z := int(floor(p.pos[2]))
 	if pl.get("liquid") and _wet(p) and w.height(x, z) < Space.SEA - 5: return "sea"
-	if p.pos[1] < w.height(x, z) - 6 and not w.sky_open(x, int(p.pos[1]) + 2, z): return "cave"
-	return "night" if Creatures.dark(pl, p.pos[0], s.time) else "day"
+	if p.pos[1] < w.height_at(x, z, p.pos[1]) - 6 and not w.sky_open(x, int(p.pos[1]) + 2, z): return "cave"
+	return "night" if Creatures.dark(pl, p.pos[0], s.time) or Space.sunk(pl, p.pos[1]) else "day"
 
 func _threats(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, set_: Dictionary) -> void:
 	if not table.has(b) or Creatures.MODES[mode][0] <= 0.0 or not _fair(p) or set_.size() > TOTAL: return
 	var g := _danger(w, pl, p)
 	var ease_ := clampf(0.35 + p.played / 3600.0, 0.35, 1.0) # the first hour is gentle
-	var many: float = Creatures.MODES[mode][0] * ease_
+	var many: float = Creatures.MODES[mode][0] * ease_ * (1.5 if Space.sunk(pl, p.pos[1]) else 1.0) # under a sea of clouds is the worst place there is
 	if g == "sea" and p.hp > 12 and w.height(int(floor(p.pos[0])), int(floor(p.pos[2]))) < Space.SEA - 22 and randf() < dt * many / EVERY.deep and clock > deep_due.get(p.id, 0.0): _appear(b, p, "deep", w, pl, set_, 1.0)
 	if randf() < dt * many / EVERY[g]: _appear(b, p, g, w, pl, set_, many)
-	var wild: Array = Creatures.DANGER.get(pl.id, Creatures.DANGER["*"])
+	var wild := Creatures.danger(pl, p.pos[1])
 	if g in ["night", "day"] and p.hp > 10 and p.played > 900.0 and clock > raid_due.get(p.id, 0.0) and randf() < dt * many * wild[0] / EVERY.raid: _appear(b, p, "raid", w, pl, set_, 1.0)
 
 func _appear(b: int, p: Dictionary, g: String, w: GlobeWorld, pl: Dictionary, set_: Dictionary, many: float) -> void:
@@ -733,7 +759,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 	var iz := int(floor(z))
 	if z < 2 or z > pl.depth - 2 or not w.is_loaded(ix, iz) or not _open(b, ix, iz): return false
 	for q in s.players.values(): if q.b == b and q != p and Vector2(Space.wrap_dx(pl, q.pos[0] - x), q.pos[2] - z).length() < 18: return false
-	var land: String = Data.biome_info(pl.id, w.biome(ix, iz)).get("id", "")
+	var land: String = Data.biome_info(pl.id, w.biome_at(ix, iz, p.pos[1])).get("id", "")
 	var kinds: Array = table[b].get(land, {}).get(g, []) + table[b].get("*", {}).get(g, [])
 	if kinds.is_empty(): return false
 	var sum := 0.0
@@ -748,7 +774,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 	var k: Dictionary = Data.animals[kind]
 	var y := -1.0
 	if k.habitat == "water":
-		var low := w.top_y(ix, iz) + 1.5
+		var low := w.top_at(ix, iz, p.pos[1]) + 1.5
 		var room := Creatures.tall(k) + (6.0 if Creatures.huge(k) else 2.0)
 		if Space.SEA - low < room or not Data.watery(w.get_block(ix, int(Space.SEA) - 1, iz)): return false
 		y = clampf(py - (12.0 if g == "deep" else 0.0) + randf_range(-4, 4), low, Space.SEA - room + 1.0)
@@ -762,7 +788,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 				break
 		if y < 0.0: return false
 	else:
-		var top := w.top_y(ix, iz)
+		var top := w.top_at(ix, iz, p.pos[1])
 		if k.habitat == "shore":
 			if top + 1 < Space.SEA - 3: return false # too deep. Marshes high above the sea are fine
 			y = maxf(top + 1.0, Space.SEA - Creatures.tall(k) * 0.62)
@@ -771,7 +797,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 			y = top + (1.0 if k.habitat != "air" else 9.0)
 	if g in ["night", "cave"] and w.light_near(ix, int(y), iz).y > 0.3: return false # lamps and torches keep them away
 	var pack: Array = k.get("pack", [1, 1])
-	if g == "raid": pack = Creatures.DANGER.get(pl.id, Creatures.DANGER["*"])[1]
+	if g == "raid": pack = Creatures.danger(pl, py)[1]
 	var n := 0
 	for i in randi_range(int(pack[0]), int(pack[1])):
 		var ox: float = x + [0.0, 1.5, -1.5, 0.5, -0.5, 2.4][i % 6]

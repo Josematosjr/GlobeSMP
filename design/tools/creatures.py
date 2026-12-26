@@ -130,7 +130,7 @@ I += [dict(id=i, name=n, color=c, icon="gem", stack=99, info=t, **({"groups": ["
     ("antler", "Antler", "#c9a878", "From deer. A good grip for a dagger."), ("tusk", "Tusk", "#f2e8d0", "From boars. Makes points for arrows and the grip of a dagger."), ("horn", "Horn", "#8a7058", "From goats and bison. Makes points for arrows and the grip of a dagger."),
     ("feather", "Feather", "#f4f1ea", "Makes arrows fly straight, and beds soft."), ("fish_scale", "Fish Scale", "#6fd0d8", "Shines. A lot of them are as strong as one great scale."), ("jelly", "Jelly", "#9ae8f0", "Cool and wobbly. Makes coolant without frostglass."))]
 # --- raiders: hostile aliens on every world (how many and how hard: Creatures.DANGER). Bodies like players, see person_beast.gd
-RAID=dict(kin="raider",power=0.75,planets=[E,O,L,A,M],body="person",size=[0.8,1.85,0.8],speed=2.4,temper="hunter",group="raid",biomes=["*"],sight=26)
+RAID=dict(kin="raider",power=0.75,planets=[E,O,L,A,M,"aeris"],body="person",size=[0.8,1.85,0.8],speed=2.4,temper="hunter",group="raid",biomes=["*"],sight=26)
 def raider_looks(c1, c2): return [dict(species=s_, body=b_, height=h_, gender=0, c1=c1_, c2=c2_, c3=10, outfit=0, hair=0, back=0, neck=0, head=0) for s_, b_, h_, c1_, c2_ in ((1,1,8,c1[0],c2[0]),(4,1,9,c1[1],c2[1]),(5,3,6,c1[0],c2[1]))]
 c("raider_scout","Raider Scout",E,**RAID,color="#4a4452",look=raider_looks((2,3),(4,4)),wear=["raider_mask","raider_plate",""],run=4.7,health=18,weight=1.0,arms=["iron_sword","iron_dagger","iron_spear","iron_axe","titanium_dagger"],bag=["throwing_knife","smoke_bomb"],skill=0.5,attacks=[],
   drops=[drop("circuit",1,None,0.25),drop("dark_shard",1,None,0.3),drop("throwing_knife",1,3,0.3),drop("iron_dagger",1,None,0.04)])

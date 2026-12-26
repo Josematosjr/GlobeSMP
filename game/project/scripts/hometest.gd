@@ -8,6 +8,7 @@ var sat := []
 var home := {} ## what the map shows as home
 var swung := 0
 var died := 0
+var cozy := [] ## [x, z, moves or stands still] of furniture that moves
 var lids := [] ## [open or shut, x] of every lid that moved
 
 func _ready() -> void:
@@ -43,6 +44,7 @@ func _news(k: String, d: Variant) -> void:
 	match k:
 		"home_sit": sat.append(d)
 		"home_swing": swung += 1
+		"cozy": cozy.append([posmod(d[1] - at.x, Data.planets[0].width), d[3] - at.z, d[4]])
 		"home": home = d
 		"died": died += 1
 		"home_lid": lids.append([d[4], posmod(d[1] - at.x, Data.planets[0].width)])
@@ -269,3 +271,92 @@ func cold_ben() -> void:
 	var n := count("raw_copper")
 	await smash(-2, 0, 0)
 	ok("and gives itself and its things when it is broken", see(-2, 0, 0) == "air" and count("coal") > 0 and count("copper_ingot") > 0 and count("raw_copper") == n, "%s %d %d" % [see(-2, 0, 0), count("coal"), count("copper_ingot")])
+
+# ---------------------------------------------------------------- to relax: places for several, things that move
+func sit(x: int, z: int) -> Array:
+	var n := sat.size()
+	Net.act("home_sit", [at.x + x, at.y, at.z + z])
+	return sat[-1] if await wait(func(): return sat.size() > n, 1.5) else []
+func moves(x: int, z: int, on: int) -> bool: return await wait(func(): return cozy.any(func(q): return q == [x, z, on]), 4)
+
+func soft_ann() -> void:
+	cmd("op Ben")
+	cmd("fill %d %d %d %d %d %d stone" % [at.x - 10, at.y - 1, at.z - 10, at.x + 10, at.y - 1, at.z + 10])
+	await rest(0.5)
+	await go(3, 0, 3)
+	await put("hot_tub", 4, 0, 0)
+	ok("a hot tub takes four blocks", see(4, 0, 0) == "hot_tub" and see(5, 0, 1) == "hot_tub~part3", see(5, 0, 1))
+	await put("picnic_table", 0, 0, 0, 1)
+	ok("a picnic table takes six", see(0, 0, 0) == "picnic_table~1" and see(2, 0, -1) == "picnic_table~part5~1", see(2, 0, -1))
+	await put("hanging_chair", 7, 0, 3)
+	await put("orange_bean_bag", 7, 0, 5)
+	await put("aquarium", 7, 0, 7)
+	await put("plush_bear", 5, 0, 7)
+	print("SCENE ready")
+	ok("Ben has come", await wait(func(): return chat.any(func(t): return "here I am" in t), 40))
+	await go(4, 0, 2)
+	var mine := await sit(4, 0)
+	ok("Ann soaks", mine.size() == 6 and await moves(4, 0, 1), str(mine))
+	cmd("say in the tub")
+	ok("Ben found another place", await wait(func(): return chat.any(func(t): return "me too" in t), 20))
+	Net.act("home_up", [])
+	await rest(0.3)
+	await go(6, 0, 3)
+	cozy.clear()
+	ok("she takes the hanging chair", (await sit(7, 3)).size() == 6 and await moves(7, 3, 1))
+	cmd("say swinging")
+	ok("Ben asked for it too", await wait(func(): return chat.any(func(t): return "no room" in t), 20))
+	Net.act("home_up", [])
+	ok("the chair comes to rest", await moves(7, 3, 0))
+	await go(6, 0, 5)
+	await take("blue_dye")
+	Net.act("apply", [at.x + 7, at.y, at.z + 5])
+	ok("dye colours a bean bag", await now(7, 0, 5, "blue_bean_bag"), see(7, 0, 5))
+	await go(2, 0, -6)
+	await put("green_bed", 0, 0, -6)
+	home = {}
+	sat.clear()
+	use(0, 0, -6)
+	ok("a bed is home, and one lies in it", await wait(func(): return lives(0, -6) and sat.size() == 1, 3), str([home, sat]))
+	await go(0, 0, 8) # leaves the bed without a word
+	await rest(1.0)
+	cmd("say bed is free")
+	ok("Ben is done", await wait(func(): return chat.any(func(t): return "good night" in t), 30))
+
+func soft_ben() -> void:
+	ok("Ben sees the scene", await wait(func(): return see(5, 0, 7) == "plush_bear", 40))
+	await go(5, 0, 2)
+	cmd("say here I am")
+	ok("Ann sits in the tub", await wait(func(): return chat.any(func(t): return "in the tub" in t), 30) and await moves(4, 0, 1))
+	var mine := await sit(4, 0)
+	ok("there is another place for Ben", mine.size() == 6, str(mine))
+	cmd("say me too")
+	ok("Ann swings", await wait(func(): return chat.any(func(t): return "swinging" in t), 30))
+	Net.act("home_up", [])
+	await go(6, 0, 4)
+	ok("and nobody else fits in", (await sit(7, 3)).is_empty() and chat.any(func(t): return "already sits" in t))
+	cmd("say no room")
+	await go(6, 0, 7)
+	cozy.clear()
+	use(7, 0, 7)
+	ok("the fish are fed", await moves(7, 7, 1))
+	use(5, 0, 7)
+	ok("the bear is squeezed", await moves(5, 7, 1))
+	await go(3, 0, 0)
+	var who_sits := []
+	for z in [0, -1]: who_sits.append(await sit(0, z))
+	ok("two places on one bench", who_sits.all(func(q): return q.size() == 6) and who_sits[0][5] != who_sits[1][5], str(who_sits))
+	ok("the bed is free", await wait(func(): return chat.any(func(t): return "bed is free" in t), 40))
+	await go(1, 0, -6)
+	ok("Ben lies in it", (await sit(0, -6)).size() == 6)
+	cmd("say good night")
+	await rest(0.5)
+
+func hard_ben() -> void:
+	ok("the tub stands after the server died", await wait(func(): return see(4, 0, 0) == "hot_tub", 30) and see(5, 0, 1) == "hot_tub~part3")
+	ok("nothing that moved was saved", see(7, 0, 3) == "hanging_chair" and see(7, 0, 7) == "aquarium" and see(7, 0, 5) == "blue_bean_bag", str([see(7, 0, 3), see(7, 0, 7), see(7, 0, 5)]))
+	await go(6, 0, 3)
+	ok("and its places are free", (await sit(4, 0)).size() == 6)
+	Net.act("home_up", [])
+	await smash(5, 0, 1)
+	ok("breaking one part takes the whole tub", see(4, 0, 0) == "air" and see(5, 0, 0) == "air" and see(4, 0, 1) == "air", see(4, 0, 0))

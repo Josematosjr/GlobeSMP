@@ -15,8 +15,9 @@ world() {
 	kill $S; wait $S 2>/dev/null
 }
 world rooms $PORT one two & R=$!
-world fires $((PORT + 1)) hot cold
-wait $R $CHECK
-grep -h "^ok\|^FAIL\|^RESULT\|last mess\|SCRIPT ERROR" $D/{check,one-Ann,one-Ben,two-Ben,hot-Ann,hot-Ben,cold-Ben}.log | cut -c1-240 | uniq
+world fires $((PORT + 1)) hot cold & F=$!
+world rest $((PORT + 2)) soft hard
+wait $R $F $CHECK
+grep -h "^ok\|^FAIL\|^RESULT\|last mess\|SCRIPT ERROR" $D/{check,one-Ann,one-Ben,two-Ben,hot-Ann,hot-Ben,cold-Ben,soft-Ann,soft-Ben,hard-Ben}.log | cut -c1-240 | uniq
 grep -h -A2 "ERROR" $D/server*.log | head -20
-! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 7 ] && echo "HOME PASSED" || { echo "HOME FAILED ($D)"; exit 1; }
+! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 10 ] && echo "HOME PASSED" || { echo "HOME FAILED ($D)"; exit 1; }

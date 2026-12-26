@@ -10,6 +10,8 @@ class_name Pieces
 ##   "join"   pieces with the same word connect to their neighbours, "join_solid" also to full blocks
 ##   "hold"   it needs a wall or the floor beside it and comes down with it (torches); "flip" is how it hangs on a wall
 ##   "lid"    the part that opens on top of the "on" model, which is the box without it, around "pivot". Only players see it move.
+##   "seat"   where one sits: [x, y, z, turned by so many quarters] for each place, and "pose" how (Avatar.REST)
+##   "live"   something about it moves for a while (part_cozy.gd): "on" is what stands still, "moves" the shape that moves around "pivot"
 ##   "look"   its front turns to an open side by itself, for what the land is made with
 ##   "model"  its shape in client/models_*.gd, "tints" its two colours, or "cut" to draw the boxes with the pictures of a full block
 
@@ -177,6 +179,11 @@ static func touches(id: int, feet: Vector3) -> bool:
 	var body := AABB(feet - Vector3(0.29, -0.02, 0.29), Vector3(0.58, 1.74, 0.58))
 	if b.shape != "model": return body.intersects(AABB(Vector3.ZERO, Vector3.ONE))
 	return b.get("boxes", [[0, 0, 0, 16, 16, 16]]).any(func(x): return (x.size() < 7 or x[6] == 0) and (x.size() < 9 or x[8]) and body.intersects(_turned(x, b.get("turn", 0))))
+
+## A place to sit, in blocks from the corner of the first cell, for the way this piece stands.
+static func seat(b: Dictionary, i: int) -> Vector3:
+	var q: Array = b.seat[i]
+	return Basis(Vector3.UP, b.get("turn", 0) * PI / 2) * Vector3(q[0] / 16.0 - 0.5, 0, q[2] / 16.0 - 0.5) + Vector3(0.5, q[1] / 16.0, 0.5)
 
 ## How high one stands on this block, from 0 to 1.5.
 static func top(id: int) -> float:

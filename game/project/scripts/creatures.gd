@@ -8,7 +8,9 @@ const WILD := ["ruin", "wreck", "underground", "mine", "underwater", "monument"]
 const MODES := {"off": [0.0, 0.0], "calm": [0.5, 0.6], "normal": [1.0, 1.0], "fierce": [1.6, 1.4]} ## how many come, how hard they hit
 ## Raiders, the hostile aliens, are on every world but not equally at home: [how often they come, 1 is every five minutes or
 ## so, how many at once].
-const DANGER := {"earth": [0.5, [1, 2]], "oruna": [0.9, [1, 3]], "luna": [1.4, [2, 3]], "mirel": [1.4, [2, 3]], "ashka": [1.8, [2, 3]], "*": [1.0, [1, 3]]}
+const DANGER := {"earth": [0.5, [1, 2]], "oruna": [0.9, [1, 3]], "luna": [1.4, [2, 3]], "mirel": [1.4, [2, 3]], "ashka": [1.8, [2, 3]], "aeris": [0.0, [1, 1]], "below": [2.0, [2, 3]], "*": [1.0, [1, 3]]}
+## At a height y. The land above the clouds of Aeris is peaceful, the one under them is not.
+static func danger(pl: Dictionary, y: float) -> Array: return DANGER.below if Space.sunk(pl, y) else DANGER.get(pl.id, DANGER["*"])
 const TOGETHER := 2 ## enemies that strike at the same player at the same time. The others circle
 
 ## Defaults of an attack, by what it does. range: from how far, [least, most]. hit: health it takes. wind: seconds of warning

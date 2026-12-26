@@ -34,6 +34,10 @@ func use(t: Dictionary, it: Dictionary) -> bool:
 				if seat.is_empty(): Net.act("home_sit", [t.x, t.y, t.z])
 				p.use_wait = 0.4
 				return true
+			"bed":
+				p.use_wait = 0.4
+				if seat.is_empty(): Net.act("use", [t.x, t.y, t.z])
+				return true
 			"piano":
 				Net.act("home_note", [t.x, t.y, t.z, clampi(roundi(_along(t, b) * 24.0), 0, 24)])
 				p.use_wait = 0.16
@@ -54,6 +58,9 @@ func use(t: Dictionary, it: Dictionary) -> bool:
 	if not it.has("block") or not Data.blocks[it.block].get("piece", false): return false
 	if t.has("x"): _place(t, Data.blocks[it.block])
 	return true
+
+## Whoever sits needs no hint to sit down.
+func says(t: Dictionary, _it: Dictionary) -> String: return " " if not seat.is_empty() and t.has("x") and Data.blocks[t.id].has("seat") else ""
 
 func _wave(sound: String) -> void:
 	c.player.hand_swing = 1.0
@@ -108,12 +115,14 @@ func msg(kind: String, d: Variant) -> bool:
 
 func _sit(d: Array) -> void:
 	var b: Dictionary = Data.blocks[d[4]]
-	var q: Array = b.seat[0]
-	var turn: float = b.get("turn", 0) * PI / 2
-	var off := Basis(Vector3.UP, turn) * Vector3(q[0] / 16.0 - 0.5, 0, q[2] / 16.0 - 0.5)
-	seat = {"b": d[0], "x": d[1] + 0.5 + off.x, "y": d[2] + q[1] / 16.0 - 0.47, "z": d[3] + 0.5 + off.z, "yaw": wrapf(turn + PI, -PI, PI), "back": c.player.pos(), "cell": Vector3i(d[1], d[2], d[3]), "id": d[4]}
-	c.player.sit = {"yaw": seat.yaw}
+	var i: int = d[5]
+	var o := Pieces.seat(b, i)
+	var turn: float = (b.get("turn", 0) + (b.seat[i][3] if b.seat[i].size() > 3 else 0)) * PI / 2
+	var pose: int = Avatar.POSES.get(b.get("pose", ""), Avatar.SIT)
+	seat = {"b": d[0], "x": d[1] + o.x, "y": d[2] + o.y - 0.47, "z": d[3] + o.z, "yaw": wrapf(turn + PI, -PI, PI), "back": c.player.pos(), "cell": Vector3i(d[1], d[2], d[3]), "of": b.get("of", b.id), "sway": b.get("live", "") == "sway", "pose": pose}
+	c.player.sit = {"yaw": seat.yaw, "pose": pose}
 	c.player.yaw = seat.yaw
+	if pose in [Avatar.LIE, Avatar.FLOP, Avatar.RECLINE]: c.player.pitch = maxf(c.player.pitch, 0.45) # up, not at the own feet
 	c.player.fly = false
 	still = 0.25
 	c.ui.tip("Walk or jump to get up.")
@@ -145,9 +154,10 @@ func step(dt: float) -> void:
 		still -= dt
 		var cell: Vector3i = seat.cell
 		if p.veh != "" or c.view.body != seat.b or Vector3(Space.wrap_dx(p.planet(), p.pos()[0] - seat.x), p.pos()[1] - seat.y, p.pos()[2] - seat.z).length() > 4.0 and still < 0: _stand(false)
-		elif p.world().get_block(cell.x, cell.y, cell.z) != seat.id: _stand()
+		elif Data.base(maxi(0, p.world().get_block(cell.x, cell.y, cell.z))) != seat.of: _stand()
 		else:
 			p.l = Vector3(Space.wrap_dx(p.planet(), seat.x - c.view.ox), seat.y, seat.z - c.view.oz)
+			if seat.sway: p.l += c.part("cozy").swing(cell, p.l + Vector3(0, 0.47, 0))
 			p.vel = Vector3.ZERO
 			p.ground = true
 			p.peak = p.l.y

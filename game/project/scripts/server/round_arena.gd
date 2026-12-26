@@ -18,6 +18,7 @@ const WAVES := [
 	[["thorn_stalker", 2, 1], ["pale_caster", 2, 0.5], ["zombie", 2, 1]],
 	[["magma_golem", 2, 0.5], ["night_panther", 1, 1]]]
 const LONG := {2: 4, 3: 8, 5: 12} ## how many waves there are
+const DUEL := {2: 1, 3: 2, 5: 3} ## bouts one has to win in a duel of a tournament
 const GIFTS := ["health", "strength", "grenade", "health", "smoke"]
 
 var mode := "ffa"
@@ -42,6 +43,8 @@ var burn := 0.0
 var saluted: Array = [] ## seat -> when they may play to the crowd again
 var note := ""
 var won: Array = [] ## seats that won the bout
+var cup: Cup ## a tournament, null in every other match
+var bouts := 0 ## in this duel of it
 
 func ready_up() -> void:
 	raise(Arena.raise)
@@ -49,6 +52,10 @@ func ready_up() -> void:
 	if mode != "waves" and seats.filter(func(q): return q.state == "in").size() < 2:
 		mode = "waves"
 		for p in here(): s.tell(p, "Nobody is here to fight you, so you face the gates.", "#ffd27a")
+	if mode == "cup" and seats.filter(func(q): return q.state == "in").size() < 3:
+		mode = "ffa"
+		for p in here(): s.tell(p, "A tournament needs three or more. This is a duel.", "#ffd27a")
+	split = [0.7, 0.3] if mode == "cup" and seats.size() > 3 else []
 	state = Arena.INTRO
 	ends = s.time + 999.0
 	bout = 0
@@ -71,7 +78,13 @@ func ready_up() -> void:
 		favour.append(0.0)
 		saluted.append(0.0)
 		last.append([])
-	for i in seats.size(): _place(i)
+	cup = null
+	bouts = 0
+	if mode == "cup": _draw()
+	for i in seats.size():
+		alive[i] = alive[i] and _fights(i)
+		if alive[i]: _place(i)
+		else: _aside(i)
 	for id in watchers: watch(s.by_id.get(id, {}))
 
 func begin() -> void:
@@ -79,13 +92,18 @@ func begin() -> void:
 	ends = s.time + Arena.INTRO_TIME / Games.haste
 	_tell()
 
+## Where they begin.
+func _start(i: int) -> Vector3:
+	if mode == "cup": return Arena.start(maxi(0, cup.pair().find(i)), 2)
+	if mode == "teams": return Arena.toward((0.0 if team[i] == 0 else PI) + (i / 2 - (seats.size() - 1) / 4.0) * 0.22, 15.5)
+	return Arena.start(i, seats.size())
+
 ## Puts a fighter in front of their gate with what they chose, fresh again.
 func _place(i: int) -> void:
 	var p := who(seats[i])
 	if p.is_empty() or seats[i].state != "in": return
 	var k := Arena.kit(worn[i])
-	var at := Arena.start(i, seats.size())
-	if mode == "teams": at = Arena.toward((0.0 if team[i] == 0 else PI) + (i / 2 - (seats.size() - 1) / 4.0) * 0.22, 15.5)
+	var at := _start(i)
 	lend(p, {"b": Station.body(), "pos": spot(at), "yaw": Arena.yaw(at), "inv": k.inv, "worn": {Game.SLOT_OF.off: k.off} if k.has("off") else {}})
 	var c = s.part("combat")
 	c.woke(p)
@@ -104,9 +122,9 @@ func watch(p: Dictionary) -> void:
 func facts(_p: Dictionary) -> Dictionary:
 	return {"slot": stage.slot if stage else 0, "s": _card(), "gifts": gifts}
 func _card() -> Dictionary:
-	return {"mode": mode, "state": state, "ends": ends, "began": began, "bout": bout, "goal": _goal(), "team": team, "alive": alive, "wins": wins, "kits": kits, "worn": worn, "fells": fells, "favour": favour.map(func(f): return int(f)), "left": beasts.size(), "won": won, "note": note, "choose": options.kits == "own"}
+	return {"mode": mode, "state": state, "ends": ends, "began": began, "bout": bout, "goal": _goal(), "team": team, "alive": alive, "wins": wins, "kits": kits, "worn": worn, "fells": fells, "favour": favour.map(func(f): return int(f)), "left": beasts.size(), "won": won, "note": note, "choose": options.kits == "own", "cup": cup.card() if cup else {}}
 func _tell() -> void: tell("state", _card())
-func _goal() -> int: return int(LONG.get(int(options.goal), 8)) if mode == "waves" else int(options.goal)
+func _goal() -> int: return int(LONG.get(int(options.goal), 8)) if mode == "waves" else (int(DUEL.get(int(options.goal), 2)) if mode == "cup" else int(options.goal))
 
 # ------------------------------------------------------------------ the course of a match
 func tick(dt: float) -> void:
@@ -137,9 +155,10 @@ func _fight() -> void:
 	note = ""
 	for i in seats.size():
 		var had: bool = alive[i]
-		alive[i] = seats[i].state == "in"
+		alive[i] = seats[i].state == "in" and _fights(i)
 		if alive[i] and (mode != "waves" or not had or bout == 1 or worn[i] != kits[i]): _place(i)
 		elif alive[i]: _refresh(i)
+		elif had: _aside(i) # won their duel and waits for the next
 	state = Arena.FIGHT
 	began = s.time
 	if mode == "waves": _wave()
@@ -212,6 +231,7 @@ func _over(who_: Array, text: String) -> void:
 		for i in seats.size(): if seats[i].state != "out": real[team[i]] = true
 		if real.size() < 2: done = true # the others have left
 	for i in won: _cheer(i, "last", "")
+	if cup: done = _next_duel()
 	state = Arena.END if done else Arena.BETWEEN
 	ends = s.time + (6.0 if done else Arena.BETWEEN_TIME) / Games.haste
 	_tell()
@@ -225,6 +245,14 @@ func _finish() -> void:
 			var reached := bout if beaten else bout - 1
 			if p: hub.best(p, "arena_wave", reached, false)
 			ranks.append({"id": seats[i].id, "place": 1 if beaten else 2, "note": "%d waves, %d felled" % [reached, fells[i]]})
+	elif mode == "cup":
+		for i in seats.size():
+			var place: int = cup.places.get(i, seats.size())
+			var p := who(seats[i])
+			if p and place == 1 and seats[i].state == "in":
+				hub.best(p, "arena_cups", int(hub.mine(p).get("best", {}).get("arena_cups", 0)) + 1, false)
+				s.did(p, "cup", "arena")
+			ranks.append({"id": seats[i].id, "place": place, "note": "%d felled" % fells[i]})
 	else:
 		var order := wins.duplicate()
 		order.sort()
@@ -234,7 +262,32 @@ func _finish() -> void:
 			var p := who(seats[i])
 			if p and place == 1: hub.best(p, "arena_wins", int(hub.mine(p).get("best", {}).get("arena_wins", 0)) + 1, false)
 			ranks.append({"id": seats[i].id, "place": place, "note": "%d of %d rounds, %d felled" % [wins[i], bout, fells[i]]})
+	if options.get("rated", "no") == "yes" and mode in ["ffa", "cup"]: s.part("arena").rated(self, ranks)
 	finish(ranks)
+
+# ------------------------------------------------------------------ tournaments: one duel after the other, see cup.gd
+func _fights(i: int) -> bool: return cup == null or i in cup.pair()
+func _here(i: int) -> bool: return seats[i].state == "in"
+
+func _draw() -> void:
+	var order := range(seats.size())
+	var rates := order.map(func(i): return s.part("arena").rate_of(seats[i].id))
+	order.sort_custom(func(a, b): return rates[a] > rates[b] or rates[a] == rates[b] and a < b)
+	cup = Cup.new(order)
+	cup.go_on(_here)
+
+## After a bout. True when the tournament is over.
+func _next_duel() -> bool:
+	var two := cup.pair()
+	bouts += 1
+	for i in two: if wins[i] >= _goal(): cup.win(i)
+	if bouts >= _goal() * 2 + 2: # they keep falling together: the crowd decides
+		two.sort_custom(func(a, b): return wins[a] > wins[b] or wins[a] == wins[b] and favour[a] >= favour[b])
+		cup.win(two[0])
+	if cup.go_on(_here):
+		wins.fill(0)
+		bouts = 0
+	return cup.over()
 
 func finished() -> void: _clear()
 func over() -> void: _clear()
@@ -283,7 +336,7 @@ func act(q: Dictionary, what: String, a: Array) -> void:
 				kits[i] = str(a[0])
 				if state != Arena.FIGHT and seats[i].state == "in" and (mode != "waves" or bout == 0):
 					worn[i] = kits[i]
-					if alive[i]: _place(i)
+					if alive[i] and _fights(i): _place(i)
 				_tell()
 		"salute": # playing to the crowd: it loves that, and for a moment nothing protects you
 			if state != Arena.FIGHT or not alive[i] or s.time < saluted[i]: return
@@ -353,4 +406,4 @@ func _inside() -> void:
 		var p := who(seats[i])
 		if not alive[i] or p.is_empty(): continue
 		var at := Stage.local(stage.slot, p.pos)
-		if Vector2(at.x - 0.5, at.z - 0.5).length() > Arena.FLOOR + 3.5 or at.y < -1.0 or at.y > 7.0: move(p, Station.body(), spot(Arena.start(i, seats.size())), Arena.yaw(Arena.start(i, seats.size())))
+		if Vector2(at.x - 0.5, at.z - 0.5).length() > Arena.FLOOR + 3.5 or at.y < -1.0 or at.y > 7.0: move(p, Station.body(), spot(_start(i)), Arena.yaw(_start(i)))
