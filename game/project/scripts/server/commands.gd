@@ -13,6 +13,7 @@ const HELP := {
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
+	"idle": ["[minutes|off|usual]", "How long somebody may do nothing before they are let go"],
 	"event": ["[name]", "Something happens near you now"], "call": ["[name] [how it ends]", "Hear a distress call now"],
 	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
@@ -224,6 +225,12 @@ func run(p: Dictionary, line: String) -> String:
 					out.append("%s: %d columns, %.1f MB, %d animals, %d water updates" % [Data.planets[b].name, st.columns, st.block_mb, s.beasts[b].size(), st.fluid])
 			return "\n".join(out)
 		"cost": return Meter.text()
+		"idle":
+			var i: ServerPart = s.part("idle")
+			if a.size() > 0:
+				if a[0] not in ["off", "usual"] and (not a[0].is_valid_float() or float(a[0]) < 2.0 or float(a[0]) > 1440.0): return "Use /idle <2 to 1440 minutes>, /idle off or /idle usual"
+				i.set_minutes({"off": 0.0, "usual": -1.0}.get(a[0], float(a[0])))
+			return "Whoever does nothing is let go after %s minutes." % snappedf(i.minutes(), 0.1) if i.minutes() > 0 else "Nobody is let go for doing nothing."
 		"enemies":
 			var c: ServerPart = s.part("creatures")
 			if a.is_empty(): return "Enemies are set to %s." % c.mode
