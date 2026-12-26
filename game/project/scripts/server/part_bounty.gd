@@ -392,7 +392,7 @@ func _line(p: Dictionary, h: Dictionary, sighted := false) -> void:
 	else: d.seconds = h.left / v
 	if v == 0.5: text.append("slower on their land" if me != "target" else "slower on your land")
 	d.text = ", ".join(text)
-	if me == "hunter" and last.has(h.id): d.merge({"at": last[h.id], "mark": h.name})
+	if me == "hunter" and last.has(h.id): d.merge({"at": last[h.id], "mark": h.name + ", last seen"})
 	s.part("news").track(p, "bounty", d)
 	s.send(p, "bounty_me", {"me": me, "name": h.name, "near": h.get("near", 0), "grace": h.grace, "left": h.left, "secs": h.secs, "sighted": sighted})
 

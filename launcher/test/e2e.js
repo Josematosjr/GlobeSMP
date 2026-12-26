@@ -84,7 +84,12 @@ try {
   await w.getByRole('button', { name: 'Map', exact: true }).click(); await card('Earth'); await pause(700); await shot(w, '7a-map-flying'); await pause(3500); await shot(w, '7b-map');
   await w.locator('.tag.you').waitFor();
   assert.ok(await dock.getByRole('button', { name: 'Luna' }).isVisible()); assert.ok(!(await dock.getByRole('button', { name: 'Ashka' }).isVisible()));
-  await w.getByRole('button', { name: 'Find me' }).click(); await pause(4500); await w.locator('.tag.place', { hasText: 'Old Harbor' }).waitFor(); await shot(w, '8-ground');
+  await w.getByRole('button', { name: 'Find me' }).click(); await pause(4500); await w.locator('.tag.place span', { hasText: 'Old Harbor' }).waitFor(); await shot(w, '8-ground');
+  // Land: the own nation, plot and bed, and a neighbour whose land was explored. Never a word about land nobody has shown them.
+  await w.getByRole('button', { name: 'My nation' }).click(); await pause(3500); await w.locator('.tag.nation span', { hasText: 'Atlantis' }).waitFor(); assert.equal(await w.locator('.tag.nation canvas').count(), 1); await shot(w, '8b-nation');
+  await w.getByRole('button', { name: 'My plot' }).click(); await pause(3000); await w.locator('.tag.plot span', { hasText: 'Your plot' }).waitFor({ state: 'attached' }); await w.locator('.tag.bed span', { hasText: 'Home' }).waitFor({ state: 'attached' }); await w.locator('.tag.plot span', { hasText: "Ben's land" }).waitFor(); await shot(w, '8c-plot');
+  await w.getByRole('button', { name: 'My home' }).click(); await card('Earth');
+  assert.ok(!JSON.stringify(await w.evaluate(() => window.globe.call('map', 'earth', 0, ''))).includes('Faraway'));
   await dock.getByRole('button', { name: 'Luna' }).click(); await card('Luna'); await w.getByText('uncovered 1 area').first().waitFor(); await pause(4000); await shot(w, '9-luna');
   await dock.getByRole('button', { name: 'Oruna' }).click(); await card('Oruna'); await w.locator('#c-seen', { hasText: "haven't been here" }).waitFor(); await pause(4500); await shot(w, '9b-oruna');
   assert.ok(await dock.getByRole('button', { name: 'Ashka' }).isVisible());
@@ -181,7 +186,7 @@ try {
   await w.locator('#dock button', { hasText: 'New Oruna' }).waitFor({ state: 'attached' }); await pause(3500); await shot(w, '12b-server-worlds');
 
   // They leave the game in the middle of a flight: the ship is on the home screen, where it was.
-  const news = w.getByRole('button', { name: 'News' }), home = w.getByRole('button', { name: 'Home' }), flying = { item: 'ship_heron', name: 'Heron', near: 'luna', frame: 'space', pos: [-19000, 9000, 14000], q: [0, 0.6, 0, 0.8] };
+  const news = w.getByRole('button', { name: 'News' }), home = w.getByRole('button', { name: 'Home', exact: true }), flying = { item: 'ship_heron', name: 'Heron', near: 'luna', frame: 'space', pos: [-19000, 9000, 14000], q: [0, 0.6, 0, 0.8] };
   await put(`/v1/server/players/${id}/summary`, { ship: flying });
   await news.click(); await home.click(); await w.getByText("You're aboard the Heron, 12,710 blocks up.").waitFor(); await pause(4500); await shot(w, '12c-ship');
   await w.mouse.move(850, 380); await w.mouse.down(); await w.mouse.move(700, 330, { steps: 6 }); await w.mouse.up(); await pause(300); await shot(w, '12d-ship-turned');
@@ -191,7 +196,7 @@ try {
 
   // Backend down, then recovery from another computer signs this one out.
   server.kill(); await new Promise((r) => server.once('exit', r));
-  await w.getByRole('button', { name: 'News' }).click(); await w.getByRole('button', { name: 'Home' }).click();
+  await w.getByRole('button', { name: 'News' }).click(); await w.getByRole('button', { name: 'Home', exact: true }).click();
   await w.locator('#server', { hasText: "Can't reach" }).waitFor(); await shot(w, '13-offline');
   await up();
   const rec = await fetch(`${url}/v1/auth/recover`, { method: 'POST', body: JSON.stringify({ username: 'Jose', recovery_code: code, new_password: 'another pass 1' }) });
