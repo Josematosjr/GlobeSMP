@@ -73,7 +73,7 @@ func reset() -> void:
 func _world() -> Dictionary: return Data.planets[c.view.body] if c.view.body >= 0 else {}
 
 ## Falling through the clouds, or in the wind of a vent.
-func air(p: Player, dt: float) -> void:
+func push(p: Player, dt: float) -> void:
 	var pl := _world()
 	if pl.is_empty() or pl.kind == "station" or not pl.breathable: return
 	if p.ground or p.in_water: caught = false

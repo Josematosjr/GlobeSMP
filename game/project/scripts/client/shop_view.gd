@@ -5,9 +5,10 @@ extends Control
 
 const WIDE := 432.0
 const HIGH := 372.0
+const HERE := ["", "repair", "meal", "round", "room"] ## pages of this screen, other services open their own
 var c
 var stand: Trade.Stand
-var page := "" ## "" the goods, or a service that is shown here, such as "repair"
+var page := "" ## "" the goods, or a service of HERE
 var sell := Kit.col([], 5)
 var buy := Kit.col([], 5)
 var money := Kit.label("", 18, Kit.WARM)
@@ -68,7 +69,7 @@ func _tabs() -> void:
 
 func choose(what: String) -> void:
 	c.sfx.play("pop", -10)
-	if what not in ["", "repair"]:
+	if what not in HERE:
 		for q in c.parts: if q.service(stand, what): return
 		return
 	show_page(what)
@@ -80,7 +81,8 @@ func show_page(what: String) -> void:
 	sell = Kit.col([], 5)
 	buy = Kit.col([], 5)
 	var inner: Control
-	if page == "repair":
+	if page in ["meal", "round", "room"]: inner = _tall(sell, WIDE * 2 + 18)
+	elif page == "repair":
 		inner = Kit.col([Kit.label("Worn tools you carry. They come back as good as new.", 14, Kit.DIM), _tall(sell, WIDE * 2 + 18)], 10)
 	else:
 		purse = Kit.label("", 13, Kit.DIM)
@@ -104,7 +106,10 @@ func fill() -> void:
 	_had = c.inv.duplicate(true)
 	Kit.clear(sell)
 	Kit.clear(buy)
-	if page == "repair": return _worn(cr)
+	match page:
+		"repair": return _worn(cr)
+		"meal": return _menu_card(cr)
+		"round", "room": return _offer(cr)
 	for q in stand.goods():
 		var price := stand.ask(q[0])
 		var most := stand.limit(q[0])
@@ -180,6 +185,26 @@ func _worn(cr: int) -> void:
 		var full := int(Data.item(c.inv[i][0]).durability)
 		sell.add_child(_row(c.inv[i][0], "%d of %d uses left" % [c.inv[i][2], full], "Repair  " + Kit.money(cost), cr >= cost or c.creative(), func(): Net.act("trade_serve", ["repair", [i]]), []))
 	if not any: sell.add_child(Kit.label("Nothing you carry needs repairing.", 15, Kit.TEXT))
+
+## What the kitchen has today, eaten at the counter.
+func _menu_card(cr: int) -> void:
+	var full: bool = c.stats.get("food", 20) >= 19.5
+	sell.add_child(Kit.label("You are full. Come back when you are hungry." if full else "Made here and eaten here. A warm meal keeps you going: you get hungry more slowly for %d minutes." % int(Trade.data().services.meal.minutes), 14, Kit.DIM, true))
+	for i in stand.dishes().size():
+		var q: Array = stand.dishes()[i]
+		var r := _row(q[1], "%d food" % int(q[3]), "Order  " + Kit.money(int(q[2])), not full and (cr >= int(q[2]) or c.creative()), func(): Net.act("trade_serve", ["meal", [i]]), [])
+		r.get_child(1).get_child(0).text = q[0]
+		r.remove_meta("item")
+		sell.add_child(r)
+
+func _offer(cr: int) -> void:
+	var d: Dictionary = Trade.data().services[page]
+	var cost := int(d.price)
+	var here: bool = page == "room" and stand.lodger
+	var b := Kit.sized(Kit.button("YOUR ROOM" if here else "PAY  " + Kit.money(cost), func(): Net.act("trade_serve", [page, []]), true), 170, 42) as Button
+	b.disabled = here or (cr < cost and not c.creative())
+	sell.add_child(Kit.label(d.long, 16, Kit.TEXT, true))
+	sell.add_child(Kit.row([Kit.space(), b]))
 
 func _deal(side: String, id: String, n := 1) -> void:
 	Net.act("trade_deal", [side, id, 10 if Controls.down(KEY_SHIFT) > 0 else n])
