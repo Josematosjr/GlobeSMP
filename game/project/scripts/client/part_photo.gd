@@ -219,7 +219,7 @@ func _page() -> Control:
 
 func _home(world: String, a: Dictionary) -> String:
 	for b in Data.planets[Data.planet_index[world]].get("biomes", []): if b.id in a.get("biomes", []) or a.id in b.get("animals", []): return b.name
-	return "Somewhere"
+	return "Somewhere" if a.get("biomes", ["?"]) else "Only when the sky is right"
 
 func _grid(l: Array) -> Control:
 	var g := GridContainer.new()

@@ -43,6 +43,11 @@ func msg(kind: String, d: Variant) -> bool:
 		_: return false
 	return true
 
+## One of this shape that is there now, or {}. For films and parts that want to point at something.
+func one(kind: String) -> Dictionary:
+	for d in there.values(): if d.kind == kind: return d
+	return {}
+
 func step(dt: float) -> void:
 	if there.is_empty(): return
 	look_at -= dt
