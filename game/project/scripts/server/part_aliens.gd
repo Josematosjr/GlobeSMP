@@ -2,7 +2,7 @@ extends ServerPart
 ## The people of the station. They follow a plan everybody can work out alone (AlienRound), so the server only passes on
 ## who is being talked to, remembers whom each player has met, and opens the Exchange at the traders' counters.
 
-const NEAR := 7.0 ## blocks
+const NEAR := 9.0 ## blocks
 const LONG := 120.0 ## seconds before somebody goes on although the talk was never ended
 var busy := {} ## person -> {player id: until when}
 var people: Array[AlienRound] = []

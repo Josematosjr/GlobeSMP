@@ -60,6 +60,20 @@ func act(id: String, speed := 1.0, blend := 0.3, offset := -1.0) -> void:
 	player.play(id, blend)
 	if offset >= 0.0: player.seek(fposmod(offset, AlienMoves.LIST[id][0]), false)
 
+func stand_on(id: String) -> void: _put(id, self)
+func _put(id: String, at: Node3D) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var how: Array = AlienProps.HOLD[id]
+	var art := AlienProps.get_prop(id)
+	m.mesh = art[0]
+	m.material_override = art[1]
+	m.position = how[1]
+	m.rotation = how[2]
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = 34.0
+	at.add_child(m)
+	return m
+
 ## Takes something in the hand, "" puts it away.
 func carry(id: String) -> void:
 	if held == id: return
@@ -67,18 +81,7 @@ func carry(id: String) -> void:
 	for n in _props: n.queue_free()
 	_props.clear()
 	if id == "": return
-	var how: Array = AlienProps.HOLD[id]
-	for b in {"hand": ["fore_r"], "both": ["fore_r", "fore_l"], "chest": ["torso"]}[how[0]]:
-		var m := MeshInstance3D.new()
-		var art := AlienProps.get_prop(id)
-		m.mesh = art[0]
-		m.material_override = art[1]
-		m.position = how[1]
-		m.rotation = how[2]
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.visibility_range_end = 34.0
-		_bones[b].add_child(m)
-		_props.append(m)
+	for b in {"hand": ["fore_r"], "both": ["fore_r", "fore_l"], "chest": ["torso"]}[AlienProps.HOLD[id][0]]: _props.append(_put(id, _bones[b]))
 
 func _process(_dt: float) -> void: pass
 

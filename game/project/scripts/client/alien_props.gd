@@ -4,12 +4,12 @@ extends RefCounted
 ## picture each, shared by everybody. Lengths are in dots of 0.031 blocks.
 
 const D := 0.031
-## where it is held: "hand" (right fist), "both" (one in each fist) or "chest"; then place and turn there
+## where it is held: "hand" (right fist), "both" (one in each fist), "chest" or "feet"; then place and turn there
 const HOLD := {
 	"tablet": ["hand", Vector3(-0.05, -0.02, -0.1), Vector3(-0.75, 0, 0)], "box": ["chest", Vector3(0, 0.12, -0.46), Vector3.ZERO], "broom": ["hand", Vector3(0, 0, 0), Vector3(-0.75, 0, 0)], "bag": ["hand", Vector3(0, -0.02, 0), Vector3.ZERO],
 	"cup": ["hand", Vector3(0, -0.03, -0.05), Vector3(-1.5, 0, 0)], "bread": ["hand", Vector3(0, -0.06, -0.03), Vector3(-1.3, 0, 0)], "gem": ["hand", Vector3(0, -0.09, -0.02), Vector3(-1.4, 0, 0)], "can": ["hand", Vector3(0, -0.03, 0), Vector3(-1.4, 0, 0)],
 	"torch": ["hand", Vector3(0, -0.02, 0), Vector3(-1.2, 0, 0)], "hammer": ["hand", Vector3(0, -0.01, 0), Vector3(-1.3, 0, 0)], "sticks": ["both", Vector3(0, -0.02, 0), Vector3(-2.6, 0, 0)], "sticks_wood": ["both", Vector3(0, -0.02, 0), Vector3(-2.3, 0, 0)],
-	"mic": ["hand", Vector3(0, -0.02, 0), Vector3(-1.0, 0, 0)], "lute": ["chest", Vector3(0.02, -0.12, -0.27), Vector3(0, 0, 0.42)], "keys": ["chest", Vector3(0, -0.3, -0.62), Vector3.ZERO],
+	"mic": ["hand", Vector3(0, -0.02, 0), Vector3(-1.0, 0, 0)], "lute": ["chest", Vector3(0.02, -0.12, -0.27), Vector3(0, 0, 0.42)], "step": ["feet", Vector3(0, -0.155, 0), Vector3.ZERO], "drums": ["feet", Vector3.ZERO, Vector3.ZERO], "keys": ["chest", Vector3(0, -0.3, -0.62), Vector3.ZERO],
 }
 static var _made := {}
 static func clear() -> void: _made.clear()
@@ -97,6 +97,20 @@ static func _shape(s: Shaper, id: String) -> void:
 			_b(s, _c("#5a3224"), -12, 0, -0.6, 18, 2.2, 1.8)
 			_b(s, _c("#5ce1ff", 0.7), -22, 0, -0.6, 4, 4, 2)
 			for y in [-0.7, 0.7]: _b(s, _c("#fff2d0"), -5, y, -2.6, 28, 0.3, 0.3)
+		"step": # what sellers stand on behind the counter
+			_b(s, _c("#8a5a36"), 0, 0, 0, 30, 8, 24)
+			_b(s, _c("#b98353"), 0, 4.4, 0, 32, 1.2, 26)
+		"drums": # with the stool, set around somebody who sits and looks to the front
+			_b(s, _c("#3d3945"), 0, 7, 1, 11, 14, 11)
+			_b(s, _c("#d8574f"), 0, 14.6, 1, 12, 2, 12)
+			_b(s, _c("#8b5cf6"), 0, 9, -21, 18, 18, 10)
+			_b(s, _c("#f4f2fa"), 0, 9, -26.4, 14, 14, 0.8)
+			_b(s, _c("#e3b04a"), 0, 9, -27, 6, 6, 0.6, Vector3(0, 0, 0.78))
+			for x in [-9.0, 9.0]:
+				_b(s, _c("#a78bfa"), x, 19.5, -17, 11, 8, 10, Vector3(0.16, 0, 0))
+				_b(s, _c("#f4f2fa"), x, 24, -16.4, 9.6, 1, 8.6, Vector3(0.16, 0, 0))
+				_b(s, _c("#5a5762"), x * 2.3, 15, -21, 1.2, 30, 1.2)
+				_b(s, _c("#e3b04a"), x * 2.3, 30.5, -21, 13, 0.8, 13, Vector3(0.14, 0, signf(x) * 0.12))
 		"keys":
 			_b(s, _c("#2f2e4a"), 0, 0, 0, 30, 3, 9)
 			_b(s, _c("#f4f2fa"), 0, 1.8, 1.4, 27, 0.8, 5)

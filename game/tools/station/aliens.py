@@ -15,14 +15,14 @@ import sys
 import time
 import numpy as np
 from numba import njit
-from scipy.ndimage import distance_transform_edt, map_coordinates
+from scipy.ndimage import distance_transform_edt
 import build
 import decor
 from plan import *
 
 ROUND = 900.0
 LEVELS = {"main": FLOOR, "atrium": ATRIUM_FLOOR, "hangar": HANGAR_FLOOR}
-BODY = 0.42          # half the width of a person, with a little room
+BODY = 0.6           # room a person needs on each side, counted from the middle of the nearest half block that is not free
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../project/data/")
 rng = np.random.default_rng(2612)
 
@@ -156,6 +156,13 @@ def walkable(V, low, y):
 
 
 @njit(cache=True)
+def between(D, x, z):
+    i, j = int(x), int(z)
+    u, v = x - i, z - j
+    return (D[j, i] * (1 - u) + D[j, i + 1] * u) * (1 - v) + (D[j + 1, i] * (1 - u) + D[j + 1, i + 1] * u) * v
+
+
+@njit(cache=True)
 def search(D, body, sx, sz, tx, tz):
     """A* that likes the open middle of a way. Returns cells from the end to the start."""
     n = D.shape[0]
@@ -194,7 +201,7 @@ class Ways:
         self.kept = {}
 
     def room(self, lev, p):
-        return float(map_coordinates(self.D[lev], [[p[1] * 2 - 0.5], [p[0] * 2 - 0.5]], order=1)[0])
+        return between(self.D[lev], p[0] * 2 - 0.5, p[1] * 2 - 0.5)
 
     def cell(self, lev, p):
         """The nearest free cell to a point."""
@@ -256,6 +263,7 @@ class Ways:
                 l = np.linalg.norm(u)
                 m = P[i + 1:j + 1] - P[i]
                 if l > 1e-6 and np.abs(m[:, 0] * u[1] - m[:, 1] * u[0]).max() / l > 0.07: break
+                if not self.clear(lev, P[i], P[j + 1], 0.34): break
                 j += 1
             keep.append(j)
         return [(round(float(x), 2), round(float(z), 2)) for x, z in P[keep]]
@@ -431,7 +439,7 @@ def main():
         if not seat and W.room(lev, s["p"]) < 0.3: continue
         if s["kind"] not in ("stage", "counter", "shop"):
             c = W.cell(lev, s["near"])
-            if c is None: continue
+            if c is None or W.room(lev, s["near"]) < 0.3: continue
             home = {"main": (C, C + 26.0), "atrium": (C, C + 34.0), "hangar": (C - 28.0, C + 4)}[lev]
             if not W.way(lev, home, s["near"], 0.0): continue
         good.append(s)
@@ -492,9 +500,9 @@ def kids(P, W):
     for k in range(3):
         acts, t, v = [], 0.0, 4.3
         n = 45
-        for i in range(n):                                # each run is 240 degrees on, so the round ends where it began
-            a0 = 240.0 * i + k * 4.0
-            a1 = a0 + 240.0
+        for i in range(n):                                # each run is 120 degrees on, so the round ends where it began
+            a0 = 120.0 * i + k * 4.0
+            a1 = a0 + 120.0
             way = [at(a0 + (a1 - a0) * j / 30, 22.0 + 0.5 * math.sin(j * 0.6 + k)) for j in range(31)]
             run = sum(math.dist(p, q) for p, q in zip(way, way[1:])) / v + 1.4
             stay_ = ROUND / n - run
