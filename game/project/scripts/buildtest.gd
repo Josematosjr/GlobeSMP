@@ -49,7 +49,7 @@ func look(id: String) -> void:
 			var bl := was(p)
 			var up := air(p + Vector3i.UP) and air(p + Vector3i.UP * 2)
 			var kind := ""
-			if bl.id in ["torch", "furnace"]: kind = bl.id
+			if bl.get("of", bl.id) in ["torch", "furnace"]: kind = bl.get("of", bl.id)
 			elif bl.get("use") == "loot": kind = "loot"
 			elif bl.get("use") == "pick": kind = "crop"
 			elif bl.shape == "model": kind = "model"

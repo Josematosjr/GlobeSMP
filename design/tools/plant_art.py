@@ -23,7 +23,7 @@ def blade(T, x, h, c, lean=0, w=2, t=0.0, g=None, base=16):
         xx = x + round(lean * k / max(h - 1, 1))
         for i in range(w):
             if k == h - 1 and w > 1 and i == (0 if lean > 0 else w - 1): continue     # pointed end
-            T.px(xx + i, base - 1 - k, c, t + (0.15 if k > h * .4 else -0.75), g)
+            T.px(xx + i, base - 1 - k, c, t + (1.15 if h > 4 and k >= h - 2 else (0.3 if k > h * .55 else (-0.2 if k > h * .3 else -0.95))), g)
 
 def tuft(T, c, hs, w=2, t=0.0, g=None):
     n = len(hs)
@@ -51,7 +51,7 @@ def spike(T, c, xs, g=None, leafc=GREEN):
     for i, x in enumerate(xs):
         top = 2 + (i * 3) % 5
         stem(T, x, top + 4, leafc, False)
-        for k in range(top, top + 7): T.px(x, k, c, 0.4, g); (T.px(x + (1 if k % 2 else -1), k, c, -0.4, g))
+        for k in range(3): box(T, x - 1 - (k == 1), top + k * 3, 3 + (k == 1), 2, c, (0.9, 0.0, -0.7)[k], g); T.px(x, top + k * 3 + 2, c, -0.9, g)     # square blossoms, one above the other
         T.px(x, top - 1, c, 1.3, g)
 
 def bush(T, c, dots=None, dry=False):
