@@ -6,7 +6,8 @@ extends PlayerDrive
 
 const FIST := Vector3(-0.06, 0.07, -0.08) ## where the fist is, seen from the hand node
 const SHOULDER := Vector3(0.23, -0.07, 0.3) ## the arm comes from here, outside the picture, so its end never shows
-const SIZE := 0.66 ## of the arm compared to the body
+const SIZE := 0.58 ## of the arm compared to the body
+const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0} ## of tools in the own hand, others 0.9
 
 var hand: Node3D
 var rig: HandRig
@@ -91,7 +92,7 @@ class HandRig extends Node3D:
 	## A square fist with four chunky fingers and a thumb. It stands around the handle: y is up along it.
 	func _fist(c: Color) -> void:
 		var s := Shaper.new()
-		s.px = 0.034
+		s.px = 0.029
 		s.unit = s.px * 0.4
 		var p := s.px
 		var skin := {"c": c, "tone": 0.0}
@@ -120,13 +121,13 @@ class HandRig extends Node3D:
 		if id == "": return
 		var m := Avatar.held_mesh(id, 0.24)
 		var it: Dictionary = Data.item(id)
-		if kind == "bucket": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.9, 0.0)).scaled(Vector3.ONE * 0.62), Vector3(0, -0.03, 0))
+		if kind == "bucket": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.9, 0.0)).scaled(Vector3.ONE * 0.85), Vector3(0, -0.02, 0))
 		elif kind != "": # upright in the fist, leaning ahead, seen a little from the side
 			var made: Array = ToolArt.MADE.get(id.get_slice("_", 0), ToolArt.MADE.iron)
 			streak = Color(made[1])
-			lean = Basis.from_euler({"sword": Vector3(-0.42, 0.5, 0.2), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
+			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
 			var small := kind == "shears"
-			m.transform = Transform3D(lean.scaled(Vector3.ONE * (0.8 if small else (0.55 if kind in ["pickaxe", "axe"] else 0.62))), lean.y * (0.1 if small else 0.0))
+			m.transform = Transform3D(lean.scaled(Vector3.ONE * BIG.get(kind, 0.9)), lean.y * (0.13 if small else 0.03))
 		elif m.mesh is BoxMesh:
 			kind = "block"
 			m.transform = Transform3D(Basis.from_euler(Vector3(0.12, 0.62, 0.0)), Vector3(-0.045, 0.152, -0.05))
@@ -192,7 +193,7 @@ class HandRig extends Node3D:
 		var from := maxf(0.17, k - 0.2 + maxf(0.0, k - 0.42) * 1.2)
 		var to := minf(k, 0.42)
 		if to - from < 0.02: return
-		var tip := 0.44 if kind in ["pickaxe", "axe"] else 0.49
+		var tip: float = 0.79 * BIG.get(kind, 0.9)
 		var back := now.affine_inverse()
 		var fade := clampf((0.6 - k) / 0.16, 0.0, 1.0)
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
@@ -203,7 +204,7 @@ class HandRig extends Node3D:
 			var wide := sin(q * PI * 0.5)
 			im.surface_set_color(Color(streak.lerp(Color.WHITE, 0.4), (0.2 + 0.4 * floorf(q * 3.0) / 3.0) * fade))
 			im.surface_add_vertex(place * (lean * Vector3(0, tip, 0)))
-			im.surface_add_vertex(place * (lean * Vector3(0, tip - 0.24 * wide, 0)))
+			im.surface_add_vertex(place * (lean * Vector3(0, tip - 0.34 * wide, 0)))
 		im.surface_end()
 
 func _setup_hold() -> void:
