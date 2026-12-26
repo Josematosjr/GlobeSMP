@@ -23,7 +23,7 @@ var station_proxy: StationView
 var near_r := 0.0
 var near_gap := 0 ## every column nearer than this, in columns squared, is made of real blocks
 var underwater := false
-var sea_now := "?" ## the water colour of the planet we are on
+var sea_now := "" ## the water colour of the planet we are on
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var exposure := 1.18
 var day := 1.0 ## 0 night to 1 day
