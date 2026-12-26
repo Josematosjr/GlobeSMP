@@ -6,7 +6,7 @@ var cards := {} ## name -> the card others see
 const FACE := ["species", "gender", "hair", "hair_c", "tone", "body", "height", "eyes", "brows", "mouth", "ears", "marks", "beard", "lips"]
 
 func _ready() -> void:
-	Net.message.connect(func(k, d): if k == "who": cards[d.name] = d)
+	Net.message.connect(func(k, d): if k == "who": cards.get_or_add(d.name, {}).merge(d, true))
 	await super()
 
 func start_skin() -> PackedByteArray: # what the game of this player sends when it connects
@@ -33,9 +33,9 @@ func open(x: int, y: int, z: int) -> Array:
 	await wait(func(): return got.has("wardrobe"), 3)
 	return got.wardrobe.own if got.has("wardrobe") else []
 func put_on(list: Array) -> bool:
-	var was: PackedByteArray = cards[who].skin if cards.has(who) else PackedByteArray()
+	var was: PackedByteArray = cards.get(who, {}).get("skin", PackedByteArray()) # a card without a skin: only gear or title changed
 	Net.act("wardrobe_wear", [list])
-	return await wait(func(): return cards.has(who) and cards[who].skin != was, 4)
+	return await wait(func(): return cards.get(who, {}).get("skin", was) != was, 4)
 func to_shop(kind: String) -> void:
 	var q: Dictionary = Wear.counters().filter(func(k): return k.kind == kind)[0]
 	var s: int = P.seq

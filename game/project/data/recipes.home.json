@@ -465,6 +465,7 @@
 {"id":"home_office_chair","in":[{"item":"iron_ingot","count":2},{"item":"#wool","count":2},{"item":"rubber","count":1}],"out":{"item":"office_chair","count":1},"station":"crafting_table","time":0},
 {"id":"home_coffee_table","in":[{"item":"#planks","count":4},{"item":"iron_ingot","count":1}],"out":{"item":"coffee_table","count":1},"station":"crafting_table","time":0},
 {"id":"home_round_table","in":[{"item":"iron_ingot","count":2},{"item":"polished_marble","count":1}],"out":{"item":"round_table","count":1},"station":"crafting_table","time":0},
+{"id":"home_game_table","in":[{"item":"#planks","count":8},{"item":"#wool","count":1},{"item":"torch","count":1},{"item":"iron_ingot","count":2}],"out":{"item":"game_table","count":1},"station":"crafting_table","time":0},
 {"id":"home_desk","in":[{"item":"#planks","count":6},{"item":"circuit","count":1},{"item":"glass","count":1}],"out":{"item":"desk","count":1},"station":"crafting_table","time":0},
 {"id":"home_nightstand","in":[{"item":"#planks","count":4},{"item":"copper_ingot","count":1}],"out":{"item":"nightstand","count":1},"station":"crafting_table","time":0},
 {"id":"home_dresser","in":[{"item":"#planks","count":6},{"item":"copper_ingot","count":1}],"out":{"item":"dresser","count":1},"station":"crafting_table","time":0},

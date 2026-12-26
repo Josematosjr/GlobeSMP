@@ -162,6 +162,18 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 		q.chance = d.get("chance", 0.0); q.r2 = d.get("r2", q.f.r); q.H2 = d.get("h2", q.f.H); q.y2 = d.get("y2", 0);
 		g->scatter.push_back(q);
 	}
+	Array hs = c.get("hidden", Array());
+	for (int i = 0; i < hs.size(); i++) {
+		Dictionary d = hs[i];
+		ScatterDef q;
+		q.f = feat_of(d);
+		q.f.hidden = i;
+		q.f.box = U(d, "box");
+		q.f.tree.kind = uint8_t(int(d.get("grows", 0))); q.f.tree.log = U(d, "log"); q.f.tree.leaves = U(d, "leaves");
+		q.biomes = uint64_t(int64_t(d.get("biomes", int64_t(-1))));
+		q.chance = d.get("chance", 0.0); q.r2 = d.get("r2", q.f.r); q.H2 = d.get("h2", q.f.H);
+		g->hidden.push_back(q);
+	}
 	add_places(*g, c);
 	g->prepare();
 	return g;

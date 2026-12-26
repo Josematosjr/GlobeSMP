@@ -112,12 +112,15 @@ func near(b: int, pos: Array, r: float) -> Array:
 	var out := []
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
+	var all: Dictionary = s.beasts[b]
 	for id in s.nearby.beasts(b, pos, r):
-		var a: Dictionary = s.beasts[b][id]
-		var k := _kind(a)
+		var a: Dictionary = all[id]
+		var far: float = r + s.nearby.half[a.kind]
+		if absf(pos[2] - a.z) >= far: continue
 		var d := _to(pl, a, pos)
-		d.y -= clampf(d.y, 0.0, Creatures.tall(k))
-		if Vector2(d.x, d.z).length() < r + Creatures.half(k) and d.length() < r + Creatures.half(k): out.append([id, a])
+		if absf(d.x) >= far: continue
+		d.y -= clampf(d.y, 0.0, s.nearby.tall[a.kind])
+		if d.length() < far: out.append([id, a])
 	return out
 
 ## The first creature on a line: {id, dist} or {}. fat: how thick the shot is.
