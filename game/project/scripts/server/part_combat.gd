@@ -234,7 +234,7 @@ func _wear_off(q: Dictionary) -> void: s.wear(q, Game.SLOT_OF.off)
 ## Everybody near sees and hears it: [whose peer, how, from where]
 func _clash(q: Dictionary, how: String, by := {}) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how, _list(by.pos) if by.has("pos") else []])
 func near(b: int, pos: Array, r: float, kind: String, d: Variant) -> void:
-	for p in s.players.values(): if p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r: s.send(p, kind, d)
+	for p in s.nearby.people(b, pos, r): if p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r: s.send(p, kind, d)
 
 ## The last one who hurt them, if that was a moment ago.
 func culprit(q: Dictionary, by: Dictionary) -> Dictionary:
@@ -541,7 +541,7 @@ func slow(_dt: float) -> void:
 		if not p.ready or not p.started: continue
 		var l := []
 		if p.b >= 0 and p.veh == "":
-			for q in s.players.values(): if q.ready and q.b == p.b and q.id != p.id and q.veh == "" and shots.gap(p.b, p.pos, q.pos).length() < 90 and may({"player": p.id}, q): l.append(q.peer)
+			for q in s.nearby.people(p.b, p.pos, 90.0): if q.ready and q.b == p.b and q.id != p.id and q.veh == "" and shots.gap(p.b, p.pos, q.pos).length() < 90 and may({"player": p.id}, q): l.append(q.peer)
 		if told.get(p.id, []) == l: continue
 		told[p.id] = l
 		s.send(p, "foes", l)
