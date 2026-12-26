@@ -53,6 +53,18 @@ void Pool::shutdown() {
 Pool::~Pool() { shutdown(); }
 
 // ---------------------------------------------------------------- configuration
+// Is a side of the cell (0 east, 1 top, 2 south) closed by these boxes, all but a quarter of it?
+static bool closes(const std::vector<Box> &boxes, int axis) {
+	const int u = axis == 0 ? 2 : 0, v = axis == 1 ? 2 : 1;
+	int n = 0;
+	for (int a = 0; a < 16; a++)
+		for (int b = 0; b < 16; b++)
+			for (const Box &o : boxes) {
+				const float p = (a + 0.5f) / 16.0f, q = (b + 0.5f) / 16.0f;
+				if (o.solid && p > o.lo[u] && p < o.hi[u] && q > o.lo[v] && q < o.hi[v]) { n++; break; }
+			}
+	return n >= 192;
+}
 
 void GlobeWorld::set_blocks(const Array &defs) {
 	REG.d.assign(defs.size(), BlockDef());
@@ -64,6 +76,9 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		b.opaque = d.get("opaque", false);
 		b.window = d.get("window", false);
 		b.sky_block = d.get("sky_block", false);
+		b.made = d.get("made", false);
+		b.cover = b.shut = b.shape == SHAPE_CUBE && b.solid;
+		b.cover = b.cover && !bool(d.get("leaky", false));
 		b.falls = d.get("falls", false);
 		b.wet = d.get("wet", false);
 		b.wood = uint8_t(int(d.get("wood", 0)));
@@ -93,6 +108,10 @@ void GlobeWorld::set_blocks(const Array &defs) {
 			o.solid = q[k + 8] > 0;
 			b.boxes.push_back(o);
 		}
+		if (!b.solid) continue;
+		b.cover = closes(b.boxes, 1) && !bool(d.get("leaky", false));
+		b.shut = b.dim || b.cover || closes(b.boxes, 0) || closes(b.boxes, 2);
+		b.sky_block = b.cover && b.dim; // a roof of slabs or stairs makes a room as dark as one of full blocks
 	}
 }
 // Shapes of furniture and doors: [{parts: [{need, not, pos, nor, col, tint}]}], three corners per triangle. The alpha of
@@ -551,7 +570,7 @@ int GlobeWorld::cave_at(int64_t x, int y, int64_t z) const {
 	const int wx = wrapx(x);
 	for (uint16_t i : gen->feat_at.at(wx, int(z))) { // the great halls first
 		const Feat &f = gen->feats[i];
-		if ((f.kind != F_CAVERN && f.kind != F_GARDEN && f.kind != F_HEART) || std::abs(float(y - f.y)) > (f.kind == F_HEART ? f.r : f.H) + 8) continue;
+		if ((f.kind != F_CAVERN && !under_ground(f.kind)) || std::abs(float(y - f.y)) > (f.kind == F_HEART ? f.r : f.H) + 8) continue;
 		const float dx = float(std::remainder(double(wx - f.x), double(gen->W))), dz = float(z - f.z);
 		if (dx * dx + dz * dz < f.r * f.r * 1.2f) return f.c ? f.c : f.a;
 	}
@@ -590,8 +609,65 @@ PackedByteArray GlobeWorld::roofs(int64_t x, int64_t z, int n) const {
 		for (int64_t i = x; i < x + n; i++) {
 			if (!c || (i >> 5) != cx || (j >> 5) != cz) { c = col(wrapx(i), int(j)); cx = i >> 5; cz = j >> 5; }
 			int at = int(i & 31) + int(j & 31) * CS;
-			*o++ = c ? uint8_t(std::min(255, std::max(int(c->sky_top[at]), int(c->liq_top[at])) + 1)) : 0;
+			*o++ = c ? uint8_t(std::min(255, std::max(int(c->cover_top[at]), int(c->liq_top[at])) + 1)) : 0;
 		}
+	return out;
+}
+// The room around one spot, or nothing when there is only sky or leaves above it. It walks through the air from there, as far
+// as there is a roof overhead: [sides closed by a block, sides open to the outside, closed sides somebody made, pieces of
+// furniture, cells]. A room is one when hardly any of its sides are open, see scripts/client/indoors.gd. What is close counts
+// most, a side right here 64 times: the porch behind an open door does not make a cabin any less of a room.
+PackedInt32Array GlobeWorld::room(int64_t x0, int y0, int64_t z0) const {
+	constexpr int R = 16, W = R * 2 + 1, MOST = 5000;
+	PackedInt32Array out;
+	if (gen->kind == STATION || y0 < 1 || y0 >= WH - 1) return out;
+	thread_local std::vector<uint8_t> seen(size_t(W) * W * W);
+	thread_local std::vector<int> todo;
+	std::fill(seen.begin(), seen.end(), uint8_t(0));
+	todo.clear();
+	const Column *cs[W * W];
+	int roof[W * W]; // the highest block over each column that is no leaf
+	for (int k = 0; k < W * W; k++) roof[k] = -1;
+	auto under = [&](int dx, int y, int dz) {
+		const int k = (dx + R) + (dz + R) * W;
+		const int64_t x = x0 + dx, z = z0 + dz;
+		if (roof[k] < 0) {
+			const Column *c = cs[k] = col(wrapx(x), int(z));
+			int t = c ? c->cover_top[(x & 31) + (z & 31) * CS] : 0;
+			while (t > 0) { const BlockDef &b = REG[c->get(int(x & 31), t, int(z & 31))]; if (b.cover && b.wood != 2) break; t--; }
+			roof[k] = t;
+		}
+		return roof[k] > y;
+	};
+	if (!under(0, y0, 0)) return out;
+	auto key = [&](int dx, int dy, int dz) { return (dx + R) + (dz + R) * W + (dy + R) * W * W; };
+	static const int D[6][3] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+	int closed = 0, open = 0, made = 0, things = 0;
+	todo.push_back(key(0, 0, 0));
+	seen[todo[0]] = 1;
+	size_t ring = 1; // where the cells one step further away begin
+	float near = 64.0f;
+	for (size_t h = 0; h < todo.size() && h < size_t(MOST) && near >= 1.0f; h++) {
+		if (h == ring) { ring = todo.size(); near *= 0.87f; }
+		const int each = int(near);
+		const int at = todo[h], x = at % W - R, z = at / W % W - R, y = at / (W * W) - R;
+		for (auto &d : D) {
+			const int a = x + d[0], b = y + d[1], e = z + d[2];
+			if (std::abs(a) > R || std::abs(b) > R || std::abs(e) > R || y0 + b < 1 || y0 + b >= WH) continue; // too far to matter
+			uint8_t &s = seen[key(a, b, e)];
+			if (s == 1) continue;
+			const bool in = under(a, y0 + b, e);
+			const Column *c = cs[(a + R) + (e + R) * W];
+			if (!c) continue;
+			const BlockDef &q = REG[c->get(int((x0 + a) & 31), y0 + b, int((z0 + e) & 31))];
+			if (!s && q.shape == SHAPE_MODEL && q.made && !q.dim && !q.weak && !q.cut) { things++; s = 2; }
+			if (q.shut || q.shape == SHAPE_LIQUID) { closed += each; made += q.made ? each : 0; continue; }
+			if (!in) { open += each; continue; }
+			s = 1;
+			todo.push_back(key(a, b, e));
+		}
+	}
+	for (int v : { closed, open, made, things, int(todo.size()) }) out.push_back(v);
 	return out;
 }
 // How near the land is, for n by n columns of sea: 255 beside it, 0 from five blocks on and on land itself.
@@ -700,7 +776,7 @@ PackedInt32Array GlobeWorld::spots(int64_t x0, int y0, int64_t z0, int r, int h,
 					if (above != 0) { below = id; id = above; continue; }
 					auto pours = [&](int64_t a, int64_t b) { return REG[std::max(0, get_block(a, y + 1, b))].shape == SHAPE_LIQUID && REG[std::max(0, get_block(a, y + 2, b))].shape == SHAPE_LIQUID; };
 					if (pours(x + 1, z) || pours(x - 1, z) || pours(x, z + 1) || pours(x, z - 1)) stay.push_back({ q.d, 32, id, x, y, z });
-					else if (y > top) chance(2, { q.d, 64, id, x, y, z });
+					else if (y > c->cover_top[i + j * CS]) chance(2, { q.d, 64, id, x, y, z });
 				}
 				below = id;
 				id = above;
@@ -1404,7 +1480,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_share", "games"), &GlobeWorld::set_share);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");

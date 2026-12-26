@@ -1,19 +1,6 @@
-{
- "recipes": [
-  {
-   "id": "blank_key",
-   "in": [
-    {
-     "item": "iron_ingot",
-     "count": 1
-    }
-   ],
-   "out": {
-    "item": "blank_key",
-    "count": 2
-   },
-   "station": "crafting_table",
-   "time": 0
-  }
- ]
-}
+{"recipes": [
+{"id": "blank_key", "in": [{"item": "iron_ingot", "count": 1}], "out": {"item": "blank_key", "count": 2}, "station": "crafting_table", "time": 0},
+{"id": "auto_turret", "in": [{"item": "steel_block", "count": 1}, {"item": "titanium_ingot", "count": 4}, {"item": "circuit", "count": 2}, {"item": "wiring", "count": 2}], "out": {"item": "auto_turret", "count": 1}, "station": "crafting_table", "time": 0},
+{"id": "energy_barrier", "in": [{"item": "steel_ingot", "count": 2}, {"item": "circuit", "count": 1}, {"item": "crystal_shard", "count": 4}], "out": {"item": "energy_barrier", "count": 4}, "station": "crafting_table", "time": 0},
+{"id": "sensor_beacon", "in": [{"item": "steel_ingot", "count": 3}, {"item": "circuit", "count": 1}, {"item": "glass", "count": 1}, {"item": "copper_ingot", "count": 2}], "out": {"item": "sensor_beacon", "count": 1}, "station": "crafting_table", "time": 0}
+]}

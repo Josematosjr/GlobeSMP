@@ -1,6 +1,6 @@
 extends ClientPart
-## What a landscape does to the screen: hot air that shivers, a slight blue edge in the cold, and panels that lean towards the
-## colour of the land. One sheet covers the picture and only one of the two effects is on it. On Low there is no shiver.
+## What a landscape does to the screen: hot air that shivers, a slight blue edge in the cold, a warm one at home, and panels that lean towards the
+## colour of the land. None of the weather is felt indoors. One sheet covers the picture and only one of the effects is on it. On Low there is no shiver.
 
 const HOT := {"desert": 1.0, "red_outback": 0.9, "salt_flat": 1.0, "canyonlands": 0.7, "savanna": 0.45, "oasis": 0.5, "scrubland": 0.35, "volcanic": 0.9, "rust_desert": 1.0,
 	"glass_desert": 1.0, "ember_fields": 1.0, "sulfur_basin": 0.8, "mesa_lands": 0.6, "hex_barrens": 0.6, "petrified_forest": 0.4}
@@ -44,11 +44,13 @@ func step(dt: float) -> void:
 	var out: bool = id != "" and v.body != Station.body() and v.bend_t <= 0.0
 	if out and not v.underwater:
 		to = feel(id, v.biome, v.cam.position.y, v.day, v.weather)
-		for i in 2: to[i] *= 1.0 - v.cave
-	heat = move_toward(heat, to[0], dt * 0.35)
-	cold = move_toward(cold, to[1], dt * 0.35)
+		for i in 2: to[i] *= 1.0 - maxf(v.cave, v.indoors.inside)
+	var quick := lerpf(0.35, 1.4, v.indoors.inside) # coming in from the cold helps at once
+	heat = move_toward(heat, to[0], dt * quick)
+	cold = move_toward(cold, to[1], dt * quick)
 	var shiver: bool = heat > 0.02 and Quality.level > 0 and v.motes.on
-	sheet.visible = shiver or cold > 0.02
+	var home: float = v.indoors.home if out else 0.0
+	sheet.visible = shiver or cold > 0.02 or home > 0.02
 	if shiver:
 		sheet.material = _hot
 		var size: Vector2 = c.get_viewport().get_visible_rect().size
@@ -64,6 +66,7 @@ func step(dt: float) -> void:
 	elif sheet.visible:
 		sheet.material = _chill
 		_chill.set_shader_parameter("cold", cold)
+		_chill.set_shader_parameter("home", home * (0.75 + 0.25 * v.indoors.fire) * (1.0 - cold))
 	_tint(id if out else "", v, dt)
 
 ## The panels of the HUD take a hint of the land: sandy in the desert, icy in the snow, green in the jungle.
@@ -76,5 +79,6 @@ func _tint(id: String, v: View, dt: float) -> void:
 		elif id == "mirel": k = Color("#8fdcff")
 		k.s = minf(1.0, k.s * 1.7)
 		to = Color(k, maxf(0.5, maxf(heat, cold)) if l or id in ["ashka", "mirel"] else 0.0)
+		if v.indoors.home > 0.0: to = to.lerp(Color(Indoors.WARM, 0.6), v.indoors.home)
 	_tone = _tone.lerp(to, minf(1.0, dt * 0.8))
 	c.ui.tint(_tone)

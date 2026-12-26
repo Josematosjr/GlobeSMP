@@ -59,13 +59,17 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool, d
 	flash = maxf(0.0, flash - flash * minf(1.0, dt * 9.0) - dt * 0.05)
 	_bolt_age += dt
 	_bolt.visible = _bolt_age < 0.26 and not out
-	if sfx: # quieter under a roof and under water
-		var here: float = 0.0 if out or v.underwater else v.weather.rain * (1.0 if v.open_sky else 0.3)
+	if sfx: # quieter and duller indoors, hardly heard in a cave, silent under water
+		var room: Indoors = v.indoors
+		var here: float = 0.0 if out or v.underwater else v.weather.rain * lerpf(1.0 if v.open_sky else 0.6, 0.7, room.inside) * (1.0 - 0.8 * v.cave)
+		sfx.muffle(room.inside)
+		var fire: float = 0.0 if out or v.underwater else room.fire * lerpf(0.5, 1.0, room.home)
+		sfx.hearth.volume_db = linear_to_db(fire * 0.4) if fire > 0.02 else -80.0
 		sfx.rain.volume_db = linear_to_db(maxf(0.0001, here * 0.22)) if here > 0.01 else -80.0
 		for h in _heard.duplicate():
 			if v.time < h[0]: continue
 			_heard.erase(h)
-			if v.time - h[0] < 2.0 and not outer: sfx.play("boom", h[1], h[2])
+			if v.time - h[0] < 2.0 and not outer: sfx.play("boom", h[1], h[2], &"Outside")
 	if out:
 		_ring.visible = false
 		return
