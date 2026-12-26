@@ -9,6 +9,7 @@
 {"id": "guardian", "name": "Guardian", "icon": "r_guardian", "color": "#6fb4ff", "about": "Comes when somebody calls for help."},
 {"id": "champion", "name": "Champion", "icon": "r_champion", "color": "#ff7a6b", "about": "Wins in front of a crowd."},
 {"id": "hunter", "name": "Bounty Hunter", "icon": "r_hunter", "color": "#ff9d5c", "about": "Finds people who would rather not be found."},
+{"id": "miner", "name": "Miner", "icon": "r_miner", "color": "#e0b27a", "about": "Knows what the rock hides, and gets it out whole.", "daily": 90},
 {"id": "diplomat", "name": "Diplomat", "icon": "r_diplomat", "color": "#f3efe2", "about": "Is welcome at every table."},
 {"id": "veteran", "name": "Veteran", "icon": "r_veteran", "color": "#c7d2ee", "about": "Has been here for a long time."}],
 "gains": [
@@ -27,6 +28,9 @@
 {"do": "win", "path": "champion", "points": 6},
 {"do": "cup", "path": "champion", "points": 8},
 {"do": "medal", "path": "champion", "points": 5},
+{"do": "ore", "id": ["coal", "quartz", "sulfur"], "path": "miner", "points": 0.2}, {"do": "ore", "id": ["raw_iron", "raw_copper", "raw_tin", "raw_aluminium", "emberstone"], "path": "miner", "points": 0.3},
+{"do": "ore", "id": ["raw_silver", "raw_gold"], "path": "miner", "points": 0.6}, {"do": "ore", "id": ["ruby", "sapphire", "emerald", "sunstone", "fire_opal", "raw_titanium", "frostglass", "lumite", "helion"], "path": "miner", "points": 1.2},
+{"do": "ore", "id": ["diamond", "raw_tungsten"], "path": "miner", "points": 2}, {"do": "crack", "path": "miner", "points": 2},
 {"do": "bounty", "path": "hunter", "points": 12},
 {"do": "met", "path": "diplomat", "points": 1, "free": true},
 {"do": "serve", "path": "diplomat", "points": 0.5},
