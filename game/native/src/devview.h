@@ -50,7 +50,7 @@ inline std::vector<uint8_t> dev_view(const Generator &g, double px, double py, d
 						const BlockDef &d = REG[id];
 						bool see = d.shape == SHAPE_LIQUID;
 						if (d.wet && wet == 0) { }
-						if (d.shape == SHAPE_CROSS || d.shape == SHAPE_FLAT) { // thin things: only their middle
+						if (plantlike(d)) { // thin things: only their middle
 							uint32_t q = hash3(int(i), int(j), id, 3);
 							if ((q & 3) || (d.shape == SHAPE_FLAT && face != 1)) see = true;
 						}

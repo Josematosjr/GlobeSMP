@@ -120,6 +120,7 @@ func states(d: Array) -> void: # time, players, animals
 		x.tp = [a[2], a[3], a[4]]
 		x.tyaw = a[5]
 		x.hurt = a[6]
+		x.look = a[7] if a.size() > 7 else 0 # Farm.LOOK: 1 shorn
 		x.b = view.body
 		x.seen = c.now
 

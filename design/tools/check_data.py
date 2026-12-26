@@ -6,6 +6,11 @@ D = sys.argv[1]; L = lambda n: json.load(open(f"{D}/data/{n}.json"))
 B, I, R, P, A, T, RU, IN = L("blocks")["blocks"], L("items")["items"], L("recipes")["recipes"], L("planets")["planets"], L("animals")["animals"], L("tutorial")["steps"], L("rules"), L("intro")["lines"]
 err = []; bad = err.append
 bi = {b["id"]: b for b in B}; ids = {**{b["id"]: b for b in B}, **{i["id"]: i for i in I}}
+import os
+for f in ("blocks", "items"):   # what farm.py adds
+    p_ = f"{D}/../game/project/data/{f}.farm.json"
+    if os.path.exists(p_):
+        for x in json.load(open(p_))[f]: ids.setdefault(x["id"], x); f == "blocks" and bi.setdefault(x["id"], x)
 groups = {}
 for x in B + I:
     for g in x.get("groups", []): groups.setdefault("#" + g, set()).add(x["id"])

@@ -66,6 +66,9 @@ class GlobeWorld : public godot::RefCounted {
 	std::unordered_set<uint64_t> asked;
 	std::unordered_map<uint64_t, std::unordered_map<uint32_t, uint16_t>> edits;
 	std::unordered_set<uint64_t> dirty_cols;
+	std::unordered_map<uint64_t, std::unordered_set<uint32_t>> grown; // parts of trees that grew from saplings: changes that still count as nature
+	std::unordered_set<uint64_t> grown_dirty;
+	bool last_natural = false;
 	// Stored land that replaces the generator's result (see kept.h). It outlives unload(), like edits do.
 	using KeptPtr = std::shared_ptr<const std::vector<uint8_t>>;
 	std::unordered_map<uint64_t, KeptPtr> kept;
@@ -175,6 +178,15 @@ public:
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;
 	bool overlaps(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height) const;
 	godot::Dictionary raycast(int64_t ox, int64_t oz, godot::Vector3 from, godot::Vector3 dir, float len, bool liquids) const;
+	bool natural(int64_t x, int y, int64_t z) const;
+	bool was_natural() const { return last_natural; } // the block that set_block() last replaced
+	void set_grown(int cx, int cz, const godot::PackedInt32Array &list);
+	godot::PackedInt32Array get_grown(int cx, int cz) const;
+	void add_grown(const godot::PackedInt32Array &xyz);
+	godot::PackedInt32Array take_grown();
+	godot::PackedInt32Array falling_logs(int64_t x, int y, int64_t z, int id) const;
+	godot::PackedInt32Array loose_leaves(const godot::PackedInt32Array &logs, int id) const;
+	godot::PackedInt32Array tree_shape(int kind, int log, int leaves, int seed) const;
 	godot::PackedInt32Array tick_fluids(int budget);
 	godot::PackedByteArray map_image(int w, int h) const;
 	godot::PackedByteArray sky_image(int w, int h) const;

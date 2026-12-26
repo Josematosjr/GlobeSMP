@@ -40,5 +40,7 @@ func apply(_p: Dictionary, _x: int, _y: int, _z: int, _id: int, _item: Dictionar
 func apply_animal(_p: Dictionary, _animal: Dictionary, _item: Dictionary) -> bool: return false ## the same on an animal
 func drops(_p: Dictionary, _id: int, _held: Dictionary, list: Array) -> Array: return list ## [[item, count]] that breaking this block gives
 func broken(_p: Dictionary, _x: int, _y: int, _z: int, _id: int, _held: Dictionary) -> void: pass ## a player broke it. It is gone already.
+func let_go(_p: Dictionary, _item: String, _n: int, _wear: int) -> bool: return false ## a player lets this fall. True: it lies in the world now.
+func spill(_p: Dictionary, _item: String, _n: int, _wear: int) -> bool: return false ## there was no room for this in the bag. True: it lies in the world now.
 func placed(_p: Dictionary, _x: int, _y: int, _z: int, _id: int) -> void: pass
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.

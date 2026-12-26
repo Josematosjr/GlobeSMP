@@ -17,7 +17,8 @@ wait $a || bad=1; wait $b || bad=1
 t loot ./test_loot.sh & a=$!
 t ships timeout 200 $G --headless --path ../project -- --selftest ships & b=$!
 t seat ./test_seat.sh & d=$!
-wait $a || bad=1; wait $b || bad=1; wait $d || bad=1
+t farm ./test_farm.sh & e=$!
+wait $a || bad=1; wait $b || bad=1; wait $d || bad=1; wait $e || bad=1
 t camp ./test_camp.sh & a=$!
 t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=$!
 wait $a || bad=1; wait $b || bad=1

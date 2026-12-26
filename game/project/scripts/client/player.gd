@@ -97,7 +97,6 @@ func key(k: Key) -> void:
 		KEY_P: if veh == "":
 			var id: String = c.ents.nearest_ship(l, 8.0)
 			if id != "": Net.act("pack", [id])
-		KEY_Q: if veh == "": c.ui.ask_drop(slot)
 		KEY_W:
 			if tap_w > 0: sprinting = true
 			tap_w = 0.28

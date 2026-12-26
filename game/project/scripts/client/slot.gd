@@ -51,3 +51,4 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		ui.slot_click(index, e.button_index == MOUSE_BUTTON_RIGHT, e.shift_pressed)
 		accept_event()
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not Rect2(Vector2.ZERO, size).grow(4).has_point(e.position): ui.slot_release(e.global_position)
