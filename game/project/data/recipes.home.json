@@ -531,5 +531,9 @@
 {"id":"home_yellow_glass_pane","in":[{"item":"yellow_glass","count":3}],"out":{"item":"yellow_glass_pane","count":8},"station":"crafting_table","time":0,"family":"pane"},
 {"id":"home_green_glass_pane","in":[{"item":"green_glass","count":3}],"out":{"item":"green_glass_pane","count":8},"station":"crafting_table","time":0,"family":"pane"},
 {"id":"home_blue_glass_pane","in":[{"item":"blue_glass","count":3}],"out":{"item":"blue_glass_pane","count":8},"station":"crafting_table","time":0,"family":"pane"},
-{"id":"home_purple_glass_pane","in":[{"item":"purple_glass","count":3}],"out":{"item":"purple_glass_pane","count":8},"station":"crafting_table","time":0,"family":"pane"}
+{"id":"home_purple_glass_pane","in":[{"item":"purple_glass","count":3}],"out":{"item":"purple_glass_pane","count":8},"station":"crafting_table","time":0,"family":"pane"},
+{"id":"home_chest_private","in":[{"item":"chest","count":1},{"item":"iron_ingot","count":2},{"item":"blue_dye","count":1}],"out":{"item":"chest_private","count":1},"station":"crafting_table","time":0,"family":"chest"},
+{"id":"home_chest_friends","in":[{"item":"chest","count":1},{"item":"iron_ingot","count":2},{"item":"orange_dye","count":1}],"out":{"item":"chest_friends","count":1},"station":"crafting_table","time":0,"family":"chest"},
+{"id":"home_chest_nation","in":[{"item":"chest","count":2},{"item":"gold_ingot","count":2},{"item":"purple_dye","count":1}],"out":{"item":"chest_nation","count":1},"station":"crafting_table","time":0,"family":"chest"},
+{"id":"home_chest_keyed","in":[{"item":"chest","count":1},{"item":"iron_ingot","count":3}],"out":{"item":"chest_keyed","count":1},"station":"crafting_table","time":0,"family":"chest"}
 ]}

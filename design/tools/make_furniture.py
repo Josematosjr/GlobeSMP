@@ -159,6 +159,10 @@ def box_of(n):
     return {"use": "chest", "slots": n, "stats": [("box", f"{n} slots")]}
 
 
+def lock(kind, n, says):  # a chest with a lock: who may open it is decided in scripts/access.gd
+    return {"use": "chest", "lock": kind, "slots": n, "stats": [("box", f"{n} slots"), ("hands", says)]}
+
+
 def closet(n):  # storage where one also changes clothes, see scripts/wear.gd
     return {**box_of(n), "stats": [("box", f"{n} slots"), ("bag", "Change your clothes here")]}
 
@@ -277,6 +281,15 @@ blocks += [
      "on": {"light": 10, "model": "furnace_on"}, "flip": {"look": True}},  # flip: one that stands in a town
 ]
 items.append({"id": "torch", "type": "Light", "info": "Light for caves and dark evenings. Stands on the ground and hangs on walls."})
+
+# chests with a lock. Who opens them doesn't depend on whose land they stand on
+for i, nm, info, need, n, says, col in [
+        ("private", "Private Chest", "Only you can open it, wherever it stands. Nobody else can break it while something is inside.", "1 chest,2 iron_ingot,1 blue_dye", 27, "Only you", "#2f6fc4"),
+        ("friends", "Friends Chest", "You and your friends can open it. Nobody else can break it while something is inside.", "1 chest,2 iron_ingot,1 orange_dye", 27, "You and your friends", "#d0722a"),
+        ("nation", "Nation Chest", "Everybody in your nation can open it. Only officers can take it away while something is inside.", "2 chest,2 gold_ingot,1 purple_dye", 54, "Citizens of your nation", "#6a45b0"),
+        ("keyed", "Key Chest", "Whoever carries its key can open it. The first key comes with it, more are cut on its screen from blank keys.", "1 chest,3 iron_ingot", 27, "Whoever has the key", "#6f7684")]:
+    c = "chest_" + i
+    piece(c, nm, info, need, boxes=[[1, 0, 1.4, 15, 13, 14.8]], turns=4, lid=c + "_lid", pivot=[8, 8.6, 1.6], on={"model": c + "_box"}, color=col, hard=2.5, group="chest", **lock({"private": "me", "keyed": "key"}.get(i, i), n, says))
 
 # groups that recipes above ask for
 def group(name, ids):

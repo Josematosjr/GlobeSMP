@@ -93,7 +93,9 @@ func step(_dt: float) -> void:
 
 func _color(d: Dictionary) -> Color: return Color(d.color) if d.get("color", "") != "" else Kit.WARM
 
-func _icon(d: Dictionary, side: float) -> Array: return [Kit.icon(Glyph.tex(d.icon), side)] if Glyph.ART.has(d.get("icon", "")) else []
+func _icon(d: Dictionary, side: float) -> Array:
+	if d.has("emblem"): return [Kit.icon(Crest.tex(d.emblem.shape, d.emblem.a, d.emblem.b), side)] # of a nation, see crest.gd
+	return [Kit.icon(Glyph.tex(d.icon), side)] if Glyph.ART.has(d.get("icon", "")) else []
 
 func _hide() -> void:
 	shown = ""

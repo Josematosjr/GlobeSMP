@@ -1,6 +1,7 @@
 shader_type spatial;
-// Every craft: painted plates, dark glass and lamps in one draw call. The vertex alpha says which: 1 plate, 0.5 glass, 0 lamp.
+// Every craft: painted plates, dark glass and lamps in one draw call. The vertex alpha says which: 1 plate, 0.88 smooth paint, 0.5 glass, 0 lamp.
 uniform sampler2D plates : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D sheet : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform vec3 g_ambient;
 varying flat float kind;
 varying vec3 col;
@@ -9,7 +10,18 @@ void vertex() {
 	col = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 }
 void fragment() {
-	if (kind > 0.75) {
+	if (kind > 0.75 && kind < 0.95) {
+		float t = texture(sheet, UV).r;
+		ALBEDO = col * t * t;
+		METALLIC = 0.12;
+		SPECULAR = 0.5;
+		ROUGHNESS = mix(0.75, 0.38, t);
+		vec3 n = (inverse(VIEW_MATRIX) * vec4(NORMAL, 0.0)).xyz;
+		vec3 r = (inverse(VIEW_MATRIX) * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+		EMISSION = ALBEDO * g_ambient * (0.375 - 0.375 * n.y) + ALBEDO * vec3(0.8, 0.9, 1.15) * max(0.0, 0.13 - g_ambient.g)
+			+ (g_ambient * vec3(0.7, 0.85, 1.0) + 0.025) * smoothstep(-0.2, 0.9, r.y) * (0.05 + 0.35 * edge) * t; // polished paint shows the sky
+	} else if (kind > 0.75) {
 		ALBEDO = col * texture(plates, UV).rgb;
 		METALLIC = 0.1;
 		SPECULAR = 0.4;
