@@ -279,7 +279,7 @@ Every loss of health of a player goes through `s.hurt`, everything that flies th
 - **Bursts**: `s.part("combat").boom_at(b, pos, r, damage, what, by)`, `what` is `fire`, `plasma`, `pulse` or `smoke`. Blocks stay whole. Every part hears it in `boom()`: a `pulse` should stop machines for 5 seconds.
 - **Effects**: `s.part("combat").afflict(b, target, effect, seconds, by)` with `burn`, `poison`, `slow`, `stun`, `jam` (blasters and shields don't work) or `wet` (puts out fire). `target` is the player's dictionary or a creature's number. After a stun nobody can be stunned again for 2.5 seconds. Poison never kills.
 - **Smoke**: `s.part("combat").hidden(b, from, to)` is true when a cloud is between the two. Ask it before a creature or turret aims.
-- **Who may hurt whom**: your part has `versus(p, q)`. 0: no opinion. 1: p may hurt q, such as with a bounty. -1: never. 2 and -2 are only for matches and win over everything. One -1 beats a 1. When nobody has an opinion, both must have switched fighting on, and neither stands on claimed land or in the station. It is asked for splash and fire too. `s.part("combat").foes(p, q)` is the answer.
+- **Who may hurt whom**: your part has `versus(p, q)`. 0: no opinion. 1: p may hurt q, such as with a bounty. -1: never. 2 and -2 are only for matches and win over everything. One -1 beats a 1. When nobody has an opinion, both must have switched fighting on, and neither stands on claimed land or in the station. It is asked for splash and fire too. `has_say(p)` is false while `versus` can't have an opinion that involves p: then p is left out when each game is told once a second whom its player may hurt. `s.part("combat").foes(p, q)` is the answer.
 - **Less damage**: `soften(p, n, why, by) -> float` in your part, after shield and armor.
 - **Losing**: `downed(p, by, why) -> bool` is asked first; true means that you take care of it (a match), the player stands there with full health. Otherwise every part hears `felled(p, by, why)` while the player is still where it happened, then they wake up elsewhere and nobody can hurt them for 5 seconds. `by` is whoever hurt them within the last 10 seconds, also when they fell. The winner did `s.did(p, "beat", id of the loser)`.
 - **In a fight?** `s.part("combat").fighting(p)`: gave or took a blow within 10 seconds.
@@ -343,6 +343,13 @@ Bets lie in one pot for each player, `pot:game:<round>:<player>`, and go back wh
 Hooks in `server/part.gd` that came with it: `loaded(p)` (a player was read from the save, before anything else looks at them), `stops(p, kind, a) -> bool` (this request must not happen now), `tied(p) -> String` (why nobody may move this player now, "" when they are free). Anything that teleports people on somebody's wish, or starts a fight with them, asks `tied` of all parts first. `s.unseen[peer]`: nobody is told where this player is.
 
 Fighting inside a game: `versus`, `soften` and `downed` of the hub ask the round, so arenas set their own rules there and people in different games can never hurt each other.
+
+The Colosseum (owner: `combat`) is the example of such an arena. `scripts/arena.gd`: the building, places, the six kits, what the crowd likes. `server/round_arena.gd`: the match (all against all, two teams, or waves from the gates), the favour of the crowd, gifts, the ring of fire. `client/game_arena.gd` and `client/arena_props.gd`: what one sees. Everybody has the same health and no armour, so the own equipment never decides. A new kind of enemy for the gates is an entry in `WAVES`; for other arenas, `creatures.spawn` with `only`, `target`, `home`, `gone` and `loot: false` is all it takes. Tests: `--selftest arena`, `tools/test_arena.sh`. `tools/arena_cost.sh 8` weighs a full match (0.5 ms a second for the match, 2 to 5 for the fighting).
+
+What came with it for every game on a stage:
+- `GameView.camera(dt)` is called just before the land is drawn and may move `c.view.cam`: flights at the beginning, the winner at the end.
+- `c.view.scene = {"planet", "up", "sun"}` gives a stage the sky of a world instead of open space, without its weather. `{}` puts it back. Do that in `done()`.
+- `clashed(p, how, o)` of a server part and of a round: what somebody did in a fight (`hit`, `parried`, `dodged`, `broken`; `o.way`, `o.what`, `o.move`).
 
 Speed: nothing runs while nobody plays. A game sends events and plans, not places: whatever moves on a path is worked out from the server's clock on both sides.
 

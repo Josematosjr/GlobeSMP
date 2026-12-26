@@ -36,6 +36,7 @@ func setup() -> void:
 
 func done() -> void:
 	c.view.scene = {}
+	_aim(true)
 	_pose_all(true)
 	_own_eyes()
 	if world: world.queue_free()
@@ -167,6 +168,7 @@ func _pose_all(off: bool) -> void:
 func camera(dt: float) -> void:
 	if world == null or w.is_empty(): return
 	var cam: Camera3D = c.view.cam
+	_aim(not (w.state == Arena.INTRO and flight() < 1.0 or w.state == Arena.END and w.won))
 	if w.state == Arena.INTRO and flight() < 1.0:
 		_look_on()
 		var k := smoothstep(0.0, 1.0, flight())
@@ -183,6 +185,9 @@ func camera(dt: float) -> void:
 		cam.transform = Transform3D(Basis(), p + Vector3(sin(a) * 4.2, 1.1, cos(a) * 4.2)).looking_at(p + Vector3(0, 1.45, 0))
 		cam.fov = 52.0
 	else: _own_eyes()
+
+## Without a crosshair and what stands around it while the camera flies.
+func _aim(on: bool) -> void: for n in [c.ui.cross, c.part("combat").mark]: n.modulate.a = float(on)
 
 func _look_on() -> void:
 	if third >= 0: return

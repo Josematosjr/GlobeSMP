@@ -122,18 +122,26 @@ func gates() -> void: # Ann alone
 	ok("nobody is left behind in the arena", beasts.is_empty(), str(beasts))
 
 ## Fills an arena that somebody else opened: joins, chooses a kit by its name, circles the nearest foe and strikes now
-## and then. For pictures and to measure many fighters. --calm: seconds between two blows, --peace: seconds without any.
+## and then. For pictures and to measure many fighters. --calm: seconds between two blows, --peace: seconds without any,
+## --open 8: opens it and begins when 8 are there.
 func spar() -> void:
 	var calm := float(preload("res://scripts/main.gd").arg("--calm", "2.0"))
 	var peace := float(preload("res://scripts/main.gd").arg("--peace", "0"))
-	g("look", [true])
-	if not await wait(func(): return rounds.any(func(r): return r.game == "arena"), 120): return ok("there is an arena", false)
-	g("join", [rounds.filter(func(r): return r.game == "arena")[0].id])
-	await wait(func(): return phase() == Games.LOBBY, 5)
-	var t := Time.get_ticks_msec()
-	while phase() == Games.LOBBY and Time.get_ticks_msec() - t < 90000: # whoever opened it may still change something
-		if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
-		await rest(0.5)
+	var many := int(preload("res://scripts/main.gd").arg("--open", "0"))
+	if many > 0:
+		g("open", ["arena"])
+		await wait(func(): return phase() == Games.LOBBY)
+		ok("everybody is there", await wait(func(): return rnd.seats.size() == many and rnd.seats.all(func(q): return q.ready or q.name == who), 60))
+		g("start")
+	else:
+		g("look", [true])
+		if not await wait(func(): return rounds.any(func(r): return r.game == "arena"), 120): return ok("there is an arena", false)
+		g("join", [rounds.filter(func(r): return r.game == "arena")[0].id])
+		await wait(func(): return phase() == Games.LOBBY, 5)
+		var t := Time.get_ticks_msec()
+		while phase() == Games.LOBBY and Time.get_ticks_msec() - t < 90000: # whoever opened it may still change something
+			if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
+			await rest(0.5)
 	await wait(func(): return on_stage() and phase() == Games.PLAY, 60)
 	g("do", ["kit", Arena.KITS[absi(hash(who)) % 4].id])
 	var mine: int = rnd.seats.find_custom(func(q): return q.name == who)
