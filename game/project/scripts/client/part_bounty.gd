@@ -18,10 +18,6 @@ func reset() -> void:
 	at_board = false
 
 func screens() -> Dictionary: return {"bounty": {"draw": _draw, "key": 0}}
-func service(_shop: String, what: String) -> bool: ## a dealer's button
-	if what != "bounty": return false
-	open()
-	return true
 func open() -> void: Net.act("bounty_board", [])
 
 func step(dt: float) -> void:

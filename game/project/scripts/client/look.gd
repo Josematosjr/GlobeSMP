@@ -146,6 +146,7 @@ static func fix(d: Dictionary) -> Dictionary:
 	if d.has("v"):
 		var o := DEFAULT.duplicate()
 		for k in KEYS: if d.get(k) is int: o[k] = clampi(d[k], 0, options(k) - 1)
+		if d.has("trim"): o.trim = clampi(d.trim, 0, DYES.size() - 1) # station people only: this dye where others wear gold. Never saved.
 		return o
 	if not d.has("tone"): return DEFAULT.duplicate()
 	var n := func(k: String, def: int, size: int) -> int: return posmod(int(d.get(k, def)), size)

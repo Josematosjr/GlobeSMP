@@ -37,5 +37,6 @@ t eat ./test_eat.sh & a=$!
 t wardrobe ./test_wardrobe.sh & b=$!
 t trade ./test_trade.sh & c=$!
 t combat ./test_combat.sh & d=$!
-wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1
+t hunt ./test_bounty.sh & e=$!
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 exit $bad

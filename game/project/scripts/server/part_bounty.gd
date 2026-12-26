@@ -27,10 +27,6 @@ func kinds() -> Dictionary: return {"bounty": hunts, "bounty_fame": fame}
 func fresh() -> Dictionary: return {"rest": 0, "day": 0, "times": 0, "placed": {}, "pairs": {}}
 func acts() -> Dictionary: return {"bounty_board": 0, "bounty_place": 3, "bounty_join": 2, "bounty_drop": 0} # target, pot, minutes; target, side
 func now() -> int: return int(Time.get_unix_time_from_system() + late)
-func serve(p: Dictionary, _shop: String, what: String, _args: Array) -> bool: ## a dealer's "bounty" button
-	if what != "bounty": return false
-	board(p)
-	return true
 
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	match kind:
