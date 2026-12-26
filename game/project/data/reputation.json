@@ -14,6 +14,7 @@
 "gains": [
 {"do": "discover", "id": "place:*", "path": "explorer", "points": 2, "free": true},
 {"do": "discover", "id": "biome:*", "path": "explorer", "points": 1, "free": true},
+{"do": "discover", "id": "hidden:*", "path": "explorer", "points": 1},
 {"do": "discover", "id": "planet:*", "path": "explorer", "points": 8, "free": true},
 {"do": "photo", "path": "naturalist", "points": 1}, {"do": "story", "path": "explorer", "points": 4},
 {"do": "catch", "path": "naturalist", "points": 0.5},

@@ -6,6 +6,7 @@ extends ServerPart
 const MOST := 5
 const SEE := 44 ## blocks from which the turned ground can be seen
 const LUCK := 0.14 ## for a place that somebody discovers
+const HIDDEN_LUCK := 0.05 ## for a hidden place: there are thousands of them
 const LOOT := [["gold_ingot", 2, 5, 5], ["ruby", 1, 2, 3], ["emerald", 1, 2, 3], ["sapphire", 1, 2, 3], ["diamond", 1, 1, 2], ["crystal_shard", 3, 8, 4], ["silver_ingot", 3, 7, 4], ["lumite", 2, 4, 2], ["paper", 4, 9, 2], ["cooked_meat", 4, 8, 2]] ## item, least, most, weight
 var dice := RandomNumberGenerator.new()
 
@@ -43,8 +44,8 @@ func draw(p: Dictionary, _what = null, far := [320, 900]) -> bool:
 		return true
 	return false
 
-func did(p: Dictionary, what: String, _id: String, _n: int) -> void:
-	if what == "discover" and dice.randf() < LUCK: draw(p)
+func did(p: Dictionary, what: String, id: String, _n: int) -> void:
+	if what == "discover" and dice.randf() < (HIDDEN_LUCK if str(id).begins_with("hidden:") else LUCK): draw(p)
 
 func facts(p: Dictionary) -> Array: return [["box", "Treasures dug up", str(int(mine(p).found))]]
 func acts() -> Dictionary: return {"treasure_burn": 1}
