@@ -162,7 +162,7 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	detail = d
 	radius = int(opt.view)
 	shadows = opt.shadows and not opt.simple
-	clouds_on = opt.clouds or simple # Low gets simpler clouds, not none
+	clouds_on = opt.clouds or opt.simple # Low gets simpler clouds, not none
 	simple = opt.simple
 	env.glow_enabled = opt.bloom
 	for i in GROUND.size():
@@ -510,7 +510,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	rs.global_shader_parameter_set("g_sun", sd)
 	rs.global_shader_parameter_set("g_under", (1.0 - 0.7 * gloom) * vis if underwater else 0.0)
 	if underwater:
-		rs.global_shader_parameter_set("g_haze", Vector4(0.03, 0.0001, 96.0, 1.0))
+		rs.global_shader_parameter_set("g_haze", Vector4(0.019, 0.0001, 96.0, 1.0))
 		rs.global_shader_parameter_set("g_mist", Vector4(0, 0.1, 96.0, 0))
 	else:
 		var thick: float = m.haze * (1.0 + 7.0 * weather.rain + 14.0 * weather.snow + 60.0 * weather.dust + 26.0 * weather.fog) / 10000.0
