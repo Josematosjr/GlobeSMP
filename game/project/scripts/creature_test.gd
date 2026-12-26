@@ -295,7 +295,8 @@ func _roster() -> void:
 			for q in k.arms + k.get("offs", []) + k.get("bag", []): if q != "" and Data.item(q).is_empty(): wrong.append("%s: %s" % [k.id, q])
 			continue
 		var sh: BeastShapes = MonsterShapes.of(k).build(k)
-		if sh.s.tris > (4000 if Creatures.huge(k) else 700): heavy.append("%s %d" % [k.id, sh.s.tris])
+		var far_: int = sh.s.tris - sh.s._extra.size() / 3 # without what is only seen from near
+		if sh.s.tris > (4000 if Creatures.huge(k) else 900) or far_ > (2000 if Creatures.huge(k) else 700): heavy.append("%s %d" % [k.id, sh.s.tris])
 		var worst := 0.0 # health a second, for somebody who just stands there
 		for a in k.attacks:
 			worst = maxf(worst, float(a.hit) / (float(a.wind) + float(a.rest)))
