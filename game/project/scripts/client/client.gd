@@ -166,12 +166,14 @@ func edit_character() -> void:
 	var r := Creator.new()
 	var back := state
 	r.theme = Kit.theme()
-	r.setup(self, "Continue" if back == "choose" else "Done")
+	r.setup(self, "Continue" if back == "story" else "Done")
 	show_menu(r)
 	r.finished.connect(func():
 		menu = null
 		if back == "menu": main_menu()
-		elif back == "choose": choose_world()
+		elif back == "story":
+			mouse_free(false)
+			cine.road(choose_world)
 		else: mouse_free(false))
 
 func notice(t: String) -> void:
@@ -268,12 +270,7 @@ func _reset() -> void:
 	player.hand.visible = false
 	player.crack.visible = false
 	player.target = {}
-	cine.mode = ""
-	if is_instance_valid(cine.stage): cine.stage.queue_free()
-	cine.queue.clear()
-	cine.titles.clear()
-	cine.black.color.a = 0
-	cine.fire.visible = false
+	cine.reset()
 	for id in view.cores: view.cores[id].clear_render()
 	view.cores.clear()
 	view.active = ""
@@ -317,10 +314,10 @@ func _msg(k: String, d: Variant) -> void:
 				player.yaw = d.yaw
 				show_menu(null)
 				state = "play"
-			elif opt.has("look") and launched: choose_world()
-			else:
-				state = "choose"
-				edit_character()
+			else: # a new player: the film, then who they are, then the road ahead and the choice of a world
+				state = "story"
+				show_menu(null)
+				cine.story(edit_character)
 		"arrive":
 			arrive = d
 			player.seq = d.seq
