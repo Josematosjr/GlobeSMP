@@ -62,5 +62,9 @@ g_haze={"type": "vec4", "value": Vector4(0, 0.01, 96, 1)}
 g_mist={"type": "vec4", "value": Vector4(0, 0.1, 96, 0)}
 g_puffs={"type": "sampler2D", "value": ""}
 g_cloud={"type": "vec4", "value": Vector4(0, 0, 300, 110)}
+g_under={
+"type": "float",
+"value": 0.0
+}
 g_cloud2={"type": "vec4", "value": Vector4(0, 0, 0, 0.3)}
 g_ambient_side={"type": "float", "value": 1.0}

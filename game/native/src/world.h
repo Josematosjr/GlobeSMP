@@ -166,6 +166,7 @@ public:
 	int biome(int64_t x, int64_t z) const;
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
+	godot::PackedByteArray roofs(int64_t x, int64_t z, int n) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
 	int pocket(double x, double y, double z, int most) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;

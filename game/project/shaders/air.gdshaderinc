@@ -10,7 +10,7 @@ global uniform vec4 g_haze; // thickness, 1 / height it thins out over, height i
 global uniform vec4 g_mist; // the same for low mist, last: height of the sea of mist
 global uniform sampler2D g_puffs : filter_linear_mipmap, repeat_enable;
 global uniform vec4 g_cloud;  // offset in blocks, height of the underside, how tall the tallest are
-global uniform vec4 g_cloud2; // how much of the sky they cover, how dark their shadows are, not used, wind
+global uniform vec4 g_cloud2; // how much of the sky they cover, how dark their shadows are, how wet the ground is, wind
 const float PUFF = 14.0; // blocks per cloud cell
 const float PUFFS = 256.0; // cells until the pattern repeats
 

@@ -30,6 +30,7 @@ func _ready() -> void:
 
 func world() -> void:
 	ok("blocks fit the texture table", Data.layers.size() < 1024, "%d blocks, %d textures" % [Data.blocks.size(), Data.layers.size()])
+	WeatherTest.run(ok)
 	for r in Data.recipes:
 		for i in r["in"]: if not i.item.begins_with("#") and not Data.items.has(i.item): ok("recipe " + r.id, false, i.item)
 		if not Data.items.has(r.out.item): ok("recipe " + r.id, false, r.out.item)

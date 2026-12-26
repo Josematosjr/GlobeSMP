@@ -63,7 +63,7 @@ void fragment() {
 	if (is_top > 0.5 && !FRONT_FACING) { // from below: a bright window straight up, a mirror of the deep around it
 		float window = smoothstep(0.55, 0.8, face);
 		ALBEDO = vec3(0.0);
-		EMISSION = mix(g_hor * 0.8, g_zen * 1.5 + g_side * 0.3, window);
+		EMISSION = mix(g_hor * 0.8, g_zen * 1.5 + g_side * 0.3, window) + vec3(0.5, 0.8, 0.9) * g_ambient * caustic(wpos * 1.4) * 0.8;
 		ALPHA = 0.88;
 	} else {
 		float fres = 0.025 + 0.975 * pow(1.0 - face, 5.0);

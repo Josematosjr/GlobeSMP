@@ -402,6 +402,21 @@ int GlobeWorld::top_y(int64_t x, int64_t z) const {
 	for (int y = WH - 1; y > 0; y--) if (REG[c->get(int(x & 31), y, int(z & 31))].solid) return y;
 	return 0;
 }
+// For rain: the first free height above every one of n by n columns of blocks. 0 where nothing is loaded.
+PackedByteArray GlobeWorld::roofs(int64_t x, int64_t z, int n) const {
+	PackedByteArray out;
+	out.resize(int64_t(n) * n);
+	uint8_t *o = out.ptrw();
+	const Column *c = nullptr;
+	int64_t cx = INT64_MIN, cz = 0;
+	for (int64_t j = z; j < z + n; j++)
+		for (int64_t i = x; i < x + n; i++) {
+			if (!c || (i >> 5) != cx || (j >> 5) != cz) { c = col(wrapx(i), int(j)); cx = i >> 5; cz = j >> 5; }
+			int at = int(i & 31) + int(j & 31) * CS;
+			*o++ = c ? uint8_t(std::min(255, std::max(int(c->sky_top[at]), int(c->liq_top[at])) + 1)) : 0;
+		}
+	return out;
+}
 bool GlobeWorld::sky_open(int64_t x, int y, int64_t z) const {
 	const Column *c = col(wrapx(x), int(z));
 	return !c || y > c->sky_top[(x & 31) + (z & 31) * CS];
@@ -831,7 +846,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
