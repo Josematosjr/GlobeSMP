@@ -122,7 +122,7 @@ def case_old_world():
 
 
 def case_new_terrain():
-    p = project("terrain", lambda d: edit(d + "/scripts/data.gd", '"seed", 7331', '"seed", 99'))
+    p = project("terrain", lambda d: edit(d + "/scripts/data.gd", '"seed": 7331', '"seed": 99'))
     d = world("terrain")
     c = check(d, p)
     n = c.get("counts", {})
