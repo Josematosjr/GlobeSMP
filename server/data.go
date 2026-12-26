@@ -122,6 +122,18 @@ func rows(set string) (Counts, error) {
 	return out, nil
 }
 
+// clearedLand is how many records of changed land the game has taken out on purpose since the world began (clear_land in
+// store.gd). 0 for worlds of versions before 0.10.0, which didn't count.
+func clearedLand(set string) (n int64) {
+	db, err := openDB(filepath.Join(set, "world", worldDB), "rw")
+	if err != nil {
+		return 0
+	}
+	defer db.Close()
+	db.QueryRow(`SELECT CAST(value AS INTEGER) FROM meta WHERE key='cleared'`).Scan(&n)
+	return n
+}
+
 // lost lists what became fewer. Tables or counts that only one side knows are not compared.
 func lost(before, after Counts, onPurpose []string) (out []string) {
 	for k, b := range before {

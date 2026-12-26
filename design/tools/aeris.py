@@ -142,12 +142,12 @@ def a(id, name, biomes, size, c, c2, body, sp, hp, drops, **k):
     A.append({**dict(id=id, name=name, planet="aeris", biomes=biomes, size=size, color=c, color2=c2, body=body, speed=sp, health=hp, habitat="land", drops=drops, flees="temper" not in k, priority=2), **k})
 M = lambda n: D(("raw_meat", n, 1.0), ("leather", 1, .7))
 Q = "quadruped"; SUN, MEADOW, BLOSSOM, ROOT, LIFT, CRAG, RIDGE = UP; FEN, STORM, SHATTER, EMBER, SHORE = DOWN
-a("cloud_grazer", "Cloud Grazer", [BLOSSOM, MEADOW, SUN], [.8, 1.1, 1.3], "#fdfbff", "#f3bfe0", Q, 1.5, 8, D(("wool", 2, 1.0), ("raw_meat", 1, 1.0), ("skysilk", 1, .2)), priority=1)
-a("aether_stag", "Aether Stag", [BLOSSOM, ROOT, SUN], [.8, 1.75, 1.6], "#f3f1ff", "#8fe6ff", Q, 2.6, 12, M(2), like="stag")
+a("cloud_grazer", "Cloud Grazer", [BLOSSOM, MEADOW, SUN], [.8, 1.1, 1.3], "#fdfbff", "#f3bfe0", Q, 1.5, 8, D(("wool", 2, 1.0), ("mutton", 1, 1.0), ("skysilk", 1, .2)), priority=1)
+a("aether_stag", "Aether Stag", [BLOSSOM, ROOT, SUN], [.8, 1.75, 1.6], "#f3f1ff", "#8fe6ff", Q, 2.6, 12, D(("venison", 2, 1.0), ("leather", 1, .7), ("antler", 1, .4)), like="stag")
 a("nimbus_hare", "Nimbus Hare", [MEADOW, LIFT, BLOSSOM, SUN], [.4, .6, .6], "#f6f6ff", "#ffb9cf", Q, 2.8, 3, D(("raw_meat", 1, 1.0)), like="hare")
-a("aeris_ibex", "Aeris Ibex", [CRAG, RIDGE, LIFT], [.75, 1.3, 1.4], "#f1eae2", "#c9a86a", Q, 2.0, 14, M(2), like="ibex")
-a("lightwing", "Lightwing", [BLOSSOM, ROOT, LIFT, MEADOW], [.45, .5, .7], "#fffaf0", "#ffd77a", "bird", 3.0, 3, D(("raw_meat", 1, .6)), habitat="air")
-a("thunderhog", "Thunderhog", [STORM, EMBER], [1.4, 1.5, 2.2], "#2f2940", "#b46bff", Q, 1.6, 30, D(("raw_meat", 3, 1.0), ("leather", 2, 1.0), ("stormglass", 1, .35)), temper="proud", group="night", weight=.8, space=7, patience=2.4, sight=18, run=4.2, glare="#e0b0ff", like="hog",
+a("aeris_ibex", "Aeris Ibex", [CRAG, RIDGE, LIFT], [.75, 1.3, 1.4], "#f1eae2", "#c9a86a", Q, 2.0, 14, D(("mutton", 2, 1.0), ("leather", 1, .7), ("horn", 1, .4)), like="ibex")
+a("lightwing", "Lightwing", [BLOSSOM, ROOT, LIFT, MEADOW], [.45, .5, .7], "#fffaf0", "#ffd77a", "bird", 3.0, 3, D(("poultry", 1, .6), ("feather", 1, .7)), habitat="air")
+a("thunderhog", "Thunderhog", [STORM, EMBER], [1.4, 1.5, 2.2], "#2f2940", "#b46bff", Q, 1.6, 30, D(("pork", 3, 1.0), ("tusk", 1, .4), ("stormglass", 1, .35)), temper="proud", group="night", weight=.8, space=7, patience=2.4, sight=18, run=4.2, glare="#e0b0ff", like="hog",
   attacks=[dict(do="charge", hit=6), dict(do="slam", hit=5, effect=["stun", .7])])
 a("stormfang", "Stormfang", [STORM, SHATTER, EMBER], [.75, 1.1, 1.6], "#2e2840", "#b56dff", Q, 2.2, 16, D(("leather", 1, 1.0), ("stormglass", 1, .2)), temper="hunter", group="night", weight=1.3, pack=[2, 3], sight=30, run=5.0, glare="#e0b0ff", like="hound", variant_of="wolf", colors=["#453d5f", "#5f527f", "#9a3cff", "#efe6ff"],
   attacks=[dict(do="lunge", hit=4), dict(do="bite", hit=3)])
