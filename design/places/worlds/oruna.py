@@ -1,6 +1,6 @@
 """Built places of Oruna, first set. The drawings are in _oruna_old.py (Domewrights) and _oruna_new.py (the Namers)."""
 from worlds._fit import fit
-from worlds import _oruna_old as old, _oruna_new as new
+from worlds import _oruna_old as old, _oruna_new as new, _oruna_old2 as old2, _oruna_new2 as new2
 
 fit("oruna_silent_gate", "The Silent Gate", "oruna", 226964, 20318, old.silent_gate(), "ruin",
     "A ring on the shore that frames the moons. Whatever it opened to, it is closed.",
@@ -18,3 +18,21 @@ fit("oruna_sunken_city", "The Sunken City", "oruna", 89893, 113386, old.sunken_c
 fit("oruna_violet_deep", "Violet Deep", "oruna", 235906, 63814, new.terrace_mine(), "mine",
     "They followed the light down in steps. The pit is shaped like greed: wide at first, then narrow.", lights=1,
     chests=[((-60, 1, -8), "industrial", "chest"), ((54, -17, 0), "industrial", "chest"), ((-52, -23, 4), "industrial", "crate"), ((66, 1, -30), "settlement", "crate")])
+
+# ---- second set
+fit("oruna_silent_colossus", "The Silent Colossus", "oruna", 220738, 137206, old2.silent_colossus(), "ruin",
+    "It sits with a bowl in its lap and waits for the moons. The bowl has never been empty.", edge=34,
+    chests=[((6, 6, -14), "ancient", "chest"), ((-30, 3, 14), "ruin_common", "crate")])
+fit("oruna_sky_chambers", "The Sky Chambers", "oruna", 26206, 49347, old2.sky_chambers(), "ruin",
+    "Three rooms on rocks that never came down. After the stair you have to trust the bridges.",
+    chests=[((16, 43, -8), "ruin_common", "crate"), ((-20, 51, -18), "ancient", "chest"), ((-26, 60, 18), "ancient", "chest")])
+fit("oruna_lost_library", "The Lost Library", "oruna", 205029, 86561, old2.lost_library(), "underground",
+    "You walk down along the shelves. Near the bottom the books are still blank.",
+    chests=[((-34, -61, 0), "ancient", "vault"), ((0, -61, -16), "ancient", "chest"), ((19, -20, 0), "science", "crate")])
+fit("oruna_amber_harbor", "Amber Harbor", "oruna", 309927, 45936, new2.amber_harbor(), "town",
+    "Everything that ever left Oruna by sea left from here. Nobody remembers who feeds the light.", lights=3, turn=3, pad_y=98,
+    pads=[(-36, -26, 40, 22), (0, -28, 40, 22), (36, -26, 40, 22), (-4, 18, 36, 8)],
+    chests=[((14, 38, 56), "shipwreck", "chest"), ((-34, 1, -20), "city", "chest"), ((25, 1, -20), "settlement", "crate"), ((8, 1, -20), "farm", "crate"), ((46, 1, -14), "city", "crate")])
+fit("oruna_glasshouses", "The Glasshouses", "oruna", 242769, 19852, new2.glasshouses(), "settlement",
+    "Bread for three worlds grew here. The harvest went on without anybody.", lights=2,
+    chests=[((0, 1, -18), "farm", "chest"), ((-16, 1, -42), "farm", "crate"), ((11, 1, 38), "settlement", "crate")])

@@ -1,6 +1,6 @@
 """Built places of Ashka, first set: the Black Works of the Namers' smiths, and the kiln of the Domewrights. Drawings in _ashka.py."""
 from worlds._fit import fit
-from worlds import _ashka as d
+from worlds import _ashka as d, _ashka2 as e
 
 fit("ashka_the_foundry", "The Foundry", "ashka", 44352, 10645, d.the_foundry(), "industrial",
     "The smiths came for tungsten and heat, and stopped writing home.", lights=3,
@@ -11,3 +11,16 @@ fit("ashka_dome_kiln", "The Dome Kiln", "ashka", 41326, 32558, d.dome_kiln(), "r
 fit("ashka_deepcore", "Deepcore", "ashka", 63451, 27558, d.deepcore(), "underground",
     "They drilled until the drill came up wet with light. Then they pulled the ladders up.", lights=1,
     chests=[((10, -48, 8), "industrial", "vault"), ((-14, 15, 4), "science", "chest"), ((11, 4, -11), "industrial", "crate")])
+
+# ---- second set
+fit("ashka_pillar_town", "Pillar Town", "ashka", 59746, 35911, e.pillar_town(), "town",
+    "The ground is too hot to sleep on, so they built on the columns and tied them together.", lights=2,
+    chests=[((0, 37, 0), "city", "chest"), ((22, 25, -8), "settlement", "crate"), ((-37, 15, 14), "settlement", "crate"), ((-8, 19, -40), "industrial", "crate")])
+fit("ashka_sulfur_pans", "The Sulfur Pans", "ashka", 77440, 7988, e.sulfur_pans(), "industrial",
+    "They boiled the lake down in steps. The smell kept everybody honest, they said.", lights=2,
+    chests=[((-8, 7, -36), "industrial", "chest"), ((58, 1, -32), "industrial", "crate"), ((-46, 1, -34), "settlement", "crate")])
+fit("ashka_breathing_house", "The Breathing House", "ashka", 76285, 25759, e.breathing_house(), "industrial",
+    "Water goes down cold and comes back as breath. The two towers breathe a little out of step.", lights=2,
+    chests=[((38, 1, 4), "industrial", "chest"), ((50, 1, 38), "settlement", "crate")])
+fit("ashka_procession", "The Procession", "ashka", 71320, 8460, e.procession(), "ruin",
+    "Nine of them, walking toward the fire. The last is whole. The first is only feet.")

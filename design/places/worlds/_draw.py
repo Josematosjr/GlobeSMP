@@ -8,7 +8,7 @@ import numpy as np
 
 KEEP, AIR = 0, 1
 NAMES = ["", "air"]  # block number inside a place -> game block id
-_index = {"air": AIR}
+_index = {"": KEEP, "air": AIR}
 
 
 def block(name):
