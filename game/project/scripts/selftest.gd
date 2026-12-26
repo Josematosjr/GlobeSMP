@@ -8,6 +8,7 @@ var stats := {}
 var tut = null
 var edits := []
 var chat := []
+var answers := [] ## what the nation system answered, without the chat
 var W: GlobeWorld
 var P := {}
 
@@ -239,7 +240,7 @@ func on_msg(k: String, d: Variant) -> void:
 		"stats": stats = d
 		"tut": tut = d
 		"chat": chat.append(d[1])
-		"land_says": chat.append(d)
+		"land_says": chat.append(d); answers.append(d)
 		"arrive", "tp":
 			P.b = d.b
 			P.pos = d.pos

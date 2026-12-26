@@ -68,10 +68,10 @@ func say(t: String) -> void: Net.act("chat", [t])
 func heard(t: String, sec := 60.0) -> void: ok("%s hears \"%s\"" % [who, t], await wait(func(): return said(t), sec))
 ## Asks the nation system for something and returns what it answered, "" when it only did it.
 func nat(a: Array, sec := 1.5) -> String:
-	var n := chat.size()
+	var n := answers.size()
 	Net.act("nation", a)
-	await wait(func(): return chat.size() > n, sec)
-	return " | ".join(chat.slice(n))
+	await wait(func(): return answers.size() > n, sec)
+	return " | ".join(answers.slice(n))
 func own(dx: int, dz: int) -> String: return L.owner(0, C.x + dx, C.z + dz)
 func plots_of(o: String) -> int: return L.held(o) / 4
 func build(p: Vector3i) -> bool:
@@ -162,6 +162,7 @@ func one_ann() -> void:
 	r = await nat(["unclaim", px + 2, pz + 2])
 	ok("land is given up as easily", r.contains("free again") and plots_of("n:" + nid) == 6 and own(64 * 2 + 5, 64 * 2 + 5) == "", r)
 	say("ben leave")
+	await heard("ben left")
 	ok("Ben is gone from the list", await wait(func(): return not nations[nid].members.has("local_ben"), 20))
 	r = await nat(["leave"])
 	ok("a leader stays while others are in... and may leave once alone", r == "" or r.contains("Hand over") or r.contains("You left"), r)
@@ -202,6 +203,7 @@ func one_ben() -> void:
 	r = await nat(["leave"])
 	ok("leaving", r.contains("You left Auria") and not nations[nid].members.has(me), r)
 	ok("then the land is closed to them again", not await build(C + D + Vector3i(0, 1, 0)))
+	say("ben left")
 	await heard("end", 30)
 
 func one_cat() -> void:
