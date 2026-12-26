@@ -42,6 +42,7 @@ class Body: ## somebody who is on the screen or may be in a moment
 	var room := Vector3.ZERO
 	var clip_until := 0.0 ## a move somebody asked for goes on until then
 	var label: Label3D
+	var sign_: Label3D ## what another part shows above them, such as "!"
 	var said: AlienBubble
 	var skip := 0
 	var late := 0.0
@@ -71,6 +72,7 @@ var _dist := PackedFloat32Array()
 var _sort := 0.0
 var _chat := 2.0
 var _spark := 0.0
+var _signs := 0.0
 var _here := false
 var _loading := -1
 var _loaded: Array[AlienRound] = []
@@ -200,6 +202,10 @@ func step(dt: float) -> void:
 					best = d
 					near = b
 	blobs.step(v, feet)
+	_signs -= dt
+	if _signs <= 0.0:
+		_signs = 0.5
+		_show_signs()
 	if near_feet.size(): _tell_robots.call_deferred(near_feet) # after StationClient has emptied the list for this frame
 	_hint()
 	_sounds(dt, eye)
@@ -272,7 +278,9 @@ static func look_of(a: AlienRound) -> Dictionary:
 	var sp := -1
 	for n in Look.SPECIES.size(): if Look.SPECIES[n].id == a.card.get("species", ""): sp = n
 	var o := Look.random(7100 + a.i * 13, sp, int(a.card.get("gender", -1)))
-	if a.card.is_empty() and JOB_LOOK.has(a.job): _put(o, JOB_LOOK[a.job])
+	var looks: Array = AlienRound.texts().get("looks", {}).get(a.job, []) # several looks for one job, from the data
+	if a.card.is_empty() and looks.size(): _put(o, looks[a.i % looks.size()])
+	elif a.card.is_empty() and JOB_LOOK.has(a.job): _put(o, JOB_LOOK[a.job])
 	elif a.job == "kid": _put(o, JOB_LOOK.kid)
 	_put(o, a.card.get("look", {}))
 	return o
@@ -292,6 +300,23 @@ func _label(on: Node3D, text: String) -> Label3D:
 	t.text = text
 	on.add_child(t)
 	return t
+
+## Signs that other parts put above people one can talk to: over() in client/part.gd.
+func _show_signs() -> void:
+	for b in order:
+		if b.label == null: continue
+		var text := ""
+		if b.node.visible and b.far < 1600.0 and not c.hide_ui and b.said == null and not (talk and talk.who == b):
+			for q in c.parts:
+				text = q.over(info(b.who))
+				if text != "": break
+		if text == "" and b.sign_ == null: continue
+		if b.sign_ == null:
+			b.sign_ = _label(b.node, "")
+			b.sign_.font_size = 60
+			b.sign_.position.y = 2.75
+			b.sign_.modulate = Kit.WARM
+		b.sign_.text = text
 
 ## Those who were stopped stay behind their round, then hurry a little until they are back in it.
 func _times(dt: float) -> void:
@@ -430,7 +455,7 @@ func _sounds(dt: float, eye: Vector3) -> void:
 		var list := order.filter(func(b): return b.node.visible and b.wants and b.far < 260.0 and b.said == null and not b.who.walks and lines.has(b.who.doing()) and not (talk and talk.who == b) and b.node.move not in ASLEEP)
 		if list.size():
 			var b: Body = list.pick_random()
-			var of: Array = lines[b.who.doing()]
+			var of: Array = lines.get(b.who.job + ":" + b.who.doing(), lines[b.who.doing()]) # words of their job come first
 			say(b, of.pick_random(), 2.8)
 	_spark -= dt
 	if _spark <= 0.0:
@@ -467,6 +492,9 @@ func _hello(b: Body) -> void:
 func voice(i: int) -> void:
 	var p := 0.55 + (i * 37 % 60) * 0.01
 	for j in 3: get_tree().create_timer(j * 0.09).timeout.connect(func(): c.sfx.play("pop", -13.0, p * [1.0, 1.25, 0.9][j]))
+
+## What other parts are told about somebody.
+func info(a: AlienRound) -> Dictionary: return {"id": a.id, "name": a.card.get("name", ""), "title": a.card.get("title", ""), "job": a.job, "where": "meridian", "b": Station.body(), "pos": a.pos}
 
 func _talk(b: Body) -> void:
 	talk = AlienTalk.new()

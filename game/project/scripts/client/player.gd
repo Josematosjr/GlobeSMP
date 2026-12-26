@@ -98,7 +98,7 @@ func key(k: Key) -> void:
 			var id: String = c.ents.nearest_ship(l, 8.0)
 			if id != "": Net.act("pack", [id])
 		KEY_W:
-			if tap_w > 0: sprinting = true
+			if tap_w > 0 and not Controls.pad: sprinting = true
 			tap_w = 0.28
 		KEY_SPACE:
 			if can_fly and veh == "":

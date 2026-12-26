@@ -152,7 +152,7 @@ func _hud() -> void:
 	cursor.draw.connect(func():
 		if carry.is_empty(): return
 		var s = slot_item(carry.from)
-		if s: Slot.paint(cursor, Rect2(cursor.get_local_mouse_position() - Vector2(24, 24), Vector2(48, 48)), [s[0], carry.count, s[2]]))
+		if s: Slot.paint(cursor, Rect2(Controls.mouse(cursor) - (Vector2(10, 10) if Controls.pad else Vector2(24, 24)), Vector2(48, 48)), [s[0], carry.count, s[2]]))
 	root.add_child(cursor)
 	card = ItemCard.new()
 	card.ui = self
@@ -329,7 +329,7 @@ func _flight(p: Player) -> String:
 	var s := "%d m/s" % absf(p.speed) if absf(p.speed) < 3000 else "%.1f km/s" % (absf(p.speed) / 1000.0)
 	var up := ""
 	if kind == "ship" and c.view.body >= 0 and Data.planets[c.view.body].kind != "station": up = "     altitude " + dist_text(maxf(0, p.l.y - Space.SEA))
-	var keys := {"ship": "[key:W] Fly   [key:Shift] Boost   [key:R] Cruise   [key:S] Brake   [key:Space][key:C] Up and down   [key:F] Land", "rover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:F] Get out", "submersible": "[key:W] Go   [key:Space][key:C] Up and down   [key:F] Get out"}.get(kind, "") as String
+	var keys := {"ship": "[pad:ls] Steer   [key:W] Fly   [key:Shift] Boost   [key:R] Cruise   [key:S] Brake   [key:Space][key:C] Up and down   [key:F] Land", "rover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:F] Get out", "hover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:Shift] Faster   [key:F] Get out", "submersible": "[pad:ls] Steer   [key:W] Go   [key:Space][key:C] Up and down   [key:F] Get out"}.get(kind, "") as String
 	if not p.pilot: keys = "Passenger   [key:F] Get out"
 	return s + ("  cruise" if p.cruise else "") + up + "\n" + (keys if c.now - c.boarded < 25 else "")
 
@@ -447,12 +447,13 @@ func _tabs() -> HBoxContainer:
 		var on: bool = t[0] == name_
 		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
 		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
-		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[key:%s]" % t[3], 11)], 8))
+		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[kb:%s]" % t[3], 11)], 8))
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.add_child(r)
 		b.pressed.connect(func(): if name_ != t[0]: open(t[0]))
 		bar.add_child(b)
+	bar.set_meta("turn", func(by: int): open(tabs[posmod(tabs.map(func(t): return t[0]).find(name_) + by, tabs.size())][0]))
 	return bar
 
 ## The button that closes a screen.
@@ -465,6 +466,7 @@ func _esc() -> Button:
 	k.offset_top = 6
 	x.add_child(k)
 	x.tooltip_text = "Close"
+	x.set_meta("last", true)
 	x.pressed.connect(func(): close())
 	return x
 
@@ -549,7 +551,12 @@ func _bag() -> void:
 	var body := _portrait()
 	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM)], 6)
 	Kit.grow(side)
-	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), grid(0, 9, 9, slots), Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM), Kit.keys("[key:Q] or a click beside the window drops it on the ground", 12, Kit.DIM)], 9)
+	var belt := grid(0, 9, 9, slots)
+	belt.set_meta("first", true)
+	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), belt], 9)
+	if not Controls.pad: # a controller has them in the line at the bottom of the screen
+		left.add_child(Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM))
+		left.add_child(Kit.keys("[key:Q] or a click beside the window drops it on the ground", 12, Kit.DIM))
 	var lp := Kit.panel(16)
 	lp.add_child(left)
 	var rp := Kit.panel()
@@ -720,7 +727,7 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.38)
 		if q[1].id == chosen[1].id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 6, Kit.GLOW))
 		b.pressed.connect(func():
-			if picked == r.id and q[3]: _make(r, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1)
+			if picked == r.id and q[3]: _make(r, 10 if Controls.down(KEY_SHIFT) > 0 else 1)
 			else:
 				picked = r.id
 				_fill_recipes(list, detail))
@@ -815,7 +822,7 @@ func _fill_creative(list: VBoxContainer) -> void:
 	for id in Data.items:
 		if search != "" and not (Data.item_name(id).to_lower().contains(search.to_lower()) or id.contains(search)): continue
 		var b := _item_button(id, 50)
-		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Input.is_physical_key_pressed(KEY_CTRL) else mini(99, int(Data.item(id).stack))]))
+		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Controls.down(KEY_CTRL) > 0 else mini(99, int(Data.item(id).stack))]))
 		g.add_child(b)
 	list.add_child(g)
 
@@ -932,10 +939,10 @@ func _exchange() -> void:
 	var money := Kit.label("", 18, Kit.WARM)
 	var lim := Kit.label("", 13, Kit.DIM)
 	var p := Kit.panel()
-	p.add_child(Kit.col([title("The Exchange", [money]), Kit.row([Kit.col([Kit.head("Sell", 14, Kit.ACCENT), Kit.scroll(sell, 410, 380), lim]), Kit.col([Kit.head("Buy", 14, Kit.ACCENT), Kit.scroll(buy, 410, 380), Kit.label("Hold Shift to trade 10 at a time. Other players sell cheaper.", 13, Kit.DIM)])], 18)], 12))
+	p.add_child(Kit.col([title("The Exchange", [money]), Kit.row([Kit.col([Kit.head("Sell", 14, Kit.ACCENT), Kit.scroll(sell, 410, 380), lim]), Kit.col([Kit.head("Buy", 14, Kit.ACCENT), Kit.scroll(buy, 410, 380), Kit.keys("Hold [key:Shift] to trade 10 at a time. Other players sell cheaper.", 13, Kit.DIM)])], 18)], 12))
 	center(p)
 	var line := func(id: String, price: int, side: String, note: String, ok: bool) -> Control:
-		var b := Kit.button(("Sell " if side == "sell" else "Buy ") + Kit.money(price), func(): Net.act("trade", [side, id, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1]); c.sfx.play("pop", -8))
+		var b := Kit.button(("Sell " if side == "sell" else "Buy ") + Kit.money(price), func(): Net.act("trade", [side, id, 10 if Controls.down(KEY_SHIFT) > 0 else 1]); c.sfx.play("pop", -8))
 		b.disabled = not ok
 		var r := Kit.row([Kit.icon(Tex.icon(id), 30), Kit.label(Data.item_name(id), 15), Kit.label(note, 13, Kit.DIM), Kit.space(), b])
 		r.set_meta("item", id)
@@ -1059,23 +1066,23 @@ func _pause() -> void:
 	p.add_child(v)
 	center(p)
 
+var help_on := "" ## which page of the controls is open
+## Everything one can press, straight from the table of the controls, with the keys or buttons of the device in use.
 func _help() -> void:
-	var p := Kit.panel(24)
+	var pages := {"foot": "On foot", "ship": "In a ship", "drive": "In a vehicle", "menu": "In menus"}
+	if help_on == "": help_on = c.controls.last
 	var g := GridContainer.new()
 	g.columns = 6
 	g.add_theme_constant_override("h_separation", 16)
 	g.add_theme_constant_override("v_separation", 8)
-	for q in [["[key:W][key:A][key:S][key:D]", "Move"], ["[key:E]", "Inventory and crafting"], ["[key:F]", "Get in or out"],
-		["[key:Space]", "Jump, swim up"], ["[key:M]", "Map"], ["[key:G]", "Call your ship"],
-		["[key:Ctrl]", "Sprint"], ["[key:N]", "Nation and land"], ["[key:H]", "Open its hold"],
-		["[key:Shift]", "Sneak"], ["[key:Tab]", "Players and friends"], ["[key:P]", "Pack it up"],
-		["[key:LMB]", "Break, hit"], ["[key:T]", "Chat"], ["[key:V]", "Change camera"],
-		["[key:RMB]", "Place, use, eat, wear"], ["[key:/]", "Commands"], ["[key:F1]", "Hide the screen texts"],
-		["[key:Wheel] [key:1]-[key:9]", "Choose item"], ["[key:Esc]", "Menu"], ["[key:F2]", "Take a picture"],
-		["[key:Q]", "Drop one, or all with Ctrl"], ["[key:U]", "Climb out near a crash"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
-		g.add_child(Kit.keys(q[0], 15))
-		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 150))
-	p.add_child(Kit.col([title("Controls"), g], 18))
+	for q in Controls.table(help_on, c.role == "admin"):
+		g.add_child(KeyText.make(q[0], 15))
+		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 176))
+	var bar := Kit.row([], 6)
+	for k in pages: bar.add_child(Kit.button(pages[k], func(): help_on = k; open("help"), k == help_on))
+	bar.set_meta("turn", func(by: int): help_on = pages.keys()[posmod(pages.keys().find(help_on) + by, 4)]; open("help"))
+	var p := Kit.panel(24)
+	p.add_child(Kit.col([title("Controls"), bar, Kit.sized(g, 0, 330)], 16))
 	center(p)
 
 func _settings() -> void:
