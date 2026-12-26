@@ -8,7 +8,6 @@ const HEAR := 24.0 ## how far a piano carries, in blocks
 var beds := {} ## "body:x:y:z" -> [player ids], of people who are here now
 var seats := {} ## "body:x:y:z" -> player id
 var noise := {} ## player id -> when they last made a sound
-var hot := {} ## box -> is this furnace lit? Only those that burned since the start.
 var lids := {} ## box -> [body, place] of chests that somebody has open
 var falling: Array = [] ## [body, place] of torches whose wall or floor went away
 
@@ -133,10 +132,7 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 				s.tell(p, "The lid can't open. There is a block on top of it.", "#ffd27a")
 				return true
 			var k := _box(p.b, Pieces.root(at, id), d)
-			p.box = k
-			if d.has("lid") and not lids.has(k):
-				lids[k] = [p.b, at]
-				_lid(lids[k], 1)
+			s.look_into(p, k)
 			s.send(p, "box", [k, s.boxes[k], true])
 		"bed": _bed(p, Pieces.root(at, id))
 		"loot": return false
@@ -147,28 +143,38 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 func _lid(l: Array, open: int) -> void:
 	for q in s.players.values(): if q.ready and q.b == l[0] and Vector3(Space.wrap_dx(Data.planets[l[0]], q.pos[0] - l[1].x), q.pos[1] - l[1].y, q.pos[2] - l[1].z).length() < 64.0: s.send(q, "home_lid", [l[0], l[1].x, l[1].y, l[1].z, open])
 
-func step(_dt: float) -> void:
-	for k in lids.keys():
-		if s.players.values().any(func(q): return q.box == k): continue
-		_lid(lids[k], 0)
-		lids.erase(k)
-	if not falling.is_empty(): _fall({})
+func opened(p: Dictionary, k: String) -> void:
+	if lids.has(k) or not s.boxes.has(k) or s.boxes[k].type != "chest": return
+	var at := _place_of(k)
+	if not Pieces.of(s.world(p.b).get_block(at.x, at.y, at.z)).has("lid"): return
+	lids[k] = [p.b, at]
+	_lid(lids[k], 1)
 
-## A furnace is lit exactly as long as something smelts in it. Called while it works and once when it stops.
-func glow(k: String, on: bool) -> void:
-	if hot.get(k, false) == on and (on or hot.has(k) or not s.boxes.has(k) or s.boxes[k].burn <= 0): return # at the start one may have burned out unseen
-	var q := Array(k.split(":")).map(func(v): return int(v))
-	if on: hot[k] = true
-	else: hot.erase(k)
-	var w: GlobeWorld = s.world(q[0])
-	w.ensure(q[1] >> 5, q[3] >> 5)
-	var id := w.get_block(q[1], q[2], q[3])
+func closed(_p: Dictionary, k: String) -> void:
+	if not lids.has(k) or s.players.values().any(func(q): return q.box == k): return
+	_lid(lids[k], 0)
+	lids.erase(k)
+
+func _place_of(k: String) -> Vector3i:
+	var q := k.split(":")
+	return Vector3i(int(q[1]), int(q[2]), int(q[3]))
+
+func step(_dt: float) -> void: if not falling.is_empty(): _fall({})
+
+## A furnace is lit exactly as long as something smelts in it.
+func burning(k: String, on: bool) -> void:
+	var b := int(k.get_slice(":", 0))
+	var at := _place_of(k)
+	var w: GlobeWorld = s.world(b)
+	if not w.is_loaded(at.x, at.z):
+		if not on and s.boxes.has(k) and s.boxes[k].burn <= 0: return # after a start: it was dark when it was saved
+		w.ensure(at.x >> 5, at.z >> 5)
+	var id := w.get_block(at.x, at.y, at.z)
 	var d := Pieces.of(id)
-	if d.get("use", "") != "furnace" or not d.has("on") or d.lit == int(on): return
-	s.set_block(q[0], q[1], q[2], q[3], Pieces.with(id, int(on)))
+	if d.get("use", "") == "furnace" and d.has("on") and d.lit != int(on): s.set_block(b, at.x, at.y, at.z, Pieces.with(id, int(on)))
 
-## Torches beside a block that went away. Keep it fast: this hears of every change in the world.
-func changed(b: int, x: int, y: int, z: int, id: int) -> void:
+## Torches beside a block that went away.
+func _torches(b: int, x: int, y: int, z: int, id: int) -> void:
 	if id > 0 and Data.blocks[id].shape == "cube" and Data.blocks[id].solid: return
 	var w: GlobeWorld = s.world(b)
 	for v in [Vector3i.UP, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
@@ -282,7 +288,8 @@ func joined(p: Dictionary) -> void:
 		_home(p)
 	else: _lost(p)
 
-func changed(b: int, x: int, y: int, z: int, id: int) -> void:
+func changed(b: int, x: int, y: int, z: int, id: int) -> void: # keep it fast: it hears of every change in the world
+	_torches(b, x, y, z, id)
 	if seats.size():
 		var k := key(b, Vector3i(x, y, z))
 		if seats.has(k) and Pieces.of(maxi(0, id)).get("use") != "seat": seats.erase(k)

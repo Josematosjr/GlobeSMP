@@ -4,7 +4,6 @@ extends ClientPart
 
 const SWING := 0.28 ## seconds a door takes
 const LID := 0.45 ## and the lid of a chest
-const WIDE := 1.9 ## how far a lid opens
 
 var seat := {} ## where we sit: {"x", "y", "z" in the world, "yaw", "out": the way one gets up}
 var moving: Array = [] ## doors that swing right now
@@ -256,7 +255,7 @@ func _raise(at: Vector3i, m: Dictionary, dt: float) -> bool:
 	var k: float = m.t
 	k = 1.0 + 2.2 * pow(k - 1.0, 3) + 1.2 * pow(k - 1.0, 2) if m.open else k * k # quick, a little too far, and back
 	var mid := Vector3(0.5, 0, 0.5)
-	m.node.transform = Transform3D(Basis(), c.view.loc([float(at.x), float(at.y), float(at.z)]) + mid) * Transform3D(Basis(Vector3.UP, m.turn * PI / 2), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, -WIDE * k), m.pivot - mid) * Transform3D(Basis(), -m.pivot)
+	m.node.transform = Transform3D(Basis(), c.view.loc([float(at.x), float(at.y), float(at.z)]) + mid) * Transform3D(Basis(Vector3.UP, m.turn * PI / 2), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, -Models.WIDE * k), m.pivot - mid) * Transform3D(Basis(), -m.pivot)
 	return false
 
 # ---------------------------------------------------------------- piano

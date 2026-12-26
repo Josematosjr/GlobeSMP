@@ -268,6 +268,11 @@ func step(dt: float) -> void:
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
+		for q in c.parts:
+			var own: String = q.says(p.target, p.held())
+			if own != "":
+				h = own
+				break
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
 	aim_label.text = a
 	hint.text = h

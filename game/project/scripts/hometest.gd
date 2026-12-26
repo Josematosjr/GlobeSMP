@@ -8,6 +8,7 @@ var sat := []
 var home := {} ## what the map shows as home
 var swung := 0
 var died := 0
+var lids := [] ## [open or shut, x] of every lid that moved
 
 func _ready() -> void:
 	var Main := preload("res://scripts/main.gd")
@@ -40,6 +41,7 @@ func _news(k: String, d: Variant) -> void:
 		"home_swing": swung += 1
 		"home": home = d
 		"died": died += 1
+		"home_lid": lids.append([d[4], posmod(d[1] - at.x, Data.planets[0].width)])
 func go(x: float, y: float, z: float) -> void:
 	var s: int = P.seq
 	cmd("tp %f %f %f" % [at.x + x + 0.5, at.y + y, at.z + z + 0.5])
@@ -75,7 +77,7 @@ func one_ann() -> void:
 	await put("oak_door", 1, 0, 0, 0, 1)
 	ok("a second one has its hinge on the other side", await now(1, 0, 0, "oak_door~flip"), see(1, 0, 0))
 	use(0, 1, 0)
-	ok("both open together, whichever half is used", await now(0, 0, 0, "oak_door~on") and see(1, 1, 0) == "oak_door~part1-on-flip", see(1, 1, 0))
+	ok("both open together, whichever half is used", await now(0, 0, 0, "oak_door~on") and await now(1, 1, 0, "oak_door~part1-on-flip"), see(1, 1, 0))
 	ok("and swing on the screen first", swung == 1)
 	print("SCENE door open")
 	ok("Ben closes them", await wait(func(): return see(0, 0, 0) == "oak_door", 20))
@@ -173,3 +175,90 @@ func two_ben() -> void:
 	ok("an accident after the restart", await die())
 	await rest(0.4)
 	ok("Ben wakes up beside the camp bed", far(-6, 6) < 2.0, str(P.pos))
+
+# ---------------------------------------------------------------- torches, chests and furnaces, on a server of their own
+func fill(item: String, n: int, to: int) -> void:
+	await take(item, n)
+	for i in inv.size(): if inv[i] and inv[i][0] == item: return Net.act("move", [i, 100 + to, n])
+
+func hot_ann() -> void:
+	cmd("fill %d %d %d %d %d %d stone" % [at.x - 12, at.y - 1, at.z - 12, at.x + 12, at.y - 1, at.z + 12])
+	cmd("setblock %d %d %d stone" % [at.x, at.y + 1, at.z - 5])
+	await now(0, 1, -5, "stone")
+	await go(0, 0, -1)
+	await put("torch", 0, 1, -4, 0, 1)
+	ok("a torch hangs on a wall", await now(0, 1, -4, "torch~flip"), see(0, 1, -4))
+	await put("torch", 1, 1, -5, 3, 1)
+	ok("and finds the wall by itself", await now(1, 1, -5, "torch~flip~1"), see(1, 1, -5))
+	await put("torch", 2, 0, -4, 2, 0)
+	ok("on the ground it stands as it always did", await now(2, 0, -4, "torch"), see(2, 0, -4))
+	await put("torch", 3, 2, -3, 0, 1)
+	ok("it doesn't hang in the air", see(3, 2, -3) == "air" and count("torch") >= 1, see(3, 2, -3))
+	await take("diamond_pickaxe" if Data.items.has("diamond_pickaxe") else "iron_pickaxe")
+	var n := count("torch")
+	await smash(0, 1, -5)
+	ok("torches come down with their wall, into the bag", await now(0, 1, -4, "air") and await now(1, 1, -5, "air") and count("torch") == n + 2, "%d %d" % [n, count("torch")])
+	cmd("setblock %d %d %d air" % [at.x + 2, at.y - 1, at.z - 4])
+	ok("and when the ground goes without a player", await now(2, 0, -4, "air"), see(2, 0, -4))
+	# a chest
+	await put("chest", 2, 0, 0, 1)
+	ok("the front of a chest looks at who puts it down", await now(2, 0, 0, "chest~1"), see(2, 0, 0))
+	await wait(func(): return chat.any(func(t): return "watching" in t), 40)
+	use(2, 0, 0)
+	ok("it opens", await wait(func(): return got.has("box") and got.box[1].slots.size() == 27, 3))
+	await fill("gold_ingot", 3, 4)
+	await rest(1.0)
+	Net.act("close", [])
+	ok("the lid went up and down", await wait(func(): return lids == [[1, 2], [0, 2]], 3), str(lids))
+	cmd("setblock %d %d %d stone" % [at.x + 2, at.y + 1, at.z])
+	await now(2, 1, 0, "stone")
+	got.erase("box")
+	use(2, 0, 0)
+	ok("a full block on top keeps it shut", await wait(func(): return chat.any(func(t): return "on top" in t), 3) and not got.has("box") and lids.size() == 2)
+	cmd("setblock %d %d %d oak_slab" % [at.x + 2, at.y + 1, at.z])
+	await now(2, 1, 0, "oak_slab")
+	use(2, 0, 0)
+	ok("half a block doesn't", await wait(func(): return got.has("box") and got.box[1].slots[4] != null, 3))
+	Net.act("close", [])
+	# a furnace
+	await put("furnace", -2, 0, 0, 2)
+	ok("a new furnace is dark", await now(-2, 0, 0, "furnace~2") and Data.blocks[Data.bid("furnace~2")].light == 0, see(-2, 0, 0))
+	use(-2, 0, 0)
+	await fill("raw_copper", 1, 0)
+	await rest(0.8)
+	ok("still dark without fuel", see(-2, 0, 0) == "furnace~2", see(-2, 0, 0))
+	await fill("coal", 1, 1)
+	ok("it burns while it smelts", await now(-2, 0, 0, "furnace~on~2") and Data.blocks[Data.bid("furnace~on~2")].light > 5, see(-2, 0, 0))
+	ok("and goes out when everything is done, with heat left", await wait(func(): return see(-2, 0, 0) == "furnace~2", 20) and got.has("box") and got.box[1].slots[2] != null and got.box[1].burn > 0, str(got.box[1]))
+	await fill("raw_copper", 20, 0)
+	await fill("coal", 9, 1)
+	ok("and burns again", await now(-2, 0, 0, "furnace~on~2"), see(-2, 0, 0))
+	await put("stove", -4, 0, 0)
+	use(-4, 0, 0)
+	await fill("raw_copper", 1, 0)
+	await fill("coal", 1, 1)
+	ok("a stove does the same", await now(-4, 0, 0, "stove~on") and await wait(func(): return see(-4, 0, 0) == "stove", 20), see(-4, 0, 0))
+	use(2, 0, 0) # the server dies while this chest is open
+	await rest(3.0)
+
+func hot_ben() -> void:
+	await go(0, 0, 4)
+	ok("Ben sees the chest", await wait(func(): return see(2, 0, 0) == "chest~1", 40))
+	Net.act("chat", ["watching"])
+	ok("and its lid, though only Ann looks inside", await wait(func(): return lids.size() >= 2, 20) and lids[0] == [1, 2] and lids[1] == [0, 2] and see(2, 0, 0) == "chest~1", str(lids))
+	ok("Ben sees the furnace burn", await wait(func(): return see(-2, 0, 0) == "furnace~on~2", 30))
+
+func cold_ben() -> void:
+	await go(0, 0, 3)
+	ok("after a sudden stop the furnace goes on burning", await wait(func(): return see(-2, 0, 0) == "furnace~on~2", 6), see(-2, 0, 0))
+	ok("and the chest is shut", see(2, 0, 0) == "chest~1" and lids.is_empty(), see(2, 0, 0))
+	use(2, 0, 0)
+	ok("with everything in it", await wait(func(): return got.has("box") and got.box[1].slots[4] == ["gold_ingot", 3, 0], 3), str(got.get("box")))
+	use(-2, 0, 0)
+	ok("looking elsewhere shuts it", await wait(func(): return lids == [[1, 2], [0, 2]], 3), str(lids))
+	await wait(func(): return got.has("box") and got.box[1].type == "furnace" and got.box[1].slots[0] != null, 3)
+	Net.act("quick", [100])
+	ok("a furnace that is emptied goes dark", await now(-2, 0, 0, "furnace~2"), see(-2, 0, 0))
+	var n := count("raw_copper")
+	await smash(-2, 0, 0)
+	ok("and gives itself and its things when it is broken", see(-2, 0, 0) == "air" and count("coal") > 0 and count("copper_ingot") > 0 and count("raw_copper") == n, "%s %d %d" % [see(-2, 0, 0), count("coal"), count("copper_ingot")])

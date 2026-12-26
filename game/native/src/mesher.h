@@ -604,7 +604,11 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 							c.s[k] = float(a) / n; c.l[k] = std::max(float(b) / n, float(d.light) * 0.8f);
 						}
 						int turn = d.turn;
-						if (d.look) for (int t : { 0, 2, 1, 3 }) if (!opaque(i + DI[FACE_TURN[(d.turn + t) & 3][4]])) { turn = (d.turn + t) & 3; break; } // same in Pieces.facing
+						if (d.look) { // best with a wall behind it, else just open in front. The same rule is in Pieces.facing.
+							auto wall = [&](int t) { return opaque(i + DI[FACE_TURN[t & 3][4]]); };
+							int best = 0;
+							for (int t : { 3, 1, 2, 0 }) if (const int k = wall(d.turn + t) ? 0 : (wall(d.turn + t + 2) ? 2 : 1); k && k >= best) { best = k; turn = (d.turn + t) & 3; }
+						}
 						draw_model(d, links, x, y, z, c, out.g[G_MODEL], turn);
 						if (const BlockDef *r = rug_under(i)) draw_model(*r, links_from(*r), x, y, z, c, out.g[G_MODEL], r->turn);
 					}

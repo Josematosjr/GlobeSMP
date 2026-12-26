@@ -498,16 +498,16 @@ func _furnace(m: Models.Maker, on: bool) -> void:
 		m.block(x * 7.4, 9.4, -3.4, x * 8, 12.4, 2, pale, 0.3)
 	m.block(-5, 11, 4, 5, 13.2, 7.4, deep, 0.4)
 	m.bar(-5, 2.6, 4.9, 5, 11, 5.1, BLACK)
-	m.block(-4.4, 2.6, 5, -1.2, 4.2, 7, Color("3a3136"), 0.4)
-	m.block(-0.8, 2.6, 5, 2, 4.8, 7, Color("453a3c"), 0.4)
-	m.block(2.2, 2.6, 5, 4.6, 4, 7, Color("3a3136"), 0.4)
-	m.block(-3, 14.4, -5, 3, 16, 1, BLACK, 0.0) # soot
+	m.block(-4.4, 2.6, 5, -1.2, 4.2, 7, Color("3a3136"), 0.0)
+	m.block(-0.8, 2.6, 5, 2, 4.8, 7, Color("453a3c"), 0.0)
+	m.block(2.2, 2.6, 5, 4.6, 4, 7, Color("3a3136"), 0.0)
+	m.bar(-3, 15, -5, 3, 16.03, 1, BLACK) # the hole for the smoke
 	if on:
 		m.bar(-5, 2.6, 5.1, 5, 11, 5.15, Color("5a2413"))
 		m.light(-4.4, 2.8, 5.15, 4.4, 5.4, 5.3, Color(0.95, 0.38, 0.08))
 		for q in [[-3.1, 1.3, 8.2], [0.0, 1.7, 10.2], [3.0, 1.3, 7.4]]:
 			m.block(q[0] - q[1], 4, 5.3, q[0] + q[1], q[2], 6.4, Color(1.0, 0.50, 0.10), 0.4, Hull.GLOW)
-			m.block(q[0] - q[1] * 0.5, 4, 6.2, q[0] + q[1] * 0.5, q[2] - 2, 6.9, Color(1.0, 0.82, 0.34), 0.3, Hull.GLOW)
+			m.block(q[0] - q[1] * 0.5, 4, 6.2, q[0] + q[1] * 0.5, q[2] - 2, 6.9, Color(1.0, 0.82, 0.34), 0.0, Hull.GLOW)
 	for x in [-2.5, 0, 2.5]: m.bar(x - 0.35, 2.6, 7.2, x + 0.35, 11, 7.6, DARK)
 func furnace(m: Models.Maker) -> void: _furnace(m, false)
 func furnace_on(m: Models.Maker) -> void: _furnace(m, true)
@@ -518,12 +518,12 @@ func chest_box(m: Models.Maker) -> void:
 	m.bar(-5.6, 8.6, -5.4, 5.6, 8.66, 5.2, Color("2a1c14"))
 	m.mat = PLATE
 	m.block(-6.9, 0, -6.6, 6.9, 1.6, 6.5, DARK, 0.3)
-	for x in [-1, 1]: m.block(x * 5.4, 0.6, -6.55, x * 3.6, 8.58, 6.6, DARK, 0.2)
+	for x in [-1, 1]: m.block(x * 5.4, 0.6, -6.55, x * 3.6, 8.5, 6.6, DARK, 0.2)
 func chest_lid(m: Models.Maker) -> void:
 	m.mat = WOOD
 	m.block(-6.9, 8.6, -6.6, 6.9, 12.8, 6.5, Color("bd8149"), 1.2, Hull.BODY, true)
 	m.mat = PLATE
-	for x in [-1, 1]: m.block(x * 5.4, 8.6, -6.6, x * 3.6, 13, 6.8, DARK, 0.9, Hull.BODY, true)
+	for x in [-1, 1]: m.block(x * 5.4, 8.5, -6.6, x * 3.6, 13, 6.8, DARK, 0.9, Hull.BODY, true)
 	m.block(-1.6, 6.4, 6.3, 1.6, 10.4, 7.4, BRASS, 0.4, Hull.BODY, true)
 	m.bar(-0.45, 7.2, 7.4, 0.45, 8.7, 7.5, BLACK)
 func chest(m: Models.Maker) -> void:

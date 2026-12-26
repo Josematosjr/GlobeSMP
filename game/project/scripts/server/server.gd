@@ -22,6 +22,7 @@ var players := {} ## peer -> player
 var by_id := {} ## player id -> player, only those online
 var ships := {}
 var boxes := {} ## "body:x:y:z" -> chest, furnace
+var lit := {} ## furnace -> does it smelt right now
 var fires := {} ## the furnaces that may be working; all others cost nothing
 var beasts := {} ## planet index -> {id: animal}
 var dirty := {} ## [kind, id] pairs to save, as "kind|id"
@@ -332,7 +333,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	if who.role == "admin": p.role = "admin"
 	elif not dev: p.role = "player"
 	var skin = a.get("skin")
-	if skin is PackedByteArray and skin.size() > 0: set_skin(p, skin)
+	if skin is PackedByteArray and skin.size() > 0 and parts.all(func(q): return q.dress(p, skin)): set_skin(p, skin)
 	by_id[p.id] = p
 	settle(p)
 	p.ready = true
@@ -396,6 +397,7 @@ func _on_leave(peer: int) -> void:
 	var p: Dictionary = players[peer]
 	players.erase(peer)
 	if not p.ready: return
+	look_into(p, "")
 	for q in parts: q.left(p)
 	yard.aloft.note(p)
 	p.ready = false
@@ -789,9 +791,12 @@ func _slow(dt: float) -> void:
 			elif p.food <= 0 and p.hp > 8: hurt(p, 0.5 * dt, "hunger")
 			if Engine.get_process_frames() % 300 < 31: p.stat_dirty = true
 	for k in fires.keys():
-		var hot: bool = boxes.has(k) and _furnace(k, boxes[k], dt)
-		part("home").glow(k, hot)
-		if not hot: fires.erase(k)
+		var on: bool = boxes.has(k) and _furnace(k, boxes[k], dt)
+		if not on: fires.erase(k)
+		if lit.get(k) == on: continue # unknown at first, so each one is told once after a start
+		lit[k] = on
+		if not boxes.has(k): lit.erase(k)
+		for q in parts: q.burning(k, on)
 
 ## Returns false when it has nothing to do until somebody changes what is in it.
 func _furnace(k: String, f: Dictionary, dt: float) -> bool:
@@ -1218,6 +1223,15 @@ func act_climb(p: Dictionary, _a: Array) -> void:
 	to[1] = ground(p.b, to[0], to[2])
 	teleport(p, p.b, to)
 
+## What a player looks into: a chest, a furnace, a ship's hold, or "" for nothing.
+func look_into(p: Dictionary, key: String) -> void:
+	if p.box == key: return
+	var was: String = p.box
+	p.box = key
+	for q in parts:
+		if was != "": q.closed(p, was)
+		if key != "": q.opened(p, key)
+
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
 	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
@@ -1320,7 +1334,7 @@ func act_use(p: Dictionary, a: Array) -> void:
 			if not boxes.has(key):
 				if Data.blocks[id].use != "furnace": return
 				boxes[key] = {"type": "furnace", "slots": [null, null, null], "burn": 0.0, "prog": 0.0} # one that stands in a town
-			p.box = key
+			look_into(p, key)
 			send(p, "box", [key, boxes[key], true])
 		"loot": loot.open(p, x, y, z, Data.blocks[id])
 		"exchange":
@@ -1421,7 +1435,7 @@ func act_exit(p: Dictionary, a: Array) -> void:
 func act_hold(p: Dictionary, a: Array) -> void:
 	var s: Dictionary = ships.get(str(a[0]), {})
 	if s.is_empty() or yard.busy(s.id) or not yard.may_fly(p, s) or (p.veh != s.id and (s.b != p.b or p.b < 0 or Vector3(s.pos[0] - p.pos[0], s.pos[1] - p.pos[1], s.pos[2] - p.pos[2]).length() > 6.0 + Ships.radius(s.item))): return
-	p.box = "ship:" + s.id
+	look_into(p, "ship:" + s.id)
 	send(p, "box", [p.box, {"type": "ship", "slots": s.cargo}, true])
 
 # ------------------------------------------------------------------ tutorial
@@ -1523,8 +1537,8 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 		"start": if a.size() == 1: start_on(p, str(a[0]))
 		"skin":
 			if a.size() == 1 and a[0] is PackedByteArray:
-				set_skin(p, a[0])
-				broadcast("who", card(p))
+				if parts.all(func(q): return q.dress(p, a[0])): set_skin(p, a[0])
+				broadcast("who", card(p)) # also when it was refused: their game shows the new one already
 		"chat": if a.size() == 1: chat(p, str(a[0]).substr(0, 240))
 		"command": if a.size() == 1: tell(p, commands.run(p, str(a[0]).substr(0, 400)), "#cfd8e3")
 		"console":
@@ -1549,7 +1563,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 		"eat": act_eat(p, a)
 		"drop": act_drop(p, a)
 		"hit": act_hit(p, a)
-		"close": p.box = ""
+		"close": look_into(p, "")
 		"board": act_board(p, a)
 		"exit": act_exit(p, a)
 		"pack": act_pack(p, a)

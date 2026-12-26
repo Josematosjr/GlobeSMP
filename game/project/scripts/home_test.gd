@@ -82,6 +82,24 @@ static func _bodies(ok: Callable) -> void:
 	var hit := w.raycast(o.x, o.z, Vector3(0.5, o.y + 1.6, 2.5), Vector3(0, -0.25, -1).normalized(), 5.0, false)
 	ok.call("one points at the top of the table", hit.get("id") == Data.bid("oak_table") and absf(hit.normal.y) + absf(hit.normal.z) == 1.0 and is_equal_approx(hit.hi.y, 1.0), str(hit))
 	clear.call()
+	# thin things on the ground are no higher than they look
+	w.set_block(o.x, o.y, o.z, Data.bid("pebbles"))
+	w.set_block(o.x, o.y, o.z - 1, Data.bid("stone"))
+	hit = w.raycast(o.x, o.z, Vector3(0.5, o.y + 1.6, 2.5), Vector3(0, -0.45, -1).normalized(), 6.0, false)
+	ok.call("one digs what is behind pebbles, right above them", hit.get("id") == Data.bid("stone") and int(hit.z) == o.z - 1, str(hit))
+	hit = w.raycast(o.x, o.z, Vector3(0.5, o.y + 1.6, 1.5), Vector3(0, -1.6, -1).normalized(), 6.0, false)
+	ok.call("and can still pick them up", hit.get("id") == Data.bid("pebbles") and hit.hi.y < 0.1 and hit.normal.y == 1.0, str(hit))
+	clear.call()
+	var at := Vector3i(o.x, o.y, o.z)
+	w.set_block(at.x, at.y, at.z - 1, Data.bid("loot_chest"))
+	w.set_block(at.x, at.y, at.z, Data.bid("stone"))
+	ok.call("a loot chest turns its front to an open side", Pieces.facing(w, at - Vector3i(0, 0, 1), Data.bid("loot_chest")) == 2)
+	w.set_block(at.x, at.y, at.z, 0)
+	w.set_block(at.x + 1, at.y, at.z - 1, Data.bid("stone"))
+	ok.call("and rather has a wall behind it", Pieces.facing(w, at - Vector3i(0, 0, 1), Data.bid("loot_chest")) == 3)
+	w.set_block(at.x, at.y, at.z, Data.bid("oak_slab"))
+	ok.call("a torch hangs on full sides only", not Pieces.firm(Data.bid("oak_slab"), Vector3i(0, 0, 1)) and Pieces.firm(Data.bid("oak_slab~flip"), Vector3i.UP) and Pieces.firm(Data.bid("stone"), Vector3i(1, 0, 0)) and not Pieces.firm(Data.bid("pebbles"), Vector3i.UP) and not Pieces.firm(Data.bid("chest"), Vector3i.UP) and Pieces.firm(Data.bid("furnace"), Vector3i.UP))
+	clear.call()
 
 ## The data: every way of a piece finds its way back, everything can be made, nothing lacks a sentence.
 static func _table(ok: Callable) -> void:

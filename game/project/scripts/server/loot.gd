@@ -91,7 +91,7 @@ func open(p: Dictionary, x: int, y: int, z: int, bl: Dictionary) -> void:
 		p.loot[c.key] = {"at": int(Time.get_unix_time_from_system()), "slots": roll(Data.planets[p.b].id, c.table, bl.grade)}
 		_changed(p, c.key)
 		s.send(p, "looted", [p.b, PackedInt32Array([x, y, z, opened(bl)]), true])
-	p.box = PRE + c.key
+	s.look_into(p, PRE + c.key)
 	s.send(p, "box", [p.box, {"type": "loot", "slots": p.loot[c.key].slots, "name": bl.name, "place": c.place}, true])
 
 static func opened(bl: Dictionary) -> int: return Data.bid("loot_%s_open" % bl.grade)
@@ -166,6 +166,6 @@ func reset(p: Dictionary) -> int:
 	s.store.db.query("DELETE FROM loot WHERE player=?", [p.id])
 	p.loot.clear()
 	p.loot_new.clear()
-	if p.box.begins_with(PRE): p.box = ""
+	if p.box.begins_with(PRE): s.look_into(p, "")
 	s.send(p, "loot_reset", null)
 	return n

@@ -6,6 +6,7 @@ extends RefCounted
 ## Each shape is built facing south (+z) as if placed by somebody who looks north. Units are sixteenths of a block,
 ## x and z from -8 to 8 with 0 in the middle of the cell, y from 0 at the floor.
 
+const WIDE := 1.45 ## how far the lid of a chest opens. A little less than upright, so a wall behind it hides nothing.
 enum {LAMP, PLATE, WOOD, CLOTH, PLAIN, GLASS} ## materials. The first is as bright as its colour, the others are lit.
 
 class Maker extends Hull:

@@ -8,7 +8,7 @@ const HOLE := Color("1c1620")
 
 ## Draws a lid the way it stays when it is open. pivot: the middle of its back edge.
 func _open(m: Models.Maker, lid: Callable, pivot: Vector3) -> void:
-	m.t = Transform3D(Basis(), pivot) * Transform3D(Basis(Vector3.RIGHT, -1.9), Vector3.ZERO) * Transform3D(Basis(), -pivot)
+	m.t = Transform3D(Basis(), pivot) * Transform3D(Basis(Vector3.RIGHT, -Models.WIDE), Vector3.ZERO) * Transform3D(Basis(), -pivot)
 	lid.call(m)
 	m.t = Transform3D()
 
@@ -19,7 +19,7 @@ func loot_crate_box(m: Models.Maker) -> void:
 	m.block(-6.4, 0.4, -6.2, 6.4, 8.6, 5.8, PLANK, 0.2)
 	m.bar(-5.4, 8.6, -5.2, 5.4, 8.66, 4.8, HOLE)
 	for x in [-1, 1]:
-		for z in [-6.6, 6.2]: m.block(x * 7, 0, z - 1.0 if z > 0 else z, x * 5, 8.56, z + 0.2 if z > 0 else z + 1.2, BEAM, 0.3)
+		for z in [-6.6, 6.2]: m.block(x * 7, 0, z - 1.0 if z > 0 else z, x * 5, 8.5, z + 0.2 if z > 0 else z + 1.2, BEAM, 0.3)
 		m.block(x * 7, 0, -5.4, x * 6.3, 1.9, 5.2, BEAM, 0.2)
 	m.block(-5, 0, 5.6, 5, 1.9, 6.3, BEAM, 0.2)
 	for x in [-1, 1]: # a cross of two boards on the front
@@ -29,7 +29,7 @@ func loot_crate_box(m: Models.Maker) -> void:
 func loot_crate_lid(m: Models.Maker, lit := true) -> void:
 	m.mat = WOOD
 	m.block(-6.8, 8.6, -6.5, 6.8, 11.2, 6.2, PLANK.lightened(0.08), 0.3, Hull.BODY, true)
-	for x in [-1, 1]: m.block(x * 7, 8.6, -6.6, x * 5, 12.4, 6.5, BEAM, 0.4, Hull.BODY, true)
+	for x in [-1, 1]: m.block(x * 7, 8.5, -6.6, x * 5, 12.4, 6.5, BEAM, 0.4, Hull.BODY, true)
 	m.block(-5, 10.6, -1, 5, 12, 1, BEAM, 0.3)
 	_lock(m, 6.2, lit)
 func loot_crate(m: Models.Maker) -> void:
@@ -53,14 +53,14 @@ func loot_chest_box(m: Models.Maker) -> void:
 	m.bar(-5.4, 8.6, -5.2, 5.4, 8.66, 5.0, HOLE)
 	m.mat = PLATE
 	m.block(-6.9, 0, -6.6, 6.9, 1.7, 6.5, GOLD, 0.4)
-	for x in [-1, 1]: m.block(x * 6.8, 0.6, -6.5, x * 4.8, 8.58, 6.4, GOLD, 0.3)
+	for x in [-1, 1]: m.block(x * 6.8, 0.6, -6.5, x * 4.8, 8.5, 6.4, GOLD, 0.3)
 func loot_chest_lid(m: Models.Maker, lit := true) -> void:
 	m.mat = WOOD
 	m.block(-6.6, 8.6, -6.4, 6.6, 11, 6.2, OLD.lightened(0.06), 0.3, Hull.BODY, true)
 	m.block(-6.6, 10.6, -5.2, 6.6, 13, 5.0, OLD.lightened(0.14), 1.3)
 	m.mat = PLATE
 	for x in [-1, 1]:
-		m.block(x * 6.9, 8.6, -6.6, x * 4.8, 11.2, 6.5, GOLD, 0.3, Hull.BODY, true)
+		m.block(x * 6.9, 8.5, -6.6, x * 4.8, 11.2, 6.5, GOLD, 0.3, Hull.BODY, true)
 		m.block(x * 6.9, 10.8, -5.4, x * 4.8, 13.3, 5.2, GOLD, 1.3)
 	_lock(m, 6.2, lit, GOLD)
 func loot_chest(m: Models.Maker) -> void:

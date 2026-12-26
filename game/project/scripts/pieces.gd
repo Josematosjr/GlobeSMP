@@ -118,10 +118,12 @@ static func facing(w: GlobeWorld, at: Vector3i, id: int) -> int:
 	var b: Dictionary = Data.blocks[id]
 	var t: int = b.get("turn", 0)
 	if b.get("look", false):
-		for k in [0, 2, 1, 3]:
+		var wall := func(k: int) -> bool:
 			var f := around(Vector3i(0, 0, 1), t + k)
 			var n := w.get_block(at.x + f.x, at.y + f.y, at.z + f.z)
-			if n < 0 or Data.blocks[n].shape != "cube" or Data.blocks[n].get("transparent", false) or n == 0: return (t + k) & 3
+			return n > 0 and Data.blocks[n].shape == "cube" and not Data.blocks[n].get("transparent", false)
+		for k in [0, 2, 1, 3]: if not wall.call(k) and wall.call(k + 2): return (t + k) & 3
+		for k in [0, 2, 1, 3]: if not wall.call(k): return (t + k) & 3
 	return t
 
 ## What a name in the plan of a town means here: its furnaces find their own front.
