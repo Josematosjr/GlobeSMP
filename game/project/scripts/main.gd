@@ -14,6 +14,15 @@ func _ready() -> void:
 	elif "--selftest" in a:
 		var s: Node = load("res://scripts/selftest.gd").new()
 		add_child(s)
+	elif "--bench-stream" in a:
+		await load("res://scripts/client/bench.gd").stream_report(self)
+		get_tree().quit()
+	elif "--bench-server" in a:
+		await load("res://scripts/client/bench.gd").server_report(self, int(arg("--bench-server", "20")))
+		get_tree().quit()
+	elif "--bench-core" in a:
+		load("res://scripts/client/bench.gd").core_report()
+		get_tree().quit()
 	else:
 		var c: Node = load("res://scripts/client/client.gd").new()
 		c.name = "Client"

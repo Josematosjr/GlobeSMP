@@ -991,7 +991,7 @@ func settings_body() -> Control:
 		s.value_changed.connect(func(x): c.opt[key] = x; v.text = fmt.call(x); c.option_changed(key))
 		for n in [Kit.label(t, 15), s, v]: g.add_child(n)
 	var pct := func(x): return "%d%%" % roundi(x * 100)
-	slide.call("View distance", "view", 6, 24, 1, func(x): return "%d blocks" % (int(x) * 32))
+	slide.call("View distance", "view", 4, 24, 1, func(x): return "%d blocks" % (int(x) * 32))
 	slide.call("Picture sharpness", "scale", 0.5, 1.0, 0.05, pct)
 	slide.call("Field of view", "fov", 60, 100, 1, func(x): return "%d" % int(x))
 	slide.call("Mouse speed", "sens", 0.2, 3.0, 0.05, pct)
@@ -1020,4 +1020,5 @@ func settings_body() -> Control:
 				else: c.menu_settings(), c.opt.quality == q))
 		top.add_child(Kit.space())
 		if c.has_method("bench"): top.add_child(Kit.button("Test speed", func(): c.bench()))
+		top.get_child(-1).tooltip_text = "Leaves the world and plays the same scenes on every computer, for about a minute"
 	return Kit.col([top, g, checks], 14)
