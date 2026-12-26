@@ -32,6 +32,7 @@ static func run(host: Node, check: Callable) -> void:
 	t._floor()
 	t._all()
 	t._raiders()
+	t._below()
 	t._sea()
 	t.s.closing = true
 	t.s.queue_free()
@@ -315,6 +316,29 @@ func _roster() -> void:
 	ok.call("every world has enemies of its own", same.is_empty(), ", ".join(same))
 
 ## The ones with a person's body: they fight with their heads.
+## Aeris is peaceful above its clouds, and raiders come in the land below them.
+func _below() -> void:
+	clean()
+	var home := [b, w, X]
+	b = Data.planet_index.aeris
+	w = s.world(b)
+	var pl: Dictionary = Data.planets[b]
+	for i in range(-2, 3): for j in range(-2, 3): w.ensure((42016 >> 5) + i, (41860 >> 5) + j)
+	var p := man(1)
+	p.pos = [42016.5, w.height_at(42016, 41860, 40.0) + 1.0, 41860.5]
+	ok.call("no raiders above the clouds of Aeris, many below", Creatures.danger(pl, 200.0)[0] == 0.0 and Creatures.danger(pl, p.pos[1])[0] > Creatures.DANGER.ashka[0], "%s below at %.0f" % [Creatures.danger(pl, p.pos[1]), p.pos[1]])
+	var came := false
+	for i in 80:
+		var at := Vector2.from_angle(i * 2.4) * (20.0 + i * 0.3)
+		came = life.put(b, "raid", p.pos[0] + at.x, p.pos[1], p.pos[2] + at.y, w, pl, p)
+		if came: break
+	var all: Array = s.beasts[b].values()
+	ok.call("they stand on the lower land", came and all.all(func(a): return Data.animals[a.kind].get("kin") == "raider" and Space.sunk(pl, a.y)), "%s" % [all.map(func(a): return [Data.animals[a.kind].id, int(a.y)])])
+	clean()
+	b = home[0]
+	w = home[1]
+	X = home[2]
+
 func _raiders() -> void:
 	clean()
 	X = X - 10 # inside the stone floor
@@ -445,7 +469,7 @@ static func _finds(ok: Callable) -> void:
 			if not cooked.has(id): bad.append(id + " can't be cooked")
 			elif Data.item(cooked[id]).food <= Data.item(id).food: bad.append(id + " is no better cooked")
 			elif not ("cooked_meats" if "meats" in groups else "cooked_fishes") in Data.item(cooked[id]).get("groups", []): bad.append(cooked[id] + " is in no group")
-		elif Data.items.has(id) and not asked.has(id) and not groups.any(func(g): return asked.has("#" + g)) and Trade.worth(id) <= 0.0: bad.append(id + " is good for nothing")
+		elif Data.items.has(id) and not Data.block_id.has(id) and not asked.has(id) and not groups.any(func(g): return asked.has("#" + g)) and Trade.worth(id) <= 0.0: bad.append(id + " is good for nothing")
 	ok.call("meat and fish can be cooked, the rest is good for something", bad.is_empty(), "%d kinds %s" % [kinds.size(), bad])
 	bad.clear()
 	for q in [["raw_meat", "cook"], ["venison", "cook"], ["crab_meat", "fisher"], ["steak", "tavern"], ["frost_pelt", "tailor"], ["antler", "grocer"]]:

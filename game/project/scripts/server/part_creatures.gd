@@ -795,6 +795,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 		else:
 			if Data.blocks[maxi(0, w.get_block(ix, top + 1, iz))].shape == "liquid" or Data.blocks[w.get_block(ix, top, iz)].get("pattern") == "leaves": return false
 			y = top + (1.0 if k.habitat != "air" else 9.0)
+			if y > py + 28.0: return false # not on top of a spire far above
 	if g in ["night", "cave"] and w.light_near(ix, int(y), iz).y > 0.3: return false # lamps and torches keep them away
 	var pack: Array = k.get("pack", [1, 1])
 	if g == "raid": pack = Creatures.danger(pl, py)[1]
