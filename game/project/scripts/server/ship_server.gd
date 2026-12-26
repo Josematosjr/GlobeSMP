@@ -112,16 +112,30 @@ func fly(ship: Dictionary, plan: Dictionary) -> void:
 	s.broadcast("ferry", plan)
 	s.broadcast("ship", ship)
 
+## A landing place for a ship that has to come down: level ground close by, then further away, and in
+## dense forest or a city on top of whatever is highest below it.
+func _any_spot(b: int, x: float, z: float, item: String, id: String) -> Array:
+	var pl: Dictionary = Data.planets[b]
+	var w: GlobeWorld = s.world(b)
+	var taken := others(b, id) + people(b)
+	for r in [[0.0, 54.0], [57.0, 120.0]]:
+		load_near(b, x, z, r[1] + 10.0)
+		var to := Ships.find_spot(w, pl, x, z, item, r[0], r[1], 0.0, taken)
+		if not to.is_empty(): return to
+	var n := int(ceil(Ships.radius(item))) + 1
+	var top := 1.0
+	for dz in range(-n, n + 1): for dx in range(-n, n + 1): top = maxf(top, Ships.floor_at(w, pl, int(floor(x)) + dx, clampi(int(floor(z)) + dz, 0, pl.depth - 1)))
+	return [x, top, z]
+
 ## A ship whose pilot is gone comes down by itself.
 func bring_down(ship: Dictionary) -> void:
 	if ship.b < 0 or ship.pilot != 0 or busy(ship.id): return
 	var pl: Dictionary = Data.planets[ship.b]
 	if pl.kind == "station" or not Ships.is_ship(ship.item): return
-	load_near(ship.b, ship.pos[0], ship.pos[2], 60.0)
+	load_near(ship.b, ship.pos[0], ship.pos[2], 14.0)
 	var w: GlobeWorld = s.world(ship.b)
 	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2]))) < 1.6: return
-	var to := Ships.find_spot(w, pl, ship.pos[0], ship.pos[2], ship.item, 0.0, 54.0, 0.0, others(ship.b, ship.id) + people(ship.b))
-	if to.is_empty(): return
+	var to := _any_spot(ship.b, ship.pos[0], ship.pos[2], ship.item, ship.id)
 	var f := Basis(Quaternion(ship.q[0], ship.q[1], ship.q[2], ship.q[3]).normalized()).z
 	var from: Array = ship.pos.duplicate()
 	from[1] = minf(from[1], 420.0)
@@ -159,18 +173,22 @@ func in_way(b: int, x: int, y: int, z: int) -> bool:
 	return false
 
 ## Anything else that changes blocks (commands, regrowing trees) makes the ship find a new way from where it is.
-func changed(b: int, x: int, y: int, z: int, id: int) -> void:
-	if ferries.is_empty() or not Data.blocks[id].solid: return
+## `ch` is [x, y, z, block, ...].
+func changed(b: int, ch: PackedInt32Array) -> void:
 	for sid in ferries.keys():
 		var plan: Dictionary = ferries[sid]
-		if plan.b != b or not Ferry.blocks_way(plan, Data.planets[b], s.time, x, y, z): continue
+		if plan.b != b: continue
+		var hit := false
+		for i in range(0, ch.size(), 4):
+			if Data.blocks[ch[i + 3]].solid and Ferry.blocks_way(plan, Data.planets[b], s.time, ch[i], ch[i + 1], ch[i + 2]):
+				hit = true
+				break
+		if not hit: continue
 		var o := Ferry.at(plan, s.time)
 		var ship: Dictionary = s.ships[sid]
 		var pl: Dictionary = Data.planets[b]
 		ferries.erase(sid)
-		load_near(b, plan.to[0], plan.to[2], 60.0)
-		var to := Ships.find_spot(s.world(b), pl, plan.to[0], plan.to[2], ship.item, 0.0, 54.0, 0.0, others(b, sid) + people(b))
-		if to.is_empty(): to = plan.to
+		var to := _any_spot(b, plan.to[0], plan.to[2], ship.item, sid)
 		fly(ship, Ferry.make(s.world(b), pl, sid, ship.item, o.pos, o.yaw, to, s.time, true))
 
 # ------------------------------------------------------------------ placing and riding
@@ -216,6 +234,9 @@ func board(p: Dictionary, a: Array) -> void:
 		s.tell(p, "Wait until it has landed.", "#ffd27a")
 		return
 	if Vector3(Space.wrap_dx(Data.planets[p.b], ship.pos[0] - p.pos[0]), ship.pos[1] - p.pos[1], ship.pos[2] - p.pos[2]).length() > 6.0 + Ships.radius(ship.item): return
+	if ship.get("stored", false): # there is no way to fly out of the hangar's hall
+		s.station.launch(p, ship.id)
+		return
 	if not may_fly(p, ship):
 		s.tell(p, "This belongs to %s. Join their nation to fly together." % ship.owner_name, "#ffd27a")
 		return
@@ -244,12 +265,9 @@ func leave(p: Dictionary) -> void:
 		if ship.pilot != 0 and s.players.has(ship.pilot): s.send(s.players[ship.pilot], "aboard", {"id": ship.id, "pilot": true, "air": true})
 		if ship.pilot == 0 and ship.b < 0:
 			# left in open space: the autopilot brings it to the station
-			var near: Dictionary = Space.nearest(ship.pos)
-			ship.b = Data.planet_index["meridian"]
-			ship.pos = [128.0 + 92.0, 101.2, 128.0]
+			s.station.adopt(ship, Station.spawn())
 			p.b = ship.b
-			p.pos = [128.0 + 84.0, 101.0, 128.5]
-			if near.id != "meridian": p.pos = [128.5, 101.0, 140.5]
+			p.pos = Station.spawn()
 	s.mark("ship", ship.id)
 	s.broadcast("ship", ship)
 	bring_down(ship)

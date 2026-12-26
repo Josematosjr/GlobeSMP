@@ -11,6 +11,7 @@ var friends: Friends
 var commands: Commands
 var backend: Backend
 var yard: ShipServer ## ships: placing, calling, boarding
+var station: StationServer ## landing pads, storage hangar, transit
 var worlds: Array = [] ## by planet index, made on first visit
 var versions := [] ## by planet index: {column: how often it changed}. Players hold the version they were last sent.
 var changes := 0 ## all changes so far
@@ -81,6 +82,7 @@ func _ready() -> void:
 	friends = Friends.new(self)
 	commands = Commands.new(self)
 	yard = ShipServer.new(self)
+	station = StationServer.new(self)
 	backend = Backend.new()
 	backend.server = self
 	add_child(backend)
@@ -336,16 +338,10 @@ func settle(p: Dictionary) -> void:
 	if not p.started: return
 	if p.b < 0: # the server stopped suddenly while they were in space
 		p.b = Data.planet_index["meridian"]
-		p.pos = STATION_ARRIVAL.duplicate()
+		p.pos = Station.spawn()
 	elif p.b >= Data.planets.size(): return
 	elif Data.planets[p.b].kind == "station":
-		var w := world(p.b)
-		var x := int(floor(p.pos[0]))
-		var z := int(floor(p.pos[2]))
-		w.ensure(x >> 5, z >> 5)
-		var stands := false
-		for y in range(int(p.pos[1]) - 6, int(p.pos[1]) + 1): if w.get_block(x, y, z) > 0 and Data.blocks[w.get_block(x, y, z)].solid: stands = true
-		if not stands or _stuck(w, p): p.pos = STATION_ARRIVAL.duplicate()
+		station.check_player(p)
 	elif p.ground != Land.current():
 		var w := world(p.b)
 		var k := Vector2i(int(floor(p.pos[0])) >> 5, int(floor(p.pos[2])) >> 5)
@@ -356,7 +352,6 @@ func settle(p: Dictionary) -> void:
 		mark("ship", s.id)
 	p.ground = Land.current()
 
-const STATION_ARRIVAL := [128.5, 101.0, 140.5]
 func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
 	for dz in [-1, 0, 1]: for dx in [-1, 0, 1]: w.ensure((int(floor(p.pos[0])) + dx) >> 5, clampi(int(floor(p.pos[2])) + dz, 0, Data.planets[p.b].depth - 1) >> 5)
 	var ox := int(floor(p.pos[0]))
@@ -509,6 +504,7 @@ func _tick(dt: float) -> void:
 ## too: they already show it, but somebody else's news may have crossed it on the way.
 func send_blocks(b: int, ch: PackedInt32Array) -> void:
 	if ch.is_empty(): return
+	yard.changed(b, ch)
 	var pl: Dictionary = Data.planets[b]
 	var touched := {}
 	for i in range(0, ch.size(), 4): touched[Vector2i(ch[i] >> 5, ch[i + 2] >> 5)] = true
@@ -561,7 +557,6 @@ func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
-	yard.changed(b, x, y, z, id)
 	var key := "%d:%d:%d:%d" % [b, x, y, z]
 	if crops.has(key):
 		crops.erase(key)
@@ -651,11 +646,7 @@ func _regrow() -> void:
 		if worlds[b] == null: continue
 		var s: PackedInt32Array = Data.sites[pid]
 		for i in range(0, s.size(), 2):
-			if worlds[b].is_loaded(s[i], s[i + 1]): _regrown(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
-
-func _regrown(b: int, ch: PackedInt32Array) -> void:
-	send_blocks(b, ch)
-	for i in range(0, ch.size(), 4): yard.changed(b, ch[i], ch[i + 1], ch[i + 2], ch[i + 3])
+			if worlds[b].is_loaded(s[i], s[i + 1]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
 
 # ------------------------------------------------------------------ survival
 func hurt(p: Dictionary, n: float, why: String) -> void:
@@ -673,7 +664,8 @@ func hurt(p: Dictionary, n: float, why: String) -> void:
 	announce("%s %s" % [p.name, {"fall": "fell too far", "air": "ran out of air", "void": "drifted away", "animal": "lost to wildlife"}.get(why, "died")], "#ffb4a8")
 	var sp: Dictionary = p.spawn
 	var pos: Array = sp.pos.duplicate()
-	pos[1] = ground(sp.b, pos[0], pos[2]) if Data.planets[sp.b].kind != "station" else 101.0
+	if Data.planets[sp.b].kind == "station": pos = Station.spawn()
+	else: pos[1] = ground(sp.b, pos[0], pos[2])
 	teleport(p, sp.b, pos)
 	send(p, "died", why)
 
@@ -683,6 +675,7 @@ func breath_seconds(p: Dictionary) -> float:
 	return s if p.inv[36] and s > 0 else 15.0
 
 func _slow(dt: float) -> void:
+	station.tick(dt)
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		p.played += dt
@@ -706,7 +699,6 @@ func _slow(dt: float) -> void:
 				p.stat_dirty = true
 			elif p.food <= 0 and p.hp > 8: hurt(p, 0.5 * dt, "hunger")
 			if Engine.get_process_frames() % 300 < 31: p.stat_dirty = true
-		if p.b >= 0 and Data.planets[p.b].kind == "station" and p.pos[1] < 50 and p.veh == "": teleport(p, p.b, STATION_ARRIVAL)
 	for k in boxes:
 		if boxes[k].type == "furnace": _furnace(k, boxes[k], dt)
 
@@ -1205,6 +1197,9 @@ func act_board(p: Dictionary, a: Array) -> void: yard.board(p, a)
 func leave_ship(p: Dictionary) -> void: yard.leave(p)
 func act_pack(p: Dictionary, a: Array) -> void: yard.pack(p, a)
 func act_recall(p: Dictionary, _a: Array) -> void: yard.recall(p)
+func station_recall(p: Dictionary) -> void: station.recall(p)
+func station_place(p: Dictionary) -> void: station.place(p)
+func pad_freed(id: String) -> void: station.pad_freed(id)
 
 func act_exit(p: Dictionary, a: Array) -> void:
 	if p.veh == "": return
@@ -1327,7 +1322,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 				if p.console: send(p, "log", "\n".join(log_lines.slice(-120)))
 	if not p.started: return
 	for v in a: if (v is float or v is int) and not is_finite(v): return
-	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1, "friend": 2}.get(kind, 0)
+	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1, "station": 1, "friend": 2}.get(kind, 0)
 	if a.size() < need: return
 	match kind:
 		"break": act_break(p, a)
@@ -1348,6 +1343,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 		"hold": act_hold(p, a)
 		"recall": act_recall(p, a)
 		"trade": act_trade(p, a)
+		"station": station.act(p, a)
 		"fall":
 			var g := float(Data.planets[p.b].gravity) if p.b >= 0 else 1.0
 			hurt(p, maxf(0.0, (float(a[0]) - 4.0) * g), "fall")

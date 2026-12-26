@@ -77,7 +77,8 @@ func _ready() -> void:
 func core(id: String) -> GlobeWorld:
 	if not cores.has(id):
 		var w := Data.make_world(id)
-		w.set_render(get_world_3d().scenario, mats.map(func(m): return m.get_rid()))
+		var own := StationView.materials(mats) if Data.planets[Data.planet_index[id]].kind == "station" else mats
+		w.set_render(get_world_3d().scenario, own.map(func(m): return m.get_rid()))
 		cores[id] = w
 	return cores[id]
 func here() -> GlobeWorld: return core(Data.planets[body].id) if body >= 0 else null
@@ -284,8 +285,7 @@ func render(dt: float, eye: Vector3) -> void:
 		g.node.transform = Transform3D(bs, eye + to_local.basis * rel * k)
 		if g.atmo: g.atmo.set_shader_parameter("sun", sun_dir)
 	var srel := Space.diff(Space.POS.meridian, eye_space)
-	station_proxy.visible = not station and srel.length() < 60000
-	station_proxy.transform = Transform3D(to_local.basis, eye + to_local.basis * srel)
+	station_proxy.follow(self, station, to_local.basis * srel, dt)
 	_light(pl, space, station, sun_dir, eye, dt)
 
 func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector3, dt: float) -> void:
@@ -315,6 +315,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sun.light_energy = 0.16 if moon else 1.3 * vis
 	if old_gpu: sun.light_energy *= 0.62 # the fallback for old graphics cards draws brighter
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
+	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
 	sun.shadow_enabled = shadows and vis > 0.02 and not space

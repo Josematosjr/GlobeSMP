@@ -61,7 +61,7 @@ static func diff(a: Array, b: Array) -> Vector3: return Vector3(a[0] - b[0], a[1
 
 ## Height above a body's surface for a point in space.
 static func altitude(p: Dictionary, s: Array) -> float:
-	return dist(s, POS[p.id]) - (60.0 if p.kind == "station" else float(p.radius))
+	return dist(s, POS[p.id]) - (240.0 if p.kind == "station" else float(p.radius))
 
 static func nearest(s: Array) -> Dictionary:
 	var best := {}

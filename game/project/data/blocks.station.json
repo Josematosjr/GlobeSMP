@@ -1,0 +1,22 @@
+{"blocks":[
+{"color":"#b9b4b2","drops":[],"hardness":-1,"id":"station_hull","light":0,"name":"Station Hull","pattern":"st_hull","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#8e8a94","drops":[],"hardness":-1,"id":"station_hull_mid","light":0,"name":"Station Hull, Grey","pattern":"st_hull","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#5a5762","drops":[],"hardness":-1,"id":"station_hull_dark","light":0,"name":"Station Hull, Dark","pattern":"st_plate","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#2f2e3a","drops":[],"hardness":-1,"id":"station_deep","light":0,"name":"Station Core Plate","pattern":"st_plate","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#ffc46b","drops":[],"hardness":-1,"id":"station_glow_window","light":9,"name":"Lit Station Window","pattern":"st_window","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#4fa8ff","drops":[],"hardness":-1,"id":"station_blue","light":8,"name":"Blue Light Strip","pattern":"st_strip","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#8b5cf6","drops":[],"hardness":-1,"id":"station_violet","light":8,"name":"Violet Light Strip","pattern":"st_strip","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#ffa63d","drops":[],"hardness":-1,"id":"station_amber","light":10,"name":"Amber Light Strip","pattern":"st_strip","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#ffb95a","drops":[],"hardness":-1,"id":"station_lantern","light":15,"name":"Station Lantern","pattern":"st_lantern","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#8d8a99","drops":[],"hardness":-1,"id":"station_tile","light":0,"name":"Station Tile","pattern":"st_tile","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#66647a","drops":[],"hardness":-1,"id":"station_tile_dark","light":0,"name":"Dark Station Tile","pattern":"st_tile","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#4a4a58","drops":[],"hardness":-1,"id":"station_grate","light":0,"name":"Station Grate","pattern":"st_grate","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#7a5236","drops":[],"hardness":-1,"id":"station_wood","light":0,"name":"Station Timber","pattern":"planks","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#5a4038","drops":[],"hardness":-1,"id":"station_bark","light":0,"name":"Great Tree Bark","pattern":"st_bark","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#4a3a30","drops":[],"hardness":-1,"id":"station_soil","light":0,"name":"Garden Soil","pattern":"noise","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#5c8a45","drops":[],"hardness":-1,"id":"station_moss","light":0,"name":"Garden Moss","pattern":"st_moss","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":false},
+{"color":"#4a8a42","drops":[],"hardness":-1,"id":"station_leaves","light":0,"name":"Garden Leaves","pattern":"leaves","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":true},
+{"color":"#a864e8","drops":[],"hardness":-1,"id":"station_blossom","light":5,"name":"Great Tree Blossom","pattern":"leaves","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":true},
+{"color":"#4a8a3f","drops":[],"hardness":-1,"id":"station_vine","light":0,"name":"Hanging Vine","pattern":"leaves","shape":"cube","solid":true,"tier":0,"tool":null,"transparent":true},
+{"color":"#000000","drops":[],"hardness":-1,"id":"station_barrier","light":0,"name":"Invisible Wall","pattern":"plain","shape":"air","solid":true,"tier":0,"tool":null,"transparent":true}
+]}

@@ -6,7 +6,8 @@ t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
 t lint ./lint.sh || exit 1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
 t saves python3 ./test_saves.py & b=$!
-wait $a || bad=1; wait $b || bad=1
+t station timeout 100 $G --headless --path ../project -- --selftest station & d=$!
+wait $a || bad=1; wait $b || bad=1; wait $d || bad=1
 t play ./test_play.sh & a=$!
 t crowd ./test_crowd.sh & b=$!
 wait $a || bad=1; wait $b || bad=1

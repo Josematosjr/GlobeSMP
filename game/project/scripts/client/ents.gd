@@ -59,9 +59,9 @@ func ship(s: Dictionary) -> void:
 	if ships.has(s.id):
 		var old: Dictionary = ships[s.id]
 		s.node = old.node
-		if s.id == c.player.veh and c.player.pilot: # the pilot's own screen is ahead of the server
+		if s.id == c.player.veh and c.player.pilot and s.pilot != 0: # the pilot's own screen is ahead of the server
 			for k in ["b", "pos", "q"]: s[k] = old[k]
-		s.show = old.get("show", s.pos) if old.b == s.b else s.pos
+		s.show = old.get("show", s.pos) if old.b == s.b and Space.dist(old.get("show", s.pos), s.pos) < 200.0 or old.has("ferry") else s.pos
 		for k in ["ferry", "turn"]: if old.has(k): s[k] = old[k]
 	else:
 		s.node = Vehicle.new().build(s.item)
@@ -298,6 +298,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		if s.q.size() > 7 and s.pilot != 0 and c.now - s.get("moving", -9.0) < 1.5:
 			push = s.q[4]; boost = s.q[5]; up = s.q[6]; gear = s.q[7]
 	n.visible = near(s.b, s.show, 2400 if push + up > 0.05 else 1200)
+	if s.get("stored", false) and int(s.get("bay", -1)) < 0: n.visible = false # the hangar shows eight
 	if not n.visible: return
 	n.transform = view.appear(s.b, s.show) * Transform3D(Basis(s.turn), Vector3.ZERO)
 	n.thrust(push, boost, up, 0.0)

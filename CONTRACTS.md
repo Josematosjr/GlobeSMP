@@ -25,7 +25,7 @@ Worlds reported to the backend (`name, width, depth, wraps_x`):
 | luna | Luna | 78848 x 39424 | true |
 | ashka | Ashka | 78848 x 39424 | true |
 | mirel | Mirel | 53248 x 26624 | true |
-| meridian | Meridian Station | 256 x 256 | false |
+| meridian | Meridian Station | 512 x 512 | false |
 
 Version: `build.json` in the release folder: `{"version":"0.1.0","protocol":1,"content_hash":"..."}`.
 Client and server must have the same `protocol` and `content_hash`, otherwise joining is refused with "update needed".
