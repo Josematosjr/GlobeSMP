@@ -74,7 +74,7 @@ func _hand(dt: float) -> void:
 			else: m.rotation = Vector3(0.1, 0.6, 0)
 			hand.add_child(m)
 	for ch in hand.get_children():
-		if ch.material_override is StandardMaterial3D: ch.material_override.albedo_color = Color.WHITE * clampf(0.28 + view.day * 0.66, 0, 1)
+		if ch.material_override is StandardMaterial3D: ch.material_override.albedo_color = Color.WHITE * clampf(maxf(0.28 + view.day * 0.66, c.held_light.on_hand), 0, 1)
 	var s := sin((1.0 - hand_swing) * PI) if hand_swing > 0 else 0.0
 	# the hand lags a little behind the eyes, walks along with the steps and dips when the item changes
 	var turn := Vector2(angle_difference(_hand_look.x, yaw), pitch - _hand_look.y) / maxf(dt, 0.004)

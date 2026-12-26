@@ -11,6 +11,7 @@ void vertex() {
 	unpack_block(VERTEX, CUSTOM0, n, f, la, u, sh);
 	layer = la; uvc = u; shade = sh;
 	NORMAL = n;
+	HELD((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, n)
 #ifdef SIMPLE
 	lit = all_light(n, 0.0);
 #else
@@ -26,11 +27,11 @@ void fragment() {
 	vec3 c = q.rgb;
 	float glow = shine(q.a);
 #ifdef SIMPLE
-	ALBEDO = c * lit + c * glow;
+	ALBEDO = c * (lit + held_light(shade.z, shade.x)) + c * glow;
 }
 #else
 	ALBEDO = c;
-	EMISSION = c * indirect() + c * glow * 1.35;
+	EMISSION = c * (indirect() + held_light(shade.z, shade.x)) + c * glow * 1.35;
 }
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);
