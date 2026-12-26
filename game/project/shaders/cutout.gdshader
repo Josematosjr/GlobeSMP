@@ -7,8 +7,8 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "block.gdshaderinc"
 global uniform vec4 g_ground_at; // where the view's origin lies, modulo 1024 blocks
 varying flat float plant;
-varying flat vec3 side; // crowns are light and warm on top, deep and cool underneath
 global uniform mat4 g_feet; // who walks here, nearest first: xyz in the view's frame, w how hard they push. w 0 ends the list.
+varying flat vec3 side; // crowns are light and warm on top, deep and cool underneath
 varying float crown; // trees differ a little: some crowns are warmer and lighter, their neighbours cooler and deeper
 void vertex() {
 	vec3 n; int f;
