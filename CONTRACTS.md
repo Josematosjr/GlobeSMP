@@ -199,3 +199,10 @@ Every loss of health of a player goes through `s.hurt`, everything that flies th
 - **In a fight?** `s.part("combat").fighting(p)`: gave or took a blow within 10 seconds.
 - **To the one who hits**: `struck` [animal number, or minus the player's peer, damage, health left, full health, was it a full hit, what happened, was it the head]. To everybody near: `shot` [number, kind, body, from, speed, peer, count], `shot_turn` [number, from, speed], `shot_end` [number, where, 0 nothing 1 block 2 body 3 shield, normal], `boom` [body, where, radius, what, seconds], `clash` [peer, what happened]. The last number of a player's state holds the bits of `Arms` (guard, aim, burning, stunned ...) and their move.
 - **What it costs**: a shot is two messages, to players within 120 blocks. Nothing runs when nothing flies.
+
+### Ships that fight, upgrades and paint (`scripts/refit.gd`, `server/part_space.gd`, `client/part_space.gd`)
+- All numbers are in `data/space.json`: what hulls and shields hold, the blaster, the steps a shipyard builds in, and the paints. `Refit.vehicle(ship)` is `Ships.spec` with the ship's upgrades counted in; use it wherever a real ship (a dictionary with `item` and `fit`) is at hand.
+- A ship's `fit` is `{"guns", "engines", "shield", "hold": 0 to 3, "paint": id}`, saved with the ship. While the ship is packed it waits in the owner's `more.space.kept`.
+- Shots are ordinary shots of section 7 (`ship_bolt` in the air, `space_bolt` in space). Whoever wants to hurt a ship: `s.part("space").harm(ship, n, by)`. It answers with the message `space_hull` `[ship id, hull share, shield share, 0 hit / 1 shield / 2 beaten]`. A beaten ship is never lost: the people aboard wake up at home and it waits where ships wait.
+- A shop offers the shipyard with `"does": ["refit", "paint"]`. The ship has to stand within 500 blocks.
+- Models: `client/curves.gd` (`Curved`, smooth shapes on top of `Hull`), `client/ship_shapes.gd` (the three ships of players), `client/traffic_ships.gd`. `Vehicle.dress(light, mark)` repaints a copy, `Vehicle.guns(item)` says where shots leave.

@@ -312,7 +312,7 @@ func _sub(v: Dictionary, dt: float) -> void:
 	roll = lerpf(roll, steer * 0.22 * clampf(speed / 6.0, 0, 1), 1.0 - exp(-3 * dt))
 	q = Quaternion(Basis(Vector3.UP, drive_yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)).normalized()
 
-## Mouse movement at the controls. Always used up here: with a button held it looks around, otherwise it turns the ship.
+## Mouse movement at the controls. Always used up here: with the right button held it looks around, otherwise it turns the ship.
 func _drive_mouse(rel: Vector2, k: float) -> bool:
 	if chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
 	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * float(c.opt.ship_sens) * (2.5 if view.body < 0 else 1.7)).limit_length(1.0)

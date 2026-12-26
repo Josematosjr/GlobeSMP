@@ -216,6 +216,7 @@ func place(p: Dictionary) -> void:
 	var cargo := []
 	cargo.resize(int(Data.item(it[0]).vehicle.get("cargo", 9)))
 	var ship := {"id": id, "item": it[0], "owner": p.id, "owner_name": p.name, "b": body, "pos": p.pos.duplicate(), "q": turn(0), "cargo": cargo, "pilot": 0, "crew": []}
+	s.part("space").unpacked(p, ship)
 	s.ships[id] = ship
 	p.ship = id
 	Game.take_slot(p.inv, p.slot, 1)
