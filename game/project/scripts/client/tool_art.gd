@@ -5,7 +5,7 @@ extends RefCounted
 ## The menu pictures are drawn once with tools/bake_tools.sh into data/tools.art.map (run it
 ## after adding or changing a tool); a tool missing there is drawn when needed, about 0.04 seconds each.
 
-const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill"]
+const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill", "hook"]
 const PACKS := ["chute", "glider", "jet"] ## worn on the back, see gear.gd; here is what the hand and the menus show
 const MOTOR := ["saw", "drill"] ## these run instead of swinging
 const PIC := 64
@@ -159,6 +159,19 @@ static func shape(id: String) -> Shaper:
 					var turned := Transform3D(Basis(Vector3.UP, i * 0.42), Vector3(0, 0, 0.4) * DOT)
 					_taper(s, pale if i % 2 else grey, [[0, 13.6 + i * 3.2, 0, wide * 0.72, wide * 0.72], [0, 14.6 + i * 3.2, 0, wide, wide], [0, 16.9 + i * 3.2, 0, wide * 0.7, wide * 0.7]], {"up": Vector3.BACK, "xf": turned})
 				_taper(s, pale, [[0, 29.4, 0.4, 2.0, 2.0], [0, 32.6, 0.4, 0.3, 0.3]], up_)
+		"hook": # a launcher with a drum of rope and three claws at its mouth
+			var body := _flat(Color("#5b6679"))
+			var dark := _flat(Color("#343b48"))
+			var cord := _flat(Color("#e8c07a"), 0.0, {"marks": [["rl", 0.6, 0.0, 1.2, 9.0, Color("#c79a55")]]})
+			var claw := _flat(Color("#dbe2ee"))
+			_b(s, dark, 0, -4.6, 1.2, 3.0, 8.6, 3.6, Vector3(-0.2, 0, 0))
+			_b(s, body, 0, 3.4, 0, 6.4, 9.6, 6.4)
+			_b(s, _flat(Color("#f28a2e")), 0, 11.0, 0, 7.0, 2.0, 7.0)
+			_b(s, dark, 0, 13.0, 0, 4.4, 4.6, 4.4)
+			for w in [-1.0, 1.0]: _b(s, cord, w * 4.6, 4.4, 0, 2.8, 6.6, 6.8)
+			for w in [-1.0, 1.0]: _b(s, dark, w * 6.4, 3.8, 0, 1.0, 7.8, 8.0)
+			_b(s, claw, 0, 17.0, 0, 2.2, 3.4, 2.2)
+			for i in 3: _taper(s, claw, [[0, 19.4, 0.4, 1.8, 2.2], [0, 21.0, 4.0, 1.7, 2.1], [0, 17.6, 6.6, 1.4, 1.8], [0, 14.4, 6.2, 0.5, 0.7]], {"xf": Transform3D(Basis(Vector3.UP, i * TAU / 3.0 + PI), Vector3.ZERO)})
 		"chute":
 			var bag := _flat(Color("#f28a2e"))
 			var strap := _flat(Color("#3a4252"))

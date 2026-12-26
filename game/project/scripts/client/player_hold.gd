@@ -7,7 +7,7 @@ extends PlayerDrive
 const FIST := Vector3(-0.06, 0.07, -0.08) ## where the fist is, seen from the hand node
 const SHOULDER := Vector3(0.23, -0.07, 0.3) ## the arm comes from here, outside the picture, so its end never shows
 const SIZE := 0.58 ## of the arm compared to the body
-const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88} ## of tools in the own hand, others 0.9
+const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88, "hook": 0.6} ## of tools in the own hand, others 0.9
 
 var hand: Node3D
 var rig: HandRig
@@ -133,7 +133,7 @@ class HandRig extends Node3D:
 		elif kind != "": # upright in the fist, leaning ahead, seen a little from the side
 			var made: Array = ToolArt.MADE.get(id.get_slice("_", 0), ToolArt.MADE.iron)
 			streak = Color(made[1])
-			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spade": Vector3(-0.4, 0.3, 0.16), "hammer": Vector3(-0.25, 0.75, 0.16), "saw": Vector3(-0.95, 0.42, 0.2), "drill": Vector3(-1.2, 0.4, 0.12)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
+			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spade": Vector3(-0.4, 0.3, 0.16), "hammer": Vector3(-0.25, 0.75, 0.16), "saw": Vector3(-0.95, 0.42, 0.2), "drill": Vector3(-1.2, 0.4, 0.12), "hook": Vector3(-1.25, 0.3, 0.05)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
 			var small := kind == "shears"
 			m.transform = Transform3D(lean.scaled(Vector3.ONE * BIG.get(kind, 0.9)), lean.y * (0.13 if small else 0.03))
 		elif m.mesh is BoxMesh:
