@@ -828,6 +828,39 @@ int64_t GlobeWorld::bench(int cx, int cz, int n) {
 	return std::chrono::duration_cast<std::chrono::microseconds>(now() - t).count() / (int64_t(c) * c);
 }
 
+// ---- what the server tells a client
+// Writes a block somebody else changed. Kept even when that column is not loaded yet, so nothing is lost.
+void GlobeWorld::remote_block(int64_t x64, int y, int64_t z64, int id) {
+	int x = wrapx(x64), z = int(z64);
+	if (y < 0 || y >= WH || z < 0 || z >= gen->D || id < 0 || id >= int(REG.d.size())) return;
+	const Column *c = col(x, z);
+	if (c && c->get(x & 31, y, z & 31) == id) {
+		auto e = edits.find(ck(x >> 5, z >> 5));
+		if (e != edits.end()) { auto o = e->second.find(uint32_t(sidx(x & 31, y, z & 31))); if (o != e->second.end()) o->second = uint16_t(id); }
+		return;
+	}
+	edits[ck(x >> 5, z >> 5)][uint32_t(sidx(x & 31, y, z & 31))] = uint16_t(id);
+	if (c) write(x, y, z, uint16_t(id));
+}
+// Replaces everything known about the changes in one column. Blocks no longer in the list go back to nature.
+void GlobeWorld::set_edits(int cx, int cz, const PackedInt32Array &p) {
+	uint64_t k = ck(cx, cz);
+	auto it = edits.find(k);
+	if (it != edits.end() && !it->second.empty()) {
+		std::unordered_set<uint32_t> now;
+		for (int i = 0; i + 1 < p.size(); i += 2) now.insert(uint32_t(p[i]));
+		std::vector<uint32_t> gone;
+		for (auto &e : it->second) if (!now.count(e.first)) gone.push_back(e.first);
+		if (!gone.empty() && cols.count(k)) {
+			int wx = imod(cx, gen->W / CS);
+			ColPtr base = gen->generate(wx, cz, nullptr);
+			for (uint32_t ix : gone) write(wx * CS + int(ix & 31), int(ix >> 10), cz * CS + int((ix >> 5) & 31), base->get(ix & 31, ix >> 10, (ix >> 5) & 31));
+		}
+		for (uint32_t ix : gone) it->second.erase(ix);
+	}
+	apply_edits(cx, cz, p, false);
+}
+
 #define B(name, ...) ClassDB::bind_method(D_METHOD(#name, ##__VA_ARGS__), &GlobeWorld::name)
 void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_blocks", "defs"), &GlobeWorld::set_blocks);
@@ -835,6 +868,7 @@ void GlobeWorld::_bind_methods() {
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);
+	B(remote_block, "x", "y", "z", "id"); B(set_edits, "cx", "cz", "pairs");
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(map_tile, "cx", "cz");

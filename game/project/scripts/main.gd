@@ -8,6 +8,7 @@ func _ready() -> void:
 		s.name = "Server"
 		add_child(s)
 	elif "--lint" in a: add_child(load("res://scripts/lint.gd").new())
+	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
 	elif "--selftest" in a:
 		var s: Node = load("res://scripts/selftest.gd").new()
 		add_child(s)

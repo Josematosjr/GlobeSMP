@@ -1,15 +1,18 @@
 extends Node
 ## The dedicated server. It owns the world, the players' things, nations and money, and saves by itself.
 
-const SAVE_EVERY := 30.0
+const SAVE_EVERY := 2.0 ## a sudden stop loses at most this many seconds
 const VIEW := 3 ## columns kept loaded around each player on the server
-const SEND_VIEW := 22 ## columns around a player whose edits they are sent
+const SEND_VIEW := 25 ## columns around a player whose edits they are sent
 
 var store := Store.new()
 var nations: Nations
+var friends: Friends
 var commands: Commands
 var backend: Backend
 var worlds: Array = [] ## by planet index, made on first visit
+var versions := [] ## by planet index: {column: how often it changed}. Players hold the version they were last sent.
+var changes := 0 ## all changes so far
 var players := {} ## peer -> player
 var by_id := {} ## player id -> player, only those online
 var ships := {}
@@ -48,6 +51,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	worlds.resize(Data.planets.size())
+	for i in worlds.size(): versions.append({})
 	time = float(store.meta("time", "300"))
 	next_id = int(store.meta("next_id", "1"))
 	var gen := int(store.meta("worldgen", str(Data.WORLDGEN)))
@@ -57,6 +61,7 @@ func _ready() -> void:
 	boxes = store.things("box")
 	for k in store.things("crop"): crops[k] = store.things("crop")[k].at
 	nations = Nations.new(self)
+	friends = Friends.new(self)
 	commands = Commands.new(self)
 	backend = Backend.new()
 	backend.server = self
@@ -124,6 +129,7 @@ func world(b: int) -> GlobeWorld:
 		var w := Data.make_world(id)
 		for r in store.db.query("SELECT cx, cz, data FROM chunks WHERE body=?", [id]):
 			w.apply_edits(int(r.cx), int(r.cz), (r.data as PackedByteArray).to_int32_array(), true)
+			versions[b][Vector2i(int(r.cx), int(r.cz))] = 1
 		worlds[b] = w
 		beasts[b] = {}
 	return worlds[b]
@@ -156,6 +162,7 @@ func save_all(everything := false) -> void:
 			"box": v = boxes.get(id)
 			"crop": v = {"at": crops[id]} if crops.has(id) else null
 			"nation": v = nations.all.get(id)
+			"friend": v = friends.all.get(id)
 			"claim": v = nations.claims.get(id)
 		if v == null: store.drop(kind, id)
 		else: store.put(kind, id, v)
@@ -164,7 +171,7 @@ func save_all(everything := false) -> void:
 	store.set_meta_value("time", str(time))
 	store.set_meta_value("next_id", str(next_id))
 	store.db.exec("COMMIT")
-	if n > 0: say("Autosave: %d changed parts in %.1f ms" % [n, (Time.get_ticks_usec() - t0) / 1000.0])
+	if n > 40 or Time.get_ticks_usec() - t0 > 50000: say("Autosave: %d changed parts in %.1f ms" % [n, (Time.get_ticks_usec() - t0) / 1000.0])
 
 const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship"]
 func save_player(p: Dictionary) -> void:
@@ -179,7 +186,7 @@ func fresh_player() -> Dictionary:
 	return {"id": "", "name": "", "role": "player", "b": 0, "pos": [0.0, 200.0, 0.0], "yaw": 0.0, "hp": 20.0, "food": 20.0, "inv": inv, "credits": int(Data.rules.starting_credits),
 		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "",
 		# not saved
-		"peer": 0, "ready": false, "dirty": true, "pitch": 0.0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0}
+		"peer": 0, "ready": false, "dirty": true, "pitch": 0.0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0}
 
 # ------------------------------------------------------------------ joining
 func _on_join(peer: int) -> void:
@@ -242,6 +249,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 		if q.ready and q.peer != p.peer:
 			send(p, "who", card(q))
 			send(q, "who", card(p))
+	send(p, "friends", friends.list(p))
 	tut_push(p)
 	announce("%s joined" % p.name, "#8fd3ff")
 
@@ -301,7 +309,6 @@ func teleport(p: Dictionary, b: int, pos: Array) -> void:
 	p.b = b
 	p.pos = pos.duplicate()
 	p.seq += 1
-	p.sent.clear()
 	p.dirty = true
 	send(p, "tp", {"b": b, "pos": pos, "seq": p.seq})
 
@@ -338,6 +345,7 @@ func _process(dt: float) -> void:
 			if alone > (6 if visited else 90): stop()
 			visited = visited or not by_id.is_empty()
 		_views()
+		friends.tell_places()
 	if acc.save >= SAVE_EVERY:
 		acc.save = 0.0
 		save_all()
@@ -383,21 +391,63 @@ func _tick(dt: float) -> void:
 		send_blocks(b, worlds[b].tick_fluids(1500))
 		_animals(b, dt)
 
-func send_blocks(b: int, ch: PackedInt32Array, skip := 0) -> void:
+## Tells everyone who is near about changed blocks. Whoever is far away or on another planet is sent the
+## whole column when they come close: their version of it is out of date. The one who made the change hears it
+## too: they already show it, but somebody else's news may have crossed it on the way.
+func send_blocks(b: int, ch: PackedInt32Array) -> void:
 	if ch.is_empty(): return
 	var pl: Dictionary = Data.planets[b]
+	var touched := {}
+	for i in range(0, ch.size(), 4): touched[Vector2i(ch[i] >> 5, ch[i + 2] >> 5)] = true
+	var was := {}
+	for k in touched:
+		was[k] = versions[b].get(k, 0)
+		versions[b][k] = was[k] + 1
+	changes += 1
 	for p in players.values():
-		if not p.ready or p.b != b or p.peer == skip: continue
+		if not p.ready: continue
+		var current := {}
+		for k in touched:
+			var got: int = p.sent.get([b, k], 0)
+			if p.b == b and got == was[k] and absf(Space.wrap_dx(pl, k.x * 32.0 + 16 - p.pos[0])) < (SEND_VIEW + 1) * 32 and absf(k.y * 32.0 + 16 - p.pos[2]) < (SEND_VIEW + 1) * 32:
+				current[k] = true
+				p.sent[[b, k]] = was[k] + 1
+		if current.is_empty(): continue
 		var mine := PackedInt32Array()
 		for i in range(0, ch.size(), 4):
-			if absf(Space.wrap_dx(pl, ch[i] - p.pos[0])) < (SEND_VIEW + 1) * 32 and absf(ch[i + 2] - p.pos[2]) < (SEND_VIEW + 1) * 32: mine.append_array(ch.slice(i, i + 4))
+			var k := Vector2i(ch[i] >> 5, ch[i + 2] >> 5)
+			if current.has(k): mine.append_array(ch.slice(i, i + 4))
 		if not mine.is_empty(): Net._s_blocks.rpc_id(p.peer, b, mine)
 
-func set_block(b: int, x: int, y: int, z: int, id: int, skip := 0) -> bool:
+## Sends the changed columns around a player that they don't have in the latest version.
+func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
+	var cx := int(floor(p.pos[0])) >> 5
+	var cz := int(floor(p.pos[2])) >> 5
+	var key := [b, cx, cz, changes]
+	if p.sent_at == key: return
+	p.sent_at = key
+	var pl: Dictionary = Data.planets[b]
+	var nc: int = pl.width / 32
+	var v: Dictionary = versions[b]
+	var close := []
+	if v.size() < 2000:
+		for k in v:
+			if absi(k.y - cz) <= SEND_VIEW and absi(posmod(k.x - cx + nc / 2, nc) - nc / 2) <= SEND_VIEW: close.append(k)
+	else:
+		for z in range(cz - SEND_VIEW, cz + SEND_VIEW + 1):
+			for x in range(cx - SEND_VIEW, cx + SEND_VIEW + 1):
+				var k := Vector2i(posmod(x, nc), z)
+				if v.has(k): close.append(k)
+	for k in close:
+		if p.sent.get([b, k], 0) == v[k]: continue
+		p.sent[[b, k]] = v[k]
+		Net._s_column.rpc_id(p.peer, b, k.x, k.y, w.get_edits(k.x, k.y, false))
+
+func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	if not world(b).set_block(x, y, z, id): return false
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
-	send_blocks(b, PackedInt32Array([x, y, z, id]), skip)
+	send_blocks(b, PackedInt32Array([x, y, z, id]))
 	var key := "%d:%d:%d:%d" % [b, x, y, z]
 	if crops.has(key):
 		crops.erase(key)
@@ -424,16 +474,7 @@ func _views() -> void:
 				for x in range(cx - VIEW, cx + VIEW + 1):
 					want[b][Vector2i(posmod(x, nc), z)] = true
 					w.request(x, z)
-		for z in range(cz - SEND_VIEW, cz + SEND_VIEW + 1):
-			for x in range(cx - SEND_VIEW, cx + SEND_VIEW + 1):
-				var k := Vector2i(posmod(x, nc), z)
-				if p.sent.has(k): continue
-				p.sent[k] = true
-				if w.edit_count(k.x, k.y) > 0: Net._s_column.rpc_id(p.peer, b, k.x, k.y, w.get_edits(k.x, k.y, false))
-		# forget far columns so they are sent again on return
-		if p.sent.size() > 6000:
-			for k in p.sent.keys():
-				if absf(Space.wrap_dx(pl, k.x * 32.0 - p.pos[0])) > 1500 or absf(k.y * 32.0 - p.pos[2]) > 1500: p.sent.erase(k)
+		_send_columns(p, b, w)
 		_discover(p, pl, w)
 	for b in worlds.size():
 		if worlds[b] == null: continue
@@ -857,6 +898,12 @@ func reach_ok(p: Dictionary, x: int, y: int, z: int) -> bool:
 	if p.b < 0: return false
 	return Vector3(Space.wrap_dx(Data.planets[p.b], x + 0.5 - p.pos[0]), y + 0.5 - p.pos[1] - 1.5, z + 0.5 - p.pos[2]).length() < Game.REACH + 2.0
 
+## The planet a player stands on, with the ground at this spot surely there: just after an arrival it may still be on its way.
+func near_world(p: Dictionary, x: int, y: int, z: int) -> GlobeWorld:
+	var w := world(p.b)
+	if not w.is_loaded(x, z) and reach_ok(p, x, y, z): w.ensure(x >> 5, z >> 5)
+	return w
+
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
 	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
@@ -864,7 +911,7 @@ func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 func act_break(p: Dictionary, a: Array) -> void:
 	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
 	if p.b < 0: return
-	var w := world(p.b)
+	var w := near_world(p, x, y, z)
 	var id := w.get_block(x, y, z)
 	if id <= 0: return
 	var bl: Dictionary = Data.blocks[id]
@@ -880,7 +927,7 @@ func act_break(p: Dictionary, a: Array) -> void:
 		return
 	var pl: Dictionary = Data.planets[p.b]
 	var key := "%d:%d:%d:%d" % [p.b, posmod(x, pl.width), y, z]
-	set_block(p.b, x, y, z, Data.after(id), p.peer)
+	set_block(p.b, x, y, z, Data.after(id))
 	wear(p)
 	if boxes.has(key):
 		for s in boxes[key].slots: if s: give(p, s[0], s[1], s[2])
@@ -898,12 +945,14 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
 	if p.b < 0: return
 	var s = p.inv[p.slot]
-	if s == null: return
+	if s == null:
+		undo(p, x, y, z)
+		return
 	var it: Dictionary = Data.item(s[0])
 	if it.has("vehicle"):
 		place_ship(p, x, y, z)
 		return
-	var w := world(p.b)
+	var w := near_world(p, x, y, z)
 	var old := w.get_block(x, y, z)
 	var id := Data.bid(it.get("places"))
 	if id == 0 or old < 0 or y < 1 or y > 254 or Data.blocks[old].shape == "cube" or not reach_ok(p, x, y, z) or not can_build(p, p.b, x, z):
@@ -923,7 +972,7 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 			if q.ready and q.b == p.b and q.veh == "" and absf(Space.wrap_dx(Data.planets[p.b], q.pos[0] - x - 0.5)) < 0.75 and absf(q.pos[2] - z - 0.5) < 0.75 and q.pos[1] < y + 0.95 and q.pos[1] + 1.75 > y:
 				undo(p, x, y, z)
 				return
-	set_block(p.b, x, y, z, id, p.peer)
+	set_block(p.b, x, y, z, id)
 	var key := "%d:%d:%d:%d" % [p.b, posmod(x, Data.planets[p.b].width), y, z]
 	var use: String = bl.get("use", "")
 	if use in ["chest", "furnace"]:
@@ -1191,8 +1240,7 @@ func on_state(peer: int, s: Array) -> void:
 		p.pos = ship.get("pos", p.pos).duplicate()
 		return
 	if b >= 0 and Data.planets[b].kind != "station": pos[0] = fposmod(pos[0], Data.planets[b].width)
-	if b != p.b: p.sent.clear()
-	elif p.tut >= 0 and p.veh == "" and Data.tutorial[p.tut].goal.type == "move" and Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length() > 0.05:
+	if b == p.b and p.tut >= 0 and p.veh == "" and Data.tutorial[p.tut].goal.type == "move" and Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length() > 0.05:
 		p.move_acc = p.get("move_acc", 0.0) + Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length()
 		if p.move_acc >= 1.0:
 			tut(p, "move", "", int(p.move_acc))
@@ -1226,7 +1274,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 				if p.console: send(p, "log", "\n".join(log_lines.slice(-120)))
 	if not p.started: return
 	for v in a: if (v is float or v is int) and not is_finite(v): return
-	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1}.get(kind, 0)
+	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1, "friend": 2}.get(kind, 0)
 	if a.size() < need: return
 	match kind:
 		"break": act_break(p, a)
@@ -1251,6 +1299,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 			var g := float(Data.planets[p.b].gravity) if p.b >= 0 else 1.0
 			hurt(p, maxf(0.0, (float(a[0]) - 4.0) * g), "fall")
 		"nation": nations.act(p, a)
+		"friend": friends.act(p, a)
 		"take_creative":
 			if p.mode == "creative" and a.size() == 2 and Data.items.has(str(a[0])): Game.add_to(p.inv, str(a[0]), clampi(int(a[1]), 1, 99))
 			p.inv_dirty = true

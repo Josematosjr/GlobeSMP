@@ -23,6 +23,9 @@ var disc := {}
 var seen := {}
 var nations := {}
 var claims := {}
+var friends: Array = [] ## [id, name, "friend" | "asked" | "wants"]
+var mates := {} ## peer -> {b, pos}: friends and nation members online
+const FRIEND := Color(0.45, 0.95, 0.7)
 var boarded := -99.0
 var focus := "earth"
 var arrive := {}
@@ -53,7 +56,7 @@ func _ready() -> void:
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
-	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).apply_edits(x, z, d, false))
+	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_edits(x, z, d))
 	Net.connected.connect(_hello)
 	Net.failed.connect(_failed)
 	apply_options()
@@ -271,6 +274,8 @@ func _reset() -> void:
 	view.active = ""
 	inv = []
 	stats = {}
+	friends = []
+	mates = {}
 
 func quit_to_menu() -> void:
 	_reset()
@@ -290,7 +295,7 @@ func _notification(what: int) -> void:
 # ------------------------------------------------------------------ server messages
 func _blocks(b: int, d: PackedInt32Array) -> void:
 	var w := view.core(Data.planets[b].id)
-	for i in range(0, d.size(), 4): w.set_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+	for i in range(0, d.size(), 4): w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
 
 func _msg(k: String, d: Variant) -> void:
 	match k:
@@ -380,6 +385,13 @@ func _msg(k: String, d: Variant) -> void:
 		"invite":
 			ui.invites[d[0]] = [d[1], d[2]]
 			ui.tip("%s invited you to join %s. Press N." % [d[2], d[1]])
+		"friends":
+			friends = d
+			if ui.name_ == "players": ui.inv_changed()
+		"mates":
+			mates = {}
+			for e in d: mates[e[0]] = {"b": e[1], "pos": [e[2], e[3], e[4]]}
+		"tip": ui.tip(d)
 		"fly":
 			player.can_fly = d
 			player.fly = d
@@ -433,7 +445,19 @@ func markers() -> Array:
 				var at := v.loc(s.pos) + Vector3(0, 3, 0)
 				var d := at.distance_to(player.l)
 				if d > 25 and d < 6000: out.append({"name": Data.item(s.item).name, "at": at, "dist": d, "color": Kit.ACCENT})
+	for peer in mates: # friends and nation members, wherever they are
+		var m: Dictionary = mates[peer]
+		var q: Dictionary = ents.people.get(peer, {})
+		if not q.has("card"): continue
+		if m.b == v.body:
+			var live: bool = q.b == m.b and now - q.get("seen", -9.0) < 1.5
+			var at := v.loc(q.pos if live else m.pos) + Vector3(0, 2.6, 0)
+			var d := at.distance_to(player.l)
+			if d > 40: out.append({"name": q.card.name, "at": v.cam.position + (at - v.cam.position).limit_length(1500), "dist": d, "color": FRIEND})
+		elif far and m.b >= 0:
+			for o in out: if o.name == Data.planets[m.b].name: o.name += "  (%s)" % q.card.name
 	for q in ents.people.values():
+		if mates.has(q.get("card", {}).get("peer", 0)): continue
 		if q.has("card") and q.veh != "" and q.b == v.body:
 			var at := v.loc(q.pos) + Vector3(0, 3, 0)
 			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
