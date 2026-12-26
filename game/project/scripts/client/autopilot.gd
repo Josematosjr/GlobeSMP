@@ -13,6 +13,8 @@ const CONE := 0.075 ## how far the nose may point past the edge of a place, in r
 const CLOSE := 9000.0 ## stops this high above a planet or moon
 const CLOSE_STATION := 900.0 ## and this far from the middle of the station
 const HOME := "home" ## stands for the player's home where a place is asked for
+const JOB := "job" ## and this for where a passenger waits or wants to go, see part_jobs.gd
+const OWN := [JOB, HOME]
 const HOME_CONE := 0.055
 const HOME_NEAR := 700.0 ## blocks: closer than this there is nothing to fly
 
@@ -104,18 +106,21 @@ func go(id: String) -> void:
 ## Where the player wakes up, {b, pos}, or {} if there is none to fly to.
 func home() -> Dictionary:
 	var h: Dictionary = p.c.home
-	if not h.has("pos") or int(h.get("b", -1)) < 0 or Data.planets[h.b].kind == "station": return {}
+	if not h.has("pos") or int(h.get("b", -1)) < 0 or Space.flat(Data.planets[h.b]): return {}
 	return h
 
-static func title(id: String) -> String: return "home" if id == HOME else str(Space.planet(id).name)
+func title(id: String) -> String: return "home" if id == HOME else (str(spot(JOB).get("name", "")) if id == JOB else str(Space.planet(id).name))
+
+## One of the two places on a world the ship can fly to: {b, pos}.
+func spot(id: String) -> Dictionary: return home() if id == HOME else (p.c.get_node_or_null("part_jobs").goal() if p.c.get_node_or_null("part_jobs") else {})
 
 ## From here to home over the ground, when flying in the air of the same world.
 func _flat(h: Dictionary) -> Vector2:
 	var at: Array = p.pos()
 	return Vector2(Space.wrap_dx(p.planet(), h.pos[0] - at[0]), h.pos[2] - at[2])
 
-func home_far() -> float:
-	var h := home()
+func home_far(id := HOME) -> float:
+	var h := spot(id)
 	if h.is_empty(): return 0.0
 	if p.view.body == h.b: return _flat(h).length()
 	return Space.dist(_here(), Space.to_space(Data.planets[h.b], h.pos[0], h.pos[1], h.pos[2], p.view.time))
@@ -123,8 +128,8 @@ func home_far() -> float:
 ## The direction in which the screen shows home, as the ship sees it, or zero. Far away the little house stands beside
 ## its world, so that it and the world can be told apart; from close by it stands where home really is, or at the edge
 ## of the world when home is on the other side.
-func mark() -> Vector3:
-	var h := home()
+func mark(id := HOME) -> Vector3:
+	var h := spot(id)
 	if h.is_empty(): return Vector3.ZERO
 	if p.view.body == h.b:
 		var d := _flat(h)
@@ -156,7 +161,7 @@ static func gate(pl: Dictionary, home_: Array, here: Array, time: float) -> Arra
 	return [o[0] + v.x, o[1] + v.y, o[2] + v.z]
 
 func _steer_home() -> Dictionary:
-	var h := home()
+	var h := spot(to)
 	if h.is_empty():
 		stop()
 		return {"dir": _ahead(), "most": 0.0}
@@ -172,10 +177,14 @@ func _steer_home() -> Dictionary:
 	if left < 70.0: stopping = true
 	if stopping:
 		if absf(p.speed) < 3.0:
-			p.c.ui.tip("You are home. The ship is yours, [key:F] lands.")
 			p.c.sfx.play("place", -4, 1.2)
-			to = ""
 			stopping = false
+			if to == JOB: # a taxi lands by itself
+				to = ""
+				f.land()
+			else:
+				to = ""
+				p.c.ui.tip("You are home. The ship is yours, [key:F] lands.")
 		return {"dir": _ahead(), "most": 0.0}
 	var at: Array = p.pos()
 	var ground: float = at[1] - f.height if f.height < INF else 200.0
@@ -200,13 +209,14 @@ func _turn() -> Basis:
 	var at: Array = p.pos()
 	return Space.basis(p.planet(), at[0], at[2], p.view.time).transposed()
 
-static func size(q: Dictionary) -> float: return 240.0 if q.kind == "station" else float(q.radius)
-static func close(q: Dictionary) -> float: return CLOSE_STATION if q.kind == "station" else float(q.radius) + CLOSE
+static func size(q: Dictionary) -> float: return Space.size(q)
+static func close(q: Dictionary) -> float: return CLOSE_STATION if q.kind == "station" else float(q.radius) + 900.0 if q.kind == "belt" else float(q.radius) + CLOSE
 
 ## The place the nose points at, HOME, or "".
 func ahead() -> String:
-	var h := mark()
-	if h != Vector3.ZERO and h.angle_to(Basis(f.aim) * Vector3.FORWARD) < HOME_CONE: return HOME
+	for id in OWN:
+		var h := mark(id)
+		if h != Vector3.ZERO and h.angle_to(Basis(f.aim) * Vector3.FORWARD) < HOME_CONE: return id
 	var here := _here()
 	var nose: Vector3 = _turn().transposed() * (Basis(f.aim) * Vector3.FORWARD)
 	var best := ""
@@ -227,7 +237,7 @@ func ahead() -> String:
 
 func _hidden(here: Array, dir: Vector3, dist: float, but: Dictionary) -> bool:
 	for q in Data.planets:
-		if q.id == but.id or q.kind == "station": continue
+		if q.id == but.id or Space.flat(q): continue
 		var c := Space.diff(Space.POS[q.id], here)
 		var t := c.dot(dir)
 		if t > 0 and t < dist and (c - dir * t).length() < size(q) * 0.99: return true
@@ -271,6 +281,7 @@ func way(here: Array, goal: Dictionary, spot := []) -> Vector3:
 			if along <= 0 or along > dist: continue # over the horizon already
 			var round_ := (-c).angle_to(Space.diff(spot, Space.POS[q.id]))
 			r = float(q.radius) + Space.TOP + 800.0 + float(q.radius) * 0.4 * smoothstep(0.1, 1.2, round_) # wide and fast first, then in a spiral down
+		elif q.kind == "belt": r = float(q.radius) * 1.15 # around the rocks
 		elif q.kind != "station": # wide around planets, where a ship is fast
 			r = minf(maxf(float(q.radius) * 1.45, float(q.radius) + Space.TOP + 1500.0), Space.dist(Space.POS[q.id], Space.POS[goal.id]) * 0.93)
 		if far >= r and (along <= 0 or along > dist): continue
@@ -289,11 +300,11 @@ func way(here: Array, goal: Dictionary, spot := []) -> Vector3:
 ## Turn rates that bring the nose onto the way, in rad/s: up, right. Also says how fast it may go.
 func steer(dt: float) -> Dictionary:
 	inside = false
-	if to == HOME: return _steer_home()
+	if to in OWN: return _steer_home()
 	var goal: Dictionary = Space.planet(to)
 	var here := _here()
 	left = Space.dist(here, Space.POS[to]) - close(goal)
-	if left < (30.0 if goal.kind == "station" else 350.0): stopping = true
+	if left < (30.0 if Space.flat(goal) else 350.0): stopping = true
 	if stopping and absf(p.speed) < 3.0:
 		p.c.ui.tip("%s is right ahead. The ship is yours." % goal.name)
 		p.c.sfx.play("place", -4, 1.2)

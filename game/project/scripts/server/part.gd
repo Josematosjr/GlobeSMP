@@ -5,7 +5,7 @@ extends RefCounted
 ## each is called. CONTRACTS.md section 6 has the rules.
 
 const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
-	"bank", "news", "land", "defense", "creatures", "trade", "quests", "rep", "spots", "calls", "events", "treasure", "photo", "fish", "museum", "plate", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "idle", "pad", "meals", "music", "miner", "stalls", "orders"] ## a name without a file on one side is fine. Hooks are asked in this order.
+	"bank", "news", "land", "defense", "creatures", "trade", "quests", "rep", "spots", "calls", "events", "treasure", "photo", "fish", "museum", "plate", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "idle", "pad", "stalls", "meals", "music", "miner", "perils", "orders", "rocks"] ## a name without a file on one side is fine. Hooks are asked in this order.
 
 var s ## the server
 var name := ""
@@ -57,6 +57,8 @@ func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a
 func facts(_p: Dictionary) -> Array: return [] ## lines for the profile of this player (key I): [[glyph, "Fish caught", "12 of 43"], ...]. Everybody can read them.
 func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
 func versus(_p: Dictionary, _q: Dictionary) -> int: return 0 ## may player p hurt player q? 0 no opinion, 1 yes (a bounty), -1 no; 2 and -2 only for matches, they win over everything. One no beats one yes. With no opinion both must have switched it on and stand on free land. Keep it fast.
+func has_say(_p: Dictionary) -> bool: return true ## could versus() have an opinion that involves this player now? False saves asking it for everybody they could meet.
+func clashed(_p: Dictionary, _how: String, _o: Dictionary) -> void: pass ## what player p did in a fight: hit or broken (a guard) for the one who strikes, parried or dodged for the one who was struck at. o: way (melee, shot, blast), what, move. Keep it fast.
 func soften(_p: Dictionary, n: float, _why: String, _by: Dictionary) -> float: return n ## what is left of this damage, after shield and armor. 0: nothing happens.
 func downed(_p: Dictionary, _by: Dictionary, _why: String) -> bool: return false ## no health left. True: this part takes care of it, they keep standing where they are with full health and nobody counts it.
 func felled(_p: Dictionary, _by: Dictionary, _why: String) -> void: pass ## and nobody did, so they lose and wake up elsewhere. They are still where it happened. by: see CONTRACTS.md, {} when nobody was to blame.

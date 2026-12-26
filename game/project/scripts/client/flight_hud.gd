@@ -45,7 +45,7 @@ func _status() -> String:
 		Flight.GROUND: return "LANDED"
 		Flight.LIFT: return "LIFTING OFF"
 		Flight.LAND: return "LANDING"
-	if f.auto.on: return ("ARRIVING AT " if f.auto.stopping else "FLYING " if f.auto.to == Autopilot.HOME else "FLYING TO ") + Autopilot.title(f.auto.to).to_upper()
+	if f.auto.on: return ("ARRIVING AT " if f.auto.stopping else "FLYING " if f.auto.to == Autopilot.HOME else "FLYING TO ") + f.auto.title(f.auto.to).to_upper()
 	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON, THE STATION OR HOME TO FLY THERE"
 	if f.warned > 0.4: return "TERRAIN"
 	if p.fx.warp > 0.35: return "WARP"
@@ -91,6 +91,10 @@ func _draw() -> void:
 	var hot: bool = ship and p.flight.boost > 0.3
 	draw_rect(Rect2(m.x - wide - 140, y + 4, 120, 3), Color(LINE, 0.25))
 	draw_rect(Rect2(m.x - wide - 20 - 120 * full, y + 4, 120 * full, 3), WARM if hot else LINE)
+	var tank := Refit.tank(p.c.ents.ships[p.veh]) if ship else 1.0
+	if tank < 0.995: # only once the boost has used some
+		var low := tank < 0.2
+		_word(Vector2(m.x - wide - 190, y + 24), "Fuel %d%%" % roundi(tank * 100) if tank > 0.0 else "No fuel, weak boost", 14, Color(WARM if low else TEXT, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 170)
 	var right := ""
 	var part := 0.0
 	var pl: Dictionary = p.planet()
@@ -121,8 +125,10 @@ func _draw() -> void:
 		if p.pilot:
 			_arms(Vector2(m.x, y), r)
 			_home()
+			_job()
 			_target()
 			_pad()
+			_rock()
 	# what the ship is doing
 	if _mode != "":
 		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP", "LOCKING ON"] or _mode.ends_with("ATMOSPHERE") or p.flight.auto.on or p.flight.auto.holding else clampf(3.5 - _mode_t, 0.0, 1.0)
@@ -179,6 +185,35 @@ func _home() -> void:
 	draw_texture_rect(Glyph.tex("home"), Rect2((at - Vector2(13.5, 16)).round(), Vector2(27, 33)), false, Color(1, 1, 1, k))
 	_word(Vector2(at.x - 80, at.y + 39), Ui.dist_text(a.home_far()), 13, Color(TEXT, k), HORIZONTAL_ALIGNMENT_CENTER, 160)
 
+## Where the taxi's passenger is, or wants to go, on another world: a sign like the one of home. And always how far it is
+## and how long that takes, at the top right.
+func _job() -> void:
+	var jobs = p.c.get_node_or_null("part_jobs")
+	if jobs == null: return
+	var t: Dictionary = jobs.card_eta()
+	if t.is_empty(): return
+	var f := get_theme_default_font()
+	var w := maxf(230.0, maxf(f.get_string_size(t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, f.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 74.0)
+	var box: Control = p.c.ui.info_box # which world this is stands above it
+	var at := Vector2(size.x - w - 18.0, box.position.y + box.size.y + 10.0 if box.visible else 18.0)
+	draw_style_box(Kit.box(Color(Kit.BG, 0.88), 6, 0, WARM), Rect2(at, Vector2(w, 56)))
+	_diamond(at + Vector2(29, 28), 11.0)
+	draw_string(f, at + Vector2(54, 24), t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
+	draw_string(f, at + Vector2(54, 44), t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, 0.8))
+	var a: Autopilot = p.flight.auto
+	var g: Dictionary = jobs.goal()
+	if p.flight.mode != Flight.FLY or g.is_empty() or g.b == p.view.body: return # on the same world the list of tasks has its mark
+	var o := _on_screen(a.mark(Autopilot.JOB))
+	if o == Vector2.INF: return
+	draw_circle(o, 21.0, Color(0.04, 0.063, 0.14, 0.62))
+	draw_arc(o, 21.0, 0, TAU, 32, Color(WARM, 0.6), 1.5, true)
+	_diamond(o, 10.0)
+	_word(Vector2(o.x - 110, o.y + 39), "%s  %s" % [g.name, Ui.dist_text(a.home_far(Autopilot.JOB))], 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER, 220)
+
+func _diamond(o: Vector2, r: float) -> void:
+	draw_colored_polygon(PackedVector2Array([o + Vector2(0, -r), o + Vector2(r, 0), o + Vector2(0, r), o + Vector2(-r, 0)]), Color(WARM, 0.95))
+	draw_colored_polygon(PackedVector2Array([o + Vector2(0, -r * 0.5), o + Vector2(r * 0.5, 0), o + Vector2(0, r * 0.5), o + Vector2(-r * 0.5, 0)]), Color(0.04, 0.063, 0.14))
+
 ## Where a direction is on the screen, INF when it is behind.
 func _on_screen(dir: Vector3) -> Vector2:
 	var cam: Camera3D = p.view.cam
@@ -191,9 +226,9 @@ func _target() -> void:
 	var id: String = a.to if a.on else a.seen
 	if id == "" or p.flight.mode != Flight.FLY: return
 	var cam: Camera3D = p.view.cam
-	var o := _on_screen(a.mark())
+	var o := _on_screen(a.mark(id)) if id in Autopilot.OWN else Vector2.ZERO
 	var wide := 16.0
-	if id != Autopilot.HOME:
+	if id not in Autopilot.OWN:
 		var rel := Space.diff(Space.POS[id], p.view.eye_space)
 		var dist := rel.length()
 		o = _on_screen(p.view.to_local.basis * (rel / dist))
@@ -210,8 +245,8 @@ func _target() -> void:
 			var d := Vector2.from_angle(i * PI / 2 + PI / 4 + (1.0 - a.lock) * 1.2)
 			draw_line(o + d * (r + 16.0 + 50.0 * (1.0 - a.lock)), o + d * (r + 30.0 + 50.0 * (1.0 - a.lock)), Color(WARM, a.lock), 3.0, true)
 	if not a.on and not a.holding:
-		var y := minf(o.y + r + (48.0 if id == Autopilot.HOME else 30.0), size.y - 90.0)
-		var t := "Hold to fly %s" % ("home" if id == Autopilot.HOME else "to " + Autopilot.title(id))
+		var y := minf(o.y + r + (48.0 if id in Autopilot.OWN else 30.0), size.y - 90.0)
+		var t := "Hold to fly %s" % ("home" if id == Autopilot.HOME else "to " + a.title(id))
 		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var x := o.x - (w + 34.0) / 2
 		x += Keys.draw(self, Vector2(x, y - 17), "R", 24.0, 1.0) + 8.0
@@ -222,6 +257,7 @@ func _pad() -> void:
 	var garage: ClientPart = p.c.get_node_or_null("part_garage")
 	if garage == null or p.flight.mode != Flight.FLY or p.view.body < 0 or p.l.y > 700: return
 	var q: Dictionary = garage.landing(p, 900.0)
+	if q.is_empty() and p.c.get_node_or_null("part_jobs"): q = p.c.get_node_or_null("part_jobs").landing(p, 900.0)
 	if q.is_empty(): return
 	var at: Vector3 = p.view.loc(q.pos)
 	var cam: Camera3D = p.view.cam
@@ -229,10 +265,34 @@ func _pad() -> void:
 	var o := cam.unproject_position(at)
 	var off := at.distance_to(p.l)
 	for i in 4: draw_line(o + Vector2.from_angle(i * PI / 2) * 13, o + Vector2.from_angle((i + 1) * PI / 2) * 13, Color(WARM, 0.9), 2.0, true)
-	var t := "Landing pad  %s" % Ui.dist_text(off)
+	var t := "%s  %s" % [q.get("name", "Landing pad"), Ui.dist_text(off)]
 	var x := o.x + 22.0
 	if Vector2(at.x - p.l.x, at.z - p.l.z).length() < Flight.PAD_REACH and p.flight.height < 170.0: x += Keys.draw(self, Vector2(x, o.y - 12), "F", 24.0, 1.0) + 8.0
 	_word(Vector2(x, o.y + 5), t, 15, TEXT)
+
+## A loose rock in the aim: its name, how far, and what is left of it.
+func _rock() -> void:
+	var a: ClientPart = p.c.part("rocks")
+	if a == null or a.aim < 0 or p.flight.auto.seen != "" and p.flight.auto.holding: return
+	var i: int = a.loose.swarm
+	var rock: Array = Drifters.rocks(i)[a.aim]
+	var at: Vector3 = p.view.loc(Drifters.all()[i].at) + rock[0]
+	var cam: Camera3D = p.view.cam
+	if cam.is_position_behind(at): return
+	var o := cam.unproject_position(at)
+	var off := maxf(1.0, at.distance_to(cam.position))
+	var r := clampf(rock[1] / off / tan(deg_to_rad(cam.fov) / 2) * size.y / 2, 14.0, size.y * 0.3) + 8.0
+	for k in 4:
+		var d := Vector2.from_angle(k * PI / 2 + PI / 4) * r
+		draw_line(o + d, o + d - Vector2(signf(d.x) * 10.0, 0), Color(LINE, 0.9), 2.0, true)
+		draw_line(o + d, o + d - Vector2(0, signf(d.y) * 10.0), Color(LINE, 0.9), 2.0, true)
+	var x := o.x + r * 0.72 + 12.0
+	_word(Vector2(x, o.y - 2), Drifters.kind(i, a.aim).name, 15, TEXT)
+	_word(Vector2(x, o.y + 16), Ui.dist_text(maxf(0.0, off - rock[1])), 13, Color(TEXT, 0.75))
+	var left: float = a.loose.share.get(a.aim, 1.0)
+	if left < 1.0:
+		draw_rect(Rect2(x, o.y + 23, 90, 4), Color(LINE, 0.22))
+		draw_rect(Rect2(x, o.y + 23, 90 * left, 4), WARM)
 
 ## Keys with a word beside each.
 func _show_keys(list: Array, at: Vector2, a: float) -> void:

@@ -1,0 +1,28 @@
+# Dan is picked up by a dust devil. Run by tools/test_perils.sh.
+until c.state in ['choose','story']
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd time noon
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp earth 278171 93932
+until v.body == 0 and abs(v.absolute(p.l)[2] - 93932) < 9 and c.playing()
+until p.world().is_loaded(278171, 93932)
+cmd tp 278171.5 115.1 93932.5
+until abs(v.absolute(p.l)[0] - 278171.5) < 0.6 and abs(p.l.y - 115) < 1.5
+gd p.set('fly', false)
+until str(c.part('perils').here).contains('whirl')
+cmd heal
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 0.4
+gd c.set_meta('y', p.l.y)
+until p.l.y > float(c.get_meta('y')) + 2.0
+until p.l.y > float(c.get_meta('y')) + 2.0
+gd print(['FAIL','ok  '][int(p.l.y > float(c.get_meta('y')) + 2.0)], ' the dust devil picks people up')

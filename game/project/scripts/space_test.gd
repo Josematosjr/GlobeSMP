@@ -17,8 +17,21 @@ class Yard: ## as much of the server as these parts ask for
 	var marked := {}
 	var worlds := {}
 	var nations = self
-	var yard = null
-	func busy(_id: String) -> bool: return false
+	var yard = self
+	var station = self
+	var ferries := {}
+	func busy(id: String) -> bool: return ferries.has(id)
+	func here(p: Dictionary) -> bool: return Data.planets[p.b].kind == "station"
+	func own_ship(p: Dictionary) -> Dictionary:
+		for q in ships.values(): if q.owner == p.id: return q
+		return {}
+	func pad_freed(id: String) -> void: ships[id].yard = ""
+	func fly(ship: Dictionary, plan: Dictionary) -> void:
+		ferries[ship.id] = plan
+		ship.pos = plan.to.duplicate()
+	func landed() -> void:
+		time += 60.0
+		ferries.clear()
 	func claimed(_b: int, _x: int, _z: int) -> bool: return false
 	func part(n: String) -> ServerPart:
 		for q in parts: if q.name == n: return q
@@ -74,6 +87,7 @@ static func yard() -> Yard:
 static func run(ok: Callable) -> void:
 	_fight(ok)
 	_refit(ok)
+	_tank(ok)
 	_yard(ok)
 
 static func _fire(y: Yard, p: Dictionary, n: int, dir := Vector3.FORWARD, drift := Vector3.ZERO) -> void:
@@ -149,7 +163,7 @@ static func _refit(ok: Callable) -> void:
 		var old := {"item": item}
 		var new_ := {"item": item, "fit": {"guns": 3, "engines": 3, "shield": 3, "hold": 3}}
 		var v := Refit.vehicle(new_)
-		ok.call("%s gets better in everything" % item, v.speed_high > Refit.vehicle(old).speed_high and v.cargo > Refit.vehicle(old).cargo and Refit.shield(new_) > Refit.shield(old) and Refit.guns(new_).hit > Refit.guns(old).hit and Refit.vehicle(old) == Data.item(item).vehicle)
+		ok.call("%s gets better at each, and pays for it with something else" % item, v.speed_high > Refit.vehicle(old).speed_high and v.cargo > Refit.vehicle(old).cargo and Refit.shield(new_) > Refit.shield(old) and Refit.guns(new_).hit > Refit.guns(old).hit and v.agile < Refit.vehicle(old).agile and v.burn > 1.0 and Refit.vehicle({"item": item, "fit": {"shield": 3}}).speed_low < Refit.vehicle(old).speed_low and Refit.shield({"item": item, "fit": {"hold": 3}}) < Refit.shield(old))
 
 ## The mechanic: what it costs, who may, and that upgrades survive packing.
 static func _yard(ok: Callable) -> void:
@@ -158,14 +172,18 @@ static func _yard(ok: Callable) -> void:
 	till.s = y
 	till.name = "trade"
 	y.parts.append(till)
-	y.yard = y
 	var st: int = Data.planet_index.meridian
 	var a := y.add("Ann", "ship_wren", st, [256.0, 100.0, 256.0])
 	var sp: ServerPart = y.part("space")
 	var ship: Dictionary = y.ships.shipAnn
 	a.veh = ""
 	ship.pilot = 0
-	var want := func(what: String, k: String) -> void: sp.serve(a, null, what, [k, ship.id])
+	var want := func(what: String, k: String) -> void: sp.act(a, "space_yard", [what, k, ship.id])
+	Game.add_to(a.inv, "iron_ingot", 36)
+	want.call("refit", "hold")
+	ok.call("nothing is changed away from a yard", not ship.has("fit") and till.took == 0 and Refit.yard(ship).is_empty())
+	a.inv.fill(null)
+	_hangar(ok, y, a, ship)
 	want.call("refit", "hold")
 	ok.call("nothing is built in without the parts", not ship.has("fit") and till.took == 0)
 	Game.add_to(a.inv, "iron_ingot", 20)
@@ -179,12 +197,81 @@ static func _yard(ok: Callable) -> void:
 	want.call("paint", "gold")
 	ok.call("only the owner may", ship.fit.paint == "night")
 	ship.owner = "Ann"
+	a.pos = [ship.pos[0] + 60.0, ship.pos[1], ship.pos[2]]
+	want.call("paint", "gold")
+	ok.call("and only next to the ship", ship.fit.paint == "night")
+	a.pos = [ship.pos[0] + 6.0, ship.pos[1], ship.pos[2]]
+	ship.dent = 0.25
+	ok.call("a dented ship can take less", is_equal_approx(sp.sound(ship), Refit.hull(ship) * 0.75))
+	var before := till.took
+	want.call("repair", "")
+	ok.call("the mechanic takes dents out, half as many for half the price", not ship.has("dent") and till.took - before == int(Refit.book().dent.credits) / 2, str(till.took - before))
+	ship.dent = 0.3
+	ship.fuel = 0.4
 	sp.packed(a, ship)
 	var other := {"id": "x", "item": "ship_heron", "cargo": []}
 	sp.unpacked(a, other)
 	var again := {"id": "x", "item": "ship_wren", "cargo": []}
 	sp.unpacked(a, again)
 	ok.call("upgrades stay with the owner while the ship is in the bag", not other.has("fit") and again.fit.hold == 1 and again.cargo.size() == 18 and a.more.space.kept.is_empty())
+	ok.call("and so do its dents and its empty tank", again.get("dent", 0.0) == 0.3 and again.fuel == 0.4 and not other.has("dent"))
+
+## Two lifts, a ship on each, and nobody keeps one who isn't there.
+static func _hangar(ok: Callable, y: Yard, a: Dictionary, ship: Dictionary) -> void:
+	var sp: ServerPart = y.part("space")
+	a.pos = [250.0, 67.0, 262.0]
+	sp.act(a, "space_yard", ["bring", "lift_b"])
+	var way: PackedVector3Array = y.ferries[ship.id].pos if y.ferries.has(ship.id) else PackedVector3Array()
+	ok.call("a ship floats into the hangar and onto the lift its owner chose", ship.yard == "lift_b" and way.size() > 30 and way[-1].length() < 0.1, "%s, %d points" % [ship.get("yard", ""), way.size()])
+	var bad := []
+	for i in way.size():
+		var x: float = way[i].x + ship.pos[0]
+		var up: float = way[i].y
+		if x < 303.0 and up + Ships.spec(ship.item).high > 18.5: bad.append("%.1f high at %.0f" % [up, x])
+		if x > ship.pos[0] + 14.0 and x < 298.0 and up < 5.8: bad.append("%.1f low at %.0f" % [up, x])
+		if i > 0 and way[i].distance_to(way[i - 1]) > 3.0: bad.append("fast")
+	ok.call("without touching the ceiling, the floor or a ship on the other lift", bad.is_empty(), str(bad.slice(0, 5)))
+	sp.act(a, "space_yard", ["paint", "gold", ship.id])
+	ok.call("nobody works on it before it stands", not ship.has("fit"))
+	y.landed()
+	ok.call("on the lift it stands in a yard that can do everything", Refit.yard(ship).get("tier", 0) == 3 and Refit.yard(ship).does.size() == 4)
+	var b := y.add("Bob", "ship_pelican", Data.planet_index.meridian, [250.0, 67.0, 250.0])
+	var d := y.add("Dan", "ship_heron", Data.planet_index.meridian, [252.0, 67.0, 250.0])
+	for p in [b, d]:
+		p.veh = ""
+		y.ships["ship" + p.id].pilot = 0
+	sp.act(b, "space_yard", ["bring", "lift_b"])
+	ok.call("the next one gets the other lift", y.ships.shipBob.yard == "lift_a")
+	y.landed()
+	sp.act(d, "space_yard", ["bring"])
+	ok.call("two lifts take two ships", y.ships.shipDan.get("yard", "") == "")
+	b.pos = [250.0, 108.0, 250.0]
+	for i in int(Yards.PATIENCE * 2.0) + 3: sp.yards.tick(0.5)
+	ok.call("whoever leaves the hangar frees the lift", y.ships.shipBob.yard == "" and ship.yard == "lift_b")
+	for q in ["Bob", "Dan"]:
+		y.players.erase(y.by_id[q].peer)
+		y.by_id.erase(q)
+		y.ships.erase("ship" + q)
+	y.ferries.clear()
+	y.time += 60.0
+
+## The boost empties the tank, standing still fills it, and without fuel a ship still flies.
+static func _tank(ok: Callable) -> void:
+	var y := yard()
+	y.add("Ann", "ship_wren", -1, [0.0, 0.0, 0.0])
+	var ship: Dictionary = y.ships.shipAnn
+	var sp: ServerPart = y.part("space")
+	ship.q = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0]
+	for i in 100: sp._burn(ship, 1.0)
+	ok.call("flying without the boost needs no fuel", Refit.tank(ship) == 1.0)
+	ship.q[5] = 1.0
+	for i in 270: sp._burn(ship, 1.0)
+	ok.call("half a tank is gone after half its minutes", absf(Refit.tank(ship) - 0.5) < 0.02, "%.2f" % Refit.tank(ship))
+	for i in 400: sp._burn(ship, 1.0)
+	ok.call("it never goes below empty", Refit.tank(ship) == 0.0)
+	ship.pilot = 0
+	for i in 601: sp._burn(ship, 1.0)
+	ok.call("a parked ship is full again after a while", Refit.tank(ship) == 1.0, "%.2f" % Refit.tank(ship))
 
 class Till extends ServerPart: ## takes any amount
 	var took := 0

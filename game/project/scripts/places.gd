@@ -37,7 +37,7 @@ static func _cells(b: int) -> Dictionary:
 static func touching(b: int, x: int, z: int, w := 1, d := 1) -> Dictionary:
 	if b < 0: return {}
 	var pl: Dictionary = Data.planets[b]
-	if pl.kind == "station": return {}
+	if Space.flat(pl): return {}
 	var all := _cells(b)
 	if all.is_empty(): return {}
 	var nc: int = maxi(1, pl.width / CELL)
@@ -72,6 +72,7 @@ static func stuck(w: GlobeWorld, b: int, pos: Array) -> bool:
 ## Why the plot around this spot can never belong to anyone, or "" when it can.
 static func no_claim(b: int, x: int, z: int) -> String:
 	if Data.planets[b].kind == "station": return "%s belongs to everyone." % Data.planets[b].name
+	if Data.planets[b].kind == "belt": return "Nobody can own an asteroid. The belt drifts on."
 	var far := int(Data.rules.no_claim_distance_from_crash_site)
 	if near_site(b, x, z, far): return "Too close to a crash site. Land can be claimed from %d blocks away." % far
 	var size := int(Data.rules.claim_size)

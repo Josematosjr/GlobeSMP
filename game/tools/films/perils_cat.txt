@@ -1,0 +1,46 @@
+# Cat is struck by a storm crystal and blown away. Run by tools/test_perils.sh.
+until c.state in ['choose','story']
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd time noon
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp oruna 256090 61909
+until v.body == 1 and abs(v.absolute(p.l)[2] - 61909) < 9 and c.playing()
+until p.world().is_loaded(256090, 61909)
+cmd tp 256092.5 151.1 61909.5
+until abs(v.absolute(p.l)[0] - 256092.5) < 0.6 and abs(p.l.y - 151) < 1.5
+gd p.set('fly', false)
+until str(c.part('perils').here).contains('sparks')
+cmd heal
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 0.4
+gd c.set_meta('y', p.l.y)
+until c.part('combat').fx.has('stun')
+gd print(['FAIL','ok  '][int(c.part('combat').fx.has('stun') and c.stats.hp < 20.0)], ' the storm crystal strikes')
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp earth 140776 146579
+until v.body == 0 and abs(v.absolute(p.l)[2] - 146579) < 9 and c.playing()
+until p.world().is_loaded(140776, 146579)
+cmd tp 140776.5 110.1 146579.5
+until abs(v.absolute(p.l)[0] - 140776.5) < 0.6 and abs(p.l.y - 110) < 1.5
+gd p.set('fly', false)
+until str(c.part('perils').here).contains('frost')
+cmd heal
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 0.4
+gd c.set_meta('y', p.l.y)
+gd p.set('l', p.l + Vector3(sin(c.part('perils').here[0].turn), 0.6, cos(c.part('perils').here[0].turn)) * 2.0)
+gd c.set_meta('at', v.absolute(p.l))
+until Vector2(v.absolute(p.l)[0] - c.get_meta('at')[0], v.absolute(p.l)[2] - c.get_meta('at')[2]).length() > 4.0
+gd print(['FAIL','ok  '][int(Vector2(v.absolute(p.l)[0] - c.get_meta('at')[0], v.absolute(p.l)[2] - c.get_meta('at')[2]).length() > 4.0)], ' the frost breath blows people away')
+gd print(['FAIL','ok  '][int(c.part('combat').fx.has('slow'))], ' and slows them')

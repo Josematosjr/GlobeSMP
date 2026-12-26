@@ -66,7 +66,7 @@ func _near(b: int, x: float, z: float, r: float) -> Array:
 	var pl: Dictionary = Data.planets[b]
 	var wide: int = pl.width >> 5
 	for cz in range(int(floor(z - r)) >> 5, (int(floor(z + r)) >> 5) + 1): for cx in range(int(floor(x - r)) >> 5, (int(floor(x + r)) >> 5) + 1):
-		var k := Vector3i(b, posmod(cx, wide) if pl.kind != "station" else cx, cz)
+		var k := Vector3i(b, posmod(cx, wide) if not Space.flat(pl) else cx, cz)
 		if cells.has(k): out.append_array(cells[k])
 	return out
 
@@ -107,7 +107,7 @@ func lay(b: int, at: Vector3i, item: String, n: int, wear := -1) -> bool: return
 
 func _put(b: int, x: float, y: float, z: float, item: String, n: int, wear: int, p: Dictionary, start_: Array) -> bool:
 	var pl: Dictionary = Data.planets[b]
-	if pl.kind != "station": x = fposmod(x, float(pl.width))
+	if not Space.flat(pl): x = fposmod(x, float(pl.width))
 	y = _land(b, x, y, z)
 	var now := Time.get_unix_time_from_system()
 	var most := int(Data.item(item).get("stack", 99))
@@ -147,7 +147,7 @@ func _land(b: int, x: float, y: float, z: float) -> float:
 func changed(b: int, x: int, y: int, z: int, _id: int) -> void:
 	if cells.is_empty(): return
 	var pl: Dictionary = Data.planets[b]
-	if pl.kind != "station": x = posmod(x, pl.width)
+	if not Space.flat(pl): x = posmod(x, pl.width)
 	for id in cells.get(Vector3i(b, x >> 5, z >> 5), []):
 		var d: Dictionary = drops_[id]
 		if int(floor(d.pos[0])) != x or int(floor(d.pos[2])) != z or y > d.pos[1] + 1 or y < d.pos[1] - 2: continue
