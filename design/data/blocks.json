@@ -243,7 +243,7 @@
   {
    "id": "water",
    "name": "Water",
-   "color": "#3f76d6",
+   "color": "#2b62ae",
    "pattern": "plain",
    "shape": "liquid",
    "solid": false,
@@ -492,7 +492,7 @@
   {
    "id": "spruce_leaves",
    "name": "Spruce Leaves",
-   "color": "#2f5f45",
+   "color": "#38653f",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -2531,7 +2531,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#4fb8a0",
+   "color_top": "#3f9484",
    "color_side": "#9c5a34"
   },
   {
@@ -4727,7 +4727,7 @@
   {
    "id": "sky_grass",
    "name": "Sky Grass",
-   "color": "#5fd0b0",
+   "color": "#52b09a",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,

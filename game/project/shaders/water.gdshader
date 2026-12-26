@@ -37,11 +37,13 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	}
 	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
-	vec3 c = water_color.rgb;
+	vec2 sq = floor(wpos.xz * 2.0 + vec2(g_time * 0.35, g_time * 0.2)); // chunky patches that drift
+	float patch_ = fract(sin(dot(floor(sq / vec2(3.0, 2.0)), vec2(12.99, 78.23))) * 437.58);
+	vec3 c = water_color.rgb * (0.86 + 0.28 * patch_ * is_top);
 	ALBEDO = c;
 	ROUGHNESS = 0.12;
 	EMISSION = c * indirect() * 0.8 + g_ambient * fres * 0.8 * shade.y;
-	ALPHA = mix(0.62, 0.93, fres);
+	ALPHA = mix(0.68, 0.94, fres);
 }
 void light() {
 	float open = smoothstep(0.3, 1.0, shade.y);

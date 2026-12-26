@@ -10,6 +10,7 @@ var nations: Nations
 var friends: Friends
 var commands: Commands
 var loot: Loot
+var lights: NightLights ## what players built, as seen from space at night
 var backend: Backend
 var yard: ShipServer ## ships: placing, calling, boarding
 var station: StationServer ## landing pads, storage hangar, transit
@@ -85,6 +86,7 @@ func _ready() -> void:
 	station = StationServer.new(self)
 	yard.aloft.start()
 	loot = Loot.new(self)
+	lights = NightLights.new(self)
 	backend = Backend.new()
 	backend.server = self
 	add_child(backend)
@@ -330,6 +332,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
 		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back})
+	send(p, "lights", lights.everything())
 	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
 		if q.ready and q.peer != p.peer:
@@ -608,6 +611,7 @@ func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
 
 func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	if not world(b).set_block(x, y, z, id): return false
+	lights.changed(b, x, z, id)
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
@@ -690,6 +694,17 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 			return
 		var bi: Dictionary = Data.biome_info(pl.id, w.biome(int(floor(p.pos[0])), int(floor(p.pos[2]))))
 		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
+	for q in Data.places[pl.id]:
+		var dx := absi(int(p.pos[0]) - q.x)
+		if q.r + 60 < mini(dx, pl.width - dx) or absi(int(p.pos[2]) - q.z) > q.r + 60 or p.seen.has("place:" + q.id) or Data.places_off.has(q.id): continue
+		if _at_place(p, q, w, Vector2(mini(dx, pl.width - dx), p.pos[2] - q.z).length()): see(p, "place:" + q.id, q.name, q.get("text", ""), "place")
+
+## Has the player really found this place, not only flown past high above it?
+func _at_place(p: Dictionary, q: Dictionary, w: GlobeWorld, far: float) -> bool:
+	match q.kind:
+		"cavern": return far < q.r and p.pos[1] < q.y + q.h + 3 and p.pos[1] > q.y - 6 # it has to be entered
+		"region": return far < q.r * 0.8 and p.pos[1] < 330
+	return far < q.r + 40 and p.pos[1] < maxf(w.height(int(floor(p.pos[0])), int(floor(p.pos[2]))), 96.0) + 160.0
 
 func see(p: Dictionary, key: String, title: String, text: String, kind: String) -> void:
 	if p.seen.has(key): return
@@ -736,6 +751,7 @@ func breath_seconds(p: Dictionary) -> float:
 
 func _slow(dt: float) -> void:
 	station.tick(dt)
+	lights.tick(dt)
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		p.played += dt

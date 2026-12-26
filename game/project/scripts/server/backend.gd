@@ -25,19 +25,35 @@ func _ready() -> void:
 	queue.append([HTTPClient.METHOD_PUT, "/v1/server/universe", {"sun": [Space.SUN.x, Space.SUN.y, Space.SUN.z], "bodies": bodies}])
 	_orbits.call_deferred()
 
-## Pictures of every world from space for the launcher, made again only when the terrain changes.
+## Pictures of every world from space for the launcher: the ground, made again only when the terrain changes,
+## and what shines on it at night, at most every few minutes and only when lights were placed or removed.
+const LOOK_EVERY := 240.0
+var skies := {} ## body -> packed GlobeWorld.sky_image
 func _orbits() -> void:
-	for p in Data.planets:
-		if p.kind == "station": continue
-		var mark: String = Data.content_hash + url
-		if server.store.meta("orbit_" + p.id) == mark: continue
-		var box := []
-		var w := Data.make_world(p.id)
-		var job := WorkerThreadPool.add_task(func(): box.append(w.map_image(1536, 768)))
-		while not WorkerThreadPool.is_task_completed(job): await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(job)
-		var r := await call_api(HTTPClient.METHOD_PUT, "/v1/server/worlds/%s/orbit" % p.id, Image.create_from_data(1536, 768, false, Image.FORMAT_RGB8, box[0]).save_png_to_buffer())
-		if r[0] >= 200 and r[0] < 300: server.store.set_meta_value("orbit_" + p.id, mark)
+	while true:
+		for b in Data.planets.size():
+			var p: Dictionary = Data.planets[b]
+			if p.kind == "station": continue
+			var placed: PackedInt32Array = server.lights.pack(b, server.lights.cells[b].keys())
+			placed.sort()
+			var land: String = Data.content_hash + url
+			var marks := {"orbit": land, "glow": land + str(hash(placed))}
+			for kind in marks:
+				if server.store.meta(kind + "_" + p.id) == marks[kind]: continue
+				var box := []
+				var had: PackedByteArray = skies.get(b, PackedByteArray())
+				var w: GlobeWorld = Data.make_world(p.id) if had.is_empty() else null
+				var job := WorkerThreadPool.add_task(func():
+					var size := NightLights.W * NightLights.H * 6
+					var sky := w.sky_image(NightLights.W, NightLights.H) if w else had.decompress(size, FileAccess.COMPRESSION_ZSTD)
+					box.append(NightLights.ground_png(sky) if kind == "orbit" else NightLights.glow_png(sky, placed))
+					box.append(sky.compress(FileAccess.COMPRESSION_ZSTD) if w else had))
+				while not WorkerThreadPool.is_task_completed(job): await get_tree().process_frame
+				WorkerThreadPool.wait_for_task_completion(job)
+				skies[b] = box[1]
+				var r := await call_api(HTTPClient.METHOD_PUT, "/v1/server/worlds/%s/%s" % [p.id, kind], box[0])
+				if r[0] >= 200 and r[0] < 300: server.store.set_meta_value(kind + "_" + p.id, marks[kind])
+		await get_tree().create_timer(LOOK_EVERY).timeout
 
 func call_api(method: int, path: String, body: Variant) -> Array: # [status, dictionary]
 	var h := HTTPRequest.new()

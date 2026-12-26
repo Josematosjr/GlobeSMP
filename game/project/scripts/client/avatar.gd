@@ -221,15 +221,21 @@ static func held_mesh(id: String, size: float) -> MeshInstance3D:
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # tinted to the light around it instead
 	mt.albedo_color = Color(0.85, 0.85, 0.85)
 	if it.has("block") and Data.blocks[it.block].shape == "cube":
-		Tex.blocks()
 		var b := BoxMesh.new()
 		b.size = Vector3.ONE * size
 		m.mesh = b
 		var im: Image = Image.create(48, 32, false, Image.FORMAT_RGBA8)
 		var bl: Dictionary = Data.blocks[it.block]
-		for y in 2: for x in 3: im.blit_rect(Tex.faces[bl.layer_top if y == 1 and x < 2 else bl.layer_side], Rect2i(0, 0, 16, 16), Vector2i(x * 16, y * 16))
+		for y in 2: for x in 3: im.blit_rect(Tex.face(bl.layer_top if y == 1 and x < 2 else bl.layer_side), Rect2i(0, 0, 16, 16), Vector2i(x * 16, y * 16))
 		mt.albedo_texture = ImageTexture.create_from_image(im)
 		if bl.get("transparent", false): mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	elif Tex.model(id): # a small model, held by its lower left end with the head forward
+		m.mesh = Tex.model(id)
+		mt.vertex_color_use_as_albedo = true
+		mt.vertex_color_is_srgb = true
+		m.scale = Vector3.ONE * size * (1.9 if Tex.item_art[id][3] else 1.15)
+		m.rotation = Vector3(0, PI * 0.5, 0)
+		m.position = Vector3(0, 0.1, -0.12)
 	else:
 		var q := QuadMesh.new()
 		q.size = Vector2.ONE * size * 1.9

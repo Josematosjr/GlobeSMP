@@ -39,6 +39,17 @@ def ell(cx, cy, rx, ry):
     dx = (LON - cx + 180) % 360 - 180
     return 1 - np.sqrt((dx / rx) ** 2 + ((LAT - cy) / ry) ** 2)
 
+def patch(cx, cy, rx, ry, much=1.0):
+    """Like ell, with a coast of its own: bays, tongues and a few loose bits, so no patch looks like a stamp from space."""
+    dx = (LON - cx + 180) % 360 - 180
+    near = (np.abs(dx) < rx * 2.6) & (np.abs(LAT - cy) < ry * 2.6)
+    out = np.full((H, W), -9.0)
+    a, b, c = WARP[0][near] - .5, WARP[1][near] - .5, WARP[2][near] - .5
+    big = np.clip(min(rx, ry) / 4, .45, 1.6)  # small patches bend less, or they would tear
+    x = dx[near] / rx + a * 2.6 * big * much; y = (LAT[near] - cy) / ry + b * 2.6 * big * much
+    out[near] = 1 - np.sqrt(x * x + y * y) + c * .9 * much
+    return out
+
 def ridge(pts, width):
     d = np.full((H, W), 1e9)
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -47,6 +58,7 @@ def ridge(pts, width):
         d = np.minimum(d, np.hypot(LON - x0 - t * vx, LAT - y0 - t * vy))
     return np.exp(-(d / width) ** 2)
 
+WARP = [noise(91, 22, 5, .55), noise(92, 22, 5, .55), noise(93, 60, 4, .6)]
 def smooth(a, s): return ndi.gaussian_filter(a, s, mode=("nearest", "wrap"))
 
 # ---------- Earth ----------
@@ -129,7 +141,7 @@ be[al >= 66] = ix["tundra"]
 be[white & (al >= 54) & (lum > 170) & (al > 62)] = ix["tundra"]
 def paint(b, es, j=.35, where=None):
     for e in es:
-        k = ell(*e) + (n3 - .5) * j > 0
+        k = patch(*e) + (n3 - .5) * j > 0
         be[k if where is None else k & where] = ix[b]
 wood = np.isin(be, [ix["temperate_forest"], ix["taiga"], ix["grassland"]])
 paint("grassland", [(-98, 42, 8, 8), (-62, -35, 7, 5), (35, 50, 12, 3)], where=wood)
@@ -142,7 +154,7 @@ paint("canyonlands", [(-111, 36.5, 5.4, 4), (36, 30, 2.4, 2.4), (17.5, -26, 2.6,
 paint("salt_flat", [(-67.5, -20.3, 1.5, 1.4), (-113.5, 40.8, 1, .8), (40.8, 14, .9, 1), (54, 34.5, 2.6, 1), (137, -29, 1.6, 1)], .25)
 paint("wetland", [(-81, 27, 1.4, 2), (-91, 30.5, 3, 1.4), (-57, -18, 3, 3.5), (30, 7.5, 4, 2.4), (23, -19, 2.4, 1.6), (73, 61, 8, 3), (27, 52, 4, 1.4)])
 paint("volcanic", [(-19, 65, 5, 1.7), (-155.5, 19.7, 1.4, 1.2), (160, 56, 2.6, 4), (36.5, -2.5, 1.6, 2), (110, -7.4, 4, .9), (-91, -.5, 1.4, 1.2), (15, 38, 1, 1), (-28, 38.6, 3, 1), (55.5, -21, 1, 1), (-121.5, 44.5, .8, 2.4), (-78, -1, .9, 1.6), (130.8, 32.5, 1, 1)], .3)
-red = (ell(133, -25, 17, 9) + (n3 - .5) * .3 > 0) & (redness > .5) & (lum > 72) | (ell(133, -25, 12, 6) > 0)
+red = (ell(133, -25, 17, 9) + (n3 - .5) * .3 > 0) & (redness > .5) & (lum > 72) | (patch(133, -25, 11, 6) > 0)
 be[red] = ix["red_outback"]
 be[(al >= 66)] = ix["tundra"]
 be[(m > .5) & (al > 40) | (m > .62)] = ix["mountains"]
@@ -194,8 +206,7 @@ for _ in range(4000):
     if inl2[y, x] > 22 and all(np.hypot((x - a + W / 2) % W - W / 2, y - b) > 95 * K for a, b, _ in domes): domes.append((x, y, int(rng.integers(7, 13)) * K))
 X, Y = np.meshgrid(np.arange(W), np.arange(H))
 for x, y, r in domes:
-    d = np.hypot((X - x + W / 2) % W - W / 2, Y - y)
-    bo[d < r * 2.4 + 6 * K * (o3 - .5)] = oi["domelands"]
+    bo[patch((x + .5) / W * 360 - 180, 90 - (y + .5) / H * 180, r * 2.4 / W * 360, r * 2.4 / H * 180, .8) > 0] = oi["domelands"]
     # the domes themselves are placed by the game, from the biome's features field
 bo[alo > 70] = oi["pale_cap"]
 bo[(inl2 <= 1.5) & (alo < 66)] = oi["salt_shore"]
@@ -219,8 +230,19 @@ def sites(b, h, landmask, names, ok, seed, gap):
         g -= 2
     got.sort()
     return g, [{"id": i + 1, "u": round((x + .5) / W, 6), "v": round((y + .5) / H, 6), "biome": names[b[y, x]]} for i, (x, y) in enumerate(got)]
-ge, se = sites(be, he, land, E, ["grassland", "temperate_forest", "taiga", "savanna", "rainforest", "autumn_forest", "cherry_grove"], 5, 60)
-go, so = sites(bo, ho, lo, O, ["amber_plains", "goldleaf_forest", "bloom_thicket", "crimson_grove"], 6, 60)
+def keep(name, b, landmask, names):
+    """Crash sites never move once players have started there; only the name of the land around them follows the map."""
+    f = out + "/data/crash_sites.json"
+    if not os.path.exists(f) or "--new-sites" in sys.argv: return None
+    s = json.load(open(f))["sites"][name]
+    for q in s:
+        x, y = int(q["u"] * W), int(q["v"] * H)
+        assert landmask[y, x], (name, q)
+        if names[b[y, x]] != q["biome"]: print("site", name, q["id"], q["biome"], "->", names[b[y, x]])
+        q["biome"] = names[b[y, x]]
+    return "kept", s
+ge, se = keep("earth", be, land, E) or sites(be, he, land, E, ["grassland", "temperate_forest", "taiga", "savanna", "rainforest", "autumn_forest", "cherry_grove"], 5, 60)
+go, so = keep("oruna", bo, lo, O) or sites(bo, ho, lo, O, ["amber_plains", "goldleaf_forest", "bloom_thicket", "crimson_grove"], 6, 60)
 
 COL = {"ocean": "2f6fb0", "deep_ocean": "1d4a80", "coral_reef": "3fb7c0", "beach": "ead9a0", "grassland": "8fc25a", "temperate_forest": "3f8a3a", "taiga": "2f6650", "tundra": "b7c4b0", "ice_cap": "f2f7fb", "desert": "ecd08a", "savanna": "c3b256", "rainforest": "1f6e2c", "wetland": "5b7d52", "mountains": "8d8a86", "red_outback": "c8622f",
        "cherry_grove": "e39ab8", "autumn_forest": "c9772e", "redwood_forest": "2c5a38", "karst_forest": "3c7f4e", "canyonlands": "b5603a", "mangrove": "4a6b3c", "flower_meadow": "a6cf6a", "volcanic": "3d3a40",
