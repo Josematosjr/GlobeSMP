@@ -9,6 +9,7 @@ const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places
 
 var s ## the server
 var name := ""
+var tag := "" ## its name in the cost meter
 
 static func all(server) -> Array:
 	var out := []
@@ -18,6 +19,7 @@ static func all(server) -> Array:
 		var p: ServerPart = load(path).new()
 		p.s = server
 		p.name = n
+		p.tag = "part " + n
 		out.append(p)
 	return out
 

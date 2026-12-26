@@ -220,6 +220,7 @@ func run(p: Dictionary, line: String) -> String:
 					var st: Dictionary = s.worlds[b].stats()
 					out.append("%s: %d columns, %.1f MB, %d animals, %d water updates" % [Data.planets[b].name, st.columns, st.block_mb, s.beasts[b].size(), st.fluid])
 			return "\n".join(out)
+		"cost": return Meter.text()
 		"enemies":
 			var c: ServerPart = s.part("creatures")
 			if a.is_empty(): return "Enemies are set to %s." % c.mode
