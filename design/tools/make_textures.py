@@ -162,7 +162,7 @@ def craters(T, n=3):
 
 ROCK = {
     "bedrock": lambda T: boulder(T, 1.6, -1.4),
-    "stone": lambda T: stone(T, 0.8, 0.3),
+    "stone": lambda T: stone(T, 0.6, 0.35, 4, 5),
     "red_rock": lambda T: boulder(T), "rust_rock": lambda T: boulder(T, 0.9, -1.4),
     "ochre_rock": strata, "pale_rock": strata, "sandstone": strata, "red_sandstone": strata, "limestone": lambda T: strata(T, 0.7),
     "red_claystone": lambda T: strata(T, 0.8, False), "orange_claystone": lambda T: strata(T, 0.8, False),
@@ -234,8 +234,44 @@ def sand(T):
     bevel(T, 0.3, False)
 
 def turf(T, seed=0, amp=1.0):
-    ids, _ = cells(T.r, 6, 6, 1.0)
-    T.t += tones(T.r, 36, [-0.9, -0.45, 0, 0, 0.45, 0.45, 0.9])[ids] * amp
+    """Large soft patches with a few short blades, so that a meadow is calm and not a grid of dots."""
+    ids, _ = cells(T.r, 3, 3, 1.0); T.t += tones(T.r, 9, [-0.45, 0, 0, 0.4])[ids] * amp
+    ids, _ = cells(T.r, 6, 6, 1.0); T.t += tones(T.r, 36, [-0.4, 0, 0, 0, 0, 0.4])[ids] * amp
+    blades(T, 5)
+
+def blades(T, n, amp=1.0):
+    """Short blades: a light tip, a dark foot."""
+    for _ in range(n):
+        x, y = T.r.integers(0, 16, 2)
+        T.t[y, x] += 0.9 * amp; T.t[(y + 1) % 16, x] += 0.35 * amp; T.t[(y + 2) % 16, x] -= 0.8 * amp
+
+def more_turf(T, b, which):
+    """The other pictures of turf: tufts, flowers, worn ground, and the side of a low step."""
+    i = b["id"]; r = T.r; glow = 0.8 if b.get("light") else None
+    (soil if i == "forest_floor" else turf)(T)
+    if which == "grass_a":      # thick tufts
+        for x, y in ((3, 4), (10, 2), (7, 10), (13, 12), (1, 13)):
+            x += int(r.integers(-1, 2)); y += int(r.integers(-1, 2))
+            for dx, dy, t in ((0, 0, 1.1), (2, 0, 0.8), (1, 1, 0.5), (-1, 1, 0.9), (3, 1, 0.5), (0, 2, -0.5), (1, 2, -1.0), (2, 2, -1.2)): T.t[(y + dy) % 16, (x + dx) % 16] = t
+    elif which == "grass_b":    # small flowers or fallen bits, by the kind of turf
+        cols = FLOWERS.get(i, ["#f4f1e2", "#f2d24b"])
+        blades(T, 3)
+        for k, (x, y) in enumerate(((3, 3), (11, 5), (6, 11), (13, 13), (2, 14))):
+            x += int(r.integers(-1, 2)); y += int(r.integers(-1, 2)); c = cols[k % len(cols)]
+            T.t[(y + 1) % 16, x % 16] -= 0.9
+            T.px(x % 16, y % 16, c, 0.4, glow); T.px((x + 1) % 16, y % 16, c, -0.5, glow)
+            if k % 2: T.px(x % 16, (y - 1) % 16, c, 0.8, glow)
+    elif which == "grass_c":    # the soil shows through
+        ids, _ = cells(rng(i, "worn"), 4, 4, 1.0); on = np.isin(ids, rng(i, "w").permutation(16)[:4])
+        T.put(on, b["color_side"], tones(r, 64, [-0.6, 0, 0.5])[(X // 2 + Y // 2 * 8) % 64])
+        T.t[np.roll(on, 1, 0) & ~on] += 0.5
+    else:                       # lighter at the top, darker at the foot
+        T.t += np.array([0.7, 0.35, 0.1, 0, 0, 0, 0, 0, -0.1, -0.2, -0.3, -0.4, -0.6, -0.8, -1.1, -1.5])[:, None]
+        T.keep = False
+
+FLOWERS = {"savanna_grass": ["#f0e6b0", "#d98a3a"], "autumn_grass": ["#d8642a", "#e8a83a"], "forest_floor": ["#a8602c", "#c08a3c"], "cold_grass": ["#f2f4fa", "#b8a8e0"], "steppe_grass": ["#f2e8c0", "#c878b0"],
+           "jungle_grass": ["#f07a8a", "#f4e080"], "amber_turf": ["#ffe9a8", "#c8503a"], "goldleaf_turf": ["#fff0b0", "#d06a2a"], "bloom_turf": ["#ffb8f0", "#e8d0ff"], "crimson_turf": ["#ffb088", "#f2d8c0"],
+           "sky_turf": ["#d8fff4", "#f2e080"], "marsh_turf": ["#c8f0e0", "#e0a8d8"], "blue_moss_turf": ["#d0e8ff", "#a8f0f0"], "rose_turf": ["#ffd8e0", "#fff0d8"], "glow_turf": ["#9affe0", "#e8fff4"], "bloom_grass": ["#f7f3e6", "#f2d24b", "#e07ad0"]}
 
 def grass_side(T, top, deep=False):
     soil(T, 0.9)
@@ -504,6 +540,8 @@ def face(b, pat):
         elif i in ("navy_banner",): banner(T)
         elif i in ("hay_bale", "thatch"): hay(T, i == "hay_bale")
         else: wool(T)
+    elif pat in ("grass_a", "grass_b", "grass_c", "grass_edge"):
+        T = Tile(b["color_top"], i + "." + pat); more_turf(T, b, pat)
     elif pat == "grass_top":
         T = Tile(b["color_top"], i + "." + pat); (soil if i == "forest_floor" else turf)(T)
         if i in FLOWERY:
@@ -566,11 +604,11 @@ def faces_of(b):
     p = b["pattern"]
     if b["id"] in ("air", "water", "exchange_terminal", "station_window"): return []   # the last two: station_art.gd
     if b["shape"] == "cross": return ["plant", "bush"] if b.get("form") == "bush" else ["plant"]
-    return {"grass": ["grass_side", "grass_top", "noise"], "log": ["log", "log_top"], "table": ["table", "table_top", "planks"], "furnace": ["furnace", "stone"]}.get(p, [p])
+    return {"grass": ["grass_side", "grass_top"] + ([] if b["id"].startswith("farmland") else ["grass_a", "grass_b", "grass_c", "grass_edge"]) + ["noise"], "log": ["log", "log_top"], "table": ["table", "table_top", "planks"], "furnace": ["furnace", "stone"]}.get(p, [p])
 
 
 # Faces the game may slide and mirror from block to block, so that ground and rock never look stamped.
-LOOSE = {"stone", "noise", "soil", "sand", "snow", "ice", "grass_side", "grass_top", "ore", "leaves", "crystal", "cobble"}
+LOOSE = {"stone", "noise", "soil", "sand", "snow", "ice", "grass_side", "grass_top", "grass_a", "grass_b", "grass_c", "grass_edge", "ore", "leaves", "crystal", "cobble"}
 def loose(b, f): return f in LOOSE and b["id"] not in ("farmland", "farmland_wet", "hexstone", "path_stones", "cactus", "furnace", "energy_block")
 
 

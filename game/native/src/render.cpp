@@ -354,6 +354,41 @@ void GlobeWorld::forget_near() {
 	stale = true;
 }
 
+// Columns never change, an edit puts a new one in place: so comparing pointers finds what has to be drawn again.
+void GlobeWorld::draw_ground(int64_t pax, int64_t paz) {
+	if (ground_px.is_empty()) return;
+	const int cx0 = int((pax - GM / 2 + CS / 2) >> 5), cz0 = int((paz - GM / 2 + CS / 2) >> 5);
+	int done = 0;
+	for (int k = 0; k < 16 && done < 4; k++) {
+		const int cx = cx0 + k % 4, cz = cz0 + k / 4, sx = cx & 3, sz = cz & 3;
+		auto it = cols.find(ck(cx, cz));
+		if (it == cols.end() || ground_of[sx + sz * 4] == it->second) continue;
+		const Column &c = *(ground_of[sx + sz * 4] = it->second);
+		uint8_t *px = ground_px.ptrw();
+		for (int z = 0; z < CS; z++)
+			for (int x = 0; x < CS; x++) {
+				uint8_t *o = px + ((sx * CS + x) + (sz * CS + z) * GM) * 4;
+				o[0] = o[1] = o[2] = 0; o[3] = 255;
+				for (int y = c.sky_top[x + z * CS], lo = std::max(0, y - 48); y > lo; y--) { // down through leaves
+					const BlockDef &d = REG[c.get(x, y, z)];
+					if (!d.opaque) continue;
+					if (d.ground) { o[0] = uint8_t(d.top & 255); o[1] = uint8_t(d.top >> 8 | 4); o[2] = uint8_t(y); }
+					break;
+				}
+			}
+		done++;
+	}
+	if (done) ground_tex->update(Image::create_from_data(GM, GM, false, Image::FORMAT_RGBA8, ground_px));
+}
+Ref<ImageTexture> GlobeWorld::ground_picture() {
+	if (ground_tex.is_null()) {
+		ground_px.resize(GM * GM * 4);
+		ground_px.fill(0);
+		ground_tex = ImageTexture::create_from_image(Image::create_from_data(GM, GM, false, Image::FORMAT_RGBA8, ground_px));
+	}
+	return ground_tex;
+}
+
 // Returns the radius around the player that is fully built, in blocks.
 double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool near, int budget_us) {
 	RenderingServer *rs = RenderingServer::get_singleton();
@@ -446,6 +481,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		if (!near) for (auto &e : rcols) for (ChunkR &s : e.second.sec) { show(s.lit, false); show(s.dark, false); }
 	}
 	if (near) {
+		draw_ground(pax, paz);
 		if (moved || force_place || (frame & 63) == 0) {
 			for (auto it = rcols.begin(); it != rcols.end();) {
 				int dx = int(near_x(int64_t(it->second.cx) * CS, pax) >> 5) - pcx, dz = it->second.cz - pcz;
