@@ -434,6 +434,13 @@ func ground(b: int, x: float, z: float) -> float:
 	w.ensure(int(floor(x)) >> 5, int(floor(z)) >> 5)
 	return maxf(w.top_y(int(floor(x)), int(floor(z))) + 1.0, Space.SEA + 1.0 if Data.planets[b].get("liquid") else 0.0)
 
+## The floor a few blocks above or below the player: under trees and roofs the highest block is the wrong one.
+func floor_near(p: Dictionary, x: float, z: float) -> float:
+	var top := ground(p.b, x, z)
+	if absf(top - p.pos[1]) < 3.0: return top
+	var hit := world(p.b).raycast(int(floor(x)), int(floor(z)), Vector3(0.5, p.pos[1] + 2.5, 0.5), Vector3.DOWN, 12.0, true)
+	return hit.y + 1.0 if hit.has("y") and hit.y < p.pos[1] + 2.0 else top
+
 # ------------------------------------------------------------------ per-frame work
 func _process(dt: float) -> void:
 	if closing: return

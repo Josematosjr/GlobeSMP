@@ -194,7 +194,7 @@ func place(p: Dictionary, x: int, y: int, z: int) -> void:
 			return
 	else:
 		pos = [p.pos[0] - sin(yaw) * 4.0, 0.0, p.pos[2] - cos(yaw) * 4.0]
-		pos[1] = s.ground(p.b, pos[0], pos[2]) + 0.1
+		pos[1] = s.floor_near(p, pos[0], pos[2]) + 0.1
 	var id: String = s.new_id()
 	var cargo := []
 	cargo.resize(int(v.get("cargo", 9)))

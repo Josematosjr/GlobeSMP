@@ -7,46 +7,89 @@ namespace globe {
 constexpr int LN = 32; // cells per distant tile side
 inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, float &ymin, float &ymax) {
 	const int M = LN + 2;
+	struct Slab { int16_t lo = 0, hi = -1; uint8_t biome = 0; bool arch = false; }; // floating islands and arches, one layer
 	std::vector<float> h(M * M);
-	std::vector<uint8_t> c(M * M * 3);
+	std::vector<uint8_t> c(M * M * 3), cliff(M * M * 3);
+	std::vector<Slab> slabs;
+	std::vector<Over> overs;
 	int bx = tx * LN * step, bz = tz * LN * step;
+	if (step <= 16) g.gather(bx - step, bz - step, bx + (LN + 1) * step, bz + (LN + 1) * step, overs);
+	for (const Over &o : overs) if (o.kind != O_DOME) { slabs.resize(M * M); break; }
 	for (int z = 0; z < M; z++)
-		for (int x = 0; x < M; x++) g.far_sample(bx + (x - 1) * step + step / 2, bz + (z - 1) * step + step / 2, step, h[x + z * M], &c[(x + z * M) * 3]);
+		for (int x = 0; x < M; x++) {
+			int i = x + z * M, wx = bx + (x - 1) * step + step / 2, wz = bz + (z - 1) * step + step / 2;
+			g.far_sample(wx, wz, step, h[i], &c[i * 3], &cliff[i * 3]);
+			for (const Over &o : overs) {
+				int bot, top;
+				if (!g.over_at(o, wx, wz, int(h[i]), bot, top)) continue;
+				if (o.kind == O_DOME) {
+					if (top > h[i]) { h[i] = float(top); const BlockDef &d = REG[g.biomes[o.biome].dome]; Generator::tint(&c[i * 3], d, 1.0f); Generator::tint(&cliff[i * 3], d, 0.95f); }
+				} else if (top - bot >= slabs[i].hi - slabs[i].lo) slabs[i] = { int16_t(bot), int16_t(top), uint8_t(o.biome), o.kind == O_ARCH };
+			}
+		}
 	ymin = 1e9f; ymax = -1e9f;
 	const float S = float(step), sink = 0.45f;
+	float X0, X1, Z0, Z1, P[4][3];
+	uint8_t A[4][4];
+	auto col = [&](const uint8_t *rgb, int f) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30); } };
+	auto set = [&](int k, float a, float b, float e) { P[k][0] = a; P[k][1] = b; P[k][2] = e; };
+	auto wall = [&](int f, float lo, float y) {
+		switch (f) {
+			case 0: set(0, X1, lo, Z0); set(1, X1, y, Z0); set(2, X1, y, Z1); set(3, X1, lo, Z1); break;
+			case 1: set(0, X0, lo, Z1); set(1, X0, y, Z1); set(2, X0, y, Z0); set(3, X0, lo, Z0); break;
+			case 4: set(0, X0, lo, Z1); set(1, X1, lo, Z1); set(2, X1, y, Z1); set(3, X0, y, Z1); break;
+			default: set(0, X1, lo, Z0); set(1, X0, lo, Z0); set(2, X0, y, Z0); set(3, X1, y, Z0);
+		}
+		out.quad(P, A, false);
+	};
+	static const int F[4] = { 0, 1, 4, 5 };
+	const int N4[4] = { 1, -1, M, -M };
 	for (int z = 1; z <= LN; z++)
 		for (int x = 1; x <= LN; x++) {
 			int i = x + z * M;
-			float y = h[i] + sink, X0 = (x - 1) * S, X1 = x * S, Z0 = (z - 1) * S, Z1 = z * S;
+			float y = h[i] + sink;
+			X0 = (x - 1) * S; X1 = x * S; Z0 = (z - 1) * S; Z1 = z * S;
+			if (!slabs.empty() && slabs[i].hi >= slabs[i].lo) {
+				const Slab &s = slabs[i];
+				const BiomeDef &bd = g.biomes[s.biome];
+				float lo = float(s.lo), hi = s.hi + 1.0f;
+				uint8_t rgb[3];
+				Generator::tint(rgb, REG[s.arch ? bd.rock : bd.top], 1.0f); col(rgb, 2);
+				set(0, X0, hi, Z0); set(1, X0, hi, Z1); set(2, X1, hi, Z1); set(3, X1, hi, Z0);
+				out.quad(P, A, false);
+				Generator::tint(rgb, REG[bd.rock], 0.92f); col(rgb, 3);
+				set(0, X0, lo, Z0); set(1, X1, lo, Z0); set(2, X1, lo, Z1); set(3, X0, lo, Z1);
+				out.quad(P, A, false);
+				for (int k = 0; k < 4; k++) {
+					const Slab &n = slabs[i + N4[k]];
+					col(rgb, F[k]);
+					if (n.hi < n.lo) { wall(F[k], lo, hi); continue; }
+					if (n.lo > s.lo) wall(F[k], lo, std::min(hi, float(n.lo)));
+					if (n.hi < s.hi) wall(F[k], std::max(lo, n.hi + 1.0f), hi);
+				}
+				ymax = std::max(ymax, hi);
+			}
 			// tiles overlap a little, so no gaps show between them when the planet curves
 			const float lap = 0.05f * S;
-			if (x == 1) X0 -= lap;
-			if (x == LN) X1 += lap;
-			if (z == 1) Z0 -= lap;
-			if (z == LN) Z1 += lap;
+			const bool edge[4] = { x == LN, x == 1, z == LN, z == 1 };
+			if (edge[1]) X0 -= lap;
+			if (edge[0]) X1 += lap;
+			if (edge[3]) Z0 -= lap;
+			if (edge[2]) Z1 += lap;
 			ymin = std::min(ymin, y); ymax = std::max(ymax, y);
-			uint8_t A[4][4];
-			auto col = [&](int f) { for (int k = 0; k < 4; k++) { memcpy(A[k], &c[i * 3], 3); A[k][3] = uint8_t(f * 30); } };
-			float P[4][3];
-			auto set = [&](int k, float a, float b, float e) { P[k][0] = a; P[k][1] = b; P[k][2] = e; };
-			col(2);
+			col(&c[i * 3], 2);
 			set(0, X0, y, Z0); set(1, X0, y, Z1); set(2, X1, y, Z1); set(3, X1, y, Z0);
 			out.quad(P, A, false);
-			auto side = [&](int f, int j, bool edge) {
-				float lo = h[j] + sink;
-				if (edge) lo = std::min(lo, y) - S * 1.5f - 3.0f;
-				if (lo >= y) return;
-				col(edge ? 2 : f); // skirts take the light of the ground, so seams stay unseen
-				switch (f) {
-					case 0: set(0, X1, lo, Z0); set(1, X1, y, Z0); set(2, X1, y, Z1); set(3, X1, lo, Z1); break;
-					case 1: set(0, X0, lo, Z1); set(1, X0, y, Z1); set(2, X0, y, Z0); set(3, X0, lo, Z0); break;
-					case 4: set(0, X0, lo, Z1); set(1, X1, lo, Z1); set(2, X1, y, Z1); set(3, X0, y, Z1); break;
-					default: set(0, X1, lo, Z0); set(1, X0, lo, Z0); set(2, X0, y, Z0); set(3, X1, y, Z0);
+			for (int k = 0; k < 4; k++) {
+				float lo = h[i + N4[k]] + sink;
+				if (lo < y) { col(y - lo > S * 0.7f ? &cliff[i * 3] : &c[i * 3], F[k]); wall(F[k], lo, y); }
+				if (edge[k]) { // skirts take the light of the ground, so seams stay unseen
+					lo = std::min(lo, y);
+					col(&c[i * 3], 2);
+					wall(F[k], lo - S * 1.5f - 3.0f, lo);
 				}
-				out.quad(P, A, false);
-			};
-			side(0, i + 1, x == LN); side(1, i - 1, x == 1);
-			side(4, i + M, z == LN); side(5, i - M, z == 1);
+			}
 		}
+	for (auto &q : g.builders) q->mesh_far(g, bx, bz, LN * step, step, out, ymax);
 }
 } // namespace globe
