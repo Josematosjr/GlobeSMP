@@ -17,6 +17,7 @@ var so := [0.0, 0.0, 0.0] ## space origin in metres
 var time := 0.0 ## of the world, set by the server
 var clock := 0.0 ## runs evenly and never jumps: for everything that moves by g_time
 var radius := 12
+const LOOM := 0.17 ## half the angle (radians) a world in the sky is made to fill, seen from the ground
 var globes := {}
 var clouds := MeshInstance3D.new()
 var cloud_mat := ShaderMaterial.new()
@@ -457,7 +458,10 @@ func render(dt: float, eye: Vector3) -> void:
 	rs.global_shader_parameter_set("g_ground_at", Vector4(posmod(ox, 1024), posmod(oz, 1024), (22.0 if simple else 46.0) if on_land else 0.0, 0.0))
 	rs.global_shader_parameter_set("g_near", Vector3(fposmod(eye.x + ox, 32.0), fposmod(eye.z + oz, 32.0), near_gap))
 	rs.global_shader_parameter_set("g_time", fposmod(clock, 3600.0))
-	# round planets
+	# round planets. From the ground small ones look up to twice as large, as the moon does near the horizon; the higher you
+	# fly, the closer they come to their true size
+	var on_ground := 0.0 if space or station else 1.0 - smoothstep(900.0, 5200.0, eye.y)
+	var seen := [] ## [how large, direction, id] for the glow around them
 	for id in globes:
 		var g: Dictionary = globes[id]
 		var p := Space.planet(id)
@@ -473,6 +477,9 @@ func render(dt: float, eye: Vector3) -> void:
 		while p.radius < d * GLOBES[size][0]: size += 1
 		for m in g.node.get_children(): m.mesh = globe_meshes[size]
 		var r: float = p.radius - (45.0 + maxf(0.0, d - p.radius) * 0.006 if id == active else 0.0)
+		if not own:
+			r *= lerpf(1.0, clampf(LOOM * d / p.radius, 1.0, 2.0), on_ground)
+			if r > d * 0.01: seen.append([r / d, to_local.basis * rel / d, id])
 		var bs := to_local.basis * Basis(Vector3.UP, Space.spin(p, time)) * Basis.from_scale(Vector3.ONE * r * k)
 		g.node.transform = Transform3D(bs, eye + to_local.basis * rel * k)
 		_night_map(id, g)
@@ -482,6 +489,22 @@ func render(dt: float, eye: Vector3) -> void:
 	var srel := Space.diff(Space.POS.meridian, eye_space)
 	station_proxy.follow(self, station, to_local.basis * srel, dt)
 	_light(pl, space, station, sun_dir, eye, dt)
+	_halos(seen, sun_dir, on_ground)
+
+## The glow around the largest worlds in the sky: as bright as the part of them that is lit, and only while the sky is dark.
+func _halos(seen: Array, sun_dir: Vector3, ground: float) -> void:
+	seen.sort_custom(func(a, b): return a[0] > b[0])
+	var at := PackedVector4Array()
+	var tone := PackedVector4Array()
+	for i in 3:
+		var big: bool = i < seen.size()
+		var dir: Vector3 = seen[i][1] if big else Vector3.UP
+		var full: float = 0.5 - 0.5 * dir.dot(sun_dir) # 1 is a full moon
+		var c: Color = Color(Air.MOODS[seen[i][2]].hor[4]).lerp(Color.WHITE, 0.35).srgb_to_linear() if big else Color.BLACK
+		at.append(Vector4(dir.x, dir.y, dir.z, seen[i][0] if big else 0.0))
+		tone.append(Vector4(c.r, c.g, c.b, full * (1.0 - 0.94 * day) * ground * (1.0 - clampf(weather.rain + weather.snow + weather.dust, 0.0, 1.0)) if big and not underwater else 0.0))
+	sky_mat.set_shader_parameter("worlds", at)
+	sky_mat.set_shader_parameter("halos", tone)
 
 ## Where distant land finds its lights: the place of the view on the planet's picture.
 func _ground_lights(p: Dictionary, x: float, z: float) -> void:
@@ -615,11 +638,12 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var veil: Color = (m.zen as Color).lerp(m.hor, 0.3) * air
 	for id in globes:
 		var g: Dictionary = globes[id]
+		g.mat.set_shader_parameter("sunlight", Vector3(1.3, 1.25, 1.17) if outer else Vector3(1.45, 1.36, 1.22) * lerpf(1.7, 1.0, day))
 		g.mat.set_shader_parameter("veil", Vector3(veil.r, veil.g, veil.b))
 		g.mat.set_shader_parameter("veil_k", air if not outer and (pl.breathable or pl.id != "luna") else 0.0)
 		if g.shell:
 			var own: bool = not outer and pl.id == id
-			g.shell.set_shader_parameter("fade", smoothstep(0.55, 0.95, vac) if own else 1.0 - 0.75 * air)
+			g.shell.set_shader_parameter("fade", smoothstep(0.55, 0.95, vac) if own else 1.0 - 0.45 * air)
 			g.shell.set_shader_parameter("amount", 1.0 if clouds_on else 0.0)
 		if g.atmo: g.atmo.set_shader_parameter("dim", 1.0 - air * day)
 	if not outer and pl.get("water_color", "") != sea_now:

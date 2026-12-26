@@ -3,7 +3,7 @@ extends Node
 ## The same list on two versions of the game gives pictures that can be laid side by side.
 ## Each line: name body x z height hour yaw pitch fov [set=value ...]
 ##   height: above the ground (or the sea), with = in front an exact height. hour: 0 to 24, sun position there.
-##   yaw: degrees, 0 north and 90 west, or `sun` plus an offset such as sun+20. body `space`: x z height are space coordinates (x, z, y), yaw looks at a planet by name.
+##   yaw: degrees, 0 north and 90 west, or `sun` plus an offset such as sun+20. body `space`: x z height are space coordinates (x, z, y), yaw looks at a planet by name; that works on the ground too, with +20 to put it left of the middle.
 ##   set: rain=1, wind=1, aurora=1, strike=300 and so on go to View.vista_set when it exists; under=1 means the camera is in water; torch=1 carries one.
 var c
 
@@ -78,7 +78,7 @@ func _one(a: PackedStringArray, out: String) -> void:
 	await RS.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(a[0] + ".png"))
 	var vp := get_viewport().get_viewport_rid()
-	var st: Dictionary = v.here().stats()
+	var st: Dictionary = v.here().stats() if v.here() else {"lit_tris": 0, "dark_tris": 0, "lod_tris": 0, "lods": 0}
 	print("vista %s  %.1f s  draws %d  tris %d  (blocks %d, caves %d, far land %d in %d tiles)" % [a[0], (Time.get_ticks_msec() - t0) / 1000.0, RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), st.lit_tris, st.dark_tris, st.lod_tris, st.lods])
 
 func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
@@ -92,6 +92,12 @@ func _turn(v: View, b: int, pos: Array, a: PackedStringArray) -> void:
 	if y.begins_with("sun"):
 		var s := (v.to_local.basis * Space.SUN)
 		yaw = atan2(-s.x, -s.z) + deg_to_rad(float(y.substr(3)))
+	elif Space.POS.has(y.get_slice("+", 0)): # another world in the sky
+		var s := (v.to_local.basis * Space.diff(Space.POS[y.get_slice("+", 0)], Space.to_space(Data.planets[b], pos[0], pos[1], pos[2], v.time))).normalized()
+		yaw = atan2(-s.x, -s.z) - deg_to_rad(float(y.get_slice("+", 1)) if "+" in y else 0.0)
+		if v.get_meta("said", "") != a[0]:
+			v.set_meta("said", a[0])
+			print("%s: %s stands %d degrees high" % [a[0], y, rad_to_deg(asin(s.y))])
 	else: yaw = deg_to_rad(float(y))
 	v.cam.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
 

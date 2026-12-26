@@ -29,7 +29,7 @@ void vertex() {
 	float wide = sin(inside * PI) * step(s, head) * smoothstep(3.0, 7.0, distance(q, CAMERA_POSITION_WORLD)) * strength;
 	vec3 v = (VIEW_MATRIX * vec4(q, 1.0)).xyz, w = (VIEW_MATRIX * vec4(ahead, 1.0)).xyz;
 	vec3 across = normalize(cross(w - v, v));
-	VERTEX = v + across * (UV.y - 0.5) * wide * (0.045 + 0.0022 * length(v));
+	VERTEX = v + across * (UV.y - 0.5) * wide * (0.055 + 0.0032 * length(v));
 	bright = 0.75;
 }
 void fragment() {

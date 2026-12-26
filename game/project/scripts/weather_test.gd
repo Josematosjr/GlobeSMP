@@ -32,6 +32,19 @@ static func run(ok: Callable) -> void:
 		bolts += Weather.strikes(p, 5000, 60000, i * Weather.SLOT, "storm").size()
 		calm += Weather.strikes(p, 5000, 60000, i * Weather.SLOT, "clear").size()
 	ok.call("lightning only in storms", bolts > 60 and calm == 0, "%.1f in %d seconds within 1,000 blocks" % [bolts / 200.0, Weather.SLOT])
+	var mood := preload("res://scripts/client/part_mood.gd")
+	var none := Weather.NONE.duplicate()
+	var snowy := Weather.NONE.duplicate()
+	snowy.snow = 1.0
+	var noon: Array = mood.feel("earth", "desert", 100.0, 1.0, none)
+	ok.call("the desert is hot by day and cools at night", noon[0] > 0.9 and noon[1] == 0.0 and mood.feel("earth", "desert", 100.0, 0.0, none)[0] < 0.4)
+	ok.call("snow and high peaks are cold, a forest is neither", mood.feel("earth", "tundra", 100.0, 1.0, none)[1] > 0.5 and mood.feel("earth", "grassland", 100.0, 1.0, snowy) == [0.0, 1.0] and mood.feel("earth", "mountains", 210.0, 1.0, none)[1] > 0.5 and mood.feel("earth", "temperate_forest", 100.0, 1.0, none) == [0.0, 0.0])
+	var lost := []
+	for b in mood.HOT.keys() + mood.COLD.keys():
+		var known := false
+		for q in Data.planets: for i in q.get("biomes", []): known = known or i.id == b
+		if not known: lost.append(b)
+	ok.call("every hot and cold land exists", lost.is_empty(), str(lost))
 	ok.call("no weather without air", Weather.at(Data.planets[Data.planet_index.luna], "", 5, 100, 5, 9, "storm").rain == 0.0)
 
 static func _ever(p: Dictionary, biome: String, kind: String) -> bool:

@@ -10,6 +10,8 @@ uniform float aurora = 0.0;
 uniform int slices = 9;
 uniform vec3 aurora_a : source_color = vec3(0.2, 1.0, 0.6);
 uniform vec3 aurora_b : source_color = vec3(0.5, 0.3, 1.0);
+uniform vec4 worlds[3]; // the biggest worlds in the sky: direction and how large
+uniform vec4 halos[3]; // the light around each of them
 uniform vec3 disc_color : source_color = vec3(1.0, 0.93, 0.78);
 uniform sampler2D deep : source_color, filter_linear, repeat_enable, hint_default_black; // the milky way and nebulae
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -49,10 +51,14 @@ void sky() {
 		float k = smoothstep(0.48, 0.92, n) * cirrus * smoothstep(0.01, 0.16, d.y), s = max(dot(d, g_sun), 0.0);
 		c = mix(c, g_white + g_glow.rgb * g_glow.a * s * s * 0.3, k * 0.6);
 	}
+	for (int i = 0; i < 3; i++) if (halos[i].a > 0.0 && dot(d, worlds[i].xyz) > 0.0) { // a soft glow around moons and planets
+		float away = max(length(cross(d, worlds[i].xyz)) - worlds[i].w, 0.0) / (worlds[i].w + 0.03);
+		c += halos[i].rgb * halos[i].a * (0.3 * exp(-away * 1.5) + 0.35 * exp(-away * 7.0));
+	}
 	vec3 disc = ink(disc_color);
 	// the sun: a round clean disc in a soft glow
 	float off = dot(d, sun) > 0.0 ? length(cross(d, sun)) : 2.0, big = mix(0.042, 0.05, air);
 	c = mix(c, disc * 5.0, smoothstep(big + 0.0015, big - 0.0015, off) * step(0.001, disc.r));
-	c += disc * (0.45 * exp(-max(off - big, 0.0) * 9.0) + 0.5 * exp(-max(off - big, 0.0) * 42.0)) * step(off, 1.9);
+	c += disc * (mix(0.28, 0.45, air) * exp(-max(off - big, 0.0) * 9.0) + 0.5 * exp(-max(off - big, 0.0) * 42.0)) * step(off, 1.9);
 	COLOR = shown(mix(c, under.rgb, under.a * smoothstep(-0.04, -0.16, d.y)));
 }
