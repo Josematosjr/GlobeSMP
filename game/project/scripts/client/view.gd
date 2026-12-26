@@ -75,7 +75,7 @@ func _ready() -> void:
 	add_child(station_proxy)
 
 ## Columns of real blocks around the player. The station's light copy takes over further out.
-func near_radius() -> int: return mini(radius, 8) if body == Station.body() else radius
+func near_radius() -> int: return mini(radius, 10) if body == Station.body() else radius
 func core(id: String) -> GlobeWorld:
 	if not cores.has(id):
 		var w := Data.make_world(id)
