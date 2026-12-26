@@ -237,9 +237,9 @@ def turf(T, seed=0, amp=1.0):
     ids, _ = cells(T.r, 6, 6, 1.0)
     T.t += tones(T.r, 36, [-0.9, -0.45, 0, 0, 0.45, 0.45, 0.9])[ids] * amp
 
-def grass_side(T, top):
+def grass_side(T, top, deep=False):
     soil(T, 0.9)
-    lens = rng(T.r.integers(1 << 30)).integers(3, 7, 16)
+    lens = rng(T.r.integers(1 << 30)).integers(*((7, 13) if deep else (3, 7)), 16)   # strong colours hang down further, or hills turn into stripes
     for x in range(16):                                    # blades hang over the edge, two pixels wide
         n = int(lens[(x // 2) * 2 % 16]) - (x % 4 == 3)
         for y in range(n):
@@ -399,10 +399,11 @@ def crystal(T, glow=0.55):
     T.t[15] -= 0.8
 
 def magma(T):
-    ids, seam = cells(T.r, 3, 4, 0.8, 1.3); T.keep = False
+    ids, seam = cells(T.r, 2, 2, 0.9, 1.2); T.keep = False   # dark plates that float on the melt
     T.put(X >= 0, "#3d2422", tones(T.r, 12, [-0.6, 0, 0.6])[ids], 0.0)
     near = seam | np.roll(seam, -1, 0) & (T.r.random((N, N)) < 0.6)
-    T.put(seam, "#ff6a1e", 0.0, 0.8); T.put(seam & near & (T.r.random((N, N)) < 0.45), "#ffb43a", 0.6, 1.0)
+    edge = seam | np.roll(seam, -1, 0) | np.roll(seam, -1, 1)
+    T.put(edge, "#c8401a", 0.0, 0.55); T.put(seam, "#ff7a22", 0.0, 0.85); T.put(seam & near & (T.r.random((N, N)) < 0.22), "#ffc04a", 0.4, 1.0)
 
 def fused(T): stone(T, 1.0, 0.0); T.t[(X - Y) % 7 == 0] += 0.9
 
@@ -488,7 +489,7 @@ def face(b, pat):
         elif i in ("hay_bale", "thatch"): hay(T, i == "hay_bale")
         else: wool(T)
     elif pat == "grass_top": T = Tile(b["color_top"], i + "." + pat); (soil if i == "forest_floor" else turf)(T)
-    elif pat == "grass_side": T = Tile(b["color_side"], i + "." + pat); grass_side(T, b["color_top"])
+    elif pat == "grass_side": T = Tile(b["color_side"], i + "." + pat); grass_side(T, b["color_top"], b["color_side"] == "#9c5a34" or i == "forest_floor")
     elif pat == "soil": T = Tile(b["color_side"], i + "." + pat); soil(T)
     elif pat == "log":
         if i == "birch_log": birch(T)
@@ -504,12 +505,12 @@ def face(b, pat):
         T.t += np.choose(X % 4, [0.7, 0.2, -0.4, -1.5]); T.t[0] += 0.6; T.t[15] -= 0.6
         for x, y in ((1, 3), (5, 8), (9, 2), (13, 11), (1, 12), (9, 13), (13, 5)): T.px(x, y, "#f3efc8", 0.4)
     elif i == "glowcap_leaves":   # a mushroom's cap: smooth, with pale shining spots
-        smooth(T, 0.8); T.t[Y == 0] += 0.4; T.glow[:] = 0.22
+        smooth(T, 0.8); T.t[Y == 0] += 0.4; T.glow[:] = 0.04
         for x, y, w, h in ((2, 2, 3, 3), (9, 1, 2, 2), (12, 6, 3, 3), (5, 8, 4, 3), (1, 12, 2, 2), (10, 12, 3, 2)):
-            m = (X >= x) & (X < x + w) & (Y >= y) & (Y < y + h); T.put(m, "#c8fbff", np.where(Y == y, 0.5, -0.2), 0.75)
+            m = (X >= x) & (X < x + w) & (Y >= y) & (Y < y + h); T.put(m, "#c8fbff", np.where(Y == y, 0.5, -0.2), 0.6)
     elif pat == "leaves":
         leaves(T, LEAF.get(i, "square"))
-        if b.get("light"): T.glow[T.t > -9] = 0.0; lum = np.nan_to_num(T.over).mean(2); T.glow = np.where(lum > np.percentile(lum[lum > 0], 70), 0.45, 0.12)
+        if b.get("light"): T.glow[T.t > -9] = 0.0; lum = np.nan_to_num(T.over).mean(2); T.glow = np.where(lum > np.percentile(lum[lum > 0], 70), 0.38, 0.05)
         if i == "cherry_leaves": [T.px(*T.r.integers(0, 16, 2), "#fff0f6", 0.5) for _ in range(9)]
     elif pat == "glass": glass(T) if i == "glass" else tinted(T)
     elif pat == "crystal":
@@ -565,7 +566,8 @@ def mips(im):
         on = (q[..., 3] > 0).astype(float); n = on.sum(2)
         w = np.where(n[..., None] > 0, on, 1.0); w = w / w.sum(2, keepdims=True)
         a = (q[..., 3] * w).sum(2)
-        im = np.dstack([(q[..., :3] * w[..., None]).sum(2), np.where(n >= 2, a, 0.0)])
+        c = w * (0.3 + 3.0 * (1 - q[..., 3]) * on); c = c / c.sum(2, keepdims=True)   # what shines gives the colour from afar
+        im = np.dstack([(q[..., :3] * c[..., None]).sum(2), np.where(n >= 2, a, 0.0)])
 
 
 def town_blocks():

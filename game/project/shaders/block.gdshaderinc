@@ -53,7 +53,7 @@ vec4 natural(float far) {
 vec3 indirect() {
 	float s = shade.y * shade.y;
 	vec3 lamp = vec3(1.0, 0.76, 0.48) * pow(shade.z, 1.65) * 1.1;
-	return (g_ambient * s + lamp + vec3(0.019, 0.021, 0.032)) * mix(0.42, 1.0, shade.x);
+	return (g_ambient * s + lamp + vec3(0.031, 0.035, 0.050)) * mix(0.42, 1.0, shade.x);
 }
 #ifdef SIMPLE
 vec3 sunshine(vec3 n, float soft) {

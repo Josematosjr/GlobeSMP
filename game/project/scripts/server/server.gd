@@ -690,6 +690,17 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 	if p.pos[1] < 330:
 		var bi: Dictionary = Data.biome_info(pl.id, w.biome(int(floor(p.pos[0])), int(floor(p.pos[2]))))
 		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
+	for q in Data.places[pl.id]:
+		var dx := absi(int(p.pos[0]) - q.x)
+		if q.r + 60 < mini(dx, pl.width - dx) or absi(int(p.pos[2]) - q.z) > q.r + 60 or p.seen.has("place:" + q.id) or Data.places_off.has(q.id): continue
+		if _at_place(p, q, w, Vector2(mini(dx, pl.width - dx), p.pos[2] - q.z).length()): see(p, "place:" + q.id, q.name, q.get("text", ""), "place")
+
+## Has the player really found this place, not only flown past high above it?
+func _at_place(p: Dictionary, q: Dictionary, w: GlobeWorld, far: float) -> bool:
+	match q.kind:
+		"cavern": return far < q.r and p.pos[1] < q.y + q.h + 3 and p.pos[1] > q.y - 6 # it has to be entered
+		"region": return far < q.r * 0.8 and p.pos[1] < 330
+	return far < q.r + 40 and p.pos[1] < maxf(w.height(int(floor(p.pos[0])), int(floor(p.pos[2]))), 96.0) + 160.0
 
 func see(p: Dictionary, key: String, title: String, text: String, kind: String) -> void:
 	if p.seen.has(key): return

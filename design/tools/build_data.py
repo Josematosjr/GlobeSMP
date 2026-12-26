@@ -379,7 +379,7 @@ PL = [
    bio("shadow_ice", "Eternal Shadow", "dark_dust", "blue_ice", "rime_rock", dict(rough=.4, crack=.4), [T("shards", "frost_crystal", None, .01), rock_("blue_ice", .02)], P(frost_bloom=.01), "Colder than the space between planets.", "#4f6078", only=True, crack_fill="blue_ice")],
   ores=[o("helion_ore", 40, 130, 5, 5), o("iron_ore", 20, 100, 4, 3), o("moon_basalt", 20, 120, 40, 2)], tagline="Silent, grey, full of fuel.", strengths=["Only source of helion, the best ship fuel"], challenges=["No air"], discover_text="Luna. Earth's quiet neighbour."),
  planet(id="ashka", name="Ashka", kind="moon", parent="oruna", width=4096, depth=2048, gravity=.5, breathable=False, day_minutes=14,
-  sky=dict(day="#2a1412", horizon="#7a2c18", sunset="#c2401c", night="#120807"), fog="#4a2018", water_color="#d9501e", liquid=None, height_map=None, biome_map=None,
+  sky=dict(day="#2a1412", horizon="#7a2c18", sunset="#c2401c", night="#120807"), fog="#4a2018", water_color="#5f7f7c", liquid=None, height_map=None, biome_map=None,
   biomes=[
    bio("obsidian_flats", "Obsidian Flats", "obsidian", "basalt", "basalt", dict(rough=.12, crack=.4), [T("shards", "amethyst_crystal", None, .008), T("spire", "obsidian", None, .002)], (), "Every step crunches.", "#2a2036", crack_fill="magma_rock"),
    bio("ash_plains", "Ash Plains", "ash", "ash_rock", "ash_rock", dict(rough=.35, dune=.35, crack=.25), [T("dead", "petrified_log", None, .004), rock_("ash_rock", .015)], P(ember_vent=.006), "Everything here has already burned.", "#4a4446", crack_fill="magma_rock"),
