@@ -1,7 +1,7 @@
 class_name Chase
 extends RefCounted
-## The camera of every craft: behind it with a little weight, or in the seat. Holding a mouse button and dragging
-## looks around; the view goes back by itself afterwards.
+## The camera of every craft: behind it with a little weight, or in the seat. Holding the right mouse button and
+## dragging looks around; the view goes back by itself afterwards. The left one shoots, see part_space.gd.
 
 var p
 var q := Quaternion.IDENTITY ## smoothed direction of the craft
@@ -10,7 +10,7 @@ var idle := 9.0
 var sway := Vector3.ZERO ## the pilot's head or the camera, pushed by the ship
 var far := 1.0
 
-func dragging() -> bool: return p.c.playing() and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+func dragging() -> bool: return p.c.playing() and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 
 func reset() -> void:
 	q = p.q
