@@ -83,7 +83,7 @@ void fragment() {
 			float s = textureLod(shore, (q - shore_at.xy) * shore_at.z, 0.0).r;
 			float g = textureLod(g_puffs, (q + g_cloud.xy * 0.02) / 23.0, 0.0).r;
 			float run = 0.5 + 0.5 * sin(g_time * 0.9 + g * 7.0 + q.x * 0.05);
-			foam = smoothstep(0.72, 0.8, s + (g - 0.5) * 0.35 - run * 0.16) * 0.8 + smoothstep(0.05, 0.0, abs(s - 0.35 - run * 0.3 + (g - 0.5) * 0.3)) * 0.35 * step(0.02, s);
+			foam = smoothstep(0.58, 0.68, s + (g - 0.5) * 0.35 - run * 0.16) * 0.8 + smoothstep(0.05, 0.0, abs(s - 0.35 - run * 0.3 + (g - 0.5) * 0.3)) * 0.35 * step(0.02, s);
 			foam *= 1.0 - smoothstep(40.0, 62.0, far);
 			ALBEDO = mix(ALBEDO, vec3(0.85) * sunny_, foam);
 			EMISSION = mix(EMISSION, (g_ambient * open + held_light(shade.z, shade.x)) * 0.9, foam);

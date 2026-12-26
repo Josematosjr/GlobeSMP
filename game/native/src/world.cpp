@@ -61,6 +61,7 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		b.shape = uint8_t(int(d.get("shape", 0)));
 		b.solid = d.get("solid", false);
 		b.opaque = d.get("opaque", false);
+		b.window = d.get("window", false);
 		b.sky_block = d.get("sky_block", false);
 		b.falls = d.get("falls", false);
 		b.wet = d.get("wet", false);
@@ -909,7 +910,7 @@ void GlobeWorld::_bind_methods() {
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
-	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
+	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_most, "tris"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
 	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
 #ifdef GLOBE_DEV
 	B(dev_view, "x", "y", "z", "yaw", "pitch", "w", "h", "near");

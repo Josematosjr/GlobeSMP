@@ -5,6 +5,8 @@ render_mode cull_back, unshaded;
 render_mode cull_back, ambient_light_disabled, specular_disabled;
 #endif
 #include "block.gdshaderinc"
+#define NEAR_WINDOWS
+#include "window.gdshaderinc"
 #ifndef SIMPLE
 global uniform float g_under;
 #endif
@@ -17,6 +19,8 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	SURROUND(w, n)
 	HELD(w, n)
+	vec3 win = find_window(la, f, w);
+	pane_at = win.xy; pane = win.z;
 #ifdef SIMPLE
 	lit = all_light_at(n, 0.0, w);
 #else
@@ -31,15 +35,17 @@ void fragment() {
 #endif
 	vec3 c = q.rgb;
 	float glow = shine(q.a);
+	vec3 home = vec3(0.0);
+	if (pane > 0.5) { vec4 l = window_here(uvc); home = l.rgb * l.a * 0.8; }
 #ifdef SIMPLE
-	ALBEDO = c * (lit + held_light(shade.z, shade.x)) + c * glow;
+	ALBEDO = c * (lit + held_light(shade.z, shade.x)) + c * glow + home;
 	FOG = hz;
 }
 #else
 	vec3 wet = vec3(0.0);
 	if (g_cloud2.z > 0.001) rain_on(c, wet, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, normalize(wp - CAMERA_POSITION_WORLD));
 	ALBEDO = c * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
-	EMISSION = c * (indirect() + held_light(shade.z, shade.x)) + c * glow * 1.35 + wet;
+	EMISSION = c * (indirect() + held_light(shade.z, shade.x)) + c * glow * 1.35 + wet + home;
 	if (g_under > 0.0) EMISSION += c * caustic(wp) * g_under * shade.y * 0.9;
 	FOG = hz;
 }

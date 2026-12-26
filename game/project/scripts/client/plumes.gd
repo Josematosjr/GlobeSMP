@@ -3,7 +3,7 @@ extends MultiMeshInstance3D
 ## Smoke over volcanoes, steam over hot springs and spray under waterfalls. The generator knows where they are (GlobeWorld.plumes),
 ## so they also show from far away. A few large puffs each, never more than the level allows.
 
-const PUFFS := [6, 8, 12, 16] ## per graphics level, for each place
+const PUFFS := [10, 12, 14, 18] ## per graphics level, for each place
 const MOST := [4, 6, 8, 10] ## places at once
 const FAR := [2600.0, 900.0, 420.0] ## volcano, spring, waterfall: how far each kind shows
 var on := true

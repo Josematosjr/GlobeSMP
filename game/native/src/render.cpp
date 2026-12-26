@@ -120,7 +120,7 @@ void GlobeWorld::set_camera(const Array &f, float detail, int deep_columns, int 
 	planes.clear();
 	for (int i = 0; i < f.size(); i++) planes.push_back(f[i]);
 	if (detail != lod_detail) lod_stale = true;
-	if (int cells = detail < 0.6f ? 2 : 4; cells != far_cells) { far_cells = cells; clear_lods(); }
+	if (int cells = detail < 0.9f ? 2 : 4, least = detail < 0.6f ? 4 : 2; cells != far_cells || least != far_least) { far_cells = cells; far_least = least; clear_lods(); }
 	if (deep_columns != deep || fine_columns != fine) stale = true;
 	lod_detail = detail;
 	deep = deep_columns;
@@ -290,6 +290,23 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		c.see = c.see_dark = 0;
 		for (ChunkR &s : c.sec) { show(s.lit, false); show(s.dark, false); }
 	}
+	// Dense woods and cities would be too much to draw as far as open land: there the simpler far land starts nearer.
+	int want = 1 << 30;
+	if (most > 0) {
+		int64_t sum = 0;
+		for (auto &o : ring) {
+			if (o[0] > R2) break;
+			auto it = rcols.find(ck(pcx + o[1], pcz + o[2]));
+			if (it == rcols.end()) continue;
+			for (int sy = 0; sy < SECS; sy++) {
+				if (it->second.see >> sy & 1) sum += it->second.sec[sy].lit.tris;
+				if (it->second.see_dark >> sy & 1) sum += it->second.sec[sy].dark.tris;
+			}
+			if (sum > most && o[0] >= (fine + 2) * (fine + 2)) { want = o[0]; break; }
+		}
+	}
+	// small changes don't move that border, so nothing flickers there
+	if (want > R2 || cut > R2 || std::fabs(std::sqrt(float(want)) - std::sqrt(float(cut))) >= 1.0f) cut = want;
 	int missing = -1;
 	for (auto &o : ring) {
 		if (o[0] > R2) break;
@@ -306,8 +323,8 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		for (int sy = 0; sy < SECS; sy++) {
 			ChunkR &s = c.sec[sy];
 			const bool see = c.see >> sy & 1, dark = c.see_dark >> sy & 1;
-			show(s.lit, see && near_on);
-			show(s.dark, dark && near_on);
+			show(s.lit, see && near_on && o[0] < cut);
+			show(s.dark, dark && near_on && o[0] < cut);
 			if (close) c.see_dark |= 1 << sy;
 			if (!see && !(close && std::abs(sy - csy) <= 1)) continue;
 			if (!s.want && me.sec[sy]->is_uniform() && REG[me.sec[sy]->uniform].shape == SHAPE_AIR) continue;
@@ -321,7 +338,7 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		c.done = c.done || all;
 		if (!c.done && missing < 0) missing = o[0];
 	}
-	near_gap = missing < 0 ? R2 + 1 : missing;
+	near_gap = std::min(cut, missing < 0 ? R2 + 1 : missing);
 	near_r = missing < 0 ? float(radius * CS) : std::max(0.0f, std::sqrt(float(missing)) * CS - 34.0f);
 }
 void GlobeWorld::forget_near() {

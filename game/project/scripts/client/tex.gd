@@ -49,6 +49,12 @@ static func loose_bits() -> PackedInt32Array:
 	out.resize(32)
 	for i in Data.layers.size(): if loose.has("%s.%s" % [Data.layers[i].id, Data.layers[i].pattern]): out[i >> 5] |= 1 << (i & 31)
 	return out
+## The same for painted windows, which light up at night.
+static func glass_bits() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(32)
+	for i in Data.layers.size(): if Data.layers[i].pattern in ["window", "pane"] and not String(Data.layers[i].id).ends_with("_lit"): out[i >> 5] |= 1 << (i & 31)
+	return out
 
 ## low: half as sharp, a quarter of the memory.
 static func blocks(low := false) -> Texture2DArray:

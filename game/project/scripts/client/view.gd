@@ -21,9 +21,10 @@ var clouds := MeshInstance3D.new()
 var cloud_mat := ShaderMaterial.new()
 var station_proxy: StationView
 var near_r := 0.0
+var most := 0 ## triangles of real blocks before the simpler far land takes over, 0: no limit
 var near_gap := 0 ## every column nearer than this, in columns squared, is made of real blocks
 var underwater := false
-var sea_now := "?" ## the water colour of the planet we are on
+var sea_now := "" ## the water colour of the planet we are on
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var exposure := 1.18
 var day := 1.0 ## 0 night to 1 day
@@ -51,6 +52,7 @@ var plumes := Plumes.new()
 var _shore: ImageTexture ## how near the land is, for foam
 var _shore_at := Vector2i(1 << 30, 0)
 var _shore_old := 0.0
+var _dim := 0.0 ## how much of its colour the water has lost in the dark
 const SHORE := 128 ## blocks across
 var shafts := MeshInstance3D.new() ## beams of light, from Medium up
 const BEAMS := [0, 8, 12, 16] ## per graphics level: looks towards the sun for each pixel
@@ -157,6 +159,7 @@ static func ground_shader(n: String, simple_: bool) -> Shader:
 func apply(opt: Dictionary, d: Dictionary) -> void:
 	detail = d
 	radius = int(opt.view)
+	most = d.most if Quality.is_level(opt.get("quality", "")) else 0 # whoever picks a view distance gets it, whatever it costs
 	shadows = opt.shadows and not opt.simple
 	clouds_on = opt.clouds
 	simple = opt.simple
@@ -169,6 +172,7 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 		mats[i].shader = ground_shader(GROUND[i], simple)
 		if i < 3: mats[i].set_shader_parameter("tex", Tex.blocks(opt.lowtex))
 		if i < 2 and not simple: mats[i].set_shader_parameter("loose", Tex.loose_bits())
+		if i == 0: mats[i].set_shader_parameter("glass", Tex.glass_bits())
 	low_tex = opt.lowtex
 	StationView.apply(simple, low_tex)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if d.shadow_far > 80.0 else DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -396,6 +400,7 @@ func render(dt: float, eye: Vector3) -> void:
 			_bend(here(), Vector4(pl.radius, sin(f), cos(f), bend_t), eye, Transform3D(Basis(), Vector3(eye.x, 0, eye.z)))
 		var near := eye.y < 620.0
 		here().poll()
+		here().set_most(most)
 		here().set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
 		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000), near, 2500)
 		if not near: near_r = 0.0
@@ -458,7 +463,7 @@ func render(dt: float, eye: Vector3) -> void:
 func _ground_lights(p: Dictionary, x: float, z: float) -> void:
 	var g: Dictionary = globes[p.id]
 	mats[3].set_shader_parameter("lights", g.lights)
-	mats[3].set_shader_parameter("here", Vector4(x / p.width, z / p.depth, 1.0 / p.width, 1.0 / p.depth))
+	for i in [0, 3]: mats[i].set_shader_parameter("here", Vector4(x / p.width, z / p.depth, 1.0 / p.width, 1.0 / p.depth))
 ## How distant land curves, told to the shaders and to the code that skips what is out of view.
 func _bend(w: GlobeWorld, b: Vector4, at: Vector3, out: Transform3D) -> void:
 	var rs := RenderingServer
@@ -576,6 +581,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		if g.atmo: g.atmo.set_shader_parameter("dim", 1.0 - air * day)
 	if not outer and pl.get("water_color", "") != sea_now:
 		sea_now = pl.get("water_color", "")
+		_dim = 0.0
 		for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now) if sea_now else Color("#2b62ae"))
 	# the light itself
 	sun.light_color = (Color(0.5, 0.62, 1.0) if moon else sun_col.linear_to_srgb())
@@ -591,6 +597,11 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	if underwater: amb = amb * 0.45 + v3.call(m.zen) * 0.75
 	rs.global_shader_parameter_set("g_ambient", amb)
+	if sea_now: # water loses its colour in the dark, like everything
+		var dim := smoothstep(0.1, -0.16, sd.y) * (1.0 - vac)
+		if absf(dim - _dim) > 0.01:
+			_dim = dim
+			for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now).lerp(Color(0.13, 0.2, 0.29), dim * 0.8))
 	var deep_sea := Color(sea_now if sea_now else "#000000").srgb_to_linear()
 	sky_mat.set_shader_parameter("under", Vector4(deep_sea.r * amb.x, deep_sea.g * amb.y, deep_sea.b * amb.z, 0.0 if outer or underwater or sea_now == "" else 1.0 - vac))
 	rs.global_shader_parameter_set("g_ambient_side", 0.0 if outer or underwater else vis * (1.0 - gloom))

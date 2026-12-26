@@ -46,8 +46,8 @@ vec3 soft_light(vec3 n) {
 float shine(float a) { return clamp(2.0 - a * 2.0 - 0.02, 0.0, 1.0); }
 #ifndef SIMPLE
 uniform ivec4 loose[8]; // one bit per layer: may this face be slid and mirrored from block to block?
-varying flat vec2 play; // how much of that this face allows: sideways and mirrored, also upright
 bool is_loose(float la) { int i = int(la); return ((loose[i >> 7][(i >> 5) & 3] >> (i & 31)) & 1) != 0; }
+varying flat vec2 play; // how much of that this face allows: sideways and mirrored, also upright
 // The same picture never sits twice side by side: each block slides, mirrors and tints it by its own place.
 // The size to read is worked out before that, or seams would show between blocks.
 vec4 natural(float far) {

@@ -12,6 +12,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/rock.gdshader")
 	material_override = m
+	visibility_range_end = 16000.0 # not from the ground
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
@@ -22,10 +23,10 @@ func _ready() -> void:
 	rng.seed = 77
 	for i in COUNT[3]:
 		var a := rng.randf() * TAU + 0.6 * sin(i * 0.9)
-		var r := 1300.0 + 4200.0 * pow(rng.randf(), 1.4)
+		var r := 760.0 + 4200.0 * pow(rng.randf(), 1.4)
 		var p := MIDDLE + Vector3(cos(a) * r, (rng.randf() - 0.5) * 420.0 + sin(a * 2.0) * 260.0 - 180.0, sin(a) * r)
 		var wreck := rng.randf() < 0.14
-		var s := rng.randf_range(4, 10) if wreck else 5.0 + 50.0 * pow(rng.randf(), 4.0) * minf(1.0, r / 2600.0)
+		var s := rng.randf_range(6, 16) if wreck else 9.0 + 130.0 * pow(rng.randf(), 5.0) * minf(1.0, r / 2600.0)
 		var flat_ := Vector3(1, 0.12, 0.7) if wreck else Vector3(1, rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
 		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(flat_ * s), p))
 		var g := rng.randf_range(0.16, 0.34)

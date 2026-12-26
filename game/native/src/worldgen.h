@@ -113,13 +113,13 @@ struct CellIndex {
 
 struct Generator;
 // Built places. One subclass per file, see places.h.
-inline std::atomic<int> far_cells{ 4 }; // cells of a distant building per step of the land around it; fewer on Low
+inline std::atomic<int> far_cells{ 4 }, far_least{ 2 }; // cells of a distant building per step of the land around it, fewer on Low and Medium; the smallest cell, in blocks
 struct Builder {
 	virtual ~Builder() {}
 	virtual void init(Generator &) {} // choose places, call add_pad
 	virtual void ready(const Generator &) {} // every pad lies in place now, so heights are final
 	virtual void build(const Generator &, std::vector<uint16_t> &, int, int) const {} // write into one column of blocks, runs on worker threads
-	virtual bool far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return false; } // the distant view
+	virtual int far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return 0; } // the distant view: 0 nothing here, 1 ground, 2 water
 	virtual void lights(const Generator &, const std::function<void(int, int, int)> &) const {} // calls f(x, z, light) for every lit block
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
@@ -1616,7 +1616,7 @@ struct Generator {
 
 	// Colour of the ground seen from far away. Used by distant terrain, globes and the map.
 	// side: colour of a cliff face below this point. Returns the block light shining from the ground, 0 to 15,
-	// or for distant terrain (step above 0) 16 where it is open water.
+	// or for distant terrain (step above 0) 16 where it is open water, 18 where small water melts into its banks.
 	int far_sample(int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side = nullptr) const {
 		x = imod(x, W);
 		z = std::min(D - 1, std::max(0, z));
@@ -1627,7 +1627,7 @@ struct Generator {
 		top_blocks(s, x, z, int(h), 0, top, under);
 		const BiomeDef &bd = biomes[s.biome];
 		const BlockDef *c = &REG[top];
-		for (const auto &p : builders) if (p->far(*this, x, z, step, h, rgb, side)) return 0;
+		for (const auto &p : builders) if (const int f = p->far(*this, x, z, step, h, rgb, side)) return f == 2 && step ? 16 : 0;
 		uint32_t q = hash2(x, z, 99);
 		float shade = 0.95f + 0.10f * h01(q);
 		uint8_t band[3];
@@ -1655,11 +1655,11 @@ struct Generator {
 				}
 				rgb[0] = uint8_t(r); rgb[1] = uint8_t(g); rgb[2] = uint8_t(bl);
 				h = SEA;
-				return open ? 16 : 0;
+				return open ? 16 : (step ? 18 : 0); // 18: water that melts into its banks
 			}
 			h = SEA;
 		} else if (step && bd.canopy > 0.01f && h < bd.rock_y && !s.clear) {
-			float cover = std::min(0.92f, bd.canopy * 2.6f), roll = h01(mix32(q + 5));
+			float cover = std::min(0.92f, bd.canopy * 2.6f), roll = h01(mix32((step == 4 ? hash2(x >> 3, z >> 3, 99) : q) + 5)); // close by, a crown is two cells wide
 			if (roll < cover) {
 				float w = roll / cover * bd.canopy;
 				const TreeDef *t = nullptr;

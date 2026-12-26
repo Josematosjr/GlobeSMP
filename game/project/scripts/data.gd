@@ -146,7 +146,7 @@ func _load_blocks() -> void:
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
 		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else SHAPES[b.shape]), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"wet": b.get("wet", false), "falls": b.id in FALLING, "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"window": pat in ["glass", "window", "pane"], "wet": b.get("wet", false), "falls": b.id in FALLING, "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "color": top_c})
 		b.layer_top = top
 		b.layer_side = side
