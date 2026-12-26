@@ -12,7 +12,7 @@ const ICE := Color(0.62, 0.86, 1.0)
 var view: View
 var sfx: Sfx
 var _mesh := ImmediateMesh.new()
-var _all := [] ## [distance, where, half, y, z, colour, strength, seconds]
+var _all := [] ## [distance, where, half, y, z, colour, strength, seconds, thin]
 var _loud := {} ## who -> [loudness, pitch] of this frame
 var _voices := [] ## [player, who, loudness, pitch]
 
@@ -30,9 +30,9 @@ func setup(v: View, s: Sfx) -> void:
 	var roar := s.make(2.0, func(t: float, r: float) -> float: return r * 0.75 + sin(t * TAU * 62.0) * 0.16 + sin(t * TAU * 93.0) * 0.1, 0.12)
 	for k in VOICES: _voices.append([s.loop(roar), "", 0.0, 1.0])
 
-## `where` gives the ship's place on the screen's own map (view.appear) some seconds ago, as a Transform3D.
-func trail(where: Callable, half: float, y: float, z: float, col: Color, strength: float, sec: float) -> void:
-	if strength > 0.02: _all.append([(where.call(0.0) as Transform3D).origin.distance_to(view.cam.position), where, half, y, z, col, strength, sec])
+## `thin` 1 suits a ship, 0.2 a person. `where` gives the ship's place on the screen's own map (view.appear) some seconds ago, as a Transform3D.
+func trail(where: Callable, half: float, y: float, z: float, col: Color, strength: float, sec: float, thin := 1.0) -> void:
+	if strength > 0.02: _all.append([(where.call(0.0) as Transform3D).origin.distance_to(view.cam.position), where, half, y, z, col, strength, sec, thin])
 
 ## v: its speed against us, in blocks a second. size 1 is an interceptor.
 func hear(who: String, at: Vector3, v: Vector3, size: float) -> void:
@@ -70,7 +70,7 @@ func _ribbon(way: Array, tip: Vector3, e: Array) -> void:
 		var k := float(i) / (STEPS - 1)
 		var along := pts[mini(i + 1, STEPS - 1)] - pts[maxi(i - 1, 0)]
 		var out := along.cross(pts[i] - eye)
-		var wide := maxf(0.16 + 0.6 * k, pts[i].distance_to(eye) * 0.0018)
+		var wide := maxf((0.16 + 0.6 * k) * e[8], pts[i].distance_to(eye) * 0.0018)
 		out = out.normalized() * wide if out.length_squared() > 1e-6 else Vector3.ZERO
 		var c: Color = e[5]
 		c.a = e[6] * pow(1.0 - k, 1.5) * smoothstep(0.0, 0.05, k + 0.02)

@@ -364,19 +364,22 @@ func _head_parts(like: String, id: String, c: Color, hw: float, hh: float, hl: f
 			b(horn, x + 2.2, top - 5.4, hz + 4.4, 4.4, 3.4, 3.4, HEAD, TW)
 			b(horn, x + 5.0, top - 4.2, hz + 5.6, 2.9, 5.2, 3.0, HEAD, {"twin": 1, "turn": Vector3(0.35, 0, -0.2)})
 			b(end, x + 5.6, top + 0.2, hz + 8.2, 2.0, 4.6, 2.0, HEAD, {"twin": 1, "turn": Vector3(0.6, 0, 0.1)})
-			b(hair, 0, hy - 3.6, hz + 4.4, 5.6, 4.6, 4.4, HEAD)
-			b(flat(Color("#fbf3e4")), 2.6, hy - 1.0, hf + 0.9, 1.1, 2.0, 1.1, HEAD, TW)
+			detail(func() -> void: b(hair, 0, hy - 3.6, hz + 4.4, 5.6, 4.6, 4.4, HEAD))
+			detail(func() -> void: b(flat(Color("#fbf3e4")), 2.6, hy - 1.0, hf + 0.9, 1.1, 2.0, 1.1, HEAD, TW))
 		"golem": # a brow of stone over the eyes and a jaw below
 			b(coat(p[1], {"grain": "rock", "tone": 0.07}), 0, top - 1.6, hz + hl * 0.5, hw + 1.4, 3.2, hl + 1.0, HEAD)
 			b(coat(p[1], {"grain": "rock", "tone": 0.07}), 0, hy - 1.6, hz + hl * 0.56, hw - 1.4, 3.0, hl - 0.4, HEAD)
 			b(gem(0.6), 0, hy + 1.3, hf - 0.3, hw - 3.0, 0.9, 1.0, HEAD)
-			for q in [[1.4, 5.0, 0.2], [4.0, 3.6, 0.45]]: b(gem(0.6), q[0], top + 0.8, hz + 1.6, 1.8, q[1], 1.8, HEAD, {"twin": 1, "turn": Vector3(-0.35, 0, -q[2])})
+			for q in [[1.4, 5.0, 0.2], [4.0, 3.6, 0.45]]:
+				s.only = 1 if q[0] > 3.0 else 0
+				b(gem(0.6), q[0], top + 0.8, hz + 1.6, 1.8, q[1], 1.8, HEAD, {"twin": 1, "turn": Vector3(-0.35, 0, -q[2])})
+			s.only = 0
 		"panther": # smooth ears, fangs
 			taper(flat(c, {"tip": p[1], "tip0": 0.8}), [[x - 1.7, top - 0.6, hz + 2.2, 3.4, 1.8, EAR], [x - 1.0, top + 2.8, hz + 1.8, 1.4, 1.2, EAR]], {"twin": 1, "caps": "end", "up": Vector3.BACK})
 			b(flat(Color("#f6efe6")), 1.7, hy - 1.3, hf + 2.2, 0.9, 1.7, 0.9, HEAD, TW)
 		"hound": # what it is made of shows in the neck
 			super(like, id, c, hw, hh, hl, hy, hz, hf, ear)
-			b(flat(p[3]), 1.6, hy - 1.2, hf + 3.4, 0.9, 1.6, 0.9, HEAD, TW)
+			detail(func() -> void: b(flat(p[3]), 1.6, hy - 1.2, hf + 3.4, 0.9, 1.6, 0.9, HEAD, TW))
 			for q in [[0.0, 3.4], [2.6, 2.4]]: b(gem(0.65), q[0], top - 1.4, hz + 0.6, 1.8, q[1] + 1.4, 2.0, HEAD, {"twin": 1, "turn": Vector3(-0.7, 0, -q[0] * 0.12)})
 
 func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: float, L: float, fw: float, fh: float) -> void:
@@ -390,7 +393,10 @@ func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: fl
 			var hy := leg + fh
 			taper(hair, [[0, back - 3.0, -L * 0.26, W - 0.8, 7.6, HIPS], [0, back - 1.6, -L * 0.1, W + 0.8, 10.0, CHEST, HIPS, 0.5], [0, hy - 2.0, L * 0.12, fw - 0.6, 12.0, CHEST], [0, hy - 2.4, L * 0.32, fw - 1.6, 10.6, CHEST], [0, hy - 4.4, L * 0.52, fw - 3.0, 6.0, CHEST]])
 			b(hair, fw * 0.5 + 0.2, leg + 1.0, L * 0.26, 1.8, fh - 3.0, 8.0, CHEST, TW)
-			for q in [[-L * 0.02, 5.4], [L * 0.16, 7.0], [L * 0.34, 5.4]]: b(coat(p[1], {"tone": 0.08}), 0, hy + 2.0 if q[0] > 0.0 else back + 2.0, q[0], 3.0, q[1] * 0.5, 3.4, CHEST, {"turn": Vector3(-0.45, 0, 0)})
+			for q in [[-L * 0.02, 5.4], [L * 0.16, 7.0], [L * 0.34, 5.4]]:
+				s.only = 0 if q[1] > 6.0 else 1
+				b(coat(p[1], {"tone": 0.08}), 0, hy + 2.0 if q[0] > 0.0 else back + 2.0, q[0], 3.0, q[1] * 0.5, 3.4, CHEST, {"turn": Vector3(-0.45, 0, 0)})
+			s.only = 0
 		"golem":
 			var rock := coat(p[1], {"grain": "rock", "tone": 0.08})
 			b(rock, 0, back - 1.0, -L * 0.26, W - 3.0, 3.0, L * 0.3, HIPS)
@@ -399,7 +405,7 @@ func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: fl
 			b(rock, W * 0.5 + 0.2, leg + H * 0.4, -L * 0.3, 2.4, H * 0.56, 7.0, HIPS, TW)
 			for q in [[3.2, back + 2.0, L * 0.3, 6.6, -0.2, 0.35, CHEST], [0.0, back + 2.6, L * 0.16, 8.0, -0.4, 0.0, CHEST], [2.6, back + 0.6, -L * 0.2, 5.6, -0.5, 0.3, HIPS], [0.0, back + 0.4, -L * 0.36, 4.4, -0.7, 0.0, HIPS]]:
 				b(gem(0.6), q[0], q[1] - 1.0, q[2], 2.4, q[3], 2.4, q[6], {"twin": 1, "turn": Vector3(q[4], 0, -q[5])} if q[0] > 0.0 else {"turn": Vector3(q[4], 0, 0)})
-			for q in [[0.44, 0.1], [0.24, -0.16]]: b(gem(0.5), W * 0.5 + 0.1, leg + H * q[0], L * q[1], 0.9, 1.4, 5.0, HIPS, {"twin": 1, "turn": Vector3(0.35, 0, 0)})
+			detail(func() -> void: for q in [[0.44, 0.1], [0.24, -0.16]]: b(gem(0.5), W * 0.5 + 0.1, leg + H * q[0], L * q[1], 0.9, 1.4, 5.0, HIPS, {"twin": 1, "turn": Vector3(0.35, 0, 0)}))
 		"panther":
 			var z := -L * 0.5
 			_limb(coat(c), Vector3(0, back - 2.0, z + 1.0), Vector3(0, back - 3.4, z - 6.0), 2.0, 1.9, TAIL)
@@ -410,4 +416,7 @@ func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: fl
 		"hound":
 			super(like, id, c, leg, W, H, L, fw, fh)
 			for q in [[-6.0, 3.0, HIPS], [-2.0, 4.0, HIPS], [2.4, 5.0, CHEST], [6.4, 4.4, CHEST]]: b(gem(0.65), 0, leg + (H if q[2] == HIPS else fh) - 0.8, q[0], 2.2, q[1], 2.4, q[2], {"turn": Vector3(-0.55, 0, 0)})
-			for q in [[0.0, HIPS], [-0.3, HIPS]]: b(gem(0.45), W * 0.5 + 0.05, leg + H * 0.4, L * q[0], 0.7, 1.5, 3.6, q[1], {"twin": 1, "turn": Vector3(0.4, 0, 0)})
+			for q in [[0.0, HIPS], [-0.3, HIPS]]:
+				s.only = 1
+				b(gem(0.45), W * 0.5 + 0.05, leg + H * 0.4, L * q[0], 0.7, 1.5, 3.6, q[1], {"twin": 1, "turn": Vector3(0.4, 0, 0)})
+			s.only = 0

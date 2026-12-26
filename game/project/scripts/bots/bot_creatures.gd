@@ -1,5 +1,5 @@
 ## Up to four enemies around every player outside the station: a bad night on the whole server.
-const KINDS := {"earth": [], "oruna": []}
+static var KINDS := {"earth": [], "oruna": []}
 
 static func begin(b: BotCrowd.Bot) -> void:
 	if KINDS.earth.is_empty() and KINDS.oruna.is_empty():
