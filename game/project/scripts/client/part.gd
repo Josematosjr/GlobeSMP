@@ -4,6 +4,7 @@ extends Node3D
 ## in ServerPart.NAMES. Every function here may be left out.
 
 var c ## the client
+var tag := "" ## its name in the cost meter
 
 static func all(client) -> Array:
 	var out := []
@@ -13,6 +14,7 @@ static func all(client) -> Array:
 		var p: ClientPart = load(path).new()
 		p.c = client
 		p.name = "part_" + n
+		p.tag = "part " + n
 		client.add_child(p)
 		p.setup()
 		out.append(p)
