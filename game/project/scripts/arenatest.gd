@@ -283,6 +283,7 @@ func cup() -> void: # Ann, with Ben and Cleo
 	await wait(func(): return not on_stage(), 20)
 	g("leave")
 	await rest(0.5)
+	await _wear_it(by[1].name == who)
 	var r := await ranks()
 	ok("and is a list now", r.top.size() == 3 and r.top[0][0] == by[1].name and r.top[0][1] > r.top[2][1] and r.games == 1, str(r))
 	Net.act("arena_find", [true])
@@ -296,6 +297,15 @@ func cup() -> void: # Ann, with Ben and Cleo
 		if r.games == 2: break
 		await rest(1.0)
 	ok("leaving counts as losing", r.games == 2, str(r))
+## Only who has won a tournament may call themselves so.
+func _wear_it(won: bool) -> void:
+	got.erase("who")
+	Net.act("way_title", ["cup"])
+	Net.act("way_look", ["cup"])
+	Net.act("way_title", ["golds"])
+	await rest(0.6)
+	var w: Dictionary = got.get("way", {})
+	ok("a winner may wear the title and the laurel, others may not", w.title == ("cup" if won else "") and w.look == ("cup" if won else ""), str([won, w]))
 func guest() -> void: # Ben and Cleo
 	cmd("credits %s 500" % who)
 	await wait(func(): return credits() >= 500)
@@ -306,6 +316,7 @@ func guest() -> void: # Ben and Cleo
 	g("ready")
 	await spar_on(0.9, 0.0)
 	ok("it is over for %s too" % who, await wait(func(): return phase() == Games.RESULTS, 30), str(phase()))
+	await _wear_it(rnd.results[0].name == who)
 	await wait(func(): return not on_stage(), 20)
 	g("leave")
 	if who != "Ben": return

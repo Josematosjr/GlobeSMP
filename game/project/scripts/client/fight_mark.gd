@@ -156,6 +156,9 @@ func _ring(m: Vector2) -> void:
 	elif f.draw > 0.0:
 		k = f.drawn()
 		if k >= 1.0: col = Kit.WARM
+	if f.calm or c.now < f.riposte:
+		var w := Color(Ways.of(f.way()).color)
+		draw_arc(m, 24.0 + 2.0 * sin(c.now * 8.0), 0, TAU, 40, w, 2.5, true)
 	if k <= 0.0: return
 	draw_arc(m, 19.0, 0, TAU, 40, Color(0, 0, 0, 0.35), 5.0, true)
 	draw_arc(m, 19.0, -PI / 2, -PI / 2 + TAU * k, 40, col, 3.0, true)

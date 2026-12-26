@@ -263,7 +263,18 @@ func hold(id: String) -> void:
 		bow.take(id, 0.35 / 0.26)
 		bow.rotation.x = -PI * 0.5
 		hand_l.add_child(bow)
-	elif id != "": hand.add_child(held_mesh(id, 0.35 if ToolArt.has(id) else 0.26)) # tools are bold, blocks fit the hand
+	elif id != "":
+		var m := held_mesh(id, 0.35 if ToolArt.has(id) else 0.26) # tools are bold, blocks fit the hand
+		if shine and Game.is_weapon(it): m.add_child(FightTrail.ribbon(Ways.color(shine[0])))
+		hand.add_child(m)
+
+## A light of their own for the weapon, see Ways.looks().
+func set_shine(l: Array) -> void:
+	if l == shine: return
+	shine = l
+	var id := hand_id
+	hand_id = "?"
+	hold(id)
 
 ## Where a shot leaves the weapon in the hand.
 func muzzle() -> Vector3:
@@ -717,6 +728,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	if _blink < 0.0: _blink = 2.2 + randf() * 3.6
 	mat.set_shader_parameter("blink", clampf(1.0 - absf(_blink - 0.09) / 0.09, 0, 1) if layers and _mood != "asleep" and distance < 12.0 else 0.0)
 
+var shine: Array = [] ## the light of their weapons, [Ways.looks id, whether it burns longer], [] for that of the metal
 var _twist := 0.0 ## how far the shoulders are turned by a stance: the head turns back by that much
 ## Moves stance, guard and aim along. False when there is nothing of a fight to show.
 func _fight(dt: float, anim: int, _pitch: float) -> bool:
@@ -743,7 +755,8 @@ func _fight(dt: float, anim: int, _pitch: float) -> bool:
 		if _trail == null:
 			_trail = FightTrail.new()
 			add_child(_trail)
-		_trail.color = FightTrail.tint(hand_id)
+		_trail.long = shine and shine[1]
+		_trail.color = Ways.color(shine[0]) if shine and Game.is_weapon(Data.item(hand_id)) else FightTrail.tint(hand_id)
 		_trail.at(self, f, dt)
 	elif _trail and _trail.visible: _trail.fade(dt)
 	return blow or f.ready > 0.01 or f.guard > 0.01 or f.aim > 0.01 or f.kick > 0.01
