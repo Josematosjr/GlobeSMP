@@ -80,15 +80,21 @@ func show_page(what: String) -> void:
 	buy = Kit.col([], 5)
 	var inner: Control
 	if page == "repair":
-		inner = Kit.col([Kit.label("Worn tools you carry. They come back as good as new.", 14, Kit.DIM), Kit.scroll(sell, WIDE * 2 + 18, HIGH)], 10)
+		inner = Kit.col([Kit.label("Worn tools you carry. They come back as good as new.", 14, Kit.DIM), _tall(sell, WIDE * 2 + 18)], 10)
 	else:
 		purse = Kit.label("", 13, Kit.DIM)
-		inner = Kit.col([Kit.row([Kit.col([Kit.head("For sale", 14, Kit.ACCENT), Kit.scroll(sell, WIDE, HIGH)]), Kit.col([Kit.head("Wants to buy", 14, Kit.ACCENT), Kit.scroll(buy, WIDE, HIGH)])], 18),
+		inner = Kit.col([Kit.row([Kit.col([Kit.head("For sale", 14, Kit.ACCENT), _tall(sell, WIDE)]), Kit.col([Kit.head("Wants to buy", 14, Kit.ACCENT), _tall(buy, WIDE)])], 18),
 			Kit.row([Kit.label("Hold Shift for 10 at a time.", 13, Kit.DIM), Kit.space(), purse])], 10)
 	body.add_child(inner)
 	inner.resized.connect(func(): body.custom_minimum_size = inner.get_combined_minimum_size())
 	body.custom_minimum_size = inner.get_combined_minimum_size()
 	fill()
+
+## As high as its list, up to HIGH.
+func _tall(list: Control, w: float) -> ScrollContainer:
+	var s := Kit.scroll(list, w, 200)
+	list.minimum_size_changed.connect(func(): s.custom_minimum_size.y = clampf(maxf(sell.get_combined_minimum_size().y, buy.get_combined_minimum_size().y), 200, HIGH))
+	return s
 
 func fill() -> void:
 	if stand == null: return

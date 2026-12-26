@@ -43,6 +43,15 @@ func _ready() -> void:
 				c.player.yaw = float(a[1])
 				c.player.pitch = float(a[2])
 				c.player.q = Quaternion(Basis(Vector3.UP, c.player.yaw) * Basis(Vector3.RIGHT, c.player.pitch))
+			"meet": # meet orrin [2.2]: go and stand in front of somebody who lives here
+				var who = c.part("aliens").people.filter(func(q): return q.id == a[1])[0]
+				who.go(c.view.time)
+				var on: Vector3 = who.pos + Vector3(-sin(who.yaw), 0, -cos(who.yaw)) * (float(a[2]) if a.size() > 2 else 2.2)
+				Net.act("command", ["tp %f %f %f" % [on.x, on.y + 0.05, on.z]])
+				var t := Time.get_ticks_msec()
+				while Vector3(c.player.pos()[0] - on.x, 0, c.player.pos()[2] - on.z).length() > 1.0 and Time.get_ticks_msec() - t < 9000: await get_tree().process_frame
+				c.player.yaw = atan2(-(who.pos.x - on.x), -(who.pos.z - on.z))
+				c.player.pitch = 0.0
 			"at": # at <expression>: look at this place on the screen's map, such as a ship's node.position
 				var to: Vector3 = _ev(rest) - c.view.cam.position
 				c.player.yaw = atan2(-to.x, -to.z)

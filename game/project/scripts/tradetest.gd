@@ -90,6 +90,16 @@ func one_ben() -> void: # the people of the station
 	Net.act("trade", ["sell", "iron_ingot", 5])
 	ok("the Exchange still buys what everybody needs", await wait(func(): return stats.credits == had + 5 * int(Data.rules.sell_prices.iron_ingot), 3), "%d" % (stats.credits - had))
 
+	for q in people.filter(func(o): return o.card.get("does", "") == "shop"): # everybody who has a shop
+		got.erase("shop")
+		q.go(Time.get_unix_time_from_system())
+		s = P.seq
+		cmd("tp %f %f %f" % [q.pos.x, q.pos.y, q.pos.z])
+		await wait(func(): return P.seq != s)
+		await rest(0.2)
+		Net.act("aliens_trade", [q.i])
+		ok("%s has a shop" % q.card.name, await wait(func(): return got.has("shop"), 3) and got.shop.id == q.card.shop)
+
 func two_ann() -> void:
 	await go(0, 0, 3)
 	var d := await shop("smith")
