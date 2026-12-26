@@ -224,6 +224,7 @@ static func _parts(item: String) -> Dictionary:
 		"taxi_liner": return TaxiShips.liner()
 		"rover": return _rover()
 		"otter": return _otter()
+		"gull": return BoatShape.gull()
 		"hovercraft": return _hover()
 		"npc_barge": return TrafficShips.barge()
 		"npc_dart": return TrafficShips.dart()
