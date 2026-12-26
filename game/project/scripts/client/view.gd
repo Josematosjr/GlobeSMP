@@ -603,7 +603,8 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		m.zen = Color(0.16, 0.6, 0.72) * k
 		m.glow = Color(0.4, 0.95, 1.0)
 		m.shine = 0.25 * k
-	_weather(pl, outer, eye, dt)
+	_weather(pl, outer or not scene.is_empty(), eye, dt)
+	if scene: for k in weather: weather[k] = 0.0 # always a clear evening
 	if not outer and not underwater: Air.tint(m, land, up)
 	storms.follow(self, pl, m, eye, outer, dt)
 	# clouds overhead take the colour out of the light and the sky, but not for somebody above them

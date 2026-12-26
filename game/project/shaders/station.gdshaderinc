@@ -13,7 +13,7 @@ float facing(vec3 d, vec3 n) { return 0.45 + 0.55 * max(dot(normalize(d), n), 0.
 // p: station coordinates, n: normal, corner: 0 in a corner to 1 in the open, sky and lamp: 0 to 1
 vec3 station_light(vec3 p, vec3 n, float corner, float sky, float lamp) {
 	if (open_air.g > 0.0) { // soft light of that sky, warm lamps, never black
-		vec3 o = open_air * (0.35 + 0.65 * sky) * (0.92 + 0.16 * n.y - 0.10 * abs(n.x)) + vec3(1.0, 0.56, 0.24) * (0.55 * lamp * lamp + 0.6 * pow(lamp, 6.0));
+		vec3 o = open_air * (0.32 + 0.58 * sky) * (0.92 + 0.16 * n.y - 0.10 * abs(n.x)) + vec3(1.0, 0.56, 0.24) * (0.75 * lamp * lamp + 0.7 * pow(lamp, 6.0));
 		return o * mix(0.62, 1.0, corner);
 	}
 	float s = sky * sky;

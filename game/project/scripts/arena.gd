@@ -54,7 +54,7 @@ static func seats() -> Array: ## [place, row, angle] of everybody who watches
 	var out := []
 	for row in 8:
 		var r := STANDS.x + row * TIER + 0.7
-		var n := int(TAU * r / 1.25)
+		var n := int(TAU * r / 1.0)
 		for i in n:
 			var a := TAU * (i + 0.5 * (row % 2)) / n
 			if _aisle(a) or r < 31.0 and absf(wrapf(a - PI, -PI, PI)) * r < 7.0: continue

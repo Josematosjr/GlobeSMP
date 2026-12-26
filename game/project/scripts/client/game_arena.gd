@@ -25,7 +25,7 @@ func setup() -> void:
 	if world == null:
 		world = ArenaProps.new()
 		c.view.add_child(world)
-		c.view.scene = {"planet": Data.planets[Data.planet_index.earth], "up": 0.155, "sun": Vector3(0.62, 0.62, 0.48).normalized()}
+		c.view.scene = {"planet": Data.planets[Data.planet_index.earth], "up": 0.035, "sun": Vector3(0.62, 0.60, 0.48).normalized()}
 		bar = Control.new()
 		c.ui.full(bar)
 		add_child(bar)
@@ -156,7 +156,7 @@ func _pose_all(off: bool) -> void:
 			if a.extra.has("won"): a.extra = {}
 			continue
 		var beat := sin(c.now * 9.0) * 0.18
-		a.extra = {"won": Vector3.ZERO, "arm_r": Vector3(2.7 + beat, 0, 0.25) * k, "arm_l": Vector3(2.5 - beat, 0, -0.45) * k, "head": Vector3(0.28, 0, 0) * k}
+		a.extra = {"won": Vector3.ZERO, "arm_r": Vector3(1.9 + beat, 0, 0.2) * k, "arm_l": Vector3(1.7 - beat, 0, -0.45) * k, "head": Vector3(0.28, 0, 0) * k}
 
 ## Before the land is drawn: the flight around the arena, and round the winner at the end. Otherwise it is the player's own.
 func camera(dt: float) -> void:
@@ -216,16 +216,17 @@ func _paint() -> void:
 	if w.state == Arena.INTRO and flight() < 1.0: # as in a film
 		var k := smoothstep(0.0, 0.12, flight()) * (1.0 - smoothstep(0.9, 1.0, flight()))
 		for y in [0.0, s.y - s.y * 0.1 * k]: bar.draw_rect(Rect2(0, y, s.x, s.y * 0.1 * k), Color(0.01, 0.01, 0.015))
+		bar.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.015, 1.0 - smoothstep(0.0, 0.1, flight()))) # until everything stands
 		mid.call("THE COLOSSEUM", s.x / 2, s.y * 0.44, 58, Color(GOLD, k), Kit.wide())
 		mid.call({"ffa": "All against all", "teams": "Red against blue", "waves": "Together against the gates"}[w.mode], s.x / 2, s.y * 0.44 + 40, 21, Color(1, 1, 1, k))
 		return
 	if w.state != Arena.END: _heads(s, mid)
 	var sec: float = c.view.time - w.began
 	if w.state == Arena.FIGHT:
-		if w.mode == "waves": mid.call("%d left" % w.left, s.x / 2, 86, 17, Kit.TEXT)
-		elif sec > Arena.RING_AFTER - 5.0: mid.call("The fire closes in", s.x / 2, 88, 18, Kit.WARM.lerp(RED, 0.5 + 0.5 * sin(c.now * 5.0)))
+		if w.mode == "waves": mid.call("%d left" % w.left, s.x / 2, 118, 17, Kit.TEXT)
+		elif sec > Arena.RING_AFTER - 5.0: mid.call("The fire closes in", s.x / 2, 118, 18, Kit.WARM.lerp(RED, 0.5 + 0.5 * sin(c.now * 5.0)))
 		var i := my_seat()
-		if up(i): _favour(Rect2(s.x / 2 - 110, 98 if w.mode == "waves" or sec > Arena.RING_AFTER - 5.0 else 72, 220, 7), float(w.favour[i]), mid)
+		if up(i): _favour(Rect2(s.x / 2 - 110, 130 if w.mode == "waves" or sec > Arena.RING_AFTER - 5.0 else 102, 220, 7), float(w.favour[i]), mid)
 		elif i >= 0: mid.call("You fight again in the next round" if w.mode != "waves" else "You fight again in the next wave", s.x / 2, s.y - 60, 17, Kit.DIM)
 	if choosing(): _kits(s, mid)
 	var t: float = c.now - title[2]
@@ -244,15 +245,15 @@ func _heads(s: Vector2, mid: Callable) -> void:
 	var wide := 62.0
 	var x: float = s.x / 2 - (list.size() - 1) * wide / 2
 	for i in list:
-		var on := up(i) or w.state == Arena.INTRO
-		var r := Rect2(x - 17, 14, 34, 34)
+		var on: bool = up(i) or w.state == Arena.INTRO
+		var r := Rect2(x - 17, 42, 34, 34)
 		bar.draw_rect(r.grow(2), Color(color(i), 1.0 if on else 0.3))
 		bar.draw_texture_rect(GameView.face(c, seat(i)), r, false, Color.WHITE if on else Color(0.3, 0.28, 0.32))
 		if not on:
 			bar.draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 6), RED, 3.0)
 			bar.draw_line(r.position + Vector2(28, 6), r.position + Vector2(6, 28), RED, 3.0)
-		if w.mode != "waves": for k in w.goal: bar.draw_circle(Vector2(x + (k - (w.goal - 1) / 2.0) * 9.0, 56), 3.2, GOLD if k < w.wins[i] else Color(1, 1, 1, 0.22))
-		elif w.fells[i]: mid.call(str(w.fells[i]), x, 66, 13, GOLD)
+		if w.mode != "waves": for k in w.goal: bar.draw_circle(Vector2(x + (k - (w.goal - 1) / 2.0) * 9.0, 85), 3.2, GOLD if k < w.wins[i] else Color(1, 1, 1, 0.22))
+		elif w.fells[i]: mid.call(str(w.fells[i]), x, 95, 13, GOLD)
 		x += wide
 
 func _favour(r: Rect2, v: float, mid: Callable) -> void:

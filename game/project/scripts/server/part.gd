@@ -56,6 +56,7 @@ func serve(_p: Dictionary, _stand: Trade.Stand, _what: String, _args: Array) -> 
 func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
 func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
 func versus(_p: Dictionary, _q: Dictionary) -> int: return 0 ## may player p hurt player q? 0 no opinion, 1 yes (a bounty), -1 no; 2 and -2 only for matches, they win over everything. One no beats one yes. With no opinion both must have switched it on and stand on free land. Keep it fast.
+func clashed(_p: Dictionary, _how: String, _o: Dictionary) -> void: pass ## what player p did in a fight: hit or broken (a guard) for the one who strikes, parried or dodged for the one who was struck at. o: way (melee, shot, blast), what, move. Keep it fast.
 func soften(_p: Dictionary, n: float, _why: String, _by: Dictionary) -> float: return n ## what is left of this damage, after shield and armor. 0: nothing happens.
 func downed(_p: Dictionary, _by: Dictionary, _why: String) -> bool: return false ## no health left. True: this part takes care of it, they keep standing where they are with full health and nobody counts it.
 func felled(_p: Dictionary, _by: Dictionary, _why: String) -> void: pass ## and nobody did, so they lose and wake up elsewhere. They are still where it happened. by: see CONTRACTS.md, {} when nobody was to blame.

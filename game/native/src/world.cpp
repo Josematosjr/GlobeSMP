@@ -1356,19 +1356,27 @@ void GlobeWorld::remote_block(int64_t x64, int y, int64_t z64, int id) {
 void GlobeWorld::set_edits(int cx, int cz, const PackedInt32Array &p) {
 	uint64_t k = ck(cx, cz);
 	auto it = edits.find(k);
+	std::vector<uint32_t> gone;
 	if (it != edits.end() && !it->second.empty()) {
 		std::unordered_set<uint32_t> now;
 		for (int i = 0; i + 1 < p.size(); i += 2) now.insert(uint32_t(p[i]));
-		std::vector<uint32_t> gone;
 		for (auto &e : it->second) if (!now.count(e.first)) gone.push_back(e.first);
-		if (!gone.empty() && cols.count(k)) {
-			int wx = imod(cx, gen->W / CS);
-			ColPtr base = base_column(cx, cz);
-			for (uint32_t ix : gone) write(wx * CS + int(ix & 31), int(ix >> 10), cz * CS + int((ix >> 5) & 31), base->get(ix & 31, ix >> 10, (ix >> 5) & 31));
-		}
-		for (uint32_t ix : gone) it->second.erase(ix);
 	}
-	apply_edits(cx, cz, p, false);
+	if (gone.empty() || !cols.count(k)) {
+		for (uint32_t ix : gone) it->second.erase(ix);
+		apply_edits(cx, cz, p, false);
+		return;
+	}
+	// Everything in one go: a cleared stage is thousands of blocks, and one at a time that is seconds.
+	ColPtr base = base_column(cx, cz);
+	PackedInt32Array all = p;
+	int64_t n = p.size() & ~int64_t(1);
+	all.resize(n + int64_t(gone.size()) * 2);
+	int32_t *w = all.ptrw() + n;
+	for (uint32_t ix : gone) { *w++ = int32_t(ix); *w++ = base->get(ix & 31, ix >> 10, (ix >> 5) & 31); }
+	apply_edits(cx, cz, all, false);
+	auto &e = edits[k];
+	for (uint32_t ix : gone) e.erase(ix);
 }
 
 #define B(name, ...) ClassDB::bind_method(D_METHOD(#name, ##__VA_ARGS__), &GlobeWorld::name)

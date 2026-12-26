@@ -3,7 +3,7 @@ extends Node3D
 ## What stands in the arena besides its blocks: the crowd, the banners, the fires, the ring of fire and the gifts.
 ## The place: scripts/arena.gd. Everything is a handful of draws; the shaders do the moving.
 
-const CROWD := [220, 420, 640, 860] ## people on the seats, for each graphics level
+const CROWD := [280, 560, 860, 1300] ## people on the seats, for each graphics level
 const CLOTH := ["#B4322C", "#D9A441", "#E8DCC4", "#4C6FA8", "#7A4E8C", "#5B8A5A", "#C66A3A", "#8C2F39", "#D8C49A"]
 const FIRES := 64
 
@@ -50,7 +50,7 @@ func _people() -> void:
 	mm.instance_count = n
 	for i in n:
 		var at: Vector3 = all[i][0]
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Arena.yaw(at)).scaled(Vector3.ONE * rng.randf_range(0.92, 1.08)), at))
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, Arena.yaw(at)).scaled(Vector3.ONE * rng.randf_range(1.12, 1.32)), at))
 		mm.set_instance_color(i, Color(CLOTH[rng.randi() % CLOTH.size()]).srgb_to_linear())
 		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), all[i][2] / TAU))
 	folk.shader = preload("res://shaders/crowd.gdshader")

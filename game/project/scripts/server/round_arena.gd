@@ -50,6 +50,7 @@ func ready_up() -> void:
 		mode = "waves"
 		for p in here(): s.tell(p, "Nobody is here to fight you, so you face the gates.", "#ffd27a")
 	state = Arena.INTRO
+	ends = s.time + 999.0
 	bout = 0
 	team = []
 	alive = []

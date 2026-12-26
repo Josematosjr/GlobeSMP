@@ -602,7 +602,8 @@ func own_shot(what: String, b: int, from: Array, v: Vector3, n_: int, muzzle := 
 
 # ------------------------------------------------------------------ words
 func says(_target: Dictionary, it: Dictionary) -> String:
-	if c.now - with_at > 7.0 or c.player.aim_ent.get("kind") == "ship": return ""
+	var game: GameView = c.part("games").view
+	if c.now - with_at > 7.0 or game and not game.bag() or c.player.aim_ent.get("kind") == "ship": return ""
 	if Arms.shoots(it): return "[key:LMB] Shoot   [key:RMB] Aim   [key:R] Reload"
 	if Arms.bow(it): return "Hold [key:RMB] and let go to shoot   [key:R] Other arrows"
 	if it.get("arm") == "bomb": return "Hold [key:RMB] to aim, let go to throw"
