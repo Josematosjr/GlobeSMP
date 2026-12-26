@@ -8,6 +8,7 @@ var people := {} ## peer -> {node, card, b, pos, yaw, ...}
 var ships := {} ## id -> server record plus node
 var beasts := {}
 var pods := {}
+var nature ## part_nature.gd: what the ground, water and trees answer to people and animals
 var pops := Pops.new() ## dust from feet, hit stars, puffs. Pieces of blocks are in bits.gd
 var pod_wait := 0.0
 
@@ -204,6 +205,7 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 
 ## Somebody runs or lands.
 func _kick_up(who_: Node3D, p: Array, k: float) -> void:
+	if nature and who_.is_inside_tree() and nature.foot(who_, p, (view.loc(p) if who_ == c.player.avatar else who_.position), (c.player.body_yaw if who_ == c.player.avatar else who_.rotation.y), k): return
 	var col := ground(p)
 	if col.a > 0.0 and who_.is_inside_tree(): pops.dust((view.loc(p) if who_ == c.player.avatar else who_.position) + Vector3(0, 0.08, 0), col, 2 if k < 1.0 else int(3.0 + k * 1.6), 0.1 + 0.03 * k)
 
@@ -219,6 +221,11 @@ func _dust(at: Vector3, k: float, a: Dictionary) -> void:
 	var n: Beast = a.node
 	if n.position.distance_squared_to(view.cam.position) > 24.0 * 24.0: return
 	var p: Array = a.pos
+	if nature:
+		var hoof: bool = a.kind in nature.HOOFED
+		var there := n.transform * at
+		var o := there - n.position
+		if nature.foot(a, [p[0] + o.x, p[1], p[2] + o.z], there, a.yaw, 0.35 + 0.35 * k, clampf(float(Data.animals[a.kind].size[0]) * 0.75, 0.3, 1.5), 2 if hoof else 1): return
 	var col := ground(p)
 	if col.a > 0.0: pops.dust(n.transform * at + Vector3(0, 0.06, 0), col, 2 if k > 0.5 else 1, clampf(float(Data.animals[a.kind].size[1]) * 0.1, 0.07, 0.24) * (0.6 + 0.4 * k))
 

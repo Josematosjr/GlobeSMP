@@ -38,16 +38,16 @@ func apply_quality() -> void:
 
 ## at: in the frame of the view. floor_y: where they bounce, the ground below when it is left out.
 func pop(at: Vector3, col: Color, n := 6, kind := "crumb", floor_y := INF) -> void:
-	if view.time - _last > 3.0 or view.time < _last:
+	if view.clock - _last > 3.0 or absf(position.x) + absf(position.z) > 3000.0:
 		_base = view.absolute(Vector3.ZERO)
 		follow()
-	_last = view.time
+	_last = view.clock
 	visible = true
 	at -= position
 	var k: Array = KINDS[kind]
 	var low := at.y - 0.5 if floor_y == INF else floor_y - position.y
 	var bright := _light(at + position)
-	var born := fposmod(view.time, 3600.0)
+	var born := fposmod(view.clock, 3600.0)
 	for i in n:
 		var a := TAU * (i + randf() * 0.7) / n # spread evenly, so few pieces still look like a burst
 		var out := Vector3(cos(a), 0, sin(a))
@@ -69,6 +69,6 @@ func _light(at: Vector3) -> float:
 ## Every frame: stay where they were when the view's frame moves.
 func follow() -> void:
 	if not visible: return
-	if view.time - _last > 3.0: visible = false
+	if view.clock - _last > 3.0: visible = false
 	if view.body < 0: position = Vector3(_base[0] - view.so[0], _base[1] - view.so[1], _base[2] - view.so[2])
 	else: position = Vector3(Space.wrap_dx(Data.planets[view.body], _base[0] - view.ox), 0, _base[2] - view.oz)

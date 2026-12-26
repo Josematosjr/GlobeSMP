@@ -4,7 +4,7 @@ extends RefCounted
 ## name in NAMES and needs no line in server.gd. Every function here may be left out; the comments say when
 ## each is called. CONTRACTS.md section 6 has the rules.
 
-const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat"]
+const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "nature"]
 
 var s ## the server
 var name := ""

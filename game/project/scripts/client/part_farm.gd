@@ -98,6 +98,7 @@ func _tree(d: Array) -> void:
 		mm.set_instance_transform(i, Transform3D(Basis(), o))
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
+	c.ents.nature.shed(at, 14, 7.0, 0.8)
 	var lit: bool = not Drops.tint(one)
 	n.material_override = one.material_override
 	if not lit:

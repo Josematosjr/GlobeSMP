@@ -6,6 +6,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #endif
 #include "block.gdshaderinc"
 varying flat float plant;
+global uniform mat4 g_feet; // who walks here, nearest first: xyz in the view's frame, w how hard they push. w 0 ends the list.
 void vertex() {
 	vec3 n; int f;
 	float la; vec2 u; vec3 sh;
@@ -20,6 +21,14 @@ void vertex() {
 		float top = (VERTEX_ID & 3) >= 2 ? 1.0 : 0.0;
 		VERTEX.x += top * (sin(g_time * 2.1 + w.x * 0.7 + w.z * 0.4) * 0.09 + 0.1) * blow;
 		VERTEX.z += top * cos(g_time * 1.7 + w.z * 0.8 + w.x * 0.3) * 0.07 * blow;
+		for (int i = 0; i < 4 && top > 0.5; i++) { // plants bow away from feet
+			vec4 q = g_feet[i];
+			if (q.w <= 0.0) break;
+			vec2 d = w.xz - q.xz;
+			float far = length(d), push = q.w * (1.0 - smoothstep(0.25, 1.15, far)) * step(abs(w.y - q.y - 0.5), 1.3);
+			VERTEX.xz += d / max(far, 0.05) * push * 0.55;
+			VERTEX.y -= push * 0.38;
+		}
 	} else { // leaves: neighbours share corners, so whole crowns breathe together
 		VERTEX += vec3(sin(g_time * 1.6 + w.x * 0.9 + w.y * 0.7 + w.z * 0.5), sin(g_time * 1.3 + w.x * 0.6 + w.z * 0.8) * 0.6, cos(g_time * 1.5 + w.z * 0.9 + w.y * 0.6)) * 0.055 * blow;
 	}

@@ -353,6 +353,7 @@ func _blocks(b: int, d: PackedInt32Array) -> void:
 	for i in range(0, d.size(), 4):
 		var was := w.get_block(d[i], d[i + 1], d[i + 2])
 		w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+		if was != d[i + 3] and b == view.body: ents.nature.broke(d[i], d[i + 1], d[i + 2], was if i < 24 and d[i + 3] == 0 else 0)
 		if was > 0 and b == view.body and i < 24 and not Data.blocks[d[i + 3]].solid and Data.blocks[was].solid: # somebody else broke it
 			var at := view.loc([d[i] + 0.5, d[i + 1] + 0.5, d[i + 2] + 0.5])
 			if at.distance_squared_to(view.cam.position) < 900.0: ents.burst(at, Data.color_of(was), 5)
@@ -442,7 +443,7 @@ func _msg(k: String, d: Variant) -> void:
 		"got":
 			ui.toast(d[0], d[1])
 			sfx.play("pop", -9)
-		"crafted": ui.toast(d[0], d[1])
+		"crafted": ui.toast(d[0], d[1], true)
 		"broke":
 			ui.tip("%s broke" % Data.item_name(d))
 			sfx.play("wood", 0, 0.7)
