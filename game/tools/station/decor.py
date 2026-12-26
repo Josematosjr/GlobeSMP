@@ -160,10 +160,16 @@ class Decor:
         for s in (-1, 1): self.box(x + s * (0.38 if dress else 0.42), 0.98 if dress else 0.9, z, 0.2, 0.72, 0.26, skin if dress else c)
         self.box(x, 1.7, z, 0.18, 0.14, 0.18, skin); self.box(x, 1.82, z, 0.46, 0.46, 0.46, skin)
 
-    def mirror(self, x, z):
-        self.box(x, 0, z, 1.3, 2.6, 0.16, GOLD, solid=True)
-        self.box(x, 0.16, z + 0.06, 1.06, 2.28, 0.1, rgb("9FD8F2"), 0.35)
-        for i, (w, y) in enumerate(((0.2, 1.7), (0.2, 1.5), (0.2, 1.3), (0.2, 0.9), (0.2, 0.7))): self.box(x - 0.3 + 0.14 * i, y, z + 0.115, w, 0.22, 0.02, rgb("EAF8FF"), 0.6)
+    def wardrobe(self, x, z):
+        """Where one puts on what was just bought. The game finds it by its place, see at_wardrobe() in scripts/wear.gd."""
+        self.box(x, 0, z, 1.7, 0.16, 0.8, DARK_HULL)
+        self.box(x, 0.16, z, 1.8, 2.2, 0.9, WOOD2, solid=True)
+        self.box(x, 2.36, z + 0.03, 2.0, 0.16, 1.06, WOODC)
+        for s in (-1, 1):
+            self.box(x + s * 0.44, 0.26, z + 0.45, 0.82, 2.0, 0.08, WOODC)
+            for y, h in ((0.38, 0.78), (1.28, 0.86)): self.box(x + s * 0.44, y, z + 0.49, 0.56, h, 0.04, WOOD2)
+            self.box(x + s * 0.09, 1.05, z + 0.51, 0.07, 0.4, 0.08, GOLD)
+        self.box(x, 2.26, z + 0.5, 1.5, 0.07, 0.07, rgb("FFE2A8"), 0.9)
 
     def shop(self, kind, look):
         """A shop where the look can be changed. Its place goes to station.json: who sells stands behind the counter."""
@@ -196,7 +202,7 @@ class Decor:
                 x, c, long = -3.5 + i * 0.3, tones[(i * 2 + look) % 7], 0.9 + 0.3 * (i % 2)
                 self.box(x, 1.8 - long, 1.3, 0.2, long, 0.7, c); self.box(x, 1.62, 1.3, 0.21, 0.12, 0.9, c)
             self.mannequin(2.35, 1.35, True); self.mannequin(3.5, 1.35, False)
-            self.mirror(-5.1, 1.0)
+            self.wardrobe(-5.2, 0.8)
         else:
             for i, c in enumerate((tones[0], tones[3], tones[1], tones[4])):      # hats on stands
                 x = -1.95 + i * 0.75
@@ -210,7 +216,7 @@ class Decor:
             for s in (-1, 1): self.box(3.46 + s * 0.6, 0, 1.3, 0.1, 2.0, 0.1, MID_HULL)
             for i in range(2): self.box(-3.2 - 0.5 * i, 0.55 * i, 1.2, 0.7, 0.5, 0.36, tones[(i * 4 + 1) % 7]); self.box(-3.2 - 0.5 * i, 0.55 * i + 0.24, 1.39, 0.2, 0.1, 0.04, GOLD)
             self.box(-3.7, 0, 1.2, 0.8, 0.55, 0.5, WOODC, solid=True)
-            self.mirror(-5.1, 1.0)
+            self.wardrobe(-5.2, 0.8)
         p = self.spot(kind, 0, -0.35)
         self.shops.append({"kind": kind, **{k: p[k] for k in ("x", "y", "z", "yaw")}})
 

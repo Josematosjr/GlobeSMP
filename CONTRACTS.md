@@ -127,7 +127,7 @@ A new feature doesn't edit `server.gd`, `client.gd` or `player_hands.gd`. It is 
 Rules both sides share: `scripts/wear.gd`. Goods and prices: `data/wardrobe.json` (lists in the order of `client/look.gd`, 0 = not sold). Test: `game/tools/test_wardrobe.sh`.
 - **The server's picture counts.** The creator is open once, before a player starts. After that `dress()` refuses every picture a game sends, and only the server paints a new one, from the pieces a player puts on. Species, gender, hair, face and skin never change there. A barber will need its own request.
 - **A piece** is `[slot, number, colours...]`. What a player owns is saved in `mine(p).own`; the first time it is what they wear. A picture painted by hand is kept in `mine(p).base`: its head stays, its clothes come back when they are put on again.
-- **Where one changes**: any block with `"dress": true` (`use: "chest"` keeps its slots, `use: "mirror"` has none) and the mirrors of the station's shops. **Where one buys**: within 6 blocks of a seller in `shops` of `station.json`; `shop(kind)` on the client's part opens the screen, kind is `clothes` or `accessories`.
+- **Where one changes**: any block with `"dress": true` (it keeps its slots) and the wardrobes beside the counters of the station's shops. Only wardrobes: mirrors are decoration. **Where one buys**: within 6 blocks of a seller in `shops` of `station.json`; `shop(kind)` on the client's part opens the screen, kind is `clothes` or `accessories`.
 - **A new piece of clothing**: at the end of its list in `look.gd`, its shape in `figure.gd`, its price in `wardrobe.json`, and in `Look.SHOP_ONLY` if nobody starts with it.
 
 ### Farming, trees and things on the ground
