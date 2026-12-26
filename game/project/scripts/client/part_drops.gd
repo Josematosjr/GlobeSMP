@@ -34,10 +34,19 @@ func msg(kind: String, data: Variant) -> bool:
 		else: o.node.queue_free()
 	return true
 
+## Materials that the sun doesn't light get a copy of their own, to be tinted. What glows stays as it is.
+static func tint(m: MeshInstance3D) -> bool:
+	var mat := m.material_override as StandardMaterial3D
+	if mat == null or mat.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED: return false
+	m.material_override = mat.duplicate()
+	m.set_meta("tint", true)
+	return true
+
 ## A small copy of the item, two or three when there are more. Mesh and material are shared by all of a kind.
 func _node(item: String, n: int) -> Node3D:
 	if not looks.has(item):
 		var m := Avatar.held_mesh(item, 0.27)
+		tint(m)
 		m.visibility_range_end = FAR
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.position = Vector3.ZERO
@@ -56,7 +65,7 @@ func step(dt: float) -> void:
 	var v: View = c.view
 	var light := Color.WHITE * clampf(maxf(0.28 + v.day * 0.66, c.held_light.on_hand), 0, 1)
 	light.a = 1.0
-	for m in looks.values(): m.material_override.albedo_color = light
+	for m in looks.values(): if m.has_meta("tint"): m.material_override.albedo_color = light
 	for o in there.values():
 		var at: Vector3 = v.loc(o.pos)
 		o.node.visible = at.distance_to(c.player.l) < FAR + 4.0 and v.body >= 0

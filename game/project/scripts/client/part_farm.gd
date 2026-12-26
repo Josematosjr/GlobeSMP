@@ -1,4 +1,5 @@
 extends ClientPart
+const Drops := preload("res://scripts/client/part_drops.gd")
 ## Farming as the player sees it: what a hoe, a seed, a sapling and a bucket do under the crosshair, and trees that tip over.
 
 var tipping := [] ## [node, direction, time, height, colour, where]
@@ -97,9 +98,11 @@ func _tree(d: Array) -> void:
 		mm.set_instance_transform(i, Transform3D(Basis(), o))
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
+	var lit: bool = not Drops.tint(one)
 	n.material_override = one.material_override
-	n.material_override.albedo_color = Color.WHITE * clampf(0.28 + v.day * 0.6, 0, 1)
-	n.material_override.albedo_color.a = 1.0
+	if not lit:
+		var k := clampf(0.28 + v.day * 0.6, 0, 1)
+		n.material_override.albedo_color = Color(k, k, k)
 	one.free()
 	add_child(n)
 	tipping.append([n, float(d[4]), 0.0, top, Color(Data.blocks[d[3]].color), [d[0] + 0.5, float(d[1]), d[2] + 0.5]])
