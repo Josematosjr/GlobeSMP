@@ -60,5 +60,7 @@ More from the catalogue parts Oruna C, D and the built part of E, Luna B, C and 
 - `_oruna_old.py`, `_oruna_new.py`, `_luna.py`, `_ashka.py`, `_mirel.py` hold the drawings, `_draw.py` the drawing tools, `_fit.py` puts a drawing into the shared format of `../kit.py`.
 - `_oruna_old2.py`, `_oruna_new2.py`, `_luna2.py`, `_ashka2.py`, `_mirel2.py` hold the second wave, `_oruna3.py`, `_luna3.py`, `_ashka3.py`, `_mirel3.py` the third.
 - `_fit.py` fills small holes nobody could climb out of and cuts stairs out of larger pits while baking. `game/tools/walk_places.sh <ids>` checks the same on the finished land.
+- After a release, a place that moves needs a new id. Saves remember places by id and only look for player builds under places they have not met.
+- When the land changes, look at pictures too: a place can be reachable and still stand in a pit.
 - `oruna.py`, `luna.py`, `ashka.py`, `mirel.py` say where each place stands, its story and its chests. Only add chests at the end of a list.
 - `python3 design/places/build.py worlds [oruna ...]` bakes, `python3 design/places/worlds/_walk.py [id ...]` checks that a player can reach every chest and leave again without breaking a block. Nobody can dig or build inside a place, so being stuck there would be final.
