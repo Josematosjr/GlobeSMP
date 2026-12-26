@@ -1,10 +1,12 @@
 #!/bin/bash
-# Everything a merge has to pass, about three minutes. Prints one line per check and keeps the logs.
+# Everything a merge has to pass, about four minutes. Prints one line per check and keeps the logs.
 cd "$(dirname "$0")"; G=${GODOT:-/home/claude/godot48}; L=$(mktemp -d); bad=0
 t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
 	if [ $r = 0 ] && ! grep -q "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log; then echo "ok   $n ($((SECONDS-s)) s)"; else echo "FAIL $n ($L/$n.log)"; grep "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log | head -5; return 1; fi; }
 t lint ./lint.sh || exit 1
+t shaders ./test_shaders.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
+t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
 t saves python3 ./test_saves.py & b=$!
 t station timeout 100 $G --headless --path ../project -- --selftest station & d=$!
@@ -16,4 +18,7 @@ t loot ./test_loot.sh & a=$!
 t ships timeout 200 $G --headless --path ../project -- --selftest ships & b=$!
 t seat ./test_seat.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $d || bad=1
+t camp ./test_camp.sh & a=$!
+t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=$!
+wait $a || bad=1; wait $b || bad=1
 exit $bad

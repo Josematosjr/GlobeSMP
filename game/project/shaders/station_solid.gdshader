@@ -16,7 +16,7 @@ void vertex() {
 	NORMAL = n;
 	nw = n;
 #ifdef SIMPLE
-	lit = sunshine(n, 0.0) * 0.8;
+	lit = sunshine(n, 0.0, 1.0) * 0.8;
 #endif
 	sp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + origin;
 }
