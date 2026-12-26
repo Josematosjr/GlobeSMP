@@ -364,11 +364,12 @@ func _msg(k: String, d: Variant) -> void:
 			var early: bool = ui.tut != null and ui.tut.n < 2
 			cine.discover(d, opt.cine and not early)
 		"ship": ents.ship(d)
+		"ferry": ents.ferry(d)
 		"ship_gone": ents.ship_gone(d)
 		"aboard":
 			boarded = now
 			player.third = 1
-			player.board(d.id, d.pilot)
+			player.board(d.id, d.pilot, d.get("air", false))
 		"nation":
 			if d[1] == null: nations.erase(d[0])
 			else: nations[d[0]] = d[1]
@@ -452,11 +453,7 @@ func _process(dt: float) -> void:
 				ents.step(dt)
 	cine.step(dt)
 	ui.step(dt)
-	var fast := clampf(absf(player.speed) / 90.0, 0, 1) if player.veh != "" and state == "play" else 0.0
-	sfx.engine.volume_db = linear_to_db(maxf(0.0001, 0.05 + fast * 0.16)) if player.veh != "" and state == "play" else -80.0
-	sfx.engine.pitch_scale = 0.7 + fast * 0.9
-	var air: float = clampf(player.vel.length() / 45.0, 0, 1) if state == "play" and view.body >= 0 else 0.0
-	sfx.wind.volume_db = linear_to_db(maxf(0.0001, air * 0.3))
+	player.fx.sound(dt, state == "play")
 
 var orbit := 0.0
 var look_id := "earth"
