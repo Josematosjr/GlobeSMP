@@ -32,6 +32,14 @@ static func inside(x: int, y: int) -> bool:
 
 static func color(i: int) -> Color: return Color(Look.DYES[clampi(i, 0, Look.DYES.size() - 1)])
 
+## The colour of one of its 16 x 16 points, see-through outside the badge.
+static func at(shape: int, a: int, b: int, x: int, y: int) -> Color:
+	if shape < 0 or shape >= SHAPES.size() or not inside(x, y): return Color.TRANSPARENT
+	var rim := not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))
+	if rim: return color(a).darkened(0.45)
+	var c := color(b) if ART[SHAPES[shape]][y][x] == "#" else color(a)
+	return c.lightened(0.12) if y < 2 else c # a little light from above
+
 ## Paints the emblem into `rect` of an image. Shape NONE, or one that doesn't exist, paints nothing.
 static func paint(img: Image, rect: Rect2i, shape: int, a: int, b: int) -> void:
 	if shape < 0 or shape >= SHAPES.size(): return

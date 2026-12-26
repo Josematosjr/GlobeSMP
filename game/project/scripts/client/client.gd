@@ -603,6 +603,7 @@ func land_name(p: Array) -> String:
 	if view.body < 0: return ""
 	var pl: Dictionary = Data.planets[view.body]
 	if pl.kind == "station": return "Neutral ground"
+	if pl.kind == "belt": return pl.rarity
 	var o := land.owner(view.body, int(floor(p[0])), int(floor(p[2])))
 	if o != "": return Access.label(o, holder(o))
 	return Places.at(view.body, int(floor(p[0])), int(floor(p[2]))).get("name", "")
@@ -625,6 +626,7 @@ func markers() -> Array:
 	var v := view
 	var goal: bool = ui.tut != null and ui.tut.type == "talk"
 	var far: bool = v.body < 0 or (player.veh != "" and player.l.y > 400)
+	var ahead: Vector3 = v.to_local.basis.inverse() * -v.cam.global_basis.z
 	for p in Data.planets:
 		if p.index == v.body: continue
 		var main: bool = goal and p.id == "meridian"
@@ -632,7 +634,8 @@ func markers() -> Array:
 		var o: Array = Space.POS[p.id]
 		var rel := Space.diff(o, v.eye_space)
 		var d := rel.length()
-		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - (240.0 if p.kind == "station" else p.radius)), "main": main, "color": Kit.WARM if main else Color.WHITE})
+		if p.kind == "belt" and d > 260000.0 and rel.normalized().dot(ahead) < 0.995: continue # far belts only where one looks
+		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - Space.size(p)), "main": main, "color": Kit.WARM if main else Color.WHITE})
 	if v.body >= 0 and player.veh == "":
 		for s in ents.ships.values():
 			if s.owner == my_id and s.b == v.body:
@@ -652,7 +655,7 @@ func markers() -> Array:
 			for o in out: if o.name == Data.planets[m.b].name: o.name += "  (%s)" % q.card.name
 	for q in ents.people.values():
 		if mates.has(q.get("card", {}).get("peer", 0)): continue
-		if q.has("card") and q.veh != "" and q.b == v.body:
+		if q.has("card") and q.veh != "" and q.veh != player.veh and q.b == v.body:
 			var at := v.loc(q.pos) + Vector3(0, 3, 0)
 			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
 	for q in parts: out.append_array(q.marks())

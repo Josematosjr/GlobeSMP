@@ -24,6 +24,7 @@ func done() -> void: pass ## the game is over or this player left: take away wha
 func marks() -> Array: return [] ## signs in the world, as in ClientPart
 
 func bag() -> bool: return true ## are the hotbar, health and food of any use in this game?
+func bare() -> bool: return false ## does the world itself show the game now, without compass, signs and darkness over it?
 func place() -> Array: return [] ## what stands in the corner instead of the world and the land: up to four lines
 
 func do(what: String, a := []) -> void: Net.act("game", ["do", what] + a)

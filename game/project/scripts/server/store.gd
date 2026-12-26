@@ -123,7 +123,7 @@ func _planets() -> String:
 	var old: Array = FIRST_PLANETS if made_by_old else []
 	if meta("planets") != "": old = JSON.parse_string(meta("planets"))
 	var now := []
-	for p in Data.planets: now.append([p.id, p.width if p.kind != "station" else 0])
+	for p in Data.planets: now.append([p.id, p.width if not Space.flat(p) else 0])
 	for i in old.size():
 		if i >= now.size() or now[i][0] != old[i][0]: return "The list of planets changed at \"%s\". New planets must be added at the end." % old[i][0]
 		if int(now[i][1]) != int(old[i][1]): return "The size of \"%s\" changed, which would move everything on it." % old[i][0]

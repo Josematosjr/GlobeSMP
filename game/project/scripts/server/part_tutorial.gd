@@ -54,7 +54,7 @@ func _owner(b: int, x: int, y: int, z: int) -> String:
 func _wrap(b: int, x: int) -> int: return posmod(x, Data.planets[b].width)
 
 func broken(p: Dictionary, x: int, y: int, z: int, _id: int, _held: Dictionary) -> void:
-	if not learning(p) or p.b < 0 or Data.planets[p.b].kind == "station" or not Places.near_site(p.b, x, z, GROUND): return
+	if not learning(p) or p.b < 0 or Space.flat(Data.planets[p.b]) or not Places.near_site(p.b, x, z, GROUND): return
 	var m := mine(p)
 	x = _wrap(p.b, x)
 	m.put.erase([p.b, x, y, z])
@@ -150,7 +150,7 @@ func slow(_dt: float) -> void:
 	for t in tries: grow(t[0], t[1])
 	var here := {}
 	for p in s.players.values():
-		if not p.ready or not learning(p) or p.b < 0 or Data.planets[p.b].kind == "station": continue
+		if not p.ready or not learning(p) or p.b < 0 or Space.flat(Data.planets[p.b]): continue
 		var i := Places.nearest_site(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])), HERE)
 		if i < 0: continue
 		var k := [p.b, i]

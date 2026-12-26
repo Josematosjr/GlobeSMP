@@ -15,21 +15,30 @@ static func value(ship: Dictionary, what: String, k: String, usual: float) -> fl
 	var n := level(ship, what)
 	return float(steps(what)[n - 1].get(k, usual)) if n > 0 else usual
 
-## The vehicle data of its item, with faster engines and a larger hold. Everything that flies a ship asks here.
+## A share that everything built in changes together: heavy guns turn slower, a large hold weakens the shield.
+static func share(ship: Dictionary, k: String) -> float:
+	var out := 1.0
+	for what in book().refits: out *= value(ship, what, k, 1.0)
+	return out
+
+## The vehicle data of its item with what was built in: speed, agile (how fast it turns), burn (fuel) and the hold.
+## Everything that flies a ship asks here.
 static func vehicle(ship: Dictionary) -> Dictionary:
 	var v: Dictionary = Data.item(ship.item).get("vehicle", {})
-	if not ship.has("fit") or v.get("kind", "") != "ship": return v
-	var k := "%s %d %d" % [ship.item, level(ship, "engines"), level(ship, "hold")]
+	if v.get("kind", "") != "ship": return v
+	var k := "%s %d %d %d %d" % [ship.item, level(ship, "guns"), level(ship, "engines"), level(ship, "shield"), level(ship, "hold")]
 	if not _made.has(k):
 		var o := v.duplicate()
-		for q in ["speed_low", "speed_high"]: o[q] = float(v[q]) * value(ship, "engines", "speed", 1.0)
+		for q in ["speed_low", "speed_high"]: o[q] = float(v[q]) * share(ship, "speed")
+		o.agile = float(build(ship).get("agile", 1.0)) * share(ship, "agile")
+		o.burn = share(ship, "burn")
 		o.cargo = int(v.cargo) + int(value(ship, "hold", "cargo", 0.0))
 		_made[k] = o
 	return _made[k]
 
 static func build(ship: Dictionary) -> Dictionary: return book().ships.get(ship.item, book().ships.ship_wren)
 static func hull(ship: Dictionary) -> float: return float(build(ship).hull)
-static func shield(ship: Dictionary) -> float: return float(build(ship).shield) * value(ship, "shield", "shield", 1.0)
+static func shield(ship: Dictionary) -> float: return float(build(ship).shield) * share(ship, "shield")
 ## Shield that comes back in a second.
 static func back(ship: Dictionary) -> float: return shield(ship) / (float(book().blaster.back) * value(ship, "shield", "back", 1.0))
 
@@ -45,3 +54,29 @@ static func quiet(b: int, pos: Array) -> bool:
 
 ## Where shots start: in the middle of the ship, so they fly along the line of sight and meet what the ring marks.
 static func middle(ship: Dictionary, q: Quaternion) -> Vector3: return Basis(q).y * Ships.spec(ship.item).high * 0.5
+
+# ------------------------------------------------------------------ where ships are worked on
+static func lifts() -> Array: return book().yards.lifts
+static func lift(id: String) -> Dictionary:
+	for q in lifts(): if q.id == id: return q
+	return {}
+## The yard a ship stands in: {"tier", "name", "does": {part: highest step}, "town"}, or {}. In the hangar of the station that
+## is one of the lifts, in a town with a mechanic its yard, or anywhere in the town as long as it has none.
+static func yard(ship: Dictionary) -> Dictionary:
+	var b := int(ship.get("b", -1))
+	if b < 0 or not Ships.is_ship(ship.item): return {}
+	if Data.planets[b].kind == "station":
+		return _tier(3, "") if ship.get("yard", "") != "" else {}
+	if Space.flat(Data.planets[b]): return {}
+	var id := Towns.at(b, ship.pos[0], ship.pos[2], 20.0)
+	var t := Towns.of(id)
+	if t.is_empty() or "mechanic" not in t.shops: return {}
+	var own: Array = t.get("yard", [])
+	if own and Vector2(Space.wrap_dx(Data.planets[b], ship.pos[0] - own[0]), ship.pos[2] - own[2]).length() > 9.0: return {}
+	return _tier(int(t.get("ship", 2 if float(t.r) >= 110.0 else 1)), id)
+static func _tier(n: int, town: String) -> Dictionary:
+	var o: Dictionary = book().yards.tiers[str(clampi(n, 1, 3))]
+	return {"tier": n, "name": o.name, "does": o.does, "town": town}
+static func tank(ship: Dictionary) -> float: return clampf(float(ship.get("fuel", 1.0)), 0.0, 1.0)
+static func repair_cost(ship: Dictionary) -> int: return ceili(float(ship.get("dent", 0.0)) / float(book().dent.most) * float(book().dent.credits))
+static func fuel_cost(ship: Dictionary) -> int: return ceili((1.0 - tank(ship)) * float(book().fuel.credits))

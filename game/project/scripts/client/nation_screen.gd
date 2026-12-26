@@ -406,7 +406,7 @@ func _page_rules(v: VBoxContainer) -> void:
 func _page_land(v: VBoxContainer) -> void:
 	var n := nation()
 	var b: int = c.view.body
-	if b < 0 or Data.planets[b].kind == "station":
+	if b < 0 or Space.flat(Data.planets[b]):
 		v.add_child(_head("Territory" if not n.is_empty() else "My land", "Land can be claimed on every world. Stand on the ground there and open this page again."))
 		_land_list(v)
 		return
