@@ -1,0 +1,1271 @@
+extends Node
+## The dedicated server. It owns the world, the players' things, nations and money, and saves by itself.
+
+const SAVE_EVERY := 30.0
+const VIEW := 3 ## columns kept loaded around each player on the server
+const SEND_VIEW := 22 ## columns around a player whose edits they are sent
+
+var store := Store.new()
+var nations: Nations
+var commands: Commands
+var backend: Backend
+var worlds: Array = [] ## by planet index, made on first visit
+var players := {} ## peer -> player
+var by_id := {} ## player id -> player, only those online
+var ships := {}
+var boxes := {} ## "body:x:y:z" -> chest, furnace
+var beasts := {} ## planet index -> {id: animal}
+var crops := {} ## "body:x:y:z" -> unix time when grown
+var dirty := {} ## [kind, id] pairs to save, as "kind|id"
+var time := 300.0
+var next_id := 1
+var dev := true
+var admins: Array = []
+var log_lines: Array = []
+var max_players := 40
+var acc := {"state": 0.0, "tick": 0.0, "half": 0.0, "sec": 0.0, "save": 0.0, "regrow": 0.0, "day": 0.0}
+var stdin_thread: Thread
+var stdin_lines: Array = []
+var stdin_lock := Mutex.new()
+var closing := false
+var until_empty := false
+var alone := 0
+var visited := false
+
+func _ready() -> void:
+	Engine.max_fps = 60
+	get_tree().auto_accept_quit = false
+	var Main := preload("res://scripts/main.gd")
+	var port := int(Main.arg("--port", str(Net.PORT)))
+	var id := Main.arg("--id", "main")
+	# Worlds live outside the game folder, so an update can never touch them. Early builds saved beside the game: keep using such a world.
+	var beside := OS.get_executable_path().get_base_dir().path_join("server_data")
+	var folder := Main.arg("--data", beside if FileAccess.file_exists(beside.path_join("world.db")) else OS.get_user_data_dir().path_join("server").path_join(id))
+	max_players = int(Main.arg("--max-players", "40"))
+	if Main.arg("--admin") != "": admins.append(Main.arg("--admin").to_lower())
+	if not store.open(folder):
+		say("Could not open the save in %s" % folder)
+		get_tree().quit(1)
+		return
+	worlds.resize(Data.planets.size())
+	time = float(store.meta("time", "300"))
+	next_id = int(store.meta("next_id", "1"))
+	var gen := int(store.meta("worldgen", str(Data.WORLDGEN)))
+	if gen != Data.WORLDGEN: say("Warning: this world was made with terrain version %d, this server uses %d." % [gen, Data.WORLDGEN])
+	store.set_meta_value("worldgen", str(gen))
+	ships = store.things("ship")
+	boxes = store.things("box")
+	for k in store.things("crop"): crops[k] = store.things("crop")[k].at
+	nations = Nations.new(self)
+	commands = Commands.new(self)
+	backend = Backend.new()
+	backend.server = self
+	add_child(backend)
+	dev = not backend.active
+	Net.server = self
+	var e := Net.host(port, max_players)
+	if e != OK:
+		say("Could not open port %d (error %d). Is another server running?" % [port, e])
+		get_tree().quit(1)
+		return
+	multiplayer.peer_connected.connect(_on_join)
+	multiplayer.peer_disconnected.connect(_on_leave)
+	say("Globe server %s ready on port %d, %s, saving to %s" % [Data.VERSION, port, "local names" if dev else "launcher sign-in", folder])
+	until_empty = "--until-empty" in OS.get_cmdline_user_args()
+	if "--stdin" in OS.get_cmdline_user_args():
+		stdin_thread = Thread.new()
+		stdin_thread.start(_read_stdin)
+
+func _read_stdin() -> void:
+	while not closing:
+		var l := OS.read_string_from_stdin(1024)
+		if l == "": break
+		stdin_lock.lock()
+		stdin_lines.append(l.strip_edges())
+		stdin_lock.unlock()
+
+func say(t: String) -> void:
+	var line := "[%s] %s" % [Time.get_time_string_from_system(), t]
+	print(line)
+	log_lines.append(line)
+	if log_lines.size() > 400: log_lines.pop_front()
+	for p in players.values():
+		if p.get("console", false): send(p, "log", line)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: stop()
+
+func stop() -> void:
+	if closing: return
+	closing = true
+	save_all(true)
+	for p in players.values(): send(p, "kick", "The server is closing. Your progress is saved.")
+	say("Saved. Goodbye.")
+	await get_tree().create_timer(0.4).timeout
+	Net.leave()
+	store.db.close()
+	get_tree().quit()
+
+# ------------------------------------------------------------------ sending
+func send(p: Dictionary, kind: String, data: Variant = null) -> void:
+	if p.peer in multiplayer.get_peers(): Net._s_msg.rpc_id(p.peer, kind, data)
+func tell(p: Dictionary, text: String, color := "") -> void: send(p, "chat", ["", text, color])
+func broadcast(kind: String, data: Variant) -> void:
+	for p in players.values(): if p.ready: send(p, kind, data)
+func announce(text: String, color := "") -> void:
+	say(text)
+	broadcast("chat", ["", text, color])
+func record(kind: String, text: String) -> void:
+	store.db.query("INSERT INTO history(at, kind, text) VALUES(?,?,?)", [int(Time.get_unix_time_from_system()), kind, text])
+
+func world(b: int) -> GlobeWorld:
+	if worlds[b] == null:
+		var id: String = Data.planets[b].id
+		var w := Data.make_world(id)
+		for r in store.db.query("SELECT cx, cz, data FROM chunks WHERE body=?", [id]):
+			w.apply_edits(int(r.cx), int(r.cz), (r.data as PackedByteArray).to_int32_array(), true)
+		worlds[b] = w
+		beasts[b] = {}
+	return worlds[b]
+
+func mark(kind: String, id: String) -> void: dirty[kind + "|" + id] = true
+func new_id() -> String:
+	next_id += 1
+	return str(next_id)
+
+# ------------------------------------------------------------------ saving
+func save_all(everything := false) -> void:
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	store.db.exec("BEGIN")
+	for b in worlds.size():
+		if worlds[b] == null: continue
+		var d: PackedInt32Array = worlds[b].take_dirty()
+		for i in range(0, d.size(), 2):
+			var e: PackedInt32Array = worlds[b].get_edits(d[i], d[i + 1], true)
+			if e.is_empty(): store.db.query("DELETE FROM chunks WHERE body=? AND cx=? AND cz=?", [Data.planets[b].id, d[i], d[i + 1]])
+			else: store.db.query("INSERT INTO chunks VALUES(?,?,?,?) ON CONFLICT(body,cx,cz) DO UPDATE SET data=excluded.data", [Data.planets[b].id, d[i], d[i + 1], e.to_byte_array()])
+			n += 1
+	for p in players.values(): if p.ready and (everything or p.dirty): save_player(p)
+	for k in dirty:
+		var kind: String = k.get_slice("|", 0)
+		var id: String = k.get_slice("|", 1)
+		var v = null
+		match kind:
+			"ship": v = ships.get(id)
+			"box": v = boxes.get(id)
+			"crop": v = {"at": crops[id]} if crops.has(id) else null
+			"nation": v = nations.all.get(id)
+			"claim": v = nations.claims.get(id)
+		if v == null: store.drop(kind, id)
+		else: store.put(kind, id, v)
+		n += 1
+	dirty.clear()
+	store.set_meta_value("time", str(time))
+	store.set_meta_value("next_id", str(next_id))
+	store.db.exec("COMMIT")
+	if n > 0: say("Autosave: %d changed parts in %.1f ms" % [n, (Time.get_ticks_usec() - t0) / 1000.0])
+
+const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship"]
+func save_player(p: Dictionary) -> void:
+	var d := {}
+	for k in KEEP: d[k] = p[k]
+	store.db.query("INSERT INTO players VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, data=excluded.data, updated=excluded.updated", [p.id, p.name, var_to_str(d), int(Time.get_unix_time_from_system())])
+	p.dirty = false
+
+func fresh_player() -> Dictionary:
+	var inv := []
+	inv.resize(Game.EQUIP)
+	return {"id": "", "name": "", "role": "player", "b": 0, "pos": [0.0, 200.0, 0.0], "yaw": 0.0, "hp": 20.0, "food": 20.0, "inv": inv, "credits": int(Data.rules.starting_credits),
+		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "",
+		# not saved
+		"peer": 0, "ready": false, "dirty": true, "pitch": 0.0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0}
+
+# ------------------------------------------------------------------ joining
+func _on_join(peer: int) -> void:
+	var p := fresh_player()
+	p.peer = peer
+	players[peer] = p
+	get_tree().create_timer(15.0).timeout.connect(func(): if players.has(peer) and not players[peer].ready and players[peer].id == "": Net.peer.disconnect_peer(peer))
+
+func refuse(p: Dictionary, why: String) -> void:
+	send(p, "kick", why)
+	say("Refused %s: %s" % [p.name if p.name else str(p.peer), why])
+	var peer: int = p.peer
+	get_tree().create_timer(0.5).timeout.connect(func(): if peer in multiplayer.get_peers(): Net.peer.disconnect_peer(peer))
+
+func hello(p: Dictionary, a: Dictionary) -> void:
+	if p.id != "": return
+	if int(a.get("protocol", 0)) != Data.PROTOCOL or a.get("hash", "") != Data.content_hash:
+		refuse(p, "Update needed: your game is a different version from the server.")
+		return
+	var who := {}
+	if dev:
+		var n := Game.clean_name(str(a.get("name", "")), 2, 20)
+		if n == "":
+			refuse(p, "Choose a name with 2 to 20 letters.")
+			return
+		var local: bool = Net.peer.get_peer(p.peer).get_remote_address() in ["127.0.0.1", "::1", "0:0:0:0:0:0:0:1", "::ffff:127.0.0.1"]
+		who = {"player_id": "local_" + n.to_lower().validate_filename(), "username": n, "role": "admin" if local or n.to_lower() in admins else "player"}
+	else:
+		p.id = "checking"
+		who = await backend.redeem(str(a.get("token", "")))
+		if not players.has(p.peer): return
+		p.id = ""
+		if who.has("error"):
+			refuse(p, who.error)
+			return
+	if by_id.has(who.player_id):
+		refuse(by_id[who.player_id], "You joined from another window.")
+		_on_leave(by_id[who.player_id].peer)
+	var ban := store.db.query("SELECT reason FROM bans WHERE id=?", [who.player_id])
+	if not ban.is_empty():
+		refuse(p, "You are banned: %s" % ban[0].reason)
+		return
+	var rows := store.db.query("SELECT data FROM players WHERE id=?", [who.player_id])
+	if not rows.is_empty():
+		var d: Dictionary = str_to_var(rows[0].data)
+		for k in d: p[k] = d[k]
+	p.id = who.player_id
+	p.name = who.username
+	if who.role == "admin": p.role = "admin"
+	elif not dev: p.role = "player"
+	var skin = a.get("skin")
+	if skin is PackedByteArray and skin.size() > 0: set_skin(p, skin)
+	by_id[p.id] = p
+	p.ready = true
+	p.last = Time.get_ticks_msec()
+	p.fly = p.mode == "creative"
+	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
+		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "seq": p.seq, "dev": dev})
+	for q in players.values():
+		if q.ready and q.peer != p.peer:
+			send(p, "who", card(q))
+			send(q, "who", card(p))
+	tut_push(p)
+	announce("%s joined" % p.name, "#8fd3ff")
+
+func card(p: Dictionary) -> Dictionary:
+	return {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
+
+func set_skin(p: Dictionary, png: PackedByteArray) -> void:
+	if png.size() > 65536: return
+	var im := Image.new()
+	if im.load_png_from_buffer(png) != OK or im.get_width() != 128 or im.get_height() != 128: return
+	p.skin = png
+	p.dirty = true
+
+func _on_leave(peer: int) -> void:
+	if not players.has(peer): return
+	var p: Dictionary = players[peer]
+	players.erase(peer)
+	if not p.ready: return
+	p.ready = false
+	leave_ship(p)
+	if by_id.get(p.id) == p: by_id.erase(p.id)
+	save_player(p)
+	backend.summary(p)
+	broadcast("gone", peer)
+	announce("%s left" % p.name, "#8fa3b8")
+
+## First arrival: a random protected crash site on the chosen planet.
+func start_on(p: Dictionary, planet: String) -> void:
+	if p.started or planet not in ["earth", "oruna"]: return
+	var s: PackedInt32Array = Data.sites[planet]
+	var used := {}
+	for q in players.values(): if q.started and q.tut >= 0: used[q.site] = true
+	var i := randi() % (s.size() / 2)
+	for t in 60: # an empty site where the sun is up
+		var lt := Space.local_time(Data.planets[Data.planet_index[planet]], s[i * 2], time)
+		if not used.has(i) and lt > 0.27 and lt < 0.62: break
+		i = randi() % (s.size() / 2)
+	var b: int = Data.planet_index[planet]
+	var w := world(b)
+	var x := s[i * 2]
+	var z := s[i * 2 + 1]
+	w.ensure(x >> 5, z >> 5)
+	w.ensure((x + 3) >> 5, z >> 5)
+	p.site = i
+	p.started = true
+	p.b = b
+	var y := maxi(w.top_y(x + 3, z), int(Space.SEA)) + 1.0
+	p.pos = [x + 3.5, y, z + 0.5]
+	p.spawn = {"b": b, "pos": p.pos.duplicate()}
+	p.dirty = true
+	p.seq += 1
+	send(p, "arrive", {"b": b, "pos": p.pos, "site": [x, w.top_y(x, z) + 1, z], "seq": p.seq})
+	record("arrival", "%s crashed on %s" % [p.name, Data.planets[b].name])
+
+func teleport(p: Dictionary, b: int, pos: Array) -> void:
+	leave_ship(p)
+	p.b = b
+	p.pos = pos.duplicate()
+	p.seq += 1
+	p.sent.clear()
+	p.dirty = true
+	send(p, "tp", {"b": b, "pos": pos, "seq": p.seq})
+
+func ground(b: int, x: float, z: float) -> float:
+	var w := world(b)
+	w.ensure(int(floor(x)) >> 5, int(floor(z)) >> 5)
+	return maxf(w.top_y(int(floor(x)), int(floor(z))) + 1.0, Space.SEA + 1.0 if Data.planets[b].get("liquid") else 0.0)
+
+# ------------------------------------------------------------------ per-frame work
+func _process(dt: float) -> void:
+	if closing: return
+	time += dt
+	stdin_lock.lock()
+	var lines := stdin_lines.duplicate()
+	stdin_lines.clear()
+	stdin_lock.unlock()
+	for l in lines: say(commands.run({}, l))
+	for b in worlds.size():
+		if worlds[b]: worlds[b].poll()
+	for k in acc: acc[k] += dt
+	if acc.state >= 1.0 / 15:
+		acc.state = 0.0
+		_send_states()
+	if acc.tick >= 0.2:
+		_tick(acc.tick)
+		acc.tick = 0.0
+	if acc.half >= 0.5:
+		_slow(acc.half)
+		acc.half = 0.0
+	if acc.sec >= 1.0:
+		acc.sec = 0.0
+		if until_empty: # started by a player's own game: close shortly after they leave
+			alone = alone + 1 if players.is_empty() else 0
+			if alone > (6 if visited else 90): stop()
+			visited = visited or not by_id.is_empty()
+		_views()
+	if acc.save >= SAVE_EVERY:
+		acc.save = 0.0
+		save_all()
+	if acc.regrow >= 60.0 * float(Data.read_json("crash_sites").starter_ring.regrow_minutes):
+		acc.regrow = 0.0
+		_regrow()
+	if acc.day >= 6 * 3600.0:
+		acc.day = 0.0
+		store.backup("auto")
+	for p in players.values():
+		if not p.ready: continue
+		if p.inv_dirty:
+			p.inv_dirty = false
+			p.dirty = true
+			send(p, "inv", p.inv)
+		if p.stat_dirty:
+			p.stat_dirty = false
+			send(p, "stats", {"hp": p.hp, "food": p.food, "air": p.air, "credits": p.credits, "mode": p.mode})
+
+func _send_states() -> void:
+	var list := []
+	for p in players.values():
+		if not p.ready or not p.started: continue
+		var s: Dictionary = ships.get(p.veh, {})
+		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer)])
+	for p in players.values():
+		if not p.ready or not p.started: continue
+		var near := []
+		for e in list:
+			if e[0] == p.peer: continue
+			if e[1] == p.b and (p.b < 0 or (absf(Space.wrap_dx(Data.planets[p.b], e[2] - p.pos[0])) < 4000 and absf(e[4] - p.pos[2]) < 4000)): near.append(e)
+			elif (e[1] < 0 or p.b < 0) or Engine.get_process_frames() % 60 < 4: near.append(e)
+		var an := []
+		if p.b >= 0 and beasts.has(p.b):
+			for id in beasts[p.b]:
+				var a: Dictionary = beasts[p.b][id]
+				if absf(a.x - p.pos[0]) < 90 and absf(a.z - p.pos[2]) < 90: an.append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt])
+		Net._s_states.rpc_id(p.peer, [time, near, an])
+
+func _tick(dt: float) -> void:
+	for b in worlds.size():
+		if worlds[b] == null: continue
+		send_blocks(b, worlds[b].tick_fluids(1500))
+		_animals(b, dt)
+
+func send_blocks(b: int, ch: PackedInt32Array, skip := 0) -> void:
+	if ch.is_empty(): return
+	var pl: Dictionary = Data.planets[b]
+	for p in players.values():
+		if not p.ready or p.b != b or p.peer == skip: continue
+		var mine := PackedInt32Array()
+		for i in range(0, ch.size(), 4):
+			if absf(Space.wrap_dx(pl, ch[i] - p.pos[0])) < (SEND_VIEW + 1) * 32 and absf(ch[i + 2] - p.pos[2]) < (SEND_VIEW + 1) * 32: mine.append_array(ch.slice(i, i + 4))
+		if not mine.is_empty(): Net._s_blocks.rpc_id(p.peer, b, mine)
+
+func set_block(b: int, x: int, y: int, z: int, id: int, skip := 0) -> bool:
+	if not world(b).set_block(x, y, z, id): return false
+	var pl: Dictionary = Data.planets[b]
+	if pl.kind != "station": x = posmod(x, pl.width)
+	send_blocks(b, PackedInt32Array([x, y, z, id]), skip)
+	var key := "%d:%d:%d:%d" % [b, x, y, z]
+	if crops.has(key):
+		crops.erase(key)
+		mark("crop", key)
+	var bl: Dictionary = Data.blocks[id]
+	if bl.has("grows_to"):
+		crops[key] = Time.get_unix_time_from_system() + float(bl.grow_minutes) * 60.0 * (1.35 if pl.id == "oruna" else 1.0)
+		mark("crop", key)
+	return true
+
+func _views() -> void:
+	var want := {}
+	for p in players.values():
+		if not p.ready or not p.started or p.b < 0: continue
+		var b: int = p.b
+		var pl: Dictionary = Data.planets[b]
+		var w := world(b)
+		if not want.has(b): want[b] = {}
+		var cx := int(floor(p.pos[0])) >> 5
+		var cz := int(floor(p.pos[2])) >> 5
+		var nc: int = pl.width / 32
+		if p.pos[1] < 700:
+			for z in range(cz - VIEW, cz + VIEW + 1):
+				for x in range(cx - VIEW, cx + VIEW + 1):
+					want[b][Vector2i(posmod(x, nc), z)] = true
+					w.request(x, z)
+		for z in range(cz - SEND_VIEW, cz + SEND_VIEW + 1):
+			for x in range(cx - SEND_VIEW, cx + SEND_VIEW + 1):
+				var k := Vector2i(posmod(x, nc), z)
+				if p.sent.has(k): continue
+				p.sent[k] = true
+				if w.edit_count(k.x, k.y) > 0: Net._s_column.rpc_id(p.peer, b, k.x, k.y, w.get_edits(k.x, k.y, false))
+		# forget far columns so they are sent again on return
+		if p.sent.size() > 6000:
+			for k in p.sent.keys():
+				if absf(Space.wrap_dx(pl, k.x * 32.0 - p.pos[0])) > 1500 or absf(k.y * 32.0 - p.pos[2]) > 1500: p.sent.erase(k)
+		_discover(p, pl, w)
+	for b in worlds.size():
+		if worlds[b] == null: continue
+		var l: PackedInt32Array = worlds[b].loaded_columns()
+		var keep: Dictionary = want.get(b, {})
+		if l.size() / 2 > keep.size() + 40:
+			for i in range(0, l.size(), 2):
+				if not keep.has(Vector2i(l[i], l[i + 1])): worlds[b].unload(l[i], l[i + 1], false)
+	var now := Time.get_unix_time_from_system()
+	for k in crops.keys():
+		if crops[k] > now: continue
+		var a: PackedStringArray = k.split(":")
+		var w: GlobeWorld = worlds[int(a[0])]
+		if w == null or not w.is_loaded(int(a[1]), int(a[3])): continue
+		var id := w.get_block(int(a[1]), int(a[2]), int(a[3]))
+		var to: String = Data.blocks[id].get("grows_to", "")
+		crops.erase(k)
+		mark("crop", k)
+		if to != "": set_block(int(a[0]), int(a[1]), int(a[2]), int(a[3]), Data.bid(to))
+
+func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
+	if pl.kind == "station":
+		see(p, "place:meridian", pl.name, pl.get("discover_text", ""), "station")
+		return
+	if p.pos[1] > 900: return
+	see(p, "planet:" + pl.id, pl.name, pl.get("discover_text", ""), "planet")
+	var r := 2
+	var cx := int(p.pos[0]) >> 6
+	var cz := int(p.pos[2]) >> 6
+	if not p.disc.has(pl.id): p.disc[pl.id] = {}
+	var d: Dictionary = p.disc[pl.id]
+	var fresh := []
+	for z in range(maxi(0, cz - r), mini(pl.depth / 64 - 1, cz + r) + 1):
+		for x in range(cx - r, cx + r + 1):
+			var k: int = posmod(x, pl.width / 64) * 65536 + z
+			if not d.has(k):
+				d[k] = 1
+				fresh.append(k)
+	if not fresh.is_empty():
+		p.dirty = true
+		send(p, "disc", [pl.id, fresh])
+		backend.discovered(p, pl.id, fresh)
+	if p.pos[1] < 330:
+		var bi: Dictionary = Data.biome_info(pl.id, w.biome(int(floor(p.pos[0])), int(floor(p.pos[2]))))
+		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
+
+func see(p: Dictionary, key: String, title: String, text: String, kind: String) -> void:
+	if p.seen.has(key): return
+	p.seen[key] = int(Time.get_unix_time_from_system())
+	p.dirty = true
+	send(p, "discover", {"key": key, "title": title, "text": text, "kind": kind})
+	backend.place(p, key, title, kind)
+
+func _regrow() -> void:
+	var ids := PackedInt32Array()
+	for n in ["iron_ore", "copper_ore", "coal_ore", "oak_log", "oak_leaves", "berry_bush", "violet_iron_ore", "violet_copper_ore", "ember_ore", "goldleaf_log", "goldleaf_leaves", "ember_bush"]: ids.append(Data.bid(n))
+	for pid in ["earth", "oruna"]:
+		var b: int = Data.planet_index[pid]
+		if worlds[b] == null: continue
+		var s: PackedInt32Array = Data.sites[pid]
+		for i in range(0, s.size(), 2):
+			if worlds[b].is_loaded(s[i], s[i + 1]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
+
+# ------------------------------------------------------------------ survival
+func hurt(p: Dictionary, n: float, why: String) -> void:
+	if p.mode == "creative" or n <= 0 or not p.started: return
+	var suit = p.inv[37]
+	if suit and why != "air": n *= 1.0 - 0.04 * float(Data.item(suit[0]).get("armor", 0))
+	p.hp -= n
+	p.hurt = Time.get_ticks_msec()
+	p.stat_dirty = true
+	send(p, "hurt", why)
+	if p.hp > 0: return
+	p.hp = 20.0
+	p.food = maxf(p.food, 12.0)
+	p.air = 1.0
+	announce("%s %s" % [p.name, {"fall": "fell too far", "air": "ran out of air", "void": "drifted away", "animal": "lost to wildlife"}.get(why, "died")], "#ffb4a8")
+	var sp: Dictionary = p.spawn
+	var pos: Array = sp.pos.duplicate()
+	pos[1] = ground(sp.b, pos[0], pos[2]) if Data.planets[sp.b].kind != "station" else 101.0
+	teleport(p, sp.b, pos)
+	send(p, "died", why)
+
+func breath_seconds(p: Dictionary) -> float:
+	var s := 0.0
+	for i in [36, 38]: if p.inv[i]: s += float(Data.item(p.inv[i][0]).get("breath_seconds", 0))
+	return s if p.inv[36] and s > 0 else 15.0
+
+func _slow(dt: float) -> void:
+	for p in players.values():
+		if not p.ready or not p.started: continue
+		p.played += dt
+		if p.mode != "creative":
+			var air := true
+			if p.veh == "" and p.b >= 0:
+				var pl: Dictionary = Data.planets[p.b]
+				air = pl.breathable
+				var head: int = world(p.b).get_block(int(floor(p.pos[0])), int(floor(p.pos[1] + 1.6)), int(floor(p.pos[2])))
+				if Data.watery(head): air = false
+			var a0: float = p.air
+			p.air = minf(1.0, p.air + dt * 0.5) if air else p.air - dt / breath_seconds(p)
+			if p.air <= 0:
+				p.air = 0.0
+				hurt(p, 2.0 * dt, "air")
+			if a0 != p.air: p.stat_dirty = true
+			p.food = maxf(0.0, p.food - dt * (0.016 if p.anim == 2 else 0.008))
+			if p.food > 6 and p.hp < 20 and Time.get_ticks_msec() - p.hurt > 4000:
+				p.hp = minf(20.0, p.hp + dt)
+				p.food = maxf(0.0, p.food - dt * 0.12)
+				p.stat_dirty = true
+			elif p.food <= 0 and p.hp > 8: hurt(p, 0.5 * dt, "hunger")
+			if Engine.get_process_frames() % 300 < 31: p.stat_dirty = true
+		if p.b >= 0 and Data.planets[p.b].kind == "station" and p.pos[1] < 50 and p.veh == "": teleport(p, p.b, [128.5, 101.0, 140.5])
+	for k in boxes:
+		if boxes[k].type == "furnace": _furnace(k, boxes[k], dt)
+
+func _furnace(k: String, f: Dictionary, dt: float) -> void:
+	var s: Array = f.slots # 0 input, 1 fuel, 2 output
+	var r: Dictionary = Game.furnace_recipe(s[0][0]) if s[0] else {}
+	var ok = not r.is_empty() and (s[2] == null or (s[2][0] == r.out.item and s[2][1] + int(r.out.count) <= 99))
+	if not ok:
+		if f.prog > 0:
+			f.prog = 0.0
+			_box_changed(k)
+		return
+	if f.burn <= 0:
+		var fu := float(Data.item(s[1][0]).get("fuel", 0)) if s[1] else 0.0
+		if fu <= 0:
+			if s[1] and "logs" in Data.item(s[1][0]).get("groups", []) or (s[1] and "planks" in Data.item(s[1][0]).get("groups", [])): fu = 1.5
+			else:
+				f.prog = 0.0
+				return
+		f.burn = fu
+		s[1] = [s[1][0], s[1][1] - 1, 0] if s[1][1] > 1 else null
+	f.prog += dt / float(r.time)
+	if f.prog >= 1.0:
+		f.prog = 0.0
+		f.burn -= 1.0
+		s[0] = [s[0][0], s[0][1] - 1, 0] if s[0][1] > 1 else null
+		s[2] = [r.out.item, (s[2][1] if s[2] else 0) + int(r.out.count), 0]
+	_box_changed(k)
+
+func _box_changed(k: String) -> void:
+	mark("box", k)
+	for p in players.values(): if p.box == k: send(p, "box", [k, boxes[k]])
+
+# ------------------------------------------------------------------ animals
+func _animals(b: int, dt: float) -> void:
+	var pl: Dictionary = Data.planets[b]
+	var w: GlobeWorld = worlds[b]
+	var set_: Dictionary = beasts[b]
+	var here := players.values().filter(func(p): return p.ready and p.started and p.b == b and p.pos[1] < 400)
+	for id in set_.keys():
+		var a: Dictionary = set_[id]
+		var near = null
+		var nd := 1e9
+		for p in here:
+			var d := Vector2(Space.wrap_dx(pl, p.pos[0] - a.x), p.pos[2] - a.z).length()
+			if d < nd:
+				nd = d
+				near = p
+		if nd > 110 or not w.is_loaded(int(floor(a.x)), int(floor(a.z))):
+			set_.erase(id)
+			continue
+		var k: Dictionary = Data.animals[a.kind]
+		a.t -= dt
+		a.hurt = maxf(0.0, a.hurt - dt)
+		if a.t <= 0:
+			a.t = randf_range(1.5, 5.0)
+			a.go = randf() < 0.6
+			a.yaw = randf() * TAU
+		var speed: float = float(k.speed) * 0.5
+		if near and k.flees and (nd < 5.0 or a.hurt > 0) and near.mode != "creative":
+			a.yaw = atan2(-Space.wrap_dx(pl, near.pos[0] - a.x), -(near.pos[2] - a.z))
+			a.go = true
+			a.t = 1.0
+			speed = float(k.speed) * 1.25
+		elif near and not k.flees and a.get("angry", 0.0) > 0:
+			a.angry -= dt
+			a.yaw = atan2(Space.wrap_dx(pl, near.pos[0] - a.x), near.pos[2] - a.z)
+			a.go = nd > 1.4
+			speed = float(k.speed) * 1.2
+			if nd < 2.0 and randf() < dt * 1.2: hurt(near, 3, "animal")
+		if not a.go: continue
+		var nx: float = a.x + sin(a.yaw) * speed * dt
+		var nz: float = a.z + cos(a.yaw) * speed * dt
+		var ix := int(floor(nx))
+		var iz := int(floor(nz))
+		if k.habitat == "water":
+			var ny: float = clampf(a.y + randf_range(-0.4, 0.4) * dt * speed, 2.0, Space.SEA - 0.5)
+			var bl := w.get_block(ix, int(floor(ny)), iz)
+			var up := w.get_block(ix, int(floor(ny + float(k.size[1]))), iz)
+			if Data.watery(bl) and Data.watery(up):
+				a.x = nx; a.y = ny; a.z = nz
+			else: a.t = 0.0
+			continue
+		var y := int(floor(a.y))
+		var ny := -1
+		for t in [y + 1, y, y - 1, y - 2, y - 3]:
+			var g := w.get_block(ix, t - 1, iz)
+			var h := w.get_block(ix, t, iz)
+			if g > 0 and Data.blocks[g].solid and h >= 0 and not Data.blocks[h].solid and Data.blocks[h].shape != "liquid":
+				ny = t
+				break
+		if k.habitat == "air":
+			a.x = nx; a.z = nz
+			a.y = lerpf(a.y, w.height(ix, iz) + 9.0 + sin(time + a.x) * 2.0, dt)
+		elif ny < 0: a.t = 0.0
+		else: a.x = nx; a.y = float(ny); a.z = nz
+	for p in here:
+		var close := 0
+		for a in set_.values(): if absf(Space.wrap_dx(pl, a.x - p.pos[0])) < 70 and absf(a.z - p.pos[2]) < 70: close += 1
+		if close >= 12 or randf() > dt * 0.9: continue
+		var ang := randf() * TAU
+		var r := randf_range(24, 56)
+		var x: float = fposmod(p.pos[0] + cos(ang) * r, pl.width)
+		var z: float = p.pos[2] + sin(ang) * r
+		var ix := int(floor(x))
+		var iz := int(floor(z))
+		if not w.is_loaded(ix, iz): continue
+		var bi: Dictionary = Data.biome_info(pl.id, w.biome(ix, iz))
+		var kinds := []
+		for n in bi.get("animals", []): if Data.animal_by_id.has(n): kinds.append(Data.animal_by_id[n])
+		if kinds.is_empty(): continue
+		var k: Dictionary = kinds.pick_random()
+		var top := w.top_y(ix, iz)
+		var y := top + 1.0
+		var wet: bool = Data.blocks[maxi(0, w.get_block(ix, top + 1, iz))].shape == "liquid"
+		if (k.habitat == "water") != wet: continue
+		if wet:
+			if Space.SEA - top < float(k.size[1]) + 2: continue
+			y = randf_range(top + 1.5, Space.SEA - float(k.size[1]))
+		if k.habitat == "land" and Data.blocks[w.get_block(ix, top, iz)].get("pattern") == "leaves": continue
+		for i in (1 if wet or k.priority > 1 else randi_range(1, 3)):
+			next_id += 1
+			set_[next_id] = {"kind": Data.animals.find(k), "x": x + i * 0.8, "y": y, "z": z, "yaw": 0.0, "t": 0.0, "go": false, "hp": float(k.health), "hurt": 0.0, "angry": 0.0}
+
+func act_hit(p: Dictionary, a: Array) -> void:
+	if p.b < 0 or not beasts.has(p.b) or not beasts[p.b].has(int(a[0])): return
+	var an: Dictionary = beasts[p.b][int(a[0])]
+	if Vector3(an.x - p.pos[0], an.y - p.pos[1], an.z - p.pos[2]).length() > Game.REACH + 3: return
+	if Time.get_ticks_msec() - p.brk < 250: return
+	p.brk = Time.get_ticks_msec()
+	var held = p.inv[p.slot]
+	an.hp -= float(Data.item(held[0]).get("damage", 1)) if held else 1.0
+	an.hurt = 6.0
+	an.angry = 12.0
+	wear(p)
+	if an.hp > 0: return
+	var k: Dictionary = Data.animals[an.kind]
+	beasts[p.b].erase(int(a[0]))
+	send(p, "poof", [an.x, an.y, an.z])
+	for d in k.drops: if randf() <= float(d.get("chance", 1)): give(p, d.item, int(d.count))
+
+# ------------------------------------------------------------------ inventory
+func give(p: Dictionary, id: String, n: int, dur := -1) -> int:
+	var left := Game.add_to(p.inv, id, n, 0, Game.INV, dur)
+	p.inv_dirty = true
+	if n - left > 0:
+		send(p, "got", [id, n - left])
+		tut(p, "collect", id, n - left)
+	if left > 0: tell(p, "Your bag is full.", "#ffd27a")
+	return left
+
+func wear(p: Dictionary) -> void:
+	var s = p.inv[p.slot]
+	if s == null or s[2] <= 0 or p.mode == "creative": return
+	s[2] -= 1
+	if s[2] <= 0:
+		p.inv[p.slot] = null
+		send(p, "broke", s[0])
+	p.inv_dirty = true
+
+func slots_for(p: Dictionary, i: int) -> Array: # [array, index]
+	if i >= 0 and i < Game.EQUIP: return [p.inv, i]
+	var j := i - 100
+	if p.box != "" and boxes.has(p.box) and j >= 0 and j < boxes[p.box].slots.size(): return [boxes[p.box].slots, j]
+	if p.box.begins_with("ship:"):
+		var s: Dictionary = ships.get(p.box.substr(5), {})
+		if not s.is_empty() and j >= 0 and j < s.cargo.size(): return [s.cargo, j]
+	return []
+
+func slot_ok(p: Dictionary, i: int, it) -> bool:
+	if it == null: return true
+	if i >= Game.INV and i < Game.EQUIP: return Game.SLOT_OF.get(Data.item(it[0]).get("slot", ""), -1) == i
+	if p.box != "" and boxes.has(p.box) and boxes[p.box].type == "furnace" and i == 102: return false
+	return true
+
+func act_move(p: Dictionary, a: Array) -> void: # from, to, count
+	var f := slots_for(p, int(a[0]))
+	var t := slots_for(p, int(a[1]))
+	var n := int(a[2])
+	if f.is_empty() or t.is_empty() or int(a[0]) == int(a[1]): return
+	var s = f[0][f[1]]
+	var d = t[0][t[1]]
+	if s == null or n <= 0: return
+	n = mini(n, s[1])
+	if Data.item(s[0]).get("bound", false) and int(a[1]) >= 100: return
+	if not slot_ok(p, int(a[1]), s): return
+	if d == null or (d[0] == s[0] and int(Data.item(s[0]).get("stack", 99)) > 1):
+		var room: int = int(Data.item(s[0]).get("stack", 99)) - (d[1] if d else 0)
+		n = mini(n, room)
+		if n <= 0: return
+		t[0][t[1]] = [s[0], (d[1] if d else 0) + n, s[2]]
+		f[0][f[1]] = [s[0], s[1] - n, s[2]] if s[1] > n else null
+	elif n == s[1]:
+		if not slot_ok(p, int(a[0]), d): return
+		t[0][t[1]] = s
+		f[0][f[1]] = d
+	else: return
+	_moved(p, int(a[0]), int(a[1]), s[0], n)
+
+func _moved(p: Dictionary, from: int, to: int, id: String, n: int) -> void:
+	p.inv_dirty = true
+	if from >= 100 or to >= 100:
+		if boxes.has(p.box): _box_changed(p.box)
+		else:
+			mark("ship", p.box.substr(5))
+			send(p, "box", [p.box, {"type": "ship", "slots": ships[p.box.substr(5)].cargo}])
+	if from >= 100 and to < 100 and boxes.has(p.box) and boxes[p.box].type == "furnace" and from == 102: tut(p, "collect", id, n)
+	if (from >= Game.INV and from < 100) or (to >= Game.INV and to < 100): broadcast("who", card(p))
+
+func act_quick(p: Dictionary, a: Array) -> void: # shift-click
+	var i := int(a[0])
+	var f := slots_for(p, i)
+	if f.is_empty() or f[0][f[1]] == null: return
+	var s: Array = f[0][f[1]]
+	var it: Dictionary = Data.item(s[0])
+	if i >= 100 or (i >= Game.INV and i < Game.EQUIP):
+		var left := Game.add_to(p.inv, s[0], s[1], 0, Game.INV, s[2])
+		f[0][f[1]] = [s[0], left, s[2]] if left > 0 else null
+		_moved(p, i, 0, s[0], s[1] - left)
+	elif p.box != "" and not it.get("bound", false):
+		var t := slots_for(p, 100)
+		if t.is_empty(): return
+		var left: int
+		if boxes.has(p.box) and boxes[p.box].type == "furnace":
+			var to := 1 if float(it.get("fuel", 0)) > 0 else 0
+			if to == 0 and Game.furnace_recipe(s[0]).is_empty(): return
+			left = Game.add_to(t[0], s[0], s[1], to, to + 1, s[2])
+		else: left = Game.add_to(t[0], s[0], s[1], 0, t[0].size(), s[2])
+		p.inv[i] = [s[0], left, s[2]] if left > 0 else null
+		_moved(p, i, 100, s[0], s[1] - left)
+	elif it.has("slot") and p.inv[Game.SLOT_OF[it.slot]] == null: act_move(p, [i, Game.SLOT_OF[it.slot], 1])
+	else:
+		p.inv[i] = null
+		var left := Game.add_to(p.inv, s[0], s[1], Game.HOTBAR if i < Game.HOTBAR else 0, Game.INV if i < Game.HOTBAR else Game.HOTBAR, s[2])
+		if left > 0: p.inv[i] = [s[0], left, s[2]]
+		p.inv_dirty = true
+
+func near_station(p: Dictionary, block: String) -> bool:
+	if p.mode == "creative": return true
+	if p.b < 0: return false
+	var id := Data.bid(block)
+	var w := world(p.b)
+	for y in range(-2, 4):
+		for z in range(-5, 6):
+			for x in range(-5, 6):
+				if w.get_block(int(floor(p.pos[0])) + x, int(floor(p.pos[1])) + y, int(floor(p.pos[2])) + z) == id: return true
+	return false
+
+func act_craft(p: Dictionary, a: Array) -> void: # recipe, times
+	var r: Dictionary = Data.recipe_by_id.get(str(a[0]), {})
+	if r.is_empty() or r.station == "furnace": return
+	var times := clampi(int(a[1]), 1, 64)
+	if r.station == "crafting_table" and not near_station(p, "crafting_table"):
+		tell(p, "You need to stand near a workbench.", "#ffd27a")
+		return
+	while times > 0 and not Game.has_all(p.inv, r, times): times -= 1
+	if times == 0: return
+	for i in r["in"]: Game.take_from(p.inv, i.item, int(i.count) * times)
+	var left := Game.add_to(p.inv, r.out.item, int(r.out.count) * times)
+	if left > 0: tell(p, "Your bag is full, some was lost.", "#ffd27a")
+	p.inv_dirty = true
+	send(p, "crafted", [r.out.item, int(r.out.count) * times])
+	tut(p, "craft", r.out.item, times)
+	tut(p, "collect", r.out.item, int(r.out.count) * times)
+
+func act_eat(p: Dictionary, _a: Array) -> void:
+	var s = p.inv[p.slot]
+	if s == null: return
+	var f := float(Data.item(s[0]).get("food", 0))
+	if f <= 0 or p.food >= 19.9: return
+	p.food = minf(20.0, p.food + f)
+	Game.take_slot(p.inv, p.slot, 1)
+	p.inv_dirty = true
+	p.stat_dirty = true
+	send(p, "ate", s[0])
+
+func act_drop(p: Dictionary, a: Array) -> void: # throw away, asked twice on the client
+	var i := int(a[0])
+	if i < 0 or i >= Game.EQUIP or p.inv[i] == null or Data.item(p.inv[i][0]).get("bound", false): return
+	p.inv[i] = null
+	p.inv_dirty = true
+
+# ------------------------------------------------------------------ blocks
+func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false) -> bool:
+	if p.mode == "creative" and p.role == "admin": return true
+	var pl: Dictionary = Data.planets[b]
+	if pl.kind == "station":
+		if not quiet: tell(p, "Meridian is neutral ground. No building here.", "#ffd27a")
+		return false
+	if near_site(b, x, z, 24):
+		if not quiet: tell(p, "Crash sites are protected. Build at least 24 blocks away.", "#ffd27a")
+		return false
+	if not nations.may_build(p, b, x, z):
+		if not quiet: tell(p, "This land belongs to %s." % nations.owner_name(b, x, z), "#ffd27a")
+		return false
+	return true
+
+func near_site(b: int, x: int, z: int, r: int) -> bool:
+	var pl: Dictionary = Data.planets[b]
+	var s: PackedInt32Array = Data.sites[pl.id]
+	for i in range(0, s.size(), 2):
+		if absi(z - s[i + 1]) > r: continue
+		var dx := Space.wrap_dx(pl, x - s[i])
+		if dx * dx + (z - s[i + 1]) * (z - s[i + 1]) <= r * r: return true
+	return false
+
+func reach_ok(p: Dictionary, x: int, y: int, z: int) -> bool:
+	if p.b < 0: return false
+	return Vector3(Space.wrap_dx(Data.planets[p.b], x + 0.5 - p.pos[0]), y + 0.5 - p.pos[1] - 1.5, z + 0.5 - p.pos[2]).length() < Game.REACH + 2.0
+
+func undo(p: Dictionary, x: int, y: int, z: int) -> void:
+	var id := world(p.b).get_block(x, y, z)
+	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
+
+func act_break(p: Dictionary, a: Array) -> void:
+	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
+	if p.b < 0: return
+	var w := world(p.b)
+	var id := w.get_block(x, y, z)
+	if id <= 0: return
+	var bl: Dictionary = Data.blocks[id]
+	var held: Dictionary = Data.item(p.inv[p.slot][0]) if p.inv[p.slot] else {}
+	var t := Game.break_time(bl, held, p.mode == "creative")
+	var now := Time.get_ticks_msec()
+	# Leaky bucket: honest lag is fine, breaking faster than the tool allows is not.
+	p.burst = maxf(0.0, p.burst - (now - p.brk) / 1000.0) + t * 0.85
+	p.brk = now
+	if t == INF or p.burst > t * 0.85 + 0.6 or not reach_ok(p, x, y, z) or not can_build(p, p.b, x, z):
+		p.burst = minf(p.burst, 2.0)
+		undo(p, x, y, z)
+		return
+	var pl: Dictionary = Data.planets[p.b]
+	var key := "%d:%d:%d:%d" % [p.b, posmod(x, pl.width), y, z]
+	set_block(p.b, x, y, z, Data.after(id), p.peer)
+	wear(p)
+	if boxes.has(key):
+		for s in boxes[key].slots: if s: give(p, s[0], s[1], s[2])
+		boxes.erase(key)
+		mark("box", key)
+	if p.mode != "creative" and Game.can_drop(bl, held):
+		for d in bl.get("drops", []): if randf() <= float(d.get("chance", 1)): give(p, d.item, int(d.count))
+	# plants fall with the ground under them
+	var up := w.get_block(x, y + 1, z)
+	if up > 0 and Data.blocks[up].shape == "cross":
+		set_block(p.b, x, y + 1, z, Data.after(up))
+		if p.mode != "creative": for d in Data.blocks[up].get("drops", []): if randf() <= float(d.get("chance", 1)): give(p, d.item, int(d.count))
+
+func act_place(p: Dictionary, a: Array) -> void: # x, y, z
+	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
+	if p.b < 0: return
+	var s = p.inv[p.slot]
+	if s == null: return
+	var it: Dictionary = Data.item(s[0])
+	if it.has("vehicle"):
+		place_ship(p, x, y, z)
+		return
+	var w := world(p.b)
+	var old := w.get_block(x, y, z)
+	var id := Data.bid(it.get("places"))
+	if id == 0 or old < 0 or y < 1 or y > 254 or Data.blocks[old].shape == "cube" or not reach_ok(p, x, y, z) or not can_build(p, p.b, x, z):
+		undo(p, x, y, z)
+		return
+	var bl: Dictionary = Data.blocks[id]
+	if bl.id in Data.WET and Data.blocks[old].shape != "liquid":
+		undo(p, x, y, z)
+		return
+	if bl.shape == "cross":
+		var g := w.get_block(x, y - 1, z)
+		if g <= 0 or not Data.blocks[g].solid or (bl.has("grows_to") and Data.blocks[g].get("tool") != "shovel"):
+			undo(p, x, y, z)
+			return
+	if bl.solid:
+		for q in players.values():
+			if q.ready and q.b == p.b and q.veh == "" and absf(Space.wrap_dx(Data.planets[p.b], q.pos[0] - x - 0.5)) < 0.75 and absf(q.pos[2] - z - 0.5) < 0.75 and q.pos[1] < y + 0.95 and q.pos[1] + 1.75 > y:
+				undo(p, x, y, z)
+				return
+	set_block(p.b, x, y, z, id, p.peer)
+	var key := "%d:%d:%d:%d" % [p.b, posmod(x, Data.planets[p.b].width), y, z]
+	var use: String = bl.get("use", "")
+	if use in ["chest", "furnace"]:
+		var sl := []
+		sl.resize(27 if use == "chest" else 3)
+		boxes[key] = {"type": use, "slots": sl, "burn": 0.0, "prog": 0.0}
+		mark("box", key)
+	if p.mode != "creative":
+		Game.take_slot(p.inv, p.slot, 1)
+		p.inv_dirty = true
+	tut(p, "place", s[0], 1)
+
+func act_use(p: Dictionary, a: Array) -> void:
+	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
+	if p.b < 0 or not reach_ok(p, x, y, z): return
+	var id := world(p.b).get_block(x, y, z)
+	if id <= 0: return
+	var key := "%d:%d:%d:%d" % [p.b, posmod(x, Data.planets[p.b].width), y, z]
+	match Data.blocks[id].get("use", ""):
+		"chest", "furnace":
+			if not nations.may_build(p, p.b, x, z) and p.role != "admin":
+				tell(p, "This belongs to %s." % nations.owner_name(p.b, x, z), "#ffd27a")
+				return
+			if not boxes.has(key): return
+			p.box = key
+			send(p, "box", [key, boxes[key], true])
+		"bed":
+			p.spawn = {"b": p.b, "pos": p.pos.duplicate()}
+			p.dirty = true
+			tell(p, "You will wake up here from now on.", "#9ff0b0")
+		"exchange":
+			send(p, "exchange", {"sold": p.sold if p.day == today() else 0})
+			tut(p, "talk", "exchange_terminal", 1)
+
+func today() -> int: return int(Time.get_unix_time_from_system() / 86400)
+
+func act_trade(p: Dictionary, a: Array) -> void: # "buy"|"sell", item, count
+	if p.b < 0 or Data.planets[p.b].kind != "station": return
+	var id := str(a[1])
+	var n := clampi(int(a[2]), 1, 99)
+	if p.day != today():
+		p.day = today()
+		p.sold = 0
+	if a[0] == "sell":
+		var price := int(Data.rules.sell_prices.get(id, 0))
+		if price <= 0: return
+		n = mini(n, Game.count_of(p.inv, id))
+		n = mini(n, (int(Data.rules.sell_daily_limit_credits) - p.sold) / price)
+		if n <= 0:
+			tell(p, "The Exchange buys up to %d credits of goods from you per day." % int(Data.rules.sell_daily_limit_credits), "#ffd27a")
+			return
+		Game.take_from(p.inv, id, n)
+		p.sold += price * n
+		pay("exchange", p.id, price * n, "sold %d %s" % [n, id])
+	else:
+		var price := int(Data.rules.buy_prices.get(id, 0))
+		if price <= 0 or p.credits < price: return
+		n = mini(n, p.credits / price)
+		var left := Game.add_to(p.inv, id, n)
+		n -= left
+		if n <= 0: return
+		pay(p.id, "exchange", price * n, "bought %d %s" % [n, id])
+	p.inv_dirty = true
+	send(p, "exchange", {"sold": p.sold, "quiet": true})
+
+## Every credit that moves is written down, so money can be traced.
+func pay(src: String, dst: String, amount: int, why: String) -> bool:
+	if amount <= 0: return false
+	for side in [src, dst]:
+		if side in ["exchange", "admin", "globe"]: continue
+		if side.begins_with("nation:"):
+			var n: Dictionary = nations.all.get(side.substr(7), {})
+			if n.is_empty() or (side == src and n.treasury < amount): return false
+		elif not by_id.has(side) or (side == src and by_id[side].credits < amount): return false
+	for side in [src, dst]:
+		var k := -amount if side == src else amount
+		if side in ["exchange", "admin", "globe"]: continue
+		if side.begins_with("nation:"):
+			nations.all[side.substr(7)].treasury += k
+			mark("nation", side.substr(7))
+			nations.push(side.substr(7))
+		else:
+			by_id[side].credits += k
+			by_id[side].stat_dirty = true
+			by_id[side].dirty = true
+	store.db.query("INSERT INTO ledger(at, src, dst, amount, why) VALUES(?,?,?,?,?)", [int(Time.get_unix_time_from_system()), src, dst, amount, why])
+	return true
+
+# ------------------------------------------------------------------ vehicles
+func place_ship(p: Dictionary, x: int, y: int, z: int) -> void:
+	var s: Array = p.inv[p.slot]
+	var v: Dictionary = Data.item(s[0]).vehicle
+	if not reach_ok(p, x, y, z): return
+	var ahead := Vector3(sin(p.yaw), 0, cos(p.yaw)) * -4.0
+	var pos := [p.pos[0] + ahead.x, 0.0, p.pos[2] + ahead.z]
+	pos[1] = ground(p.b, pos[0], pos[2]) + 0.1 if Data.planets[p.b].kind != "station" else p.pos[1] + 0.1
+	var id := new_id()
+	var cargo := []
+	cargo.resize(int(v.get("cargo", 9)))
+	var q := Quaternion(Vector3.UP, p.yaw)
+	ships[id] = {"id": id, "item": s[0], "owner": p.id, "owner_name": p.name, "b": p.b, "pos": pos, "q": [q.x, q.y, q.z, q.w], "cargo": cargo, "pilot": 0, "crew": []}
+	p.ship = id
+	Game.take_slot(p.inv, p.slot, 1)
+	p.inv_dirty = true
+	mark("ship", id)
+	broadcast("ship", ships[id])
+
+func may_fly(p: Dictionary, s: Dictionary) -> bool:
+	return s.owner == p.id or p.role == "admin" or (p.nation != "" and nations.nation_of_id(s.owner) == p.nation)
+
+func act_board(p: Dictionary, a: Array) -> void:
+	var s: Dictionary = ships.get(str(a[0]), {})
+	if s.is_empty() or p.veh != "" or s.b != p.b or p.b < 0: return
+	if Vector3(Space.wrap_dx(Data.planets[p.b], s.pos[0] - p.pos[0]), s.pos[1] - p.pos[1], s.pos[2] - p.pos[2]).length() > 9: return
+	if not may_fly(p, s):
+		tell(p, "This belongs to %s. Join their nation to fly together." % s.owner_name, "#ffd27a")
+		return
+	var seats := int(Data.item(s.item).vehicle.seats)
+	if s.pilot != 0 and s.crew.size() + 1 >= seats:
+		tell(p, "No free seat.", "#ffd27a")
+		return
+	if s.pilot == 0: s.pilot = p.peer
+	else: s.crew.append(p.peer)
+	p.veh = s.id
+	p.pos = s.pos.duplicate()
+	p.q = s.q.duplicate()
+	broadcast("ship", s)
+	send(p, "aboard", {"id": s.id, "pilot": s.pilot == p.peer})
+	if Data.item(s.item).vehicle.kind == "ship": tut(p, "enter_ship", "", 1)
+
+func leave_ship(p: Dictionary) -> void:
+	if p.veh == "": return
+	var s: Dictionary = ships.get(p.veh, {})
+	p.veh = ""
+	if s.is_empty(): return
+	s.crew.erase(p.peer)
+	if s.pilot == p.peer:
+		s.pilot = s.crew.pop_front() if not s.crew.is_empty() else 0
+		if s.pilot != 0 and players.has(s.pilot): send(players[s.pilot], "aboard", {"id": s.id, "pilot": true})
+		if s.pilot == 0 and s.b < 0:
+			# left in open space: the autopilot brings it to the owner's last safe place
+			var near: Dictionary = Space.nearest(s.pos)
+			s.b = Data.planet_index["meridian"]
+			s.pos = [128.0 + 92.0, 101.2, 128.0]
+			p.b = s.b
+			p.pos = [128.0 + 84.0, 101.0, 128.5]
+			if near.id != "meridian": p.pos = [128.5, 101.0, 140.5]
+	mark("ship", s.id)
+	broadcast("ship", s)
+
+func act_exit(p: Dictionary, a: Array) -> void:
+	if p.veh == "": return
+	if p.b < 0:
+		tell(p, "Not in open space. Land first.", "#ffd27a")
+		return
+	leave_ship(p)
+	if a.size() == 3 and Vector3(a[0] - p.pos[0], a[1] - p.pos[1], a[2] - p.pos[2]).length() < 12: p.pos = [float(a[0]), float(a[1]), float(a[2])]
+	p.seq += 1
+	send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
+
+func act_pack(p: Dictionary, a: Array) -> void:
+	var s: Dictionary = ships.get(str(a[0]), {})
+	if s.is_empty() or s.pilot != 0 or s.b != p.b or s.owner != p.id: return
+	for c in s.cargo:
+		if c:
+			tell(p, "Empty the hold first.", "#ffd27a")
+			return
+	if give(p, s.item, 1) > 0: return
+	ships.erase(s.id)
+	mark("ship", s.id)
+	if p.ship == s.id: p.ship = ""
+	broadcast("ship_gone", s.id)
+
+func act_hold(p: Dictionary, a: Array) -> void:
+	var s: Dictionary = ships.get(str(a[0]), {})
+	if s.is_empty() or not may_fly(p, s) or (p.veh != s.id and (s.b != p.b or p.b < 0 or Vector3(s.pos[0] - p.pos[0], s.pos[1] - p.pos[1], s.pos[2] - p.pos[2]).length() > 9)): return
+	p.box = "ship:" + s.id
+	send(p, "box", [p.box, {"type": "ship", "slots": s.cargo}, true])
+
+func act_recall(p: Dictionary, _a: Array) -> void:
+	var s: Dictionary = ships.get(p.ship, {})
+	if s.is_empty() or p.b < 0 or p.veh != "": return
+	if s.pilot != 0:
+		tell(p, "Someone is flying it.", "#ffd27a")
+		return
+	if Time.get_ticks_msec() < p.recall:
+		tell(p, "Your ship needs %d more seconds." % ((p.recall - Time.get_ticks_msec()) / 1000), "#ffd27a")
+		return
+	p.recall = Time.get_ticks_msec() + 60000
+	var d := Vector3(sin(p.yaw), 0, cos(p.yaw)) * -7.0
+	s.b = p.b
+	s.pos = [p.pos[0] + d.x, p.pos[1] + 0.2, p.pos[2] + d.z]
+	if Data.planets[p.b].kind != "station": s.pos[1] = ground(p.b, s.pos[0], s.pos[2]) + 0.1
+	mark("ship", s.id)
+	broadcast("ship", s)
+	tell(p, "Your ship is here.", "#9ff0b0")
+
+# ------------------------------------------------------------------ tutorial
+func tut(p: Dictionary, type: String, id: String, n: int) -> void:
+	if p.tut < 0 or p.tut >= Data.tutorial.size(): return
+	var g: Dictionary = Data.tutorial[p.tut].goal
+	if g.type != type or (g.has("item") and not Data.matches(g.item, id)): return
+	p.tut_n += n
+	if p.tut_n < int(g.count):
+		tut_push(p)
+		return
+	for r in Data.tutorial[p.tut].get("reward", []): give(p, r.item, int(r.count))
+	p.tut += 1
+	p.tut_n = 0
+	if p.tut >= Data.tutorial.size():
+		p.tut = -1
+		pay("globe", p.id, int(Data.rules.tutorial_reward_credits), "tutorial")
+		send(p, "tut_done", null)
+		record("explorer", "%s reached Meridian Station" % p.name)
+	else:
+		# things already in the bag count
+		var h: Dictionary = Data.tutorial[p.tut].goal
+		if h.type == "collect":
+			var have := Game.count_of(p.inv, h.item)
+			if have > 0: tut(p, "collect", h.item if not h.item.begins_with("#") else Data.groups[h.item][0], have)
+	p.dirty = true
+	tut_push(p)
+
+func tut_push(p: Dictionary) -> void:
+	if p.tut < 0:
+		send(p, "tut", null)
+		return
+	var s: Dictionary = Data.tutorial[p.tut]
+	send(p, "tut", {"n": p.tut + 1, "of": Data.tutorial.size(), "title": s.title, "text": s.text, "have": p.tut_n, "count": int(s.goal.count), "type": s.goal.type})
+
+# ------------------------------------------------------------------ requests
+func on_state(peer: int, s: Array) -> void:
+	var p: Dictionary = players.get(peer, {})
+	if p.is_empty() or not p.ready or not p.started or s.size() < 9: return
+	if int(s[0]) != p.seq: return # sent before a teleport reached them
+	for i in range(2, 7): if not (s[i] is float or s[i] is int) or not is_finite(s[i]): return
+	var b := int(s[1])
+	if b < -1 or b >= Data.planets.size(): return
+	var pos := [float(s[2]), float(s[3]), float(s[4])]
+	var now := Time.get_ticks_msec()
+	var dt := clampf((now - p.last) / 1000.0, 0.02, 1.0)
+	p.last = now
+	var ship: Dictionary = ships.get(p.veh, {})
+	if p.veh == "":
+		if b != p.b: return
+		var pl: Dictionary = Data.planets[b]
+		var flat := Vector2(Space.wrap_dx(pl, pos[0] - p.pos[0]), pos[2] - p.pos[2]).length()
+		var lim := 40.0 if p.fly else 11.0
+		if flat > lim * dt * 1.6 + 2.5 or pos[1] - p.pos[1] > (40.0 if p.fly else 16.0) * dt + 3.0:
+			p.seq += 1
+			send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
+			return
+	elif ship.get("pilot", 0) == peer:
+		if s.size() < 10 or not (s[9] is Array) or s[9].size() != 4: return
+		p.q = s[9]
+		ship.b = b
+		ship.pos = pos
+		ship.q = p.q
+		mark("ship", ship.id)
+		if b < 0: tut(p, "reach_space", "", 1)
+	else:
+		p.yaw = float(s[5])
+		p.pitch = float(s[6])
+		p.b = ship.get("b", p.b)
+		p.pos = ship.get("pos", p.pos).duplicate()
+		return
+	if b >= 0 and Data.planets[b].kind != "station": pos[0] = fposmod(pos[0], Data.planets[b].width)
+	if b != p.b: p.sent.clear()
+	elif p.tut >= 0 and p.veh == "" and Data.tutorial[p.tut].goal.type == "move" and Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length() > 0.05:
+		p.move_acc = p.get("move_acc", 0.0) + Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length()
+		if p.move_acc >= 1.0:
+			tut(p, "move", "", int(p.move_acc))
+			p.move_acc = 0.0
+	p.b = b
+	p.pos = pos
+	p.yaw = float(s[5])
+	p.pitch = float(s[6])
+	p.anim = int(s[7])
+	p.slot = clampi(int(s[8]), 0, 8)
+	p.dirty = true
+
+func on_act(peer: int, kind: String, a: Array) -> void:
+	var p: Dictionary = players.get(peer, {})
+	if p.is_empty(): return
+	if kind == "hello":
+		if a.size() == 1 and a[0] is Dictionary: hello(p, a[0])
+		return
+	if not p.ready: return
+	match kind:
+		"start": if a.size() == 1: start_on(p, str(a[0]))
+		"skin":
+			if a.size() == 1 and a[0] is PackedByteArray:
+				set_skin(p, a[0])
+				broadcast("who", card(p))
+		"chat": if a.size() == 1: chat(p, str(a[0]).substr(0, 240))
+		"command": if a.size() == 1: tell(p, commands.run(p, str(a[0]).substr(0, 400)), "#cfd8e3")
+		"console":
+			if p.role == "admin":
+				p.console = bool(a[0])
+				if p.console: send(p, "log", "\n".join(log_lines.slice(-120)))
+	if not p.started: return
+	for v in a: if (v is float or v is int) and not is_finite(v): return
+	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1}.get(kind, 0)
+	if a.size() < need: return
+	match kind:
+		"break": act_break(p, a)
+		"place": act_place(p, a)
+		"use": act_use(p, a)
+		"slot":
+			p.slot = clampi(int(a[0]), 0, 8)
+		"move": act_move(p, a)
+		"quick": act_quick(p, a)
+		"craft": act_craft(p, a)
+		"eat": act_eat(p, a)
+		"drop": act_drop(p, a)
+		"hit": act_hit(p, a)
+		"close": p.box = ""
+		"board": act_board(p, a)
+		"exit": act_exit(p, a)
+		"pack": act_pack(p, a)
+		"hold": act_hold(p, a)
+		"recall": act_recall(p, a)
+		"trade": act_trade(p, a)
+		"fall":
+			var g := float(Data.planets[p.b].gravity) if p.b >= 0 else 1.0
+			hurt(p, maxf(0.0, (float(a[0]) - 4.0) * g), "fall")
+		"nation": nations.act(p, a)
+		"take_creative":
+			if p.mode == "creative" and a.size() == 2 and Data.items.has(str(a[0])): Game.add_to(p.inv, str(a[0]), clampi(int(a[1]), 1, 99))
+			p.inv_dirty = true
+
+func chat(p: Dictionary, text: String) -> void:
+	text = text.strip_edges()
+	if text == "": return
+	if text.begins_with("/"):
+		tell(p, commands.run(p, text.substr(1)), "#cfd8e3")
+		return
+	var tag: String = nations.tag_of(p)
+	say("%s: %s" % [p.name, text])
+	broadcast("chat", [("[%s] " % tag if tag else "") + p.name, text, ""])
+
+func find(name_or_id: String) -> Dictionary:
+	for p in players.values():
+		if p.ready and (p.name.to_lower() == name_or_id.to_lower() or p.id == name_or_id): return p
+	return {}

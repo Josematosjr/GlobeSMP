@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "globe_core_init"
+compatibility_minimum = "4.8"
+reloadable = false
+
+[libraries]
+linux.x86_64 = "res://bin/libglobe_core.linux.x86_64.so"
+windows.x86_64 = "res://bin/libglobe_core.windows.x86_64.dll"

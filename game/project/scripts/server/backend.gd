@@ -1,0 +1,95 @@
+class_name Backend
+extends Node
+## Talks to the launcher's backend (see launcher/LAUNCHER_API.md). Without an address the server runs alone.
+
+var server
+var url := OS.get_environment("GLOBE_BACKEND_URL").trim_suffix("/")
+var key := OS.get_environment("GLOBE_SERVER_KEY")
+var active := url != "" and key != ""
+var queue: Array = [] ## [method, path, body]
+var busy := false
+var beat := 0.0
+var sums := 0.0
+var tiles := {} ## "world:x:z" -> time last sent
+var want := {} ## world -> {Vector2i: true}
+
+func _ready() -> void:
+	if not active: return
+	for p in Data.planets:
+		queue.append([HTTPClient.METHOD_PUT, "/v1/server/worlds/" + p.id, {"name": p.name, "width": p.width, "depth": p.depth, "wraps_x": p.kind != "station", "order": p.index + 1}])
+
+func call_api(method: int, path: String, body: Dictionary) -> Array: # [status, dictionary]
+	var h := HTTPRequest.new()
+	h.timeout = 10.0
+	add_child(h)
+	var e := h.request(url + path, ["Authorization: Bearer " + key, "Content-Type: application/json"], method, JSON.stringify(body))
+	if e != OK:
+		h.queue_free()
+		return [0, {}]
+	var r: Array = await h.request_completed
+	h.queue_free()
+	var j = JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8()) if r[0] == HTTPRequest.RESULT_SUCCESS else null
+	return [r[1] if r[0] == HTTPRequest.RESULT_SUCCESS else 0, j if j is Dictionary else {}]
+
+func redeem(token: String) -> Dictionary:
+	if token == "" or token.length() > 4096: return {"error": "Start Globe from the launcher to join this server."}
+	var r := await call_api(HTTPClient.METHOD_POST, "/v1/server/redeem", {"token": token})
+	if r[0] == 200 and r[1].has("player_id") and r[1].has("username"):
+		return {"player_id": str(r[1].player_id), "username": str(r[1].username), "role": str(r[1].get("role", "player"))}
+	if r[0] == 403: return {"error": "This account is banned."}
+	if r[0] == 401: return {"error": "Your sign-in has expired. Start Globe from the launcher again."}
+	return {"error": "Sign-in is not available right now. Try again in a minute."}
+
+func _process(dt: float) -> void:
+	if not active: return
+	beat += dt
+	sums += dt
+	if beat > 15.0:
+		beat = 0.0
+		push(HTTPClient.METHOD_POST, "/v1/server/heartbeat", {"players": server.by_id.size(), "max_players": server.max_players, "build": int(OS.get_environment("GLOBE_BUILD"))})
+	if sums > 30.0:
+		sums = 0.0
+		for p in server.by_id.values(): summary(p)
+	for w in want.keys():
+		if want[w].is_empty() or queue.size() > 50: continue
+		var gw: GlobeWorld = server.worlds[Data.planet_index[w]]
+		var out := []
+		for c in want[w].keys().slice(0, 32):
+			want[w].erase(c)
+			out.append({"x": c.x, "z": c.y, "rgb": Marshalls.raw_to_base64(gw.map_tile(c.x, c.y))})
+		push(HTTPClient.METHOD_POST, "/v1/server/worlds/%s/tiles" % w, {"tiles": out})
+	if not busy and not queue.is_empty(): _pump()
+
+func _pump() -> void:
+	busy = true
+	var q: Array = queue[0]
+	var r := await call_api(q[0], q[1], q[2])
+	if r[0] >= 200 and r[0] < 500: queue.pop_front() # sent, or refused for good
+	else:
+		if queue.size() > 2000: queue = queue.slice(1000)
+		await get_tree().create_timer(5.0).timeout
+	busy = false
+
+func push(method: int, path: String, body: Dictionary) -> void:
+	if active: queue.append([method, path, body])
+
+func discovered(p: Dictionary, w: String, cells: Array) -> void:
+	if not active: return
+	var c := []
+	for k in cells:
+		var v := Vector2i(int(k) >> 16, int(k) & 65535)
+		c.append([v.x, v.y])
+		var t := "%s:%d:%d" % [w, v.x, v.y]
+		if Time.get_ticks_msec() - tiles.get(t, -1000000) > 60000:
+			tiles[t] = Time.get_ticks_msec()
+			if not want.has(w): want[w] = {}
+			want[w][v] = true
+	push(HTTPClient.METHOD_POST, "/v1/server/players/%s/discoveries" % p.id.uri_encode(), {"world": w, "cells": c, "places": []})
+
+func place(p: Dictionary, k: String, title: String, kind: String) -> void:
+	if not active or p.b < 0: return
+	push(HTTPClient.METHOD_POST, "/v1/server/players/%s/discoveries" % p.id.uri_encode(), {"world": Data.planets[p.b].id, "cells": [], "places": [{"id": k.replace(":", "_"), "name": title, "kind": kind, "x": int(p.pos[0]), "z": int(p.pos[2])}]})
+
+func summary(p: Dictionary) -> void:
+	if not active or p.b < 0: return
+	push(HTTPClient.METHOD_PUT, "/v1/server/players/%s/summary" % p.id.uri_encode(), {"world": Data.planets[p.b].id, "x": int(p.pos[0]), "z": int(p.pos[2]), "credits": p.credits, "nation": server.nations.all[p.nation].name if server.nations.all.has(p.nation) else "", "playtime_s": int(p.played)})

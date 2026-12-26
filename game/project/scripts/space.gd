@@ -1,0 +1,104 @@
+class_name Space
+## The solar system and the maths that joins flat planet coordinates to round planets in space.
+## Positions are [x, y, z] arrays of 64-bit floats. Vector3 is only used for nearby offsets.
+
+const SEA := 96.0
+const TOP := 6000.0 ## Above this height you are in space coordinates.
+const BEND_LO := 1300.0
+const BEND_HI := 4600.0
+const SUN := Vector3(-0.8, 0.0, 0.6)
+const STATION_RANGE := 420.0
+const POS := {
+	"earth": [0.0, 0.0, 0.0],
+	"meridian": [-18000.0, 9000.0, 66500.0],
+	"luna": [150000.0, 24000.0, 170000.0],
+	"oruna": [-700000.0, 60000.0, 1250000.0],
+	"ashka": [-560000.0, 75000.0, 1120000.0],
+	"mirel": [-860000.0, 20000.0, 1090000.0],
+}
+
+static func planet(id: String) -> Dictionary: return Data.planets[Data.planet_index[id]]
+
+static func spin(p: Dictionary, time: float) -> float:
+	return 0.0 if p.kind == "station" else fposmod(TAU * time / (float(p.day_minutes) * 60.0), TAU)
+
+static func lat(p: Dictionary, z: float) -> float: return PI * (0.5 - z / float(p.depth))
+
+## Axes east, up, south at a point on a planet, in space.
+static func basis(p: Dictionary, x: float, z: float, time: float) -> Basis:
+	if p.kind == "station": return Basis()
+	var l := TAU * x / float(p.width) + spin(p, time)
+	var f := lat(p, z)
+	var e := Vector3(-sin(l), 0, -cos(l))
+	var u := Vector3(cos(f) * cos(l), sin(f), -cos(f) * sin(l))
+	return Basis(e, u, e.cross(u))
+
+static func to_space(p: Dictionary, x: float, y: float, z: float, time: float) -> Array:
+	var c: Array = POS[p.id]
+	if p.kind == "station": return [c[0] + x - p.width / 2.0, c[1] + y - 100.0, c[2] + z - p.depth / 2.0]
+	var l := TAU * x / float(p.width) + spin(p, time)
+	var f := lat(p, z)
+	var r: float = p.radius + y - SEA
+	return [c[0] + cos(f) * cos(l) * r, c[1] + sin(f) * r, c[2] - cos(f) * sin(l) * r]
+
+static func to_flat(p: Dictionary, s: Array, time: float) -> Array:
+	var c: Array = POS[p.id]
+	var dx: float = s[0] - c[0]
+	var dy: float = s[1] - c[1]
+	var dz: float = s[2] - c[2]
+	if p.kind == "station": return [dx + p.width / 2.0, dy + 100.0, dz + p.depth / 2.0]
+	var r := sqrt(dx * dx + dy * dy + dz * dz)
+	var l := atan2(-dz, dx) - spin(p, time)
+	return [fposmod(l / TAU, 1.0) * p.width, r - p.radius + SEA, (0.5 - asin(clampf(dy / r, -1, 1)) / PI) * p.depth]
+
+static func dist(a: Array, b: Array) -> float:
+	var x: float = a[0] - b[0]
+	var y: float = a[1] - b[1]
+	var z: float = a[2] - b[2]
+	return sqrt(x * x + y * y + z * z)
+
+static func diff(a: Array, b: Array) -> Vector3: return Vector3(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+## Height above a body's surface for a point in space.
+static func altitude(p: Dictionary, s: Array) -> float:
+	return dist(s, POS[p.id]) - (60.0 if p.kind == "station" else float(p.radius))
+
+static func nearest(s: Array) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for p in Data.planets:
+		var d := altitude(p, s)
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
+static func wrap_dx(p: Dictionary, dx: float) -> float:
+	if p.kind == "station": return dx
+	return fposmod(dx + p.width / 2.0, p.width) - p.width / 2.0
+
+static func bend_amount(p: Dictionary, y: float) -> float:
+	return 0.0 if p.kind == "station" else smoothstep(BEND_LO, BEND_HI, y)
+
+## Same formula as bend.gdshaderinc, for things that are not terrain. d is relative to the anchor at y = 0.
+static func bend(p: Dictionary, anchor_z: float, d: Vector3, t: float) -> Vector3:
+	if t <= 0.0: return d
+	var r0: float = p.radius
+	var f := lat(p, anchor_z)
+	var dl := d.x / r0
+	var dp := -d.z / r0
+	var r := r0 + d.y - SEA
+	var cp := cos(f + dp)
+	var k := 2.0 * pow(sin(dl * 0.5), 2)
+	var q := Vector3(cp * sin(dl) * r, d.y - r * (2.0 * pow(sin(dp * 0.5), 2) + cp * cos(f) * k), -r * (sin(dp) + cp * sin(f) * k))
+	return d.lerp(q, t)
+
+## 0 midnight, 0.5 noon, at a longitude.
+static func local_time(p: Dictionary, x: float, time: float) -> float:
+	return fposmod(0.5 + (TAU * x / float(p.width) + spin(p, time) - atan2(-SUN.z, SUN.x)) / TAU, 1.0)
+
+static func ship_speed(v: Dictionary, alt: float, space: bool) -> float:
+	var lo := float(v.get("speed_low", 90))
+	var hi := float(v.get("speed_high", 1500))
+	if not space: return lerpf(lo, hi, smoothstep(250.0, float(v.get("high_altitude", 1000)) + 400.0, alt))
+	return clampf(alt * 0.22, hi, hi * 26.0)

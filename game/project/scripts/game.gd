@@ -1,0 +1,83 @@
+class_name Game
+## Rules used by both sides, so what the player sees is what the server allows.
+
+const HOTBAR := 9
+const INV := 36 ## 0-8 hotbar, 9-35 bag
+const EQUIP := 39 ## 36 head, 37 body, 38 back
+const SLOT_OF := {"head": 36, "body": 37, "back": 38}
+const REACH := 6.0
+const EYE := 1.62
+const HEIGHT := 1.8
+const HALF := 0.3
+
+## Seconds to break a block with an item in hand. INF means it can't be broken.
+static func break_time(block: Dictionary, item: Dictionary, creative := false) -> float:
+	var h := float(block.get("hardness", 1))
+	if h < 0: return INF
+	if creative: return 0.0
+	if h == 0: return 0.05
+	var right: bool = block.get("tool") != null and item.get("tool", "") == block.tool
+	if right: return maxf(0.05, h * 1.5 / float(item.get("speed", 1)))
+	return h * (5.0 if int(block.get("tier", 0)) > 0 else 1.5)
+
+static func can_drop(block: Dictionary, item: Dictionary) -> bool:
+	var tier := int(block.get("tier", 0))
+	if tier <= 0: return true
+	return item.get("tool", "") == block.get("tool") and int(item.get("tier", 0)) >= tier
+
+static func add_to(slots: Array, id: String, count: int, from := 0, to := INV, dur := -1) -> int:
+	var it: Dictionary = Data.item(id)
+	var stack := int(it.get("stack", 99))
+	if dur < 0: dur = int(it.get("durability", 0))
+	if stack > 1:
+		for i in range(from, to):
+			var s = slots[i]
+			if s != null and s[0] == id and s[1] < stack:
+				var n := mini(count, stack - s[1])
+				slots[i] = [id, s[1] + n, s[2]]
+				count -= n
+				if count == 0: return 0
+	for i in range(from, to):
+		if slots[i] == null:
+			var n := mini(count, stack)
+			slots[i] = [id, n, dur]
+			count -= n
+			if count == 0: return 0
+	return count
+
+static func count_of(slots: Array, want: String, to := INV) -> int:
+	var n := 0
+	for i in to:
+		if slots[i] != null and Data.matches(want, slots[i][0]): n += slots[i][1]
+	return n
+
+static func take_from(slots: Array, want: String, count: int, to := INV) -> void:
+	for i in range(to - 1, -1, -1):
+		if count <= 0: return
+		var s = slots[i]
+		if s == null or not Data.matches(want, s[0]): continue
+		var n := mini(count, s[1])
+		count -= n
+		slots[i] = [s[0], s[1] - n, s[2]] if s[1] > n else null
+
+static func has_all(slots: Array, r: Dictionary, times := 1) -> bool:
+	for i in r["in"]:
+		if count_of(slots, i.item) < int(i.count) * times: return false
+	return true
+
+static func furnace_recipe(id: String) -> Dictionary:
+	for r in Data.recipes:
+		if r.station == "furnace" and Data.matches(r["in"][0].item, id): return r
+	return {}
+
+static func clean_name(s: String, lo: int, hi: int) -> String:
+	var out := ""
+	for c in s.strip_edges():
+		if c.unicode_at(0) >= 32 and c not in ["[", "]", "<", ">"]: out += c
+	out = out.substr(0, hi).strip_edges()
+	return out if out.length() >= lo else ""
+
+static func take_slot(slots: Array, i: int, n: int) -> void:
+	var s = slots[i]
+	if s == null: return
+	slots[i] = [s[0], s[1] - n, s[2]] if s[1] > n else null
