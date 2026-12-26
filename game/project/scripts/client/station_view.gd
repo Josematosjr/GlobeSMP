@@ -58,7 +58,7 @@ func _far(raw: PackedByteArray, at: int, node: MeshInstance3D) -> int:
 	nor.resize(n)
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	for i in range(0, n, 4):
-		var d := (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).normalized()
+		var d := (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).normalized()
 		for k in 4: nor[i + k] = d
 	arr[Mesh.ARRAY_NORMAL] = nor
 	var m := ArrayMesh.new()
@@ -88,7 +88,8 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 	else: transform = Transform3D(v.to_local.basis, v.anchor + rel) * Transform3D(Basis(), Vector3(-256, -100, -256))
 	far_far.visible = d >= FAR_LOD
 	far_near.visible = not far_far.visible and not (here and v.near_r > Vector2(rel.x, rel.z).length() + 262.0) # all of it is there for real
-	far_mats[0].set_shader_parameter("hide", maxf(0.0, v.near_r - 4.0) if here else 0.0)
+	# exactly the columns of blocks that are drawn for real
+	far_mats[0].set_shader_parameter("near", Vector3(floorf((v.anchor.x + v.ox) / 32.0), floorf((v.anchor.z + v.oz) / 32.0), v.near_gap - 0.5 if here else -1.0))
 	if inside:
 		inside.visible = here
 		if here:

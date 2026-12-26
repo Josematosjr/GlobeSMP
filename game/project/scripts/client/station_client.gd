@@ -62,7 +62,7 @@ func _process(dt: float) -> void:
 			var air: bool = c.player.veh != "" # beside the ship, not over it
 			card.anchor_left = 0.82 if air else 0.5
 			card.anchor_right = card.anchor_left
-			card.anchor_top = 0.66 if air else 1.0
+			card.anchor_top = 0.74 if air else 1.0
 			card.anchor_bottom = card.anchor_top
 			card.offset_bottom = 0.0 if air else -172.0
 			card.offset_top = card.offset_bottom - card.size.y
