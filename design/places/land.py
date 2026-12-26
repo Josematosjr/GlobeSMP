@@ -100,3 +100,16 @@ def porch(b, w, h, floor, post, roof, deep=3):
     """A roofed porch along a front (see city.front): b draws in its own directions, v negative is outside."""
     b(0, 0, -deep, w - 1, 0, -1, floor); b(0, h, -deep - 1, w - 1, h, -1, roof)
     for u in range(0, w, max(3, (w - 1) // 3)): b(u, 1, -deep, u, h - 1, -deep, post)
+
+
+def reflector(a, c, aim, R, skin="plaster_white", back="old_steel", deep=0.28, mast="girder_steel", holes=None):
+    """A radio dish around c looking along aim: thin bowl, ribs behind it, three legs that carry the receiver."""
+    n = np.array(aim, float); n /= np.linalg.norm(n); c = np.array(c, float); s, X, Y, Z = a.near(*c, R + 2); d = (X - c[0], Y - c[1], Z - c[2])
+    t = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; q = np.sqrt(np.maximum(0, d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - t * t)); f = deep * q * q / R
+    u = np.cross(n, (0, 1, 0) if abs(n[1]) < 0.9 else (1, 0, 0)); u /= np.linalg.norm(u); w = np.cross(n, u); ang = np.arctan2(d[0] * w[0] + d[1] * w[1] + d[2] * w[2], d[0] * u[0] + d[1] * u[1] + d[2] * u[2])
+    bowl = (q <= R) & (np.abs(t - f) < 0.75); rib = (q <= R - 1) & (t < f - 0.6) & (t > f - 2.4) & (np.abs(np.sin(4 * ang)) * q < 0.8)
+    if holes is not None: bowl &= ~holes[s]
+    a.v[s][rib] = a._i(back); a.v[s][bowl] = a._i(skin)
+    top = c + n * R * 0.95
+    for k in range(3): g = k * 2 * np.pi / 3 + 0.5; e = c + (u * np.cos(g) + w * np.sin(g)) * R * 0.8 + n * deep * 0.64 * R; a.line(tuple(e), tuple(top), mast, 0.3)
+    a.dome(*[int(round(q)) for q in top], 1.6, back, up=False)
