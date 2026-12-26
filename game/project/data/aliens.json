@@ -301,6 +301,45 @@
    "shop": "baker"
   },
   {
+   "id": "sorrel",
+   "name": "Sorrel",
+   "title": "Barber",
+   "species": "humanid",
+   "gender": 1,
+   "job": "seller",
+   "spot": [
+    "shop",
+    "market",
+    67.5,
+    161,
+    "sell"
+   ],
+   "look": {
+    "outfit": 4,
+    "hair": 19,
+    "hair_c": 9,
+    "neck": 2,
+    "neck_c": 3
+   },
+   "hello": [
+    "Sit down. No, the other chair. That one spins.",
+    "Hair grows back. Regret fades. What shall we do?",
+    "Seven kinds of people on this station, and everybody asks for a little off the sides."
+   ],
+   "ask": [
+    [
+     "Can you do any style?",
+     "If it is on your head, I can move it. If it isn't, I can put it there. I won't ask where you lost it."
+    ],
+    [
+     "What do people tell you?",
+     "Everything. A person in a barber's chair can't leave and can't see me smile. I never repeat a word. Except to other customers."
+    ]
+   ],
+   "does": "shop",
+   "shop": "barber"
+  },
+  {
    "id": "maro",
    "name": "Maro Vant",
    "title": "Station guard",

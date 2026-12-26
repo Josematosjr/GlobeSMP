@@ -33,6 +33,7 @@ def row(name, ms, limit, calls="", longest=""):
 row("everything counted", total, limits["everything"] * share)
 row("processor, network included", ticks * 10.0 / seconds, limits["processor"] * share)
 known = limits["parts"]
+row("work that no row weighs", (use[whole][0] - sum(v[0] for k, v in use.items() if k != whole and not k.startswith(("> ", "  ")))) / n, limits["not weighed"])
 for k, v in sorted(use.items(), key=lambda e: -e[1][0]):
 	if k == whole: continue
 	limit = known.get(k, limits["any part"] if k.startswith("part ") else limits["any request"] if k.startswith("> ") else None)
