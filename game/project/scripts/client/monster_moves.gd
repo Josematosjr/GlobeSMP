@@ -6,6 +6,7 @@ static func move(n: Beast, dt: float, see: Variant, climb: float) -> void:
 	match n.plan:
 		"shade": _shade(n, dt, see)
 		"undead": _undead(n, dt, see)
+		"dummy": _dummy(n, dt)
 		"bug": _bug(n, dt)
 		"croc": _croc(n, dt, climb)
 		"bat": _bat(n, dt, see, climb)
@@ -234,3 +235,14 @@ static func _serpent(n: Beast, dt: float, climb: float) -> void:
 	_r(n, MonsterShapes.V_JAW, 0.62 * n.jaw + 0.04, 0)
 	for i in 5: _r(n, MonsterShapes.V_B1 + i, sin(p * 0.5 - i) * 0.05, g.call(0.75 * (i + 1)) * (0.24 + 0.04 * i) - bend)
 	n._blink_side(MonsterShapes.V_EYES)
+
+## Targets of a training ground: they jump up out of the floor and shake when they are hit. n.phase is their age here.
+static func _dummy(n: Beast, dt: float) -> void:
+	n.phase += dt
+	var k := clampf(n.phase / 0.28, 0.0, 1.0)
+	n.skel.scale.y *= maxf(0.03, 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0)) # a little too high first
+	if n.flash > 0.0 and absf(n._gaze.x) < 0.05: n._pull.x = -5.0
+	var q := Beast.spring(Vector2(n._gaze.x, n._pull.x), 0.0, 17.0, 0.14, dt)
+	n._gaze.x = q.x
+	n._pull.x = q.y
+	_r(n, DummyShapes.BODY, q.x + (0.12 * n.wind if n.sh.info.wear == "turret" else 0.0), 0.0, q.x * 0.35)

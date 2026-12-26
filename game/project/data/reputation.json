@@ -25,6 +25,7 @@
 {"do": "help", "path": "guardian", "points": 6},
 {"do": "slay_enemy", "path": "guardian", "points": 0.5},
 {"do": "win", "path": "champion", "points": 6},
+{"do": "medal", "path": "champion", "points": 5},
 {"do": "bounty", "path": "hunter", "points": 12},
 {"do": "met", "path": "diplomat", "points": 1, "free": true},
 {"do": "serve", "path": "diplomat", "points": 0.5},

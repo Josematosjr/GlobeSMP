@@ -189,7 +189,7 @@ func _dies(b: int, id: int, a: Dictionary, by: Dictionary) -> void:
 		for q in s.players.values(): if q.ready and q != by and a.by.get(q.id, 0.0) >= a.full * 0.05: heirs.append(q)
 	for p in heirs:
 		if a.loot: for d in k.drops: if randf() <= float(d.get("chance", 1)): s.give(p, d.item, int(d.count) if not d.has("most") else randi_range(int(d.count), int(d.most)))
-		s.did(p, "slay", k.id)
+		if not k.get("post", false): s.did(p, "slay", k.id)
 	if a.has("gone"): a.gone.call(id, by)
 
 func _vanish(b: int, id: int) -> void:
@@ -301,6 +301,7 @@ func _mood(b: int, id: int, a: Dictionary, m: String, sec := 0.0) -> void:
 func _think(b: int, id: int, a: Dictionary, p: Variant, dt: float, w: GlobeWorld, pl: Dictionary) -> void:
 	var k := _kind(a)
 	var temper: String = k.temper
+	if k.get("post", false): return _posted(a, dt)
 	_shoved(a, k, w, dt)
 	if k.get("fades", false) and not a.kept and a.mood != "go" and Creatures.dark(pl, a.x, s.time) == false and w.sky_open(int(floor(a.x)), int(a.y + 1.0), int(floor(a.z))):
 		a.fade = a.get("fade", randf_range(1.0, 9.0)) - dt # the sun takes them, one after the other
@@ -355,6 +356,27 @@ func _think(b: int, id: int, a: Dictionary, p: Variant, dt: float, w: GlobeWorld
 			if a.mood == "rest" and p != null and k.habitat != "water" and d.length() < 4.0 and not Creatures.huge(k): _move(a, k, w, atan2(-d.x, -d.z), float(k.speed) * 0.45, dt, 0.0, true)
 			elif a.mood == "rest" and k.habitat == "water": _move(a, k, w, a.yaw + dt * 0.8, float(k.speed), dt, 0.0)
 			if a.t <= 0.0: _mood(b, id, a, "hunt")
+
+## Targets of a training ground ("post" in the data) stay where they were put. rail: slides to and fro, gaze: "you" or "round".
+func _posted(a: Dictionary, dt: float) -> void:
+	if a.has("rail"):
+		a.x = a.rail.x + sin((s.time - a.rail.from) * TAU / a.rail.beat) * a.rail.wide
+		a.still = false
+	match a.get("gaze", ""):
+		"round": a.yaw = wrapf(a.yaw + dt * 0.8, -PI, PI)
+		"you":
+			var p: Dictionary = s.players.get(a.only[0], {}) if a.only else {}
+			if p: a.yaw = rotate_toward(a.yaw, atan2(p.pos[0] - a.x, p.pos[2] - a.z), dt * 1.3)
+		_: return
+	a.still = false
+## One of them that shoots, with a warning before it: its first attack says how.
+func fire_at(b: int, id: int, p: Dictionary, wind: float) -> void:
+	var a: Dictionary = s.beasts.get(b, {}).get(id, {})
+	if a.is_empty(): return
+	var k := _kind(a)
+	a.yaw = atan2(p.pos[0] - a.x, p.pos[2] - a.z)
+	_tell(b, a, "beast_does", [id, 0, wind])
+	combat.npc.later(wind, b, id, a, func(_b, _id, _a): if p.ready and p.b == b: _spit(b, id, a, k, p, k.attacks[0]))
 
 ## After somebody: gets close, waits for its turn, picks an attack that fits the distance.
 func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3, dt: float, w: GlobeWorld, pl: Dictionary) -> void:
@@ -450,12 +472,14 @@ func _strike(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vecto
 			_tell(b, a, "beast_goes", [id, [], [], float(m.long), 0.0, a.move])
 			_mood(b, id, a, "go", float(m.long))
 			return
-		"spit":
-			var mouth := [a.x + sin(a.yaw) * float(k.size[2]) * 0.5, a.y + Creatures.tall(k) * 0.75, a.z + cos(a.yaw) * float(k.size[2]) * 0.5]
-			var aim := Vector3(Space.wrap_dx(Data.planets[b], p.pos[0] - mouth[0]), p.pos[1] + 1.0 - mouth[1], p.pos[2] - mouth[2])
-			combat.shoot(b, mouth, aim.normalized() * float(m.fast), m.get("shot", "gloom_orb"), {"beast": id, "hit": float(m.hit) * a.power * Creatures.MODES[mode][1] if not a.kept else float(m.hit) * a.power})
+		"spit": _spit(b, id, a, k, p, m)
 		_: _land(b, id, a, k, m)
 	_mood(b, id, a, "rest", float(m.rest))
+
+func _spit(b: int, id: int, a: Dictionary, k: Dictionary, p: Dictionary, m: Dictionary) -> void:
+	var mouth := [a.x + sin(a.yaw) * float(k.size[2]) * 0.5, a.y + Creatures.tall(k) * 0.75, a.z + cos(a.yaw) * float(k.size[2]) * 0.5]
+	var aim := Vector3(Space.wrap_dx(Data.planets[b], p.pos[0] - mouth[0]), p.pos[1] + 1.0 - mouth[1], p.pos[2] - mouth[2])
+	combat.shoot(b, mouth, aim.normalized() * float(m.fast), m.get("shot", "gloom_orb"), {"beast": id, "hit": float(m.hit) * a.power * Creatures.MODES[mode][1] if not a.kept else float(m.hit) * a.power})
 
 ## Whoever the attack reaches now is hurt.
 func _land(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary) -> void:
