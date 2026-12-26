@@ -98,11 +98,15 @@ const PIC := 64
 
 static func _item(id: String) -> PackedByteArray:
 	if item_art.is_empty():
-		item_file = FileAccess.get_file_as_bytes("res://data/items.art.map")
-		var at := 4 + item_file.decode_u32(0)
-		for q in JSON.parse_string(item_file.slice(4, at).get_string_from_utf8()):
-			item_art[q[0]] = [at, int(q[2]), int(q[1]), bool(q[3])]
-			at += int(q[2])
+		for part in [""] + Data.PARTS: # each part of the game can bring pictures of its own items
+			var file := "res://data/items%s.art.map" % ("." + part if part != "" else "")
+			if not FileAccess.file_exists(file): continue
+			var o := item_file.size()
+			item_file.append_array(FileAccess.get_file_as_bytes(file))
+			var at := o + 4 + item_file.decode_u32(o)
+			for q in JSON.parse_string(item_file.slice(o + 4, at).get_string_from_utf8()):
+				item_art[q[0]] = [at, int(q[2]), int(q[1]), bool(q[3])]
+				at += int(q[2])
 	if not item_art.has(id): return PackedByteArray()
 	var i: Array = item_art[id]
 	return item_file.slice(i[0], i[0] + i[1]).decompress(PIC * PIC * 4 + i[2] * 8, FileAccess.COMPRESSION_DEFLATE)

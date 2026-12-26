@@ -381,7 +381,8 @@ static func drag(alt: float) -> float: return smoothstep(1500.0, 2600.0, alt) * 
 func _top(x: int, z: int) -> float:
 	var w: GlobeWorld = p.world()
 	var t := w.top_y(x, z)
-	if t < 0: t = int(w.height(x, z)) + 14 # not loaded yet: allow for trees
+	if t >= 0: return Ships.floor_at(w, p.planet(), x, z)
+	t = int(w.height(x, z)) + 14 # not loaded yet: allow for trees
 	return maxf(t + 1.0, Space.SEA + 0.9) if p.planet().get("liquid") else t + 1.0
 
 ## Looks ahead along the flight and lifts the ship over hills, trees and buildings in time.

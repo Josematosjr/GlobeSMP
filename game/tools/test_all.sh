@@ -16,4 +16,5 @@ t loot ./test_loot.sh & a=$!
 t ships timeout 200 $G --headless --path ../project -- --selftest ships & b=$!
 t seat ./test_seat.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $d || bad=1
+t garage ./test_garage.sh || bad=1
 exit $bad

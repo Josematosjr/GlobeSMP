@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Builds a small block model for every item that is not a block, and for every plant, and takes its picture.
-Usage: make_items.py [sheet.png]      needs design/data/*.json and design/maps/blocks.art (make_textures.py)
+Usage: make_items.py --part ships     paints only the items of game/project/data/items.ships.json, into items.ships.art.map next to it
+       make_items.py [sheet.png]      needs design/data/*.json and design/maps/blocks.art (make_textures.py)
 Writes design/maps/items.art: for each item the faces to draw in a hand, and a 64x64 picture for the menus.
 
 A model is a grid of 16x16x16 coloured cells: x to the right, y up, z towards the viewer. Most items start as a
@@ -492,6 +493,21 @@ def rover(m, c):
     m.box(3, 6, 15, 2, 1, 1, "#ffd27a", 0.6, 0); m.box(11, 6, 15, 2, 1, 1, "#ffd27a", 0.6, 0); m.box(6, 7, 11, 4, 1, 3, TRIM, 0, 0)
 def otter(m, c):
     m.box(4, 3, 1, 8, 7, 12, c); m.box(5, 4, 13, 6, 5, 2, c, 0.2); m.box(5, 5, 14, 6, 3, 2, "#bfefff", 0.2, 0.3); m.box(6, 10, 4, 4, 3, 5, "#2f7f96"); m.box(7, 13, 6, 1, 2, 1, DARK); m.box(3, 6, 2, 1, 1, 9, TRIM); m.box(12, 6, 2, 1, 1, 9, TRIM); m.box(1, 5, 3, 3, 1, 3, DARK); m.box(12, 5, 3, 3, 1, 3, DARK); m.box(6, 5, 0, 4, 3, 1, DARK); m.box(5, 2, 3, 6, 1, 8, DARK); m.box(5, 4, 15, 1, 1, 1, "#ffd27a", 0.6, 0); m.box(10, 4, 15, 1, 1, 1, "#ffd27a", 0.6, 0)
+def hovercraft(m, c):
+    m.box(2, 1, 1, 12, 3, 14, "#2f2e3a", 0.1, 0.3); m.box(1, 1, 3, 14, 3, 10, "#2f2e3a", 0.1, 0.3); m.box(2, 4, 2, 12, 1, 12, DARK, 0.2)
+    m.box(5, 5, 11, 6, 2, 3, c); m.box(4, 5, 9, 8, 3, 3, c, 0.2); m.box(7, 8, 10, 2, 1, 2, "#b9b4b2"); m.box(4, 5, 4, 8, 3, 5, HULL); m.box(5, 8, 5, 6, 2, 4, "#2a5f96", 0.4, 0.3); m.box(5, 10, 4, 6, 1, 4, HULL, 0.2); m.box(5, 8, 4, 6, 2, 1, HULL)
+    m.box(2, 5, 5, 2, 2, 7, HULL); m.box(12, 5, 5, 2, 2, 7, HULL); m.box(4, 6, 14, 1, 1, 1, "#ffd27a", 0.6, 0); m.box(11, 6, 14, 1, 1, 1, "#ffd27a", 0.6, 0)
+    for x in (2, 9):
+        m.box(x, 5, 1, 5, 1, 2, DARK); m.box(x, 11, 1, 5, 1, 2, c); m.box(x, 6, 1, 1, 5, 2, HULL); m.box(x + 4, 6, 1, 1, 5, 2, HULL); m.box(x + 2, 6, 1, 1, 5, 1, TRIM); m.box(x + 1, 8, 1, 3, 1, 1, "#b9b4b2")
+def landingpad(m, c):
+    m.box(0, 4, 0, 16, 2, 16, DARK, 0.1, 0.4); m.box(1, 6, 1, 14, 1, 14, "#8d8792", 0.1, 0.3)
+    for x in range(16):
+        for z in range(16):
+            r = ((x - 7.5) ** 2 + (z - 7.5) ** 2) ** 0.5
+            if 5.2 < r < 6.6 and x not in (7, 8) and z not in (7, 8): m.box(x, 6, z, 1, 1, 1, TRIM, 0, 0)
+    m.box(5, 6, 5, 1, 1, 6, "#e8e4e2", 0, 0); m.box(10, 6, 5, 1, 1, 6, "#e8e4e2", 0, 0); m.box(6, 6, 7, 4, 1, 2, "#e8e4e2", 0, 0)
+    for x in (0, 14):
+        for z in (0, 14): m.box(x, 6, z, 2, 3, 2, HULL); m.box(x, 9, z, 2, 1, 2, "#ffd27a", 0.6, 0)
 
 
 T2 = {"": 2}
@@ -507,7 +523,7 @@ ITEMS = {
     "fruit_salad": lambda m, c: bowl(m, c, ["#d8343a", "#ffd84a", "#5b9038", "#d02a48"]), "glow_broth": lambda m, c: bowl(m, c, ["#e8fffa", "#48e0c0"], "#4a4660"), "berry_pie": pie,
     "clay_brick": lambda m, c: ingot(m, c, True), "lumite": lambda m, c: crystals(m, c, ((5, 5, 6, 1, 13), (2, 7, 3, 1, 7), (11, 5, 4, 1, 8))), "helion": octa, "frostglass": lambda m, c: crystals(m, c, ((6, 6, 4, 1, 14), (3, 5, 3, 1, 9), (10, 7, 3, 1, 10), (7, 10, 3, 1, 6))), "crystal_shard": lambda m, c: crystals(m, c, ((6, 6, 4, 2, 12), (4, 7, 2, 2, 6))),
     "rubber": lambda m, c: m.box(3, 4, 4, 10, 6, 8, c), "raw_rubber": lambda m, c: lump(m, c), "circuit": flat("circuit", {"K": 4, "W": 3, "": 2}, accent="#e8c25a"), "wiring": flat("wire", {"": 2, "H": 3, "L": 3}, accent="#b9b4b2"), "hull_plate": flat("plate", {"": 2, "K": 3}), "light_hull": flat("plate", {"": 2, "K": 3}, accent="#4fa8ff"), "heat_shield": flat("shieldplate", {"": 2, "D": 1}),
-    "seal": torus, "fuel_cell": cell, "helion_cell": cell, "coolant": cell, "drive_core": core, "pod_core": podcore, "space_helmet": helmet, "space_suit": suit, "oxygen_tank": tank, "straw_hat": strawhat, "ship_wren": wren, "ship_heron": heron, "ship_pelican": pelican, "rover": rover, "otter": otter,
+    "seal": torus, "fuel_cell": cell, "helion_cell": cell, "coolant": cell, "drive_core": core, "pod_core": podcore, "space_helmet": helmet, "space_suit": suit, "oxygen_tank": tank, "straw_hat": strawhat, "ship_wren": wren, "ship_heron": heron, "ship_pelican": pelican, "rover": rover, "otter": otter, "hovercraft": hovercraft, "landing_pad": landingpad,
 }
 KINDS = {"pickaxe": tool("pickaxe"), "axe": tool("axe"), "shovel": tool("shovel"), "sword": lambda m, c: m.drawing(DRAW["sword"], pal(c, accent="#c8963a" if c != "#b58d57" else "#7a5232"), {"C": 3, "": 2}), "ingot": ingot, "lump": lump, "gem": octa}
 
@@ -555,7 +571,12 @@ def picture(m, size=64, flat=False, yaw=-0.62, pitch=0.42):
 
 
 def main():
-    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks(); items = json.load(open(f"{ROOT}/data/items.json"))["items"]
+    out = f"{ROOT}/maps/items.art"
+    if "--part" in sys.argv:             # a part of the game with its own files, see CONTRACTS.md section 6
+        at = sys.argv.index("--part"); part = sys.argv[at + 1]; del sys.argv[at:at + 2]
+        game = f"{ROOT}/../game/project/data"; out = f"{game}/items.{part}.art.map"; blocks = []
+        items = [i for i in json.load(open(f"{game}/items.{part}.json"))["items"] if i["id"] in ITEMS and "color" in i]
+    else: blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks(); items = json.load(open(f"{ROOT}/data/items.json"))["items"]
     plants = {b["id"]: b for b in blocks if b["shape"] == "cross"}
     names, raw, pics, most = [], [], [], 0
     index = []
@@ -565,8 +586,8 @@ def main():
         body = np.array(F, np.uint8).tobytes(); most = max(most, len(F))
         names.append(it["id"]); raw.append(zlib.compress(im.tobytes() + body, 9)); index.append([it["id"], len(F), len(raw[-1]), int(it["id"] in plants or getattr(m, "drawn", False))]); pics.append(im)
     head = json.dumps(index, separators=(",", ":")).encode()
-    open(f"{ROOT}/maps/items.art", "wb").write(len(head).to_bytes(4, "little") + head + b"".join(raw))   # each item packed by itself, so the game opens only what it shows
-    print(len(names), "item models, at most", most, "faces,", os.path.getsize(f"{ROOT}/maps/items.art") // 1024, "KB")
+    open(out, "wb").write(len(head).to_bytes(4, "little") + head + b"".join(raw))   # each item packed by itself, so the game opens only what it shows
+    print(len(names), "item models, at most", most, "faces,", os.path.getsize(out) // 1024, "KB")
     if len(sys.argv) > 1:
         from PIL import Image, ImageDraw
         cols = 16; W, H = 104, 116; S = Image.new("RGB", (cols * W, (len(pics) + cols - 1) // cols * H), (38, 42, 62)); d = ImageDraw.Draw(S)

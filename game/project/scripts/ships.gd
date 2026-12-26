@@ -23,7 +23,12 @@ static func radius(item: String) -> float:
 static func floor_at(w: GlobeWorld, pl: Dictionary, x: int, z: int) -> float:
 	var t := w.top_y(x, z)
 	if t < 0: return -1.0
-	return maxf(t + 1.0, Space.SEA + 0.9) if pl.get("liquid") else t + 1.0
+	if not pl.get("liquid"): return t + 1.0
+	if t < 254 and Data.watery(w.get_block(x, t + 1, z)): # a sea, or a lake in the hills
+		var y := maxi(t + 1, int(Space.SEA))
+		while y < 254 and Data.watery(w.get_block(x, y + 1, z)): y += 1
+		return y + 0.9
+	return maxf(t + 1.0, Space.SEA + 0.9)
 
 ## True when nothing solid touches the hull standing at a point, between two heights above its feet.
 static func clear(w: GlobeWorld, x: float, y: float, z: float, yaw: float, item: String, lo: float, hi: float) -> bool:
@@ -89,7 +94,7 @@ static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, u
 			var h := floor_at(w, pl, cx, cz)
 			if h < 0: return -1.0
 			if h > w.height(cx, cz) + 3.0 and h > Space.SEA + 1 and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
-			if not wet and pl.get("liquid") and h < Space.SEA + 0.95: return -1.0
+			if not wet and pl.get("liquid") and (h < Space.SEA + 0.95 or h - floorf(h) > 0.5): return -1.0
 			lo = minf(lo, h)
 			hi = maxf(hi, h)
 			if hi - lo > uneven: return -1.0
