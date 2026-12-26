@@ -188,7 +188,9 @@ public:
 	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
-	int biome_under(int64_t x, int64_t z) const;
+	int biome_at(int64_t x, int64_t z, double y) const;
+	double height_at(int64_t x, int64_t z, double y) const;
+	int top_at(int64_t x, int64_t z, double y) const;
 	int floor_y(int64_t x, int y, int64_t z) const;
 	godot::PackedFloat32Array sky_falls(double x, double z, double r) const;
 	godot::PackedFloat32Array sky_vents(double x, double z, double r) const;

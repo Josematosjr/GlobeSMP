@@ -120,7 +120,7 @@ func surface(p: Vector3) -> float:
 	var hit := w.raycast(view.ox, view.oz, p + Vector3(0, 0.5, 0), Vector3.DOWN, 300.0, true) if p.y < 300 else {}
 	if hit.has("y"): return hit.y + 1.0
 	if planet().kind == "station": return -1000.0
-	return maxf(w.height(view.ox + int(floor(p.x)), view.oz + int(floor(p.z))) + 1.0, Space.SEA + 1.0 if planet().get("liquid") else 0.0)
+	return maxf(w.height_at(view.ox + int(floor(p.x)), view.oz + int(floor(p.z)), p.y) + 1.0, Space.SEA + 1.0 if planet().get("liquid") else 0.0)
 
 func _angles_from(b: Basis) -> void:
 	var f := -b.z

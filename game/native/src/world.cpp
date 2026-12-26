@@ -512,8 +512,17 @@ Array GlobeWorld::places() const {
 	return out;
 }
 int GlobeWorld::biome(int64_t x, int64_t z) const { return gen->kind == STATION ? 0 : gen->biome_at(wrapx(x), int(z)); }
-// The landscape under a sea of clouds; everywhere else the only one there is.
-int GlobeWorld::biome_under(int64_t x, int64_t z) const { return gen->kind == SKY ? sky_biome(*gen, wrapx(x), int(std::min<int64_t>(gen->D - 1, std::max<int64_t>(0, z))), true) : biome(x, z); }
+// The same questions as biome, height and top_y for somebody at height y: under a sea of clouds the answers are about the ground
+// down there, not about the island far above. On all other worlds y changes nothing.
+static bool under(const Generator &g, double y) { return g.kind == SKY && y < GLOW_AT + 6; }
+int GlobeWorld::biome_at(int64_t x, int64_t z, double y) const { return under(*gen, y) ? sky_biome(*gen, wrapx(x), int(std::min<int64_t>(gen->D - 1, std::max<int64_t>(0, z))), true) : biome(x, z); }
+double GlobeWorld::height_at(int64_t x, int64_t z, double y) const {
+	if (!under(*gen, y)) return height(x, z);
+	SkyCol c;
+	sky_low(*gen, wrapx(x), int(std::min<int64_t>(gen->D - 1, std::max<int64_t>(0, z))), c);
+	return std::floor(c.low);
+}
+int GlobeWorld::top_at(int64_t x, int64_t z, double y) const { return under(*gen, y) ? floor_y(x, GLOW_AT + 5, z) : top_y(x, z); }
 // The first solid block straight down from y, or -1 if the land there isn't loaded.
 int GlobeWorld::floor_y(int64_t x, int y, int64_t z) const {
 	const Column *c = col(wrapx(x), int(z));
@@ -1386,7 +1395,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_under, "x", "z"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n", "y"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n", "y"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");

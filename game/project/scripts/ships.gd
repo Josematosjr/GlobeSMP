@@ -20,15 +20,17 @@ static func radius(item: String) -> float:
 
 # ------------------------------------------------------------------ room for a craft
 ## First free height at a column: on top of the highest solid block, or on the water. -1 when it isn't loaded.
-static func floor_at(w: GlobeWorld, pl: Dictionary, x: int, z: int) -> float:
-	var t := w.top_y(x, z)
+## from: the height of the craft. Only on worlds of floating islands it matters: there it is the ground below that, or just above.
+static func floor_at(w: GlobeWorld, pl: Dictionary, x: int, z: int, from := 999.0) -> float:
+	var isles: bool = pl.get("floating", false)
+	var t := w.floor_y(x, int(from) + 12, z) if isles and from < 240.0 else w.top_y(x, z)
 	if t < 0: return -1.0
-	if not pl.get("liquid"): return t + 1.0
+	if not isles and not pl.get("liquid"): return t + 1.0
 	if t < 254 and Data.watery(w.get_block(x, t + 1, z)): # a sea, or a lake in the hills
-		var y := maxi(t + 1, int(Space.SEA))
+		var y := maxi(t + 1, 0 if isles else int(Space.SEA))
 		while y < 254 and Data.watery(w.get_block(x, y + 1, z)): y += 1
 		return y + 0.9
-	return maxf(t + 1.0, Space.SEA + 0.9)
+	return t + 1.0 if isles else maxf(t + 1.0, Space.SEA + 0.9)
 
 ## True when nothing solid touches the hull standing at a point, between two heights above its feet.
 static func clear(w: GlobeWorld, x: float, y: float, z: float, yaw: float, item: String, lo: float, hi: float) -> bool:
@@ -55,7 +57,7 @@ static func open_above(w: GlobeWorld, pos: Array, yaw: float, item: String) -> b
 ## Level ground near a point where a craft fits whichever way it faces. Avoids buildings, water when there is land,
 ## crash sites and the circles in taken ([x, z, radius]). A landing platform somebody built counts as ground
 ## when it is about as high as `level`. Returns [x, y, z], or [] when there is none.
-static func find_spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, item: String, rmin: float, rmax: float, first := 0.0, taken := [], level := -99.0) -> Array:
+static func find_spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, item: String, rmin: float, rmax: float, first := 0.0, taken := [], level := -99.0, from := 999.0) -> Array:
 	var r := radius(item)
 	var near := []
 	for q in taken: if Vector2(Space.wrap_dx(pl, q[0] - x), q[1] - z).length() < rmax + r + q[2]: near.append(q)
@@ -72,14 +74,14 @@ static func find_spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, item: S
 		d += 3.0
 	for step in [[1.0, false], [2.0, false], [1.0, true]]: # how uneven, water allowed
 		for t: Vector2 in tries:
-			var y := _spot(w, pl, floorf(t.x) + 0.5, floorf(t.y) + 0.5, r, step[0], step[1], near, level)
+			var y := _spot(w, pl, floorf(t.x) + 0.5, floorf(t.y) + 0.5, r, step[0], step[1], near, level, from)
 			if y > 0: return [fposmod(floorf(t.x) + 0.5, pl.width), y, floorf(t.y) + 0.5]
 	return []
 
 static func _tree(id: int) -> bool:
 	return id > 0 and (Data.blocks[id].id.ends_with("_leaves") or Data.blocks[id].id.ends_with("_log"))
 
-static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, uneven: float, wet: bool, near: Array, level: float) -> float:
+static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, uneven: float, wet: bool, near: Array, level: float, from: float) -> float:
 	if z < r + 2 or z > pl.depth - r - 2: return -1.0
 	for q in near: if Vector2(Space.wrap_dx(pl, q[0] - x), q[1] - z).length() < r + q[2]: return -1.0
 	var lo := 1e9
@@ -91,10 +93,11 @@ static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, u
 			if Vector2(maxf(absf(o.x) - 0.5, 0), maxf(absf(o.y) - 0.5, 0)).length() > r: continue # every block the circle touches
 			var cx := int(floor(x)) + o.x
 			var cz := int(floor(z)) + o.y
-			var h := floor_at(w, pl, cx, cz)
-			if h < 0: return -1.0
-			if h > w.height(cx, cz) + 3.0 and h > Space.SEA + 1 and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
-			if not wet and pl.get("liquid") and (h < Space.SEA + 0.95 or h - floorf(h) > 0.5): return -1.0
+			var h := floor_at(w, pl, cx, cz, from)
+			if h < 0 or Space.sunk(pl, h) != Space.sunk(pl, from): return -1.0 # never through the clouds
+			if Space.sunk(pl, h) and w.top_y(cx, cz) > 78: return -1.0 # and never under an island, it could not go straight up again
+			if h > w.height_at(cx, cz, from) + 3.0 and (h > Space.SEA + 1 or pl.get("floating", false)) and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
+			if not wet and (pl.get("liquid") and h < Space.SEA + 0.95 or h - floorf(h) > 0.5): return -1.0
 			lo = minf(lo, h)
 			hi = maxf(hi, h)
 			if hi - lo > uneven: return -1.0

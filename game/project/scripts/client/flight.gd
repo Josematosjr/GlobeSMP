@@ -136,7 +136,7 @@ func land() -> void:
 	var garage: ClientPart = p.c.get_node_or_null("part_garage")
 	var pad: Dictionary = garage.landing(p, PAD_REACH) if garage else {}
 	if garage: for q in garage.pads.values(): if q.b == p.view.body: taken.append([q.pos[0], q.pos[2], Pads.half(q.item).y + 0.5])
-	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height)
+	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height, p.l.y)
 	if to.is_empty():
 		p.c.ui.tip("No level, open ground here. Try another place.")
 		return
@@ -381,7 +381,8 @@ static func drag(alt: float) -> float: return smoothstep(1500.0, 2600.0, alt) * 
 func _top(x: int, z: int) -> float:
 	var w: GlobeWorld = p.world()
 	var t := w.top_y(x, z)
-	if t >= 0: return Ships.floor_at(w, p.planet(), x, z)
+	if t >= 0: return Ships.floor_at(w, p.planet(), x, z, p.l.y)
+	if Space.sunk(p.planet(), p.l.y): return float(w.height_at(x, z, p.l.y)) + 14.0
 	t = int(w.height(x, z)) + 14 # not loaded yet: allow for trees
 	return maxf(t + 1.0, Space.SEA + 0.9) if p.planet().get("liquid") else t + 1.0
 

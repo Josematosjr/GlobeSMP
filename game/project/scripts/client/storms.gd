@@ -104,7 +104,7 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool, d
 ## A bolt made of blocks from the clouds to the ground, the same one for everybody. Thunder follows with the distance.
 func strike(v: View, s: Array, eye: Vector3) -> void:
 	var pl: Dictionary = Data.planets[v.body]
-	var foot := Vector3(Space.wrap_dx(pl, s[0] - (v.ox + eye.x)) + eye.x, maxf(v.here().height(int(floorf(s[0])), int(floorf(s[1]))), Space.SEA), s[1] - v.oz)
+	var foot := Vector3(Space.wrap_dx(pl, s[0] - (v.ox + eye.x)) + eye.x, maxf(v.here().height_at(int(floorf(s[0])), int(floorf(s[1])), eye.y), Space.SEA), s[1] - v.oz)
 	var far := Vector2(foot.x - eye.x, foot.z - eye.z).length()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(s[2] * 10.0) * 31 + int(s[0])

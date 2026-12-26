@@ -298,7 +298,7 @@ func step(dt: float) -> void:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()
 		var tod := Space.local_time(pl, q[0], v.time) * 24.0
-		var bi := Data.biome_info(pl.id, v.here().biome(int(q[0]), int(q[2]))) if p.l.y < 900 and pl.kind != "station" else {}
+		var bi := Data.biome_info(pl.id, v.here().biome_at(int(q[0]), int(q[2]), p.l.y)) if p.l.y < 900 and pl.kind != "station" else {}
 		var cl: String = c.land_name(q)
 		_info([pl.name, bi.get("name", ""), "%02d:%02d" % [int(tod), int(fmod(tod, 1.0) * 60)] if pl.kind != "station" else "", cl])
 	else: _info(["Open space", "", "", ""])

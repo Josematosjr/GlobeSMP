@@ -59,6 +59,7 @@ var storms := Storms.new()
 var plumes := Plumes.new()
 var gusts := Gusts.new()
 var bits := Bits.new()
+var sky_falls := SkyFalls.new()
 var flecks := Flecks.new() ## leaves, rings on water, bubbles, footprints, sparks
 var _shore: ImageTexture ## how near the land is, for foam
 var _shore_at := Vector2i(1 << 30, 0)
@@ -126,6 +127,7 @@ func _ready() -> void:
 	add_child(motes)
 	add_child(storms)
 	add_child(plumes)
+	add_child(sky_falls)
 	add_child(gusts)
 	bits.view = self
 	add_child(bits)
@@ -539,10 +541,9 @@ func _weather(pl: Dictionary, outer: bool, eye: Vector3, dt: float) -> void:
 		_weather_old = 0.5
 		var x := int(ox + eye.x)
 		var z := int(oz + eye.z)
-		var deep := Air.sunk(pl, eye.y) > 0.5
-		biome = "" if outer else Data.biome_info(pl.id, here().biome_under(x, z) if deep else here().biome(x, z)).get("id", "")
+		biome = "" if outer else Data.biome_info(pl.id, here().biome_at(x, z, eye.y)).get("id", "")
 		open_sky = outer or here().sky_open(x, int(eye.y), z)
-		_cave_to = 1.0 if not open_sky and not underwater and (deep or eye.y < here().height(x, z) - 4.0) else 0.0
+		_cave_to = 1.0 if not open_sky and not underwater and eye.y < here().height_at(x, z, eye.y) - 4.0 else 0.0
 		if _cave_to > 0.0: _cave_col = _cave_colour(pl, here().cave_at(x, int(eye.y), z))
 		_weather_to = Weather.NONE if outer else Weather.at(pl, biome, ox + eye.x, eye.y, oz + eye.z, time, forced)
 	var to: Array = Air.land(biome)
@@ -756,7 +757,9 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	gusts.follow(self, pl, m, eye, outer)
 	bits.follow()
 	flecks.follow()
-	plumes.follow(self, pl, eye, outer, amb * 1.1 + v3.call(m.sun) * (power * vis * 0.32), dt)
+	var plain_light: Vector3 = amb * 1.1 + v3.call(m.sun) * (power * vis * 0.32)
+	plumes.follow(self, pl, eye, outer, plain_light, dt)
+	sky_falls.follow(self, pl, eye, sea_of_clouds and sunk < 0.5, plain_light)
 	if not simple: _foam(pl, eye, outer, dt)
 
 ## Foam where the sea meets land, piers and boats: a small picture of the coast around the player for the water shader.

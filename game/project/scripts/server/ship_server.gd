@@ -72,10 +72,10 @@ func recall(p: Dictionary) -> void:
 	# the ground here has to be loaded to choose a place
 	load_near(p.b, p.pos[0], p.pos[2], 52.0)
 	var pad: Dictionary = garage.landing(p, ship)
-	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, Ships.radius(ship.item) + 4.0, 48.0, p.yaw, others(p.b, ship.id) + people(p.b), p.pos[1])
+	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, Ships.radius(ship.item) + 4.0, 48.0, p.yaw, others(p.b, ship.id) + people(p.b), p.pos[1], p.pos[1])
 	if to.is_empty(): # in a forest: the nearest clearing
 		load_near(p.b, p.pos[0], p.pos[2], 124.0)
-		to = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, 51.0, 114.0, p.yaw, others(p.b, ship.id) + people(p.b))
+		to = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, 51.0, 114.0, p.yaw, others(p.b, ship.id) + people(p.b), -99.0, p.pos[1])
 	if to.is_empty():
 		s.tell(p, "There is no level, open ground here to land on. Try a clearer place.", "#ffd27a")
 		return
@@ -130,7 +130,7 @@ func _start(id: String, k: Dictionary) -> void:
 		var pad: Dictionary = garage.landing(p, ship)
 		k.pad = pad.get("id", "")
 		if k.pad != "": k.to = pad.pos.duplicate()
-	if k.pad == "": k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1]) # still free?
+	if k.pad == "": k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1], k.to[1]) # still free?
 	if k.to.is_empty():
 		s.tell(p, "The landing place was blocked, so your ship turned back.", "#ffd27a")
 		p.recall = 0
@@ -163,17 +163,17 @@ func fly(ship: Dictionary, plan: Dictionary) -> void:
 
 ## A landing place for a ship that has to come down: level ground close by, then further away, and in
 ## dense forest or a city on top of whatever is highest below it.
-func _any_spot(b: int, x: float, z: float, item: String, id: String) -> Array:
+func _any_spot(b: int, x: float, z: float, item: String, id: String, y := 999.0) -> Array:
 	var pl: Dictionary = Data.planets[b]
 	var w: GlobeWorld = s.world(b)
 	var taken := others(b, id) + people(b)
 	for r in [[0.0, 54.0], [57.0, 120.0]]:
 		load_near(b, x, z, r[1] + 10.0)
-		var to := Ships.find_spot(w, pl, x, z, item, r[0], r[1], 0.0, taken)
+		var to := Ships.find_spot(w, pl, x, z, item, r[0], r[1], 0.0, taken, -99.0, y)
 		if not to.is_empty(): return to
 	var n := int(ceil(Ships.radius(item))) + 1
 	var top := 1.0
-	for dz in range(-n, n + 1): for dx in range(-n, n + 1): top = maxf(top, Ships.floor_at(w, pl, int(floor(x)) + dx, clampi(int(floor(z)) + dz, 0, pl.depth - 1)))
+	for dz in range(-n, n + 1): for dx in range(-n, n + 1): top = maxf(top, Ships.floor_at(w, pl, int(floor(x)) + dx, clampi(int(floor(z)) + dz, 0, pl.depth - 1), y))
 	return [x, top, z]
 
 ## A ship whose pilot is gone comes down by itself.
@@ -183,8 +183,8 @@ func bring_down(ship: Dictionary) -> void:
 	if pl.kind == "station" or not Ships.is_ship(ship.item): return
 	load_near(ship.b, ship.pos[0], ship.pos[2], 14.0)
 	var w: GlobeWorld = s.world(ship.b)
-	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2]))) < 1.6: return
-	var to := _any_spot(ship.b, ship.pos[0], ship.pos[2], ship.item, ship.id)
+	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) < 1.6: return
+	var to := _any_spot(ship.b, ship.pos[0], ship.pos[2], ship.item, ship.id, ship.pos[1])
 	load_near(ship.b, to[0], to[2], Ferry.LOAD_FROM)
 	var f := Basis(Quaternion(ship.q[0], ship.q[1], ship.q[2], ship.q[3]).normalized()).z
 	var from: Array = ship.pos.duplicate()
@@ -236,7 +236,7 @@ func changed(b: int, ch: PackedInt32Array) -> void:
 		var ship: Dictionary = s.ships[sid]
 		var pl: Dictionary = Data.planets[b]
 		ferries.erase(sid)
-		var to := _any_spot(b, plan.to[0], plan.to[2], ship.item, sid)
+		var to := _any_spot(b, plan.to[0], plan.to[2], ship.item, sid, plan.to[1])
 		fly(ship, Ferry.make(s.world(b), pl, sid, ship.item, o.pos, o.yaw, to, s.time, true, false, o.speed))
 
 # ------------------------------------------------------------------ placing and riding
@@ -255,7 +255,7 @@ func place(p: Dictionary, x: int, y: int, z: int) -> void:
 		return
 	else:
 		load_near(p.b, p.pos[0], p.pos[2], 42.0)
-		pos = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], it[0], Ships.radius(it[0]) + 1.0, 30.0, yaw, others(p.b) + people(p.b), p.pos[1])
+		pos = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], it[0], Ships.radius(it[0]) + 1.0, 30.0, yaw, others(p.b) + people(p.b), p.pos[1], p.pos[1])
 		if pos.is_empty():
 			s.tell(p, "The %s needs level, open ground. Try a clearer place." % Data.item_name(it[0]), "#ffd27a")
 			return

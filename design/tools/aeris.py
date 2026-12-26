@@ -31,7 +31,7 @@ b("storm_rock", "Storm Rock", "#454058", "stone", 1.9, "pickaxe", 1, groups=["co
 say("aerolith", "Light rock. Whole islands of it hang over the clouds.")
 # ------------------------------------------------------------------ wood
 b("skyblossom_log", "Skyblossom Log", "#80586c", "log", 1.5, "axe", groups=["logs"])
-b("skyblossom_leaves", "Skyblossom", "#ff9ed0", "leaves", .2, None, 0, D(("skyblossom_sapling", 1, .06), ("stick", 1, .1)), transparent=True)
+b("skyblossom_leaves", "Skyblossom", "#ffb0dc", "leaves", .2, None, 0, D(("skyblossom_sapling", 1, .06), ("stick", 1, .1)), transparent=True)
 b("skyblossom_planks", "Skyblossom Planks", "#d98fae", "planks", 1.2, "axe", groups=["planks"])
 b("skyroot", "Skyroot", "#7a5f58", "log", 1.8, "axe", groups=["logs"])
 plant("skyblossom_sapling", "Skyblossom Sapling", "#ff9ed0", tree=dict(kind="cherry", log="skyblossom_log", leaves="skyblossom_leaves"), grow_minutes=8)
@@ -103,7 +103,7 @@ b("wild_leaves", "Wildwood Leaves", "#4fa06c", "leaves", .2, None, 0, D(("stick"
 UP, DOWN = [q["id"] for q in BIOMES if "below" not in q], [q["id"] for q in BIOMES if "below" in q]
 def o(block, lo, hi, vein, n, biomes=None): return dict(block=block, min_y=lo, max_y=hi, vein=vein, per_chunk=n, biomes=biomes, **({"hosts": HOST[block]} if block in HOST else {}))
 PLANET = dict(id="aeris", name="Aeris", kind="planet", floating=True, parent=None, width=163840, depth=81920, gravity=.7, breathable=True, day_minutes=24,
-  sky=dict(day="#a9b4ee", horizon="#f6d3e4", sunset="#ff9fae", night="#1b1640"), fog="#ecd6ea", water_color="#5fb6e8", liquid="water", height_map=None, biome_map=None, biomes=BIOMES,
+  sky=dict(day="#a9b4ee", horizon="#f6d3e4", sunset="#ff9fae", night="#1b1640"), fog="#ecd6ea", water_color="#5fb6e8", liquid=None, height_map=None, biome_map=None, biomes=BIOMES,
   ores=[o("iron_ore", 90, 215, 9, 9), o("copper_ore", 90, 215, 9, 7), o("coal_ore", 90, 215, 12, 7), o("silver_ore", 90, 215, 7, 3.5), o("quartz_ore", 90, 215, 8, 5), o("liftstone", 80, 170, 6, 2.2), o("liftstone", 80, 215, 8, 6, ["liftstone_reach"]), o("stormglass", 100, 215, 6, 5, ["stormglass_crags"]),
         o("iron_ore", 4, 60, 9, 8), o("gold_ore", 4, 60, 8, 6), o("titanium_ore", 4, 60, 8, 6), o("diamond_ore", 4, 40, 6, 3), o("stormglass", 4, 66, 7, 4)],
   caves=[dict(share=0, min_y=0, max_y=255, wall=None, floor=None, ceil=None, floor2=None, ceil2=None, grows=[], hangs=[dict(block="sky_tendril", density=.09, tall=9, clump=True), dict(block="roots", density=.03)])],

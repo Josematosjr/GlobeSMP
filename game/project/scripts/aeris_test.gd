@@ -30,4 +30,8 @@ static func draw(w: GlobeWorld, file: String) -> void:
 				if wide == 8 and (not found.has(b.id) or found[b.id].size() < 6): found[b.id] = found.get(b.id, []) + [[x, z, int(h)]]
 		im.set_pixel(i, j, c)
 	im.save_png(file)
+	var f := w.sky_falls(X + 2800, Z + 200, 700.0)
+	for i in range(0, f.size(), 6): print("fall  %d %d %d way %.1f %.1f wide %.1f" % [f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 4], f[i + 5]])
+	f = w.sky_vents(X + 2800, Z + 200, 900.0)
+	for i in range(0, f.size(), 4): print("vent  %d %d %d up to %d" % [f[i], f[i + 1], f[i + 2], f[i + 3]])
 	for k in found: print("spot  ", k, " ", found[k])
