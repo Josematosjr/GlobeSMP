@@ -22,7 +22,7 @@ func shoot(b: int, from: Array, v: Vector3, what: String, by := {}, more := {}) 
 	var k := Arms.shot(what)
 	if k.is_empty() or v.length() < 0.1 or air.size() >= Arms.MOST: return 0
 	var near := 0
-	for o in air.values(): if o.b == b and gap(b, o.from, from).length() < 60: near += 1
+	for o in air.values(): if o.b == b and absf(o.from[2] - from[2]) < 60 and gap(b, o.from, from).length() < 60: near += 1
 	if near >= Arms.MOST_NEAR: return 0
 	var o := [floorf(from[0]), 0.0 if b >= 0 else floorf(from[1]), floorf(from[2])]
 	var sh := {"id": next, "b": b, "kind": what, "k": k, "by": by, "from": from, "o": o, "p0": Vector3(from[0] - o[0], from[1] - o[1], from[2] - o[2]), "v": v, "g": Arms.pull(k, b), "t": 0.0, "all": 0.0,

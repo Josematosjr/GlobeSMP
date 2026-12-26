@@ -103,16 +103,15 @@ func around(b: int, pos: Array, r: float, by: Dictionary, own := false, ask := t
 	var out := []
 	if b < 0: return out
 	for q in s.nearby.people(b, pos, r + 1.0):
+		if absf(q.pos[2] - pos[2]) > r + 1.0: continue
 		if not q.ready or not q.started or q.b != b or q.veh != "" or (not own and by.get("player", "") == q.id): continue
-		if shots.gap(b, pos, q.pos).length() < r + 1.0 and (not ask or may(by, q)): out.append({"p": q, "size": Vector2(0.3, 1.8)})
-	if by.has("beast") or by.get("only", "") == "players": return _boxes(out)
+		if shots.gap(b, pos, q.pos).length() < r + 1.0 and (not ask or may(by, q)): out.append({"p": q, "size": BODY})
+	if by.has("beast") or by.get("only", "") == "players": return out
 	for q in s.part("creatures").near(b, pos, r):
-		var k: Dictionary = Data.animals[q[1].kind]
-		out.append({"beast": q[0], "a": q[1], "size": Vector2(Creatures.half(k), Creatures.tall(k))})
-	return _boxes(out)
-func _boxes(l: Array) -> Array:
-	for e in l: e.size = Vector3(e.size.x, e.size.y, e.size.x)
-	return l
+		var wide: float = s.nearby.half[q[1].kind]
+		out.append({"beast": q[0], "a": q[1], "size": Vector3(wide, s.nearby.tall[q[1].kind], wide)})
+	return out
+const BODY := Vector3(0.3, 1.8, 0.3) ## a player
 func there(e: Dictionary, b: int) -> bool: return (e.p.ready and e.p.b == b and e.p.veh == "") if e.has("p") else s.beasts.get(b, {}).has(e.beast)
 func where(e: Dictionary) -> Array: return e.p.pos if e.has("p") else [e.a.x, e.a.y, e.a.z]
 

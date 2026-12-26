@@ -16,7 +16,10 @@ static func fight(life: ServerPart, b: int, id: int, a: Dictionary, k: Dictionar
 	if not a.has("bag"): a.merge({"bag": k.get("bag", []).duplicate(), "main": a.held, "burst": 0, "aim_till": 0.0, "act": 0.0, "blind": 0.0, "skill": float(k.get("skill", 0.45)), "ready_": maxf(a.ready_, now + randf_range(1.0, 2.2))}, true) # first they look at you
 	var yaw := atan2(d.x, d.z)
 	a.pitch = atan2(d.y, maxf(gap, 0.5))
-	var sees: bool = life._clear(b, a, k, p, d) and not life.combat.hidden(b, [a.x, a.y + 1.5, a.z], [p.pos[0], p.pos[1] + 1.4, p.pos[2]])
+	if now >= a.get("peek", 0.0): # looks about four times a second, not in every step
+		a.peek = now + 0.24
+		a.sees = life._clear(b, a, k, p, d) and not life.combat.hidden(b, [a.x, a.y + 1.5, a.z], [p.pos[0], p.pos[1] + 1.4, p.pos[2]])
+	var sees: bool = a.sees
 	a.blind = 0.0 if sees else a.blind + dt
 	if a.get("slip", 0.0) > now: # in the middle of a dodge
 		life._move(a, k, w, a.slip_to, Arms.DODGE_SPEED, dt, 0.0, true)

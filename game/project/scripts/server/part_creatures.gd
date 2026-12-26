@@ -119,14 +119,16 @@ func near(b: int, pos: Array, r: float) -> Array:
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
 	var all: Dictionary = s.beasts[b]
-	for id in s.nearby.beasts(b, pos, r):
+	var half: PackedFloat32Array = s.nearby.half
+	var z: float = pos[2]
+	for id in s.nearby.beasts(b, pos, r): # asked for by every shot, several times a second: the cheap questions first
 		var a: Dictionary = all[id]
-		var far: float = r + s.nearby.half[a.kind]
-		if absf(pos[2] - a.z) >= far: continue
-		var d := _to(pl, a, pos)
-		if absf(d.x) >= far: continue
-		d.y -= clampf(d.y, 0.0, s.nearby.tall[a.kind])
-		if d.length() < far: out.append([id, a])
+		var far := r + half[a.kind]
+		if absf(z - a.z) >= far: continue
+		var x := Space.wrap_dx(pl, pos[0] - a.x)
+		if absf(x) >= far: continue
+		var y: float = pos[1] - a.y
+		if Vector3(x, y - clampf(y, 0.0, s.nearby.tall[a.kind]), z - a.z).length() < far: out.append([id, a])
 	return out
 
 ## The first creature on a line: {id, dist} or {}. fat: how thick the shot is.
@@ -663,12 +665,14 @@ func _have(l: Array) -> Array:
 ## Creatures in the square of 128 blocks around a point. A huge one counts as four. LIMITS.md: at most 24.
 func _room(set_: Dictionary, pl: Dictionary, x: float, z: float) -> int:
 	var n := CROWD
-	for a in set_.values(): if absf(Space.wrap_dx(pl, a.x - x)) < 64 and absf(a.z - z) < 64: n -= 4 if Creatures.huge(_kind(a)) else 1
+	for a in set_.values(): if absf(a.z - z) < 64 and absf(Space.wrap_dx(pl, a.x - x)) < 64: n -= 4 if Creatures.huge(_kind(a)) else 1
 	return n
 
 func _count(set_: Dictionary, pl: Dictionary, p: Dictionary, g: String) -> int:
 	var n := 0
-	for a in set_.values(): if not a.kept and _kind(a).group == g and absf(Space.wrap_dx(pl, a.x - p.pos[0])) < AREA and absf(a.z - p.pos[2]) < AREA: n += 1
+	var x: float = p.pos[0]
+	var z: float = p.pos[2]
+	for a in set_.values(): if absf(a.z - z) < AREA and not a.kept and Data.animals[a.kind].group == g and absf(Space.wrap_dx(pl, a.x - x)) < AREA: n += 1
 	return n
 
 ## Peaceful animals of the landscape around a player.
