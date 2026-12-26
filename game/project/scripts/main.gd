@@ -23,6 +23,7 @@ func _ready() -> void:
 	elif "--buildtest" in a: add_child(load("res://scripts/buildtest.gd").new())
 	elif "--seattest" in a: add_child(load("res://scripts/seattest.gd").new())
 	elif "--gamestest" in a: add_child(load("res://scripts/gamestest.gd").new())
+	elif "--coretest" in a: add_child(load("res://scripts/coretest.gd").new())
 	elif "--garagetest" in a: add_child(load("res://scripts/garagetest.gd").new())
 	elif "--selftest" in a:
 		var s: Node = load("res://scripts/selftest.gd").new()

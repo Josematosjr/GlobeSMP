@@ -859,119 +859,16 @@ func _box_changed(k: String) -> void:
 	for p in players.values(): if p.box == k: send(p, "box", [k, boxes[k]])
 
 # ------------------------------------------------------------------ animals
-const LAZY := 45.0 ## animals farther than this from everybody think only every third step
-func _animals(b: int, dt: float) -> void:
-	var pl: Dictionary = Data.planets[b]
-	var w: GlobeWorld = worlds[b]
-	var set_: Dictionary = beasts[b]
-	var here := players.values().filter(func(p): return p.ready and p.started and p.b == b and p.pos[1] < 400)
-	if here.is_empty():
-		set_.clear()
-		return
-	var by := {}
-	for p in here: by[p.peer] = p
-	var step := dt
-	for id in set_.keys():
-		var a: Dictionary = set_[id]
-		a.wait += step
-		if a.dist > LAZY and (ticks + id) % 3: continue
-		dt = a.wait
-		a.wait = 0.0
-		a.still = true
-		var near = by.get(a.who)
-		var nd := 1e9
-		if near != null: nd = Vector2(Space.wrap_dx(pl, near.pos[0] - a.x), near.pos[2] - a.z).length()
-		if nd > 90 or (ticks + id) % 6 == 0: # who is closest is looked up about once a second
-			for p in here:
-				var d := Vector2(Space.wrap_dx(pl, p.pos[0] - a.x), p.pos[2] - a.z).length()
-				if d < nd:
-					nd = d
-					near = p
-			a.who = near.peer
-		a.dist = nd
-		if nd > 110 or not w.is_loaded(int(floor(a.x)), int(floor(a.z))):
-			set_.erase(id)
-			continue
-		var k: Dictionary = Data.animals[a.kind]
-		a.t -= dt
-		a.hurt = maxf(0.0, a.hurt - dt)
-		if a.t <= 0:
-			a.t = randf_range(1.5, 5.0)
-			a.go = randf() < 0.6
-			a.yaw = randf() * TAU
-		var speed: float = float(k.speed) * 0.5
-		if near and k.flees and (nd < 5.0 or a.hurt > 0) and near.mode != "creative":
-			a.yaw = atan2(-Space.wrap_dx(pl, near.pos[0] - a.x), -(near.pos[2] - a.z))
-			a.go = true
-			a.t = 1.0
-			speed = float(k.speed) * 1.25
-		elif near and not k.flees and a.get("angry", 0.0) > 0:
-			a.angry -= dt
-			a.yaw = atan2(Space.wrap_dx(pl, near.pos[0] - a.x), near.pos[2] - a.z)
-			a.go = nd > 1.4
-			speed = float(k.speed) * 1.2
-			if nd < 2.0 and randf() < dt * 1.2: hurt(near, 3, "animal")
-		if not a.go: continue
-		a.still = false
-		var nx: float = a.x + sin(a.yaw) * speed * dt
-		var nz: float = a.z + cos(a.yaw) * speed * dt
-		var ix := int(floor(nx))
-		var iz := int(floor(nz))
-		if k.habitat == "water":
-			var ny: float = clampf(a.y + randf_range(-0.4, 0.4) * dt * speed, 2.0, Space.SEA - 0.5)
-			var bl := w.get_block(ix, int(floor(ny)), iz)
-			var up := w.get_block(ix, int(floor(ny + float(k.size[1]))), iz)
-			if Data.watery(bl) and Data.watery(up):
-				a.x = nx; a.y = ny; a.z = nz
-			else: a.t = 0.0
-			continue
-		var y := int(floor(a.y))
-		var ny := -1
-		for t in [y + 1, y, y - 1, y - 2, y - 3]:
-			var g := w.get_block(ix, t - 1, iz)
-			var h := w.get_block(ix, t, iz)
-			if g > 0 and Data.blocks[g].solid and not Data.blocks[g].get("tall", false) and h >= 0 and not Data.blocks[h].solid and Data.blocks[h].shape != "liquid":
-				ny = t
-				break
-		if k.habitat == "air":
-			a.x = nx; a.z = nz
-			a.y = lerpf(a.y, w.height(ix, iz) + 9.0 + sin(time + a.x) * 2.0, dt)
-		elif ny < 0: a.t = 0.0
-		else: a.x = nx; a.y = float(ny); a.z = nz
-	for p in here:
-		if randf() > step * 0.9: continue
-		var close := 0
-		for a in set_.values(): if absf(Space.wrap_dx(pl, a.x - p.pos[0])) < 70 and absf(a.z - p.pos[2]) < 70: close += 1
-		if close >= 12: continue
-		var ang := randf() * TAU
-		var r := randf_range(24, 56)
-		var x: float = fposmod(p.pos[0] + cos(ang) * r, pl.width)
-		var z: float = p.pos[2] + sin(ang) * r
-		var ix := int(floor(x))
-		var iz := int(floor(z))
-		if not w.is_loaded(ix, iz): continue
-		var bi: Dictionary = Data.biome_info(pl.id, w.biome(ix, iz))
-		var kinds := []
-		for n in bi.get("animals", []): if Data.animal_by_id.has(n): kinds.append(Data.animal_by_id[n])
-		if kinds.is_empty(): continue
-		var k: Dictionary = kinds.pick_random()
-		var top := w.top_y(ix, iz)
-		var y := top + 1.0
-		var wet: bool = Data.blocks[maxi(0, w.get_block(ix, top + 1, iz))].shape == "liquid"
-		if (k.habitat == "water") != wet: continue
-		if wet:
-			if Space.SEA - top < float(k.size[1]) + 2: continue
-			y = randf_range(top + 1.5, Space.SEA - float(k.size[1]))
-		if k.habitat == "land" and Data.blocks[w.get_block(ix, top, iz)].get("pattern") == "leaves": continue
-		for i in (1 if wet or k.priority > 1 else randi_range(1, 3)):
-			next_id += 1
-			set_[next_id] = {"kind": Data.animals.find(k), "x": x + i * 0.8, "y": y, "z": z, "yaw": 0.0, "t": 0.0, "go": false, "hp": float(k.health), "hurt": 0.0, "angry": 0.0,
-				"who": p.peer, "dist": 0.0, "wait": 0.0, "still": false}
+var herd: ServerPart = null
+func _animals(b: int, dt: float) -> void: ## all of it is in part_creatures.gd
+	if herd == null: herd = part("creatures")
+	herd.herd(b, dt)
 
 func act_hit(p: Dictionary, a: Array) -> void:
 	if p.b < 0 or not beasts.has(p.b) or not beasts[p.b].has(int(a[0])): return
 	var an: Dictionary = beasts[p.b][int(a[0])]
-	if Vector3(an.x - p.pos[0], an.y - p.pos[1], an.z - p.pos[2]).length() > Game.REACH + 3: return
+	var k: Dictionary = Data.animals[an.kind]
+	if Vector3(Space.wrap_dx(Data.planets[p.b], an.x - p.pos[0]), an.y - p.pos[1], an.z - p.pos[2]).length() > Game.REACH + 3 + float(k.size[2]) * 0.5: return
 	var t := Time.get_ticks_msec()
 	if t - p.hit < 90: return
 	p.hit = t
@@ -980,17 +877,9 @@ func act_hit(p: Dictionary, a: Array) -> void:
 	var ready := Game.charge(it, (t - p.struck) / 1000.0 + Game.HIT_GRACE)
 	p.struck = t
 	var dmg := Game.hit_damage(it, ready)
-	an.hp -= dmg
-	an.hurt = 6.0
-	an.angry = 12.0
 	wear(p)
-	send(p, "struck", [int(a[0]), dmg, maxf(0.0, an.hp), float(Data.animals[an.kind].health), ready >= 1.0])
-	if an.hp > 0: return
-	var k: Dictionary = Data.animals[an.kind]
-	beasts[p.b].erase(int(a[0]))
-	send(p, "poof", [an.x, an.y, an.z])
-	did(p, "slay", k.id)
-	for d in k.drops: if randf() <= float(d.get("chance", 1)): give(p, d.item, int(d.count))
+	var left: float = part("creatures").harm(p.b, int(a[0]), dmg, p, {"push": Vector3(Space.wrap_dx(Data.planets[p.b], an.x - p.pos[0]), 0, an.z - p.pos[2]).normalized() * (3.0 + 4.0 * ready)})
+	send(p, "struck", [int(a[0]), dmg, left, an.full, ready >= 1.0])
 
 # ------------------------------------------------------------------ inventory
 func give(p: Dictionary, id: String, n: int, dur := -1) -> int:
