@@ -8,7 +8,7 @@
 
 namespace globe {
 
-enum Sit { SIT_GROUND, SIT_FLOOR, SIT_SEA, SIT_FIXED, SIT_WITH };
+enum Sit { SIT_GROUND, SIT_FLOOR, SIT_SEA, SIT_FIXED, SIT_WITH, SIT_BELOW }; // below: on the land under the clouds
 struct PieceDef {
 	int dx = 0, dz = 0, w = 0, h = 0, d = 0; // smallest corner relative to the centre of the place
 	int sit = SIT_GROUND, with = 0, y = 0, ax = 0, az = 0;
@@ -23,7 +23,7 @@ struct PlaceData { std::vector<PieceData> pieces; size_t bytes = 0; };
 struct PlaceDef {
 	std::string id;
 	int index = 0, x = 0, z = 0, turn = 0, fill = 0; // fill: palette entry used where nobody can see it
-	bool off = false;
+	bool off = false, below = false; // below: it stands under the clouds of a sky world
 	std::vector<uint16_t> pal; // 0 keep, 1 air, then blocks
 	std::vector<Pad> pads;
 	std::vector<PieceDef> pieces;
@@ -90,6 +90,7 @@ struct PlaceBuilder : Builder {
 					case SIT_FLOOR: q.y0 = q.y + h; break;
 					case SIT_SEA: q.y0 = q.y + SEA + 1; break;
 					case SIT_FIXED: q.y0 = q.y; break;
+					case SIT_BELOW: q.y0 = q.y + int(std::floor(sky_ground(g, imod(p.x + ax, W), wz))); p.below = true; break;
 					default: q.y0 = q.y + p.pieces[size_t(q.with)].y0;
 				}
 			}
@@ -261,7 +262,7 @@ struct PlaceBuilder : Builder {
 			int lo = WH, hi = 0;
 			for (auto &q : p.pieces) { lo = std::min(lo, q.y0); hi = std::max(hi, q.y0 + q.h); }
 			int ground = int(g.height_f(p.x, p.z));
-			if (g.has_liquid && ground < SEA) ground = lo; // under water everything counts
+			if ((g.has_liquid && ground < SEA) || g.kind == SKY) ground = lo + 8; // under water, and on cliffs, everything counts
 			lo = std::max(0, std::max(lo, ground - 8)) / s; hi = std::min(WH, hi) / s + 1;
 			const int H = hi - lo;
 			if (H <= 0) return;
