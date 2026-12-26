@@ -108,7 +108,9 @@ func _ready() -> void:
 				for i in 2 if fast else 0: await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(out.path_join(a[1] + ".png"))
-				print("shot ", a[1], "  frame ", Engine.get_frames_drawn(), " state ", c.state, " b ", c.view.body, " l ", c.player.l)
+				var vp := get_viewport().get_viewport_rid()
+				var info := func(n: int) -> int: return RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, n)
+				print("shot ", a[1], "  frame ", Engine.get_frames_drawn(), " state ", c.state, " b ", c.view.body, " l ", c.player.l, "  draws ", info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), " tris ", info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
 	get_tree().quit()
 
 func _process(dt: float) -> void: for n in cast: n.animate(dt, 0, 0.0)

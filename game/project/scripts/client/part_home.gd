@@ -168,7 +168,7 @@ func _swing(list: PackedInt32Array) -> void:
 		n.material_override = c.view.mats[4]
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
-		moving.append({"node": n, "at": at, "to": to.num, "b": c.view.body, "t": 0.0, "on": to.lit == 1, "spin": spin})
+		moving.append({"node": n, "at": at, "to": to.num, "b": c.view.body, "t": 0.0, "wait": 0, "on": to.lit == 1, "spin": spin})
 		_turn(moving[-1], 0.0)
 
 ## Around what a door turns: [a point, an axis, how far], for turn 0, in blocks from the corner of the cell.
@@ -178,7 +178,7 @@ func _pivot(b: Dictionary) -> Array:
 	return []
 
 func _turn(m: Dictionary, dt: float) -> bool:
-	m.t += dt / SWING
+	m.t += minf(dt, 0.05) / SWING # on a slow computer the door still swings instead of jumping
 	var w: GlobeWorld = c.view.here()
 	var at: Vector3i = m.at
 	var gone: bool = w == null or c.view.body != m.b
@@ -186,7 +186,8 @@ func _turn(m: Dictionary, dt: float) -> bool:
 		if not gone:
 			var id := w.get_block(at.x, at.y, at.z)
 			if id == Data.bid("home_moving"): w.set_block(at.x, at.y, at.z, m.to)
-			if m.t < 1.5: return false # until the land around it is drawn again
+			m.wait += 1
+			if m.t < 1.5 or m.wait < 5: return false # until the land around it is drawn again
 		m.node.queue_free()
 		return true
 	var now := w.get_block(at.x, at.y, at.z)
