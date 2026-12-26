@@ -1,6 +1,6 @@
 class_name AerisTest
 extends RefCounted
-## Checks the islands of Aeris. Run with `-- --selftest aeris`; `--sheet <file.png>` also draws a map of a small part of it,
+## Checks the land of Aeris. Run with `-- --selftest aeris`; `--sheet <file.png>` also draws a map of a small part of it,
 ## `--orbit <file.png>` the picture from space that the launcher comes with (saved there as launcher/src/ui/worlds/aeris.webp).
 
 const X := 40000
@@ -39,8 +39,8 @@ static func land(w: GlobeWorld, ok: Callable) -> void:
 			seen[Data.biome_info("aeris", w.biome_at(x, z, h)).id] = true
 		seen[Data.biome_info("aeris", w.biome_at(x, z, 30.0)).id] = true
 	var share := float(isle) / n
-	ok.call("there is land in the sky, and more sky than land", share > 0.08 and share < 0.45, "%.0f%%" % (share * 100.0))
-	ok.call("islands end below the top of the world", tall < 245.0, str(tall))
+	ok.call("the land above is one great land, with clouds between its coasts", share > 0.55 and share < 0.92, "%.0f%%" % (share * 100.0))
+	ok.call("the land ends below the top of the world", tall < 245.0, str(tall))
 	ok.call("every landscape is found within a short flight", pl.biomes.all(func(b): return seen.has(b.id)), str(seen.keys()))
 	var edge := 0.0
 	for i in 200: edge = maxf(edge, absf(w.height(int(pl.width) - 1, 1000 + i * 397) - w.height(int(pl.width), 1000 + i * 397)) if w.height(int(pl.width), 1000 + i * 397) > 95.0 and w.height(int(pl.width) - 1, 1000 + i * 397) > 95.0 else 0.0)
@@ -63,7 +63,7 @@ static func land(w: GlobeWorld, ok: Callable) -> void:
 	ok.call("there is ground under the clouds", deep > 5.0, str(deep))
 	ok.call("no name of a block is missing", not count.has(-1))
 
-## Whales and rays never swim through an island.
+## Whales and rays never swim through a mountain.
 static func life(w: GlobeWorld, ok: Callable) -> void:
 	var l := SkyLife.new()
 	l._look(w, Space.planet("aeris"), X + 2800.0, Z + 100.0, 999)
@@ -73,7 +73,7 @@ static func life(w: GlobeWorld, ok: Callable) -> void:
 		var at := SkyLife.place(t, i * TAU * t.r / t.v / 300.0)
 		var h := w.height(int(at[0]), int(at[2]))
 		if h > 95.0: least[t.whale] = minf(least[t.whale], at[1] - h)
-	ok.call("and none of them swims through an island", least[true] > 14.0 and least[false] > 5.0, str(least))
+	ok.call("and none of them swims through a mountain", least[true] > 14.0 and least[false] > 5.0, str(least))
 	l.free()
 	var gentle := Data.animals.filter(func(a): return a.planet == "aeris" and a.group == "herd")
 	var wild := Data.animals.filter(func(a): return a.planet == "aeris" and a.group != "herd")

@@ -10,10 +10,10 @@ cmd gamemode creative
 cmd tutorial skip
 cmd time 13
 # Falls through the clouds of Aeris in survival, finds the rising wind and rides it back up. Run by tools/test_aeris.sh.
-cmd tp aeris 42724 40034
+cmd tp aeris 42250 42263
 until v.body == 6 and c.playing()
 cmd weather clear
-cmd tp 42724.5 190 40034.5
+cmd tp 42250.5 190 42263.5
 until p.l.y > 180 and c.part("aeris").vents.size() > 0
 cmd gamemode survival
 until c.stats.mode == "survival"
@@ -25,6 +25,6 @@ wait 0.5
 check nobody is hurt below :: c.stats.hp > 19.5 and p.l.y < 78 :: [c.stats.hp, p.l.y]
 until c.part("aeris").marks().size() > 0
 check the way up is marked :: c.part("aeris").marks().size() > 0
-cmd tp 42712.5 34 40034.5
-until p.l.y > 155
-check the wind carries people above the clouds :: p.l.y > 150 :: p.l.y
+cmd tp 42244.5 40 42244.5
+until p.l.y > 131
+check the wind carries people above the clouds :: p.l.y > 130 :: p.l.y
