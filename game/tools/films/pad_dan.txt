@@ -79,9 +79,10 @@ pad rt up
 pad y
 wait 0.3
 gd print(['FAIL','ok  '][int(p.cruise)], ' Y holds the speed')
-pad lt 0.4
+gd p.set_meta('v', p.speed)
+pad lt 0.5
 wait 0.2
-gd print(['FAIL','ok  '][int(not p.cruise)], ' and the brake takes over')
+gd print(['FAIL','ok  '][int(p.speed < float(p.get_meta('v')) - 3.0)], ' and the brake slows down ', p.speed - p.get_meta('v'))
 gd p.set_meta('third', p.third)
 stick rs 1 0 0.5
 pad r3

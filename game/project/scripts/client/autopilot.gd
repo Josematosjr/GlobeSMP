@@ -3,7 +3,9 @@ extends RefCounted
 ## Hold R while the nose points at a planet, a moon or the station: a ring closes around it, and then the ship
 ## turns there, boosts and warps, flies around whatever is in the way, and stops close by. Tapping R holds the speed.
 ## The same works for the player's home, the little house on the screen: it flies around the world, down through the
-## air and stops over the roof, close enough to land. Any steering key, braking or another tap of R gives the ship back.
+## air and stops over the roof, close enough to land. W and S make it faster and slower on the way. Any steering key or
+## another tap of R gives the ship back, at the speed it has. R never makes the ship slower: while it is held, and when
+## there is nothing to fly to, the speed is kept.
 
 const TAP := 0.25 ## seconds: shorter than this is a tap
 const LOCK := 1.3 ## seconds to lock on
@@ -26,6 +28,9 @@ var on: bool: get = _on
 var _held := -1.0 ## seconds R has been down, -1 when it is up
 var _done := false ## this press of R has locked on already
 var _look := 0.0
+var pace := 1.0 ## how much of the possible speed the pilot wants, 0.1 to 1
+var inside := false ## among the towers of the station
+var _out := Vector3.ZERO ## the free way out from among the towers of the station
 
 func _on() -> bool: return to != ""
 
@@ -45,7 +50,13 @@ func stop() -> void:
 	if to == "": return
 	to = ""
 	stopping = false
+	if p.speed > 3.0: f.keep_speed()
 	p.c.sfx.play("place", -8, 0.8)
+
+## R counts again from its next press.
+func let_go() -> void:
+	_held = -1.0
+	holding = false
 
 # ------------------------------------------------------------------ the key
 func step(dt: float) -> void:
@@ -61,6 +72,7 @@ func step(dt: float) -> void:
 			_held += dt
 			if _held >= TAP and not _done and not on:
 				holding = true
+				if not p.cruise and p.speed > 3.0: f.keep_speed()
 				if seen == "": lock = 0.0
 				else:
 					lock = minf(1.0, lock + dt / LOCK)
@@ -68,10 +80,11 @@ func step(dt: float) -> void:
 		else:
 			if _held < TAP:
 				if on: stop()
-				else: p.cruise = not p.cruise
+				elif p.cruise: p.cruise = false
+				else: f.keep_speed()
 			_held = -1.0
 	if not holding and not on: lock = move_toward(lock, 0.0, dt * 3.0)
-	if on and p.down(KEY_S) + p.down(KEY_A) + p.down(KEY_D) + p.down(KEY_Q) + p.down(KEY_E) + p.down(KEY_SPACE) + p.down(KEY_C) + p.down(KEY_UP) + p.down(KEY_DOWN) + p.down(KEY_LEFT) + p.down(KEY_RIGHT) > 0.25: stop()
+	if on and p.down(KEY_A) + p.down(KEY_D) + p.down(KEY_Q) + p.down(KEY_E) + p.down(KEY_SPACE) + p.down(KEY_C) + p.down(KEY_UP) + p.down(KEY_DOWN) + p.down(KEY_LEFT) + p.down(KEY_RIGHT) > 0.25: stop()
 
 func go(id: String) -> void:
 	to = id
@@ -80,7 +93,10 @@ func go(id: String) -> void:
 	_done = true
 	holding = false
 	stopping = false
+	pace = 1.0
+	inside = false
 	p.cruise = false
+	_out = Vector3.ZERO
 	f.stick = Vector2.ZERO
 	p.c.sfx.play("boom", -9, 1.9)
 
@@ -149,7 +165,8 @@ func _steer_home() -> Dictionary:
 		var here := _here()
 		var to_ := gate(pl, h.pos, here, p.view.time)
 		left = Space.dist(here, to_)
-		return {"dir": _turn() * way(here, pl, to_), "most": maxf(left * 0.6, 1500.0)}
+		var dir := _turn() * way(here, pl, to_)
+		return {"dir": _leave(dir) if p.view.body == Station.body() else dir, "most": maxf(left * 0.6, 1500.0)}
 	var d := _flat(h)
 	left = d.length()
 	if left < 70.0: stopping = true
@@ -216,6 +233,26 @@ func _hidden(here: Array, dir: Vector3, dist: float, but: Dictionary) -> bool:
 		if t > 0 and t < dist and (c - dir * t).length() < size(q) * 0.99: return true
 	return false
 
+## Among the towers of the station: the free way out that is closest to where the ship wants to go.
+func _leave(want: Vector3) -> Vector3:
+	inside = false
+	var at: Array = p.pos()
+	var from := Vector3(at[0], at[1], at[2])
+	if Vector2(from.x - 256.0, from.z - 256.0).length() > Station.ROUND + 20.0 or from.y > Station.HIGH + 20.0 or from.y < -60.0: return want
+	inside = true
+	if _out == Vector3.ZERO:
+		var tries := []
+		for e in [0.0, 0.35, 0.8, 1.1, -0.35, -0.7]: for i in 12: tries.append(Vector3(sin(i * TAU / 12) * cos(e), sin(e), cos(i * TAU / 12) * cos(e)))
+		var mild := Vector3(want.x, clampf(want.y, -0.7, 0.85), want.z)
+		tries.append(mild.normalized() if Vector2(want.x, want.z).length() > 0.3 else tries[0])
+		tries.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.dot(want) > b.dot(want))
+		_out = Vector3(0, 0.9, 0.44).normalized()
+		for t in tries:
+			if Station.clear(p.world(), from, from + t * 600.0):
+				_out = t
+				break
+	return _out
+
 ## The way to fly now, in space directions: straight there, or past the edge of what is in between.
 ## spot: a point just above the goal's ground. The goal itself is in the way then while the spot is behind it.
 func way(here: Array, goal: Dictionary, spot := []) -> Vector3:
@@ -251,6 +288,7 @@ func way(here: Array, goal: Dictionary, spot := []) -> Vector3:
 # ------------------------------------------------------------------ flying
 ## Turn rates that bring the nose onto the way, in rad/s: up, right. Also says how fast it may go.
 func steer(dt: float) -> Dictionary:
+	inside = false
 	if to == HOME: return _steer_home()
 	var goal: Dictionary = Space.planet(to)
 	var here := _here()
@@ -262,4 +300,5 @@ func steer(dt: float) -> Dictionary:
 		to = ""
 		stopping = false
 	var dir := _turn() * (Space.diff(Space.POS[goal.id], here).normalized() if stopping else way(here, goal))
+	if p.view.body == Station.body(): dir = _leave(dir)
 	return {"dir": dir, "most": 0.0 if stopping else maxf(left, 0.0) * 0.6 + 12.0}

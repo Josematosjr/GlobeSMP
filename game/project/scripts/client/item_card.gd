@@ -21,7 +21,7 @@ func _ready() -> void:
 
 ## [id, count, uses left] under the mouse, or null.
 func under() -> Variant:
-	if ui.screen == null or not ui.carry.is_empty() or not Controls.pointing(): return null
+	if (ui.screen == null and ui.c.menu == null) or not ui.carry.is_empty() or not Controls.pointing(): return null
 	var n: Node = Controls.pointed(get_viewport())
 	for i in 4: # a label or picture inside a button counts as the button
 		if n == null or n == ui.root: return null
