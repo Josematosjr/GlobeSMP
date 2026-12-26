@@ -17,6 +17,7 @@ var players := {} ## peer -> player
 var by_id := {} ## player id -> player, only those online
 var ships := {}
 var boxes := {} ## "body:x:y:z" -> chest, furnace
+var fires := {} ## the furnaces that may be working; all others cost nothing
 var beasts := {} ## planet index -> {id: animal}
 var crops := {} ## "body:x:y:z" -> unix time when grown
 var dirty := {} ## [kind, id] pairs to save, as "kind|id"
@@ -28,6 +29,9 @@ var save_again := 0 ## when to try again after a failed save
 var saved_at := 0 ## when the last save worked
 var time := 300.0
 var next_id := 1
+var turn := 0 ## counts what is sent about moving things
+var ticks := 0 ## counts the steps of water and animals
+var told := 0
 var dev := true
 var admins: Array = []
 var log_lines: Array = []
@@ -75,6 +79,7 @@ func _ready() -> void:
 			s.b = Data.planet_index["meridian"]
 			s.pos = [220.0, 101.2, 128.0]
 	boxes = store.things("box")
+	for k in boxes: if boxes[k].type == "furnace": fires[k] = true
 	for k in store.things("crop"): crops[k] = store.things("crop")[k].at
 	nations = Nations.new(self)
 	friends = Friends.new(self)
@@ -474,27 +479,63 @@ func _process(dt: float) -> void:
 			p.stat_dirty = false
 			send(p, "stats", {"hp": p.hp, "food": p.food, "air": p.air, "credits": p.credits, "mode": p.mode})
 
+## Where everybody is, 15 times a second. Animals only move with each tick, so they are sent once per tick,
+## and those that stand still twice a second.
 func _send_states() -> void:
+	for m in states(): Net._s_states.rpc_id(m[0], m[1])
+
+func states() -> Array: # [player, what they are told]
+	turn += 1
 	var list := []
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var s: Dictionary = ships.get(p.veh, {})
 		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings])
-	for p in players.values():
-		if not p.ready or not p.started: continue
-		var near := []
-		for e in list:
-			if e[0] == p.peer: continue
-			if e[1] == p.b and (p.b < 0 or (absf(Space.wrap_dx(Data.planets[p.b], e[2] - p.pos[0])) < 4000 and absf(e[4] - p.pos[2]) < 4000)): near.append(e)
-			elif (e[1] < 0 or p.b < 0) or Engine.get_process_frames() % 60 < 4: near.append(e)
-		var an := []
-		if p.b >= 0 and beasts.has(p.b):
-			for id in beasts[p.b]:
-				var a: Dictionary = beasts[p.b][id]
-				if absf(a.x - p.pos[0]) < 90 and absf(a.z - p.pos[2]) < 90: an.append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt])
-		Net._s_states.rpc_id(p.peer, [time, near, an])
+	var herds := _herds() if ticks != told else {}
+	told = ticks
+	var out := []
+	for p in players.values(): if p.ready and p.started: out.append([p.peer, [time, _people_for(p, list), _animals_for(p, herds)]])
+	return out
+
+func _people_for(p: Dictionary, list: Array) -> Array:
+	var near := []
+	for e in list:
+		if e[0] == p.peer: continue
+		if e[1] == p.b and p.b >= 0:
+			var d := maxf(absf(Space.wrap_dx(Data.planets[p.b], e[2] - p.pos[0])), absf(e[4] - p.pos[2]))
+			if d > 4000 and turn % 15: continue # hardly a dot: once a second is enough
+			if d > 200 and e[9] == "" and (turn + e[0]) % 3: continue # far away and on foot
+			near.append(e)
+		elif e[1] == p.b or e[1] < 0 or p.b < 0 or turn % 15 == 0: near.append(e)
+	return near
+
+## Animals that have news, sorted into squares of 128 blocks: planet -> square -> list.
+func _herds() -> Dictionary:
+	var out := {}
+	for b in beasts:
+		var squares := {}
+		var n: int = Data.planets[b].width >> 7
+		for id in beasts[b]:
+			var a: Dictionary = beasts[b][id]
+			if (a.still or a.wait > 0) and (ticks + id) % 3: continue
+			var k := Vector2i(posmod(int(floor(a.x)) >> 7, n), int(a.z) >> 7)
+			if not squares.has(k): squares[k] = []
+			squares[k].append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt])
+		out[b] = squares
+	return out
+
+func _animals_for(p: Dictionary, herds: Dictionary) -> Array:
+	var out := []
+	if not herds.has(p.b): return out
+	var pl: Dictionary = Data.planets[p.b]
+	for z in range(int(p.pos[2] - 90) >> 7, (int(p.pos[2] + 90) >> 7) + 1):
+		for x in range(int(p.pos[0] - 90) >> 7, (int(p.pos[0] + 90) >> 7) + 1):
+			for e in herds[p.b].get(Vector2i(posmod(x, pl.width >> 7), z), []):
+				if absf(Space.wrap_dx(pl, e[2] - p.pos[0])) < 90 and absf(e[4] - p.pos[2]) < 90: out.append(e)
+	return out
 
 func _tick(dt: float) -> void:
+	ticks += 1
 	for b in worlds.size():
 		if worlds[b] == null: continue
 		send_blocks(b, worlds[b].tick_fluids(1500))
@@ -594,8 +635,9 @@ func _views() -> void:
 			for i in range(0, l.size(), 2):
 				if not keep.has(Vector2i(l[i], l[i + 1])): worlds[b].unload(l[i], l[i + 1], false)
 	var now := Time.get_unix_time_from_system()
-	for k in crops.keys():
-		if crops[k] > now: continue
+	var ripe := []
+	for k in crops: if crops[k] <= now: ripe.append(k)
+	for k in ripe:
 		var a: PackedStringArray = k.split(":")
 		var w: GlobeWorld = worlds[int(a[0])]
 		if w == null or not w.is_loaded(int(a[1]), int(a[3])): continue
@@ -698,10 +740,11 @@ func _slow(dt: float) -> void:
 			elif p.food <= 0 and p.hp > 8: hurt(p, 0.5 * dt, "hunger")
 			if Engine.get_process_frames() % 300 < 31: p.stat_dirty = true
 		if p.b >= 0 and Data.planets[p.b].kind == "station" and p.pos[1] < 50 and p.veh == "": teleport(p, p.b, STATION_ARRIVAL)
-	for k in boxes:
-		if boxes[k].type == "furnace": _furnace(k, boxes[k], dt)
+	for k in fires.keys():
+		if not boxes.has(k) or not _furnace(k, boxes[k], dt): fires.erase(k)
 
-func _furnace(k: String, f: Dictionary, dt: float) -> void:
+## Returns false when it has nothing to do until somebody changes what is in it.
+func _furnace(k: String, f: Dictionary, dt: float) -> bool:
 	var s: Array = f.slots # 0 input, 1 fuel, 2 output
 	var r: Dictionary = Game.furnace_recipe(s[0][0]) if s[0] else {}
 	var ok = not r.is_empty() and (s[2] == null or (s[2][0] == r.out.item and s[2][1] + int(r.out.count) <= 99))
@@ -709,14 +752,14 @@ func _furnace(k: String, f: Dictionary, dt: float) -> void:
 		if f.prog > 0:
 			f.prog = 0.0
 			_box_changed(k)
-		return
+		return false
 	if f.burn <= 0:
 		var fu := float(Data.item(s[1][0]).get("fuel", 0)) if s[1] else 0.0
 		if fu <= 0:
 			if s[1] and "logs" in Data.item(s[1][0]).get("groups", []) or (s[1] and "planks" in Data.item(s[1][0]).get("groups", [])): fu = 1.5
 			else:
 				f.prog = 0.0
-				return
+				return false
 		f.burn = fu
 		s[1] = [s[1][0], s[1][1] - 1, 0] if s[1][1] > 1 else null
 	f.prog += dt / float(r.time)
@@ -726,26 +769,44 @@ func _furnace(k: String, f: Dictionary, dt: float) -> void:
 		s[0] = [s[0][0], s[0][1] - 1, 0] if s[0][1] > 1 else null
 		s[2] = [r.out.item, (s[2][1] if s[2] else 0) + int(r.out.count), 0]
 	_box_changed(k)
+	return true
 
 func _box_changed(k: String) -> void:
 	mark("box", k)
+	if boxes[k].type == "furnace": fires[k] = true
 	for p in players.values(): if p.box == k: send(p, "box", [k, boxes[k]])
 
 # ------------------------------------------------------------------ animals
+const LAZY := 45.0 ## animals farther than this from everybody think only every third step
 func _animals(b: int, dt: float) -> void:
 	var pl: Dictionary = Data.planets[b]
 	var w: GlobeWorld = worlds[b]
 	var set_: Dictionary = beasts[b]
 	var here := players.values().filter(func(p): return p.ready and p.started and p.b == b and p.pos[1] < 400)
+	if here.is_empty():
+		set_.clear()
+		return
+	var by := {}
+	for p in here: by[p.peer] = p
+	var step := dt
 	for id in set_.keys():
 		var a: Dictionary = set_[id]
-		var near = null
+		a.wait += step
+		if a.dist > LAZY and (ticks + id) % 3: continue
+		dt = a.wait
+		a.wait = 0.0
+		a.still = true
+		var near = by.get(a.who)
 		var nd := 1e9
-		for p in here:
-			var d := Vector2(Space.wrap_dx(pl, p.pos[0] - a.x), p.pos[2] - a.z).length()
-			if d < nd:
-				nd = d
-				near = p
+		if near != null: nd = Vector2(Space.wrap_dx(pl, near.pos[0] - a.x), near.pos[2] - a.z).length()
+		if nd > 90 or (ticks + id) % 6 == 0: # who is closest is looked up about once a second
+			for p in here:
+				var d := Vector2(Space.wrap_dx(pl, p.pos[0] - a.x), p.pos[2] - a.z).length()
+				if d < nd:
+					nd = d
+					near = p
+			a.who = near.peer
+		a.dist = nd
 		if nd > 110 or not w.is_loaded(int(floor(a.x)), int(floor(a.z))):
 			set_.erase(id)
 			continue
@@ -769,6 +830,7 @@ func _animals(b: int, dt: float) -> void:
 			speed = float(k.speed) * 1.2
 			if nd < 2.0 and randf() < dt * 1.2: hurt(near, 3, "animal")
 		if not a.go: continue
+		a.still = false
 		var nx: float = a.x + sin(a.yaw) * speed * dt
 		var nz: float = a.z + cos(a.yaw) * speed * dt
 		var ix := int(floor(nx))
@@ -795,9 +857,10 @@ func _animals(b: int, dt: float) -> void:
 		elif ny < 0: a.t = 0.0
 		else: a.x = nx; a.y = float(ny); a.z = nz
 	for p in here:
+		if randf() > step * 0.9: continue
 		var close := 0
 		for a in set_.values(): if absf(Space.wrap_dx(pl, a.x - p.pos[0])) < 70 and absf(a.z - p.pos[2]) < 70: close += 1
-		if close >= 12 or randf() > dt * 0.9: continue
+		if close >= 12: continue
 		var ang := randf() * TAU
 		var r := randf_range(24, 56)
 		var x: float = fposmod(p.pos[0] + cos(ang) * r, pl.width)
@@ -820,7 +883,8 @@ func _animals(b: int, dt: float) -> void:
 		if k.habitat == "land" and Data.blocks[w.get_block(ix, top, iz)].get("pattern") == "leaves": continue
 		for i in (1 if wet or k.priority > 1 else randi_range(1, 3)):
 			next_id += 1
-			set_[next_id] = {"kind": Data.animals.find(k), "x": x + i * 0.8, "y": y, "z": z, "yaw": 0.0, "t": 0.0, "go": false, "hp": float(k.health), "hurt": 0.0, "angry": 0.0}
+			set_[next_id] = {"kind": Data.animals.find(k), "x": x + i * 0.8, "y": y, "z": z, "yaw": 0.0, "t": 0.0, "go": false, "hp": float(k.health), "hurt": 0.0, "angry": 0.0,
+				"who": p.peer, "dist": 0.0, "wait": 0.0, "still": false}
 
 func act_hit(p: Dictionary, a: Array) -> void:
 	if p.b < 0 or not beasts.has(p.b) or not beasts[p.b].has(int(a[0])): return
