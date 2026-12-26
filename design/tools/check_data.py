@@ -9,10 +9,10 @@ import os
 TOWN = f"{D}/../game/project/data/blocks.places.json"   # what ruins and towns are built of: kept by the people who build those
 TOWN = json.load(open(TOWN))["blocks"] if os.path.exists(TOWN) else []
 bi = {b["id"]: b for b in B}; ids = {**{b["id"]: b for b in B + TOWN}, **{i["id"]: i for i in I}}
-for f in ("blocks", "items"):   # what farm.py adds
-    p_ = f"{D}/../game/project/data/{f}.farm.json"
-    if os.path.exists(p_):
-        for x in json.load(open(p_))[f]: ids.setdefault(x["id"], x); f == "blocks" and bi.setdefault(x["id"], x)
+import glob
+for f in ("blocks", "items"):   # what other parts add in files of their own: farm, creatures, gear...
+    for p_ in sorted(glob.glob(f"{D}/../game/project/data/{f}.*.json")):
+        for x in json.load(open(p_)).get(f, []): ids.setdefault(x["id"], x); f == "blocks" and bi.setdefault(x["id"], x)
 groups = {}
 for x in B + I:
     for g in x.get("groups", []): groups.setdefault("#" + g, set()).add(x["id"])

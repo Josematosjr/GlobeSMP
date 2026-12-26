@@ -47,10 +47,22 @@ var _next := 0.0 ## until it looks somewhere else
 var _shake := 0.0 ## seconds left of shaking itself
 var _rest_wait := 6.0
 var _q: Array[Quaternion] = []
+# what enemies do, see MonsterMoves
+var act := "" ## the attack: bite, lunge, charge, slam ...
+var wind := 0.0 ## 0..1 while it gets ready
+var blow := 0.0 ## 1..0 right after it struck
+var jaw := 0.0 ## 0 closed, 1 wide open
+var rush := 0.0 ## 0..1 in the middle of a jump, a dive or a charge
+var daze := 0.0 ## seconds it still sees stars
+var angry := false
+var k_glare := false
+var _ready_in := 0.0
+var _rushing := 0.0
 
 func _init(of := 0, number := 0) -> void:
 	kind = of
 	id = number
+	k_glare = Data.animals and Data.animals[of].has("glare")
 	time = (number * 7.31) if number else 0.0
 	add_child(skel)
 	skel.add_child(body)
@@ -59,13 +71,13 @@ func _init(of := 0, number := 0) -> void:
 
 # ------------------------------------------------------------------ building, in the background
 static func _make(kind_: int, bald: bool, out: Dictionary) -> void:
-	var b := BeastShapes.new().build(Data.animals[kind_], bald)
+	var b := MonsterShapes.of(Data.animals[kind_]).build(Data.animals[kind_], bald)
 	out.sh = b
 	out.arrays = b.s.arrays()
 	out.images = {0: Coat.new().paint(b.s)}
 
 static func _coat(kind_: int, n: int, shapes: BeastShapes, out: Dictionary) -> void:
-	out.images[n] = Coat.new().paint(BeastShapes.new().build(Data.animals[kind_], shapes.shorn, n).s)
+	out.images[n] = Coat.new().paint(MonsterShapes.of(Data.animals[kind_]).build(Data.animals[kind_], shapes.shorn, n).s)
 
 ## The shared parts of a kind, or {} while they are being made. wait: make them now.
 static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
@@ -95,6 +107,7 @@ static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/beast.gdshader")
 		mat.set_shader_parameter("coat", ImageTexture.create_from_image(m.images[n]))
+		if Data.animals[kind_].has("glare") or Data.animals[kind_].get("fades", false): mat.set_shader_parameter("lift", 0.2)
 		m.coats[n] = mat
 		m.images.erase(n)
 	return m
@@ -192,6 +205,35 @@ func move(dt: float, speed: float, spin: float, see: Variant = null, climb := 0.
 		"jelly": _jelly(dt)
 		"squid": _squid(dt, climb)
 		"eel": _eel(dt, climb)
+		_: MonsterMoves.move(self, dt, see, climb)
+	_act(dt)
+
+## It gets ready for an attack, seconds before it strikes.
+func threaten(what: String, sec: float) -> void:
+	act = what
+	_ready_in = maxf(sec, 0.05)
+	blow = 0.0
+func dash(what: String, sec: float) -> void: ## on its way through the air or straight ahead
+	act = what
+	_ready_in = 0.0
+	_rushing = sec
+	_squash.y += 5.0
+func strike(what: String) -> void:
+	act = what
+	_ready_in = 0.0
+	_rushing = 0.0
+	blow = 1.0
+	_squash.y -= 4.0 if what in ["slam", "lunge"] else 0.0
+
+func _act(dt: float) -> void:
+	_ready_in -= dt
+	_rushing -= dt
+	daze -= dt
+	wind = lerpf(wind, 1.0, 1.0 - exp(-7.0 * dt)) if _ready_in > 0.0 else lerpf(wind, 0.0, 1.0 - exp(-16.0 * dt))
+	rush = lerpf(rush, 1.0 if _rushing > 0.0 else 0.0, 1.0 - exp(-12.0 * dt))
+	blow = maxf(0.0, blow - dt * 2.6)
+	jaw = lerpf(jaw, clampf(wind + rush, 0.0, 1.0) if act != "slam" and act != "sweep" else wind * 0.4, 1.0 - exp(-18.0 * dt)) if blow <= 0.0 or blow < 0.85 else lerpf(jaw, 0.0, 1.0 - exp(-40.0 * dt))
+	MonsterMoves.pose(self)
 
 func _eyes(b: int) -> void:
 	skel.set_bone_pose_scale(b, Vector3(1, 0.12 if _blink < 0.0 or flash > 0.0 else 1.0, 1))
@@ -279,6 +321,8 @@ func _quad(dt: float, see: Variant) -> void:
 	var chew := sin(time * 9.0) * 0.09 * _eat
 	var nod := sin(p * 2.0 + 0.6) * 0.09 * walk - rock * 0.55
 	_rot(S.NECK, nod + _eat * down * share + run * 0.18 - _gaze.y * 0.35 + jolt * -0.4, _gaze.x * 0.42 + bend * 1.3, shake * 1.5)
+	if k_glare: # enemies hold the head low and forward, and throw it when they bite
+		nod += 0.16 * float(angry) + 0.3 * wind - 0.5 * blow + 0.25 * rush
 	_rot(S.HEAD, chew - _eat * down * (share - 0.55) - nod * 0.7 - run * 0.1 - _gaze.y * 0.6, _gaze.x * 0.5 + bend * 0.6, _gaze.x * 0.16 - shake * 2.6)
 	_eyes(S.EYES)
 	# ears and tail follow late; ears flick now and then and lie back when it runs or is hit
