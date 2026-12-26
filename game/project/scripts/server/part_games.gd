@@ -16,8 +16,10 @@ var lost := {} ## player id -> time (ms) until which their place is kept
 var looking := {} ## peer -> true: has the games screen open
 var stale := true ## the list of games changed
 var next := 1
+var tables: GameSeats ## games at a table in the world
 
 func start() -> void:
+	tables = GameSeats.new(self)
 	for id in s.part("bank").pots.keys(): # the server stopped in the middle of a game
 		if id.begins_with("game:"): s.pay("pot:" + id, id.get_slice(":", 2), s.purse("pot:" + id), "game was stopped")
 	for id in s.ships.keys(): # vehicles of races
@@ -45,6 +47,10 @@ func act(p: Dictionary, _kind: String, a: Array) -> void:
 		"join": if a.size() > 1: join(p, rounds.get(str(a[1])))
 		"watch": if a.size() > 1: watch(p, rounds.get(str(a[1])))
 		"leave": leave(p)
+		"sit": if a.size() > 1 and rounds.has(str(a[1])): # somebody stands beside the table
+			var t: Round = rounds[str(a[1])]
+			if p.b == t.at.get("b", -9) and Vector2(Space.wrap_dx(Data.planets[p.b], p.pos[0] - t.at.x), p.pos[2] - t.at.z).length() < GameSeats.JOIN + 1.0: tables.use(p, t.at)
+		"emote": if a.size() > 1 and a[1] is int: tables.emote(p, a[1])
 		"do":
 			if r and r.phase == Games.PLAY and a.size() > 1:
 				var q := r.seat(p.id)
@@ -92,6 +98,14 @@ func open(p: Dictionary, kind: String, at := {}) -> Round:
 	if round_of(p):
 		if round_of(p).phase != Games.LOBBY and not round_of(p).seat(p.id).is_empty(): return null
 		leave(p)
+	if g.where == "table":
+		if trouble(p) != "":
+			s.tell(p, trouble(p), "#ffd27a")
+			return null
+		if at.is_empty(): at = tables.place(p)
+		if at.is_empty() or tables.chairs(at).size() < 2:
+			s.tell(p, "There is no room to sit around a table here. Find some level ground.", "#ffd27a")
+			return null
 	var r: Round = load("res://scripts/server/round_%s.gd" % kind).new()
 	r.hub = self
 	r.s = s
@@ -100,11 +114,12 @@ func open(p: Dictionary, kind: String, at := {}) -> Round:
 	r.game = g
 	r.options = Games.usual(g)
 	r.at = at
+	if at: r.chairs = tables.chairs(at)
 	r.host = p.id
 	r.rng.randomize()
 	rounds[r.id] = r
 	join(p, r)
-	if at.is_empty() or s.players.size() > 1: _invite(p, r)
+	_invite(p, r)
 	return r
 
 func _invite(p: Dictionary, r: Round) -> void:
@@ -128,19 +143,26 @@ func join(p: Dictionary, r: Round, show_it := false) -> void:
 	var was := r.seat(p.id)
 	if round_of(p) == r and not was.is_empty(): return
 	if r.phase != Games.LOBBY and was.is_empty():
+		if r.game.where == "table": s.tell(p, "They are playing already. You can watch at the table and join the next game.", "#ffd27a")
 		watch(p, r)
 		return
-	if r.seats.size() >= int(r.game.max):
+	if r.game.where == "table" and trouble(p) != "":
+		s.tell(p, trouble(p), "#ffd27a")
+		return
+	if r.seats.size() >= r.most():
 		for q in r.seats: if q.bot: # a real player goes first
 			r.seats.erase(q)
 			break
-	if r.seats.size() >= int(r.game.max):
+	if r.seats.size() >= r.most():
 		s.tell(p, "%s is full." % r.game.name, "#ffd27a")
 		return
 	leave(p)
 	where[p.id] = r.id
 	r.watchers.erase(p.id)
 	r.seats.append({"id": p.id, "name": p.name, "bot": false, "ready": r.host == p.id, "state": "in"})
+	if r.game.where == "table":
+		tables.seat(r, r.seats[-1])
+		tables.sit(r, p)
 	r.changed = true
 	stale = true
 	if show_it: s.send(p, "games", {"k": "show"})
@@ -210,10 +232,11 @@ func begin(r: Round, by: Dictionary) -> void:
 		if r.stake > 0 and p.credits < r.stake:
 			s.tell(by, "%s doesn't have %s." % [q.name, Kit.money(r.stake)], "#ffd27a")
 			return
-	while r.seats.size() < int(r.game.get("fill", r.game.min)) and r.game.get("bots", true) and r.add_bot(): pass
+	while r.seats.size() < mini(r.most(), int(r.game.get("fill", r.game.min))) and r.game.get("bots", true) and r.add_bot(): pass
 	if r.seats.size() < int(r.game.min):
 		s.tell(by, "%s needs at least %d players." % [r.game.name, int(r.game.min)], "#ffd27a")
 		return
+	if r.game.where == "table": r.seats.sort_custom(func(a, b): return a.chair < b.chair) # the turn goes round the table
 	r.pot = 0
 	for q in r.people(): if r.stake > 0 and s.pay(q.id, "pot:game:%s:%s" % [r.id, q.id], r.stake, "bet on " + r.game.id): r.pot += r.stake
 	r.results = []
@@ -290,7 +313,18 @@ func home(p: Dictionary, quiet := false) -> void:
 
 func loaded(p: Dictionary) -> void: home(p, true) # the server stopped while they were in a game
 
+func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
+	if Data.blocks[id].get("use", "") != "games": return false
+	tables.use(p, tables.table_of(p.b, x, y, z, id))
+	return true
+
 func stops(p: Dictionary, kind: String, a: Array) -> bool:
+	if kind == "break" and not rounds.is_empty() and p.b >= 0 and a.size() > 2: # nobody takes the table away while people play
+		var id: int = s.world(p.b).get_block(int(a[0]), int(a[1]), int(a[2]))
+		if id > 0 and Data.blocks[id].get("use", "") == "games" and tables.round_at(tables.table_of(p.b, int(a[0]), int(a[1]), int(a[2]), id)):
+			s.undo(p, int(a[0]), int(a[1]), int(a[2]))
+			s.tell(p, "People are playing here.", "#ffd27a")
+			return true
 	if not inside(p) or kind in FREE: return false
 	var r := round_of(p)
 	if r and r.allows(p, kind, a): return false
@@ -353,7 +387,7 @@ func joined(p: Dictionary) -> void:
 	if r == null: return
 	var q := r.seat(p.id)
 	lost.erase(p.id)
-	if q.get("state", "") != "away" or r.phase not in [Games.COUNT, Games.PLAY] or (r.game.get("where", "") != "table" and trouble(p) != ""):
+	if q.get("state", "") != "away" or r.phase not in [Games.COUNT, Games.PLAY] or trouble(p) != "":
 		where.erase(p.id)
 		if not q.is_empty(): r.out(q)
 		return
@@ -368,6 +402,7 @@ func joined(p: Dictionary) -> void:
 # ------------------------------------------------------------------ all the time
 func step(dt: float) -> void:
 	if rounds.is_empty() and not stale: return
+	tables.step(dt)
 	var now := Time.get_ticks_msec()
 	for pid in lost.keys(): if now > lost[pid]:
 		lost.erase(pid)
@@ -389,6 +424,7 @@ func step(dt: float) -> void:
 		elif r.changed:
 			r.changed = false
 			for p in r.here(): _push(r, p)
+			tables.changed(r)
 			stale = true
 	if stale:
 		stale = false
@@ -452,7 +488,7 @@ func _reward(p: Dictionary, r: Round, won: bool, real: int) -> int:
 
 ## After the results: everybody goes home, and the same people can play again.
 func _again(r: Round) -> void:
-	for p in r.here(): home(p)
+	if r.game.where != "table": for p in r.here(): home(p)
 	r.over()
 	if r.stage: r.stage.clear(s)
 	r.stage = null
@@ -483,6 +519,7 @@ func _close(r: Round) -> void:
 	for q in r.people(): # nobody is left to win it
 		var pot := "pot:game:%s:%s" % [r.id, q.id]
 		if s.purse(pot) > 0: s.pay(pot, "globe", s.purse(pot), "left " + r.game.id)
+	tables.close(r)
 	rounds.erase(r.id)
 	stale = true
 

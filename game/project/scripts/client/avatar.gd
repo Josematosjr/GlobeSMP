@@ -387,6 +387,12 @@ var _skip := 0
 var eating := false ## holds what is in the hand to the mouth, see meal.gd
 var _eat := Vector2.ZERO ## how close the hand is to the mouth, and its speed
 var _meal := 0.0
+var playing := false ## sits at a table and plays, see orbit_board.gd: cards in the left hand, playing_act with the right one
+var has_cards := false
+var playing_act := ""
+var playing_t := 0.0
+var _cards := 0.0
+var _act := 0.0
 var on_bite := Callable() ## told where the mouth is with every bite
 var on_step := Callable() ## told how hard a foot came down, at a run or after a fall
 
@@ -520,6 +526,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		var pose := {Figure.LEG_R: Vector3(1.5, 0, 0.08), Figure.SHIN_R: Vector3(-1.4, 0, 0), Figure.LEG_L: Vector3(1.5, 0, -0.08), Figure.SHIN_L: Vector3(-1.4, 0, 0), Figure.ARM_R: Vector3(0.6, 0, 0.1), Figure.FORE_R: Vector3(0.85, 0, 0),
 			Figure.ARM_L: Vector3(0.6, 0, -0.1), Figure.FORE_L: Vector3(0.85, 0, 0), Figure.TORSO: Vector3(0.04 + sin(_time * 1.7) * 0.012, 0, 0), Figure.HIPS: Vector3.ZERO}
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _sit)
+		if playing or _cards > 0.01: _play(dt)
 	# ---- a fight
 	var weapon := -INF
 	var turned := 0.0
@@ -688,6 +695,33 @@ func _fight(dt: float, anim: int, _pitch: float) -> bool:
 	return blow or f.ready > 0.01 or f.guard > 0.01 or f.aim > 0.01 or f.kick > 0.01
 
 ## How high the arm is while hitting: quickly up, faster down and a little too far, then it settles.
+## Hands of somebody at a table.
+func _play(dt: float) -> void:
+	_cards = near(_cards, 1.0 if playing else 0.0, 9, dt)
+	_act = near(_act, 1.0 if playing_act != "" else 0.0, 13, dt)
+	var beat := sin(playing_t * 13.0)
+	var l := [Vector3(0.95, 0, 0.12), Vector3(1.05, 0, 0.35)] if has_cards else [Vector3(0.8, 0, 0.1), Vector3(0.6, 0, 0.4)]
+	var rest := [Vector3(0.8, 0, -0.05), Vector3(0.6, 0, -0.45)]
+	var r := rest
+	var body := 0.0
+	match playing_act:
+		"play": r = [Vector3(lerpf(0.9, 1.35, sin(minf(playing_t * 4.0, PI))), 0, -0.1), Vector3(0.25, 0, -0.1)]
+		"draw": r = [Vector3(1.25, 0, 0.25), Vector3(0.3, 0, 0)]
+		"call", "wave": r = [Vector3(2.75, 0, 0.35), Vector3(0.35, 0, 0.45 * beat)]
+		"think": r = [Vector3(1.0, 0, -0.2), Vector3(1.9, 0, -0.5)]
+		"laugh":
+			body = 0.16 + 0.07 * beat
+			_head.x = maxf(_head.x, 0.25)
+		"clap":
+			r = [Vector3(1.15, 0, -0.18 + 0.16 * beat), Vector3(0.6, 0, -0.3)]
+			if not has_cards: l = [Vector3(1.15, 0, 0.18 - 0.16 * beat), Vector3(0.6, 0, 0.3)]
+	var k := _cards * _sit
+	_p[Figure.ARM_L] = _p[Figure.ARM_L].lerp(l[0], k)
+	_p[Figure.FORE_L] = _p[Figure.FORE_L].lerp(l[1], k)
+	_p[Figure.ARM_R] = _p[Figure.ARM_R].lerp(rest[0].lerp(r[0], _act), k)
+	_p[Figure.FORE_R] = _p[Figure.FORE_R].lerp(rest[1].lerp(r[1], _act), k)
+	_p[Figure.TORSO].x += body * _act
+
 static func _chop(k: float) -> float:
 	if k < 0.34: return 1.0 - pow(1.0 - k / 0.34, 2.0)
 	if k < 0.54: return lerpf(1.0, -0.22, pow((k - 0.34) / 0.2, 1.6))
