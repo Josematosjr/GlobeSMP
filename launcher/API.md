@@ -1,0 +1,64 @@
+# Launcher and backend: how the game plugs in
+
+Owned by the launcher thread. The game thread's CONTRACTS.md can point here or override it; say so in that file if it does.
+
+The backend is one Go program with a SQLite file. Default address `http://127.0.0.1:8787`. Everything is JSON unless noted.
+Errors are always `{"error":{"code":"...","message":"..."}}`.
+
+## 1. How the launcher starts the game
+
+The launcher runs the executable named in the signed release manifest, with the release's folder as working directory and these environment variables (never command-line arguments, because other programs can read those):
+
+| Variable | Example | Meaning |
+|---|---|---|
+| `GLOBE_LAUNCHED` | `1` | Started by the launcher |
+| `GLOBE_SERVER` | `127.0.0.1:24565` | Game server to join (host:port) |
+| `GLOBE_SERVER_ID` | `main` | Which server; room for more later |
+| `GLOBE_PLAY_TOKEN` | opaque text | Send this to the game server when joining. Never log it |
+| `GLOBE_PLAYER_ID` | `p_...` | Stable player id, for display/debug only. The server must use the id it gets from the backend |
+| `GLOBE_PLAYER_NAME` | `Jose` | Display name, same caveat |
+| `GLOBE_BUILD` | `12` | Installed build number |
+
+In Godot: `OS.get_environment("GLOBE_PLAY_TOKEN")`. With no `GLOBE_LAUNCHED`, the game may offer an offline/dev join.
+
+## 2. How the game server checks a player
+
+The game server needs `GLOBE_BACKEND_URL` and `GLOBE_SERVER_KEY` in its environment. With neither set it may run in dev mode and trust names; with them set it must refuse players the backend refuses.
+Every call below carries `Authorization: Bearer <GLOBE_SERVER_KEY>`. The key never goes in the game client.
+
+`POST /v1/server/redeem` `{"token":"<GLOBE_PLAY_TOKEN>"}`
+- 200 `{"player_id":"p_...","username":"Jose","role":"player"|"admin"}`
+- 401 `bad_token` (expired, signed out, for another server), 403 `banned`
+
+A play token lasts 12 hours and works again after a disconnect. Use `player_id` as the save key, never the name. `role: admin` allows admin mode.
+
+## 3. What the game server reports
+
+`POST /v1/server/heartbeat` `{"players":3,"max_players":40,"build":12}` every 15 s. The launcher shows the server as offline after 45 s without one.
+
+`PUT /v1/server/worlds/{world}` once at start, for each world:
+`{"name":"Earth","width":8192,"depth":4096,"wraps_x":true,"order":1}` (sizes in blocks; world ids are lowercase `a-z0-9_-`)
+
+`POST /v1/server/worlds/{world}/tiles` `{"tiles":[{"x":0,"z":0,"rgb":"<base64>"}]}`
+- The map is cut into cells of 64x64 blocks. `x = floor(block_x/64)`, `z = floor(block_z/64)`, both from 0 up to the world size.
+- `rgb` is 16x16 pixels, 3 bytes each (768 bytes), top row = north (lowest z), left = west. One pixel is 4x4 blocks: top block colour, shaded by height if you like.
+- Send a tile when it is first discovered and again (at most every 30 s or so) when its blocks changed. Up to 256 per call.
+
+`POST /v1/server/players/{player_id}/discoveries`
+`{"world":"earth","cells":[[12,7],[13,7]],"places":[{"id":"poi_31","name":"Old Harbor","kind":"structure","x":812,"z":470}]}`
+Safe to repeat. A player only ever receives tiles for cells reported here, so undiscovered land never reaches their computer. Up to 1024 cells per call.
+
+`PUT /v1/server/players/{player_id}/summary` every 30 s or so and when they leave:
+`{"world":"earth","x":812,"z":470,"credits":250,"nation":"Atlantis","playtime_s":5400}` (all optional; omitted fields keep their value)
+
+If the backend is down, keep the game running and retry later; only new joins fail.
+
+## 4. Releases
+
+A release is a folder per platform, exported from Godot. Publish with:
+
+    globe-backend release --platform windows --version 0.1.0 --exe Globe.exe --dir path/to/export --notes "What changed"
+    globe-backend release --platform linux   --version 0.1.0 --exe Globe.x86_64 --dir path/to/export
+
+It hashes every file, signs the manifest and assigns the next build number. The launcher downloads only files that changed, so exporting a separate `.pck` (not embedded) keeps updates small. Going back to an old version = publishing the old folder again.
+The game must not write inside its own folder; use `user://`.
