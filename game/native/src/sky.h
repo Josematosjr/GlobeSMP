@@ -30,7 +30,7 @@ struct SkyCol {
 	uint16_t paint = 0, low_paint = 0; // other ground: an old road, lava
 	uint8_t biome = 0, low_biome = 0, n = 0;
 	uint8_t shaft = 0; // 1: the way up along a root stem, 2: with climbing vines
-	bool clear = false, plants = true;
+	bool clear = false, plants = true, low_clear = false; // clear: nothing large grows here
 	SkySlab more[8]; // small islands, root bridges, stems, arches
 	bool isle() const { return top > 0; }
 	void add(int bot_, int top_, uint8_t b, uint8_t what) {
@@ -59,8 +59,8 @@ inline const SkyWell &sky_well(const Generator &g, double x, double z) {
 	thread_local struct { const Generator *g = nullptr; uint32_t seed = 0; int cx = 0, cz = 0; SkyWell w; } memo[16];
 	const int cx = int(std::floor(x / SKY_WELL)), cz = int(std::floor(z / SKY_WELL));
 	auto &m = memo[(uint32_t(cx) * 3u + uint32_t(cz) * 5u) & 15];
-	if (m.g == &g && m.seed == g.seed && m.cx == cx && m.cz == cz) return m.w;
-	m.g = &g; m.seed = g.seed; m.cx = cx; m.cz = cz;
+	if (m.g == &g && m.seed == g.key() && m.cx == cx && m.cz == cz) return m.w;
+	m.g = &g; m.seed = g.key(); m.cx = cx; m.cz = cz;
 	const uint32_t q = hash2(imod(cx, g.W / SKY_WELL), cz, g.seed ^ 14004);
 	SkyWell w;
 	w.x = (cx + 0.32 + 0.36 * h01(mix32(q + 1))) * SKY_WELL; w.z = (cz + 0.32 + 0.36 * h01(mix32(q + 2))) * SKY_WELL;
@@ -282,8 +282,8 @@ struct SkyNear {
 inline const SkyNear &sky_near(const Generator &g, int cx, int cz) {
 	thread_local SkyNear memo[64];
 	SkyNear &m = memo[(uint32_t(cx) * 5u + uint32_t(cz) * 23u) & 63];
-	if (m.g == &g && m.seed == g.seed && m.cx == cx && m.cz == cz) return m;
-	m.g = &g; m.seed = g.seed; m.cx = cx; m.cz = cz;
+	if (m.g == &g && m.seed == g.key() && m.cx == cx && m.cz == cz) return m;
+	m.g = &g; m.seed = g.key(); m.cx = cx; m.cz = cz;
 	SkyIsle wide[25];
 	for (int i = 0; i < 25; i++) wide[i] = sky_make_main(g, cx + i % 5 - 2, cz + i / 5 - 2);
 	for (int i = 0; i < 9; i++) m.mains[i] = wide[(i / 3 + 1) * 5 + i % 3 + 1];
@@ -320,6 +320,9 @@ inline const SkyNear &sky_near(const Generator &g, int cx, int cz) {
 					o.biome = c.biome; o.base = c.top;
 				}
 				if (roll >= g.biomes[o.biome].arches) continue;
+				bool built = false; // where a place stands, no arch does
+				for (const Pad &p : g.pads) { if (bool(p.flags & PAD_BELOW) != bool(below)) continue; const float dx = float(g.gap_x(o.x, p.x)), dz = float(o.z - p.z), r = p.r + p.edge + 50; built = built || dx * dx + dz * dz < r * r; }
+				if (built) continue;
 				static const float DIR[4][2] = { { 1, 0 }, { 0, 1 }, { 0.7071f, 0.7071f }, { 0.7071f, -0.7071f } };
 				o.ux = DIR[mix32(q + 5) & 3][0]; o.uz = DIR[mix32(q + 5) & 3][1];
 				o.q = (q & ~7u) | uint32_t(mix32(q + 21) % 5);
@@ -371,7 +374,14 @@ inline void sky_low(const Generator &g, int x, int z, SkyCol &c) {
 	}
 	if (h < SKY_SEA + 1.0f) { c.low_wet = SKY_SEA; h = SKY_SEA - 1.0f - (SKY_SEA + 1.0f - h) * 0.8f; c.low_paint = 0; }
 	c.low = clampf(h, 7.0f, 90.0f);
+	if (g.pads.empty()) return;
+	Surface s;
+	s.wet = c.low_wet; s.paint = c.low_paint;
+	h = c.low;
+	if (g.level_pads(imod(x, g.W), z, h, s, true)) c.low_clear = true;
+	c.low = h; c.low_wet = h > SKY_SEA + 0.5f ? 0 : s.wet; c.low_paint = s.paint;
 }
+inline float sky_ground(const Generator &g, int x, int z) { SkyCol c; sky_low(g, x, z, c); return c.low; }
 
 // How far inside a main island a place is, and in which.
 inline float sky_inside(const Generator &g, const SkyNear &m, double fx, double fz, const SkyIsle *&isle) {
@@ -418,7 +428,7 @@ inline SkyCol sky_at(const Generator &g, int x, int z, bool ground = true) {
 			const float hang = g.n2(fx, fz, 512, 1661) + g.n2(fx, fz, 128, 1662) * 0.3f, k = smooth(0.08f, 0.45f, hang) * smooth(0.05f, 0.12f, e);
 			if (k > 0) {
 				const float bot = c.bot - k * (15.0f + g.n2(fx, fz, 32, 1663) * 8.0f + g.pillars(fx, fz, 64, 1664, 0.7f, 8, 17, 10, 36, true) + g.pillars(fx, fz, 32, 1665, 0.5f, 3, 7, 5, 20, true));
-				const float hold = k > 0.3f ? g.pillars(fx, fz, 256, 1666, 0.6f, 24, 46, 1, 1, true) : 0.0f; // 0 to 1 towards the middle of a pillar
+				const float hold = k > 0.3f && !c.low_clear ? g.pillars(fx, fz, 256, 1666, 0.6f, 24, 46, 1, 1, true) : 0.0f; // 0 to 1 towards the middle of a pillar
 				const float gap = std::max(12.0f, bot - c.low) * (1 - smooth(0.0f, 0.55f, hold * 2.0f));
 				c.bot = int16_t(std::min(float(c.bot), c.low + std::max(1.0f, gap)));
 			}
@@ -447,6 +457,13 @@ inline SkyCol sky_at(const Generator &g, int x, int z, bool ground = true) {
 		dep = (f + smooth(0.45f, 0.9f, q - f)) * 9.0f;
 		dep += std::max(0.0f, g.n2(fx, fz, 16, 1331) - 0.06f) * 30.0f * std::min(1.0f, t * 5.0f) + std::max(0.0f, n8) * 5.0f;
 		c.bot = int16_t(clampf(std::min(s->base - dep, float(c.top - 4)), CLOUD_LO - 12.0f, 230.0f));
+	}
+	if (c.isle() && !g.pads.empty()) { // level ground for what is built here
+		Surface t;
+		t.wet = c.wet; t.paint = c.paint;
+		float h = c.top + 0.5f;
+		if (g.level_pads(imod(x, g.W), z, h, t)) { c.clear = true; c.plants = t.plants; c.tower = 999; }
+		c.top = int16_t(std::max(h, c.bot + 3.0f)); c.wet = t.wet > c.top ? t.wet : 0; c.paint = t.paint;
 	}
 	for (const SkyIsle &i : m.minis) {
 		const float dx = float(fx - i.x), dz = float(fz - i.z), d2 = dx * dx + dz * dz;
@@ -489,6 +506,8 @@ inline SkyCol sky_at(const Generator &g, int x, int z, bool ground = true) {
 		const bool below = o.base < CLOUD_LO;
 		if (below && !ground) continue;
 		if (o.kind == O_ARCH) {
+			const float ax = float(x - o.x), az = float(z - o.z), far = o.rad * 1.8f;
+			if (ax * ax + az * az > far * far) continue; // its bends would come back around out there
 			int b1, t1;
 			const int floor = below ? int(c.low) : (c.isle() ? c.top : CLOUD_LO);
 			if (!g.over_at(o, x, z, floor, b1, t1)) continue;
@@ -536,7 +555,6 @@ inline Surface sky_shape(const Generator &g, int x, int z) {
 	if (what == SK_ROOT || what == SK_STEM) s.paint = g.sky_root;
 	else if (c.isle()) s.paint = c.paint;
 	s.solid = true;
-	if (c.isle() && !g.pads.empty()) g.level_pads(x, z, s.h, s);
 	return s;
 }
 // The landscape a place belongs to, also between the islands. low: under the clouds.
@@ -569,9 +587,9 @@ inline const SkyGiant &sky_giant(const Generator &g, int cx, int cz, bool low = 
 	thread_local SkyGiant memos[2][256];
 	SkyGiant *memo = memos[low];
 	SkyGiant &t = memo[(uint32_t(cx) * 7u + uint32_t(cz) * 131u) & 255];
-	if (t.g == &g && t.seed == g.seed && t.key[0] == cx && t.key[1] == cz) return t;
+	if (t.g == &g && t.seed == g.key() && t.key[0] == cx && t.key[1] == cz) return t;
 	t = SkyGiant();
-	t.g = &g; t.seed = g.seed; t.key[0] = cx; t.key[1] = cz;
+	t.g = &g; t.seed = g.key(); t.key[0] = cx; t.key[1] = cz;
 	Rng r{ hash2(imod(cx, g.W / SKY_GIANT), cz, g.seed ^ (low ? 13103u : 13003u)) };
 	const int x = cx * SKY_GIANT + 8 + r.range(SKY_GIANT - 16), z = cz * SKY_GIANT + 8 + r.range(SKY_GIANT - 16);
 	const float roll = r.f();
@@ -579,7 +597,7 @@ inline const SkyGiant &sky_giant(const Generator &g, int cx, int cz, bool low = 
 	SkyCol c;
 	if (low) sky_low(g, x, z, c); else c = sky_at(g, x, z, false);
 	const int foot = low ? int(c.low) : c.top;
-	if (low ? c.low_wet || c.low_paint || c.low > 62 : !c.isle() || c.t < 0.07f || c.clear) return t;
+	if (low ? c.low_wet || c.low_paint || c.low_clear || c.low > 62 : !c.isle() || c.t < 0.07f || c.clear) return t;
 	const BiomeDef &b = g.biomes[low ? c.low_biome : c.biome];
 	if (!b.giant_log || roll > b.giant) return t;
 	for (int k = 0; k < 4; k++) {
@@ -749,8 +767,8 @@ inline void sky_vents(const Generator &g, double x, double z, float r, std::vect
 	for (int cz = z0; cz <= z1; cz++)
 		for (int cx = x0; cx <= x1; cx++) {
 			auto &m = memo[(uint32_t(cx) * 5u + uint32_t(cz) * 23u) & 63];
-			if (m.g != &g || m.seed != g.seed || m.cx != cx || m.cz != cz) {
-				m.g = &g; m.seed = g.seed; m.cx = cx; m.cz = cz; m.on = false;
+			if (m.g != &g || m.seed != g.key() || m.cx != cx || m.cz != cz) {
+				m.g = &g; m.seed = g.key(); m.cx = cx; m.cz = cz; m.on = false;
 				auto put = [&](double px, double pz, float high) {
 					const int vx = int(std::floor(px)), vz = int(std::floor(pz));
 					for (int i = 0; i < 9; i++) { const SkyCol c = sky_at(g, vx + (i % 3 - 1) * 4, vz + (i / 3 - 1) * 4, false); if (c.isle() || c.n) return false; }
@@ -825,8 +843,8 @@ inline void sky_falls(const Generator &g, double x, double z, float r, std::vect
 	for (int cz = az; cz <= bz; cz++)
 		for (int cx = ax; cx <= bx; cx++) {
 			Cell &m = memo[(uint32_t(cx) * 53u + uint32_t(cz) * 131u) & 2047];
-			if (m.g != &g || m.seed != g.seed || m.cx != cx || m.cz != cz) {
-				m.g = &g; m.seed = g.seed; m.cx = cx; m.cz = cz; m.n = 0;
+			if (m.g != &g || m.seed != g.key() || m.cx != cx || m.cz != cz) {
+				m.g = &g; m.seed = g.key(); m.cx = cx; m.cz = cz; m.n = 0;
 				float v[5];
 				bool p = false, q = false;
 				for (int i = 0; i < 5; i++) { v[i] = sky_river(g, (cx + (i == 4 ? 0.5 : i & 1)) * C, (cz + (i == 4 ? 0.5 : i >> 1 & 1)) * C); (v[i] > 0 ? p : q) = true; }
@@ -865,17 +883,6 @@ inline void sky_land(const Generator &g, std::vector<uint16_t> &b, const int bx,
 			if (c.isle() && c.top - c.bot > 16) { lo = std::min(lo, int(c.bot)); hi = std::max(hi, int(c.top)); }
 		}
 	auto C = [&](int x, int z) -> SkyCol & { return cols[x + 1 + (z + 1) * M]; };
-	if (!g.pads.empty())
-		for (int z = -1; z <= CS; z++)
-			for (int x = -1; x <= CS; x++) {
-				SkyCol &c = C(x, z);
-				if (!c.isle()) continue;
-				Surface s;
-				s.wet = c.wet;
-				float h = c.top + 0.5f;
-				g.level_pads(imod(bx + x, g.W), std::min(g.D - 1, std::max(0, bz + z)), h, s);
-				c.top = int16_t(std::max(h, c.bot + 3.0f)); c.wet = s.wet; c.clear = c.clear || s.clear; c.plants = s.plants;
-			}
 	// Caves in the large islands: tunnels where two sheets of noise are both near zero, worked out on a coarse grid.
 	constexpr int G = 9;
 	const int y0 = lo >> 2, gh = hi > lo ? (hi >> 2) - y0 + 2 : 0;
@@ -999,7 +1006,7 @@ inline void sky_land(const Generator &g, std::vector<uint16_t> &b, const int bx,
 			const SkyCol &c = inside ? C(lx, lz) : far_;
 			if (c.isle() && !c.clear && c.wet == 0 && c.t > 0.03f && c.plants && !c.paint && roll < g.biomes[c.biome].tree_total) pick(g.biomes[c.biome], roll, lx, c.top + 1, lz, r);
 			for (int i = 0; i < c.n; i++) if (c.more[i].what == SK_MINI && c.more[i].top - c.more[i].bot > 5 && roll2 < g.biomes[c.more[i].biome].tree_total) pick(g.biomes[c.more[i].biome], roll2, lx, c.more[i].top + 1, lz, r);
-			if (!c.shaft && c.low_wet <= int(c.low) && !c.low_paint && c.low < CLOUD_LO - 18 && roll3 < g.biomes[c.low_biome].tree_total) {
+			if (!c.shaft && c.low_wet <= int(c.low) && !c.low_paint && !c.low_clear && c.low < CLOUD_LO - 18 && roll3 < g.biomes[c.low_biome].tree_total) {
 				bool stem = false;
 				for (int i = 0; i < c.n; i++) stem = stem || c.more[i].what == SK_STEM;
 				if (!stem) pick(g.biomes[c.low_biome], roll3, lx, int(c.low) + 1, lz, r);
@@ -1021,10 +1028,11 @@ inline void sky_land(const Generator &g, std::vector<uint16_t> &b, const int bx,
 			};
 			auto drape = [&](int bot, uint32_t salt) {
 				const CaveDef *what = bot < CLOUD_LO - 3 ? hang_low : (bot < CLOUD_HI + 6 ? nullptr : hang);
+				if (what == hang_low && what && c.low_clear) return;
 				if (!what || !b[sidx(x, bot, z)] || b[sidx(x, bot - 1, z)]) return;
 				g.grow(b, what->hangs, x, bot - 1, z, wx, wz, 12, -1, Rng{ hash2(wx, wz, g.seed ^ salt) }, false);
 			};
-			if (!c.shaft) sprout(int(c.low), c.low_biome, 4321);
+			if (!c.shaft && !c.low_clear) sprout(int(c.low), c.low_biome, 4321);
 			if (c.low_wet > int(c.low) && !b[sidx(x, c.low_wet + 1, z)]) g.grow(b, g.biomes[c.low_biome].plants, x, c.low_wet + 1, z, wx, wz, 1, 1, Rng{ hash2(wx, wz, g.seed ^ 4323) }, true);
 			if (c.isle()) {
 				if (c.wet > c.top) { if (!b[sidx(x, c.wet + 1, z)]) g.grow(b, g.biomes[c.biome].plants, x, c.wet + 1, z, wx, wz, 1, 1, Rng{ hash2(wx, wz, g.seed ^ 4324) }, true); }

@@ -15,6 +15,10 @@ static func run(ok: Callable) -> void:
 	if orbit != "": FileAccess.open(orbit, FileAccess.WRITE).store_buffer(NightLights.ground_png(w.sky_image(NightLights.W, NightLights.H)))
 	var at: String = Main.arg("--whales")
 	if at != "": whales(w, float(at.get_slice(",", 0)), float(at.get_slice(",", 1)))
+	var spots: String = Main.arg("--heights")
+	if spots != "":
+		for q in spots.split(";"): heights(w, q)
+		return
 	land(w, ok)
 	life(w, ok)
 
@@ -75,16 +79,18 @@ static func life(w: GlobeWorld, ok: Callable) -> void:
 	var wild := Data.animals.filter(func(a): return a.planet == "aeris" and a.group != "herd")
 	for b in Space.planet("aeris").biomes: ok.call("%s has life of its own" % b.name, (wild if b.get("below") else gentle).any(func(a): return b.id in a.biomes))
 
-## The map of a small part (`--sheet file.png[,step]`): left the land above, right the one below.
+## The map of a small part (`--sheet file.png[,step[,x,z]]`): left the land above, right the one below.
 static func draw(w: GlobeWorld, to: String) -> void:
 	var n := 640
 	var step := maxi(1, int(to.get_slice(",", 1))) if "," in to else 12
+	var x0 := int(to.get_slice(",", 2)) if to.count(",") > 2 else X
+	var z0 := int(to.get_slice(",", 3)) if to.count(",") > 2 else Z
 	var im := Image.create(n * 2, n, false, Image.FORMAT_RGB8)
 	var found := {}
 	var share := {}
 	for j in n: for i in n:
-		var x := X + i * step
-		var z := Z + j * step
+		var x := x0 + i * step
+		var z := z0 + j * step
 		for low in 2:
 			var h := w.height_at(x, z, 30.0 if low else 200.0)
 			var e := w.height_at(x + step, z + step, 30.0 if low else 200.0)
@@ -102,6 +108,23 @@ static func draw(w: GlobeWorld, to: String) -> void:
 		print(q[0], "s within 2000 blocks: ", q[1].size() / q[2])
 		for i in range(0, mini(q[1].size(), 12 * q[2]), q[2]): print(q[0], "  ", Array(q[1].slice(i, i + q[2])).map(func(v): return snappedf(v, 0.1)))
 	for k in found: print("spot  ", k, " ", found[k])
+
+## The height of the land around some places, for choosing where to build: `--heights x,z,step[,y];...`, y under the clouds for the land below.
+static func heights(w: GlobeWorld, q: String) -> void:
+	var p := Array(q.split(",")).map(func(v): return int(v))
+	print("--- ", q)
+	if p[2] == 0: # one spot, block by block from the top: `x,z,0`
+		w.ensure(p[0] >> 5, p[1] >> 5)
+		var last := -1
+		for y in range(254, 0, -1):
+			var b := w.get_block(p[0], y, p[1])
+			if b != last: print("%4d %s" % [y, Data.blocks[b].id])
+			last = b
+		return
+	for j in range(-7, 8):
+		var s := "%6d " % (p[1] + j * p[2])
+		for i in range(-7, 8): s += "%5d" % int(w.height_at(p[0] + i * p[2], p[1] + j * p[2], p[3] if p.size() > 3 else 200.0))
+		print(s)
 
 ## Whales near a place, for pictures: `--whales x,z`
 static func whales(w: GlobeWorld, x: float, z: float) -> void:

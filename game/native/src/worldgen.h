@@ -98,7 +98,7 @@ struct Feat {
 };
 struct ScatterDef { Feat f; uint64_t biomes = ~0ULL; float chance = 0, r2 = 0, H2 = 0; int y2 = 0; };
 // ---- level ground for built places
-enum { PAD_KEEP_PLANTS = 1, PAD_SOFT = 2, PAD_SEABED = 4 };
+enum { PAD_KEEP_PLANTS = 1, PAD_SOFT = 2, PAD_SEABED = 4, PAD_BELOW = 8 }; // below: levels the land under the clouds
 struct Pad { int x = 0, z = 0; float r = 16, edge = 12; int y = 0, flags = 0; };
 // Which circles touch a 512 block cell.
 struct CellIndex {
@@ -155,6 +155,7 @@ inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); /
 inline void sky_land(const Generator &g, std::vector<uint16_t> &b, const int bx, const int bz); // sky.h, for worlds of floating islands
 inline Surface sky_shape(const Generator &g, int x, int z);
 inline int sky_biome(const Generator &g, int x, int z, bool low);
+inline float sky_ground(const Generator &g, int x, int z); // the land under the clouds
 inline int sky_far(const Generator &g, int x, int z, float &h, uint8_t *rgb, uint8_t *side);
 inline float secret_reach(const Feat &f); // these four: secrets.h
 inline void secret_ground(const Generator &g, const Feat &f, float dx, float dz, float d, double fx, double fz, float &h, Surface &s);
@@ -194,6 +195,8 @@ struct Generator {
 	std::vector<Feat> feats;
 	std::vector<ScatterDef> scatter, hidden;
 	std::vector<Pad> pads;
+	uint32_t stamp = 0; // goes up when the pads change, so that nothing remembered from before is used
+	uint32_t key() const { return seed ^ (stamp * 0x9E3779B9u); }
 	std::vector<Over> arches; // the big fixed ones
 	std::vector<std::shared_ptr<Builder>> builders;
 	CellIndex feat_at, pad_at;
@@ -268,13 +271,14 @@ struct Generator {
 		index_feats();
 	}
 	void index_pads() {
+		stamp++;
 		pad_at.build(W, D, pads.size(), [&](size_t i, int &x, int &z, float &r) { x = pads[i].x; z = pads[i].z; r = pads[i].r + pads[i].edge; });
 	}
 	void place_pads() {
 		for (auto &b : builders) b->init(*this);
 		for (Pad &p : pads) {
 			p.x = imod(p.x, W);
-			if (p.y == 0) { p.y = int(shape(p.x, p.z).h); if (has_liquid && !(p.flags & PAD_SEABED)) p.y = std::max(p.y, SEA + 2); }
+			if (p.y == 0) { p.y = int(p.flags & PAD_BELOW ? sky_ground(*this, p.x, p.z) : shape(p.x, p.z).h); if (has_liquid && !(p.flags & PAD_SEABED)) p.y = std::max(p.y, SEA + 2); }
 		}
 		index_pads();
 		scatter_secrets(*this); // these need the land as it is, with all that is built on it
@@ -681,16 +685,20 @@ struct Generator {
 			default: if (f.kind >= F_GIANT) secret_ground(*this, f, dx, dz, d, fx, fz, h, s);
 		}
 	}
-	void level_pads(int x, int z, float &h, Surface &s) const {
+	bool level_pads(int x, int z, float &h, Surface &s, bool below = false) const { // true where the ground is made for building
+		bool on = false;
 		for (uint16_t i : pad_at.at(x, z)) {
 			const Pad &p = pads[i];
+			if (bool(p.flags & PAD_BELOW) != below) continue;
 			float dx = float(gap_x(x, p.x)), dz = float(z - p.z), d = std::sqrt(dx * dx + dz * dz) - p.r;
 			if (d >= p.edge) continue;
 			float k = d <= 0 ? 1.0f : 1 - smooth(0, 1, d / p.edge);
 			if (p.flags & PAD_SOFT) k *= 0.75f;
 			h = lerpf(h, p.y + 0.5f, k);
+			on = on || d < 26; // nothing with wide branches right beside it
 			if (d < 4) { s.solid = s.clear = true; s.wet = 0; s.volcano = 0; s.crack = 0; s.paint = 0; s.plants = (p.flags & PAD_KEEP_PLANTS) != 0; if (!(p.flags & PAD_SEABED)) { s.bank = 1; s.land = std::max(s.land, 6.0f); } }
 		}
+		return on;
 	}
 	// Regions with their own biome bring its landforms with them.
 	void lean(int x, int z, double fx, double fz, float *L, float *base = nullptr, float *sunk = nullptr) const {

@@ -41,7 +41,7 @@ inline void mesh_sky_lod(const Generator &g, int bx, int bz, int step, int cells
 	bool any[LAYERS] = {};
 	for (auto &l : lay) l.assign(size_t(M) * M, Cell());
 	const bool small = step <= 16;
-	const int level = step >= 16 ? 3 : (step >= 8 ? 2 : 1); // far land rises in coarser steps
+	const int level = step >= 64 ? 9 : step >= 32 ? 6 : step >= 16 ? 5 : (step >= 8 ? 3 : (step >= 4 ? 2 : 1)); // far land rises in coarser steps
 	for (int z = 0; z < M; z++)
 		for (int x = 0; x < M; x++) {
 			const int i = x + z * M, wx = bx + (x - 1) * step + step / 2, wz = bz + (z - 1) * step + step / 2;
@@ -51,7 +51,7 @@ inline void mesh_sky_lod(const Generator &g, int bx, int bz, int step, int cells
 			int n = 0;
 			if (whole.isle()) s[n++] = { whole.bot, std::max(whole.top, whole.wet), whole.biome, SK_MAIN };
 			if (small) for (int k = 0; k < whole.n; k++) if (whole.more[k].what != SK_BRIDGE) s[n++] = whole.more[k];
-			const uint32_t q = hash2(imod(wx, g.W), wz, 99);
+			const uint32_t q = hash2(imod(int(std::floor(wx / double(step * 2))), 1 << 20), int(std::floor(wz / double(step * 2))), 99); // trees stand as clumps of four cells
 			const float shade = 0.96f + 0.02f * float(hash2(imod(int(std::floor(wx / double(step * 4))), 1 << 20), int(std::floor(wz / double(step * 2))), 98) % 5); // in patches, so that they join
 			for (int k = 0; k < n; k++) {
 				const int L = s[k].what == SK_MAIN ? 0 : (s[k].what == SK_MINI ? 1 : 2);
@@ -82,7 +82,8 @@ inline void mesh_sky_lod(const Generator &g, int bx, int bz, int step, int cells
 			if (small && sky_crown(g, wx, wz, bot, top, leaves)) {
 				Cell &c = lay[3][i];
 				any[3] = true;
-				c.lo = int16_t(bot); c.hi = int16_t(top);
+				const int coarse = level + 1; // crowns in steps, so that their cells join
+				c.lo = int16_t(bot / coarse * coarse); c.hi = int16_t(std::max(top / coarse * coarse, c.lo + 1));
 				Generator::tint(c.top, REG[leaves], shade); Generator::tint(c.side, REG[leaves], shade * 0.9f); Generator::tint(c.under, REG[leaves], 0.78f);
 			}
 		}
@@ -157,6 +158,7 @@ inline void mesh_sky_lod(const Generator &g, int bx, int bz, int step, int cells
 						}
 					}
 					for (int e = 0; e < 2; e++) {
+						if (L == 0 && !e && run[e].b > run[e].a && want[e].b > want[e].a && run[e].b == want[e].b && !memcmp(run[e].rgb, want[e].rgb, 3)) { run[e].a = std::min(run[e].a, want[e].a); continue; } // the lower end is inside the land
 						if (run[e].b > run[e].a && want[e].b > want[e].a && run[e].a == want[e].a && run[e].b == want[e].b && !memcmp(run[e].rgb, want[e].rgb, 3)) continue;
 						flush(run[e], q - 1);
 						run[e] = want[e];

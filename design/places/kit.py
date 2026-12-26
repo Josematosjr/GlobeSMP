@@ -14,7 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "../.."))
 DATA = os.path.join(ROOT, "game/project/data")
-SIZES = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248}
+SIZES = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "aeris": 163840}
 ALL = []  # every place made in this run
 
 
@@ -661,7 +661,7 @@ def colors():
         _col = {}
         for f in block_files():
             for b in json.load(open(f))["blocks"]:
-                    c = b.get("color_top", b["color"])
+                    c = b.get("color_top", b.get("color", "#888888"))
                     a = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
                     if b.get("moss"):
                         m = [int(b["moss"][i:i + 2], 16) for i in (1, 3, 5)]
