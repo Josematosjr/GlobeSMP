@@ -368,6 +368,7 @@ func open(n: String) -> void:
 		var dim: ColorRect = full(ColorRect.new())
 		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" else 0.45) # settings show what they change
 		dim.mouse_filter = Control.MOUSE_FILTER_PASS
+		screen.mouse_filter = Control.MOUSE_FILTER_STOP
 		screen.add_child(dim)
 	screen.gui_input.connect(func(e): # beside the windows
 		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: let_fall(e.button_index == MOUSE_BUTTON_RIGHT))

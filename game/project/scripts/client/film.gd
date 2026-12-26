@@ -101,7 +101,8 @@ func _ready() -> void:
 				var e := InputEventMouseButton.new()
 				e.button_index = int(a[1])
 				e.pressed = a[2] == "down"
-				e.position = get_viewport().get_visible_rect().size / 2
+				e.position = Vector2(DisplayServer.window_get_size()) * (Vector2(float(a[3]), float(a[4])) if a.size() > 4 else Vector2(0.5, 0.5)) # mouse 1 down [0.5 0.5]: where on the screen
+				e.global_position = e.position
 				Input.parse_input_event(e)
 			"shot":
 				_draw_on(true)
