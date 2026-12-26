@@ -5,11 +5,11 @@ const PROTOCOL := 1
 const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.3.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
-const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
+const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is drawn by the client, not with the land
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
 	"jungle": 10, "redwood": 11, "cherry": 12, "maple": 13, "bamboo": 14, "mangrove": 15, "cypress": 16, "bush": 17, "log": 18, "puff": 19, "flat": 20,
@@ -90,6 +90,7 @@ func _load_blocks() -> void:
 				w.id = "water_%d" % i
 				w.level = i
 				raw.append(w)
+		_variants(b, raw)
 	var defs := []
 	for b in raw:
 		var c := Color(b.color)
@@ -139,6 +140,7 @@ func _load_blocks() -> void:
 		var num := blocks.size()
 		b.num = num
 		b.solid = b.get("solid", false)
+		b.light = int(b.get("light", 0))
 		if b.get("wet", false): WET.append(b.id)
 		blocks.append(b)
 		block_id[b.id] = num
@@ -150,13 +152,43 @@ func _load_blocks() -> void:
 		b.layer_side = side
 	GlobeWorld.set_blocks(defs)
 
+## Blocks that can face four ways ("turns": 4) or change ("states": [{"name": "open", "solid": false}]) are listed
+## once in the data. Every way is its own block here: "door", "door~1" to "door~3", "door~open", "door~open~1"...
+func _variants(b: Dictionary, raw: Array) -> void:
+	if not b.has("turns") and not b.has("states"): return
+	b.turns = int(b.get("turns", 1))
+	b.of = b.id
+	b.turn = 0
+	b.state = ""
+	for st in [{}] + b.get("states", []):
+		for t in b.turns:
+			if st.is_empty() and t == 0: continue
+			var v: Dictionary = b.duplicate()
+			v.merge(st, true)
+			v.name = b.name
+			v.state = st.get("name", "")
+			v.turn = t
+			v.id = b.id + ("~" + v.state if v.state else "") + ("~%d" % t if t else "")
+			raw.append(v)
+
+## The same block facing another way (0 to 3) or in another state.
+func turned(id: int, turn: int, state := "") -> int:
+	var b: Dictionary = blocks[id]
+	if not b.has("of"): return id
+	turn = posmod(turn, b.turns)
+	return bid(b.of + ("~" + state if state else "") + ("~%d" % turn if turn else ""))
+## Which block of the data this is, whatever way it faces: use it to compare names.
+func base(id: int) -> String: return blocks[id].get("of", blocks[id].id)
+## Is this space taken, so nothing else can be placed in it?
+func fills(id: int) -> bool: return blocks[id].shape in ["cube", "model"]
+
 ## What is left when this block goes away: water plants leave water.
 func after(id: int) -> int: return bid("water") if blocks[id].id in WET else 0
 func watery(id: int) -> bool: return id > 0 and (blocks[id].shape == "liquid" or blocks[id].id in WET)
 
 func _load_items() -> void:
 	for b in blocks:
-		if b.shape == "air" or b.has("level"): continue
+		if b.shape == "air" or b.has("level") or (b.has("of") and b.of != b.id): continue
 		items[b.id] = {"id": b.id, "name": b.name, "color": b.color, "stack": 99, "block": b.num, "places": b.id, "groups": b.get("groups", [])}
 	for i in read_json("items").items:
 		var it: Dictionary = items.get(i.id, {})
