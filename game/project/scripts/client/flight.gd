@@ -28,6 +28,7 @@ var boost := 0.0
 var up := 0.0
 var gear := 1.0
 var height := 0.0 ## above the ground, for the display
+var lifted := 0.0 ## how far the ship raised its own nose over a hill, given back afterwards
 var warned := 0.0 ## the ground is being avoided, 0..1
 var _t := 0.0
 var _goal := 0.0
@@ -52,6 +53,7 @@ func enter(air: bool) -> void:
 	push = 0.0
 	boost = 0.0
 	aim = p.q
+	lifted = 0.0
 	_armed = false
 	_legs.clear()
 	_done = Callable()
@@ -306,6 +308,12 @@ func _air(v: Dictionary, dt: float) -> void:
 	var tilt := clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * 0.35
 	if absf(tilt) < 0.02 and absf(p.pitch) < 0.14: tilt = -p.pitch * 1.4 # nearly level: finish it
 	tilt -= p.pitch * (1.0 - fast) * 1.6 # hovering ships stay flat
+	if absf(rise * fast + nose) > 0.1 or absf(stick.y) > 0.05: lifted = 0.0 # the pilot decides
+	elif lifted > 0 and warned < 0.4: # past the hill: back to where the pilot had the nose
+		var d := minf(lifted, 0.7 * dt)
+		lifted -= d
+		p.pitch -= d
+		if p.pitch > 0: tilt = minf(tilt, 0.0)
 	if p.pitch < NOSE_DOWN: tilt = maxf(tilt, 0.75)
 	elif p.pitch > NOSE_UP: tilt = minf(tilt, -0.75)
 	rates.x = lerpf(rates.x, tilt, 1.0 - exp(-4.2 * dt))
@@ -372,7 +380,10 @@ func _guard(dt: float, nose: bool) -> void:
 	if p.vel.y < climb:
 		warned = move_toward(warned, 1.0, dt * 4.0)
 		p.vel.y = climb
-		if nose and v > 12: p.pitch = move_toward(p.pitch, clampf(atan2(climb, v), -0.6, 0.7), 1.3 * dt)
+		if nose and v > 12:
+			var was: float = p.pitch
+			p.pitch = move_toward(p.pitch, clampf(atan2(climb, v), -0.6, 0.7), 1.3 * dt)
+			lifted = clampf(lifted + p.pitch - was, 0.0, 0.8)
 		slide.y = maxf(slide.y, 0.0)
 	if v > most:
 		p.vel.x *= most / v
