@@ -36,7 +36,7 @@ static func whale(a: BeastShapes) -> void:
 	a.taper(groove, pouch, {"caps": "end"})
 	var whole := belly + pouch.slice(1)
 	a.taper(a.flat(pale.darkened(0.04)), [[6.8, 7.4, 12.0, 1.6, 2.0, JAW, MID, 0.4], [6.5, 7.8, 20.0, 1.6, 2.0, JAW], [5.2, 8.4, 28.0, 1.6, 1.6, JAW], [3.0, 8.8, 35.2, 2.0, 1.2, JAW]], {"twin": 1}) # the lip
-	a.taper(a.flat(pale.darkened(0.04)), [[0, 8.8, 34.0, 6.0, 1.2, JAW], [0, 8.8, 35.4, 5.6, 1.2, JAW]])
+	a.detail(func() -> void: a.taper(a.flat(pale.darkened(0.04)), [[0, 8.8, 34.0, 6.0, 1.2, JAW], [0, 8.8, 35.4, 5.6, 1.2, JAW]]))
 	a.detail(func() -> void:
 		a.plate(fold, whole, "b", 33.0, -13.0, -0.16, 0.16, 0.6, 0.5, 5)
 		a.plate(fold, whole, "b", 32.0, -10.0, 0.28, 0.58, 0.6, 0.5, 5)
@@ -119,7 +119,7 @@ static func _dolphin(a: BeastShapes) -> void:
 	var stripe := a.flat(c.lerp(a.p[1], 0.3))
 	var rows := [[0, 7.5, -18.4, 1.6, 2.0, STEM, FLUKE, 0.4], [0, 7.4, -13.0, 2.8, 3.8, STEM, B2, 0.5], [0, 7.2, -8.0, 4.8, 6.2, B2, B1, 0.5], [0, 7.1, -3.0, 6.6, 8.0, B1, MID, 0.5], [0, 7.2, 3.0, 7.6, 8.8, MID], [0, 7.4, 8.0, 7.4, 8.4, HEAD, MID, 0.5], [0, 7.9, 12.6, 6.8, 7.2, HEAD], [0, 8.1, 15.2, 5.8, 6.0, HEAD], [0, 8.0, 16.8, 4.0, 3.8, HEAD]]
 	a.taper(skin, rows, {"bev": 0.5})
-	a.taper(pale, [[0, 5.0, -9.0, 3.0, 2.6, B2, B1, 0.5], [0, 4.2, -3.0, 5.2, 3.6, B1, MID, 0.5], [0, 3.9, 4.0, 6.4, 4.0, MID], [0, 4.4, 9.4, 6.2, 3.8, HEAD, MID, 0.3], [0, 5.4, 14.0, 4.8, 2.4, HEAD]], {"skip": [Shaper.TOP]})
+	a.taper(pale, [[0, 5.0, -9.0, 3.0, 2.6, B2, B1, 0.5], [0, 4.2, -3.0, 5.2, 3.6, B1, MID, 0.5], [0, 3.9, 4.0, 6.4, 4.0, MID], [0, 4.4, 9.4, 6.2, 3.8, HEAD, MID, 0.3], [0, 5.4, 14.0, 4.8, 2.4, HEAD]], {"caps": "end", "skip": [Shaper.TOP]})
 	# the beak in two halves, the lower one opens
 	a.taper(skin, [[0, 6.8, 14.6, 4.4, 2.4, HEAD], [0, 6.5, 18.0, 3.2, 1.6, HEAD], [0, 6.4, 21.4, 2.2, 1.2, HEAD]])
 	a.taper(pale, [[0, 5.2, 12.0, 4.2, 1.4, JAW], [0, 5.1, 18.0, 3.0, 1.2, JAW], [0, 5.3, 21.0, 2.0, 0.9, JAW]])
@@ -134,7 +134,7 @@ static func _dolphin(a: BeastShapes) -> void:
 		a.b(cape, 3.0, 10.0, 13.0, 1.1, 0.7, 3.0, HEAD, {"twin": 1, "turn": Vector3(-0.1, -0.12, 0)}) # brow
 		a.b(a.flat(a.p[2]), 2.1, 6.6, 15.6, 0.7, 0.5, 4.6, HEAD, {"twin": 1, "turn": Vector3(0.05, -0.2, 0)}) # the line of the smile
 	)
-	a.b(a.flat(a.p[2].darkened(0.15)), 3.05, 7.9, 12.7, 0.8, 2.4, 3.0, HEAD, {"twin": 1, "turn": Vector3(0, -0.12, 0)})
+	a.detail(func() -> void: a.b(a.flat(a.p[2].darkened(0.15)), 3.05, 7.9, 12.7, 0.8, 2.4, 3.0, HEAD, {"twin": 1, "turn": Vector3(0, -0.12, 0)}))
 	a.eyes("s", 3.62, 9.1, 12.7, 2.2, 1.9, EYES)
 	# back fin: two steps, bent back
 	a.taper(cape, [[0, 10.8, 1.6, 1.6, 6.0, MID, B1, 0.3], [0, 13.6, -1.4, 1.3, 4.2, MID, B1, 0.3], [0, 16.0, -4.4, 0.9, 1.8, MID, B1, 0.3]], {"up": Vector3.BACK})
@@ -161,7 +161,7 @@ static func _shark(a: BeastShapes) -> void:
 	a.taper(skin, rows, {"bev": 0.45})
 	a.taper(pale, [[0, 5.2, -10.0, 3.0, 2.2, B2, B1, 0.5], [0, 4.4, -3.0, 5.4, 3.4, B1, MID, 0.5], [0, 4.2, 4.0, 6.8, 4.0, MID], [0, 4.6, 9.4, 6.6, 3.6, HEAD, MID, 0.3]], {"skip": [Shaper.TOP]})
 	a.taper(pale, [[0, 6.6, 9.0, 6.4, 2.2, HEAD], [0, 6.9, 14.0, 6.0, 1.8, HEAD], [0, 7.5, 20.4, 2.6, 1.2, HEAD]]) # under the snout
-	a.taper(gum, [[0, 5.0, 8.6, 5.6, 1.8, HEAD], [0, 5.7, 14.6, 3.8, 1.2, HEAD]])
+	a.detail(func() -> void: a.taper(gum, [[0, 5.0, 8.6, 5.6, 1.8, HEAD], [0, 5.7, 14.6, 3.8, 1.2, HEAD]]))
 	a.taper(pale, [[0, 3.6, 8.0, 6.2, 1.9, JAW], [0, 4.0, 12.0, 5.4, 1.6, JAW], [0, 4.7, 15.4, 3.2, 1.2, JAW]])
 	a.detail(func() -> void:
 		a.plate(top, rows, "t", 20.0, 12.4, -0.5, 0.5, 0.45, 0.5)
