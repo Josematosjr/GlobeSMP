@@ -219,7 +219,9 @@ func run(p: Dictionary, line: String) -> String:
 			if a.is_empty() or not Data.animal_by_id.has(a[0]): return "Use /summon <creature> [count]. Names look like %s." % ", ".join(Data.animals.filter(func(k): return k.temper != "shy").slice(-8).map(func(k): return k.id))
 			return "Here: %d of %s." % [s.part("creatures").summon(p, a[0], clampi(int(a[1]) if a.size() > 1 else 1, 1, 12)), Data.animal_by_id[a[0]].name]
 		"calm":
-			return "%d enemies are gone." % s.part("creatures").clear(p) if p else ""
+			if p.is_empty(): return ""
+			var n: int = s.part("creatures").clear(p)
+			return "One enemy is gone." if n == 1 else "%d enemies are gone." % n
 		"unclaim":
 			if p.is_empty() or p.b < 0: return ""
 			var k: String = s.nations.ckey(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))

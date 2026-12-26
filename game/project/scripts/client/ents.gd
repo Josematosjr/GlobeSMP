@@ -196,6 +196,7 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	n.visible = true
 	var was: Array = a.pos
 	a.pos = mixp(a.b, was, a.tp, 1.0 - exp(-7.0 * dt))
+	if a.has("path"): _fly(a, was, dt)
 	var go := Vector3(Space.wrap_dx(Data.planets[a.b], a.pos[0] - was[0]), a.pos[1] - was[1], a.pos[2] - was[2]) / maxf(dt, 0.001)
 	a.sp = lerpf(a.sp, Vector2(go.x, go.z).length(), 0.1)
 	var yaw := lerp_angle(a.yaw, a.tyaw, 1.0 - exp(-4.0 * dt))
@@ -213,6 +214,16 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 		see = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 	n.move(minf(a.wait, 0.2), a.sp, a.spin, see, clampf(atan2(a.climb, maxf(a.sp, 0.8)), -0.6, 0.6))
 	a.wait = 0.0
+
+## In the middle of a jump: the way is known, so it is as smooth as the screen. See part_creatures.gd.
+func _fly(a: Dictionary, was: Array, dt: float) -> void:
+	var q: Dictionary = a.path
+	q.t += dt
+	var u := clampf(q.t / q.sec, 0.0, 1.0)
+	var to := mixp(a.b, q.from, q.to, u)
+	to[1] += q.high * 4.0 * u * (1.0 - u)
+	a.pos = mixp(a.b, was, to, 1.0 - exp(-30.0 * dt))
+	if q.t > q.sec + 0.15: a.erase("path")
 
 ## Somebody runs or lands.
 func _kick_up(who_: Node3D, p: Array, k: float) -> void:

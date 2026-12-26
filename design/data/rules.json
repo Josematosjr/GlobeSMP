@@ -13,6 +13,12 @@
  "claims_per_member": 8,
  "tax_max_percent": 20,
  "sell_prices": {
+  "fang": 3,
+  "shell_plate": 4,
+  "dark_shard": 5,
+  "golem_core": 22,
+  "pearl": 20,
+  "great_scale": 45,
   "tin_ingot": 3,
   "silver_ingot": 8,
   "bronze_ingot": 4,
