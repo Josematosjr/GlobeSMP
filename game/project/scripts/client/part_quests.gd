@@ -185,9 +185,14 @@ func _draw_screen() -> void:
 		var tabs := Kit.row([], 6)
 		var list := [["mine", "My quests  %d" % open.size()], ["radio", "Radio"], ["rep", "Reputation"]]
 		if board and tab == "board" or board and c.view.body >= 0 and Quests.off(c.view.body, c.player.pos(), Quests.place(board)) < 60: list.insert(1, ["board", "Notice board"])
-		for t in list: tabs.add_child(Kit.sized(Kit.button(t[1], func(): tab = t[0]; chosen = ""; c.ui.refresh.call(), t[0] == tab), 150, 36))
+		var more := {}
+		for q in c.parts: for g in q.pages():
+			list.append([g[0], g[1]])
+			more[g[0]] = g[2]
+		for t in list: tabs.add_child(Kit.sized(Kit.button(t[1], func(): tab = t[0]; chosen = ""; c.ui.refresh.call(), t[0] == tab), minf(150, (W + 6) / list.size() - 6), 36))
 		body.add_child(tabs)
-		if tab == "rep": body.add_child(_reputation())
+		if more.has(tab): body.add_child(more[tab].call())
+		elif tab == "rep": body.add_child(_reputation())
 		else: body.add_child(_two(offers("radio" if tab == "radio" else board) if tab != "mine" else open.keys()))
 	c.ui.refresh.call()
 

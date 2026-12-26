@@ -12,7 +12,9 @@ class Stub extends RefCounted:
 	var sent := [] ## [player id, kind, data]
 	var said := []
 	var pots := {}
+	var clock := 0.0
 	func today() -> int: return 100
+	func quiet(p: Dictionary) -> float: return clock - p.get("awake", 0.0)
 	func did(p: Dictionary, k: String, _i := "", _n := 1) -> void: said.append([p.id, k])
 	func part(_n: String) -> RefCounted: return self
 	func alert(p: Dictionary, d: Dictionary) -> void: sent.append([p.id, "alert", d])
@@ -77,8 +79,9 @@ static func _at_board(n: String) -> void:
 ## Time goes by, everybody keeps moving.
 static func _wait(sec: float, still := []) -> void:
 	for i in int(sec * 2):
-		for p in s.players.values(): if p.id not in still: p.yaw = fmod(p.yaw + 0.1, TAU)
 		part.late += 0.5
+		s.clock += 0.5
+		for p in s.players.values(): if p.id not in still: p.awake = s.clock
 		part.slow(0.5)
 
 static func _p(n: String) -> Dictionary: return s.by_id[n]
@@ -213,6 +216,13 @@ static func run(ok: Callable) -> void:
 	part.drop(_p("h1"))
 	var d := Vector2(_p("h1").pos[0] - 5000.0, _p("h1").pos[2] - 9000.0).length()
 	ok.call("the drop ship sets a hunter down some way off", _p("h1").b == 0 and d > 330 and d < 470, "%d blocks" % d)
+	# asleep: no way out, and nothing to earn
+	ok.call("who is hunted is not let go for doing nothing, who hunts or guards is", part.midway(_p("h3")).has("stay") and part.midway(_p("h1")).keys() == ["text"] and part.midway(_p("h6")).is_empty())
+	part.join(_p("pal"), "h3", "guard")
+	c = _p("h3").credits
+	var pal: int = _p("pal").credits
+	_wait(605, ["h3", "pal"])
+	ok.call("nobody is paid for sleeping through a hunt", part.hunts.is_empty() and _p("h3").credits == c and _p("pal").credits == pal and s.pots["pot:bounty:h3"] == 0)
 	# whoever plays together loses
 	for pot in part.rules.pots: ok.call("all together get less than %d back" % pot, pot * maxf(part.rules.catcher, part.rules.survivor + part.rules.guard) < pot)
 	part = null
