@@ -8,7 +8,7 @@ extends BeastShapes
 const PLANS := ["shade", "caster", "bug", "scorpion", "croc", "bat", "leviathan", "kraken", "serpent"]
 const LIKE := ["panther", "brute", "golem", "hound"] ## four-legged ones with extras, see _extras()
 
-static func of(k_: Dictionary) -> BeastShapes: return UndeadShapes.new() if k_.body in UndeadShapes.BODIES else MonsterShapes.new() if k_.body in PLANS or k_.get("like", "") in LIKE else BeastShapes.new()
+static func of(k_: Dictionary) -> BeastShapes: return DummyShapes.new() if k_.body in DummyShapes.BODIES else UndeadShapes.new() if k_.body in UndeadShapes.BODIES else MonsterShapes.new() if k_.body in PLANS or k_.get("like", "") in LIKE else BeastShapes.new()
 
 func build(kind: Dictionary, bald := false, coat_ := 0) -> BeastShapes:
 	if kind.body not in PLANS: return super(kind, bald, coat_)

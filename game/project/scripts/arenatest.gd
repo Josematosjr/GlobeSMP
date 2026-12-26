@@ -4,6 +4,7 @@ extends "res://scripts/gamestest.gd"
 
 var folk := {} ## peer -> [x, y, z]
 var beasts := {} ## number -> [x, y, z]
+var seen := {} ## number -> when
 var news_ := {} ## what the round told, the last of each kind
 var yaw := 0.0
 var since := 0 ## when the fight began
@@ -12,8 +13,10 @@ var pose := 0 ## 0 stands, 2 runs
 func _ready() -> void:
 	Net.states.connect(func(d: Array) -> void:
 		for e in d[1]: folk[e[0]] = [e[2], e[3], e[4]]
-		beasts.clear()
-		for a in d[2]: beasts[a[0]] = [a[2], a[3], a[4]])
+		for a in d[2]:
+			beasts[a[0]] = [a[2], a[3], a[4]]
+			seen[a[0]] = Time.get_ticks_msec()
+		for k in beasts.keys(): if Time.get_ticks_msec() - seen[k] > 500: beasts.erase(k)) # those that stand still come less often
 	Net.message.connect(func(k: String, d: Variant) -> void:
 		if k == "game":
 			if d[0] == "state" and int(d[1].state) == Arena.FIGHT and st() != Arena.FIGHT: since = Time.get_ticks_msec()
@@ -120,6 +123,58 @@ func gates() -> void: # Ann alone
 	g("leave")
 	await rest(0.5)
 	ok("nobody is left behind in the arena", beasts.is_empty(), str(beasts))
+
+# ------------------------------------------------------------------ the training yard
+func points() -> int: return int(news_.get("points", {}).get("all", 0))
+func drill(id: String) -> void:
+	news_.clear()
+	g("open", ["training"])
+	await wait(func(): return phase() == Games.LOBBY)
+	g("option", ["drill", id])
+	g("start")
+	ok("%s: it begins" % id, await wait(func(): return st() == Training.FIGHT, 25), str(news_.get("state")))
+func train() -> void: # Ann in the yard, alone
+	cmd("give Ann blaster 1")
+	cmd("give Ann energy_cell 3")
+	await wait(func(): return bag().any(func(e): return e[0] == "energy_cell"))
+	bag_before = bag()
+	var arms: Dictionary = got.get("combat", {}).duplicate(true)
+	await drill("blade")
+	ok("one dummy, and a sword for it", await wait(func(): return beasts.size() == 1, 4) and bag().size() == 1, "%s %s" % [beasts, bag()])
+	var at: Dictionary = beasts.duplicate(true)
+	await hunt(1, func(): return points() == 0, 6)
+	ok("three blows fell it, and that is worth points", points() > 40, str(news_.get("points")))
+	ok("it never moved and never struck back", at.values()[0][1] == floor_y() and float(stats.hp) == 20.0, "%s %s" % [at, stats.hp])
+	ok("two more come", await wait(func(): return beasts.size() == 2, 5), str(beasts.size()))
+	await hunt(1, func(): return st() == Training.FIGHT, 75)
+	ok("the drill comes to its end", st() == Training.END and points() > 200, "%d points" % points())
+	ok("there is a record now", news_.state.note[0]["new"] and int(news_.state.note[0].best) == points(), str(news_.state.note))
+	g("do", ["again"])
+	ok("alone one can start over at once", await wait(func(): return st() == Training.FIGHT, 6) and int(news_.state.lanes[0].points) == 0, str(news_.state))
+	g("leave")
+	ok("and leave in the middle", await wait(func(): return not on_stage() and bag() == bag_before, 8))
+	await drill("blaster")
+	ok("a blaster that is lent is loaded", int(got.combat.mag.get("blaster", {}).get("n", 0)) == 12, str(got.get("combat")))
+	g("leave")
+	ok("and the own one is as it was", await wait(func(): return not on_stage() and bag() == bag_before and got.combat.mag == arms.get("mag", {}), 8), "%s %s" % [got.combat, arms])
+	await drill("shield")
+	var shots := [0, 0]
+	var on := func(k: String, x: Variant) -> void: if k == "game" and x[0] == "points": shots[int(x[1].why in ["parried", "blocked"])] += 1
+	Net.message.connect(on)
+	yaw = 0.0
+	got.erase("beast_does")
+	for i in 5: # up in the last moment: it is 13 blocks away and needs about half a second
+		if not await wait(func(): return got.has("beast_does"), 6): break
+		got.erase("beast_does")
+		await rest(0.95)
+		Net.act("combat_guard", [true])
+		await rest(0.5)
+		Net.act("combat_guard", [false])
+	ok("a raised shield stops the shots of the turrets", shots[1] >= 3, str(shots))
+	ok("and nobody is hurt here", float(stats.hp) == 20.0)
+	g("leave")
+	await wait(func(): return not on_stage(), 8)
+	ok("no target is left behind", await wait(func(): return beasts.is_empty(), 5), str(beasts))
 
 ## Fills an arena that somebody else opened: joins, chooses a kit by its name, circles the nearest foe and strikes now
 ## and then. For pictures and to measure many fighters. --calm: seconds between two blows, --peace: seconds without any,
