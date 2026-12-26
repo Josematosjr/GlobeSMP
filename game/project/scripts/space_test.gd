@@ -21,6 +21,7 @@ class Yard: ## as much of the server as these parts ask for
 	var station = self
 	var ferries := {}
 	func busy(id: String) -> bool: return ferries.has(id)
+	func used(ship: Dictionary) -> bool: return ship.pilot != 0 or not ship.get("crew", []).is_empty()
 	func here(p: Dictionary) -> bool: return Data.planets[p.b].kind == "station"
 	func own_ship(p: Dictionary) -> Dictionary:
 		for q in ships.values(): if q.owner == p.id: return q
