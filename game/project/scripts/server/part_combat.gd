@@ -45,6 +45,21 @@ func held(p: Dictionary) -> Dictionary: return Data.item(p.inv[p.slot][0]) if p.
 func off(p: Dictionary) -> Dictionary: return Data.item(p.inv[Game.SLOT_OF.off][0]) if p.inv[Game.SLOT_OF.off] else {}
 func fighting(p: Dictionary) -> bool: return p.has("fight") and s.time - maxf(p.fight.last_at, p.fight.gave) < FIGHT
 func midway(p: Dictionary) -> Dictionary: return {"stay": "You are in a fight, so you stay in the world until it is over."} if fighting(p) else {}
+## For a game that lends things: every weapon of this bag is loaded, and the own rounds are out of it. Returns what to give back().
+func lend(p: Dictionary, bag: Array) -> Dictionary:
+	var me := mine(p)
+	var kept := {"mag": me.mag, "over": me.over, "arrow": me.arrow}
+	me.mag = {}
+	me.over = {}
+	me.arrow = "arrow"
+	for e in bag:
+		var it: Dictionary = Data.item(e[0]) if e else {}
+		if Arms.shoots(it): me.mag[it.id] = {"ammo": Arms.next_ammo(it, bag, ""), "n": int(it.clip)}
+	tell_mine(p)
+	return kept
+func give_back(p: Dictionary, kept: Dictionary) -> void:
+	mine(p).merge(kept, true)
+	tell_mine(p)
 func tell_mine(p: Dictionary) -> void: s.send(p, "combat", mine(p))
 
 func act(p: Dictionary, kind: String, a: Array) -> void:

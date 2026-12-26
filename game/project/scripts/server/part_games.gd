@@ -258,6 +258,8 @@ func lend(p: Dictionary, r: Round, kit: Dictionary) -> void:
 	for e in kit.get("inv", []): Game.add_to(bag, e[0], int(e[1]), 0, Game.INV)
 	for i in kit.get("worn", {}): bag[int(i)] = [kit.worn[i], 1, int(Data.item(kit.worn[i]).get("durability", 0))]
 	p.inv = bag
+	var arms: Dictionary = s.part("combat").lend(p, bag)
+	if not m.kept.has("arms"): m.kept.arms = arms
 	p.hp = 20.0
 	p.food = 20.0
 	p.air = 1.0
@@ -294,6 +296,7 @@ func home(p: Dictionary, quiet := false) -> void:
 	m.erase("kept")
 	if p.veh.begins_with("game:"): p.veh = ""
 	p.inv = k.inv
+	if k.has("arms"): s.part("combat").give_back(p, k.arms)
 	p.inv.resize(Game.EQUIP)
 	p.hp = maxf(1.0, k.hp)
 	p.food = k.food
