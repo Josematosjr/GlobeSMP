@@ -140,7 +140,7 @@ class HandRig extends Node3D:
 		tool_id = id
 		for ch in item.get_children(): if ch != hold: ch.queue_free()
 		kind = ToolArt.kind_of(id)
-		lift = Vector3(-0.03, 0.2, -0.06) if kind in ["bucket", "camera"] else Vector3.ZERO
+		lift = {"bucket": Vector3(-0.03, 0.2, -0.06), "camera": Vector3(-0.02, 0.09, -0.05)}.get(kind, Vector3.ZERO)
 		thing = null
 		bow = null
 		cell = null
@@ -155,7 +155,7 @@ class HandRig extends Node3D:
 		var m := Avatar.held_mesh(id, 0.24)
 		var it: Dictionary = Data.item(id)
 		if kind == "bucket": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.9, 0.0)).scaled(Vector3.ONE * 0.85), Vector3(0, -0.02, 0))
-		elif kind == "camera": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.35, 0.0)).scaled(Vector3.ONE * 0.8), Vector3(0, 0.02, 0))
+		elif kind == "camera": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.35, 0.0)).scaled(Vector3.ONE * 0.58), Vector3(0, 0.02, 0))
 		elif kind == "gun": m.transform = Transform3D(Basis.from_euler(Vector3(0.02, 0.05, 0.0)).scaled(Vector3.ONE * (0.68 if it.get("arm") == "cannon" else 0.8)), Vector3(0, 0.1, -0.02))
 		elif kind in ["bomb", "cell", "shield", "arrow"]: m.transform = Transform3D(Basis.from_euler({"shield": Vector3(0.1, 0.5, 0.1), "arrow": Vector3(-0.9, 0.4, 0.2)}.get(kind, Vector3(-0.15, 0.6, 0.1))).scaled(Vector3.ONE * (0.66 if kind in ["bomb", "cell"] else 0.8)), Vector3(0, 0.1, 0))
 		elif kind in ToolArt.PACKS:
