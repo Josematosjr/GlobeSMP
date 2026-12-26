@@ -35,13 +35,16 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false}
+var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false}
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	var f := ConfigFile.new()
 	if f.load("user://settings.cfg") == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
+	Quality.start(opt)
+	if Quality.is_level(preload("res://scripts/main.gd").arg("--quality")): Quality.use(opt, preload("res://scripts/main.gd").arg("--quality"))
 	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
@@ -73,6 +76,7 @@ func _ready() -> void:
 		if Main.arg("--name") != "": opt.name = Main.arg("--name")
 		join(Main.arg("--join"))
 	else: main_menu()
+	if "--bench" in OS.get_cmdline_user_args(): bench()
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
 
 # ------------------------------------------------------------------ settings
@@ -81,14 +85,14 @@ func save_options() -> void:
 	for k in opt: f.set_value("game", k, opt[k])
 	f.save("user://settings.cfg")
 
-## One value moved on the settings screen. quality.gd can hook in here.
-func option_changed(_key: String) -> void: apply_options()
+## One value moved on the settings screen.
+func option_changed(key: String) -> void:
+	Quality.changed(opt, key)
+	apply_options()
 
 func apply_options() -> void:
 	opt.invert = -1.0 if opt.flip else 1.0
-	view.radius = int(opt.view)
-	view.shadows = opt.shadows
-	get_viewport().scaling_3d_scale = opt.scale
+	Quality.apply(opt, view)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, opt.vol)))
 	if DisplayServer.get_name() != "headless" and not "--windowed" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
@@ -444,6 +448,51 @@ func _msg(k: String, d: Variant) -> void:
 		"kick":
 			_reset()
 			main_menu(d)
+
+## Runs the speed test in place of the menu, then shows or saves the result. Leaves the world first.
+func bench() -> void:
+	_reset()
+	show_menu(null)
+	mouse_free(true)
+	state = "bench"
+	var b := Bench.new().setup(self)
+	add_child(b)
+	var r: Dictionary = await b.done
+	b.queue_free()
+	var file := preload("res://scripts/main.gd").arg("--bench-out")
+	if file != "":
+		FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify(r, "\t"))
+		get_tree().quit()
+		return
+	_reset()
+	state = "menu"
+	DisplayServer.clipboard_set(Bench.text(r))
+	var again := func(): bench()
+	var better := Bench.advice(r)
+	var use := func():
+		Quality.use(opt, better)
+		apply_options()
+		main_menu()
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 26)
+	g.add_theme_constant_override("v_separation", 6)
+	for t in ["", "Frames per second", "In the slowest moments", "Graphics chip", "Processor"]: g.add_child(Kit.label(t, 13, Kit.DIM))
+	for x in r.runs:
+		g.add_child(Kit.label(x.name, 15))
+		for t in ["%d" % roundi(x.fps), "%d" % roundi(x.low_fps), "%.1f ms" % x.gpu_ms, "%.1f ms" % (x.cpu_ms + x.script_ms)]: g.add_child(Kit.label(t, 15, Kit.ACCENT if x.fps >= 50 else Kit.WARM))
+	var foot := Kit.row([Kit.button("Test again", again), Kit.space()], 8)
+	if better != "": foot.add_child(Kit.button("Use " + better.capitalize(), use, true))
+	foot.add_child(Kit.button("Back", func(): main_menu()))
+	var p := Kit.panel(24)
+	p.add_child(Kit.col([Kit.head("Speed test", 20), Kit.label("%s, %d%% sharpness, %d blocks view distance, %d MB of memory at most" % [String(r.quality).capitalize(), roundi(r.scale * 100), r.view, r.peak_mb], 14, Kit.DIM), g,
+		Kit.label(Bench.verdict(r), 15), Kit.label("The full result is on your clipboard, ready to paste.", 13, Kit.DIM), foot], 14))
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.add_child(p)
+	var pg := page()
+	pg.add_child(cc)
+	show_menu(pg)
 
 func intro_done() -> void:
 	state = "play"

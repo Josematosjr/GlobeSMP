@@ -3,6 +3,7 @@ extends RefCounted
 ## Draws every block texture and item icon from the colours in the data files, so new blocks need no art.
 
 static var array_: Texture2DArray
+static var small_: Texture2DArray
 static var icons := {}
 static var faces: Array = [] ## Image per layer
 
@@ -155,7 +156,21 @@ static func _plant(im: Image, l: Dictionary, s: int) -> void:
 				var v = Vector2i(px, 15 - top) + q
 				if v.y >= 0: im.set_pixelv(v, Color(1, 0.95, 0.6) if q == Vector2i.ZERO else c)
 
-static func blocks() -> Texture2DArray:
+## low: half as sharp, a quarter of the memory.
+static func blocks(low := false) -> Texture2DArray:
+	if low:
+		if not small_:
+			blocks()
+			small_ = Texture2DArray.new()
+			var half: Array[Image] = []
+			for i in array_.get_layers():
+				var im := array_.get_layer_data(i)
+				im.clear_mipmaps()
+				im.shrink_x2()
+				im.generate_mipmaps()
+				half.append(im)
+			small_.create_from_images(half)
+		return small_
 	if array_: return array_
 	var list: Array[Image] = []
 	for i in Data.layers.size():

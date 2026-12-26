@@ -451,14 +451,22 @@ static func _otter() -> Dictionary:
 		p.slab(Vector3(-0.1, 0.1, -0.08), Vector3(0.1, 0.1, 0.08), 0.02, Vector3(-0.16, 0.55, -0.1), Vector3(0.16, 0.55, 0.1), 0.02, gold, Vector3(0.5, 0, 1))
 	return {"body": h.mesh(), "prop": p.mesh(), "prop_at": Vector3(0, 1.46, 3.55)}
 
+## The pod from the opening film, leaning in the ground with its door open.
 func _pod() -> void:
-	var white := mat(Color(0.55, 0.53, 0.52), 0.6, 0.6)
-	var dark := mat(Color(0.23, 0.25, 0.3), 0.6)
-	var accent := mat(Color(0.95, 0.5, 0.18), 0.2)
-	add(loft([[-1.7, 0.5, 0.5, 0], [-1.3, 1.2, 1.2, 0], [0.6, 1.5, 1.5, 0], [1.5, 1.5, 1.5, 0], [1.8, 0.9, 0.9, 0]]), white, Vector3(0, 1.0, 0), Vector3(-0.35, 0, 0.12))
-	add(loft([[-1.2, 0.3, 0.2, 0.9], [-0.7, 0.7, 0.35, 1.05], [0.2, 0.7, 0.35, 1.25], [0.6, 0.3, 0.1, 1.3]]), glass(), Vector3(0, 1.0, 0), Vector3(-0.35, 0, 0.12))
-	add(loft([[1.0, 1.56, 1.56, 0], [1.25, 1.56, 1.56, 0]]), accent, Vector3(0, 1.0, 0), Vector3(-0.35, 0, 0.12))
-	add(cyl(1.4, 1.5, 0.25), dark, Vector3(0, 0.25, 1.9), Vector3(1.1, 0, 0))
+	const Props := preload("res://scripts/client/intro/props.gd")
+	if not pod_mesh:
+		pod_mesh = [Props.pod(), Props.pod_door()]
+		pod_mat = ShaderMaterial.new()
+		pod_mat.shader = load("res://shaders/pod.gdshader")
+	var lean := Basis(Vector3(1, 0, 0.6).normalized(), -0.2)
+	for i in 2:
+		var m := MeshInstance3D.new()
+		m.mesh = pod_mesh[i]
+		m.material_override = pod_mat
+		m.transform = Transform3D(lean, Vector3(0, -0.35, 0)) if i == 0 else Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, -1.52), Vector3(0.9, 0.42, 4.6))
+		add_child(m)
+static var pod_mesh := []
+static var pod_mat: ShaderMaterial
 
 ## A single jet with its flame, for shapes that are not built with Hull.
 func jet(pos: Vector3, r: float) -> void:

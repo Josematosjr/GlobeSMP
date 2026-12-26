@@ -3,6 +3,11 @@ uniform sampler2DArray tex : source_color, filter_nearest_mipmap, repeat_enable;
 global uniform vec3 g_ambient;
 global uniform float g_sun_vis;
 global uniform float g_time;
+#ifdef SIMPLE // all light is worked out at the corners
+global uniform vec3 g_sun_dir;
+global uniform vec3 g_sun_light;
+varying vec3 lit;
+#endif
 varying flat float layer;
 varying vec2 uvc;
 varying vec3 shade; // corner, sky, lamp
@@ -24,3 +29,9 @@ vec3 indirect() {
 	vec3 lamp = vec3(1.0, 0.76, 0.48) * pow(shade.z, 2.2) * 1.15;
 	return (g_ambient * s + lamp + vec3(0.012, 0.013, 0.018)) * mix(0.42, 1.0, shade.x);
 }
+#ifdef SIMPLE
+vec3 all_light(vec3 n, float soft) {
+	float open = smoothstep(0.75, 1.0, shade.y);
+	return indirect() + mix(max(dot(n, g_sun_dir), 0.0), 0.75, soft) * open * mix(0.7, 1.0, shade.x) * g_sun_light;
+}
+#endif
