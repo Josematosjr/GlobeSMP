@@ -4,7 +4,7 @@ extends "res://scripts/hometest.gd"
 
 var cards := {} ## name -> the card others see
 func _ready() -> void:
-	Net.message.connect(func(k, d): if k == "who": cards[d.name] = d)
+	Net.message.connect(func(k, d): if k == "who": cards.get_or_add(d.name, {}).merge(d, true))
 	await super()
 
 func start_skin() -> PackedByteArray:
