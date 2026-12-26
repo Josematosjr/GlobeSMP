@@ -109,6 +109,7 @@ A new feature doesn't edit `server.gd`, `client.gd` or `player_hands.gd`. It is 
 - **Blocks that are not cubes**: `"shape": "model"`. They count for walking, aiming and light, but the land does not draw them.
 - **Items used on something**: `"apply": "block" | "liquid" | "animal"` on the item, then `apply()` or `apply_animal()` on the server.
 - **Protected land**: `allow()` lets a feature permit what the rules forbid, such as breaking an ore at a crash site during the tutorial.
+- **Crash sites**: `starter.h` lays rocks with ore, trees and food on ground a player can walk to from each pod; `server/part_tutorial.gd` lets learners take them and grows them back when they finish or leave. Another feature that breaks blocks (felling a tree, a drill) asks `s.allowed(...)` for each block and then calls `broken()` of every part, or the block won't grow back. `--selftest starter` checks all sites, `tools/test_camp.sh [earth|oruna]` plays three people at one site.
 
 ### Farming, trees and things on the ground
 Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (pictures: `farm_art.py`), run before `build_data.py`. Test: `game/tools/test_farm.sh`. Admins make everything planted near them grow one step with `/grow [blocks]`.
@@ -117,3 +118,9 @@ Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (picture
 - **A whole tree falls** when what holds it up is cut. Every log is checked on its own with `allowed()` and `can_build()`, and `broken()` of the other parts is called for each.
 - **Things on the ground** (`server/part_drops.gd`): `s.spill(p, item, count, wear)` puts what doesn't fit into a bag at the player's feet; `s.give()` does so by itself. Breaking never makes any. Limits: 48 in a column, 4000 in all, 10 minutes. Vehicles and bound items never lie on the ground.
 - **An animal's look** (`a.look` on the server, the eighth value in `herds`): 1 shorn, 2 eating, 4 young.
+
+## 7. Item cards, fighting and the map
+- Item card (`client/item_info.gd`, `item_card.gd`): it reads the item's data, nothing is written twice. Fields it knows: `info` (one sentence; or a line in `data/info.json`), `type`, `damage`, `attack_speed` (full hits a second), `tool`, `tier`, `speed`, `durability`, `armor`, `food`, `heal`, `fuel`, `breath_seconds`, and of blocks `tool`, `tier`, `light`, `grow_minutes`. Anything else: `"stats": [{"icon": "water", "text": "Holds one bucket"}]`, icons are the names in `client/glyph.gd`. Any control gets the card with `set_meta("item", id)`. `--selftest ui` fails for an item that says nothing about itself.
+- Fighting: `Game.charge(item, seconds since the last hit)` is 0 to 1, `Game.hit_damage(item, charge)` the damage. The server works both out itself (`act_hit`); the client only draws the marker (`client/part_combat.gd`). To the one who hits: `struck` [animal id, damage, health left, full health, was it a full hit].
+- `home` {b, pos}: where the player wakes up, sent on joining and when it changes. Shown on the map.
+- Map (`client/map_view.gd`, `shaders/map.gdshader`): signs come from `_marks()`. Ground close up only from squares in `disc`, places only from `seen`. The 3D world is not drawn while it is open.

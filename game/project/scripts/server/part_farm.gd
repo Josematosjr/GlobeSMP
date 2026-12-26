@@ -282,6 +282,8 @@ func _fade(id: String) -> void:
 		f.list.resize(i)
 	if not now.is_empty(): _clear(f.b, now)
 	var p: Dictionary = s.by_id.get(f.by, {})
+	if not p.is_empty() and p.b == f.b: # so a tree at a crash site gets its leaves back too
+		for i in kinds_.size(): for q in s.parts: if q != self: q.broken(p, now[i * 3], now[i * 3 + 1], now[i * 3 + 2], kinds_[i], {})
 	if not p.is_empty() and p.b == f.b and Vector2(Space.wrap_dx(Data.planets[f.b], p.pos[0] - f.at[0]), p.pos[2] - f.at[2]).length() < 64: for leaf in kinds_: _leaf_loot(p, leaf, log_)
 	if back or f.list.is_empty(): fades.erase(id)
 	s.mark("fade", id)

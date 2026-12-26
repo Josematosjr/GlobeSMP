@@ -20,6 +20,18 @@ static func break_time(block: Dictionary, item: Dictionary, creative := false) -
 	if right: return maxf(0.05, h * 1.5 / float(item.get("speed", 1)))
 	return h * (5.0 if int(block.get("tier", 0)) > 0 else 1.5)
 
+# ------------------------------------------------------------------ fighting
+## Hits per second at full strength, for things whose data doesn't say (attack_speed).
+const PACE := {"sword": 1.6, "axe": 1.0, "pickaxe": 1.2, "shovel": 1.0}
+const HAND_PACE := 4.0
+const HIT_GRACE := 0.07 ## seconds: messages don't all travel equally fast, a full hit should not count as less for that
+static func pace(item: Dictionary) -> float: return clampf(float(item.get("attack_speed", PACE.get(item.get("tool", ""), HAND_PACE))), 0.25, 8.0)
+static func is_weapon(item: Dictionary) -> bool: return item.get("weapon", item.get("tool", "") in ["sword", "axe"])
+## How ready the next hit is, 0 to 1, this many seconds after the last one.
+static func charge(item: Dictionary, since: float) -> float: return clampf(since * pace(item), 0.0, 1.0)
+## A full hit does all the damage, half ready does a third. Never more in total than waiting for the full hit gives.
+static func hit_damage(item: Dictionary, ready: float) -> float: return float(item.get("damage", 1)) * ready * (0.25 + 0.75 * ready)
+
 static func can_drop(block: Dictionary, item: Dictionary) -> bool:
 	var tier := int(block.get("tier", 0))
 	if tier <= 0: return true

@@ -366,6 +366,61 @@ PackedInt32Array GlobeWorld::regrow(int64_t x, int64_t z, int rmin, int rmax, co
 		}
 	return out;
 }
+// Puts single places [x, y, z, ...] back to how the land was made. Returns what changed: [x, y, z, id, ...].
+PackedInt32Array GlobeWorld::restore(const PackedInt32Array &at) {
+	PackedInt32Array out;
+	std::unordered_map<uint64_t, ColPtr> bases;
+	for (int i = 0; i + 2 < at.size(); i += 3) {
+		const int x = wrapx(at[i]), y = at[i + 1], z = at[i + 2];
+		if (y < 0 || y >= WH || z < 0 || z >= gen->D) continue;
+		const uint64_t k = ck(x >> 5, z >> 5);
+		if (!cols.count(k)) continue;
+		ColPtr &base = bases[k];
+		if (!base) base = base_column(x >> 5, z >> 5);
+		const uint16_t id = base->get(x & 31, y, z & 31);
+		if (!id || get_block(x, y, z) == id) continue;
+		edits[k].erase(uint32_t(sidx(x & 31, y, z & 31)));
+		dirty_cols.insert(k);
+		write(x, y, z, id);
+		out.push_back(x); out.push_back(y); out.push_back(z); out.push_back(id);
+	}
+	return out;
+}
+// The boulders, rocks, trees and bushes the tutorial needs around this crash site, as the land was made: [x, y, z, id, ...].
+PackedInt32Array GlobeWorld::starter(int64_t sx, int64_t sz) const {
+	PackedInt32Array out;
+	if (!gen->starters || !gen->s_iron) return out;
+	std::unordered_map<uint64_t, ColPtr> bases;
+	std::unordered_set<uint64_t> seen;
+	auto plan = gen->starters->at(*gen, wrapx(sx), int(sz));
+	for (const StarterPlans::Spot &s : *plan) {
+		const bool tree = s.what == StarterPlans::TREE, food = s.what == StarterPlans::FOOD;
+		const int r = tree ? 6 : (food ? 0 : 2);
+		for (int dz = -r; dz <= r; dz++)
+			for (int dx = -r; dx <= r; dx++) {
+				const int x = wrapx(sx + s.x + dx), z = int(sz) + s.z + dz;
+				if (z < 0 || z >= gen->D) continue;
+				ColPtr &base = bases[ck(x >> 5, z >> 5)];
+				if (!base) base = base_column(x >> 5, z >> 5);
+				for (int y = tree || food ? s.h + 1 : s.h; y <= s.h + (tree ? 16 : (food ? 1 : 3)) && y < WH; y++) {
+					const uint16_t id = base->get(x & 31, y, z & 31);
+					if (!id || REG[id].shape == SHAPE_LIQUID || (tree && id != gen->s_log && id != gen->s_leaves) || (food && id != gen->s_food)) continue;
+					if (!seen.insert(uint64_t(x) << 32 | uint32_t(z) << 8 | uint32_t(y)).second) continue;
+					out.push_back(x); out.push_back(y); out.push_back(z); out.push_back(id);
+				}
+			}
+	}
+	return out;
+}
+// Those of the listed blocks [x, y, z, id, ...] that are not there now, in loaded land.
+PackedInt32Array GlobeWorld::missing(const PackedInt32Array &list) const {
+	PackedInt32Array out;
+	for (int i = 0; i + 3 < list.size(); i += 4) {
+		const int id = get_block(list[i], list[i + 1], list[i + 2]);
+		if (id >= 0 && id != list[i + 3]) for (int k = 0; k < 4; k++) out.push_back(list[i + k]);
+	}
+	return out;
+}
 double GlobeWorld::height(int64_t x, int64_t z) const {
 	int wx = wrapx(x);
 	float h = gen->height_f(wx, int(z));
@@ -456,6 +511,52 @@ int GlobeWorld::pocket(double px, double py, double pz, int most) const {
 		if (int(seen.size()) > most) return 0;
 	}
 	return out ? 0 : int(seen.size());
+}
+
+// The blocks of these kinds that somebody can reach on foot from here, without digging, inside r blocks: [x, y, z, id, ...].
+// Steps up one block, drops at most four, and doesn't swim. For the check of the crash sites.
+PackedInt32Array GlobeWorld::forage(double px, double py, double pz, int r, const PackedInt32Array &ids) const {
+	std::unordered_set<int> want;
+	for (int i = 0; i < ids.size(); i++) want.insert(ids[i]);
+	const int64_t ox = int64_t(std::floor(px)), oz = int64_t(std::floor(pz));
+	auto id = [&](int64_t x, int y, int64_t z) { int b = y < 0 || y >= WH ? 0 : get_block(x, y, z); return b < 0 ? 0 : b; };
+	auto open = [&](int64_t x, int y, int64_t z) { const BlockDef &b = REG[id(x, y, z)]; return !b.solid && b.shape != SHAPE_LIQUID; };
+	auto room = [&](int64_t x, int y, int64_t z) { return y > 0 && open(x, y, z) && open(x, y + 1, z); };
+	auto stand = [&](int64_t x, int y, int64_t z) { return room(x, y, z) && REG[id(x, y - 1, z)].solid; };
+	std::unordered_set<uint32_t> seen, found;
+	std::vector<uint32_t> todo;
+	auto key = [&](int64_t x, int y, int64_t z) { return uint32_t(x - ox + 2048) << 20 | uint32_t(z - oz + 2048) << 8 | uint32_t(y); };
+	auto add = [&](int64_t x, int y, int64_t z) {
+		if ((x - ox) * (x - ox) + (z - oz) * (z - oz) > int64_t(r) * r) return;
+		if (seen.insert(key(x, y, z)).second) todo.push_back(key(x, y, z));
+	};
+	int y0 = std::clamp(int(std::floor(py + 0.05)), 1, WH - 2);
+	while (y0 > 1 && !stand(ox, y0, oz)) y0--;
+	add(ox, y0, oz);
+	PackedInt32Array out;
+	static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+	while (!todo.empty()) {
+		uint32_t k = todo.back(); todo.pop_back();
+		int64_t x = int64_t(k >> 20) - 2048 + ox, z = int64_t(k >> 8 & 4095) - 2048 + oz;
+		int y = int(k & 255);
+		for (int i = 0; i < 4; i++) {
+			int64_t a = x + DX[i], b = z + DZ[i];
+			if (room(a, y, b)) { for (int d = 0; d <= 4; d++) if (stand(a, y - d, b)) { add(a, y - d, b); break; } }
+			else if (open(x, y + 2, z) && stand(a, y + 1, b)) add(a, y + 1, b);
+		}
+		for (int dy = -1; dy <= 4; dy++) for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) {
+			if (dx * dx + dz * dz + (dy - 1) * (dy - 1) > 14) continue;
+			int64_t a = x + dx, b = z + dz;
+			int t = id(a, y + dy, b);
+			if (!want.count(t) || found.count(key(a, y + dy, b))) continue;
+			bool bare = false;
+			for (int i = 0; i < 6 && !bare; i++) bare = !REG[id(a + (i == 0) - (i == 1), y + dy + (i == 2) - (i == 3), b + (i == 4) - (i == 5))].opaque;
+			if (!bare) continue;
+			found.insert(key(a, y + dy, b));
+			out.push_back(wrapx(a)); out.push_back(y + dy); out.push_back(int(b)); out.push_back(t);
+		}
+	}
+	return out;
 }
 
 // ---------------------------------------------------------------- collision
@@ -712,6 +813,96 @@ PackedByteArray GlobeWorld::map_tile(int cx, int cz) const {
 	return out;
 }
 
+// Slopes that face north-west are lit, the others lie in shade, so hills can be read from above.
+static void hillshade(uint8_t *p, float rise, int step) {
+	const float k = clampf(1.0f + rise * 0.34f / std::sqrt(float(step)), 0.62f, 1.3f);
+	for (int i = 0; i < 3; i++) p[i] = uint8_t(clampf(p[i] * k, 0, 255));
+}
+// One page of the player's map: n by n pixels RGBA, a pixel every `step` blocks from (bx, bz) on. `found` has one byte
+// for each square of 64 blocks; squares not found stay empty. Uses only the generator, so any thread may ask.
+PackedByteArray GlobeWorld::map_page(int bx, int bz, int step, int n, const PackedByteArray &found) const {
+	PackedByteArray out;
+	const int side = n * step / 64;
+	if (n < 1 || step < 1 || side < 1 || found.size() < int64_t(side) * side) return out;
+	out.resize(int64_t(n) * n * 4);
+	uint8_t *o = out.ptrw();
+	std::memset(o, 0, size_t(out.size()));
+	const uint8_t *f = found.ptr();
+	auto g = gen;
+	std::vector<float> hs(size_t(n) * n, -1.0f);
+	for (int z = 0; z < n; z++)
+		for (int x = 0; x < n; x++) {
+			if (!f[(z * step / 64) * side + x * step / 64]) continue;
+			const size_t i = size_t(z) * n + x;
+			g->far_sample(bx + x * step + step / 2, bz + z * step + step / 2, 8, hs[i], o + i * 4);
+			o[i * 4 + 3] = 255;
+			float w = x && z ? hs[i - n - 1] : -1.0f;
+			if (!x || !z) { // the shading goes on from the page before
+				uint8_t none[3];
+				g->far_sample(bx + x * step - step / 2, bz + z * step - step / 2, 8, w, none);
+			}
+			if (w >= 0) hillshade(o + i * 4, hs[i] - w, step);
+		}
+	return out;
+}
+// The same page with the ground that is loaded right now put on top, so what players built can be seen. Main thread only.
+PackedByteArray GlobeWorld::map_live(const PackedByteArray &page, int bx, int bz, int step, int n) const {
+	PackedByteArray out = page;
+	if (out.size() != int64_t(n) * n * 4) return out;
+	uint8_t *o = out.ptrw();
+	auto top = [&](const Column *c, int x, int z) { const int i = (x & 31) + (z & 31) * CS; return int(std::max(c->sky_top[i], c->liq_top[i])); };
+	for (int z = 0; z < n; z++)
+		for (int x = 0; x < n; x++) {
+			uint8_t *p = o + (size_t(z) * n + x) * 4;
+			if (!p[3]) continue;
+			const int px = wrapx(int64_t(bx) + x * step + step / 2), pz = bz + z * step + step / 2;
+			const Column *c = col(px, pz);
+			if (!c) continue;
+			const int i = (px & 31) + (pz & 31) * CS, y = top(c, px, pz);
+			const BlockDef &b = REG[c->get(px & 31, y, pz & 31)];
+			const bool wet = c->liq_top[i] > c->sky_top[i];
+			const float s = wet ? lerpf(1.0f, 0.55f, clampf((c->liq_top[i] - c->sky_top[i]) / 30.0f, 0, 1)) : 1.0f;
+			p[0] = uint8_t(clampf(b.r * s, 0, 255)); p[1] = uint8_t(clampf(b.g * s, 0, 255)); p[2] = uint8_t(clampf(b.b * s, 0, 255));
+			const int qx = wrapx(int64_t(px) - step), qz = pz - step;
+			const Column *w = qz >= 0 ? col(qx, qz) : nullptr;
+			if (w && !wet) hillshade(p, float(y - top(w, qx, qz)), step);
+		}
+	return out;
+}
+
+PackedByteArray GlobeWorld::map_plan() const {
+	PackedByteArray out;
+	auto g = gen;
+	const int w = g->W, n = w / CS;
+	if (g->layout.empty()) return out;
+	out.resize(int64_t(w) * w * 4);
+	uint8_t *o = out.ptrw();
+	std::memset(o, 0, size_t(out.size()));
+	std::vector<uint16_t> c(size_t(CS) * CS * WH);
+	std::vector<int> top(size_t(w) * w, -1);
+	for (int cz = 0; cz < n; cz++)
+		for (int cx = 0; cx < n; cx++) {
+			std::fill(c.begin(), c.end(), uint16_t(0));
+			station_column(*g, cx, cz, c.data());
+			for (int z = 0; z < CS; z++)
+				for (int x = 0; x < CS; x++) {
+					int y = WH - 1;
+					while (y >= 0 && !c[sidx(x, y, z)]) y--;
+					if (y < 0) continue;
+					const size_t i = size_t(cz * CS + z) * w + cx * CS + x;
+					const BlockDef &b = REG[c[sidx(x, y, z)]];
+					top[i] = y;
+					o[i * 4] = b.r; o[i * 4 + 1] = b.g; o[i * 4 + 2] = b.b; o[i * 4 + 3] = 255;
+				}
+		}
+	for (int z = 1; z < w; z++)
+		for (int x = 1; x < w; x++) {
+			const size_t i = size_t(z) * w + x;
+			if (top[i] >= 0) hillshade(o + i * 4, float(top[i] - std::max(0, top[i - w - 1])), 4);
+		}
+	return out;
+}
+
 // ---- water currents
 // Which way the water pushes at one spot, in blocks per second. Three things add up: water running downhill from
 // block to block, narrow natural water (rivers, straits) running along its own length, and slow wide sea currents.
@@ -835,11 +1026,11 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(natural, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
-	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
+	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz"); B(map_page, "bx", "bz", "step", "n", "found"); B(map_plan); B(map_live, "page", "bx", "bz", "step", "n");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
 	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
 #ifdef GLOBE_DEV

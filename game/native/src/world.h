@@ -165,12 +165,16 @@ public:
 	static bool kept_ok(const godot::PackedByteArray &bytes);
 	static godot::String land_code();
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
+	godot::PackedInt32Array restore(const godot::PackedInt32Array &places);
+	godot::PackedInt32Array starter(int64_t x, int64_t z) const;
+	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
 	int pocket(double x, double y, double z, int most) const;
+	godot::PackedInt32Array forage(double x, double y, double z, int r, const godot::PackedInt32Array &ids) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;
 	bool overlaps(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height) const;
 	godot::Dictionary raycast(int64_t ox, int64_t oz, godot::Vector3 from, godot::Vector3 dir, float len, bool liquids) const;
@@ -192,6 +196,9 @@ public:
 	godot::PackedByteArray dev_view(double x, double y, double z, double yaw, double pitch, int w, int h, int near_); // see devview.h
 #endif
 	godot::PackedByteArray map_tile(int cx, int cz) const;
+	godot::PackedByteArray map_page(int bx, int bz, int step, int n, const godot::PackedByteArray &found) const;
+	godot::PackedByteArray map_live(const godot::PackedByteArray &page, int bx, int bz, int step, int n) const;
+	godot::PackedByteArray map_plan() const; // the station from above, one pixel per block, RGBA. Safe on any thread.
 
 	void set_render(const godot::RID &p_scenario, const godot::TypedArray<godot::RID> &materials);
 	void set_origin(int64_t x, int64_t z);

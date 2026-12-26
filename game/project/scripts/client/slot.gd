@@ -16,10 +16,6 @@ func _init(u, i: int, size_ := 52.0) -> void:
 
 func item(): return ui.slot_item(index)
 
-func _get_tooltip(_p: Vector2) -> String:
-	var s = item()
-	return "" if s == null else ui.describe(s[0], s[2])
-
 func _draw() -> void:
 	var s = item()
 	var hot: bool = ui.carry.get("from", -1) == index

@@ -152,6 +152,7 @@ func run(p: Dictionary, line: String) -> String:
 		"tutorial":
 			var q: Dictionary = me.call(1)
 			if q.is_empty() or a.is_empty(): return "Use /tutorial skip|restart [player]"
+			if a[0] == "skip" and q.tut >= 0: s.part("tutorial").finished(q)
 			q.tut = -1 if a[0] == "skip" else 0
 			q.tut_n = 0
 			q.dirty = true

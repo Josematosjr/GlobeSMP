@@ -2,6 +2,7 @@
 // section from a 15 block margin, so there is no shared light state to keep in sync after edits.
 #pragma once
 #include "station.h"
+#include "starter.h"
 #include "voxel.h"
 
 namespace globe {

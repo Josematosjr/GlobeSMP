@@ -3,7 +3,7 @@ extends Node
 
 const PROTOCOL := 1
 const WORLDGEN := 3 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.3.0"
+const VERSION := "0.3.1"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
@@ -196,6 +196,8 @@ func _load_items() -> void:
 		it.merge(i, true)
 		it.stack = int(it.get("stack", 99))
 		items[i.id] = it
+	var words: Dictionary = read_json("info").info # sentences for items that don't bring their own
+	for id in words: if items.has(id) and items[id].get("info", "") == "": items[id].info = words[id]
 	for id in items:
 		for g in items[id].get("groups", []):
 			var k: String = "#" + g
@@ -288,6 +290,10 @@ func make_world(planet: String) -> GlobeWorld:
 	w.configure(world_settings(planet))
 	return w
 
+## Does this rock give something that stone tools and furnaces can be made of?
+func _is_cobble(id: String) -> bool:
+	return blocks[bid(id)].get("drops", []).any(func(d): return matches("#cobble", d.item))
+
 ## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
 func world_settings(planet: String) -> Dictionary:
 	var p: Dictionary = planets[planet_index[planet]]
@@ -310,7 +316,7 @@ func world_settings(planet: String) -> Dictionary:
 	for i in bs.size(): bi[bs[i].id] = i
 	var out := []
 	for b in bs:
-		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "trees": [], "patches": [], "plants": _plants(b.get("plants", []), 0.5),
+		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "quarry": bid(b.rock if _is_cobble(b.rock) else p.biomes[0].rock), "trees": [], "patches": [], "plants": _plants(b.get("plants", []), 0.5),
 			"heads": _bids(b.get("heads", [])), "strata": _bids(b.get("strata", [])), "snow": bid(b.get("snow")), "crack_fill": bid(b.get("crack_fill")), "lava": bid(b.get("lava"))}
 		for k in ["isles", "arches", "rock_y", "snow_y", "sea", "floes"]: if b.has(k): o[k] = b[k]
 		var land := PackedFloat32Array()

@@ -66,8 +66,8 @@ for i, n, c, kind, log, leaves in TREES:
 # ------------------------------------------------------------------ tools
 for t, n, c, mat, tier, sp, dur in (("wood", "Wooden", "#b58d57", "#planks", 1, 2, 60), ("stone", "Stone", "#8a8a90", "#cobble", 2, 4, 140), ("iron", "Iron", "#d9dbe0", "iron_ingot", 3, 6, 260),
                                    ("titanium", "Titanium", "#b9c9d4", "titanium_ingot", 4, 8, 1200), ("tungsten", "Tungsten", "#7f8d84", "tungsten_ingot", 4, 10, 2400)):
-    it(f"{t}_hoe", f"{n} Hoe", c, "hoe", 1, tool="hoe", tier=tier, speed=sp, damage=1, durability=dur, apply="block", info="Turns soil into farmland for seeds."); r(f"{t}_hoe", 1, "crafting_table", (mat, 2), ("stick", 2))
-it("shears", "Shears", "#d9dbe0", "shears", 1, tool="shears", tier=1, speed=6, damage=1, durability=240, apply="animal", info="Shear sheep for wool. Cuts leaves and plants whole."); r("shears", 1, "crafting_table", ("iron_ingot", 2))
+    it(f"{t}_hoe", f"{n} Hoe", c, "hoe", 1, tool="hoe", tier=tier, speed=sp, durability=dur, apply="block", info="Turns soil into farmland for seeds."); r(f"{t}_hoe", 1, "crafting_table", (mat, 2), ("stick", 2))
+it("shears", "Shears", "#d9dbe0", "shears", 1, tool="shears", tier=1, speed=6, durability=240, apply="animal", info="Shear sheep for wool. Cuts leaves and plants whole."); r("shears", 1, "crafting_table", ("iron_ingot", 2))
 it("bucket", "Bucket", "#c3c8d0", "bucket", 16, apply="liquid", info="Takes water with you."); r("bucket", 1, "crafting_table", ("iron_ingot", 3))
 it("water_bucket", "Water Bucket", "#c3c8d0", "bucket", 1, info="Pour it out where you need water, such as beside a field.")
 
