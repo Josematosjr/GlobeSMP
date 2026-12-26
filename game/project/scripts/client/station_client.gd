@@ -131,7 +131,8 @@ func _taken() -> Dictionary:
 	return out
 
 func _own() -> Dictionary:
-	var best := {}
+	var best: Dictionary = c.ents.ships.get(c.part("jobs").shift.get("ship", ""), {}) if c.part("jobs") else {} # on a shift: the taxi
+	if best: return best
 	for s in c.ents.ships.values():
 		if s.owner == c.my_id and Ships.is_ship(s.item) and (best.is_empty() or s.b == c.view.body): best = s
 	return best

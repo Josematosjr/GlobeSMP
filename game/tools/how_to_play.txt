@@ -47,6 +47,11 @@ CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
 
+WORK
+  Meridian has an office in the station's hangar hall and in ten towns. Sign on there with F and you get a taxi for
+  the shift; your own ship waits. J takes a request. Aim at the orange mark and hold R: the taxi flies there and lands.
+  The tab Work shows your rank, the closest offices, and calls a taxi that another player drives.
+
 AWAY FROM THE KEYBOARD
   After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,
   and a minute later you leave the server. Everything is saved and you come back to the same place, also in your ship.

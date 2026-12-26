@@ -14,6 +14,7 @@ const HELP := {
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
 	"idle": ["[minutes|off|usual]", "How long somebody may do nothing before they are let go"],
+	"job": ["event [name] | points <n> | ask [place]", "On a shift: something happens on the ride, set the points, a request now"],
 	"event": ["[name] [which way it goes]", "Something happens near you now"], "treasure": ["", "A treasure map for you"], "fish": ["<kind>", "What bites next"], "call": ["[name] [how it ends]", "Hear a distress call now"],
 	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
@@ -253,6 +254,8 @@ func run(p: Dictionary, line: String) -> String:
 		"call":
 			if p.is_empty(): return "Only in the game."
 			return "" if s.part("calls").call_for(p, a[0] if a else "", int(a[1]) if a.size() > 1 else -1) else "Nobody calls from around here."
+		"job":
+			return "Only in the game." if p.is_empty() else s.part("jobs").admin(p, a)
 		"calm":
 			if p.is_empty(): return ""
 			var n: int = s.part("creatures").clear(p)

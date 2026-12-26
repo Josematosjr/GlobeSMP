@@ -35,6 +35,17 @@ static func _c(hex: String, glow := 0.0) -> Dictionary: return {"c": Color(hex),
 static func _b(s: Shaper, st: Dictionary, x: float, y: float, z: float, wide: float, high: float, long: float, turn := Vector3.ZERO) -> void: ## x, y, z: its middle
 	s.box(st, Vector3(x, y, z) * D, Vector3(wide, high, long) * D, 0, turn)
 
+## The banner of Meridian: navy, a gold edge, the M, and a point at the bottom. For meshes made with Hull. Looks to -z.
+static func banner(h: Hull, at: Vector3, w: float, high: float) -> void:
+	for q in [[1.0, 0.0, "e3b04b"], [0.9, -0.04, "1d2463"]]:
+		var k: float = q[0]
+		var z: float = at.z + q[1]
+		h.face([Vector3(at.x - w * 0.5 * k, at.y + high * 0.5 * k, z), Vector3(at.x + w * 0.5 * k, at.y + high * 0.5 * k, z), Vector3(at.x + w * 0.5 * k, at.y - high * 0.3 * k, z), Vector3(at.x, at.y - high * 0.5 * k, z), Vector3(at.x - w * 0.5 * k, at.y - high * 0.3 * k, z)], Vector3(0, 0, -1), Color(q[2]))
+	h.box(Vector3(at.x, at.y + high * 0.5, at.z), Vector3(w * 1.12, 0.14, 0.2), Color("e3b04b"), 0.03)
+	h.t = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(at.x, at.y + high * 0.06, at.z - 0.07))
+	TaxiShips.letter(h, Vector3.ZERO, high * 0.42, Color("f3e3bf"))
+	h.t = Transform3D()
+
 static func _shape(s: Shaper, kind: String) -> bool:
 	if kind.begins_with("fish:"): # fish:<colour>
 		var c := Color(kind.substr(5))
@@ -55,6 +66,39 @@ static func _shape(s: Shaper, kind: String) -> bool:
 		_gate(s, kind.get_slice(":", 1) == "1")
 		return true
 	match kind:
+		"office": # a counter under a lit roof, the banner with the M behind it, a screen and a lamp
+			_b(s, _c("#3a3f58"), 0, 0.8, -4, 58, 1.6, 34)
+			for x in [-27, 27]:
+				_b(s, _c("#4a4d68"), x, 24, -18, 4, 46, 4)
+				_b(s, _c("#ffa63d", 0.9), x * 0.93, 24, -15.8, 1, 38, 0.6)
+			_b(s, _c("#2b2f48"), 0, 23, -19, 52, 44, 2)
+			_b(s, _c("#d6d3cf"), 0, 47.4, -11, 62, 3, 22)
+			_b(s, _c("#e07a2c"), 0, 47.4, 0.4, 62.4, 3.4, 1.4)
+			_b(s, _c("#ffd27a", 0.95), 0, 45.6, -6, 44, 0.8, 3)
+			# banner
+			_b(s, _c("#e3b04b"), 0, 40.6, -17.2, 20, 1.6, 1.8)
+			_b(s, _c("#1d2463"), 0, 31, -17.4, 17.6, 18, 1)
+			_b(s, _c("#1d2463"), 0, 22, -17.4, 12.4, 12.4, 1, Vector3(0, 0, PI / 4))
+			for x in [-8.4, 8.4]: _b(s, _c("#e3b04b"), x, 31, -17, 0.8, 18, 0.8)
+			for x in [-4.6, 4.6]: _b(s, _c("#ffe2a8", 0.55), x, 30, -16.6, 1.9, 12, 0.8)
+			for x in [-1, 1]: _b(s, _c("#ffe2a8", 0.55), x * 2.3, 32.2, -16.6, 1.9, 7.6, 0.8, Vector3(0, 0, x * -0.6))
+			# counter
+			_b(s, _c("#d6d3cf"), 0, 9, 3, 44, 15, 9)
+			_b(s, _c("#34333e"), 0, 17.4, 3.4, 47, 2, 11.4)
+			_b(s, _c("#e07a2c"), 0, 11, 7.7, 44.2, 2.2, 0.6)
+			_b(s, _c("#5ce1ff", 0.85), 0, 5, 7.7, 30, 0.8, 0.6)
+			for x in [-20.6, 20.6]: _b(s, _c("#34333e"), x, 9, 3, 3, 15.2, 9.6)
+			# screen, papers, lamp
+			_b(s, _c("#34333e"), -10, 23.4, 1.6, 14, 9.4, 1.4, Vector3(-0.2, 0.18, 0))
+			_b(s, _c("#5ce1ff", 0.7), -10, 23.5, 2.5, 12.4, 7.8, 0.5, Vector3(-0.2, 0.18, 0))
+			_b(s, _c("#ffa63d", 0.9), -11.6, 23.2, 3.0, 4.6, 1.2, 0.4, Vector3(-0.2, 0.18, 0))
+			_b(s, _c("#f3ead8"), 7, 18.8, 4, 5, 0.6, 6.4, Vector3(0, 0.3, 0))
+			_b(s, _c("#ffb052", 1.0), 17, 21, 2, 3.4, 4.4, 3.4)
+			_b(s, _c("#34333e"), 17, 23.8, 2, 4.4, 1.2, 4.4)
+			for x in [-24, 24]:
+				_b(s, _c("#8a5a34"), x, 4.4, 8, 6, 6, 6)
+				_b(s, _c("#4f7f3f"), x, 10, 8, 7.4, 6, 7.4, Vector3(0, 0.6, 0))
+				_b(s, _c("#6f9f4c"), x + 1, 13.4, 7.4, 4.4, 3.6, 4.4, Vector3(0, 0.2, 0.2))
 		"board":
 			for x in [-15, 15]:
 				_b(s, _c(DARK), x, 18, 0, 3.4, 36, 3.4)

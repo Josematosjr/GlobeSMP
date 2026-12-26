@@ -138,6 +138,7 @@ func land() -> void:
 	for q in p.c.ents.people.values(): if q.b == p.view.body and q.veh == "": taken.append([q.pos[0], q.pos[2], 1.5])
 	var garage: ClientPart = p.c.get_node_or_null("part_garage")
 	var pad: Dictionary = garage.landing(p, PAD_REACH) if garage else {}
+	if pad.is_empty() and p.c.get_node_or_null("part_jobs"): pad = p.c.get_node_or_null("part_jobs").landing(p, PAD_REACH) # beside the passenger
 	if garage: for q in garage.pads.values(): if q.b == p.view.body: taken.append([q.pos[0], q.pos[2], Pads.half(q.item).y + 0.5])
 	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height)
 	if to.is_empty():
@@ -370,7 +371,7 @@ func _air(v: Dictionary, dt: float) -> void:
 	if way != Vector3.ZERO: # by itself: turn there and climb out of the air
 		var e := wrapf(atan2(-way.x, -way.z) - p.yaw, -PI, PI) if Vector2(way.x, way.z).length() > 0.05 else 0.0
 		rates.y = lerpf(rates.y, clampf(-e * 1.6, -0.9, 0.9), 1.0 - exp(-4.2 * dt))
-		var up_to := asin(clampf(way.y, -1, 1)) if station or auto.to == Autopilot.HOME and p.view.body == int(auto.home().get("b", -1)) else clampf(asin(clampf(way.y, -1, 1)), 0.7, 1.15)
+		var up_to := asin(clampf(way.y, -1, 1)) if station or auto.to in Autopilot.OWN and p.view.body == int(auto.spot(auto.to).get("b", -1)) else clampf(asin(clampf(way.y, -1, 1)), 0.7, 1.15)
 		tilt = clampf((up_to - p.pitch) * 1.8, -0.8, 0.8)
 		fast = 1.0
 	if absf(tilt) < 0.02 and absf(p.pitch) < 0.05: tilt = -p.pitch * 1.4 # nearly level: finish it
@@ -477,6 +478,7 @@ func _space(v: Dictionary, dt: float) -> void:
 	var most := Space.ship_speed(v, na, true)
 	var sd := Space.dist(here, Space.POS.meridian)
 	if sd < 60000: most = minf(most, 95.0 + maxf(0.0, sd - Space.STATION_RANGE) * 0.4)
+	if p.c.get_node_or_null("part_jobs"): most = minf(most, p.c.get_node_or_null("part_jobs").cap()) # slow among the rocks of a meteor shower
 	var way := _follow(dt)
 	_throttle(dt, most, v)
 	var want := Vector3(clampf(_key(KEY_SPACE) - _key(KEY_C) + _key(KEY_UP) - _key(KEY_DOWN), -1, 1) * 0.95 + stick.y * MOUSE_SPACE.y,

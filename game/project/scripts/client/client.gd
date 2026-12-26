@@ -652,7 +652,7 @@ func markers() -> Array:
 			for o in out: if o.name == Data.planets[m.b].name: o.name += "  (%s)" % q.card.name
 	for q in ents.people.values():
 		if mates.has(q.get("card", {}).get("peer", 0)): continue
-		if q.has("card") and q.veh != "" and q.b == v.body:
+		if q.has("card") and q.veh != "" and q.veh != player.veh and q.b == v.body:
 			var at := v.loc(q.pos) + Vector3(0, 3, 0)
 			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
 	for q in parts: out.append_array(q.marks())
