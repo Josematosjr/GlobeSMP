@@ -84,3 +84,4 @@ for u, v in ((44, 60), (72, 58), (108, 78), (124, 86), (106, 112), (102, 140), (
 
 x, z = int(gx(60)) - 9, 60; p.chest(a, x - 9, S - 21, z + 2, "ancient", "vault"); p.chest(a, 92 - 5, sy + 1, 32, "ancient", "chest"); p.chest(a, qs[2][0] + 5, Yq[2] + 1, qs[2][1] + 3, "farm", "chest"); p.chest(a, 122 + 12, wy + 1, 116 + 17, "settlement", "chest"); p.chest(a, ins[14][0] + 1, Y[14] + 1, ins[14][1] + 1, "settlement", "crate")
 p.pad(74, 28, y=154, at=(0, 0)); p.pad(48, 24, y=154, at=(-46, 0)); p.pad(48, 24, y=154, at=(46, 0))
+a.homely("spruce")

@@ -104,3 +104,4 @@ for u, v in ((101, 150), (101, 118), (103, 98), (90, 110), (70, 110), (118, 130)
 
 p.chest(a, HX - HR - 9 + 1, B, HZ - 2, "science", "vault"); p.chest(a, ax + 1, gy + 1, gz0 + 12, "science", "chest"); p.chest(a, rx + 1, ry + 1, rz - 6, "wild", "chest"); p.chest(a, 95 - 3, dy[0] + 1, 91 - 4, "science", "chest"); p.chest(a, 76 + 8, cy[1] + 1, 138 + 4, "industrial", "crate")
 p.pad(70, 34, y=106, at=(0, 0)); p.pad(40, 30, y=106, at=(-46, 20)); p.pad(40, 30, y=106, at=(46, 20))
+a.homely("oak", kitchen=True)

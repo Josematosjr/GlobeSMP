@@ -92,3 +92,4 @@ for u, v in ((88, 78), (112, 80), (130, 84), (130, 106), (110, 107), (80, 106), 
 
 p.chest(a, *prize, "farm", "vault"); p.chest(a, 148, cy + 16, 50, "ruin_common", "chest"); p.chest(a, 48, my + 10, 40, "farm", "chest"); p.chest(a, 40, by + 1, 142, "farm", "crate"); p.chest(a, ins[3][0], Y[3] + 1, ins[3][1], "settlement", "crate")
 p.pad(76, 26, y=101, at=(0, 0)); p.pad(48, 22, y=101, at=(-46, 0)); p.pad(48, 22, y=101, at=(46, 0))
+a.homely("oak")

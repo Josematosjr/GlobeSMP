@@ -129,3 +129,4 @@ for u, v in ((30, 85), (58, 85), (88, 75), (108, 75), (124, 71), (30, 119), (60,
 
 p.chest(a, 38 + 2, S + 32, 40 - 2, "ancient", "vault"); p.chest(a, 101 - 3, S + 1, 144 + 1, "industrial", "chest"); p.chest(a, jx + 2, SEA - 1, jz + 4, "shipwreck", "chest"); p.chest(a, fx + 13, SEA + 1, fz + 2, "undersea", "chest"); p.chest(a, ins[9][0], S + 1, ins[9][1], "farm", "crate")
 p.pad(56, 24, y=99, at=(-50, -30)); p.pad(56, 24, y=99, at=(-50, 34)); p.pad(40, 20, y=99, at=(20, 44)); p.pad(26, 14, y=99, at=(6, -50))
+a.homely("bamboo")

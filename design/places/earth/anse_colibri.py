@@ -80,3 +80,4 @@ for x1, z1 in ((78, 66), (78, 86), (78, 100), (84, 127), (78, 48), (104, 88), (1
 
 p.chest(a, 34 + 21, foy + 1, 14 + 8, "settlement", "vault"); p.chest(a, 162, miy + 1, 129, "farm", "chest"); p.chest(a, 184, loy + 6, 60, "wild", "crate"); p.chest(a, 23, SEA + 3, 84, "shipwreck", "chest"); p.chest(a, ins[7][0], Y[7] + 1, ins[7][1], "settlement", "crate")
 p.pad(48, 24, y=99, at=(18, 0)); p.pad(40, 22, y=99, at=(40, -30)); p.pad(40, 22, y=99, at=(40, 28)); p.pad(26, 12, y=99, at=(2, -55))
+a.homely("palm")

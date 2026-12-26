@@ -120,3 +120,4 @@ for u, v in ((30, 86), (64, 86), (98, 86), (116, 98), (50, 98), (82, 98)): a.lam
 
 p.chest(a, 134, B + 1, 84, "industrial", "vault"); p.chest(a, *got["bank"], "ruin_common", "chest"); p.chest(a, *got["saloon"], "ruin_common", "crate"); p.chest(a, *tk, "industrial", "chest"); p.chest(a, 50, T1, 78, "industrial", "chest"); p.chest(a, 131, my[1] + 1, 33, "industrial", "crate")
 p.pad(70, 28, y=114, at=(0, 6)); p.pad(48, 26, y=114, at=(-48, 6)); p.pad(48, 26, y=114, at=(48, 14)); p.pad(40, 24, y=114, at=(0, -50))
+a.homely("redwood")
