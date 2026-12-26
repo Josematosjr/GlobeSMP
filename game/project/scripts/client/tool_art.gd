@@ -307,10 +307,11 @@ static func draw(id: String) -> Image:
 	const K := 3 ## drawn larger, then made smaller
 	var w := PIC * K
 	var kind := kind_of(id)
-	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind not in ["shovel", "spade", "guitar", "hand_drum"] else 1.2))
+	var view := Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.UP, -PI * 0.5 + (0.42 if kind not in ["shovel", "spade"] else 1.2))
 	if kind in PACKS: view = Basis(Vector3.RIGHT, 0.35) * Basis(Vector3.UP, 0.55) if kind != "glider" else Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.95) * Basis(Vector3.UP, PI + 0.35)
 	if kind == "bucket": view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, PI * 0.25)
 	if kind == "gun": view = Basis(Vector3.BACK, 0.3) * Basis(Vector3.RIGHT, 0.3) * Basis(Vector3.UP, -PI * 0.5 + 0.35)
+	elif kind in ["guitar", "hand_drum"]: view = Basis(Vector3.BACK, PI * 0.75 if kind == "guitar" else 0.2) * Basis(Vector3.UP, PI - 0.4)
 	elif kind == "shield": view = Basis(Vector3.RIGHT, 0.12) * Basis(Vector3.UP, PI - 0.45)
 	elif kind in ["bomb", "cell"]: view = Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.UP, 0.7)
 	elif kind == "bow": view = Basis(Vector3.BACK, -PI / 4) * Basis(Vector3.RIGHT, 0.1) * Basis(Vector3.UP, -PI * 0.5 + 0.3)

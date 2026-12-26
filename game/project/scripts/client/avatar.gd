@@ -303,7 +303,6 @@ var _prop: BoneAttachment3D
 func play(what: String) -> void:
 	if what == tune: return
 	tune = what
-	hand.visible = what == ""
 	if _prop: _prop.queue_free()
 	_prop = null
 	if what == "": return
@@ -509,7 +508,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		_gear_view.far = distance
 		_gear_view.hue = hue
 		_gear_view.step(dt, GearView.KINDS[anim - GLIDE] if anim in [GLIDE, CHUTE, JET] else "", _vel, Vector2(_bend, _nod), more.get("push", 1.0))
-	hand.visible = not (anim in [GLIDE, CHUTE])
+	hand.visible = tune == "" and not (anim in [GLIDE, CHUTE])
 	_hold = near(_hold, 0.0 if hand_id in ["", "-"] else 1.0, 12, dt)
 	_turn = near(_turn, more.get("turn", 0.0), 12, dt)
 	_head = Vector2(near(_head.x, clampf(pitch, -1.35, 1.35), 22, dt), near(_head.y, clampf(more.get("head", 0.0), -1.35, 1.35), 22, dt))

@@ -243,7 +243,7 @@ func _beat(peer: int, id: String) -> void:
 		a.volume_db = linear_to_db(maxf(0.0005, k * q[1] * card.loud * 0.6))
 		if q[2] > 0.0: get_tree().create_timer(q[2]).timeout.connect(a.play)
 		else: a.play()
-	if tick % 2 == 0 and far < 0.8: _sign(at + Vector3(0, 1.5, 0) + body.basis * Vector3(0.45, 0, -0.35) if peer != c.me or c.player.third else at + Vector3(0, 1.3, 0) + Basis(Vector3.UP, c.player.yaw) * Vector3(0.6, 0, -1.3), Color.from_hsv(fposmod(j.level * 0.11 + 0.05, 1.0), 0.45, 1.0))
+	if tick % 2 == 0 and far < 0.8: _sign(at + Vector3(0, 1.5, 0) + body.basis * Vector3(0.45, 0, -0.35) if peer != c.me or c.player.third else at + Vector3(0, 1.0, 0) + Basis(Vector3.UP, c.player.yaw) * Vector3(1.0, 0, -2.4), Color.from_hsv(fposmod(j.level * 0.11 + 0.05, 1.0), 0.45, 1.0))
 
 # ------------------------------------------------------------------ what one sees
 func _sign(at: Vector3, col: Color) -> void:

@@ -215,6 +215,15 @@ Rules both sides share: `scripts/meals.gd`. Data: `design/tools/meals.py` (pictu
 - `s.did()` says `cook`, `eat` and `serve` (to the host, once for each guest), each with the id of the dish.
 - `Game.station(world, pos, block)` finds the nearest bench of a kind. `part("drops").lay(..., wear)` lays down something used.
 
+### Music (part "music", `data/music.json`, `scripts/tunes.gd`, `client/tune.gd`)
+- **Songs** are written in `data/music.json` as notes (key, speed, chords, two motifs) and made into sound on the player's computer, off the main thread; there are no sound files. A new song is one entry there, one line under a station and a run of `design/tools/music.py`, which makes its record. Ids of songs are in saves.
+- **Stations** follow the clock of the world (`Tunes.on_air`), so nothing is sent while one plays and everybody hears the same bar. The server only says what plays where: `music`, a list of `["at", x, y, z, station or song, start]` and `["with", player, station]`, and only when that changes.
+- **Instruments** have eight heights and always fit the song that is heard, on its beat, so nobody can play out of tune. The client says `music_jam` [height, -1 to stop], everybody within 30 blocks hears `jam` [player, instrument, height] and plays the notes itself.
+- **To react to somebody who plays**: `func plays(p, what, level)` on any part of the server. `what` is `guitar`, `flute`, `hand_drum` or `piano`, `level` 0 to 7, the place is `p.b` and `p.pos`. For quests and lists there is `s.did(p, "perform", instrument, 1)` every ten seconds of playing, `busk` (credits earned), `listen` (song) and `all_records`.
+- **Nobody is disturbed**: only the loudest radio or record is heard, all music goes over the bus "Music" (`c.sfx.music()`), which has its own volume, and what others carry can be switched off. New music goes over the same bus.
+- **Playing for people** pays in towns and on the station: three credits every 20 seconds, two more for each other musician (up to three), 150 a day at most, nothing for one note over and over.
+- Tests: `--selftest music [--save folder]` (writes the songs as WAV), `tools/test_music.sh` (two players, restart, playing in a town).
+
 ### Gear for the back and big tools
 
 Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: `tools/test_gear.sh`, `--selftest gear`.
