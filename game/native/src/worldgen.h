@@ -114,6 +114,7 @@ struct Generator;
 struct Builder {
 	virtual ~Builder() {}
 	virtual void init(Generator &) {} // choose places, call add_pad
+	virtual void ready(const Generator &) {} // every pad lies in place now, so heights are final
 	virtual void build(const Generator &, std::vector<uint16_t> &, int, int) const {} // write into one column of blocks, runs on worker threads
 	virtual bool far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return false; } // the distant view
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
@@ -226,6 +227,7 @@ struct Generator {
 			if (p.y == 0) { p.y = int(shape(p.x, p.z).h); if (has_liquid && !(p.flags & PAD_SEABED)) p.y = std::max(p.y, SEA + 2); }
 		}
 		index_pads();
+		for (auto &b : builders) b->ready(*this);
 	}
 
 	// Call once after the fields are filled.
@@ -1325,7 +1327,7 @@ struct Generator {
 				s = in ? surface(wx, wz) : shape(wx, wz);
 				if (in) maxh = std::max(maxh, int(s.h));
 			}
-		for (int k = 0; k < 9; k++) sites_near = sites_near || site_dist(bx + (k % 3) * 16, bz + (k / 3) * 16) < 64;
+		for (int k = 0; k < 9; k++) sites_near = sites_near || site_dist(bx + (k % 3) * 16, bz + (k / 3) * 16) < 150;
 		auto S = [&](int x, int z) -> const Surface & { return surf[x + 1 + (z + 1) * M]; };
 		// Caves: noise on a coarse grid. Tunnels run where two sheets are both near zero, halls where a third is high.
 		constexpr int G = 9;
@@ -1362,7 +1364,9 @@ struct Generator {
 				top_blocks(s, wx, wz, h, slope, top, under);
 				// Under the sea caves are flooded, under the shore there are none, so no wall of water stands in a tunnel.
 				bool drowned = has_liquid && h < SEA - 6, shore = has_liquid && !drowned && h < SEA + 4;
-				bool solid = s.solid || (sites_near && site_dist(wx, wz) < 42);
+				const float home = sites_near ? site_dist(wx, wz) : 999.0f;
+				bool solid = s.solid || home < 42; // nobody falls into a cave where they cannot dig
+				const bool whole = home < 130; // and no hole opens where they take their first steps
 				int soil = 3 + int(hash2(wx, wz, seed ^ 31) % 2);
 				int deep_y = 34 + int(n2(wx + 0.5, wz + 0.5, 64, 45) * 14.0f);
 				const bool layered = !bd.strata.empty();
@@ -1384,14 +1388,14 @@ struct Generator {
 							if (!air && y > 5 && y < 88) air = at(v3, y) > 0.40f + (y > 60 ? (y - 60) * 0.012f : 0.0f);
 							if (air) id = drowned && y >= 40 ? water : (y <= pool_y ? cave_pool : 0);
 						}
-					} else if (y == h && !drowned && !shore) {
+					} else if (y == h && !drowned && !shore && !whole) {
 						// let some tunnels break the surface
 						if (std::fabs(at(v1, y)) < 0.055f && std::fabs(at(v2, y)) < 0.055f) id = 0;
 					}
 					b[sidx(x, y, z)] = id;
 				}
 				// ravines
-				if (!solid && h > (has_liquid ? SEA + 8 : 60) && s.land > 6 && s.bank > 0.97f) {
+				if (!solid && !whole && h > (has_liquid ? SEA + 8 : 60) && s.land > 6 && s.bank > 0.97f) {
 					double fx = wx + 0.5, fz = wz + 0.5;
 					float gate = smooth(0.10f, 0.24f, n2(fx, fz, 1024, 23));
 					if (gate > 0) {
