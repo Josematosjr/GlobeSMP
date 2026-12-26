@@ -723,7 +723,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 	else:
 		var top := w.top_y(ix, iz)
 		if k.habitat == "shore":
-			if absf(top + 1 - Space.SEA) > 3: return false
+			if top + 1 < Space.SEA - 3: return false # too deep. Marshes high above the sea are fine
 			y = maxf(top + 1.0, Space.SEA - Creatures.tall(k) * 0.62)
 		else:
 			if Data.blocks[maxi(0, w.get_block(ix, top + 1, iz))].shape == "liquid" or Data.blocks[w.get_block(ix, top, iz)].get("pattern") == "leaves": return false

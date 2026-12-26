@@ -56,10 +56,13 @@ func alarm(at: Vector3, size := 0.4) -> void:
 	_add(at, Vector3(0, size * 2.2, 0), 0.75, size * 0.5, Color("#ff5a3c"), SQUARE, 0.8, 0.0, 0.0, size * 5.0)
 
 ## The ground shakes in a circle: how far a blow reaches.
-func wave(at: Vector3, r: float, col: Color) -> void:
+func wave(at: Vector3, r: float, col: Color, wet := false) -> void:
 	for i in 22:
 		var a := TAU * i / 22.0
 		var way := Vector3(cos(a), 0, sin(a))
+		if wet: # bubbles, on all heights
+			_add(at + way * r * _r(0.2, 0.5) + Vector3(0, _r(-0.3, 0.3) * r, 0), way * r * 1.6, 0.6, 0.12 + r * 0.02, col, SQUARE, 0.0, 0.0, 0.0, 3.0)
+			continue
 		_add(at + way * r * 0.3, way * r * 2.0 + Vector3(0, 2.2, 0), 0.42, 0.34 + r * 0.04, col.lightened(_r(0.0, 0.15)), PUFF, 0.0, 0.0, 0.0, 8.0)
 
 ## Somebody is gone, or appears.

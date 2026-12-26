@@ -27,8 +27,10 @@ static func run(host: Node, check: Callable) -> void:
 	t.s.set_process(false)
 	t.life = t.s.part("creatures")
 	seed(7)
+	t._roster()
 	t._floor()
 	t._all()
+	t._sea()
 	t.s.closing = true
 	t.s.queue_free()
 
@@ -258,6 +260,76 @@ func _all() -> void:
 	life.set_mode("normal")
 	var site: PackedInt32Array = Data.sites.earth
 	ok.call("a crash site is safe ground", not Creatures.wild(b, site[0] + 40, site[1]) and Creatures.wild(b, X, Z))
+
+## The real ones: is every line in the data something the game can show, and is nobody too strong?
+func _roster() -> void:
+	var lands := {}
+	for pl in Data.planets: lands[pl.id] = pl.get("biomes", []).map(func(o): return o.id)
+	var wrong := []
+	var heavy := []
+	var quick := []
+	var same := []
+	for k in Data.animals:
+		if k.id.begins_with("t_") or not k.has("attacks"): continue
+		for l in k.biomes: if l != "*" and l not in lands[k.planet]: wrong.append("%s: %s" % [k.id, l])
+		for q in k.drops: if not (Data.items.has(q.item) or not Data.item(q.item).is_empty()): wrong.append("%s: %s" % [k.id, q.item])
+		if not k.has("glare") and not k.has("colors"): continue
+		if k.temper != "shy" and k.group != "herd" and k.drops.is_empty(): wrong.append("%s leaves nothing" % k.id)
+		var sh: BeastShapes = MonsterShapes.of(k).build(k)
+		if sh.s.tris > (4000 if Creatures.huge(k) else 700): heavy.append("%s %d" % [k.id, sh.s.tris])
+		var worst := 0.0 # health a second, for somebody who just stands there
+		for a in k.attacks:
+			worst = maxf(worst, float(a.hit) / (float(a.wind) + float(a.rest)))
+			if float(a.hit) > (7.0 if Creatures.huge(k) else 6.0) or (float(a.wind) < 0.4 and a.do != "touch"): quick.append("%s %s" % [k.id, a.do])
+		if worst > 2.4: quick.append("%s %.1f a second" % [k.id, worst])
+	ok.call("enemies live in landscapes that exist and leave things that exist", wrong.is_empty(), ", ".join(wrong))
+	ok.call("their shapes are light", heavy.is_empty(), ", ".join(heavy))
+	ok.call("no enemy hits too hard or without a warning", quick.is_empty(), ", ".join(quick))
+	for pl in ["earth", "oruna", "luna", "ashka", "mirel"]: if Data.animals.filter(func(k): return k.get("planet") == pl and Creatures.enemy(k)).size() < 2: same.append(pl)
+	ok.call("every world has enemies of its own", same.is_empty(), ", ".join(same))
+
+## The sea monsters in the real sea.
+func _sea() -> void:
+	clean()
+	life.mode = "normal"
+	X = 165021
+	Z = 112268
+	for x in range(-3, 4): for z in range(-3, 4): w.ensure((X >> 5) + x, (Z >> 5) + z)
+	var deep := w.top_y(X, Z)
+	for id_ in ["needlefin", "great_shark", "leviathan", "kraken"]:
+		var p := man(1)
+		p.pos = [float(X), Space.SEA - 20.0, float(Z)]
+		var k: Dictionary = Data.animal_by_id[id_]
+		var id: int = life._add(b, Data.animals.find(k), X + (24.0 if Creatures.huge(k) else 9.0), Space.SEA - (26.0 if Creatures.huge(k) else 21.0), float(Z), 1)
+		beast(id).yaw = -PI / 2
+		var dry := [0]
+		var hit := run_(40, func(): return hurt_of(p) > 0, func():
+			var a := beast(id)
+			if not a.is_empty() and not Data.watery(w.get_block(int(floor(a.x)), int(floor(a.y)), int(floor(a.z)))): dry[0] += 1)
+		ok.call("%s comes through the water and strikes" % k.name, hit, "ground %d, %s %.0f away, health %.0f" % [deep, beast(id).get("mood"), far(id, p), p.hp])
+		ok.call("and stays in it", dry[0] == 0, str(dry[0]))
+		if Creatures.huge(k):
+			ok.call("with its bar on the screen", not told("boss").is_empty())
+			p.pos[1] = Space.SEA + 9.0 # out of the water
+			p.hp = 20.0
+			run_(25)
+			ok.call("who leaves the water is safe", p.hp == 20.0 and beast(id).get("mood") not in ["hunt", "wind", "go"], "%s %.0f" % [beast(id).get("mood"), p.hp])
+		clean()
+	life.start()
+	var seen := {}
+	var most := [0]
+	var p2 := man(1)
+	run_(400, Callable(), func():
+		p2.pos = [float(X), Space.SEA - 8.0, float(Z)]
+		p2.hp = 20.0
+		var n := 0
+		for a in s.beasts[b].values():
+			var g: String = Data.animals[a.kind].group
+			seen[g] = true
+			if g == "deep": n += 1
+		most[0] = maxi(most[0], n))
+	ok.call("the open sea has its own dangers, and one giant at most", seen.has("sea") and most[0] <= 1, "%s, %d giants" % [seen.keys(), most[0]])
+	clean()
 
 func _night() -> float:
 	for i in 200: if Space.local_time(Data.planets[b], X, i * 20.0) < 0.05: return i * 20.0

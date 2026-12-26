@@ -79,7 +79,7 @@ func msg(kind: String, d: Variant) -> bool:
 			match m.do:
 				"slam":
 					var col: Color = c.ents.ground(a.pos)
-					c.ents.pops.wave(a.node.position + Vector3(0, 0.12, 0), float(k.size[2]) * 0.5 + float(m.around), col if col.a > 0.0 else Color("#e8dccb"))
+					c.ents.pops.wave(a.node.position + Vector3(0, 0.12, 0), float(k.size[2]) * 0.5 + float(m.around), col if col.a > 0.0 else Color("#e8dccb"), k.habitat == "water")
 					c.sfx.play("boom", -6.0 - _far(a) * 0.4, 1.5)
 					if _far(a) < 12.0: c.player.shake = maxf(c.player.shake, 0.16)
 				"spit": c.sfx.play("whisper", -4.0 - _far(a) * 0.4, 1.6)
