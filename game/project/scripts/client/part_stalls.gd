@@ -29,7 +29,20 @@ func _open() -> bool: return view != null and is_instance_valid(view) and c.menu
 
 func says(t: Dictionary, _it: Dictionary) -> String: return "[key:RMB] See the stall" if t.has("x") and t.has("id") and Stall.is_one(t.id) else ""
 
-## [key, title, owner, up to four goods, up to one thing it looks for]
+## What a serving of the dish at this place costs, 0 when nobody asks for money.
+func serving(t: Dictionary, dish: String) -> int:
+	var near := Stall.TABLES
+	var cost := 0
+	for k in there:
+		var o: Dictionary = there[k]
+		if o.b != c.view.body or not o.menu.has(dish) or absi(o.at.y - t.y) > 4: continue
+		var far := Vector2(Space.wrap_dx(Data.planets[o.b], o.at.x - t.x), o.at.z - t.z).length()
+		if far > near: continue
+		near = far
+		cost = 0 if o.owner == c.my_name else int(o.menu[dish])
+	return cost
+
+## [key, title, owner, up to four goods, up to one thing it looks for, {dish: price of a serving}]
 func _put(q: Array) -> void:
 	if there.has(q[0]):
 		there[q[0]].node.queue_free()
@@ -44,7 +57,7 @@ func _put(q: Array) -> void:
 		m.position += Vector3([0.0, -0.25, -0.3, -0.36][q[3].size() - 1] + i * [0.0, 0.5, 0.3, 0.24][q[3].size() - 1], 1.08, 0.04 - 0.1 * (i % 2))
 		goods.add_child(m)
 	var l := Label3D.new()
-	l.text = q[1] + ("\nbuys " + Data.item_name(q[4][0]) if q[4].size() else "")
+	l.text = q[1] + ("\nbuys " + Data.item_name(q[4][0]) if q[4].size() else "") + ("\nmeals from " + Kit.money(int(q[5].values().min())) if q[5].size() else "")
 	l.font = Kit.bold()
 	l.font_size = 40
 	l.outline_size = 12
@@ -56,7 +69,7 @@ func _put(q: Array) -> void:
 	root.add_child(l)
 	root.hide()
 	add_child(root)
-	there[q[0]] = {"node": root, "goods": goods, "b": int(a[0]), "turned": false, "at": Vector3i(int(a[1]), int(a[2]), int(a[3])), "pos": [int(a[1]) + 0.5, float(a[2]), int(a[3]) + 0.5]}
+	there[q[0]] = {"menu": q[5], "owner": q[2], "node": root, "goods": goods, "b": int(a[0]), "turned": false, "at": Vector3i(int(a[1]), int(a[2]), int(a[3])), "pos": [int(a[1]) + 0.5, float(a[2]), int(a[3]) + 0.5]}
 
 func _look(item: String) -> MeshInstance3D:
 	if not looks.has(item):
