@@ -248,7 +248,7 @@ func fresh_player() -> Dictionary:
 	return {"id": "", "name": "", "role": "player", "b": 0, "pos": [0.0, 200.0, 0.0], "yaw": 0.0, "hp": 20.0, "food": 20.0, "inv": inv, "credits": int(Data.rules.starting_credits),
 		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(),
 		# not saved
-		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0}
+		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0}
 
 # ------------------------------------------------------------------ joining
 func _on_join(peer: int) -> void:
@@ -366,7 +366,7 @@ func card(p: Dictionary) -> Dictionary:
 func set_skin(p: Dictionary, png: PackedByteArray) -> void:
 	if png.size() > 65536: return
 	var im := Image.new()
-	if im.load_png_from_buffer(png) != OK or im.get_width() != 128 or im.get_height() != 128: return
+	if im.load_png_from_buffer(png) != OK or im.get_width() != im.get_height() or im.get_width() not in [64, 128, 256]: return
 	p.skin = png
 	p.dirty = true
 
@@ -479,7 +479,7 @@ func _send_states() -> void:
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var s: Dictionary = ships.get(p.veh, {})
-		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer)])
+		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings])
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var near := []
@@ -1375,6 +1375,8 @@ func on_state(peer: int, s: Array) -> void:
 	p.yaw = float(s[5])
 	p.pitch = float(s[6])
 	p.anim = int(s[7])
+	p.body_yaw = float(s[10]) if s.size() > 10 and s[10] is float and is_finite(s[10]) else p.yaw
+	if s.size() > 11 and s[11] is int: p.swings = s[11] & 255
 	p.slot = clampi(int(s[8]), 0, 8)
 	p.moved = true
 

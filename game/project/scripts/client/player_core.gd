@@ -28,6 +28,8 @@ var tap_w := 0.0
 var tap_space := 0.0
 var sprinting := false
 var avatar: Avatar
+var body_yaw := 0.0 ## where the body points; yaw is where the eyes look
+var swings := 0 ## counts arm swings, so others see them
 var sent := 0.0
 var shake := 0.0
 var fov_now := 75.0
@@ -76,7 +78,8 @@ func send() -> void:
 	var p := pos()
 	if view.body >= 0 and planet().kind != "station": p[0] = fposmod(p[0], planet().width)
 	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
-	if veh != "": a.append([q.x, q.y, q.z, q.w])
+	a.append([q.x, q.y, q.z, q.w] if veh != "" else [])
+	a.append_array([body_yaw, swings])
 	Net.send_state(a)
 
 func anim() -> int:
@@ -89,13 +92,15 @@ var flow := Vector3.ZERO ## how the water around the player moves, blocks per se
 var flow_t := 0.0
 
 ## Water carries whatever floats in it. Looked up a few times a second and smoothed in between.
-func current(dt: float, at: Vector3, wet: bool) -> Vector3:
+func current(dt: float, on := true) -> Vector3:
 	flow_t -= dt
-	if not wet: flow = flow.lerp(Vector3.ZERO, 1.0 - exp(-6 * dt))
-	elif flow_t <= 0:
+	if flow_t <= 0:
 		flow_t = 0.12
-		flow_want = world().current(view.ox + int(floor(at.x)), int(floor(at.y)), view.oz + int(floor(at.z)))
-	if wet: flow = flow.lerp(flow_want, 1.0 - exp(-3 * dt))
+		flow_want = Vector3.ZERO
+		var at := l + Vector3(0, 0.5, 0)
+		if not liquid(at): at = l - Vector3(0, 0.4, 0) # floating, with the feet right at the surface
+		if on and liquid(at): flow_want = world().current(view.ox + int(floor(at.x)), int(floor(at.y)), view.oz + int(floor(at.z)))
+	flow = flow.lerp(flow_want if on else Vector3.ZERO, 1.0 - exp(-3 * dt))
 	return flow
 var flow_want := Vector3.ZERO
 

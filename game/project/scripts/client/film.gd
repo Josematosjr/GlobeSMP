@@ -2,6 +2,7 @@ extends Node
 ## Development tool: `-- --windowed --film <script.txt> --shots <folder>` drives the real game and saves pictures.
 ## Each line is a command: wait 2 | shot name | cmd tp earth | key E | look yaw pitch | hold W 2 | gd <expression on the client>
 var c
+var cast: Array = [] ## people put there for a picture
 
 func _ready() -> void:
 	c = get_parent()
@@ -28,6 +29,14 @@ func _ready() -> void:
 				c.player.yaw = float(a[1])
 				c.player.pitch = float(a[2])
 				c.player.q = Quaternion(Basis(Vector3.UP, c.player.yaw) * Basis(Vector3.RIGHT, c.player.pitch))
+			"person": # person 2 1.5 -4 0.3 [helmet suit tank]: one of species 2 beside the player, right 1.5, back -4, turned 0.3
+				var n := Avatar.new()
+				c.view.add_child(n)
+				n.wear(Look.of(int(a[1])))
+				if a.size() > 7: n.set_gear(a[5], a[6], a[7])
+				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
+				n.transform = Transform3D(Basis(Vector3.UP, c.player.yaw + PI + float(a[4])), to)
+				cast.append(n)
 			"near": # stand beside the closest animal of a kind: near cow 5
 				var best := {}
 				for i in 900:
@@ -64,6 +73,14 @@ func _ready() -> void:
 				e.keycode = e.physical_keycode
 				e.pressed = a[0] == "press"
 				Input.parse_input_event(e)
+			"hold":
+				for down in [true, false]:
+					var e := InputEventKey.new()
+					e.physical_keycode = OS.find_keycode_from_string(a[1])
+					e.keycode = e.physical_keycode
+					e.pressed = down
+					Input.parse_input_event(e)
+					await get_tree().create_timer(float(a[2]) if down else 0.05).timeout
 			"mouse":
 				var e := InputEventMouseButton.new()
 				e.button_index = int(a[1])
@@ -75,6 +92,8 @@ func _ready() -> void:
 				get_viewport().get_texture().get_image().save_png(out.path_join(a[1] + ".png"))
 				print("shot ", a[1], "  frame ", Engine.get_frames_drawn(), " state ", c.state, " b ", c.view.body, " l ", c.player.l)
 	get_tree().quit()
+
+func _process(dt: float) -> void: for n in cast: n.animate(dt, 0, 0.0)
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()

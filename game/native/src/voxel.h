@@ -328,7 +328,7 @@ struct Generator {
 			int dx = std::abs(s.first - x);
 			if (wrap) dx = std::min(dx, W - dx);
 			int dz = std::abs(s.second - z);
-			if (dx * dx + dz * dz <= rad * rad) return true;
+			if (dx <= rad && dz <= rad && dx * dx + dz * dz <= rad * rad) return true;
 		}
 		return false;
 	}
