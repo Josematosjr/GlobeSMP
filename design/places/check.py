@@ -13,7 +13,8 @@ built = [p for f in ("places.earth.json", "places.worlds.json") for p in load(f)
 wild = [p for p in load("places.json")["places"] if p["kind"] != "region"]  # places may stand inside a named region
 bad = 0
 NEIGHBOURS = [{"earth_new_york", "earth_statue_of_liberty"}, {"mirel_drowned_choir", "mirel_the_ice_mirror"},  # meant to share the same water
-              {"earth_mountain_monastery", "earth_mount_everest"}, {"earth_ski_town", "earth_matterhorn"}]  # at the foot of the mountain
+              {"earth_mountain_monastery", "earth_mount_everest"}, {"earth_ski_town", "earth_matterhorn"},  # at the foot of the mountain
+              {"earth_star_dig", "earth_meteor_crater"}]  # the camp stands on the floor of the crater
 
 
 def say(t):
