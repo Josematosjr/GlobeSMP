@@ -8,7 +8,8 @@ const RED := Color("#E5534B")
 var world: TrainingProps
 var bar: Control
 var w := {} ## how the round stands: Round's _card()
-var pops: Array = [] ## [text, colour, when, to which side]
+var pops: Array = [] ## [text, colour, when, in which of three rows]
+var lineup := 0
 var shown := -1
 var counted := 9
 var until := 0.0 ## of the group on this court
@@ -53,7 +54,8 @@ func news(k: String, x: Dictionary) -> void:
 		"points":
 			w.lanes[x.i].points = x.all
 			if x.i != my_seat(): return
-			pops.append([("+%d" if x.n >= 0 else "%d") % x.n + {"parried": "  Parry", "returned": "  Sent back", "friend": "  A friend!"}.get(x.why, ""), GOLD if x.n >= 0 else RED, c.now, (pops.size() % 3 - 1) * 26.0])
+			pops.append([("+%d" if x.n >= 0 else "%d") % x.n + {"parried": "  Parry", "returned": "  Sent back", "friend": "  A friend!"}.get(x.why, ""), GOLD if x.n >= 0 else RED, c.now, lineup % 3])
+			lineup += 1
 			if pops.size() > 6: pops.pop_front()
 			if x.n > 0: c.sfx.play("chime", -16, 0.9 + 0.5 * x.all / Training.FULL)
 			else: c.sfx.play("thud", -8)
@@ -169,11 +171,9 @@ func _paint() -> void:
 		if n <= 3: _text(str(n), s.x / 2, s.y * 0.62, 90, Color(1, 1, 1, clampf(left(w.ends) - n + 1.0, 0.0, 1.0)), Kit.wide())
 	elif w.state == Training.FIGHT and l:
 		_score(s, l, di)
-		var i := 0
 		for q in pops:
 			var t: float = c.now - q[2]
-			if t < 1.1: _text(q[0], s.x / 2 + q[3], s.y * 0.40 - 46.0 * (1.0 - pow(1.0 - t / 1.1, 3.0)), 24, Color(q[1], clampf((1.1 - t) * 3.0, 0.0, 1.0)))
-			i += 1
+			if t < 1.1: _text(q[0], s.x / 2, s.y * 0.42 - 28.0 * q[3] - 24.0 * (1.0 - pow(1.0 - t / 1.1, 3.0)), 24, Color(q[1], clampf((1.1 - t) * 3.0, 0.0, 1.0)))
 		var t: float = c.now - medal_at
 		if t < 1.8 and had: _medal(Vector2(s.x / 2, s.y * 0.24 + 40.0 * pow(1.0 - clampf(t * 4.0, 0.0, 1.0), 2.0)), 26, had, clampf((1.8 - t) * 3.0, 0.0, 1.0))
 		if l.done: _text("Done! The others are still at it.", s.x / 2, s.y * 0.3, 20, Kit.TEXT)

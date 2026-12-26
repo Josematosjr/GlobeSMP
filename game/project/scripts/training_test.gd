@@ -4,7 +4,9 @@ extends RefCounted
 
 static func run(ok: Callable) -> void:
 	var st := Stage.new(1)
+	var t0 := Time.get_ticks_usec()
 	Training.raise(st)
+	ok.call("the yard is worked out quickly", Time.get_ticks_usec() - t0 < 400000, "%d ms" % ((Time.get_ticks_usec() - t0) / 1000))
 	for d in Training.DRILLS:
 		var things: Array = d.inv.map(func(e): return e[0]) + ([d.off] if d.has("off") else []) + [d.icon]
 		ok.call("%s: everything one gets exists" % d.name, things.all(func(id): return Data.items.has(id)), str(things))

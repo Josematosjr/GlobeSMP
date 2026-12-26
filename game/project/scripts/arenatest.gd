@@ -176,6 +176,28 @@ func train() -> void: # Ann in the yard, alone
 	await wait(func(): return not on_stage(), 8)
 	ok("no target is left behind", await wait(func(): return beasts.is_empty(), 5), str(beasts))
 
+## One of --open N people in the yard, for pictures and to measure it. The first opens it.
+func yard() -> void:
+	var many := int(preload("res://scripts/main.gd").arg("--open", "0"))
+	if many > 0:
+		g("open", ["training"])
+		await wait(func(): return phase() == Games.LOBBY)
+		ok("everybody is there", await wait(func(): return rnd.seats.size() == many and rnd.seats.all(func(q): return q.ready or q.name == who), 60))
+		g("start")
+	else:
+		g("look", [true])
+		if not await wait(func(): return rounds.any(func(r): return r.game == "training"), 100): return ok("there is a yard", false)
+		g("join", [rounds.filter(func(r): return r.game == "training")[0].id])
+		await wait(func(): return phase() == Games.LOBBY, 5)
+		var t := Time.get_ticks_msec()
+		while phase() == Games.LOBBY and Time.get_ticks_msec() - t < 90000:
+			if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
+			await rest(0.5)
+	await wait(func(): return st() == Training.FIGHT, 60)
+	await hunt(1, func(): return st() == Training.FIGHT, 90)
+	ok("trained to the end", await wait(func(): return st() == Training.END or phase() == Games.RESULTS, 90), str(news_.get("state", {}).get("note")))
+	g("leave")
+
 ## Fills an arena that somebody else opened: joins, chooses a kit by its name, circles the nearest foe and strikes now
 ## and then. For pictures and to measure many fighters. --calm: seconds between two blows, --peace: seconds without any,
 ## --open 8: opens it and begins when 8 are there.
