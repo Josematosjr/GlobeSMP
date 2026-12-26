@@ -674,7 +674,7 @@ func _threats(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, s
 	if not table.has(b) or Creatures.MODES[mode][0] <= 0.0 or not _fair(p) or set_.size() > TOTAL: return
 	var g := _danger(w, pl, p)
 	var ease_ := clampf(0.35 + p.played / 3600.0, 0.35, 1.0) # the first hour is gentle
-	var many: float = Creatures.MODES[mode][0] * ease_
+	var many: float = Creatures.MODES[mode][0] * ease_ * (1.5 if Space.sunk(pl, p.pos[1]) else 1.0) # under a sea of clouds is the worst place there is
 	if g == "sea" and p.hp > 12 and w.height(int(floor(p.pos[0])), int(floor(p.pos[2]))) < Space.SEA - 22 and randf() < dt * many / EVERY.deep and clock > deep_due.get(p.id, 0.0): _appear(b, p, "deep", w, pl, set_, 1.0)
 	if randf() < dt * many / EVERY[g]: _appear(b, p, g, w, pl, set_, many)
 

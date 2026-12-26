@@ -27,6 +27,7 @@ func _ready() -> void:
 				var t := Time.get_ticks_msec()
 				while not _ev(rest) and Time.get_ticks_msec() - t < float(Main.arg("--patience", "45")) * 1000: await get_tree().process_frame
 			"cmd": Net.act("command", [rest])
+			"do": Net.act("command", [_ev(rest)]) # a command that has to be worked out: do "tp %f %f %f" % c.somewhere()
 			"act": Net.act(a[1], _ev(rest.substr(a[1].length() + 1)))
 			"fill": # put down this many ships, to see a busy station
 				for i in int(a[1]):

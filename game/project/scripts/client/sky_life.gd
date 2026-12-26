@@ -11,7 +11,7 @@ const RAYS := [6, 10, 18, 26]
 const MOTHS := [10, 18, 30, 44]
 const FAR := [1300.0, 1700.0, 2300.0, 3000.0]
 const STEPS := 96 ## points of a round trip at which the land below is looked up
-const LONG := 38 ## blocks from nose to tail
+const LONG := 50 ## blocks from nose to tail
 const LOW := 128.0
 const FLEET := 4.6 ## blocks a second
 
@@ -175,7 +175,7 @@ func _show(v: View, pl: Dictionary, mm: MultiMesh, list: Array, eye: Vector3) ->
 		var whale: bool = q[0].whale
 		mm.set_instance_transform(n, Transform3D(tilt(q[2], q[0]), q[3]))
 		var beat: float = clock * (0.085 if whale else 0.34) + q[0].luck * 7.0 + q[1] * 0.31
-		mm.set_instance_custom_data(n, Color(fposmod(beat, 1.0), 0.16 if whale else 0.42, 15.0 if whale else 1.2, 0.0))
+		mm.set_instance_custom_data(n, Color(fposmod(beat, 1.0), 0.16 if whale else 0.42, 10.0 if whale else 1.2, 0.0))
 		n += 1
 	mm.visible_instance_count = n
 
@@ -186,19 +186,17 @@ static func tilt(at: Array, t: Dictionary) -> Basis: return Basis(Vector3.UP, at
 func deck(v: View, feet: Vector3) -> Dictionary:
 	if not whales.visible: return {}
 	for t in _near:
-		var now := place(t, clock)
-		var at := v.loc([now[0], now[1], now[2]])
-		if at.distance_squared_to(feet) > 900.0: continue
-		var b := tilt(now, t)
-		var q := b.inverse() * (feet - at)
+		var was := place(t, _was)
+		var old := v.loc([was[0], was[1], was[2]])
+		if old.distance_squared_to(feet) > 900.0: continue
+		var q := tilt(was, t).inverse() * (feet - old) # the spot on its back where the feet were a moment ago, and where that is now
 		var x := floori(q.x + 7.5)
 		var z := floori(q.z + LONG * 0.42)
 		if x < 0 or x > 14 or z < 0 or z >= LONG or _garden[z * 15 + x] <= 0.0: continue
-		var y := (at + b * Vector3(q.x, _garden[z * 15 + x], q.z)).y
-		var was := place(t, _was)
-		var old := v.loc([was[0], was[1], was[2]])
-		var then := old + tilt(was, t) * q # where this very place on its back was a moment ago
-		return {"y": y, "move": feet - then, "turn": angle_difference(was[3], now[3])}
+		var now := place(t, clock)
+		var at := v.loc([now[0], now[1], now[2]])
+		var b := tilt(now, t)
+		return {"y": (at + b * Vector3(q.x, _garden[z * 15 + x], q.z)).y, "move": at + b * q - feet, "turn": angle_difference(was[3], now[3])}
 	return {}
 
 # ------------------------------------------------------------------ what they are made of
@@ -235,12 +233,12 @@ static func _paint(hex: String, glow := 0.0) -> Color: return Color(Color(hex).s
 
 static func _whale() -> ArrayMesh:
 	var cubes := {}
-	var back := _paint("#7f9be6"); var side := _paint("#a9c1f6"); var belly := _paint("#f6f8ff"); var fold := _paint("#cfdcfb"); var spot := _paint("#a8f4ff", 0.9)
+	var back := _paint("#a3b9f0"); var side := _paint("#d3e0fc"); var belly := _paint("#ffffff"); var fold := _paint("#dfe7fb"); var fin := _paint("#bccdf6"); var spot := _paint("#a8f4ff", 0.9)
 	var grass := _paint("#7fd46c"); var moss := _paint("#55a86a"); var pink := _paint("#ff9fd0"); var rose := _paint("#ffc4e2"); var trunk := _paint("#7a5670"); var lift := _paint("#c98aff", 0.7)
 	var half := func(t: float) -> Vector2: # half its width and height, from nose to tail
-		var a := smoothstep(-0.12, 0.3, t)
-		var b := 1.0 - pow(clampf((t - 0.34) / 0.66, 0.0, 1.0), 1.35)
-		return Vector2(6.4 * a * b + 0.9 * (1.0 - b) + 0.1, 4.6 * a * b + 0.8 * (1.0 - b) + 0.1)
+		var a := smoothstep(-0.16, 0.26, t)
+		var b := 1.0 - pow(clampf((t - 0.3) / 0.7, 0.0, 1.0), 1.1)
+		return Vector2(5.6 * a * b + 0.9 * (1.0 - b) + 0.1, 4.1 * a * b + 0.8 * (1.0 - b) + 0.1)
 	_garden.resize(LONG * 15)
 	_garden.fill(0.0)
 	for z in LONG:
@@ -257,32 +255,35 @@ static func _whale() -> ArrayMesh:
 			if h > -0.2 and h < 0.12 and absf(x) / r.x > 0.6 and z % 5 == 2 and t > 0.2: c = spot
 			cubes[Vector3i(x, y, z)] = [c, -1.0]
 	for s in [-1, 1]:
-		cubes[Vector3i(s * 5, 4, 5)] = [_paint("#1c2140"), -1.0]
-		cubes[Vector3i(s * 5, 5, 5)] = [_paint("#ffffff"), -1.0]
-		for i in 13: # long wings, swept back
-			var from := 11 + int(i * 0.75)
-			var deep := 6 - int(i * 0.36)
-			for z in range(from, from + deep): cubes[Vector3i(s * (6 + i), 3, z)] = [back if z == from else (spot if i % 4 == 3 and z == from + deep - 1 else side), 5.0]
-		for i in 8: # the tail
-			var from := LONG - 3 + int(i * 0.7)
-			for z in range(from, from + 5 - int(i * 0.45)): cubes[Vector3i(s * i, 6, z)] = [back if z == from else side, -1.0]
+		var eye := 8
+		while cubes.has(Vector3i(s * eye, 4, 7)) or not cubes.has(Vector3i(s * (eye - 1), 4, 7)): eye -= 1
+		cubes[Vector3i(s * (eye - 1), 4, 7)] = [_paint("#1c2140"), -1.0]
+		cubes[Vector3i(s * (eye - 1), 5, 7)] = [_paint("#1c2140"), -1.0]
+		cubes[Vector3i(s * (eye - 1), 5, 6)] = [_paint("#ffffff"), -1.0]
+		for i in range(-1, 19): # long wings, swept back
+			var from := 13 + int(maxi(i, 0) * 0.85)
+			var deep := 8 - int(i * 0.38)
+			for z in range(from, from + deep): cubes[Vector3i(s * (5 + i), 3, z)] = [back if z == from else (spot if i % 4 == 3 and z == from + deep - 1 else fin), 4.0]
+		for i in 10: # the tail
+			var from := LONG - 4 + int(i * 0.8)
+			for z in range(from, from + 6 - int(i * 0.5)): cubes[Vector3i(s * i, 6, z)] = [back if z == from else fin, -1.0]
 	# the garden: grass on its back, moss over the edge, two trees, a few flowers and some liftstone
-	for z in range(6, 24):
-		for x in range(-6, 7):
+	for z in range(11, 30):
+		for x in range(-5, 6):
 			var top := 14
 			while top > 0 and not cubes.has(Vector3i(x, top, z)): top -= 1
 			if top < 7: continue
 			cubes[Vector3i(x, top + 1, z)] = [grass, -1.0]
 			_garden[z * 15 + x + 7] = top + 2.0 - 5.0
-			if absi(x) >= 4 and (x * 3 + z * 5) % 4 != 0: for y in (z * 7 + absi(x)) % 3 + 1: cubes[Vector3i(x + signi(x), top - y, z)] = [moss, -1.0]
-	for q in [[2, 11, 4, 3], [-2, 18, 3, 2]]:
+			if absi(x) >= 3 and not cubes.has(Vector3i(x + signi(x), top, z)) and (x * 3 + z * 5) % 4 != 0: for y in (z * 7 + absi(x)) % 3 + 1: cubes[Vector3i(x + signi(x), top - y, z)] = [moss, -1.0]
+	for q in [[1, 17, 4, 3], [-1, 25, 3, 2]]:
 		var y0 := 14
 		while not cubes.has(Vector3i(q[0], y0, q[1])): y0 -= 1
 		for y in range(1, q[2] + 1): cubes[Vector3i(q[0], y0 + y, q[1])] = [trunk, -1.0]
 		for x in range(-q[3], q[3] + 1): for z in range(-q[3], q[3] + 1): for y in range(0, q[3] + 1):
 			if Vector3(x, y * 1.2, z).length() > q[3] + 0.4: continue
 			cubes[Vector3i(q[0] + x, y0 + q[2] + y, q[1] + z)] = [rose if (x + y + z) % 3 == 0 else pink, -1.0]
-	for q in [[-3, 9, lift], [-4, 10, pink], [4, 16, rose], [1, 21, lift], [-1, 8, rose], [3, 20, pink]]:
+	for q in [[-2, 13, lift], [-3, 15, pink], [3, 21, rose], [1, 28, lift], [0, 12, rose], [2, 23, pink]]:
 		var y0 := 14
 		while y0 > 0 and not cubes.has(Vector3i(q[0], y0, q[1])): y0 -= 1
 		cubes[Vector3i(q[0], y0 + 1, q[1])] = [q[2], -1.0]
@@ -290,7 +291,7 @@ static func _whale() -> ArrayMesh:
 
 static func _ray() -> ArrayMesh:
 	var cubes := {}
-	var back := _paint("#8f86f2"); var edge := _paint("#c9b8ff"); var belly := _paint("#fdf6ff"); var spot := _paint("#a8f4ff", 0.9)
+	var back := _paint("#c3b4f4"); var edge := _paint("#efe6ff"); var belly := _paint("#fdf6ff"); var spot := _paint("#a8f4ff", 0.9)
 	for i in range(-7, 8):
 		var a := absi(i)
 		var from := int(a * 0.55)

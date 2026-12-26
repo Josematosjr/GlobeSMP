@@ -123,13 +123,13 @@ a("crag_goat", "Crag Goat", [CRAG, LIFT], [.7, 1.2, 1.3], "#d9d2ea", "#8f86b4", 
 a("ribbonwing", "Ribbonwing", [BLOSSOM, ROOT, LIFT], [.35, .45, .6], "#ff8fc6", "#ffe08a", "bird", 3.0, 3, D(("raw_meat", 1, .6)), habitat="air")
 a("thunderhog", "Thunderhog", [STORM, SHATTER], [1.4, 1.5, 2.2], "#4a4560", "#8fe0ff", Q, 1.6, 30, D(("raw_meat", 3, 1.0), ("leather", 2, 1.0), ("stormglass", 1, .35)), temper="proud", group="night", weight=1.0, space=7, patience=2.4, sight=18, run=4.2,
   attacks=[dict(do="charge", hit=6), dict(do="slam", hit=5, effect=["stun", .7])])
-a("stormfang", "Stormfang", [STORM, SHATTER], [.75, 1.1, 1.6], "#4d4870", "#9fe4ff", Q, 2.2, 16, D(("leather", 1, 1.0), ("stormglass", 1, .2)), temper="hunter", group="night", weight=1.6, pack=[2, 3], sight=22, run=5.0,
+a("stormfang", "Stormfang", [STORM, SHATTER], [.75, 1.1, 1.6], "#4d4870", "#9fe4ff", Q, 2.2, 16, D(("leather", 1, 1.0), ("stormglass", 1, .2)), temper="hunter", group="night", weight=1.6, pack=[2, 3], sight=30, run=5.0,
   attacks=[dict(do="lunge", hit=4), dict(do="bite", hit=3)])
-a("glass_scuttler", "Glass Scuttler", [SHATTER], [1.6, 1.0, 1.4], "#4d6f9e", "#a8f0ff", "crab", 1.6, 26, D(("stormglass", 2, .8), ("quartz", 2, .5)), temper="hunter", group="night", weight=1.0, sight=15, run=3.4,
+a("glass_scuttler", "Glass Scuttler", [SHATTER], [1.6, 1.0, 1.4], "#4d6f9e", "#a8f0ff", "crab", 1.6, 26, D(("stormglass", 2, .8), ("quartz", 2, .5)), temper="hunter", group="night", weight=1.0, sight=20, run=3.4,
   attacks=[dict(do="sweep", hit=5), dict(do="bite", hit=4)])
-a("fen_lurker", "Fen Lurker", [FEN], [1.3, 1.1, 1.4], "#1f6f70", "#9ff5d0", "frog", 1.4, 22, D(("raw_meat", 2, 1.0), ("glow_shroom", 2, .6)), temper="hunter", group="night", weight=1.0, sight=17, run=4.0,
+a("fen_lurker", "Fen Lurker", [FEN], [1.3, 1.1, 1.4], "#1f6f70", "#9ff5d0", "frog", 1.4, 22, D(("raw_meat", 2, 1.0), ("glow_shroom", 2, .6)), temper="hunter", group="night", weight=1.0, sight=22, run=4.0,
   attacks=[dict(do="lunge", hit=5, range=[3.0, 10.0]), dict(do="spit", shot="venom", hit=2)])
-a("storm_wisp", "Storm Wisp", [STORM, FEN, SHATTER], [.9, 1.3, .9], "#7a8cff", "#b8f2ff", "jelly", 1.8, 10, D(("skysilk", 1, .5), ("stormglass_charged", 1, .15)), habitat="air", temper="hunter", group="night", weight=.8, sight=20, run=3.4, ring=6,
+a("storm_wisp", "Storm Wisp", [STORM, FEN, SHATTER], [.9, 1.3, .9], "#7a8cff", "#b8f2ff", "jelly", 1.8, 10, D(("skysilk", 1, .5), ("stormglass_charged", 1, .15)), habitat="air", temper="hunter", group="night", weight=.8, sight=26, run=3.4, ring=6,
   attacks=[dict(do="spit", shot="bolt", hit=3, range=[5.0, 18.0], wind=1.1, rest=3.0), dict(do="touch", hit=2, effect=["stun", .5])])
 for q in BIOMES: q["animals"] = [x["id"] for x in A if q["id"] in x["biomes"]]
 
