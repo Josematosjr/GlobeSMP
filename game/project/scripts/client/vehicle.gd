@@ -17,6 +17,7 @@ var lifts: MeshInstance3D
 var prop: Node3D
 var mast: Node3D
 var gear := 1.0
+var flames: Array[MeshInstance3D] = [] ## single jets, for the pod
 var push := 0.0
 var spin := 0.0
 
@@ -459,10 +460,22 @@ func _pod() -> void:
 	add(loft([[1.0, 1.56, 1.56, 0], [1.25, 1.56, 1.56, 0]]), accent, Vector3(0, 1.0, 0), Vector3(-0.35, 0, 0.12))
 	add(cyl(1.4, 1.5, 0.25), dark, Vector3(0, 0.25, 1.9), Vector3(1.1, 0, 0))
 
+## A single jet with its flame, for shapes that are not built with Hull.
+func jet(pos: Vector3, r: float) -> void:
+	add(cyl(r, r * 1.15, r * 2.2), mat(Color(0.18, 0.19, 0.23), 0.7, 0.35), pos, Vector3(PI / 2, 0, 0))
+	var f := mat(Color(0.45, 0.85, 1.0))
+	f.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	f.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	add(cyl(r * 0.8, r * 0.8, 0.05), f, pos + Vector3(0, 0, r * 1.12), Vector3(PI / 2, 0, 0))
+	flames.append(add(cyl(0.02, r * 0.75, r * 6), f, pos + Vector3(0, 0, r * 4), Vector3(PI / 2, 0, 0)))
+
 # ------------------------------------------------------------------ moving parts
 ## k main engines 0..1, boost 0..1, up lift thrusters 0..1, hot 0..1 while the air burns.
 func thrust(k: float, boost := 0.0, up := 0.0, hot := 0.0) -> void:
 	push = k
+	for f in flames:
+		f.visible = k > 0.02
+		f.scale = Vector3(1, 0.3 + k * 1.2, 1)
 	if plumes: _flame(plumes, (5.0 + 9.0 * k + 26.0 * boost) * k, 0.45 + 0.75 * k + 0.5 * boost, hot)
 	if lifts: _flame(lifts, 7.0 * up, up * 0.9, hot)
 

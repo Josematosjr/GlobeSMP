@@ -362,7 +362,7 @@ func _msg(k: String, d: Variant) -> void:
 		"discover":
 			seen[d.key] = 1
 			var early: bool = ui.tut != null and ui.tut.n < 2
-			cine.discover(d, opt.cine and not early)
+			cine.discover(d, opt.cine and not early and player.veh == "")
 		"ship": ents.ship(d)
 		"ferry": ents.ferry(d)
 		"ship_gone": ents.ship_gone(d)
