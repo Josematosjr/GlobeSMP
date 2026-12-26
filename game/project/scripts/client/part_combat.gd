@@ -350,6 +350,12 @@ func msg(what: String, d: Variant) -> bool:
 			spent = c.now
 		"struck": _struck(d)
 		"clash": _clash(d)
+		"beast_move": # [number, move, what it holds, bits]: a creature with a person's body
+			var who = c.ents.beasts.get(d[0], {}).get("node")
+			if who is Avatar:
+				who.hold(d[2])
+				who.bits = d[3]
+				if d[1]: who.make(d[1])
 		"shove":
 			c.player.vel += d
 			c.player.slip = 0.32
@@ -385,14 +391,14 @@ func _struck(d: Array) -> void:
 ## Somebody's fight that everybody near sees: [peer, how, from where]
 func _clash(d: Array) -> void:
 	var own: bool = d[0] == c.me
-	var who: Avatar = c.player.avatar if own else c.ents.people.get(d[0], {}).get("node")
+	var who = c.player.avatar if own else (c.ents.people.get(d[0], {}) if d[0] > 0 else c.ents.beasts.get(-d[0], {})).get("node")
 	if who == null: return
 	var at: Vector3 = (c.player.l if own else who.position) + Vector3(0, 1.15, 0)
 	var way := Vector3.ZERO
 	if d.size() > 2 and d[2]: way = (c.view.loc(d[2]) + Vector3(0, 1.1, 0) - at).normalized()
 	var spot := at + way * 0.55
 	match d[1]:
-		"hit": who.make(Arms.HURT) if who.fight.move == 0 or who.fight.t > 0.3 else null
+		"hit": if who is Avatar and (who.fight.move == 0 or who.fight.t > 0.3): who.make(Arms.HURT)
 		"broken": c.ents.pops.star(spot, 0.6, Color("#ffb04a"), 9)
 		"parried": c.ents.pops.star(spot, 0.7, Color("#7fe9ff"), 9)
 		"blocked": c.ents.pops.star(spot, 0.22, Color("#ffe9b0"), 4)

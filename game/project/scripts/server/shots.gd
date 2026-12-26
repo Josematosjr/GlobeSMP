@@ -148,7 +148,7 @@ func _end(sh: Dictionary, at: Vector3, how: int, normal := Vector3.UP) -> void:
 	air.erase(sh.id)
 	var here := place(sh, at)
 	_tell(sh, "shot_end", [sh.id, here, how, normal])
-	if sh.k.has("burst"): boom(sh.b, place(sh, at + normal * 0.15), float(sh.k.burst[0]), float(sh.k.burst[1]), sh.k.burst[2], sh.by)
+	if sh.k.has("burst"): boom(sh.b, place(sh, at + normal * 0.15), float(sh.k.burst[0]), float(sh.k.burst[1]) * (Fighters.MIGHT if sh.by.has("beast") else 1.0), sh.k.burst[2], sh.by)
 	if how > 0 and sh.b >= 0 and sh.k.has("stays") and sh.by.has("player") and not sh.has("free") and randf() < float(sh.k.stays):
 		var d := at + normal * 0.3
 		s.part("drops").lay(sh.b, Vector3i(int(floor(sh.o[0] + d.x)), int(floor(d.y)), int(floor(sh.o[2] + d.z))), sh.item, 1)

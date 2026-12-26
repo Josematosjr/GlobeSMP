@@ -10,6 +10,8 @@ const AMONG := 0.7 ## players hurt each other less than they hurt creatures, so 
 const SAFE := 5.0 ## seconds without harm from others after waking up
 
 var shots := Shots.new()
+var npc: Fighters ## creatures with a person's body and weapons
+var life ## server/part_creatures.gd
 var ill := {} ## "p" + player id or "b" + animal -> {"b", "of": player or animal number, "fx": {effect: {"until", "by", "next"}}}
 var blows: Array = [] ## swings on their way: they land a moment after the click
 var deciders: Array = [] ## parts with an opinion on who may hurt whom
@@ -20,6 +22,8 @@ func start() -> void:
 	shots.s = s
 	shots.c = self
 	shots.start()
+	life = s.part("creatures")
+	npc = Fighters.new(s, self)
 
 func fresh() -> Dictionary: return {"pvp": false, "mag": {}, "over": {}, "arrow": "arrow"}
 func acts() -> Dictionary: return {"combat_hit": 5, "combat_guard": 1, "combat_aim": 1, "combat_draw": 1, "combat_shoot": 3, "combat_throw": 4, "combat_reload": 1, "combat_dodge": 0, "combat_pvp": 1}
@@ -82,6 +86,7 @@ func _open(p: Dictionary) -> bool: return p.b >= 0 and Data.planets[p.b].kind !=
 func may(by: Dictionary, q: Dictionary) -> bool:
 	if q.mode == "creative": return false
 	if by.has("foe"): return by.foe.call(q)
+	if by.has("beast") and life and life.has_method("may"): return life.may(s.beasts.get(q.b, {}).get(by.beast, {}), q)
 	if not by.has("player"): return true
 	var p: Dictionary = s.by_id.get(by.player, {})
 	return by.player == q.id or (not p.is_empty() and foes(p, q))
@@ -121,7 +126,10 @@ func strike(b: int, e: Dictionary, n: float, why: String, by: Dictionary, o: Dic
 		if how == "hit" and all.has("way"): _clash(q, how, all)
 		left_ = 0.0 if q.seq != seq else q.hp # they are somewhere else now
 	else:
-		left_ = harm(b, e.beast, n, by, o)
+		var g := npc.guarded(b, e.beast, e.a, n, o)
+		how = g[1]
+		n = g[0]
+		left_ = harm(b, e.beast, n, by, o if how in ["hit", "broken"] else {})
 		full = e.a.full
 	var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 	if p and not (e.has("p") and e.p.id == p.id):
@@ -423,6 +431,7 @@ func _fill(p: Dictionary, it: Dictionary, ammo: String) -> void:
 	p.dirty = true
 
 # ------------------------------------------------------------------ effects
+func ill_with(beast: int, effect: String) -> bool: return ill.has("b%d" % beast) and ill["b%d" % beast].fx.has(effect)
 func has(p: Dictionary, effect: String) -> bool: return ill.has("p" + p.id) and ill["p" + p.id].fx.has(effect)
 
 ## Fire, poison, slow, stun, jam or wet, for a player (dictionary) or an animal (number).
@@ -445,7 +454,7 @@ func afflict(b: int, target: Variant, effect: String, sec: float, by := {}) -> v
 	else:
 		if effect == "stun" or effect == "jam": harm(b, target, 0.0, by, {"stun": sec})
 		elif effect == "slow": harm(b, target, 0.0, by, {"slow": sec})
-		if not k.has("damage") and effect != "wet": return
+		if not k.has("damage") and not effect in ["wet", "jam"]: return
 		key = "b%d" % target
 	if not ill.has(key): ill[key] = {"b": b, "of": target, "fx": {}}
 	var fx: Dictionary = ill[key].fx
@@ -503,6 +512,7 @@ func bits(p: Dictionary) -> int:
 func frame(dt: float) -> void:
 	shots.frame(dt)
 	if loading: _load()
+	npc.frame()
 	if blows.is_empty(): return
 	var now := blows.filter(func(w): return w.at <= s.time)
 	if now.is_empty(): return

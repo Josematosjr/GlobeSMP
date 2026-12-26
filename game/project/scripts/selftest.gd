@@ -36,6 +36,7 @@ func _ready() -> void:
 	elif m == "trade": TradeTest.run(ok)
 	elif m == "aliens": await AliensTest.run(ok, get_tree())
 	elif m == "creatures": CreatureTest.run(self, ok)
+	elif m == "fighters": FightersTest.run(self, ok)
 	else: world()
 	print("RESULT %s (%d failed)" % ["FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)
