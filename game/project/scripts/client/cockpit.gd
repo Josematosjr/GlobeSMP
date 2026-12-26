@@ -7,6 +7,7 @@ const TEAL := Color("5ce1ff")
 const DEEP := Color("2f2e3a")
 const SHELL := Color("403e4b")
 const EDGE := Color("5a5762")
+const WARM := {"open": true, "shell": Color("4a4340"), "edge": Color("766a60"), "deep": Color("2d2826")} ## only the dash, for craft with a real inside
 static var made := {} ## item -> mesh
 var p
 var room := MeshInstance3D.new() ## the room of a ship one can walk in, see inside.gd
@@ -62,10 +63,10 @@ func step(dt: float) -> void:
 		var made_: Array = Inside.of(item)
 		room.mesh = made_[0]
 		room.transform = Transform3D(b, p.l - Vector3(0, p.smooth_y, 0))
-		var o: AABB = Deck.PLANS[item].room
-		var mid: Vector3 = room.transform * (o.get_center() + Vector3(0, 0, -0.9))
-		RenderingServer.global_shader_parameter_set("g_room_at", Vector4(mid.x, mid.y, mid.z, o.size.z * 0.5 + 0.9))
-		RenderingServer.global_shader_parameter_set("g_room_way", Vector4(b.z.x, b.z.y, b.z.z, 2.05))
+		var o: AABB = Inside.ROOMS[item].box
+		var mid: Vector3 = room.transform * o.get_center()
+		RenderingServer.global_shader_parameter_set("g_room_at", Vector4(mid.x, mid.y, mid.z, o.size.z * 0.5))
+		RenderingServer.global_shader_parameter_set("g_room_way", Vector4(b.z.x, b.z.y, b.z.z, o.size.x * 0.5 + 0.35))
 		var looks: Dictionary = p.c.ents.ships[p.veh].get("room", {})
 		if _looks != str(looks.get("light")) + str(looks.get("cloth")):
 			_looks = str(looks.get("light")) + str(looks.get("cloth"))
@@ -80,10 +81,11 @@ func step(dt: float) -> void:
 
 # ------------------------------------------------------------------ the cabin, seen from the eyes at 0, 0, 0
 static func _shape(item: String) -> Array:
-	var k := {"w": 1.0, "top": 0.66, "sill": -0.27, "mid": 0, "open": false, "shell": SHELL, "edge": EDGE, "strip": Color(1.0, 0.62, 0.2), "deep": DEEP}
+	var k := {"w": 1.0, "top": 0.66, "sill": -0.27, "mid": 0, "open": false, "wings": true, "shell": SHELL, "edge": EDGE, "strip": Color(1.0, 0.62, 0.2), "deep": DEEP}
 	match item:
-		"ship_heron": k.merge({"w": 1.14, "top": 0.7, "mid": 2}, true)
-		"ship_pelican": k.merge({"w": 1.0, "sill": -0.24, "open": true, "shell": Color("4a4340"), "edge": Color("766a60"), "deep": Color("2d2826")}, true) # the dash only, the bridge around it is there
+		"ship_wren": k.merge(WARM.merged({"w": 0.6, "wings": false}), true)
+		"ship_heron": k.merge(WARM.merged({"w": 0.86}), true)
+		"ship_pelican": k.merge(WARM.merged({"w": 1.0, "sill": -0.24}), true) # the dash only, the bridge around it is there
 		"taxi_cab": k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"taxi_liner": k.merge({"w": 1.24, "top": 0.72, "sill": -0.25, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"rover": k.merge({"w": 1.05, "top": 0.58, "sill": -0.3, "mid": 1, "shell": Color("56535c"), "edge": Color("8e8a94")}, true)
@@ -95,7 +97,7 @@ static func _shape(item: String) -> Array:
 	var h := Hull.new()
 	h.grain = 0.8
 	if not k.open: _around(h, k)
-	h.pair(func() -> void:
+	if k.wings: h.pair(func() -> void:
 		# dash wings
 		h.slab(Vector3(0.36 * w, sill - 0.03, -1.3), Vector3(0.32 * w, sill - 0.07, -0.98), 0.03, Vector3(1.34 * w, sill, -1.12), Vector3(1.28 * w, sill - 0.05, -0.74), 0.035, k.shell)
 		h.box(Vector3(0.98 * w, sill + 0.0, -0.84), Vector3(0.2, 0.035, 0.12), k.edge, 0.012)

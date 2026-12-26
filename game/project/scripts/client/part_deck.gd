@@ -42,7 +42,8 @@ func step(dt: float) -> void:
 	var s := ship()
 	if p.veh == "": # so nobody waits at the door
 		for q in c.ents.ships.values(): if Inside.has(q.item) and p.view.body == q.b and q.node.visible and q.node.position.distance_to(p.l) < 60.0: Inside.prepare(q.item)
-	if s.is_empty() or not p.cabin.room.visible:
+	things.visible = not s.is_empty() and Deck.has(s.item)
+	if not things.visible or not p.cabin.room.visible:
 		spot = ""
 		return
 	spot = Deck.near(s.item, p.deck, Basis(Vector3.UP, p.head.x) * Basis(Vector3.RIGHT, p.head.y) * Vector3.FORWARD) if p.on_deck and c.ui.name_ == "" and c.menu == null else ""

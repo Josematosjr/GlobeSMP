@@ -150,7 +150,6 @@ func body(sec: Array, col, sides := 24, step := 0.35, cuts := [], seams := [], m
 		for i in sides:
 			var a := absf(-1.0 + 2.0 * (i + 0.5) / sides)
 			var f := [rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]]
-			if gap: for j in 4: f[j] = [f[j][0] - f[j][1] * 0.03, f[j][1], f[j][2]]
 			quad(f.map(func(q): return q[0]), f.map(func(q): return q[1]), f.map(func(q): return q[2]), BLACK if gap else _tone(col, z, a), m)
 	for e in [0, -1]: # ends
 		if coarse: break

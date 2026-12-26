@@ -23,7 +23,7 @@ var shade := PackedFloat32Array() ## for every corner of the BODY parts, how muc
 var solids := []
 var plain := false ## cloth and wood have no seams of plates
 
-const CLOTHS := {"ember": [Color("c4682f"), Color("35508f")], "ocean": [Color("2f7f95"), Color("d8c9a4")], "forest": [Color("5b7d45"), Color("b5813f")], "dusk": [Color("7a5aa0"), Color("c0587a")]}
+const CLOTHS := {"ember": [Color("ad6039"), Color("35508f")], "ocean": [Color("2f7f95"), Color("d8c9a4")], "forest": [Color("5b7d45"), Color("b5813f")], "dusk": [Color("7a5aa0"), Color("c0587a")]}
 const LIGHTS := {"warm": [Color(1.0, 0.8, 0.6), 1.0], "bright": [Color(1.25, 1.2, 1.15), 1.1], "dim": [Color(0.2, 0.15, 0.12), 0.25]}
 static var _task := {} ## item -> number of the thread that builds it
 static var _work := {} ## item -> what it builds
@@ -31,17 +31,23 @@ static var _work := {} ## item -> what it builds
 ## Builds the room of this craft beside the game, so that nobody waits at the door. True: it is there.
 static func prepare(item: String) -> bool:
 	if made.has(item): return true
-	if not PANES.has(item): return false
+	if not has(item): return false
 	if not _task.has(item):
-		var h := Inside.new()
+		var h := _new(item)
 		_work[item] = h
 		_task[item] = WorkerThreadPool.add_task(func() -> void: h.arrays = h._all(item))
 	if not WorkerThreadPool.is_task_completed(_task[item]): return false
 	of(item)
 	return true
 
-const PANES := {"ship_pelican": [Vector4(-1.7, 2.6, -0.9, 0.75), Vector4(1.7, 2.6, -0.2, 0.5), Vector4(0, 4.3, -5.4, 1.1)]} ## where light comes in: [place, how large]
-static func has(item: String) -> bool: return PANES.has(item)
+const ROOMS := { ## where light comes in and where the lamps are: place and how much. box: nothing small flies through this
+	"ship_pelican": {"panes": [Vector4(-1.7, 2.6, -0.9, 0.75), Vector4(1.7, 2.6, -0.2, 0.5), Vector4(0, 4.3, -5.4, 1.1)], "lamps": Deck.PLANS.ship_pelican.lamps, "box": AABB(Vector3(-1.7, 1.34, -7.0), Vector3(3.4, 3.2, 11.2))},
+	"ship_heron": {"panes": [Vector4(0, 3.3, -3.8, 1.0)], "box": AABB(Vector3(-1.4, 1.3, -5.4), Vector3(2.8, 2.1, 6.4)),
+		"lamps": [Vector4(0, 3.2, -0.95, 1.0), Vector4(1.45, 2.42, -0.72, 0.5), Vector4(-1.7, 2.16, -0.2, 0.5), Vector4(1.74, 2.5, -0.2, 0.4), Vector4(-1.4, 2.72, -1.4, 0.35), Vector4(0.12, 2.3, 0.75, 0.5), Vector4(0, 1.45, -2.5, 0.25), Vector4(0, 2.6, -4.1, 0.2)]},
+	"ship_wren": {"panes": [Vector4(0, 2.2, -1.5, 0.8)], "box": AABB(Vector3(-0.7, 1.0, -3.2), Vector3(1.4, 1.4, 4.1)),
+		"lamps": [Vector4(0, 2.05, 0.35, 0.5), Vector4(-0.3, 2.0, 0.65, 0.35), Vector4(0, 1.5, -1.7, 0.3), Vector4(0, 1.75, -0.6, 0.2)]}}
+static func has(item: String) -> bool: return ROOMS.has(item)
+static func _new(item: String) -> Inside: return Inside.new() if Deck.has(item) else InsideSmall.new()
 
 ## [mesh, material], waits for it if it must.
 static func of(item: String) -> Array:
@@ -49,18 +55,18 @@ static func of(item: String) -> Array:
 	var h: Inside = _work.get(item)
 	if h: WorkerThreadPool.wait_for_task_completion(_task[item])
 	else:
-		h = Inside.new()
+		h = _new(item)
 		h.arrays = h._all(item)
 	_work.erase(item)
 	_task.erase(item)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/inside.gdshader")
 	m.set_shader_parameter("sheet", Curved.sheet())
-	var lamps: Array = Deck.PLANS[item].lamps
+	var lamps: Array = ROOMS[item].lamps
 	m.set_shader_parameter("lamps", lamps)
 	m.set_shader_parameter("lamp_count", lamps.size())
-	m.set_shader_parameter("panes", PANES[item])
-	m.set_shader_parameter("pane_count", PANES[item].size())
+	m.set_shader_parameter("panes", ROOMS[item].panes)
+	m.set_shader_parameter("pane_count", ROOMS[item].panes.size())
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, h.arrays)
 	mesh.surface_set_material(0, m)
@@ -163,21 +169,42 @@ func soft(at: Vector3, size: Vector3, r: float, col: Color, m := BODY, fine := 1
 ## Drops what a ship drawn from outside has within this body: the ends of rings and the undersides of what stands on it.
 static func hollow(h: Hull, sec: Array, z0: float, z1: float, under := -INF) -> void:
 	for m in 3:
-		var keep := [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array()]
 		var from := [h.v[m], h.n[m], h.c[m], h.u[m]]
+		var keep := [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array()]
 		for i in range(0, h.v[m].size(), 3):
 			var p: Vector3 = (h.v[m][i] + h.v[m][i + 1] + h.v[m][i + 2]) / 3.0
-			var gone := false
-			if p.z > z0 and p.z < z1:
-				var s := at(sec, p.z)
-				var y: float = p.y - s[4]
-				gone = pow(absf(p.x) / s[1], s[6]) + pow(absf(y) / (s[2] if y > 0 else s[3]), s[6]) < 0.86 or p.y < under and h.n[m][i].y < -0.3 and absf(p.x) < s[1] * 1.05
-			if gone: continue
-			for k in 4: for e in 3: keep[k].append(from[k][i + e])
+			if p.z > z0 and p.z < z1 and p.y < under and h.n[m][i].y < -0.3 and absf(p.x) < at(sec, p.z)[1] * 1.05: continue
+			var out := [_out(sec, z0, z1, h.v[m][i]), _out(sec, z0, z1, h.v[m][i + 1]), _out(sec, z0, z1, h.v[m][i + 2])]
+			if not out.has(true): continue
+			if h.coarse or not out.has(false): # far away nobody sees into it
+				for k in 4: for e in 3: keep[k].append(from[k][i + e])
+				continue
+			# cut along the skin: what is left has three or four corners
+			var ring := []
+			for e in 3:
+				var f := (e + 1) % 3
+				if out[e]: ring.append([i + e, i + e, 0.0])
+				if out[e] == out[f]: continue
+				var lo := 0.0
+				var hi := 1.0
+				for step in 7:
+					var mid := (lo + hi) * 0.5
+					if _out(sec, z0, z1, h.v[m][i + e].lerp(h.v[m][i + f], mid)) == out[e]: lo = mid
+					else: hi = mid
+				ring.append([i + e, i + f, hi if out[f] else lo])
+			for t in range(1, ring.size() - 1):
+				for c in [ring[0], ring[t], ring[t + 1]]:
+					for k in 4: keep[k].append(from[k][c[0]].lerp(from[k][c[1]], c[2]))
 		h.v[m] = keep[0]
 		h.n[m] = keep[1]
 		h.c[m] = keep[2]
 		h.u[m] = keep[3]
+
+static func _out(sec: Array, z0: float, z1: float, p: Vector3) -> bool: ## outside of the skin, or on it
+	if p.z <= z0 or p.z >= z1: return true
+	var s := at(sec, p.z)
+	var y: float = p.y - s[4]
+	return pow(absf(p.x) / s[1], s[6]) + pow(absf(y) / (s[2] if y > 0 else s[3]), s[6]) > 0.97
 
 ## The hull from inside, between two angles (0 on top, 1 below) on one side. holes: [z0, z1, a0, a1] that stay open.
 func liner(sec: Array, z0: float, z1: float, a0: float, a1: float, col, grow := -0.1, holes := [], step := 0.4) -> void:
@@ -590,7 +617,7 @@ func _back(hull: Array) -> void:
 		quad([Vector3(x0, y0, 4.14), Vector3(x1, y0, 4.14), Vector3(x1, y1, 4.14), Vector3(x0, y1, 4.14)], [o, o, o, o], [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)], wall.call(x0, (y0 + y1) / 2))
 	soft(Vector3(0, F + 1.0, 4.12), Vector3(1.1, 2.04, 0.14), 0.06, RIB, BODY, 3)
 	soft(Vector3(0, F + 0.97, 4.06), Vector3(0.88, 1.86, 0.1), 0.04, DARKER, BODY, 3)
-	for s in [-1.0, 1.0]: soft(Vector3(s * 0.21, F + 0.97, 4.02), Vector3(0.4, 1.76, 0.06), 0.03, Color("c98a2e"), BODY, 2)
+	for s in [-1.0, 1.0]: soft(Vector3(s * 0.21, F + 0.97, 4.02), Vector3(0.4, 1.76, 0.06), 0.03, Color("9c6d3a"), BODY, 2)
 	for k in 5: soft(Vector3(0, F + 0.3 + k * 0.07, 3.985), Vector3(0.62, 0.028, 0.012), 0.005, DARKER)
 	turn(Vector3(0, F + 1.38, 3.985), [[0.03, 0.17, RIB], [-0.01, 0.17, RIB], [-0.015, 0.13, Color(0.35, 0.8, 1.0), GLOW], [-0.016, 0.0, Color(0.8, 0.95, 1.0), GLOW]], 18)
 	soft(Vector3(0, F + 1.92, 4.0), Vector3(0.5, 0.04, 0.05), 0.012, Color(1.0, 0.55, 0.2), GLOW)
