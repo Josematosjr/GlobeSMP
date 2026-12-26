@@ -73,6 +73,8 @@ func _walk(dt: float) -> void:
 	var dir := Basis(Vector3.UP, yaw) * Vector3(r, 0, -f)
 	if dir.length() > 1: dir = dir.normalized()
 	_air(dt)
+	slip = maxf(slip - dt, 0.0) # also run out while flying or falling
+	_rush_t = maxf(_rush_t - dt, 0.0)
 	if aloft != "" and (fly or in_water or ground) and aloft != "hook": fold()
 	if fly:
 		sp = 34.0 if sprinting else 12.0
@@ -100,13 +102,9 @@ func _walk(dt: float) -> void:
 		if aloft == "jet": sp = 8.5 if sprinting else 7.0
 		var going := dir.length_squared() > 0.01
 		var k := (12.0 if going else 15.0) if ground else (4.2 if going else 0.9) # keeps its momentum in the air
-		if slip > 0.0:
-			slip -= dt
-			k = 2.5
+		if slip > 0.0: k = 2.5
 		var hv := Vector3(vel.x, 0, vel.z).lerp(dir * sp * (1.12 if not ground and sprinting else 1.0), 1.0 - exp(-k * dt))
-		if _rush_t > 0.0:
-			_rush_t -= dt
-			hv = _rush
+		if _rush_t > 0.0: hv = _rush
 		vel.x = hv.x
 		vel.z = hv.z
 		vel.y = maxf(vel.y - GRAVITY * g * dt, -60.0)
