@@ -175,7 +175,6 @@ func main_menu(problem := "") -> void:
 				opt.address = addr.text.strip_edges()
 				save_options()
 				join(opt.address)), 86, 0)]))
-	v.add_child(Kit.sized(Kit.button("Character", func(): edit_character()), 300, 42))
 	v.add_child(Kit.sized(Kit.button("Settings", func(): menu_settings()), 300, 42))
 	v.add_child(Kit.sized(Kit.button("Quit", func(): quit()), 300, 42))
 	r.add_child(v)
@@ -210,19 +209,16 @@ func menu_settings() -> void:
 	r.add_child(cc)
 	show_menu(r)
 
-func edit_character() -> void:
+## Once, in the story of a new player. Later only clothes change, at a wardrobe: part_wardrobe.gd.
+func create_character() -> void:
 	var r := Creator.new()
-	var back := state
 	r.theme = Kit.theme()
-	r.setup(self, "Continue" if back == "story" else "Done")
+	r.setup(self, "Continue")
 	show_menu(r)
 	r.finished.connect(func():
 		menu = null
-		if back == "menu": main_menu()
-		elif back == "story":
-			mouse_free(false)
-			cine.road(choose_world)
-		else: mouse_free(false))
+		mouse_free(false)
+		cine.road(choose_world))
 
 func notice(t: String) -> void:
 	var r := page()
@@ -412,7 +408,7 @@ func _msg(k: String, d: Variant) -> void:
 			else: # a new player: the film, then who they are, then the road ahead and the choice of a world
 				state = "story"
 				show_menu(null)
-				cine.story(edit_character)
+				cine.story(create_character)
 		"arrive":
 			arrive = d
 			player.seq = d.seq

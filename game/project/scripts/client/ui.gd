@@ -623,7 +623,7 @@ func _portrait() -> Control:
 	vp.add_child(sv)
 	var a := Avatar.new()
 	sv.add_child(a)
-	a.set_skin(c.skin_image().save_png_to_buffer())
+	a.set_skin(c.player.avatar.picture())
 	var id := func(i: int) -> String: return c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()
@@ -1033,7 +1033,7 @@ func _friend_buttons(id: String, state: String) -> Array:
 func _pause() -> void:
 	var p := Kit.panel(24)
 	var v := Kit.col([Kit.head("Menu", 20), Kit.label("The world keeps going.", 13, Kit.DIM)], 9)
-	for q in [["Continue", func(): close()], ["Character", func(): close(false); c.edit_character()], ["Settings", func(): open("settings")], ["Controls", func(): open("help")]]: v.add_child(Kit.sized(Kit.button(q[0], q[1], q[0] == "Continue"), 260, 42))
+	for q in [["Continue", func(): close()], ["Settings", func(): open("settings")], ["Controls", func(): open("help")]]: v.add_child(Kit.sized(Kit.button(q[0], q[1], q[0] == "Continue"), 260, 42))
 	if c.role == "admin": v.add_child(Kit.sized(Kit.button("Server console", func(): open("console")), 260, 42))
 	v.add_child(Kit.sized(Kit.button("Leave" if not c.launched else "Leave and close", func(): c.quit_to_menu()), 260, 42))
 	p.add_child(v)

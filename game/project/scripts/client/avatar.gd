@@ -95,6 +95,8 @@ func set_skin(png: PackedByteArray) -> void:
 	layers = _pictures[key][2]
 	_build()
 
+func picture() -> PackedByteArray: return _png ## as it was given to set_skin
+
 ## Changes the expression: calm, worried, sad, shocked, determined, asleep.
 func face(mood: String) -> void:
 	if mood == _mood or not layers: return

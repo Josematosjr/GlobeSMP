@@ -25,6 +25,7 @@ var side: VBoxContainer
 var head: Label
 var note: Label
 var thumbs: Thumbs
+var dot := 34 ## size of a colour to choose
 
 func setup(client, done_text: String) -> void:
 	c = client
@@ -109,7 +110,7 @@ static func light(to: Node) -> void:
 	to.add_child(we)
 
 func _process(dt: float) -> void:
-	var want := FACE if page in ["Species", "Face", "Eyes", "Markings", "Hair"] else BODY
+	var want := FACE if _close_up() else BODY
 	at = at.lerp(Vector3(0, want.y * (0.95 + 0.01 * look.height), want.z * zoom), 1.0 - exp(-7.0 * dt))
 	cam.position = Vector3(0.0, at.y + 0.05 * at.z, -at.z)
 	cam.look_at(Vector3(0, at.y, 0))
@@ -118,6 +119,8 @@ func _process(dt: float) -> void:
 	# the eyes follow the mouse a little
 	var m := get_local_mouse_position() / size - Vector2(0.43, 0.4)
 	avatar.animate(dt, Avatar.STAND, clampf(-m.y * 0.5, -0.3, 0.3), {"head": clampf(-m.x * 0.7 - wrapf(spin, -PI, PI) * 0.35, -0.7, 0.7)})
+
+func _close_up() -> bool: return page in ["Species", "Face", "Eyes", "Markings", "Hair"]
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed: return
@@ -226,11 +229,11 @@ static func _flow(gap := 7) -> HFlowContainer:
 	return f
 
 func _dots(title: String, key: String, colors: Array) -> void:
-	var f := _flow()
+	var f := _flow(7 if dot > 30 else 4)
 	for i in colors.size():
 		var b := Button.new()
 		b.focus_mode = FOCUS_NONE
-		b.custom_minimum_size = Vector2(34, 34)
+		b.custom_minimum_size = Vector2(dot, dot)
 		var k := Color(colors[i])
 		var on: bool = look[key] == i
 		b.add_theme_stylebox_override("normal", _ring(k, on))
@@ -270,7 +273,7 @@ func _cards(title: String, names: Array, now: int, person: Callable, choose: Cal
 	var f := _flow()
 	for i in names.size():
 		var b := Kit.button("", choose.bind(i))
-		b.custom_minimum_size = Vector2(w, w + (18 if names[i] else 0))
+		b.custom_minimum_size = Vector2(w, w + (18 * (1 + names[i].count("\n")) if names[i] else 0))
 		if i == now: _mark(b)
 		var t := Kit.icon(null, w - 8)
 		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -390,8 +393,9 @@ class Thumbs extends SubViewport:
 		if wait == 1:
 			var tall: float = 0.95 + 0.01 * busy[1].height
 			who.rotation.y = 2.6 if busy[3] else 0.5
-			eye.position = Vector3(0, 1.15 * tall, -4.9) if busy[2] else Vector3(0, 1.58 * tall, -2.1)
-			eye.look_at(Vector3(0, (0.98 if busy[2] else 1.5) * tall, 0))
+			var hat := 0.09 if busy[1].head >= 6 else 0.0 # room above the head
+			eye.position = Vector3(0, 1.15 * tall, -4.9) if busy[2] else Vector3(0, 1.58 * tall + hat, -2.1 - hat * 3.0)
+			eye.look_at(Vector3(0, (0.98 if busy[2] else 1.5 + hat) * tall, 0))
 			render_target_update_mode = SubViewport.UPDATE_ONCE
 		elif wait == 3:
 			var t := ImageTexture.create_from_image(get_texture().get_image())

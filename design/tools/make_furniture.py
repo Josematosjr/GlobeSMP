@@ -159,6 +159,13 @@ def box_of(n):
     return {"use": "chest", "slots": n, "stats": [("box", f"{n} slots")]}
 
 
+def closet(n):  # storage where one also changes clothes, see scripts/wear.gd
+    return {**box_of(n), "stats": [("box", f"{n} slots"), ("bag", "Change your clothes here")]}
+
+
+MIRROR = {"dress": True, "use": "mirror", "hint": "Change clothes", "stats": [("bag", "Change your clothes here")]}
+
+
 def lamp(id, name, info, recipe, light, **k):
     piece(id, name, info + " Right click switches it on and off.", recipe, use="lamp", on={"light": light, "model": id + "_on", "hint": "Switch off"}, stats=[("light", "Gives bright light when it is on" if light > 10 else "Gives some light when it is on")], **k)
 
@@ -174,7 +181,15 @@ piece("bed", "Camp Bed", "Right click to come back here after an accident, for a
 
 piece("nightstand", "Nightstand", "Two small drawers beside the bed.", "4 #planks,1 copper_ingot", boxes=[[0.5, 0, 0.5, 15.5, 16, 14.8]], turns=4, **box_of(9))
 piece("dresser", "Dresser", "Three wide drawers.", "6 #planks,1 copper_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, **box_of(18))
-piece("wardrobe", "Wardrobe", "Room for every suit and helmet. Two blocks high.", "8 #planks,1 copper_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], **box_of(36))
+piece("wardrobe", "Wardrobe", "Room for every suit and helmet. Two blocks high.", "8 #planks,1 copper_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], dress=True, **closet(36))
+piece("mirror_wardrobe", "Mirror Wardrobe", "Sliding mirror doors with light above. Two blocks wide and two high.", "8 #planks,4 glass,2 iron_ingot,1 torch", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, light=7, cells=[{}, {"at": [1, 0, 0], "model": "", "light": 0}, {"at": [0, 1, 0], "model": "", "light": 0}, {"at": [1, 1, 0], "model": "", "light": 0}], color="#d6d2cc", dress=True, **closet(54))
+piece("armoire", "Armoire", "An old one with carved doors and brass feet. Two blocks high.", "8 #planks,2 gold_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], color="#7b5234", dress=True, **closet(36))
+piece("open_closet", "Walk-in Closet", "Everything in sight: coats, shelves, shoes. Two blocks wide and two high.", "8 #planks,3 #wool,2 iron_ingot,1 torch", boxes=[[0, 0, 0, 16, 16, 14]], turns=4, light=8, cells=[{}, {"at": [1, 0, 0], "model": "", "light": 0}, {"at": [0, 1, 0], "model": "", "light": 0}, {"at": [1, 1, 0], "model": "", "light": 0}], dress=True, **closet(54))
+piece("suit_locker", "Suit Locker", "From the changing rooms of the station. Two blocks high.", "5 iron_ingot,2 aluminium_ingot,1 glass,1 circuit", boxes=[[0.2, 0, 0, 15.8, 16, 15]], turns=4, light=8, cells=[{}, {"at": [0, 1, 0], "model": "", "light": 0}], color="#d6d2cc", tool="pickaxe", hard=1.5, dress=True, **closet(36))
+piece("clothes_rail", "Clothes Rail", "A rail on wheels with a few favourites. Two blocks high.", "3 iron_ingot,2 #wool", boxes=[[0.4, 0, 3, 15.6, 16, 13]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[0.4, 0, 5, 15.6, 11, 11]]}], color="#4a4854", tool="pickaxe", hard=0.6, **MIRROR)
+piece("vanity_table", "Vanity Table", "A mirror with lights around it and a drawer below.", "4 #planks,2 glass,1 copper_ingot,1 torch", boxes=[[0, 0, 1, 16, 12, 15]], turns=4, light=9, cells=[{}, {"at": [0, 1, 0], "model": "", "light": 0, "boxes": [[1.4, 0, 1, 14.6, 13, 3]], "solid": False}], color="#eceae4", **MIRROR)
+piece("standing_mirror", "Standing Mirror", "Shows you from head to toe. Two blocks high.", "2 glass,2 #planks,1 copper_ingot", boxes=[[2, 0, 4, 14, 16, 12]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[2, 0, 5, 14, 14, 10]]}], hard=0.5, **MIRROR)
+piece("wall_mirror", "Wall Mirror", "A round mirror for the hall.", "1 glass,1 copper_ingot", boxes=[[1.6, 1.6, 0, 14.4, 14.4, 1.4]], solid=False, color="#cf9d45", tool=None, hard=0.2, **WALL, **MIRROR)
 piece("locker", "Locker", "Steel storage from the hangar. Two blocks high.", "5 iron_ingot", boxes=[[0.4, 0, 0.4, 15.6, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[0.4, 0, 0.4, 15.6, 15.4, 15]]}], color="#d6d2cc", tool="pickaxe", hard=1.5, **box_of(36))
 piece("bookcase", "Bookcase", "Shelves full of books. Two blocks high.", "6 #planks,3 book", boxes=[[0, 0, 0, 16, 16, 8]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], **box_of(18))
 piece("wall_shelf", "Wall Shelf", "Hangs on a wall and holds a few things.", "3 #planks,1 iron_ingot", count=2, boxes=[[0, 4.4, 0, 16, 13.6, 6.4]], solid=False, **WALL, **box_of(9))
