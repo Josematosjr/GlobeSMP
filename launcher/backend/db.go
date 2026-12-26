@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -124,7 +125,7 @@ func addColumns(t *sql.Tx, cols [][3]string) error {
 
 // problem is why a database can't be used, in a form the server program understands.
 type problem struct {
-	Code    string `json:"code"` // damaged, newer, upgrade
+	Code    string `json:"code"` // damaged, newer, upgrade, no_access
 	Message string `json:"message"`
 }
 
@@ -133,8 +134,14 @@ func (p *problem) Error() string { return p.Message }
 // upgrade runs every missing step in one transaction, so a stop in the middle leaves the old format.
 func upgrade(db *sql.DB) error {
 	var fine string
-	if err := db.QueryRow(`PRAGMA quick_check(1)`).Scan(&fine); err != nil || fine != "ok" {
-		return &problem{"damaged", fmt.Sprintf("The accounts database is damaged: %s %v", fine, err)}
+	if err := db.QueryRow(`PRAGMA quick_check(1)`).Scan(&fine); err != nil {
+		// A full disk must not look like damage, because damage is answered with an older backup.
+		if w := err.Error(); !strings.Contains(w, "malformed") && !strings.Contains(w, "not a database") {
+			return &problem{"no_access", "The accounts can't be read right now: " + w}
+		}
+		return &problem{"damaged", "The accounts database is damaged: " + err.Error()}
+	} else if fine != "ok" {
+		return &problem{"damaged", "The accounts database is damaged: " + fine}
 	}
 	t, err := db.Begin()
 	if err != nil {
@@ -143,7 +150,7 @@ func upgrade(db *sql.DB) error {
 	defer t.Rollback()
 	var v int
 	if err := t.QueryRow(`PRAGMA user_version`).Scan(&v); err != nil {
-		return &problem{"damaged", err.Error()}
+		return &problem{"no_access", err.Error()}
 	}
 	if v > len(steps) {
 		return &problem{"newer", fmt.Sprintf("These accounts were saved by a newer version (format %d, this version knows %d).", v, len(steps))}

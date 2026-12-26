@@ -177,7 +177,7 @@ func check(data string) error {
 			return st.r.QueryRow(`PRAGMA user_version`).Scan(&out.Format)
 		}()
 		if err != nil {
-			err = &problem{"damaged", "The accounts database is damaged: " + err.Error()}
+			err = &problem{"damaged", "The accounts are not complete: " + err.Error()}
 		}
 	}
 	var p *problem

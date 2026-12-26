@@ -276,7 +276,8 @@ def case_full_disk():
     r = h.do("v2", "--no-run")
     ok("full disk: the update says so and does not begin", "not enough free space" in r.text and h.version() == "0.2.0" and h.fine(), r.text)
     for n, text in enumerate(["Updating from", "Making a backup", "Copying the player data", "Trying it out"]):
-        os.remove(fill)
+        if n == 0:
+            os.remove(fill)
         r = h.start("v2", "--no-run")
         r.saw(text)
         while r.p.poll() is None:  # something else keeps filling the disk
@@ -286,10 +287,16 @@ def case_full_disk():
                 pass
             time.sleep(0.02)
         time.sleep(0.2)
+        os.remove(fill)
         if not ok(f"full disk after \"{text}\": the old version and data stay", h.version() == "0.2.0" and h.fine(), r.text):
             break
     ok("full disk: that is not blamed on the new version", not h.state().get("refused"), str(h.state().get("refused")))
+    eat(0)
+    r = h.start("v1")
+    ok("full disk: at a normal start the world is not taken for damaged", (r.saw("Starting again", 8) or r.up()) and "Restoring" not in r.text, r.text)
     os.remove(fill)
+    ok("full disk: with space again it runs", r.up() and h.fine(), r.text)
+    r.stop()
     r = h.do("v2", "--no-run")
     ok("full disk: with space again the update works", h.version() == "0.2.1" and h.fine(), r.text)
 

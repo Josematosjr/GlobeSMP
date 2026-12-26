@@ -314,7 +314,7 @@ func (p *Program) serve() error {
 				return err
 			}
 			crashes = nil
-		case canReturn && (len(crashes) >= 3 || problem.Code == "newer" || problem.Code == "content" || problem.Code == "upgrade"):
+		case canReturn && problem.Code != "no_access" && (len(crashes) >= 3 || problem.Code == "newer" || problem.Code == "content" || problem.Code == "upgrade"):
 			if err := p.goBack(p.ctx, "the new version kept stopping ("+err.Error()+")"); err != nil {
 				return err
 			}
