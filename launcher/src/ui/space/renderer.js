@@ -170,8 +170,9 @@ export class Renderer {
     const gl = this.gl, d = Math.hypot(...at), x = dot(at, cam.R), y = dot(at, cam.U), z = dot(at, cam.F);
     let box = [view.x, view.y, view.W, view.H];
     if (d > r * 1.05) {
-      const a = Math.asin(r / d), px = (side, k, off, size) => {
-        const t = Math.atan2(side, z), lo = t - a, hi = t + a, lim = 1.5;
+      const px = (side, k, off, size) => {
+        const D = Math.hypot(side, z); if (D <= r) return [0, size]; // seen along this axis the eye is inside the ball
+        const a = Math.asin(r / D), t = Math.atan2(side, z), lo = t - a, hi = t + a, lim = 1.5;
         if (lo > lim || hi < -lim) return null;
         const f = (q) => (Math.tan(Math.max(-lim, Math.min(lim, q))) * k + off + 1) / 2 * size;
         return [Math.max(0, Math.floor(f(lo))), Math.min(size, Math.ceil(f(hi)))];

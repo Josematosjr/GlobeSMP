@@ -46,7 +46,7 @@ export function bestLook(at, b, sun, tan, asp, ox, size) {
       const d = unit(add(v.F, mul(v.R, (x - ox) * tan * asp), mul(v.U, y * tan))), k = dot(d, to), q = k * k - (D * D - R * R); n++;
       if (k <= 0 || q < 0) continue;
       const p = unit(add(mul(d, k - Math.sqrt(q)), mul(to, -1))), clear = (Math.hypot((x - ox) * asp, y) > size ? 1 : 0.6) * (x < -0.35 ? 0.25 : 1); // the words are on the left
-      seen++; if (dot(p, sun) > 0.05) day += clear;
+      seen++; day += dot(p, sun) > 0.05 ? clear : clear * 0.75; // on the night side a dark world still says where the ship is
     }
     score += Math.min(0.3, day / n) * 9 - Math.max(0, seen / n - 0.6) * 4;
     const z = dot(to, v.F); // a world too small to fill the picture belongs in clear sky

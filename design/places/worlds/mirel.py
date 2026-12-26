@@ -1,6 +1,6 @@
 """Built places of Mirel, first set: the Listeners, last of the Namers, who came to the ice because it sings. Drawings in _mirel.py."""
 from worlds._fit import fit
-from worlds import _mirel as d, _mirel2 as e
+from worlds import _mirel as d, _mirel2 as e, _mirel3 as f
 
 fit("mirel_bluehaven", "Bluehaven", "mirel", 41753, 19543, d.bluehaven(), "settlement",
     "The village of the Listeners. The doors have felt on them, so the ice can be heard.", lights=3,
@@ -27,3 +27,9 @@ fit("mirel_drowned_choir", "The Drowned Choir", "mirel", 29106, 16351, e.drowned
     chests=[((0, 2, -3), "ancient", "chest")])
 fit("mirel_halfway_hut", "Halfway Hut", "mirel", 13904, 12797, e.halfway_hut(), "settlement",
     "A stove, a bed and a rope of flags. Leave one more log than you found.", lights=1)
+fit("mirel_blue_cut", "The Blue Cut", "mirel", 45419, 14829, f.blue_cut(), "mine",
+    "Every window on Mirel was sawn out of this hole. They stopped digging when the ice looked back.", lights=1,
+    chests=[((18, -20, -8), "wild", "chest"), ((24, 1, 38), "settlement", "crate"), ((-20, -9, -14), "industrial", "crate")])
+fit("mirel_rib_hall", "The Rib Hall", "mirel", 4006, 13303, f.rib_hall(), "settlement",
+    "They found it lying on the ice and built inside. It still hums when the horns do.", lights=2,
+    chests=[((-20, 1, 6), "settlement", "chest"), ((4, 7, 15), "settlement", "crate"), ((-44, 1, 18), "wild", "crate")])

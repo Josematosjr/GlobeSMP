@@ -212,4 +212,7 @@ for k in range(150):
     if k % 3 == 0: a.palm(x, S + 1, z, int(r.integers(7, 12)), k)
     else: a.box(x, S + 1, z, x, S + 1, z, ["berry_bush", "tall_grass", "fern"][k % 3])
 for x, z in ((110, 126), (150, 126), (190, 126), (56, 100), (116, 180), (150, 232), (220, 232)): a.lamp(x, S + 1, z, 6, "old_steel")
+lawn = (a.v[:, S] == 0) & (np.minimum(np.minimum(X, W - 1 - X), np.minimum(Z, D - 1 - Z)) + n1 * 40 + n2_ * 8 > 34)
+a.v[:, S][lawn] = np.where(n2_ > 0.7, V("sand"), np.where(n1 > 0.62, V("coarse_dirt"), V("grass_block")))[lawn]
+m = lawn & (a.v[:, S + 1] == 0) & (r.random((W, D)) < 0.13); a.v[:, S + 1][m] = np.where(r.random((W, D)) < 0.9, V("tall_grass"), V("wildflower"))[m]
 for x in range(-150, 151, 100): p.pad(105, 45, y=99, at=(x, -10)); p.pad(95, 45, y=99, at=(x, 55))
