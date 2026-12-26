@@ -19,6 +19,7 @@ gd p.set("fly", false)
 wait 2.5
 check a whale can be stood on :: p.ground and not v.sky_life.deck(v, p.l).is_empty() :: [p.l.y, p.ground]
 wait 5
+until p.ground
 check and it carries you along :: p.ground and not v.sky_life.deck(v, p.l).is_empty() :: [p.l.y, p.ground]
 cmd tp aeris 42200 42240
 until c.ents.beasts.size() > 1

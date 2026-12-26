@@ -33,6 +33,9 @@ func _ready() -> void:
 		for i in int(Main.arg("--count", "20")):
 			Net.act("command", ["setblock %d %d %d %s" % [x + i % 10, y + i / 10, z, Main.arg("--block", "glass")]])
 			await get_tree().create_timer(0.02).timeout
+		got.erase("tp") # commands are answered in order: after this answer the server has had every block
+		Net.act("command", ["tp %d 200 %d" % [x, z]])
+		await wait(func(): return got.has("tp"))
 		await get_tree().create_timer(float(Main.arg("--stay", "3"))).timeout
 		return done("BUILT")
 	await get_tree().create_timer(4.0).timeout

@@ -3,7 +3,7 @@ extends Node
 
 const PROTOCOL := 1
 const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.8.0"
+const VERSION := "0.9.0"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "rocks", "aeris", "arena", "games", "jobs", "meals", "cozy"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
@@ -338,9 +338,10 @@ func _is_cobble(id: String) -> bool:
 ## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
 func world_settings(planet: String) -> Dictionary:
 	var p: Dictionary = planets[planet_index[planet]]
-	var cfg := {"width": p.width, "depth": p.depth, "wrap": not Space.flat(p), "kind": 4 if p.get("floating", false) else KINDS[p.kind], "seed": int(p.get("seed", 7331 + p.index * 977)),
+	var cfg := {"width": p.width, "depth": p.depth, "wrap": not Space.flat(p), "kind": 4 if p.get("floating", false) else KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
 		"water": bid("water") if p.get("liquid") == "water" or p.get("floating", false) else 0, "sea_rgb": Color(p.get("water_color", "#2b62ae")).to_rgba32() >> 8, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
+	if p.has("seed"): cfg.seed = int(p.seed) # its land does not depend on its number
 	if p.kind == "station": cfg.merge({"layout": Station.layout(), "layout_blocks": Station.block_ids()})
 	if p.kind == "belt": cfg.merge({"rock_fill": p.rocks.fill, "rock_min": p.rocks.size[0], "rock_max": p.rocks.size[1], "rock_kinds": p.rocks.kinds.map(func(k): return {"share": float(k.share),
 		"rock": bid(k.rock), "vein": bid(k.vein), "crust": bid(k.crust), "gem": bid(k.get("gem")), "gems": k.get("gems", 0.0), "hollow": k.get("hollow", 0.0),
