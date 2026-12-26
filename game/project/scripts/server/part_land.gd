@@ -1,6 +1,6 @@
 extends ServerPart
 ## Land, nations and access as a part of the server: what is saved, what a player hears on joining, the answers to
-## invitations. The rules are in server/nations.gd and scripts/access.gd, CONTRACTS.md section 8 describes them.
+## invitations. The rules are in server/nations.gd and scripts/access.gd, CONTRACTS.md section 10 describes them.
 
 func kinds() -> Dictionary: return {"land": s.nations.plots.own, "plot": s.nations.homes}
 

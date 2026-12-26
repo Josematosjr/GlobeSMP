@@ -1,5 +1,5 @@
 #!/bin/bash
-# Everything a merge has to pass, about four minutes. Prints one line per check and keeps the logs.
+# Everything a merge has to pass, about seven minutes. Prints one line per check and keeps the logs.
 cd "$(dirname "$0")"; G=${GODOT:-/home/claude/godot48}; L=$(mktemp -d); bad=0
 t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
 	if [ $r = 0 ] && ! grep -q "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log; then echo "ok   $n ($((SECONDS-s)) s)"; else echo "FAIL $n ($L/$n.log)"; grep "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log | head -5; return 1; fi; }
@@ -14,6 +14,8 @@ t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
+t controls timeout 60 $G --headless --path ../project -- --selftest controls || bad=1
+t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
 t creatures timeout 100 $G --headless --path ../project -- --selftest creatures --port 24621 --data $(mktemp -d) || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
@@ -35,10 +37,13 @@ t build ./test_build.sh & e=$!
 t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=$!
 t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
-t land-rules timeout 60 $G --headless --path ../project -- --selftest land & c=$!
-t land ./test_land.sh & d=$!
 t eat ./test_eat.sh & a=$!
+t pad ./test_pad.sh & d=$!
 t wardrobe ./test_wardrobe.sh & b=$!
+t trade ./test_trade.sh & c=$!
 t combat ./test_combat.sh & e=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
+t land-rules timeout 60 $G --headless --path ../project -- --selftest land || bad=1
+t land ./test_land.sh || bad=1
+t speed ./test_speed.sh || bad=1 # alone: it measures time
 exit $bad

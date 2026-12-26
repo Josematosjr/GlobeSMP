@@ -121,14 +121,14 @@ func _all() -> void:
 	clean()
 	# --- safe ground
 	p = man(1)
-	for x in 2: for z in 2: s.nations.claims[s.nations.ckey(b, X + x * 8, Z + z * 8)] = {"nation": "", "owner": "x"}
+	for x in 2: for z in 2: s.nations.plots.take(b, Plots.num(b, X + x * 8, Z + z * 8), "p:x")
 	id = wild("t_hunter", 40, 40)
 	run_(3)
 	beast(id).merge({"x": X + 34.0, "z": Z + 34.0}, true)
 	var inside := [0]
 	run_(25, Callable(), func(): if beast(id) and s.nations.claimed(b, int(beast(id).x), int(beast(id).z)): inside[0] += 1)
 	ok.call("claimed land is safe and hunters stay outside", p.hp == 20.0 and inside[0] == 0, "%d times inside" % inside[0])
-	s.nations.claims.clear()
+	s.nations.plots.news(-1, {"land": {}, "odd": []})
 	clean()
 	# --- walls
 	p = man(1)

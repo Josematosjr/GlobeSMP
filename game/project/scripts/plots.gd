@@ -1,6 +1,6 @@
 class_name Plots
 extends RefCounted
-## Whose land is where, on the server and in every game. CONTRACTS.md section 8.
+## Whose land is where, on the server and in every game. CONTRACTS.md section 10.
 ##
 ## Land is counted in plots of 64 x 64 blocks. A plot has the number of the discovery square it lies in,
 ## (x >> 6) * 65536 + (z >> 6), so "has this player seen it" is one lookup. An owner is "n:<nation id>" or

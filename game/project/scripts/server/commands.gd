@@ -8,12 +8,12 @@ const HELP := {
 	"help": ["", "Show commands"], "list": ["", "Who is online"], "pay": ["<player> <credits>", "Send credits"], "where": ["", "Your position"], "spawn": ["", "Go back to your bed or crash site"],
 	"gamemode": ["survival|creative [player]", "Change mode"], "fly": ["[player]", "Turn flying on or off"], "give": ["<player> <item> [count]", "Give an item"],
 	"tp": ["<player> | <x> <y> <z> | <planet> [x z]", "Teleport"], "bring": ["<player>", "Bring a player to you"], "time": ["day|noon|night|<0-24>", "Set the time where you stand"], "weather": ["clear|rain|storm|snow|dust|fog|auto", "Set the weather everywhere for ten minutes"],
-	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
+	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "shop": ["<shop> [town]", "Open any shop where you stand"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
-	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"], "cost": ["", "What takes the server's time, over the last ten seconds"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -140,6 +140,10 @@ func run(p: Dictionary, line: String) -> String:
 			if q.is_empty() or int(a[1]) <= 0: return "Use /credits <player> <amount>"
 			s.pay("admin", q.id, int(a[1]), "given by admin")
 			return "Gave %d credits to %s." % [int(a[1]), q.name]
+		"shop":
+			if p.is_empty() or p.b < 0 or a.is_empty() or Trade.shop(a[0]).is_empty(): return "Use /shop <%s>" % "|".join(Trade.data().shops.map(func(q): return q.id))
+			s.part("trade").open(p, a[0], [p.b] + p.pos, "", a[1] if a.size() > 1 else "")
+			return "Open."
 		"setblock", "fill":
 			var n := 3 if cmd == "setblock" else 6
 			if p.is_empty() or p.b < 0 or a.size() != n + 1 or not Data.block_id.has(a[n]): return "Use /%s %s" % [cmd, HELP[cmd][0]]
@@ -215,6 +219,7 @@ func run(p: Dictionary, line: String) -> String:
 					var st: Dictionary = s.worlds[b].stats()
 					out.append("%s: %d columns, %.1f MB, %d animals, %d water updates" % [Data.planets[b].name, st.columns, st.block_mb, s.beasts[b].size(), st.fluid])
 			return "\n".join(out)
+		"cost": return Meter.text()
 		"enemies":
 			var c: ServerPart = s.part("creatures")
 			if a.is_empty(): return "Enemies are set to %s." % c.mode

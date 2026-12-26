@@ -1,7 +1,7 @@
 class_name Nations
 extends RefCounted
 ## Nations and land. The game gives tools and limits; players decide how to govern.
-## Who may do what on the land is answered by Access (s.access); CONTRACTS.md section 8 is the description.
+## Who may do what on the land is answered by Access (s.access); CONTRACTS.md section 10 is the description.
 
 const ROLES := ["citizen", "officer", "leader"]
 const JOIN := ["invite", "ask", "open"] ## how people get in: by invitation only, by asking, or everybody at once
