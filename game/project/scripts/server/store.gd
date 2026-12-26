@@ -219,6 +219,14 @@ func write(sql: String, args := []) -> void:
 	db.query(sql, args)
 	if db.error() != "": trouble = db.error()
 
+## Takes changed land out of the save on purpose: it looks like nature's own again, or it drifted on. How many records
+## went is counted under "cleared", so that an update can tell this from land that got lost (server/update.go).
+func clear_land(where: String, args: Array) -> void:
+	write("DELETE FROM chunks WHERE " + where, args)
+	if trouble != "": return
+	var n := int(db.query("SELECT changes() AS n")[0].n)
+	if n > 0: write("INSERT INTO meta VALUES('cleared',?) ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+excluded.value", [str(n)])
+
 ## False means that nothing since begin() was saved: keep it in memory and try again.
 func commit() -> bool:
 	if trouble == "" and db.exec("COMMIT"): return true
