@@ -1,5 +1,5 @@
 extends Node
-## Automatic checks, run with `-- --selftest [world|play]`. `play` needs a server on 127.0.0.1.
+## Automatic checks, run with `-- --selftest [world|loot|play]`. `play` needs a server on 127.0.0.1.
 
 var fails := 0
 var got := {}
@@ -20,6 +20,7 @@ func ok(name_: String, v: bool, note := "") -> void:
 func _ready() -> void:
 	var m := preload("res://scripts/main.gd").arg("--selftest", "world")
 	if m == "play": await play()
+	elif m == "loot": loot_check()
 	else: world()
 	print("RESULT %s (%d failed)" % ["FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)
@@ -69,6 +70,116 @@ func world() -> void:
 		var wet := 0
 		for i in range(0, s.size(), 2): if w.height(s[i], s[i + 1]) <= Space.SEA: wet += 1
 		if s.size(): ok("%s crash sites are on land" % p.id, wet == 0, "%d sites, %d wet" % [s.size() / 2, wet])
+
+# ------------------------------------------------------------------ loot and protected places
+## Raw materials that ships and trade depend on: each only comes from the worlds where it can be mined.
+func _sources() -> Dictionary: # raw item -> [planet ids]
+	var out := {}
+	for p in Data.planets:
+		var bl := {}
+		for o in p.get("ores", []): bl[o.block] = 1
+		for b in p.get("biomes", []): for t in b.get("trees", []): bl[t.log] = 1
+		for id in bl: for d in [{"item": id}] + Data.blocks[Data.bid(id)].get("drops", []):
+			if not out.has(d.item): out[d.item] = []
+			if p.id not in out[d.item]: out[d.item].append(p.id)
+	return out
+
+## Can this be made from what the world has? Plain things everybody carries along count as there.
+func _at_home(id: String, planet: String, src: Dictionary, rare: Array, seen: Array = []) -> bool:
+	if src.has(id) and planet in src[id]: return true
+	var ways := Data.recipes.filter(func(r): return r.out.item == id and not r.id.contains("from_block"))
+	if ways.is_empty(): return id not in rare
+	if id in seen: return false
+	for r in ways:
+		if r["in"].all(func(i): return i.item.begins_with("#") or _at_home(i.item, planet, src, rare, seen + [id])): return true
+	return false
+
+func loot_check() -> void:
+	var L := Loot.new(null)
+	var src := _sources()
+	var rare: Array = ["raw_gold", "raw_aluminium", "raw_titanium", "raw_tungsten", "lumite", "helion", "frostglass", "raw_rubber"]
+	var bad := []
+	var foreign := []
+	for w in L.data.worlds:
+		for k in L.data.worlds[w]:
+			for e in L.data.worlds[w][k]:
+				var it := Data.item(e[0])
+				if it.is_empty(): bad.append(e[0])
+				elif it.has("vehicle") or it.get("bound", false) or e[0] == "drive_core": bad.append(e[0])
+				elif not _at_home(e[0], w, src, rare): foreign.append("%s on %s" % [e[0], w])
+		for t in L.data.tables: for k in L.data.tables[t]: if not L.data.worlds[w].has(k): bad.append(t + "/" + k)
+	ok("loot is made of things that exist, and no ships", bad.is_empty(), str(bad))
+	ok("no world's chests hold another world's materials", foreign.is_empty(), str(foreign))
+	for g in L.data.grades:
+		var worth := 0.0
+		var most := 0.0
+		var full := 0
+		var few := 99
+		var n := 0
+		for w in L.data.worlds: for t in L.data.tables: for i in 60:
+			var v := 0.0
+			var c := 0
+			for q in L.roll(w, t, g):
+				if q == null: continue
+				c += 1
+				if q[1] < 1 or q[1] > int(Data.item(q[0]).stack) or (int(Data.item(q[0]).get("durability", 0)) > 0) != (q[2] > 0): bad.append(q)
+				v += q[1] * float(Data.rules.sell_prices.get(q[0], 0))
+			worth += v
+			most = maxf(most, v)
+			full = maxi(full, c)
+			few = mini(few, c)
+			n += 1
+		worth /= n
+		ok("a %s is worth finding but not a fortune" % g, bad.is_empty() and few >= 2 and full <= Loot.SLOTS and worth < {"crate": 25, "chest": 55, "vault": 110}[g], "sells for %.0f credits on average, %.0f at most, %d to %d stacks %s" % [worth, most, few, full, str(bad.slice(0, 3))])
+	var one := Loot.new(null)
+	var two := Loot.new(null)
+	ok("nobody can work out the loot beforehand", str([one.roll("earth", "city", "vault"), one.roll("earth", "city", "vault")]) != str([two.roll("earth", "city", "vault"), two.roll("earth", "city", "vault")]))
+	# protected ground, on made-up places: one across the planet's seam
+	var real: Dictionary = Data.places
+	Data.places = {"earth": [{"id": "seam", "name": "Seam", "planet": "earth", "x": 10, "z": 40000, "r": 50}, {"id": "wild", "name": "Wild", "planet": "earth", "x": 200000, "z": 60000, "r": 9000, "natural": true}, {"id": "free", "name": "Free", "planet": "earth", "x": 90000, "z": 60000, "r": 40, "protect": 0}]}
+	Places.cells = {}
+	var W0: int = Data.planets[0].width
+	ok("a place protects its circle, also across the seam", Places.at(0, 10, 40050).get("id") == "seam" and Places.at(0, 10, 40051).is_empty() and Places.at(0, W0 - 40, 40000).get("id") == "seam" and Places.at(0, -40, 40000).get("id") == "seam" and Places.at(0, W0 - 41, 40000).is_empty() and Places.at(0, 60, 40000).get("id") == "seam")
+	ok("only the heart of a natural region is protected", Places.at(0, 200000, 60064).get("id") == "wild" and Places.at(0, 200000, 60065).is_empty())
+	ok("a place can choose to protect nothing", Places.at(0, 90000, 60000).is_empty())
+	ok("a plot that touches a place can't be claimed", Places.no_claim(0, 95, 40000) == "" and Places.no_claim(0, 63, 40000) == "Seam belongs to everyone. Claim land beside it." and Places.no_claim(0, 32, 40000) != "" and Places.no_claim(0, W0 - 64, 40000) != "" and Places.no_claim(0, W0 - 65, 40000) == "")
+	ok("the station and crash sites can't be claimed", Places.no_claim(Data.planet_index.meridian, 5, 5) != "" and Places.no_claim(0, Data.sites.earth[0] + 90, Data.sites.earth[1]) != "" and Places.no_claim(0, Data.sites.earth[0] + 100, Data.sites.earth[1]) == "")
+	var t0 := Time.get_ticks_usec()
+	for i in 2000: Places.at(0, i, 40000)
+	print("      one lookup takes %.1f microseconds" % ((Time.get_ticks_usec() - t0) / 2000.0))
+	Data.places = real
+	Places.cells = {}
+	_real_places()
+
+## Every chest of the real places must stand in the generated land, on protected ground, with room to reach it.
+func _real_places() -> void:
+	var L := Loot.new(null)
+	for p in Data.planets:
+		var w := Data.make_world(p.id)
+		if not w.has_method("places"): return
+		var list := {}
+		for q in Data.places.get(p.id, []): list[q.id] = q
+		var n := 0
+		var bad := []
+		for e in w.call("places"):
+			var q: Dictionary = list.get(e.id, {})
+			var i := -1
+			for at in e.get("chests", []):
+				i += 1
+				var c: Dictionary = q.chests[i]
+				if c.get("gone", false): continue
+				n += 1
+				var a := Vector3i(int(at[0]), int(at[1]), int(at[2]))
+				for d in [-1, 0, 1]: for f in [-1, 0, 1]: w.ensure((a.x + d) >> 5, (a.z + f) >> 5)
+				var id := w.get_block(a.x, a.y, a.z)
+				var name_: String = "%s chest %d" % [e.id, i]
+				if id < 0 or Data.blocks[id].id != "loot_" + c.get("grade", "chest"): bad.append(name_ + " is missing, there is " + str(Data.blocks[maxi(0, id)].id))
+				elif Places.at(p.index, a.x, a.z).get("id") != e.id: bad.append(name_ + " is outside its place")
+				elif not L.data.tables.has(c.get("table", "")): bad.append(name_ + " has no loot table " + str(c.get("table", "")))
+				elif not [Vector3i.RIGHT, Vector3i.LEFT, Vector3i.BACK, Vector3i.FORWARD, Vector3i.UP].any(func(d): return not Data.blocks[w.get_block(a.x + d.x, a.y + d.y, a.z + d.z)].solid): bad.append(name_ + " is walled in")
+			for s in range(0, Data.sites[p.id].size(), 2):
+				if Vector2(Space.wrap_dx(p, Data.sites[p.id][s] - q.x), Data.sites[p.id][s + 1] - q.z).length() < 96 + Places.protects(q): bad.append(e.id + " is too close to a crash site")
+		ok("%s: every loot chest is there and can be opened" % p.id, bad.is_empty(), "%d chests %s" % [n, "\n      ".join(bad)])
 
 # ------------------------------------------------------------------ against a real server
 func wait(cond: Callable, sec := 8.0) -> bool:

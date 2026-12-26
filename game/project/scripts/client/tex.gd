@@ -19,6 +19,7 @@ static func soft(x: int, y: int, s: int, n: int) -> float: # tiling value noise,
 	return lerpf(lerpf(h(ix % n, iy % n, s), h((ix + 1) % n, iy % n, s), tx), lerpf(h(ix % n, (iy + 1) % n, s), h((ix + 1) % n, (iy + 1) % n, s), tx), ty)
 
 static func draw(l: Dictionary, s: int) -> Image:
+	if l.pattern == "loot": return TexLoot.draw(l, s)
 	var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var c: Color = l.color
 	for y in 16:

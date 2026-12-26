@@ -12,6 +12,7 @@ const UPGRADES := [
 	CREATE TABLE ledger(n INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount > 0), why TEXT NOT NULL);
 	CREATE TABLE history(n INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL);
 	CREATE TABLE bans(id TEXT PRIMARY KEY, name TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL);""",
+	"CREATE TABLE loot(player TEXT NOT NULL, chest TEXT NOT NULL, at INTEGER NOT NULL, slots TEXT NOT NULL, PRIMARY KEY(player, chest)) WITHOUT ROWID;", # loot chests each player has opened, and what they left inside
 ]
 
 var db := GlobeDB.new()

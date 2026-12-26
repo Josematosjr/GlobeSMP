@@ -120,6 +120,11 @@ func _mine(dt: float) -> void:
 		dig_at = at
 		dig = 0.0
 	if wait > 0: return
+	var no: String = c.guarded(target)
+	if no != "":
+		wait = 1.5
+		c.ui.tip(no)
+		return
 	var bl: Dictionary = Data.blocks[target.id]
 	var t := Game.break_time(bl, held(), c.creative())
 	if t == INF: return

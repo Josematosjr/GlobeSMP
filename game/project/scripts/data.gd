@@ -6,7 +6,8 @@ const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worl
 const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
-const PARTS := ["station", "ships", "characters", "ui"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "ui", "loot"] ## extra data files, read after the main one
+const PLACES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
@@ -27,6 +28,7 @@ var tutorial: Array = []
 var rules := {}
 var intro: Array = []
 var sites := {} ## planet -> PackedInt32Array x,z
+var places := {} ## planet -> [ruins, towns, landmarks, wonders], see places.gd
 var content_hash := ""
 var layers: Array = [] ## texture recipes: {pattern, color, ...}
 
@@ -36,6 +38,7 @@ func _ready() -> void:
 	_load_blocks()
 	_load_items()
 	_load_planets()
+	_load_places()
 	animals = read_json("animals").animals
 	for a in animals: animal_by_id[a.id] = a
 	tutorial = read_json("tutorial").steps
@@ -49,7 +52,8 @@ func _hash() -> String:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
-	for f in ["earth.map", "oruna.map", "crash_sites.json"]: all += FileAccess.get_sha256("res://data/" + f)
+	for f in ["earth.map", "oruna.map", "crash_sites.json"] + PLACES:
+		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
 func read_json(n: String) -> Dictionary:
@@ -105,6 +109,11 @@ func _load_blocks() -> void:
 					side = _layer("table", c, ex)
 					top = _layer("table_top", c, ex)
 					bottom = _layer("planks", c, ex)
+				"loot":
+					ex.merge({"grade": b.grade, "open": b.open, "trim": Color(b.trim), "top": false})
+					side = _layer("loot", c, ex)
+					top = _layer("loot", c, ex.merged({"top": true}, true))
+					bottom = top
 				"furnace":
 					side = _layer("furnace", c, ex)
 					top = _layer("stone", c, ex)
@@ -166,6 +175,18 @@ func _load_planets() -> void:
 			s.append(int(q.u * p.width))
 			s.append(int(q.v * p.depth))
 		sites[p.id] = s
+
+func _load_places() -> void:
+	var files: Array = PLACES.map(func(f): return "res://data/" + f)
+	var extra := OS.get_cmdline_user_args().find("--places") # one more file, for tests
+	if extra >= 0: files.append(OS.get_cmdline_user_args()[extra + 1])
+	for f in files:
+		if not FileAccess.file_exists(f): continue
+		for p in JSON.parse_string(FileAccess.get_file_as_string(f)).places:
+			for k in ["x", "z", "r"]: p[k] = int(p[k])
+			p.natural = f == files[0]
+			if not places.has(p.planet): places[p.planet] = []
+			places[p.planet].append(p)
 
 func bid(n) -> int:
 	return block_id.get(n, 0) if n != null else 0
