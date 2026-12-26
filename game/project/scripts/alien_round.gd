@@ -27,6 +27,8 @@ var acts: Array
 var k := 0 ## number of the activity
 var pos := Vector3.ZERO ## station coordinates
 var yaw := 0.0
+var _from := 0.0 ## between these two times nothing changes
+var _till := -INF
 var walks := false
 var speed := 0.0
 var since := 0.0 ## seconds since this activity began
@@ -37,6 +39,7 @@ var _way := -1 ## activity whose way to the next is kept here
 var _pts: Array[PackedVector2Array] = []
 var _far: Array[PackedFloat32Array] = []
 var _high := PackedFloat32Array()
+var _long := 0.0 ## blocks from here to the next place
 
 static func everybody() -> Array[AlienRound]:
 	var cast := {}
@@ -56,6 +59,10 @@ static func everybody() -> Array[AlienRound]:
 func doing() -> String: return acts[k][3]
 
 func go(time: float) -> void:
+	if not walks and time < _till and time >= _from: # still where they were
+		since = time - _from
+		left = _till - time
+		return
 	var a0: float = acts[0][0]
 	var t := a0 + fposmod(time - a0, float(plan().round))
 	if t < float(acts[k][0]) or t >= float(acts[k][2]):
@@ -72,14 +79,16 @@ func go(time: float) -> void:
 		speed = 0.0
 		pos = Vector3(a[4], a[5], a[6])
 		yaw = a[7]
+		_from = time - since
+		_till = time + left
 		return
+	_till = -INF
 	if _way != k: _lay()
 	walks = true
 	var parts := _pts.size()
 	var u := -left
 	var all := float(a[2]) - float(a[1]) - GATE * (parts - 1)
-	var long := 0.0
-	for f in _far: long += f[-1]
+	var long := _long
 	var j := 0
 	var span := all * _far[0][-1] / long
 	if parts > 1 and u > span:
@@ -122,6 +131,7 @@ func _lay() -> void:
 	_pts.clear()
 	_far.clear()
 	_high.clear()
+	_long = 0.0
 	var a: Array = acts[k]
 	var b: Array = acts[(k + 1) % acts.size()]
 	var legs: Array = a[9]
@@ -139,3 +149,4 @@ func _lay() -> void:
 		_pts.append(p)
 		_far.append(f)
 		_high.append(legs[j][0])
+		_long += f[-1]

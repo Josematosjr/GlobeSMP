@@ -65,6 +65,7 @@ var arrow := Label3D.new()
 var blobs := Blobs.new()
 var music := AlienMusic.new()
 var station: StationClient
+var _off := Vector3.ZERO ## from places on the station to places in the scene
 var _look_at := 0 ## the next one to be looked up
 var _dist := PackedFloat32Array()
 var _sort := 0.0
@@ -134,11 +135,12 @@ func step(dt: float) -> void:
 	var v: View = c.view
 	var eye := v.cam.position
 	var crowd: Array = CROWD[Quality.level]
+	_off = v.loc([256.0, 0.0, 256.0]) - Vector3(256, 0, 256) # the same for the whole station
 	if not _here:
 		_here = true
 		for a in people: _find(a, eye)
 		_choose(crowd)
-	for n in ceili(people.size() * minf(dt, 0.1) * 3.0): # everybody is looked up three times a second
+	for n in ceili(people.size() * minf(dt, 0.1) * 1.5): # everybody is looked up more than once a second
 		_look_at = (_look_at + 1) % people.size()
 		_find(people[_look_at], eye)
 	_sort -= dt
@@ -163,7 +165,7 @@ func step(dt: float) -> void:
 		var a := b.who
 		b.skip += 1
 		b.late += dt
-		if b.far > calm and n.visible and (b.skip + a.i) % 2: # the further ones take turns
+		if b.far > calm and (b.skip + a.i) % (2 if n.visible else 3): # the further ones take turns
 			if b.wants: drawn += 1
 			if b.far < 2000.0: feet.append([n, 0.85 * n.scale.x])
 			if _life and b.far < 900.0: near_feet.append(Vector3(a.pos.x + b.aside.x, a.pos.y, a.pos.z + b.aside.z))
@@ -171,9 +173,10 @@ func step(dt: float) -> void:
 		var past := b.late
 		b.late = 0.0
 		a.go(v.time - lag.get(a.i, 0.0))
-		var at := v.loc([a.pos.x, a.pos.y, a.pos.z])
+		var at := a.pos + _off
 		b.far = at.distance_squared_to(eye)
-		var in_view := v.cam.is_position_in_frustum(at + Vector3(0, 1, 0)) or b.far < 9.0
+		var chest := at + Vector3(0, 1, 0)
+		var in_view := b.far < 9.0 or v.cam.is_position_in_frustum(chest.move_toward(eye + front * maxf(0.0, front.dot(chest - eye)), 1.4)) # an arm may still be in the picture
 		b.wants = b.shown and not a.gone and (not in_view or drawn < int(crowd[0]))
 		if in_view and b.wants: drawn += 1
 		b.size = clampf(b.size + past * (4.0 if b.wants else -6.0), 0.0, 1.0)
@@ -209,7 +212,7 @@ func _tell_robots(at: Array[Vector3]) -> void: _life.get("people").append_array(
 
 func _find(a: AlienRound, eye: Vector3) -> void:
 	a.go(c.view.time - lag.get(a.i, 0.0))
-	var d: Vector3 = c.view.loc([a.pos.x, a.pos.y, a.pos.z]) - eye
+	var d := a.pos + _off - eye
 	d.y *= 2.5 # other floors matter less
 	_dist[a.i] = d.length_squared()
 
