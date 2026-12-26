@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""stalls.py <folder with dumped land> [town ...]: finds places for the stalls of the living towns and writes them to
+design/places/market.json. Bake those towns afterwards (design/places/build.py). A town that already has its stalls in the
+dumped land must be dumped without them first: set MARKET=no while baking."""
+import json, os, sys
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from numba import njit
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLACES = os.path.join(HERE, "../../../design/places")
+sys.path[:0] = [HERE, PLACES]
+import land, market, living
+FILE = os.path.join(PLACES, "market.json")
+PLANTS = ("tall_grass", "fern", "flower", "poppy", "daisy", "tulip", "dandelion", "snow_layer", "dead_bush", "petal", "clover", "moss_carpet", "leaf_litter", "pebble", "shrub", "sprout", "grass_tuft")
+
+
+def bare(L, under):
+    """Cells where a stall may stand: flat, four blocks free, nobody's garden, no door or chest beside them."""
+    soft = np.array([any(p in n for p in PLANTS) for n in L.names]) & np.isin(L.kind, (land.FREE, land.LOW))
+    free = (L.V == 0) | soft[L.V]
+    n = L.N.astype(int); x, y, z = n[:, 0], n[:, 1], n[:, 2]
+    ok = L.reach & L.inside & (L.K[z, x, y - 1] == land.FULL)
+    if not under: ok &= ~L.roofed
+    for t in range(4): ok &= free[z, x, y + t]
+    bad = np.array(["farmland" in k or "leaves" in k or k in ("ice", "packed_ice") for k in L.names])
+    ok &= ~bad[L.V[z, x, y - 1]]
+    keep = np.array([k.startswith("loot_") for k in L.names]) | (L.kind == land.DOOR)
+    near = np.zeros((L.D, L.W, land.H), bool)
+    for a, b, c in np.argwhere(keep[L.V]): near[max(0, a - 2):a + 3, max(0, b - 2):b + 3, max(0, c - 1):c + 2] = True
+    return ok & ~near[z, x, y], soft
+
+
+@njit(cache=True)
+def _try(idx, ok, reach, N, px, pz, w, d, turn, cx, cy, cz, far, apart, sides, out):
+    """For each node as the corner of a plan of w by d blocks: how good it is, 1e9 if it doesn't fit. sides: one of these
+    cells must stay free, the way in behind the counter."""
+    fx, fz = ((0, 1), (1, 0), (0, -1), (-1, 0))[turn]
+    D, W, H = idx.shape
+    for i in range(len(N)):
+        out[i] = 1e9
+        x, y, z = int(N[i, 0]), int(N[i, 1]), int(N[i, 2])
+        if not ok[i] or x + w >= W or z + d >= D: continue
+        mx, mz = x + (w - 1) / 2, z + (d - 1) / 2
+        r = ((mx - cx) ** 2 + (mz - cz) ** 2) ** 0.5
+        if r > far: continue
+        good = True
+        for a in range(w):
+            for c in range(d):
+                j = idx[z + c, x + a, y]
+                if j < 0 or not ok[j]: good = False; break
+            if not good: break
+        if not good: continue
+        for a in range(w if fx == 0 else d): # two rows for the customers
+            for q in range(1, 4):
+                if fx == 0: ax, az = x + a, (z + d - 1 + q if fz > 0 else z - q)
+                else: ax, az = (x + w - 1 + q if fx > 0 else x - q), z + a
+                if ax < 0 or az < 0 or ax >= W or az >= D: good = False; break
+                j = idx[az, ax, y]
+                if j < 0 or not reach[j] or (q == 1 and not ok[j]): good = False; break
+            if not good: break
+        if not good: continue
+        good = len(sides) == 0
+        for q in range(len(sides)):
+            ax, az = x + sides[q, 0], z + sides[q, 1]
+            if 0 <= ax < W and 0 <= az < D and idx[az, ax, y] >= 0 and ok[idx[az, ax, y]]: good = True
+        if not good: continue
+        s = r + 5 * abs(y - cy) + (12 if (cx - mx) * fx + (cz - mz) * fz < 0 else 0) + (10 if r < 5 else 0)
+        for k in range(len(px)):
+            e = max(abs(px[k] - mx), abs(pz[k] - mz))
+            if e < apart: s += (apart - e) * 6
+        out[i] = s
+
+
+def town(folder, id):
+    t = living.TOWNS[id]
+    L = land.Land(folder, id)
+    ok, soft = bare(L, t.get("under"))
+    x, z = L.N[:, 0] + L.ox - L.info["x"], L.N[:, 2] + L.oz - L.info["z"]
+    use = L.reach & L.inside & (L.roofed * (not t.get("under")) == 0)
+    # the middle of the market: the most open place near the middle of the town
+    can = np.nonzero(use & ok)[0]
+    pick = np.random.default_rng(5).choice(can, min(len(can), 500), replace=False)
+    about = [((np.abs(L.N[can] - L.N[i])[:, [0, 2]].max(1) < 22) & (np.abs(L.N[can, 1] - L.N[i, 1]) < 2)).sum() for i in pick]
+    m = int(pick[np.argmax(np.minimum(about, 900) / 30 + np.minimum(L.C[pick], 9) - L.far[pick] * 0.2)]); cx, cy, cz = L.N[m][:3]
+    ox, oz = L.ox, L.oz
+    q = L.info["piece"]; hx, hz, hy = L.info["x"] + q["dx"], L.info["z"] + q["dz"], L.info["heights"][0]
+    px, pz, stalls, blocks, r = [], [], [], [], np.random.default_rng(len(id) * 77)
+    jobs = t["shops"].split()
+    for job in jobs + ["bench"] * 4:
+        best = []
+        for turn in range(4):
+            p = market.turned(market.plan(job, t["wood"]), turn)
+            out = np.empty(len(L.N), np.float64)
+            sides = np.array(p["sides"], np.int64).reshape(-1, 2)
+            _try(L.idx, ok, L.reach, L.N, np.array(px or [-999.0]), np.array(pz or [-999.0]), p["w"], p["d"], turn, cx, cy, cz, 60 if job != "bench" else 45, 8.0 if job != "bench" else 14.0, sides, out)
+            out += r.random(len(out)) * 2
+            for i in np.argsort(out)[:30]:
+                if out[i] < 1e8: best.append((out[i], turn, int(i), p))
+        best.sort(key=lambda b: b[0])
+        for s, turn, i, p in best[:60]:
+            x0, y0, z0 = L.N[i, :3].astype(int)
+            foot = [L.idx[z0 + c, x0 + a, y0] for a in range(p["w"]) for c in range(p["d"])]
+            before = int(L.reach.sum())
+            L.off[foot] = True
+            P = land._parts(L.L, L.off)
+            if (P == np.bincount(P[P >= 0]).argmax()).sum() < before - len(foot) - 3: L.off[foot] = False; continue
+            L.refresh()
+            break
+        else:
+            if job != "bench": print("   no place for", job)
+            continue
+        ok[foot] = False
+        fx, fz = ((0, 1), (1, 0), (0, -1), (-1, 0))[turn]
+        for a in range(-2, p["w"] + 2): # room around it, more in front
+            for c in range(-2, p["d"] + 2):
+                j = L.idx[z0 + c, x0 + a, y0] if 0 <= z0 + c < L.D and 0 <= x0 + a < L.W else -1
+                if j >= 0: ok[j] = False
+        px.append(x0 + (p["w"] - 1) / 2); pz.append(z0 + (p["d"] - 1) / 2)
+        for a in range(p["w"]):
+            for c in range(p["d"]):
+                for h in range(3):
+                    if L.V[z0 + c, x0 + a, y0 + h]: blocks.append([int(x0 + a + ox - hx), int(y0 + h - hy), int(z0 + c + oz - hz), "air", "n"])
+        for a, h, c, n, k in p["blocks"]: blocks.append([int(x0 + a + ox - hx), int(y0 + h - hy), int(z0 + c + oz - hz), n, k])
+        stalls.append({"shop": job, "x": int(x0 + ox), "y": int(y0), "z": int(z0 + oz), "turn": turn, "score": round(float(s), 1)})
+    print(id, "middle", int(cx + ox), int(cy), int(cz + oz), "room", int(L.C[m]), "|", " ".join("%s %d" % (a["shop"], a["score"]) for a in stalls), flush=True)
+    return {"piece": q["name"], "middle": [int(cx + ox), int(cy), int(cz + oz)], "stalls": stalls, "blocks": blocks}
+
+
+if __name__ == "__main__":
+    have = json.load(open(FILE)) if os.path.exists(FILE) else {}
+    ids = sys.argv[2:] or list(living.TOWNS)
+    with ProcessPoolExecutor(3) as ex:
+        for id, r in zip(ids, ex.map(town, [sys.argv[1]] * len(ids), ids)): have[id] = r
+    with open(FILE, "w") as f: f.write("{\n" + ",\n".join('"%s":%s' % (k, json.dumps(have[k], separators=(",", ":"))) for k in sorted(have)) + "\n}\n")
