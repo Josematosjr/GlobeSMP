@@ -45,7 +45,7 @@ ground = np.where(wet, 3 + n2_ * 3, S).astype(int)
 ground = np.where(bankw, G + 1, ground)
 use = town | wet
 for y in range(0, S + 1): a.v[:, y][use & (ground >= y)] = V("stone")
-for y in range(0, S + 12): a.v[:, y][use & (ground < y)] = V("water") if y <= G else 1
+for y in range(0, S + 12): a.v[:, y][use & (ground < y)] = V("water") if y < G else 1
 def lay(m, y, name): a.v[:, y][m] = V(name)
 lay(town & ~bankw, S, "pavement"); lay(street, S, "asphalt"); lay(bankw, G + 1, "worn_limestone")
 xs, zs = np.nonzero(wet); a.v[xs, ground[xs, zs], zs] = V("gravel")
@@ -174,7 +174,7 @@ for x in (64, 116, 192, 268, 470):  # steps from the river up to the streets
     for s in (-1, 1):
         zc = 250 + 46 * math.sin((x - 60) / 118.0) + (x - 260) * 0.05
         a.flight(x, G + 2, int(math.ceil(zc + 30)) if s > 0 else int(math.floor(zc - 30)), 0, s, 3, "worn_limestone", up=1, under=G + 1)
-        q = int(math.ceil(zc + 26)) if s > 0 else int(math.floor(zc - 26)); a.box(x - 1, 3, q - 1, x + 1, G, q + 1, "worn_limestone")
+        q = int(math.ceil(zc + 26)) if s > 0 else int(math.floor(zc - 26)); a.box(x - 1, 3, q - 1, x + 1, G, q + 1, "worn_limestone"); a.box(x - 1, 3, q - s * 3 - (s < 0), x + 1, G - 1, q - s * 3 + (s > 0), "worn_limestone")
 # ---- trees in rows, wrecks, boats
 trees = [(tx + s * u, z) for s in (-1, 1) for u in (40, 48) for z in range(36, 236, 11)]
 for k, (x, z) in enumerate(trees):
@@ -185,7 +185,7 @@ for k in range(260):
 street_things(a, S, street, walk & (a.v[:, S + 1] < 2), 5, 60, 60, 70)
 for k, x in enumerate((70, 196, 270, 470)):
     zc = int(250 + 46 * math.sin((x - 60) / 118.0) + (x - 260) * 0.05)
-    a.box(x, G - 1, zc - 2, x + 16, G + 1, zc + 2, ["dark_beam", "container_green", "white_steel", "dark_beam"][k]); a.box(x + 1, G, zc - 1, x + 15, G + 1, zc + 1, "air"); a.box(x + 4, G, zc - 2, x + 12, G + 3, zc + 2, "cottage_window"); a.box(x + 5, G, zc - 1, x + 11, G + 2, zc + 1, "air"); a.box(x + 4, G + 4, zc - 2, x + 12, G + 4, zc + 2, "driftwood")
+    a.box(x, G - 2, zc - 2, x + 16, G, zc + 2, ["dark_beam", "container_green", "white_steel", "dark_beam"][k]); a.box(x + 1, G - 1, zc - 1, x + 15, G, zc + 1, "air"); a.box(x + 4, G - 1, zc - 2, x + 12, G + 2, zc + 2, "cottage_window"); a.box(x + 5, G - 1, zc - 1, x + 11, G + 1, zc + 1, "air"); a.box(x + 4, G + 3, zc - 2, x + 12, G + 3, zc + 2, "driftwood")
 p.pad(215, 60, y=100, at=(-60, 0)); p.pad(215, 60, y=100, at=(60, 0))
 for x in (-305, 305):
     z = int(250 + 46 * math.sin((x + 260 - 60) / 118.0) + x * 0.05) - 220

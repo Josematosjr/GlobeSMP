@@ -24,7 +24,7 @@ north = Z < 26  # joins the land behind
 floor = np.where(north & (floor < G - 4), G - 4, floor).astype(int)
 for y in range(0, S + 1): a.v[:, y][floor >= y] = V("stone")
 xs, zs = np.nonzero((inside <= 0) & (floor < G))
-a.v[xs, floor[xs, zs], zs] = np.where(r.random(len(xs)) < 0.8, V("gravel"), V("sand"))
+a.v[xs, floor[xs, zs], zs] = np.where(noise2(W, D, 14, "bed")[xs, zs] < 0.62, V("gravel"), V("sand"))  # wide patches: few, large faces
 land = (bank > 4) | ((Z <= 20 + n2_ * 16) & (inside > 0))
 for y in range(G + 1, S + 6): a.v[:, y][floor < y] = 1
 xs, zs = np.nonzero(land); a.v[xs, floor[xs, zs], zs] = V("sand")
@@ -47,7 +47,7 @@ a.v[xs, floor[xs, zs], zs] = np.where(road[xs, zs], np.where(line[xs, zs], V("as
 xs, zs = np.nonzero(quay)
 for dy in (0, 1): a.v[xs, floor[xs, zs] + dy, zs] = V("grey_ashlar")
 for q in (("asphalt", "moss_block", 0.24, 6), ("pavement", "mossy_pavement", 0.4, 5), ("pavement", "grass_block", 0.16, 5), ("asphalt", "grass_block", 0.10, 9), ("grey_ashlar", "mossy_ashlar", 0.4, 6)):
-    a.swap(q[0], q[1], q[2], q[3], 3, (slice(None), slice(G - 3, S + 3), slice(None)))
+    a.swap(q[0], q[1], q[2], q[3], 3, (slice(None), slice(G - 3, S + 3), slice(None)), rough=0.06)
 # ---- subway holes: the road fell into the tunnel
 for x, z, l in ((AV[2], 250, 30), (AV[4], 352, 24)):
     a.box(x + 2, 6, z - 30, x + 8, 11, z + l + 34, "air"); a.walls(x + 1, 5, z - 31, x + 9, 12, z + l + 35, "old_concrete")
@@ -170,7 +170,7 @@ edge = np.minimum(np.minimum(X - px0, px1 - X), np.minimum(Z - pz0, pz1 - Z))
 ph = np.where(PX, S + np.clip(hill, -3, 7) * np.clip(edge / 8, 0, 1), 0)
 lake = PX & (((X - 165) / 38) ** 2 + ((Z - 150) / 24) ** 2 + (n2_ - 0.5) * 0.7 < 1)
 shore = ((X - 165) / 38) ** 2 + ((Z - 150) / 24) ** 2 + (n2_ - 0.5) * 0.7  # banks low enough to climb out
-for q, h in ((1.5, 2), (1.3, 1), (1.15, 0)): ph = np.where(shore < q, np.minimum(ph, G + h), ph)
+for q, h in ((1.5, 2), (1.35, 1), (1.24, 0), (1.12, -1)): ph = np.where(shore < q, np.minimum(ph, G + h), ph)
 ph = np.where(lake, G - 3, ph).astype(int)
 for y in range(G - 5, S + 9):
     m = PX & (y <= ph); a.v[:, y][m] = V("dirt"); a.v[:, y][PX & (y > ph)] = 1
@@ -277,15 +277,16 @@ for k in range(9):
 flat = isl & ~PX
 sx = np.where(flat, level, -1)
 for lv in range(G - 2, S + 1): street_things(a, lv, road & (sx == lv), walk & (sx == lv) & (a.v[:, lv + 1] < 2), lv, 46 if lv == S else 12, 34 if lv == S else 8, 60 if lv == S else (10 if lv > G else 0))
-low = a.v[:, :G + 1]
+low = a.v[:, :G]  # the sea ends one layer below G
 hollow = low < 2
 deepest = np.minimum.accumulate(~hollow[:, ::-1], axis=1)[:, ::-1]  # solid all the way up to the surface
 tunnels = np.zeros((W, D), bool)
 for x, z, l in ((AV[2], 250, 30), (AV[4], 352, 24)): tunnels[x:x + 11, z - 33:z + l + 37] = True
-keep_dry = np.repeat((tunnels & (Z < 330))[:, None, :], G + 1, 1)
+keep_dry = np.repeat((tunnels & (Z < 330))[:, None, :], G, 1)
 low[hollow & ~keep_dry] = V("water")
+a.v[:, G][a.v[:, G] < 1] = 1
 for c in p.chests:
-    if c["y"] + 1 <= G: a.v[c["x"], c["y"] + 1, c["z"]] = V("water")
+    if c["y"] + 1 < G: a.v[c["x"], c["y"] + 1, c["z"]] = V("water")
 s = (slice(0, 440), slice(G, S + 8), slice(None))
 p.pad(230, 60, y=98, at=(0, -190)); p.pad(150, 60, y=98, at=(-60, -40)); p.pad(120, 50, y=98, at=(210, 60)); p.pad(90, 50, y=98, at=(230, 220))
 for z in (-60, 40, 140, 240): p.pad(70, 30, y=84, flags="seabed", at=(-300, z))
