@@ -53,6 +53,7 @@ func _ready() -> void:
 	Split.first_options(f)
 	if f.has_section("game") or f.load(Split.store("settings.cfg")) == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
+	GlobeWorld.set_share(Quality.share()) # before the first world starts its threads
 	tuner.setup(self)
 	Quality.start(opt, tuner.m)
 	if Quality.is_level(preload("res://scripts/main.gd").arg("--quality")):
@@ -106,6 +107,7 @@ func _ready() -> void:
 	if "--bench" in OS.get_cmdline_user_args(): bench()
 	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
+	if "--geartest" in OS.get_cmdline_user_args(): add_child(load("res://scripts/geartest.gd").new())
 
 # ------------------------------------------------------------------ settings
 func save_options() -> void:
@@ -289,7 +291,7 @@ func play_here() -> void:
 	retry = 40
 	var args := PackedStringArray(["--headless"])
 	if OS.has_feature("editor") or not OS.has_feature("template"): args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--", "--server", "--until-empty", "--data", OS.get_user_data_dir().path_join("my_world")])
+	args.append_array(["--", "--server", "--until-empty", "--share", str(Quality.share()), "--data", OS.get_user_data_dir().path_join("my_world")])
 	for k in ["GLOBE_BACKEND_URL", "GLOBE_SERVER_KEY"]: OS.unset_environment(k)
 	OS.create_process(OS.get_executable_path(), args)
 	notice("Starting your world...")
@@ -649,6 +651,7 @@ func markers() -> Array:
 
 # ------------------------------------------------------------------ frame
 func _process(dt: float) -> void:
+	var began := Meter.now()
 	now += dt
 	match state:
 		"menu", "connect", "choose": _backdrop(dt)
@@ -656,19 +659,31 @@ func _process(dt: float) -> void:
 			if player.pos_ok:
 				player.step(dt)
 				cine.camera()
+				Meter.add("player", began)
+				var t := Meter.now()
 				view.render(dt, view.cam.position)
+				Meter.add("land", t)
+				t = Meter.now()
 				ents.step(dt)
+				Meter.add("people, animals, ships", t)
 				flows.step(dt)
-				for q in parts: q.step(dt)
+				for q: ClientPart in parts:
+					t = Meter.now()
+					q.step(dt)
+					Meter.add(q.tag, t)
 				ents.flyby.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""
 	held_light.step()
 	cine.step(dt)
+	var u := Meter.now()
 	ui.step(dt)
+	Meter.add("screens", u)
 	tuner.step(dt)
 	player.fx.sound(dt, state == "play")
+	Meter.add(Meter.WHOLE, began)
+	if Meter.turn() and Meter.print_it: print(Meter.line())
 
 var orbit := 0.0
 var look_id := "earth"
