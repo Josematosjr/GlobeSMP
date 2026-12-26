@@ -29,6 +29,9 @@ struct BlockDef {
 	bool opaque = false; // hides neighbour faces and stops light
 	bool window = false; // glass and painted windows
 	bool sky_block = false; // casts sky shadow (opaque blocks and leaves)
+	bool cover = false; // rain does not fall past it: a slab, a stair or glass as much as a full block
+	bool shut = false; // fills one side of its cell, so it closes a room
+	bool made = false; // nobody finds it in the wild: planks, bricks, furniture
 	bool falls = false;
 	bool wet = false; // plants that stand in water: the water goes on around them
 	uint8_t wood = 0; // 1 a tree's trunk, 2 its leaves
@@ -143,19 +146,22 @@ struct Column {
 	SecPtr sec[SECS];
 	uint8_t sky_top[CS * CS]; // highest block that shades the sky, 0 if none
 	uint8_t liq_top[CS * CS]; // highest liquid, 0 if none
+	uint8_t cover_top[CS * CS]; // highest block that keeps rain out, 0 if none. Never below sky_top
 	uint16_t get(int x, int y, int z) const {
 		if (y < 0 || y >= WH) return 0;
 		return sec[y >> 5]->get(sidx(x, y & 31, z));
 	}
 	void rescan(int x, int z) {
-		int s = 0, l = 0;
+		int s = 0, l = 0, r = 0;
 		for (int y = WH - 1; y > 0 && !s; y--) {
 			const BlockDef &b = REG[get(x, y, z)];
+			if (b.cover && !r) r = y;
 			if (watery(b) && !l) l = y;
 			if (b.sky_block) s = y;
 		}
 		sky_top[x + z * CS] = uint8_t(s);
 		liq_top[x + z * CS] = uint8_t(l);
+		cover_top[x + z * CS] = uint8_t(std::max(r, s));
 	}
 };
 using ColPtr = std::shared_ptr<const Column>;

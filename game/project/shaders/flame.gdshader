@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, skip_vertex
 #include "air.gdshaderinc"
 #include "screen.gdshaderinc"
 global uniform float g_time;
+global uniform float g_home;
 varying vec2 uv;
 varying flat vec2 luck;
 varying vec4 hz;
@@ -12,7 +13,7 @@ void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz, to = at - CAMERA_POSITION_WORLD;
 	float tall = length(MODEL_MATRIX[1].xyz);
 	vec3 right = normalize(vec3(-to.z, 0.0, to.x) + vec3(1e-4, 0.0, 0.0));
-	float sway = sin(g_time * 2.3 + COLOR.r * 40.0) * 0.06 + g_cloud2.w * 0.05;
+	float sway = sin(g_time * 2.3 + COLOR.r * 40.0) * 0.06 + g_cloud2.w * 0.05 * (1.0 - g_home);
 	at += right * VERTEX.x * tall * COLOR.g + vec3(sway * (VERTEX.y + 0.5) * tall, (VERTEX.y + 0.5) * tall, 0.0);
 	at -= normalize(to) * 0.12;
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;

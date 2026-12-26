@@ -5,6 +5,7 @@ global uniform float g_time;
 #include "res://shaders/air.gdshaderinc"
 #include "res://shaders/held.gdshaderinc"
 #include "res://shaders/light.gdshaderinc"
+#include "res://shaders/roof.gdshaderinc"
 #ifdef SIMPLE // all light is worked out at the corners
 global uniform vec3 g_sun_dir;
 global uniform vec3 g_sun_light;
@@ -89,7 +90,7 @@ vec3 all_light_at(vec3 n, float soft, vec3 w) { return indirect() + sunshine(n, 
 // Wet ground after rain: deeper in colour, and flat places mirror the sky in puddles with rings of drops
 void rain_on(inout vec3 c, inout vec3 glow, vec3 n, vec3 to) {
 	float w = g_cloud2.z * smoothstep(0.75, 1.0, shade.y);
-	if (w <= 0.001) return;
+	if (w <= 0.001 || roof_top(wp.xz + n.xz * 0.5) > wp.y + 0.75) return; // dry under a glass roof too
 	c *= mix(vec3(1.0), vec3(0.66, 0.7, 0.78), w);
 	if (n.y < 0.5) return;
 	vec2 p = floor(wp.xz * 8.0) / 8.0 + g_cloud.xy;
