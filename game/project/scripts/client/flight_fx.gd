@@ -278,18 +278,20 @@ func dust(id: String, b: int, at: Array, up: float, dt: float) -> void:
 		n.mesh = _dust_mesh()
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
-		_puffs[id] = [n, 0.0, at.duplicate(), b]
+		_puffs[id] = [n, 0.0, at.duplicate(), b, Vector2i(-9, -9)]
+		n.set_instance_shader_parameter("wide", Ships.radius(p.c.ents.ships.get(id, {}).get("item", "ship_wren")))
+	var q: Array = _puffs[id]
+	if k > 0.02: q[2] = [at[0], y, at[2]]
+	q[1] = move_toward(q[1], k, dt * 1.6)
+	if k > 0.02 and Vector2i(int(at[0]), int(at[2])) / 6 != q[4]: # the colour of what it blows up
+		q[4] = Vector2i(int(at[0]), int(at[2])) / 6
 		var w: GlobeWorld = p.world()
 		var x := int(floor(at[0]))
 		var z := int(floor(at[2]))
 		var bl: Dictionary = Data.blocks[maxi(0, w.get_block(x, int(y - 0.5), z))]
 		var col := Color(bl.get("color", "#a59c8a")).lerp(Color(0.72, 0.68, 0.6), 0.45)
-		if Data.watery(w.get_block(x, int(y - 1.4), z)): col = Color(0.85, 0.93, 1.0)
-		n.set_instance_shader_parameter("tint", col)
-		n.set_instance_shader_parameter("wide", Ships.radius(p.c.ents.ships.get(id, {}).get("item", "ship_wren")))
-	var q: Array = _puffs[id]
-	if k > 0.02: q[2] = [at[0], y, at[2]]
-	q[1] = move_toward(q[1], k, dt * 1.6)
+		if Data.watery(w.get_block(x, int(y - 0.5), z)) or Data.watery(w.get_block(x, int(y - 1.4), z)): col = Color(0.85, 0.93, 1.0)
+		q[0].set_instance_shader_parameter("tint", col)
 
 func _settle(dt: float) -> void:
 	for id in _puffs.keys():

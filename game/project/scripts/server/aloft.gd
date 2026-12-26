@@ -142,6 +142,11 @@ func _return(ship: Dictionary) -> void:
 	var f := Basis(Quaternion(ship.q[0], ship.q[1], ship.q[2], ship.q[3]).normalized()).z
 	var yaw := atan2(f.x, f.z)
 	s.yard.load_near(ship.b, ship.pos[0], ship.pos[2], Ships.radius(ship.item) + 2.0)
+	if not Ships.is_ship(ship.item): # the box it drives with; up only if someone built here
+		for i in 250:
+			if not w.overlaps(int(floor(ship.pos[0])), int(floor(ship.pos[2])), Vector3(ship.pos[0] - floorf(ship.pos[0]), ship.pos[1] + 0.05, ship.pos[2] - floorf(ship.pos[2])), 1.0, 1.6): return
+			ship.pos[1] += 1.0
+		return
 	var moved := false
 	for i in 90: # somebody may have built here, or the land is new: straight up into the open
 		var free: bool = ship.pos[1] > 256.0 or Ships.clear(w, ship.pos[0], ship.pos[1], ship.pos[2], yaw, ship.item, -0.5, Ships.spec(ship.item).high) and (not moved or Ships.open_above(w, ship.pos, yaw, ship.item))

@@ -456,6 +456,9 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		if ship:
 			n.thrust(maxf(p.flight.push, p.fx.heat), maxf(p.flight.boost, p.fx.heat * 0.45 + p.fx.warp * 0.3), p.flight.up, p.fx.heat)
 			n.set_gear(p.flight.gear)
+		elif s.item == "hovercraft":
+			n.thrust(p.hover.x * 0.5, p.hover.y * 0.1, 0.25)
+			p.fx.dust(s.id, s.b, s.show, 0.14 + p.hover.x * 0.3, dt)
 		else: n.roll(dt, p.speed * dt, p.steer)
 		return
 	var push := 0.0

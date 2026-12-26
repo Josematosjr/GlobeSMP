@@ -59,6 +59,7 @@ func _keys() -> Array:
 	if not p.pilot: return [["F", "Get out"], ["V", "View"]]
 	match p.veh_info().get("kind", ""):
 		"rover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Faster"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
+		"hover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Boost"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
 		"submersible": return [["W S", "Drive"], ["A D", "Steer"], ["Space C", "Up, down"], ["Shift", "Faster"], ["V", "View"], ["F", "Get out"]]
 	match p.flight.mode:
 		Flight.GROUND: return [["Space", "Lift off"], ["V", "View"], ["F", "Get out"]]
@@ -117,7 +118,9 @@ func _draw() -> void:
 			draw_arc(o, r, s - 0.2, s + 0.2, 16, Color(LINE, 0.55), 2.0, true)
 			for e in [-0.2, 0.2]: draw_line(o + Vector2.from_angle(s + e) * r, o + Vector2.from_angle(s + e) * (r - 9), Color(LINE, 0.55), 2.0, true)
 		_reticle()
-		if p.pilot: _target()
+		if p.pilot:
+			_target()
+			_pad()
 	# what the ship is doing
 	if _mode != "":
 		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP", "LOCKING ON"] or _mode.ends_with("ATMOSPHERE") or p.flight.auto.on or p.flight.auto.holding else clampf(3.5 - _mode_t, 0.0, 1.0)
@@ -175,6 +178,23 @@ func _target() -> void:
 		var x := o.x - (w + 34.0) / 2
 		x += Keys.draw(self, Vector2(x, y - 17), "R", 24.0, 1.0) + 8.0
 		_word(Vector2(x, y), t, 15, TEXT)
+
+## A landing pad close by.
+func _pad() -> void:
+	var garage: ClientPart = p.c.get_node_or_null("part_garage")
+	if garage == null or p.flight.mode != Flight.FLY or p.view.body < 0 or p.l.y > 700: return
+	var q: Dictionary = garage.landing(p, 900.0)
+	if q.is_empty(): return
+	var at: Vector3 = p.view.loc(q.pos)
+	var cam: Camera3D = p.view.cam
+	if cam.is_position_behind(at): return
+	var o := cam.unproject_position(at)
+	var off := at.distance_to(p.l)
+	for i in 4: draw_line(o + Vector2.from_angle(i * PI / 2) * 13, o + Vector2.from_angle((i + 1) * PI / 2) * 13, Color(WARM, 0.9), 2.0, true)
+	var t := "Landing pad  %s" % Ui.dist_text(off)
+	var x := o.x + 22.0
+	if Vector2(at.x - p.l.x, at.z - p.l.z).length() < Flight.PAD_REACH and p.flight.height < 170.0: x += Keys.draw(self, Vector2(x, o.y - 12), "F", 24.0, 1.0) + 8.0
+	_word(Vector2(x, o.y + 5), t, 15, TEXT)
 
 ## Keys with a word beside each.
 func _show_keys(list: Array, at: Vector2, a: float) -> void:

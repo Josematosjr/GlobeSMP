@@ -44,4 +44,6 @@ static func _used(store: Store) -> Dictionary:
 	for k in ships:
 		var d: Dictionary = ships[k]
 		if int(d.b) >= 0: out[Data.planets[int(d.b)].id].append(Rect2i(int(d.pos[0]) - 8, int(d.pos[2]) - 8, 16, 16))
+		elif d.has("away") and not d.away.space and out.has(d.away.near): out[d.away.near].append(Rect2i(int(d.away.pos[0]) - 8, int(d.away.pos[2]) - 8, 16, 16))
+	for d in store.things("pad").values(): out[Data.planets[int(d.b)].id].append(Rect2i(int(d.pos[0]) - 9, int(d.pos[2]) - 9, 18, 18))
 	return out
