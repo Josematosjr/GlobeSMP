@@ -12,7 +12,7 @@ func setup(client) -> void:
 	_setup_hands()
 	_setup_drive()
 
-var trapped := false ## in a cave or hole near a crash site: the screen offers a way out
+var trapped := false ## in a cave or hole where digging is off: the screen offers a way out
 var climb := 0.0 ## how long the key has been held
 var trap_t := 0.0
 
@@ -32,6 +32,7 @@ func _climb_out(dt: float) -> void:
 			var deep: bool = world().height(x, z) - l.y > 4.0 and not world().sky_open(x, int(l.y) + 2, z)
 			trapped = (by >= 0 or c.ui.tut != null) and deep
 			if by >= 0 and Vector2(Space.wrap_dx(planet(), p[0] - s[by]), p[2] - s[by + 1]).length() < 26: trapped = deep or world().height(x, z) - l.y > 2.5
+			if not trapped and ground: trapped = Places.stuck(world(), view.body, p)
 	climb = climb + dt if trapped and down(KEY_U) > 0 else 0.0
 	if climb > 1.2:
 		climb = 0.0

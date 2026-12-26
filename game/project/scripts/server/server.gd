@@ -1094,6 +1094,38 @@ func near_world(p: Dictionary, x: int, y: int, z: int) -> GlobeWorld:
 	if not w.is_loaded(x, z) and reach_ok(p, x, y, z): w.ensure(x >> 5, z >> 5)
 	return w
 
+## Remembers the last firm ground a player walked on before they fell in somewhere. Asked for every few blocks they move.
+func footing(p: Dictionary) -> void:
+	if p.b < 0 or p.veh != "" or Data.planets[p.b].kind == "station": return
+	var f: Dictionary = p.get("footing", {})
+	if f.get("b", -1) == p.b and Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - f.pos[0]), p.pos[1] - f.pos[1], p.pos[2] - f.pos[2]).length() < 3.0: return
+	var w := world(p.b)
+	if absf(p.pos[1] - roundf(p.pos[1])) > 0.02 or w.get_block(int(floor(p.pos[0])), int(roundf(p.pos[1])) - 1, int(floor(p.pos[2]))) <= 0: return
+	if Places.stuck(w, p.b, p.pos): return
+	p.footing = {"b": p.b, "pos": p.pos.duplicate()}
+
+## Out of a hole in a protected place: back to where the player last stood before it, and never to a spot they have not
+## been to, so nobody skips a climb or gets into a closed vault. Without such a spot (they logged in down there), to the
+## open land outside the place.
+func _climb_place(p: Dictionary, place: Dictionary) -> Array:
+	var w := world(p.b)
+	var pl: Dictionary = Data.planets[p.b]
+	for i in range(-2, 3): for j in range(-2, 3): w.ensure((int(floor(p.pos[0])) >> 5) + i, (int(floor(p.pos[2])) >> 5) + j)
+	if not Places.stuck(w, p.b, p.pos): return []
+	var f: Dictionary = p.get("footing", {})
+	if f.get("b", -1) == p.b and Vector2(Space.wrap_dx(pl, p.pos[0] - f.pos[0]), p.pos[2] - f.pos[2]).length() < 200:
+		for i in range(-1, 2): for j in range(-1, 2): w.ensure((int(floor(f.pos[0])) >> 5) + i, (int(floor(f.pos[2])) >> 5) + j)
+		if w.pocket(f.pos[0], f.pos[1], f.pos[2], Places.POCKET) == 0: return f.pos.duplicate()
+	var out := atan2(p.pos[2] - place.z, Space.wrap_dx(pl, p.pos[0] - place.x))
+	for i in 24: # the nearest way first, then further round to both sides
+		var a := out + PI / 12 * ((i + 1) / 2) * (1 if i % 2 else -1)
+		var r := Places.protects(place) + 6
+		var to := [floorf(place.x + cos(a) * r) + 0.5, 0.0, clampf(floorf(place.z + sin(a) * r), 2, pl.depth - 3) + 0.5]
+		to[1] = ground(p.b, to[0], to[2])
+		for k in range(-1, 2): for j in range(-1, 2): w.ensure((int(to[0]) >> 5) + k, (int(to[2]) >> 5) + j)
+		if w.pocket(to[0], to[1], to[2], Places.POCKET) == 0: return to
+	return []
+
 ## Out of a cave or a hole that a player can't dig out of: on protected ground, or while they are still learning.
 func act_climb(p: Dictionary, _a: Array) -> void:
 	if p.b < 0 or p.veh != "" or Data.planets[p.b].kind == "station": return
@@ -1102,6 +1134,13 @@ func act_climb(p: Dictionary, _a: Array) -> void:
 	var x := int(floor(p.pos[0]))
 	var z := int(floor(p.pos[2]))
 	var i := Places.nearest_site(p.b, x, z, 48)
+	var place := Places.at(p.b, x, z)
+	if i < 0 and not place.is_empty():
+		var spot := _climb_place(p, place)
+		if spot.is_empty(): return
+		p.climbed = now
+		teleport(p, p.b, spot)
+		return
 	if i < 0 and p.tut < 0: return
 	p.climbed = now
 	var to := [float(x) + 0.5, 0.0, float(z) + 0.5]
@@ -1384,6 +1423,7 @@ func on_state(peer: int, s: Array) -> void:
 	if s.size() > 11 and s[11] is int: p.swings = s[11] & 255
 	p.slot = clampi(int(s[8]), 0, 8)
 	p.moved = true
+	footing(p)
 
 func on_act(peer: int, kind: String, a: Array) -> void:
 	var p: Dictionary = players.get(peer, {})
