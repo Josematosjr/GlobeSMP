@@ -15,6 +15,7 @@ const POS := {
 	"oruna": [-700000.0, 60000.0, 1250000.0],
 	"ashka": [-560000.0, 75000.0, 1120000.0],
 	"mirel": [-860000.0, 20000.0, 1090000.0],
+	"aeris": [620000.0, 140000.0, 760000.0],
 }
 
 static func planet(id: String) -> Dictionary: return Data.planets[Data.planet_index[id]]

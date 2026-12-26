@@ -37,6 +37,7 @@ struct BiomeDef {
 	int rock_y = 999, snow_y = 999; // bare rock and snow above these heights
 	uint16_t snow = 0, crack_fill = 0, lava = 0;
 	bool sea = false, floes = false;
+	uint16_t giant_log = 0, giant_leaves = 0; float giant = 0; // sky.h: trees far taller and wider than the others, chance per 64 block cell
 };
 struct OreDef {
 	uint16_t block = 0; int min_y = 0, max_y = 64, vein = 6; float per_chunk = 4; uint64_t biomes = ~0ULL;
@@ -57,7 +58,7 @@ struct CaveDef {
 };
 // A hollow stone ball under the ground, lined with crystal.
 struct GeodeDef { uint16_t shell = 0, lining = 0; int min_y = 10, max_y = 80; float chance = 0; };
-enum Kind { PLANET, MOON, STATION };
+enum Kind { PLANET, MOON, STATION, SKY };
 enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM, T_CRYSTAL, T_SPIRE, T_DEAD,
 	T_JUNGLE, T_REDWOOD, T_CHERRY, T_MAPLE, T_BAMBOO, T_MANGROVE, T_CYPRESS, T_BUSH, T_LOG, T_PUFF, T_FLAT,
 	T_BOULDER, T_HOODOO, T_CORAL, T_TUBES, T_VENT, T_BERG, T_ICESPIKE, T_SHARDS, T_FANPILE, T_LAST };
@@ -139,6 +140,10 @@ struct Builder {
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
 inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
+inline void sky_land(const Generator &g, std::vector<uint16_t> &b, const int bx, const int bz); // sky.h, for worlds of floating islands
+inline Surface sky_shape(const Generator &g, int x, int z);
+inline int sky_biome(const Generator &g, int x, int z, bool low);
+inline int sky_far(const Generator &g, int x, int z, float &h, uint8_t *rgb, uint8_t *side);
 struct StarterPlans;
 inline void starter_ring(const Generator &g, std::vector<uint16_t> &b, int sx, int sz, int lx, int lz); // starter.h
 struct Generator {
@@ -166,6 +171,8 @@ struct Generator {
 	float sea_rgb[3] = { 43, 98, 174 }; // the sea from afar
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // what grows and lies around crash sites
 	std::shared_ptr<StarterPlans> starters;
+	uint16_t sky_root = 0, sky_moss = 0, sky_vine = 0, sky_pool = 0, sky_vent = 0, sky_ring = 0; // sky.h: root bridges, what grows on them, the climb beside a root, glowing pools, the great vents
+	float sky_giants = 0, sky_trees = 0; // the densest of all landscapes
 
 	std::vector<Feat> feats;
 	std::vector<ScatterDef> scatter;
@@ -271,6 +278,8 @@ struct Generator {
 			any_over = any_over || b.dome || b.isles > 0 || b.arches > 0;
 			b.tree_total = b.canopy = 0;
 			for (auto &t : b.trees) { b.tree_total += t.density; if (leafy(t.kind)) b.canopy += t.density; }
+			sky_trees = std::max(sky_trees, b.tree_total);
+			sky_giants = std::max(sky_giants, b.giant);
 		}
 		if (kind == STATION) return;
 		int gw = W / 512, gd = D / 512 + 1;
@@ -357,6 +366,7 @@ struct Generator {
 	}
 	int biome_at(int x, int z) const {
 		if (biomes.empty()) return 0;
+		if (kind == SKY) return sky_biome(*this, x, z, false);
 		double fx = x + 0.5, fz = z + 0.5, wx, wz;
 		warp(fx, fz, wx, wz);
 		int b;
@@ -678,6 +688,7 @@ struct Generator {
 		Surface s;
 		double fx = x + 0.5, fz = z + 0.5;
 		if (kind == STATION) return s;
+		if (kind == SKY) return sky_shape(*this, x, z);
 		float d8 = n2(fx, fz, 8, 3), d32 = n2(fx, fz, 32, 2), d64 = n2(fx, fz, 64, 1), d256 = n2(fx, fz, 256, 7);
 		float detail = d256 * 0.5f + d64 * 0.32f + d32 * 0.14f + d8 * 0.04f;
 		float L[L_N], h, open = 1;
@@ -782,7 +793,7 @@ struct Generator {
 	float height_f(int x, int z) const { return shape(x, z).h; }
 	Surface surface(int x, int z) const {
 		Surface s = shape(x, z);
-		s.biome = biome_at(x, z);
+		if (kind != SKY) s.biome = biome_at(x, z);
 		return s;
 	}
 	int edge_dist(int x, int z) const { return std::min(z, D - 1 - z); (void)x; }
@@ -1367,7 +1378,9 @@ struct Generator {
 		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
 		if (kind == STATION) {
 			station_column(*this, cx, cz, b.data());
-		} else
+		} else if (kind == SKY)
+			sky_land(*this, b, cx * CS, cz * CS);
+		else
 			land(b, cx * CS, cz * CS);
 		if (edits)
 			for (auto &e : *edits)
@@ -1687,6 +1700,7 @@ struct Generator {
 	int far_sample(int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side = nullptr) const {
 		x = imod(x, W);
 		z = std::min(D - 1, std::max(0, z));
+		if (kind == SKY) return sky_far(*this, x, z, h, rgb, side);
 		Surface s = surface(x, z);
 		h = std::floor(s.h);
 		uint16_t top, under;

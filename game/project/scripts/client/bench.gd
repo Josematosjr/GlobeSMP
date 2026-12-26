@@ -20,7 +20,7 @@ const RUNS := [
 	["City street", "earth", 6, 3.0, 0.0, 8.0, 0, 0],
 	["City from above", "earth", 6, 170.0, 20.0, 8.0, 0, 0],
 ]
-const PLACES := [[72820.0, 41600.0], [190300.0, 47700.0], [165100.0, 43300.0], [120000.0, 60000.0], [256.5, 283.0], [72820.0, 41600.0], [92857.0, 43336.0]] # the last: an avenue in New York
+const PLACES := [[72820.0, 41600.0], [190300.0, 47700.0], [165100.0, 43300.0], [120000.0, 60000.0], [256.5, 283.0], [72820.0, 41600.0], [92857.0, 43336.0], [41000.0, 41000.0]] # the last two: an avenue in New York, islands of Aeris
 const FOREST := 5
 const CITY := 6
 
@@ -169,7 +169,7 @@ func _one(r: Array, vp: RID) -> void:
 
 ## `-- --bench-core`: terrain making and meshing alone, without drawing.
 static func core_report() -> void:
-	for r in [["plains", "earth", 0], ["hills", "earth", 1], ["coast", "earth", 2], ["oruna", "oruna", 3]]:
+	for r in [["plains", "earth", 0], ["hills", "earth", 1], ["coast", "earth", 2], ["oruna", "oruna", 3], ["aeris", "aeris", 7]]:
 		var p: Array = PLACES[r[2]]
 		var d: Dictionary = Data.make_world(r[1]).survey(int(p[0]) >> 5, int(p[1]) >> 5, 6)
 		var o := "%-8s" % r[0]

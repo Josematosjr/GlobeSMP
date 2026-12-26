@@ -55,7 +55,29 @@ const MOODS := {
 		"white": ["#4c6cb4", "#7890cc", "#fff0f4", "#ffffff", "#ffffff"], "under": ["#2c4890", "#4060a8", "#a0b4e0", "#b8d4f4", "#bce0fc"],
 		"light": [0.42, 0.1, 0.8, 1.08, 1.1], "shine": [0.0, 0.2, 0.6, 0.5, 0.3],
 		"haze": 2.6, "haze_top": 90.0, "mist": [0.9, 0.9, 0.9, 0.7, 0.5], "cover": 0.0, "cirrus": 0.8},
+	"aeris": { # pastel, and the sea of clouds glows by itself at night
+		"zen": ["#1e1a5e", "#3c3490", "#7c74d0", "#7c92ec", "#6ea4f6"], "hor": ["#4c4aa6", "#a873c4", "#ffb0b4", "#ffd2c8", "#fcd9ea"],
+		"side": ["#5250ac", "#ff8fa4", "#ffc078", "#ffe0a8", "#ffeede"], "anti": ["#403c94", "#6e56b0", "#cc9ce0", "#dcc4f4", "#d2d4ff"],
+		"sun": ["#92a0ec", "#92a0ec", "#ff9c6c", "#ffc890", "#ffe8c0"], "shade": ["#5a5cb4", "#665cb0", "#9880c4", "#9c94d0", "#9ca0dc"],
+		"glow": ["#000000", "#e8608c", "#ff9470", "#ffc088", "#fff0d8"],
+		"white": ["#8088ea", "#c884d0", "#ffc8c0", "#ffeae0", "#fff4fa"], "under": ["#4c50c0", "#7c58b4", "#cc88c4", "#d4aee0", "#c4b4f0"],
+		"light": [0.46, 0.12, 0.95, 1.26, 1.32], "shine": [0.0, 0.4, 1.1, 0.8, 0.35],
+		"haze": 1.7, "haze_top": 170.0, "mist": [0.3, 0.4, 0.45, 0.4, 0.3], "cover": 1.0, "cirrus": 0.9},
+	"aeris_deep": { # under that sea: no sun, only what comes through the clouds
+		"zen": ["#0c0a24", "#100e2c", "#1c1a44", "#24244e", "#2a2c58"], "hor": ["#18163c", "#201c4a", "#383264", "#444478", "#4c5088"],
+		"side": ["#18163c", "#241e4c", "#40346a", "#4c487c", "#54568c"], "anti": ["#141234", "#1c1842", "#302a5a", "#3c3a6c", "#44467c"],
+		"sun": ["#5c64a8", "#5c64a8", "#8c84b8", "#9c9cc8", "#a4a8d0"], "shade": ["#343468", "#3a3870", "#504c84", "#5c5c94", "#64689e"],
+		"glow": ["#000000", "#000000", "#000000", "#000000", "#000000"],
+		"white": ["#2c2a5c", "#34306a", "#504a86", "#5e5c9a", "#666aa6"], "under": ["#1c1a44", "#24204e", "#3a3468", "#464478", "#4e5084"],
+		"light": [0.1, 0.05, 0.2, 0.3, 0.34], "shine": [0.0, 0.0, 0.0, 0.0, 0.0],
+		"haze": 34.0, "haze_top": 90.0, "mist": [0.8, 0.8, 0.8, 0.8, 0.8], "cover": 1.0, "cirrus": 0.0},
 }
+## Worlds with a sea of clouds: the clouds fill the heights between these two (as in sky.h), and below them the air is another.
+const SEA_LOW := 70.0
+const SEA_HIGH := 86.0
+## How far under such a sea an eye is: 0 above it, 1 below. On other worlds always 0.
+static func sunk(p: Dictionary, y: float) -> float:
+	return 1.0 - smoothstep(SEA_LOW - 2.0, SEA_HIGH - 4.0, y) if p.get("floating", false) else 0.0
 ## Every kind of land has one colour in its air: horizon, sky overhead, how strong, how much thicker the haze is.
 const LANDS := {
 	"rainforest": ["#8ce8bc", "#48bcc4", 0.8, 2.6], "karst_forest": ["#9ce8c4", "#50b4d8", 0.6, 2.2],
@@ -72,6 +94,9 @@ const LANDS := {
 	"mesa_lands": ["#ffbc84", "#78a8e8", 0.6, 1.3], "blue_moss": ["#94c4ff", "#6c80ec", 0.7, 2.0], "mushroom_forest": ["#d098ff", "#7c74dc", 0.75, 2.2],
 	"sulfur_basin": ["#f8ec80", "#a4b478", 0.7, 2.0], "purple_swamp": ["#bc8cf0", "#7468c0", 0.75, 2.8], "blackwood": ["#9c8cd4", "#5c5cac", 0.7, 2.6],
 	"glass_desert": ["#ffe8cc", "#80c8ec", 0.6, 2.2], "ember_fields": ["#ff9c68", "#a06c98", 0.7, 1.8], "pale_cap": ["#ece4ff", "#94a8f4", 0.7, 1.8], "pale_forest": ["#e8e4fc", "#98a8ec", 0.7, 2.0],
+	"blossom_isles": ["#ffcfe6", "#8ca4fa", 0.55, 1.2], "windmeadow": ["#d8f0e4", "#5c9cf8", 0.55, 1.0], "rootwild": ["#c4ecd8", "#6cb0d8", 0.6, 1.8],
+	"stormglass_crags": ["#d8d0f4", "#7480dc", 0.6, 1.4], "liftstone_reach": ["#e8bcff", "#8a80f4", 0.6, 1.2],
+	"understorm": ["#4a4a80", "#24244c", 0.3, 1.0], "glowfen": ["#2c6c80", "#1c3458", 0.6, 1.3], "shatterfields": ["#6a4a7c", "#30204c", 0.5, 0.8],
 	"lantern_meadow": ["#ffd8a8", "#8c8ce4", 0.5, 1.5], "goldleaf_forest": ["#ffdc8c", "#80a4e4", 0.6, 1.8], "obsidian_highlands": ["#b89cd8", "#6460ac", 0.6, 1.6],
 	"glassleaf_wood": ["#b4f0ec", "#74a4ec", 0.65, 1.8], "petrified_forest": ["#f4d4b4", "#90a4d4", 0.6, 1.8],
 	"sulfur_plains": ["#f4c450", "#8c5824", 0.7, 1.1], "violet_veins": ["#d868b0", "#5c2058", 0.6, 1.0], "aurora_gardens": ["#a8f8e4", "#3c98d8", 0.6, 1.1],
@@ -93,6 +118,16 @@ static func mood(id: String, up: float) -> Dictionary:
 	for r in ["light", "shine", "mist"]: o[r] = lerpf(m[r][i], m[r][i + 1], t)
 	for r in ["haze", "haze_top", "cover", "cirrus"]: o[r] = m[r]
 	return o
+
+## The mood of a planet at a height, for worlds that have two airs.
+static func at(p: Dictionary, up: float, y: float) -> Dictionary:
+	var k := sunk(p, y)
+	if k >= 1.0: return mood(p.id + "_deep", up)
+	var m := mood(p.id, up)
+	if k > 0.0:
+		var d := mood(p.id + "_deep", up)
+		for r in m: m[r] = lerp(m[r], d[r], k)
+	return m
 
 ## What a kind of land does to the air: [horizon, overhead, strength, thickness]. Plain land changes nothing.
 static func land(id: String) -> Array:

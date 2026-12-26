@@ -25,16 +25,17 @@ def tuned(T, k): return np.repeat(np.repeat(T.r.choice([-1, 0, 0, 1], (8, 8)), 2
 def heap(T, b):
     """The leafy sides of a bush. Its corners are open, so the box looks round."""
     import make_textures as M
-    full = not b["id"].endswith("bare"); ember = b["id"].startswith("ember")
-    T.c = M.rgb("#7a3a34" if ember else "#4a7f3a"); M.leaves(T, "square"); dark = T.hole.copy(); T.hole[:] = False
-    T.put(dark, "#7a3a34" if ember else "#4a7f3a", -2.6)
+    full = not b["id"].endswith("bare"); ember = b["id"].startswith("ember"); silk = b["id"].startswith("silk")
+    leaf = "#7a3a34" if ember else ("#5f9a86" if silk else "#4a7f3a")
+    T.c = M.rgb(leaf); M.leaves(T, "square"); dark = T.hole.copy(); T.hole[:] = False
+    T.put(dark, leaf, -2.6)
     T.t[:] = 0
     r = T.r.random((16, 16)); T.hole[(M.EDGE < 2) & (r < 0.4)] = True; T.hole[(M.EDGE == 2) & (r < 0.18)] = True
     d = np.minimum(X, 15 - X) + np.minimum(Y, 15 - Y); T.hole[d < 4] = True
     if full:
         for x, y in ((3, 4), (8, 3), (11, 6), (5, 8), (9, 10), (3, 11), (12, 12), (7, 13)):
-            c = "#ffb24a" if ember else "#d8344e"
-            box(T, x, y, 2, 2, c, 0.3, 0.45 if ember else None); T.px(x, y, "#ffe9c0" if ember else "#ff9aa8", 0.2)
+            c = "#ffb24a" if ember else ("#ffd6ee" if silk else "#d8344e")
+            box(T, x, y, 3 if silk else 2, 2, c, 0.3, 0.45 if ember else None); T.px(x, y, "#ffe9c0" if ember else ("#ffffff" if silk else "#ff9aa8"), 0.2)
 
 def shrub(leaf, dots, glow=None):
     """What sticks out of the leafy box, and the bush as an item."""
