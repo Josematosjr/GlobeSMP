@@ -230,7 +230,7 @@ func step(dt: float) -> void:
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and p.third == 0 and screen == null
+	cross.visible = p.veh == "" and (p.third == 0 or p.shoulder > 0.5) and screen == null
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -303,7 +303,7 @@ func _info(t: Array) -> void:
 ## What the thing in your hand does, shown for new players and whenever the use isn't obvious.
 func _use_hint(p: Player, it: Dictionary) -> String:
 	if it.has("vehicle"): return "[key:RMB] Set it down" if p.target.has("id") else ""
-	if float(it.get("food", 0)) > 0 and not it.has("places") and c.stats.get("food", 20.0) < 15: return "[key:RMB] Eat"
+	if float(it.get("food", 0)) > 0 and not it.has("places") and c.stats.get("food", 20.0) < 15: return "Hold [key:RMB] to eat"
 	if it.has("slot"): return "[key:RMB] Put on"
 	return ""
 
@@ -321,11 +321,12 @@ func tip(t: String) -> void:
 	tip_label.text = t
 	tip_t = 4.5
 
-func toast(id: String, n: int) -> void:
+func toast(id: String, n: int, made := false) -> void:
 	for t in toasts.get_children():
 		if t.get_meta("id") == id and not t.is_queued_for_deletion() and c.now - t.get_meta("t") < 3.0:
 			t.set_meta("n", t.get_meta("n") + n)
 			t.set_meta("t", c.now)
+			if made: Pop.at(t.get_child(0).get_child(0), 12)
 			t.get_child(0).get_child(1).text = "+%d  %s" % [t.get_meta("n"), Data.item_name(id)]
 			return
 	var p := PanelContainer.new()
@@ -335,6 +336,7 @@ func toast(id: String, n: int) -> void:
 	p.set_meta("t", c.now); p.set_meta("id", id); p.set_meta("n", n)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toasts.add_child(p)
+	Pop.at(p.get_child(0).get_child(0), 12 if made else 6)
 	if toasts.get_child_count() > 6: toasts.get_child(0).queue_free()
 
 func say(who: String, text: String, color := "") -> void:
@@ -623,7 +625,7 @@ func _portrait() -> Control:
 	vp.add_child(sv)
 	var a := Avatar.new()
 	sv.add_child(a)
-	a.set_skin(c.skin_image().save_png_to_buffer())
+	a.set_skin(c.player.avatar.picture())
 	var id := func(i: int) -> String: return c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()
@@ -1033,7 +1035,7 @@ func _friend_buttons(id: String, state: String) -> Array:
 func _pause() -> void:
 	var p := Kit.panel(24)
 	var v := Kit.col([Kit.head("Menu", 20), Kit.label("The world keeps going.", 13, Kit.DIM)], 9)
-	for q in [["Continue", func(): close()], ["Character", func(): close(false); c.edit_character()], ["Settings", func(): open("settings")], ["Controls", func(): open("help")]]: v.add_child(Kit.sized(Kit.button(q[0], q[1], q[0] == "Continue"), 260, 42))
+	for q in [["Continue", func(): close()], ["Settings", func(): open("settings")], ["Controls", func(): open("help")]]: v.add_child(Kit.sized(Kit.button(q[0], q[1], q[0] == "Continue"), 260, 42))
 	if c.role == "admin": v.add_child(Kit.sized(Kit.button("Server console", func(): open("console")), 260, 42))
 	v.add_child(Kit.sized(Kit.button("Leave" if not c.launched else "Leave and close", func(): c.quit_to_menu()), 260, 42))
 	p.add_child(v)

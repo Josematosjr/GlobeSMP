@@ -56,6 +56,9 @@ func _ready() -> void:
 				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
 				n.transform = Transform3D(Basis(Vector3.UP, c.player.yaw + PI + float(a[4])), to)
 				cast.append(n)
+			"block": # block torch 1.5 0 -4: puts one beside the player, right 1.5, up 0, back -4, on this screen only
+				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[4]))
+				c.view.here().set_block(c.view.ox + floori(to.x), floori(c.player.l.y + 0.1) + int(a[3]), c.view.oz + floori(to.z), Data.bid(a[1]))
 			"beast": # beast sheep 1.5 -4 0.3 [look] [speed]: an animal beside the player, look 1 is shorn
 				var kind := -1
 				for i in Data.animals.size(): if Data.animals[i].id == a[1]: kind = i
@@ -194,7 +197,11 @@ func _process(dt: float) -> void:
 
 ## Nothing is drawn while waiting with "fast 1", so scripted play runs near full speed on a PC without a graphics card.
 func _draw_on(v: bool) -> void:
-	if fast: RenderingServer.render_loop_enabled = v
+	if not fast: return
+	Engine.max_fps = 0 if v else 60
+	Engine.time_scale = 0.01 if v else 1.0 # drawing a frame takes seconds there: splashes and sparks would be over in the picture
+	RenderingServer.render_loop_enabled = v
+	RenderingServer.viewport_set_update_mode(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS if v else RenderingServer.VIEWPORT_UPDATE_DISABLED)
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()

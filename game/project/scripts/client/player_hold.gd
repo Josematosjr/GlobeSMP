@@ -19,8 +19,7 @@ var _hand_look := Vector2.ZERO
 var _sway := Vector2.ZERO
 var _sway_v := Vector2.ZERO
 var _raise := Vector2.ZERO ## a new thing in the hand comes up from below and a little too far
-var _eating := 0.0 ## seconds left of eating
-var _swing_was := 0.0
+var _mouth := Vector2.ZERO ## how close the hand is to the mouth, and its speed
 var _ready_low := 0.0 ## the weapon hangs lower until the next full hit is ready
 
 ## Arm and item, also used for pictures without a player.
@@ -35,6 +34,8 @@ class HandRig extends Node3D:
 	var fist := Vector3.ZERO
 	var kind := "" ## empty, tool kinds, block, food, thing
 	var worn := "?"
+	var thing: MeshInstance3D ## what is held
+	var base := Transform3D() ## its place in the fist
 
 	func _init() -> void:
 		add_child(item)
@@ -118,6 +119,7 @@ class HandRig extends Node3D:
 		for ch in item.get_children(): if ch != hold: ch.queue_free()
 		kind = ToolArt.kind_of(id)
 		lift = Vector3(-0.03, 0.2, -0.06) if kind == "bucket" else Vector3.ZERO
+		thing = null
 		if id == "": return
 		var m := Avatar.held_mesh(id, 0.24)
 		var it: Dictionary = Data.item(id)
@@ -139,6 +141,8 @@ class HandRig extends Node3D:
 			m.position = Vector3(-0.01, -low + (-0.05 if plant else 0.06), -0.02)
 		_mark(m)
 		item.add_child(m)
+		thing = m
+		base = m.transform
 
 	## How far a blow is, for k from 0 to 1: a short windup, a very quick hit that goes too far, a springy way back.
 	static func blow(k: float) -> float:
@@ -173,14 +177,16 @@ class HandRig extends Node3D:
 		var b := Basis.from_euler(turn * 0.35) # the arm turns a little in the shoulder, the rest is in the wrist
 		return [Transform3D(b, SHOULDER - b * SHOULDER + go + lift), Basis.from_euler(turn * 0.75)]
 
-	## k: how far the swing is, 0 to 1. eat: strength of holding it to the mouth, t: a clock
-	func swing(k: float, eat := 0.0, t := 0.0) -> void:
+	## k: how far the swing is, 0 to 1. mouth: how close to the mouth, 0 to 1, meal: seconds into eating, see meal.gd
+	func swing(k: float, mouth := 0.0, meal := 0.0) -> void:
 		var at := pose(k)
 		var to: Transform3D = at[0]
 		item.basis = at[1]
-		if eat > 0.0:
-			var bite := absf(sin(t * 15.0)) * 0.03
-			to = to.interpolate_with(Transform3D(Basis.from_euler(Vector3(0.12, 0.42, 0.1)), Vector3(-0.12, 0.03 + bite, 0.05)), eat)
+		if absf(mouth) > 0.001:
+			var bite := Meal.push(meal)
+			var turn := Vector3(0.1 + bite * 0.22, 0.5, 0.16 + bite * 0.1) * mouth
+			to = Transform3D(Basis.from_euler(turn), to.origin + Vector3(-0.25, 0.03 + bite * 0.04, 0.09 + bite * 0.08) * mouth)
+		if thing and kind in ["food", "thing", "block"]: thing.transform = Transform3D(Basis.from_scale(Vector3.ONE * (Meal.left(meal) if meal > 0.0 else 1.0)), Vector3.ZERO) * base
 		transform = to
 		_streak(k, to)
 
@@ -230,13 +236,10 @@ func _hand(dt: float) -> void:
 	rig.dress(avatar)
 	if id != hand_id:
 		_raise = Vector2(1.0, 0.0)
-		_eating = 0.0
 		hand_id = id
 		rig.take(id)
-	if hand_swing > _swing_was and rig.kind == "food" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): _eating = 0.7
-	_swing_was = hand_swing
-	_eating = maxf(0.0, _eating - dt)
-	rig.swing(1.0 - hand_swing if hand_swing > 0.0 and _eating <= 0.0 else 0.0, smoothstep(0.0, 0.15, _eating) * smoothstep(0.7, 0.58, _eating), c.now)
+	_mouth = Beast.spring(_mouth, 1.0 if meal > 0.0 and meal < Game.MEAL - 0.12 else 0.0, 19.0, 0.55, minf(dt, 0.1))
+	rig.swing(1.0 - hand_swing if hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
 	# the hand lags a little behind the eyes, walks along with the steps and dips when the item changes
 	var turn := Vector2(angle_difference(_hand_look.x, yaw), pitch - _hand_look.y) / maxf(dt, 0.004)
 	_hand_look = Vector2(yaw, pitch)

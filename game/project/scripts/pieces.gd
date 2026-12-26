@@ -8,6 +8,9 @@ class_name Pieces
 ##   "both"   what is different when it is on and flipped
 ##   "boxes"  what one bumps into, in sixteenths: [x0, y0, z0, x1, y1, z1, joined on, not joined on, solid]
 ##   "join"   pieces with the same word connect to their neighbours, "join_solid" also to full blocks
+##   "hold"   it needs a wall or the floor beside it and comes down with it (torches); "flip" is how it hangs on a wall
+##   "lid"    the part that opens on top of the "on" model, which is the box without it, around "pivot". Only players see it move.
+##   "look"   its front turns to an open side by itself, for what the land is made with
 ##   "model"  its shape in client/models_*.gd, "tints" its two colours, or "cut" to draw the boxes with the pictures of a full block
 
 ## Lists the ways of a piece as states that Data._variants turns into blocks. Names of the ways are in saves: never change them.
@@ -79,9 +82,59 @@ static func stance(b: Dictionary, yaw: float, n: Vector3, spot: Vector3) -> Arra
 	var t := posmod(roundi(yaw / (PI / 2)), 4) # its front looks at them
 	if b.get("wall", false) and absf(n.y) < 0.5: t = posmod(roundi(atan2(n.x, n.z) / (PI / 2)), 4)
 	var flip := 0
-	if b.get("hinge", false): flip = 1 if (Basis(Vector3.UP, -t * PI / 2) * (spot - Vector3(0.5, 0, 0.5))).x > 0 else 0
+	if b.get("hold", false): flip = 1 if absf(n.y) < 0.5 else 0
+	elif b.get("hinge", false): flip = 1 if (Basis(Vector3.UP, -t * PI / 2) * (spot - Vector3(0.5, 0, 0.5))).x > 0 else 0
 	elif b.get("halves", false): flip = 1 if n.y < -0.5 or (absf(n.y) < 0.5 and spot.y > 0.5) else 0
 	return [t, flip]
+
+## Is this side of a block firm enough to hang something on? n points out of the block.
+static func firm(id: int, n: Vector3i) -> bool:
+	if id <= 0: return false
+	var b: Dictionary = Data.blocks[id]
+	if not b.solid: return false
+	if b.shape != "model": return b.shape == "cube"
+	var a := 0 if n.x else (1 if n.y else 2)
+	for x in b.get("boxes", [[0, 0, 0, 16, 16, 16]]):
+		if (x.size() > 6 and x[6]) or (x.size() > 8 and not x[8]): continue
+		var e := _turned(x, b.get("turn", 0))
+		if absf((e.end[a] if n[a] > 0 else 1.0 - e.position[a]) - 1.0) > 0.01: continue
+		if [0, 1, 2].all(func(k): return k == a or (e.position[k] < 0.45 and e.end[k] > 0.55)): return true
+	return false
+
+## Does the thing that a torch stands on or hangs on still exist?
+static func held_up(w: GlobeWorld, at: Vector3i, id: int) -> bool:
+	var b: Dictionary = Data.blocks[id]
+	var to := around(Vector3i(0, 0, -1), b.turn) if b.flipped else Vector3i.DOWN
+	return firm(w.get_block(at.x + to.x, at.y + to.y, at.z + to.z), -to)
+
+## How a torch can stand here: the way that was asked for, or else the floor, or else a wall. [] if there is nothing to hold it.
+static func hold(w: GlobeWorld, id: String, at: Vector3i, turn: int, flip: int) -> Array:
+	for q in [[turn, 1] if flip else [0, 0], [0, 0], [turn, 1], [turn + 1, 1], [turn + 3, 1], [turn + 2, 1]]:
+		if held_up(w, at, num(id, q[0], 0, 0, q[1])): return [q[0] & 3, q[1]]
+	return []
+
+## Where the front of a block is that turns to an open side by itself. The core draws it the same way, see mesh_section.
+static func facing(w: GlobeWorld, at: Vector3i, id: int) -> int:
+	var b: Dictionary = Data.blocks[id]
+	var t: int = b.get("turn", 0)
+	if b.get("look", false):
+		var wall := func(k: int) -> bool:
+			var f := around(Vector3i(0, 0, 1), t + k)
+			var n := w.get_block(at.x + f.x, at.y + f.y, at.z + f.z)
+			return n > 0 and Data.blocks[n].shape == "cube" and not Data.blocks[n].get("transparent", false)
+		for k in [0, 2, 1, 3]: if not wall.call(k) and wall.call(k + 2): return (t + k) & 3
+		for k in [0, 2, 1, 3]: if not wall.call(k): return (t + k) & 3
+	return t
+
+## What a name in the plan of a town means here: its furnaces find their own front.
+static func town(n) -> int:
+	var id: int = Data.bid(n)
+	return Data.turned(id, 0, "flip") if Data.blocks[id].get("flip", {}).get("look", false) and Data.blocks[id].id == n else id
+
+## Does a full block lie on top, so that a lid can't open?
+static func covered(w: GlobeWorld, at: Vector3i) -> bool:
+	var n := w.get_block(at.x, at.y + 1, at.z)
+	return n > 0 and Data.blocks[n].shape == "cube" and Data.blocks[n].solid
 
 ## The cells a piece would take: [[place, block number]].
 static func plan(id: String, at: Vector3i, turn: int, flip: int) -> Array:
@@ -94,7 +147,7 @@ static func plan(id: String, at: Vector3i, turn: int, flip: int) -> Array:
 ## The space to draw a frame around when this is aimed at: the whole piece, but only the part one points at where it joins others.
 static func bounds(w: GlobeWorld, t: Dictionary) -> AABB:
 	var b := of(t.id)
-	if b.is_empty(): return AABB(Vector3.ZERO, Vector3.ONE)
+	if b.is_empty(): return AABB(t.lo, t.hi - t.lo) if t.has("lo") else AABB(Vector3.ZERO, Vector3.ONE)
 	if b.has("join") or b.has("cut") or b.get("join_solid", false): return AABB(t.lo, t.hi - t.lo)
 	var here := Vector3i(t.x, t.y, t.z)
 	var out := AABB()
@@ -134,7 +187,7 @@ static func top(id: int) -> float:
 ## What the C++ core needs to know, see set_blocks() in world.cpp.
 static func core(b: Dictionary, block_id: Dictionary, defs: Array, models: Array) -> Dictionary:
 	var d := {"dim": b.get("dim", false), "pass": b.get("pass", false), "step": b.get("step", false), "join_solid": b.get("join_solid", false), "join_turn": b.get("join_turn", false),
-		"turn": b.get("turn", 0), "join": (hash(b.join) & 0x7fff) | 1 if b.has("join") else 0, "model": 0, "cut": b.has("cut"), "clear": false, "thin": b.get("thin", false)}
+		"turn": b.get("turn", 0), "join": (hash(b.join) & 0x7fff) | 1 if b.has("join") else 0, "model": 0, "cut": b.has("cut"), "clear": false, "thin": b.get("thin", false), "look": b.get("look", false), "weak": b.get("weak", false)}
 	if b.has("model"):
 		if b.model not in models: models.append(b.model)
 		d.model = models.find(b.model)

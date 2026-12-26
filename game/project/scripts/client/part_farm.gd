@@ -62,9 +62,8 @@ func use(t: Dictionary, it: Dictionary) -> bool:
 	return false
 
 func _eat() -> bool:
-	c.player.use_wait = 1.0
-	Net.act("eat", [])
-	return _swing("eat", -8)
+	c.player.start_meal()
+	return true
 
 func msg(kind: String, d: Variant) -> bool:
 	match kind:
@@ -98,6 +97,7 @@ func _tree(d: Array) -> void:
 		mm.set_instance_transform(i, Transform3D(Basis(), o))
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
+	c.ents.nature.shed(at, 14, 7.0, 0.8)
 	var lit: bool = not Drops.tint(one)
 	n.material_override = one.material_override
 	if not lit:

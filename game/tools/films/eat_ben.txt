@@ -1,0 +1,15 @@
+# Ben watches Ann eat.
+until c.state in ['choose','story']
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd tp earth 0 60000
+until c.ents.people.size() > 0
+until c.ents.people.values()[0].node.eating and c.ents.people.values()[0].node._meal > 0.4
+gd print(['FAIL','ok  '][int(c.ents.people.values()[0].node.eating and c.ents.people.values()[0].hand == 'apple')], ' somebody else sees the apple go to the mouth')
+wait 3
+gd print(['FAIL','ok  '][int(not c.ents.people.values()[0].node.eating)], ' and that it is over')

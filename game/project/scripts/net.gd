@@ -25,6 +25,7 @@ func _steady(id: int) -> void:
 	if peer == null or (server == null and id != 1): return
 	var p := peer.get_peer(id)
 	if p: p.throttle_configure(1000, 32, 0)
+	if p and "--patient" in OS.get_cmdline_user_args(): p.set_timeout(0, 300000, 300000) # filming without a graphics card: one picture takes many seconds
 
 func host(port: int, max_players: int) -> int:
 	peer = ENetMultiplayerPeer.new()
