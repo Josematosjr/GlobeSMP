@@ -40,7 +40,7 @@ func act(p: Dictionary, a: Array) -> void: # id, wanted
 		if list(p).size() >= 200: return
 		var first: bool = p.id < other
 		all[k] = {"a": p.id if first else other, "b": other if first else p.id, "names": [p.name, q.name] if first else [q.name, p.name], "ok": false, "from": p.id}
-		s.send(q, "tip", "%s wants to be friends. Hold [key:Tab] to answer." % p.name)
+		s.send(q, "tip", "%s wants to be friends. Press [key:Tab] to answer." % p.name)
 		s.tell(p, "You asked %s to be friends." % q.name)
 	elif not f.ok and f.from != p.id:
 		f.ok = true
