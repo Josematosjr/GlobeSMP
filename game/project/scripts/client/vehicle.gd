@@ -119,7 +119,7 @@ static var painted := {} ## [mesh, light, mark] -> the same mesh in other colour
 ## Paints the light plates and the stripes in other colours. The first call after build().
 func dress(light: Color, mark: Color) -> void:
 	for i in get_children():
-		if not (i is MeshInstance3D and i.mesh.get_surface_count() > 0 and i.mesh.surface_get_material(0) == Hull.paint()): continue
+		if not (i is MeshInstance3D and i.mesh and i != bow and i.mesh.get_surface_count() > 0 and i.mesh.surface_get_material(0) == Hull.paint()): continue
 		if not i.has_meta("plain"): i.set_meta("plain", i.mesh)
 		var m: ArrayMesh = i.get_meta("plain")
 		var k := [m, light, mark]
@@ -145,16 +145,25 @@ static func _coat(m: ArrayMesh, light: Color, mark: Color) -> ArrayMesh:
 ## What its owner had done at a shipyard: the paint, and what was bolted on (ship_kit.gd).
 func wear(fit: Dictionary) -> void:
 	var id: String = fit.get("paint", "white")
-	var levels: Array = ["guns", "engines", "shield", "hold"].map(func(k: String) -> int: return clampi(int(fit.get(k, 0)), 0, 3))
+	var levels: Array = Refit.parts(kind).map(func(k: String) -> int: return clampi(int(fit.get(k, 0)), 0, 3))
 	var now := "%s %s" % [id, levels]
 	if now == get_meta("worn", "white [0, 0, 0, 0]") or body == null: return
 	set_meta("worn", now)
 	body.mesh = ShipKit.with(kind, built[kind].body, built[kind], levels)
 	body.set_meta("plain", body.mesh)
+	if data.get("kind", "") == "boat": _arm(levels[-1])
 	if id == "white" and not has_meta("painted"): return
 	set_meta("painted", true)
 	var q: Dictionary = Refit.book().paints.get(id, Refit.book().paints.white)
 	dress(Color(q.hull), Color(q.mark))
+
+var bow: MeshInstance3D ## the harpoon gun of a boat, which turns by itself
+func _arm(n: int) -> void:
+	if bow == null and n > 0:
+		bow = _inst(null)
+		bow.position = BoatShape.BOW
+		bow.visibility_range_end = near_r
+	if bow: bow.mesh = BoatShape.gun(n) if n > 0 else null
 
 ## Where the shots of a ship leave its guns.
 static func guns(item: String) -> Array:

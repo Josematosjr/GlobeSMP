@@ -35,7 +35,7 @@ func msg(kind: String, d: Variant) -> bool:
 			_wave(str(d[0]))
 			c.sfx.play("place", 0, 0.7)
 			if d[1] == "landing_pad": c.ui.tip("Call your ship from anywhere near this pad and it lands here.")
-			else: c.ui.tip("This is the pad of your %s. You can always bring it back here." % Data.item_name(d[1]))
+			else: c.ui.tip("This is the %s of your %s. You can always bring it back here." % ["dock" if Pads.WET.has(d[1]) else "pad", Data.item_name(d[1])])
 		"garage_home":
 			_wave(str(d))
 		_: return false
@@ -149,7 +149,7 @@ func _wave(id: String) -> void:
 	t.chain().tween_callback(m.queue_free)
 
 static func mesh(item: String) -> ArrayMesh:
-	if not made.has(item): made[item] = (_landing() if item == "landing_pad" else (_dock() if item == "otter" else _bay())).mesh()
+	if not made.has(item): made[item] = (_landing() if item == "landing_pad" else (_dock() if item == "otter" else (_dock(Curved.WHITE, Hull.ORANGE, Hull.DARK) if Pads.WET.has(item) else _bay()))).mesh()
 	return made[item]
 
 static func _post(h: Hull, at: Vector3, tall: float) -> void:
@@ -177,12 +177,10 @@ static func _bay() -> Hull:
 	return h
 
 ## A floating frame, open at the front. y 0 is the surface of the water.
-static func _dock() -> Hull:
+static func _dock(float_ := Color("3f86a6"), gold := Color("d9952a"), deep := Color("24506b")) -> Hull:
 	var h := Hull.new()
-	var gold := Color("d9952a")
-	var deep := Color("24506b")
 	h.pair(func() -> void:
-		for i in 3: h.loft([[-4.2 + i * 2.9, 0.7, 0.5, -0.08, 2.3, 0.12], [-3.95 + i * 2.9, 0.95, 0.66, -0.08, 2.3, 0.16], [-1.75 + i * 2.9, 0.95, 0.66, -0.08, 2.3, 0.16], [-1.5 + i * 2.9, 0.7, 0.5, -0.08, 2.3, 0.12]], Color("3f86a6") if i != 1 else gold)
+		for i in 3: h.loft([[-4.2 + i * 2.9, 0.7, 0.5, -0.08, 2.3, 0.12], [-3.95 + i * 2.9, 0.95, 0.66, -0.08, 2.3, 0.16], [-1.75 + i * 2.9, 0.95, 0.66, -0.08, 2.3, 0.16], [-1.5 + i * 2.9, 0.7, 0.5, -0.08, 2.3, 0.12]], float_ if i != 1 else gold)
 		h.box(Vector3(2.3, 0.3, 0.05), Vector3(0.7, 0.1, 8.2), Hull.MID, 0.03)
 		h.box(Vector3(1.9, 0.3, 0.05), Vector3(0.08, 0.14, 8.2), gold, 0.0)
 		_post(h, Vector3(2.35, 0.3, -3.8), 0.9)

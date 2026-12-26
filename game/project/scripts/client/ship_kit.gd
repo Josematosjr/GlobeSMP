@@ -27,6 +27,7 @@ static var _made := {}
 
 ## Where a part of a ship is, seen from the ship: for the labels in the shipyard.
 static func spot(item: String, what: String) -> Vector3:
+	if Refit.is_boat(item): return BoatShape.spot(what)
 	var p: Dictionary = PLACES.get(item, PLACES.ship_wren)
 	var s: Dictionary = Vehicle.built.get(item, {})
 	var o := Ships.spec(item)
@@ -41,11 +42,17 @@ static func spot(item: String, what: String) -> Vector3:
 
 ## A hull together with what was built into it. levels: guns, engines, shield, hold.
 static func with(item: String, plain: ArrayMesh, shape: Dictionary, levels: Array) -> ArrayMesh:
-	if levels.max() == 0 or not PLACES.has(item): return plain
+	var boat := Refit.is_boat(item)
+	if levels.max() == 0 or not boat and not PLACES.has(item): return plain
 	var k := "%s %s" % [item, levels]
 	if _made.has(k): return _made[k]
 	var h := Curved.new()
-	var p: Dictionary = PLACES[item]
+	if boat: BoatShape.built(h, levels)
+	else: _ship(h, PLACES[item], shape, levels)
+	_made[k] = _join(plain, h)
+	return _made[k]
+
+static func _ship(h: Curved, p: Dictionary, shape: Dictionary, levels: Array) -> void:
 	for at in shape.guns: _gun(h, at, p.wide, levels[0], signf(at.x) if absf(at.x) > 0.3 else signf(at.x) * 0.8)
 	for q in shape.jets: _engine(h, q[0], q[1] / 0.6, levels[1])
 	if levels[2] > 0: h.pair(func() -> void: for i in mini(levels[2] + 1, p.domes.size()): _dome(h, p.domes[i][0], p.domes[i][1], p.wide * (1.5 + 0.35 * levels[2]), levels[2]))
@@ -53,6 +60,8 @@ static func with(item: String, plain: ArrayMesh, shape: Dictionary, levels: Arra
 	for i in levels[3]: for b in p.boxes[i]:
 		if absf(b[0].x) < 0.05: _box(h, b[0], b[1], i)
 		else: h.pair(func() -> void: _box(h, b[0], b[1], i))
+
+static func _join(plain: ArrayMesh, h: Curved) -> ArrayMesh:
 	var a := plain.surface_get_arrays(0)
 	var e := h.mesh().surface_get_arrays(0)
 	var n: int = a[Mesh.ARRAY_VERTEX].size()
@@ -65,7 +74,6 @@ static func with(item: String, plain: ArrayMesh, shape: Dictionary, levels: Arra
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	out.surface_set_material(0, Hull.paint())
-	_made[k] = out
 	return out
 
 static func _gun(h: Curved, at: Vector3, r: float, n: int, side: float) -> void:

@@ -204,9 +204,10 @@ func _tell(b: int, a: Dictionary, kind: String, d: Variant) -> void:
 func _bar(b: int, id: int, a: Dictionary) -> void: _tell(b, a, "boss", [id, a.kind, a.hp, a.full])
 
 # ------------------------------------------------------------------ whom they may go for
-## Nobody is hunted while they learn, sit in a craft, have just arrived or stand on safe ground.
+const BOAT := 1.6 ## from the middle of a boat to its side, more or less
+## Nobody is hunted while they learn, sit in a craft, have just arrived or stand on safe ground. A boat on the water is no safe place, see part_space.gd.
 func _fair(p: Dictionary) -> bool:
-	if not p.ready or not p.started or p.mode == "creative" or p.tut >= 0 or p.b < 0 or p.veh != "": return false
+	if not p.ready or not p.started or p.mode == "creative" or p.tut >= 0 or p.b < 0 or p.veh != "" and not s.part("space").afloat(p): return false
 	var q: Dictionary = peace.get_or_add(p.peer, {"till": 0.0, "seq": p.seq, "look": 0.0, "open": false})
 	if q.seq != p.seq: # was put somewhere else
 		q.seq = p.seq
@@ -220,7 +221,7 @@ func _fair(p: Dictionary) -> bool:
 
 func _open(b: int, x: int, z: int) -> bool: return Creatures.wild(b, x, z) and not s.nations.claimed(b, x, z)
 
-func _wet(p: Dictionary) -> bool: return Data.watery(s.world(p.b).get_block(int(floor(p.pos[0])), int(floor(p.pos[1] + 0.4)), int(floor(p.pos[2]))))
+func _wet(p: Dictionary) -> bool: return p.veh != "" or Data.watery(s.world(p.b).get_block(int(floor(p.pos[0])), int(floor(p.pos[1] + 0.4)), int(floor(p.pos[2]))))
 
 func _prey(a: Dictionary, k: Dictionary, p: Dictionary) -> bool:
 	if a.only: return p.peer in a.only and p.ready and p.b >= 0
@@ -392,7 +393,7 @@ func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3
 			_mood(b, id, a, "roam")
 			return
 	var flat := Vector2(d.x, d.z).length()
-	var gap := maxf(0.0, flat - float(k.size[2]) * 0.5 - 0.3) # from its nose to the player
+	var gap := maxf(0.0, flat - float(k.size[2]) * 0.5 - (BOAT if p.veh != "" else 0.3)) # from its nose to the player
 	var high := d.y if k.habitat != "land" else absf(d.y)
 	var yaw := atan2(d.x, d.z)
 	if clock > a.ready_ and (a.kept or clock > pace.get(p.peer, 0.0)) and (busy.get(p.peer, 0) < Creatures.TOGETHER or Creatures.huge(k)):
@@ -411,7 +412,7 @@ func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3
 			_tell(b, a, "beast_does", [id, a.move, float(m.wind)])
 			_mood(b, id, a, "wind", maxf(0.05, float(m.wind)))
 			return
-	var speed := float(k.run)
+	var speed := float(k.run) * (1.6 if p.veh != "" else 1.0) # a boat is fast, so they are too
 	var turn_wait: bool = busy.get(p.peer, 0) >= Creatures.TOGETHER and not Creatures.huge(k)
 	var ring := float(k.get("ring", 0.0)) # some like to keep away from their prey
 	if turn_wait or clock <= a.ready_: ring = maxf(ring, 4.5)
@@ -492,6 +493,7 @@ func _land(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary) -> void
 		var d := _to(pl, a, p.pos)
 		if d.length() > nose + float(m.range[1]) + float(m.around) + 6.0: continue
 		var low := d.y > Creatures.tall(k) + 0.8 or d.y < -2.2
+		if p.veh != "": d -= Vector3(d.x, 0, d.z).limit_length(BOAT) # its side is closer than the people in it
 		var flat := Vector2(d.x, d.z).length()
 		var hit := false
 		match m.do:
@@ -714,6 +716,9 @@ func _appear(b: int, p: Dictionary, g: String, w: GlobeWorld, pl: Dictionary, se
 	for i in 8:
 		var r: float = {"cave": randf_range(12, 28), "sea": randf_range(18, 34), "deep": randf_range(38, 56)}.get(g, randf_range(26, 44))
 		var ang := randf() * TAU
+		if p.veh != "" and s.part("space").track.has(p.veh): # ahead of a boat under way, or nobody at the wheel ever meets anything
+			var v: Vector3 = s.part("space").track[p.veh].v
+			if v.length() > 3.0: ang = atan2(v.z, v.x) + randf_range(-0.7, 0.7)
 		var x := fposmod(p.pos[0] + cos(ang) * r, pl.width)
 		var z: float = p.pos[2] + sin(ang) * r
 		if put(b, g, x, p.pos[1], z, w, pl, p): return

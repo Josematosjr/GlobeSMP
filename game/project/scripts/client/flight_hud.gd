@@ -61,6 +61,7 @@ func _keys() -> Array:
 	match p.veh_info().get("kind", ""):
 		"rover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Faster"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
 		"hover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Boost"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
+		"boat": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Faster"]] + ([["LMB", "Harpoon"]] if Refit.level(p.c.ents.ships.get(p.veh, {"item": "gull"}), "harpoon") > 0 else []) + [["H", "Hold"], ["V", "View"], ["F", "Get out"]]
 		"submersible": return [["W S", "Drive"], ["A D", "Steer"], ["Space C", "Up, down"], ["Shift", "Faster"], ["V", "View"], ["F", "Get out"]]
 	match p.flight.mode:
 		Flight.GROUND: return [["Space", "Lift off"], ["V", "View"]] + _room() + [["F", "Get out"]]
@@ -116,6 +117,7 @@ func _draw() -> void:
 		_word(Vector2(m.x + wide + 20, y - 6), right, 26, TEXT)
 		draw_rect(Rect2(m.x + wide + 20, y + 4, 120, 3), Color(LINE, 0.25))
 		draw_rect(Rect2(m.x + wide + 20, y + 4, 120 * part, 3), LINE)
+	if p.veh_info().get("kind", "") == "boat": _boat(Vector2(m.x + wide + 20, y))
 	if flying:
 		var r := wide * (0.86 if in_seat else 1.0)
 		var o := Vector2(m.x, y)
@@ -136,6 +138,23 @@ func _draw() -> void:
 		var c := WARM if _mode in ["TERRAIN", "BOOST"] or _mode.ends_with("ATMOSPHERE") else TEXT
 		if a > 0: _word(Vector2(m.x - 200, size.y * (0.25 if in_seat else 0.2)), _mode, 17, Color(c, a), HORIZONTAL_ALIGNMENT_CENTER, 400)
 	if _hint > 0.01: _show_keys(_keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 66), _hint)
+
+## The hull of a boat, and the aim of its harpoon gun: a ring that closes while the next one is loaded.
+func _boat(at: Vector2) -> void:
+	var left := Refit.hull_left(p.c.ents.ships[p.veh], p.c.part("space").left)
+	var c := Color(1.0, 0.35, 0.25) if left < 0.3 else (WARM if left < 0.6 else LINE)
+	_word(at - Vector2(0, 6), "%d%%" % roundi(left * 100), 26, TEXT)
+	draw_rect(Rect2(at.x, at.y + 4, 120, 3), Color(LINE, 0.25))
+	draw_rect(Rect2(at.x, at.y + 4, 120 * left, 3), c)
+	_word(at + Vector2(0, 24), "Hull", 14, Color(TEXT, 0.8))
+	var a: ClientPart = p.c.part("boat")
+	if a == null or not a.armed(): return
+	var o: Vector2 = a.aim_on_screen()
+	if o == Vector2.INF: return
+	var ready_: float = a.loaded()
+	for i in 4: draw_line(o + Vector2.from_angle(i * PI / 2) * 5, o + Vector2.from_angle(i * PI / 2) * 11, Color(TEXT, 0.9 if a.reaches else 0.3), 2.0, true)
+	draw_arc(o, 17.0, -PI / 2, -PI / 2 + TAU, 32, Color(LINE, 0.22), 2.0, true)
+	draw_arc(o, 17.0, -PI / 2, -PI / 2 + TAU * ready_, 32, Color(LINE if ready_ >= 1.0 else WARM, 0.9 if a.reaches else 0.35), 2.0, true)
 
 ## A ring where the nose points, with a line that keeps level.
 func _reticle() -> void:

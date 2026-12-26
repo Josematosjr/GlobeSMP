@@ -1,7 +1,7 @@
 extends ServerPart
 ## Vehicle pads and landing pads.
 ##
-## Setting down a rover, a hovercraft or a submarine also builds its pad (a dock for the submarine). The vehicle can
+## Setting down a rover, a hovercraft, a submarine or a boat also builds its pad (a dock for those that swim). The vehicle can
 ## be left anywhere. It is put away when its owner leaves the game and is back where it stood when they return; at the
 ## pad the owner can bring it back. A landing pad is where a called ship lands when it is close enough.
 ##
@@ -65,7 +65,7 @@ func place(p: Dictionary, item: String) -> void:
 	if pl.kind == "belt":
 		s.tell(p, "The %s needs solid ground and more weight than an asteroid gives." % name_, "#ffd27a")
 		return
-	var wet: bool = Data.item(item).vehicle.kind == "submersible"
+	var wet := Pads.WET.has(item)
 	var pad := _water(p, item) if wet else _ground(p, item)
 	if pad.has("why"):
 		s.tell(p, pad.why, "#ffd27a")
@@ -77,6 +77,8 @@ func place(p: Dictionary, item: String) -> void:
 	cargo.resize(int(Data.item(item).vehicle.get("cargo", 9)))
 	var q := Quaternion(Vector3.UP, pad.yaw)
 	s.ships[id] = {"id": id, "item": item, "owner": p.id, "owner_name": p.name, "b": p.b, "pos": _stand(pad), "q": [q.x, q.y, q.z, q.w], "cargo": cargo, "pilot": 0, "crew": [], "home": pad.id}
+	if wet: s.ships[id].dock = pad.pos.duplicate()
+	s.part("space").unpacked(p, s.ships[id])
 	Game.take_slot(p.inv, p.slot, 1)
 	p.inv_dirty = true
 	s.mark("ship", id)
@@ -107,7 +109,7 @@ func _add(p: Dictionary, pad: Dictionary) -> void:
 	s.broadcast("pad", pad)
 
 func _under(pad: Dictionary) -> Vector3i: return Vector3i(int(floor(pad.pos[0])), int(round(pad.pos[1])) - 1, int(floor(pad.pos[2])))
-func _stand(pad: Dictionary) -> Array: return [pad.pos[0], pad.pos[1] + (0.05 if pad.cells.size() else -1.3), pad.pos[2]]
+func _stand(pad: Dictionary) -> Array: return [pad.pos[0], pad.pos[1] + (-float(Pads.WET[pad.item][0]) if Pads.WET.has(pad.item) else 0.05), pad.pos[2]]
 
 ## Many blocks at once.
 func _blocks(b: int, ch: PackedInt32Array) -> void:
@@ -209,14 +211,14 @@ func _water(p: Dictionary, item: String) -> Dictionary:
 						if Data.watery(w.get_block(cx, cy, cz)):
 							y = cy
 							break
-				good = y > 0 and w.get_block(cx, y + 1, cz) == 0 and range(4).all(func(k): return Data.watery(w.get_block(cx, y - k, cz)))
+				good = y > 0 and w.get_block(cx, y + 1, cz) == 0 and range(Pads.WET[item][1]).all(func(k): return Data.watery(w.get_block(cx, y - k, cz)))
 				if not good: break
 			if not good: break
 		if not good: continue
 		if not s.can_build(p, p.b, posmod(int(floor(at.x)), pl.width), int(floor(at.y))): return {"why": "You can't put a dock here."}
 		if s.yard.others(p.b).any(func(c): return Vector2(Space.wrap_dx(pl, c[0] - at.x), c[1] - at.y).length() < c[2] + 5.0): continue
 		return {"item": item, "veh": "", "yaw": yaw, "pos": [fposmod(at.x, pl.width), y + 0.9, at.y], "names": [], "cells": PackedInt32Array()}
-	return {"why": "The %s needs deep, open water. Stand at the shore and look out over it." % name_}
+	return {"why": "The %s needs %sopen water. Stand at the shore and look out over it." % [name_, "deep, " if Pads.WET[item][1] > 3 else ""]}
 
 # ------------------------------------------------------------------ at the pad
 func act(p: Dictionary, kind: String, a: Array) -> void:
@@ -242,10 +244,12 @@ func call_back(p: Dictionary, pad: Dictionary) -> void:
 		s.tell(p, "Someone is in the %s." % name_, "#ffd27a")
 		return
 	if home(v, pad): return
-	var why := _blocked(pad, v.item)
-	if why != "":
-		s.tell(p, why, "#ffd27a")
-		return
+	if _bring(v, pad): s.tell(p, "The %s is back %s." % [name_, "at its dock" if Pads.WET.has(v.item) else "on its pad"], "#9ff0b0")
+	else: s.tell(p, _blocked(pad, v.item), "#ffd27a")
+
+## Puts it where it belongs, unless something is in the way.
+func _bring(v: Dictionary, pad: Dictionary, anyhow := false) -> bool:
+	if not anyhow and _blocked(pad, v.item) != "": return false
 	var q := Quaternion(Vector3.UP, pad.yaw)
 	v.erase("away")
 	v.b = pad.b
@@ -254,7 +258,11 @@ func call_back(p: Dictionary, pad: Dictionary) -> void:
 	s.mark("ship", v.id)
 	s.broadcast("ship", v)
 	s.broadcast("garage_home", pad.id)
-	s.tell(p, "The %s is back on its pad." % name_, "#9ff0b0")
+	return true
+
+## A boat that sank is pulled up and lies at its dock again, whatever is there.
+func tow(v: Dictionary) -> void:
+	if pads.has(v.get("home", "")): _bring(v, pads[v.home], true)
 
 func _blocked(pad: Dictionary, item: String) -> String:
 	s.yard.load_near(pad.b, pad.pos[0], pad.pos[2], 14.0)
@@ -284,6 +292,7 @@ func pack(p: Dictionary, pad: Dictionary) -> void:
 		s.tell(p, "Your bag is full.", "#ffd27a")
 		return
 	if not v.is_empty():
+		s.part("space").packed(p, v)
 		s.ships.erase(v.id)
 		s.mark("ship", v.id)
 		s.broadcast("ship_gone", v.id)

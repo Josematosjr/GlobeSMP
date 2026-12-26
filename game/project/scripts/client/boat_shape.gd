@@ -25,6 +25,12 @@ const STERN := 3.3
 const CABIN := -1.15 ## the foredeck ends here
 const RIM := 0.17
 
+## Which seat of this boat somebody has, -1 when it is no boat or they aren't in it.
+static func seat(v: Dictionary, peer: int) -> int:
+	if v.is_empty() or not Refit.is_boat(v.item): return -1
+	return 0 if v.pilot == peer else (mini(v.crew.find(peer) + 1, SEATS.size() - 1) if peer in v.crew else -1)
+static func sits(n: int) -> Transform3D: return Transform3D(Basis(), SEATS[n] - Vector3(0, 0.5, 0))
+
 ## A point of the outer skin. u: 0 keel, 1 chine, 2 edge.
 static func skin(z: float, u: float, grow := 0.0) -> Vector3:
 	var q := Curved.at(LINES, z)

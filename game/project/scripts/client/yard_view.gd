@@ -4,11 +4,12 @@ extends Control
 ## sign with a line to where it sits. E on the one they look at opens a card beside the ship: what can be built in, its price
 ## and what it costs in flight. Whatever they point at there is on the ship at once, for their eyes only, until they pay.
 ## Rules: refit.gd and server/yards.gd. Numbers: data/space.json. Nothing of this exists away from a yard.
+## A boat at its own dock is worked on the same way, with materials only (data/boats.json).
 
 const FAR := 26.0
 const WIDE := 400.0
-const PARTS := ["guns", "engines", "shield", "hold", "paint", "hull"]
-const NAMES := {"guns": "Blasters", "engines": "Engines and fuel", "shield": "Shield", "hold": "Cargo hold", "paint": "Paint", "hull": "Hull"}
+const NAMES := {"guns": "Blasters", "engines": "Engines and fuel", "shield": "Shield", "hold": "Cargo hold", "paint": "Paint", "hull": "Hull",
+	"motor": "Motors", "plates": "Hull plating", "locker": "Lockers", "harpoon": "Harpoon gun"}
 
 var c
 var id := "" ## the ship they stand at
@@ -29,7 +30,7 @@ func setup(client) -> void:
 	theme = Kit.theme()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for k in PARTS:
+	for k in NAMES:
 		var t := Kit.keys("", 15)
 		var s := Kit.label("", 12, Kit.DIM)
 		var b := PanelContainer.new()
@@ -40,6 +41,7 @@ func setup(client) -> void:
 		signs[k] = {"box": b, "text": t, "sub": s}
 
 func ship() -> Dictionary: return c.ents.ships.get(id, {})
+func parts() -> Array: return Refit.parts(ship().item) + ["paint", "hull"] if ship() else []
 
 ## The player's own ship in a yard close to them, or "".
 func _find() -> String:
@@ -95,7 +97,7 @@ func _place() -> void:
 	var best := 1e9
 	var was := near
 	near = ""
-	for k in PARTS:
+	for k in parts():
 		var at: Vector3 = ShipKit.spot(s.item, k)
 		var places := [s.node.transform * at, s.node.transform * (at * Vector3(-1, 1, 1))] # of a pair the one on this side
 		places.sort_custom(func(a, b): return a.distance_squared_to(cam.position) < b.distance_squared_to(cam.position))
@@ -110,9 +112,9 @@ func _place() -> void:
 	if card: near = open
 	var taken: Array[Rect2] = []
 	if card == null: taken.append(Rect2(mid + Vector2(-170, 18), Vector2(340, 76))) # what the keys do, below the aim
-	var order := PARTS.filter(func(k): return spots.has(k))
+	var order := parts().filter(func(k): return spots.has(k))
 	order.sort_custom(func(a, b): return spots[a].y < spots[b].y)
-	for k in PARTS: signs[k].box.visible = spots.has(k)
+	for k in signs: signs[k].box.visible = spots.has(k)
 	for k in order:
 		var g: Dictionary = signs[k]
 		var hot: bool = k == near
@@ -198,7 +200,9 @@ func fill() -> void:
 		list.remove_child(n)
 		n.queue_free()
 	var yard := Refit.yard(s)
-	list.add_child(Kit.row([Kit.head(NAMES[open], 20, Kit.WARM), Kit.space(), Kit.label(Kit.money(c.stats.get("credits", 0)), 16, Kit.WARM)], 10))
+	var title := Kit.row([Kit.head(NAMES[open], 20, Kit.WARM)], 10)
+	if not Refit.is_boat(s.item): for n in [Kit.space(), Kit.label(Kit.money(c.stats.get("credits", 0)), 16, Kit.WARM)]: title.add_child(n)
+	list.add_child(title)
 	list.add_child(Kit.label("%s, %s. %s" % [Data.item_name(s.item), Ships.spec(s.item)["class"], yard.get("name", "")], 13, Kit.DIM))
 	match open:
 		"paint": _paints(s)
@@ -207,7 +211,7 @@ func fill() -> void:
 			_steps(s, open, yard)
 			if open == "engines": _fuel(s)
 	list.add_child(_numbers(s))
-	var turn := func(by: int): show_part(PARTS[posmod(PARTS.find(open) + by, PARTS.size())])
+	var turn := func(by: int): show_part(parts()[posmod(parts().find(open) + by, parts().size())])
 	var tabs := Kit.row([Kit.button("Previous part", func(): turn.call(-1)), Kit.button("Next part", func(): turn.call(1)), Kit.space(), Kit.keys("[key:Esc] Done", 14, Kit.DIM)], 8)
 	tabs.set_meta("turn", turn)
 	list.add_child(tabs)
@@ -240,17 +244,17 @@ func _steps(s: Dictionary, what: String, yard: Dictionary) -> void:
 		if i == n and i >= can: inner.add_child(Kit.label("The station's shipyard builds this in." if can >= 2 else "A shipyard in a large town or the station builds this in.", 13, Kit.DIM, true))
 		elif i == n:
 			var free: bool = c.creative()
-			var ok: bool = free or c.stats.get("credits", 0) >= int(q.credits)
+			var ok: bool = free or c.stats.get("credits", 0) >= int(q.get("credits", 0))
 			var need := Kit.row([], 10)
 			for e in q.parts:
 				var have := Game.count_of(c.inv, e[0])
 				ok = ok and (free or have >= int(e[1]))
-				var one := Kit.row([Kit.icon(Tex.icon(e[0]), 26), Kit.label("%d/%d" % [mini(have, int(e[1])), int(e[1])], 13, Kit.GOOD if have >= int(e[1]) or free else Kit.BAD)], 3)
+				var one := Kit.row([Kit.icon(Tex.icon(e[0] if Data.items.has(e[0]) else Data.groups[e[0]][0]), 26), Kit.label("%d/%d" % [mini(have, int(e[1])), int(e[1])], 13, Kit.GOOD if have >= int(e[1]) or free else Kit.BAD)], 3)
 				one.set_meta("item", e[0])
 				one.tooltip_text = Data.item_name(e[0])
 				one.mouse_filter = MOUSE_FILTER_PASS
 				need.add_child(one)
-			var b := Kit.button("Build in  " + Kit.money(int(q.credits)), _act("refit", what), ok)
+			var b := Kit.button("Build in" + ("  " + Kit.money(int(q.credits)) if q.has("credits") else ""), _act("refit", what), ok)
 			b.disabled = not ok
 			b.set_meta("try", {what: i + 1})
 			inner.add_child(Kit.row([need, Kit.space(), b], 8))
@@ -269,6 +273,7 @@ func _fuel(s: Dictionary) -> void:
 
 func _hull(s: Dictionary) -> void:
 	var dent := float(s.get("dent", 0.0))
+	if Refit.is_boat(s.item): return list.add_child(_box(Kit.col([Kit.label("%d%% of the hull is left" % roundi(100 - dent * 100), 16), Kit.label("It mends by itself while it lies at this dock, all of it in %d seconds. If it ever sinks, it comes back here." % int(Refit.boats().mend), 13, Kit.DIM, true)], 4)))
 	if dent <= 0.005: return list.add_child(_box(Kit.label("No dents. Hits that get through the shield leave some, and they stay until a mechanic takes them out.", 14, Kit.DIM, true)))
 	var cost := Refit.repair_cost(s)
 	var b := Kit.button("Repair  " + Kit.money(cost), _act("repair"), true)
@@ -288,8 +293,10 @@ func _paints(s: Dictionary) -> void:
 		dot.draw.connect(func():
 			dot.draw_style_box(Kit.box(Color(o.hull), 5), Rect2(Vector2.ZERO, dot.size))
 			dot.draw_rect(Rect2(dot.size.x - 30, 0, 12, dot.size.y), Color(o.mark)))
-		var b := Kit.button("On your ship" if k == now else Kit.money(int(o.credits)), _act("paint", k), false)
-		b.disabled = k == now or c.stats.get("credits", 0) < int(o.credits) and not c.creative()
+		var dye: String = Refit.boats().coat[k] if Refit.is_boat(s.item) else ""
+		var ok: bool = c.creative() or (Game.count_of(c.inv, dye) > 0 if dye else c.stats.get("credits", 0) >= int(o.credits))
+		var b := Kit.button("On it now" if k == now else (Data.item_name(dye) if dye else Kit.money(int(o.credits))), _act("paint", k), false)
+		b.disabled = k == now or not ok
 		b.set_meta("try", {"paint": k})
 		var box := _box(Kit.col([dot, Kit.label(o.name, 13), b], 5), k == now)
 		box.mouse_filter = MOUSE_FILTER_PASS
@@ -300,13 +307,13 @@ func _paints(s: Dictionary) -> void:
 ## What the ship can do, and what it could with the step the pointer is over.
 func _numbers(s: Dictionary) -> Control:
 	var out := Kit.col([], 4)
-	var top := {"item": "ship_wren", "fit": {}}
+	var boat := Refit.is_boat(s.item)
 	var most := [1.0, 1.0, 1.0, 1.0, 1.0]
-	for item in Refit.book().ships:
-		for fit in [{}, {"guns": 3}, {"engines": 3}, {"shield": 3}, {"hold": 3}]:
-			top = {"item": item, "fit": fit}
-			var n := values(top)
-			for i in n.size(): most[i] = maxf(most[i], n[i])
+	for item in Refit.boats().hulls if boat else Refit.book().ships:
+		for what in Refit.parts(item):
+			for k in Refit.steps(what).size() + 1:
+				var n := values({"item": item, "fit": {what: k}})
+				for i in n.size(): most[i] = maxf(most[i], n[i])
 	var bars := Control.new()
 	bars.custom_minimum_size = Vector2(WIDE, 5 * 19)
 	bars.draw.connect(func():
@@ -321,7 +328,7 @@ func _numbers(s: Dictionary) -> Control:
 			var w := WIDE - 172.0
 			var a: float = now[i] / most[i] * w
 			var b: float = then[i] / most[i] * w
-			bars.draw_string(f, Vector2(0, y + 13), ["Speed", "Turning", "Damage", "Shield", "Hold"][i], HORIZONTAL_ALIGNMENT_LEFT, 90, 13, Kit.DIM)
+			bars.draw_string(f, Vector2(0, y + 13), ["Speed", "Turning", "Harpoon" if boat else "Damage", "Hull" if boat else "Shield", "Hold"][i], HORIZONTAL_ALIGNMENT_LEFT, 90, 13, Kit.DIM)
 			bars.draw_rect(Rect2(82, y + 6, w, 6), Color(Kit.LINE, 0.28))
 			bars.draw_rect(Rect2(82, y + 6, minf(a, b), 6), Kit.ACCENT)
 			if absf(a - b) > 0.5: bars.draw_rect(Rect2(82 + minf(a, b), y + 6, absf(a - b), 6), Kit.GOOD if b > a else Kit.BAD)
@@ -337,6 +344,7 @@ func _numbers(s: Dictionary) -> Control:
 
 static func values(s: Dictionary) -> Array:
 	var v := Refit.vehicle(s)
+	if Refit.is_boat(s.item): return [float(v.speed_mps), float(v.agile), Refit.harpoon(s).get("hit", 0.0), Refit.hull(s), float(v.cargo)]
 	return [float(v.speed_low), float(v.agile), float(Arms.shot(Refit.shot(-1)).hit) * Refit.guns(s).hit, Refit.shield(s), float(v.cargo)]
 
 func _input(e: InputEvent) -> void:

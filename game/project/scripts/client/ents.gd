@@ -174,6 +174,7 @@ func step(dt: float) -> void:
 		p.node.hold(p.hand)
 	for id in ships: _craft(ships[id], dt, k)
 	for id in people: if people[id].veh != "" and people[id].get("deck", []).size() == 3: _aboard(people[id], dt, k)
+	for id in people: if people[id].veh != "": _seated(id, people[id], dt)
 	for id in beasts.keys(): _beast(id, beasts[id], dt, eye)
 	var own: Avatar = c.player.avatar
 	if own and not own.on_step.is_valid():
@@ -205,6 +206,19 @@ func _aboard(p: Dictionary, dt: float, k: float) -> void:
 	p.node.distance = p.node.position.distance_to(view.cam.position)
 	p.node.animate(dt, p.anim, p.pitch, {"vel": ((p.stands - was) / maxf(dt, 0.001)).rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": 0.0})
 	p.node.hold(p.hand)
+
+## Somebody in an open boat.
+func _seated(peer: int, p: Dictionary, dt: float) -> void:
+	var v: Dictionary = ships.get(p.veh, {})
+	var n := BoatShape.seat(v, peer)
+	if n < 0 or not v.node.visible or c.now - p.get("seen", -99.0) > 3.0: return
+	p.node.visible = near(v.b, v.show, 200)
+	if not p.node.visible: return
+	p.pos = v.show.duplicate()
+	p.node.transform = v.node.transform * BoatShape.sits(n)
+	p.node.distance = p.node.position.distance_to(view.cam.position)
+	p.node.hold("")
+	p.node.animate(dt, Avatar.SIT, 0.0, {"vel": Vector3.ZERO, "head": 0.0, "turn": 0.0})
 
 ## Somebody took a bite.
 func _crumbs(at: Vector3, id: String) -> void: if id != "": view.bits.pop(at, Meal.color(id), 6, "bite")
@@ -298,6 +312,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		elif s.item == "hovercraft":
 			n.thrust(p.hover.x * 0.5, p.hover.y * 0.1, 0.25)
 			p.fx.dust(s.id, s.b, s.show, 0.14 + p.hover.x * 0.3, dt)
+		elif s.item == "gull": n.visible = true # an open boat is all there, from the seat too
 		else: n.roll(dt, p.speed * dt, p.steer)
 		return
 	var push := 0.0
