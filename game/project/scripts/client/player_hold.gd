@@ -14,7 +14,6 @@ var rig: HandRig
 var hand_lamp: OmniLight3D ## a soft light from the eyes, so hand and tool stay readable in the shade
 var hand_id := "?"
 var hide_hand := false ## for a picture taken with the camera
-var zoom := 1.0 ## the view is this many times closer: camera, part_photo.gd
 var hand_swing := 0.0
 var digs := false ## at work on a block right now
 var swing_time := 0.3 ## seconds for one swing; whoever starts a swing may set it for the item in the hand
@@ -366,7 +365,7 @@ func _setup_hold() -> void:
 	view.cam.add_child(hand_lamp)
 
 func _hand(dt: float) -> void:
-	hand.visible = veh == "" and third == 0 and not c.hide_ui and not hide_hand and zoom <= 1.0 and not busy_hands()
+	hand.visible = veh == "" and third == 0 and not c.hide_ui and not hide_hand and (zoom <= 1.0 or held().get("id", "") != "camera") and not busy_hands()
 	hand_lamp.visible = hand.visible
 	if not hand.visible: return
 	hand_lamp.light_energy = 0.02 if view.old_gpu else 0.08

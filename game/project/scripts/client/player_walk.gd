@@ -246,7 +246,7 @@ func _walk_fov() -> float:
 	if aloft == "jet": return 7.0 * push
 	if aloft == "chute": return -3.0
 	if aloft == "hook": return clampf(vel.length() * 0.6, 0.0, 8.0)
-	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0) - (c.opt.fov - rad_to_deg(2.0 * atan(tan(deg_to_rad(c.opt.fov) * 0.5) / zoom)))
+	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0)
 
 ## The eyes lead. Standing still, the head turns first and the body only follows once it has to, all the way until the
 ## head is straight again. Moving, the body faces the way it walks while the head keeps looking.
