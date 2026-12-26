@@ -1,0 +1,17 @@
+Globe test kit
+
+The game is already inside, ready for the launcher to install.
+
+1. Run 1-start-backend and leave its window open. Accounts, news and updates come from here.
+2. Run 3-start-game-server and leave its window open. Type stop there to save and close.
+3. Open the Globe launcher, create an account, press Install, then Play.
+
+To release a newer game build: replace the files in the "game" folder and run 2-publish-game.
+The launcher then updates by itself.
+
+Make yourself an admin: open a terminal in this folder and run globe-backend user promote YOURNAME
+then leave the game and press Play again.
+
+Keep the globe-data and server-data folders private. They hold every account, the world,
+and the key that signs updates. That key is for testing only. Make a new one before
+other people use Globe.
