@@ -14,9 +14,17 @@ var server: Node = null
 var peer: ENetMultiplayerPeer
 
 func _ready() -> void:
+	multiplayer.peer_connected.connect(_steady)
 	multiplayer.connected_to_server.connect(func(): connected.emit())
 	multiplayer.connection_failed.connect(func(): failed.emit("Could not reach the server."))
 	multiplayer.server_disconnected.connect(func(): failed.emit("The server closed the connection."))
+
+## When the time to the server jumps about (Wi-Fi, a busy computer), ENet starts to throw away unreliable messages on the
+## sender's side, up to all of them: a player would freeze for everybody else. Ours are small and few, so never do that.
+func _steady(id: int) -> void:
+	if peer == null or (server == null and id != 1): return
+	var p := peer.get_peer(id)
+	if p: p.throttle_configure(1000, 32, 0)
 
 func host(port: int, max_players: int) -> int:
 	peer = ENetMultiplayerPeer.new()
