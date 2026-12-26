@@ -158,7 +158,7 @@ func one_ben() -> void:
 	note("bag", things(inv)) # one stone fewer: broken by hand it gives nothing
 	Net.act("nation", ["claim"])
 	await rest(0.4)
-	ok("Ben can't claim the place", chat.any(func(t): return t.contains("Test Ruin belongs to everyone")) and not got.has("claim"), str(chat.slice(-1)))
+	ok("Ben can't claim the place", chat.any(func(t): return t.contains("Test Ruin belongs to everyone")) and not got.has("land"), str(chat.slice(-1)))
 	got.erase("box")
 	Net.act("use", [vault.x - 2, 200, vault.z])
 	ok("a furnace in the place works", await wait(func(): return got.has("box") and got.box[1].type == "furnace", 3))
