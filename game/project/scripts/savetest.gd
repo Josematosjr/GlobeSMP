@@ -13,7 +13,7 @@ func _ready() -> void:
 	if Net.has_signal("kept_land"): Net.connect("kept_land", func(b, x, z, d): lands[[b, x, z]] = d)
 	Net.join("127.0.0.1", int(Main.arg("--port")))
 	await wait(Net.online)
-	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": Main.arg("--name", "Tester"), "token": "", "skin": PackedByteArray()}])
+	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": Main.arg("--name", "Tester"), "token": OS.get_environment("GLOBE_TEST_TOKEN"), "skin": PackedByteArray()}])
 	if not await wait(func(): return got.has("welcome")): return done("REFUSED %s" % str(got.get("kick")))
 	Data.leave_out(got.welcome.get("off", {}))
 	var at := Main.arg("--at", "0,0").split(",")

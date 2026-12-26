@@ -53,7 +53,9 @@ func (a *API) routes() http.Handler {
 	h("GET /v1/news", 0, a.news)
 	h("GET /v1/servers", 0, a.servers)
 	h("GET /v1/releases/{product}/{platform}", 0, a.release)
+	h("GET /v1/universe", 0, a.getUniverse)
 	m.HandleFunc("GET /v1/files/{sha}", a.file)
+	m.HandleFunc("GET /v1/orbits/{sha}", a.orbitImage)
 
 	h("POST /v1/auth/register", small, a.register)
 	h("POST /v1/auth/login", small, a.login)
@@ -76,8 +78,8 @@ func (a *API) routes() http.Handler {
 	user("GET /v1/me/map", a.myWorlds)
 	user("GET /v1/me/map/{world}", a.myMap)
 
-	srv := func(pat string, f func(*http.Request, string) (any, error)) {
-		h(pat, big, func(_ http.ResponseWriter, r *http.Request) (any, error) {
+	srvLimit := func(pat string, limit int64, f func(*http.Request, string) (any, error)) {
+		h(pat, limit, func(_ http.ResponseWriter, r *http.Request) (any, error) {
 			id, err := a.st.authServer(bearer(r))
 			if err != nil {
 				return nil, err
@@ -85,9 +87,13 @@ func (a *API) routes() http.Handler {
 			return f(r, id)
 		})
 	}
+	srv := func(pat string, f func(*http.Request, string) (any, error)) { srvLimit(pat, big, f) }
 	srv("POST /v1/server/redeem", a.redeem)
 	srv("POST /v1/server/heartbeat", a.heartbeat)
+	srv("PUT /v1/server/universe", a.putUniverse)
 	srv("PUT /v1/server/worlds/{world}", a.putWorld)
+	srvLimit("PUT /v1/server/worlds/{world}/orbit", maxOrbitImage, a.putPicture("orbit"))
+	srvLimit("PUT /v1/server/worlds/{world}/glow", maxOrbitImage, a.putPicture("glow"))
 	srv("POST /v1/server/worlds/{world}/tiles", a.putTiles)
 	srv("POST /v1/server/players/{player}/discoveries", a.discover)
 	srv("PUT /v1/server/players/{player}/summary", a.summary)
@@ -270,16 +276,18 @@ func (a *API) me(_ *http.Request, p *principal) (any, error) {
 		Playtime  int64   `json:"playtime_s"`
 		World     *string `json:"world"`
 		WorldName *string `json:"world_name"`
+		Globe     *string `json:"globe"` // the last planet or moon, even when the player is on a station now
 		Credits   *int64  `json:"credits"`
 		Nation    *string `json:"nation"`
 		LastSeen  *int64  `json:"last_seen"`
 		Cells     int64   `json:"cells"`
 		Places    int64   `json:"places"`
 	}
-	err := a.st.r.QueryRow(`SELECT id,username,role,created_at,playtime_s,world,(SELECT name FROM worlds WHERE id=p.world),credits,nation,last_seen,
+	err := a.st.r.QueryRow(`SELECT id,username,role,created_at,playtime_s,world,(SELECT name FROM worlds WHERE id=p.world),
+		coalesce(globe,(SELECT d.world FROM discoveries d JOIN worlds w ON w.id=d.world AND w.wraps_x=1 WHERE d.player_id=p.id ORDER BY d.rev DESC LIMIT 1)),credits,nation,last_seen,
 		(SELECT count(*) FROM discoveries WHERE player_id=p.id),(SELECT count(*) FROM places WHERE player_id=p.id)
 		FROM players p WHERE id=?`, p.playerID).
-		Scan(&o.ID, &o.Username, &o.Role, &o.CreatedAt, &o.Playtime, &o.World, &o.WorldName, &o.Credits, &o.Nation, &o.LastSeen, &o.Cells, &o.Places)
+		Scan(&o.ID, &o.Username, &o.Role, &o.CreatedAt, &o.Playtime, &o.World, &o.WorldName, &o.Globe, &o.Credits, &o.Nation, &o.LastSeen, &o.Cells, &o.Places)
 	return o, err
 }
 
@@ -484,16 +492,18 @@ func (a *API) redeem(r *http.Request, server string) (any, error) {
 
 func (a *API) heartbeat(r *http.Request, server string) (any, error) {
 	var in struct {
-		Players    int `json:"players"`
-		MaxPlayers int `json:"max_players"`
+		Players    int      `json:"players"`
+		MaxPlayers int      `json:"max_players"`
+		Time       *float64 `json:"time"` // the seconds that turn the worlds
 	}
 	if err := read(r, &in); err != nil {
 		return nil, err
 	}
-	if in.Players < 0 || in.MaxPlayers < 0 {
-		return nil, bad("Player counts can't be negative.")
+	if in.Players < 0 || in.MaxPlayers < 0 || (in.Time != nil && *in.Time < 0) {
+		return nil, bad("Player counts and time can't be negative.")
 	}
-	_, err := a.st.w.Exec(`UPDATE servers SET players=?,max_players=?,last_heartbeat=? WHERE id=?`, in.Players, in.MaxPlayers, now(), server)
+	_, err := a.st.w.Exec(`UPDATE servers SET players=?,max_players=?,last_heartbeat=?,game_time_ms=iif(? IS NULL,game_time_ms,?),game_time=coalesce(?,game_time) WHERE id=?`,
+		in.Players, in.MaxPlayers, now(), in.Time, time.Now().UnixMilli(), in.Time, server)
 	return okay, err
 }
 
@@ -645,8 +655,8 @@ func (a *API) summary(r *http.Request, _ string) (any, error) {
 			return err
 		}
 		_, err := t.Exec(`UPDATE players SET world=coalesce(?,world),x=coalesce(?,x),z=coalesce(?,z),credits=coalesce(?,credits),
-			nation=coalesce(?,nation),playtime_s=coalesce(?,playtime_s),last_seen=? WHERE id=?`,
-			in.World, in.X, in.Z, in.Credits, in.Nation, in.Playtime, now(), player)
+			globe=coalesce((SELECT id FROM worlds WHERE id=? AND wraps_x=1),globe),nation=coalesce(?,nation),playtime_s=coalesce(?,playtime_s),last_seen=? WHERE id=?`,
+			in.World, in.X, in.Z, in.Credits, in.World, in.Nation, in.Playtime, now(), player)
 		return err
 	})
 }

@@ -99,7 +99,7 @@ func _draw() -> void:
 		_word(Vector2(m.x + wide + 20, y + 24), "Depth", 14, Color(TEXT, 0.8))
 		part = clampf((Space.SEA + 1 - p.l.y) / 90.0, 0, 1)
 	elif ship and pl.kind != "station":
-		var h: float = p.flight.height
+		var h: float = p.flight.height if p.pilot else p.l.y - p.surface(p.l)
 		right = Ui.dist_text(maxf(0, h)) if h < 9000 else "-"
 		part = clampf(log(1.0 + maxf(0, h)) / log(6000.0), 0, 1)
 		_word(Vector2(m.x + wide + 20, y + 24), "Height", 14, Color(TEXT, 0.8))
@@ -118,8 +118,8 @@ func _draw() -> void:
 	if _mode != "":
 		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP"] or _mode.ends_with("ATMOSPHERE") else clampf(3.5 - _mode_t, 0.0, 1.0)
 		var c := WARM if _mode in ["TERRAIN", "BOOST"] or _mode.ends_with("ATMOSPHERE") else TEXT
-		if a > 0: _word(Vector2(m.x - 200, size.y * 0.2), _mode, 17, Color(c, a), HORIZONTAL_ALIGNMENT_CENTER, 400)
-	if _hint > 0.01: _show_keys(_keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 34), _hint)
+		if a > 0: _word(Vector2(m.x - 200, size.y * (0.25 if in_seat else 0.2)), _mode, 17, Color(c, a), HORIZONTAL_ALIGNMENT_CENTER, 400)
+	if _hint > 0.01: _show_keys(_keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 66), _hint)
 
 ## A ring where the nose points, with a line that keeps level.
 func _reticle() -> void:
