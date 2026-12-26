@@ -23,6 +23,7 @@ class Mover:
 	var shy := false ## waits for people
 	var luck := 0.0
 	var late := 0.0 ## seconds it has waited
+	var sat := 0.0 ## seconds spent waiting for the same people
 	var met := 0.0 ## 1 while it looks at somebody
 	var hop := 99.0 ## seconds since it noticed them
 	var light := Vector2(0.3, 0.6)
@@ -65,9 +66,11 @@ func _still(kind: String, at: Transform3D, lamp: float, sky: float) -> MeshInsta
 func _pool(kind: String, most: int) -> Array:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true # all white. Without them everything is black on OpenGL.
 	mm.use_custom_data = true
 	mm.mesh = StationToys.mesh(kind)
 	mm.instance_count = most
+	for i in most: mm.set_instance_color(i, Color.WHITE)
 	mm.visible_instance_count = 0
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
@@ -226,6 +229,7 @@ func _fill() -> void:
 func step(v: View, dt: float) -> void:
 	var t := v.time
 	if absf(t - _last) > 5.0: for m in movers: m.late = 0.0 # joined, or the clock was set
+	dt = clampf(t - _last, 0.0, 5.0) # by the world's clock, or whoever waits slides on when frames are long
 	_last = t
 	if level != Quality.level:
 		level = Quality.level
@@ -282,7 +286,12 @@ func _wait(m: Mover, x: Transform3D, dt: float, eye: Vector3) -> Transform3D:
 			best = d
 			who = p
 	m.hop += dt
-	if who != Vector3.INF:
+	m.sat = m.sat + dt if who != Vector3.INF else 0.0
+	if m.sat > 6.0: # long enough: around them and on with the work
+		m.met = move_toward(m.met, 0.0, dt * 2.0)
+		var away := Vector3(x.origin.x - who.x, 0, x.origin.z - who.z)
+		x.origin += (away.normalized() if best > 0.05 else x.basis.x) * maxf(0.0, 1.3 - best) * smoothstep(6.0, 7.0, m.sat)
+	elif who != Vector3.INF:
 		if m.met < 0.05 and m.hop > 4.0:
 			m.hop = 0.0
 			greeted.emit(x.origin)
