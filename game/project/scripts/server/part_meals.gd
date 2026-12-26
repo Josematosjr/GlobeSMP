@@ -130,14 +130,19 @@ func _may(p: Dictionary, at: Vector3i) -> bool:
 	var q: Dictionary = s.by_id.get(h.get("id", ""), {})
 	return not q.is_empty() and q.ready and q.b == p.b and _far(q, at) < Meals.NEAR and s.access.may(q, "use", p.b, at.x, at.z)
 
+func host(b: int, at: Vector3i) -> String: return hosts.get(_key(b, at), {}).get("id", "")
+
 func _dish(p: Dictionary, at: Vector3i) -> Dictionary:
 	return Meals.dish(s.near_world(p, at.x, at.y, at.z).get_block(at.x, at.y, at.z)) if s.reach_ok(p, at.x, at.y, at.z) else {}
 
 func _take(p: Dictionary, at: Vector3i) -> void:
 	var b := _dish(p, at)
 	if b.is_empty(): return
-	if not _may(p, at): return s.tell(p, "This belongs to %s. Ask them to serve you." % s.nations.owner_name(p.b, at.x, at.z), "#ffd27a")
-	plates[p.peer] = {"at": at, "b": p.b, "dish": b.of, "since": Time.get_ticks_msec()}
+	var bill: Array = s.part("stalls").till(p, at, b.of) # a dish that is sold by the serving, see part_stalls.gd
+	if bill.size():
+		if p.credits < bill[0]: return s.tell(p, "A serving costs %s here." % Kit.money(bill[0]), "#ffd27a")
+	elif not _may(p, at): return s.tell(p, "This belongs to %s. Ask them to serve you." % s.nations.owner_name(p.b, at.x, at.z), "#ffd27a")
+	plates[p.peer] = {"at": at, "b": p.b, "dish": b.of, "since": Time.get_ticks_msec(), "price": bill[0] if bill.size() else 0}
 	p.dish = b.of # everybody sees it in their hand, see states() in server.gd
 
 func _down(peer: int) -> void:
@@ -149,9 +154,14 @@ func _eat(p: Dictionary, at: Vector3i) -> void:
 	_down(p.peer)
 	if k.is_empty() or k.at == null or k.at != at or k.b != p.b or Time.get_ticks_msec() - k.since < Game.MEAL * 700: return
 	var b := _dish(p, at)
-	if b.is_empty() or b.of != k.dish or not _may(p, at): return
+	if b.is_empty() or b.of != k.dish: return
+	var stalls: ServerPart = s.part("stalls")
+	var bill: Array = stalls.till(p, at, b.of)
+	if bill.is_empty(): if not _may(p, at): return
+	if bill.size() and (bill[0] != k.price or not stalls.serving(p, bill, b.of)): return
 	var n := int(b.left) - 1
 	var key := _key(p.b, at)
+	if n <= 0 and bill.size(): n = stalls.next_dish(bill, b.of)
 	if n > 0: s.set_block(p.b, at.x, at.y, at.z, Meals.block(b.of, b.turn, n))
 	else: s.gone(p.b, at.x, at.y, at.z, b.num)
 	p.food = minf(20.0, p.food + float(Data.item(b.of).serving))

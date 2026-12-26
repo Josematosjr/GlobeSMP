@@ -4,6 +4,7 @@ extends ServerPart
 ##
 ## A stall: {"o": owner's id, "n": their name, "t": title, "g": [{"i": [id, count, wear], "p": price of one}], "w": [{"i": [id, how
 ## many still, 0], "p"}], "x": [stacks it bought], "u": until when the rent is paid, 0 on one's own land}.
+## "m": {dish: price of a serving} for the dishes on the tables around it, only there when one is offered.
 ## Money of a sale goes to the owner at once, wherever they are. What a stall wants to buy is paid for in advance and waits in
 ## "pot:stall:<key>". When a stall ends, everything goes back to its owner: into the bag, or `held` until there is room.
 
@@ -107,6 +108,7 @@ func changed(b: int, x: int, y: int, z: int, id: int) -> void:
 func stops(p: Dictionary, kind: String, a: Array) -> bool:
 	if kind != "break" or p.b < 0 or stalls.is_empty(): return false
 	var k := key(p.b, int(a[0]), int(a[1]), int(a[2]))
+	if _is_served(p, a): return true
 	var t: Dictionary = stalls.get(k, {})
 	if t.is_empty() or (t.o == p.id and t.g.is_empty() and t.x.is_empty() and t.w.is_empty()): return false
 	var q := at(k)
@@ -127,7 +129,7 @@ func slow(_dt: float) -> void:
 func _brief(k: String) -> Array:
 	var t: Dictionary = stalls.get(k, {})
 	if t.is_empty(): return [k]
-	return [k, t.t, t.n, t.g.slice(0, 4).map(func(g): return g.i[0]), t.w.slice(0, 1).map(func(g): return g.i[0])]
+	return [k, t.t, t.n, t.g.slice(0, 4).map(func(g): return g.i[0]), t.w.slice(0, 1).map(func(g): return g.i[0]), t.get("m", {})]
 
 ## Tells a player about the squares around them they have not heard of.
 func _look(p: Dictionary) -> void:
@@ -181,7 +183,7 @@ func _open(p: Dictionary, k: String) -> void:
 	var where := town(k)
 	if t.is_empty() and where == "": return s.send(p, "stall", {})
 	var d := {"at": [a[1], a[2], a[3]], "town": where, "tax": _tax(k)}
-	if t.size(): d.merge({"n": t.n, "t": t.t, "mine": t.o == p.id, "until": t.u, "g": t.g.map(func(g): return [g.i, g.p]), "w": t.w.map(func(g): return [g.i[0], g.i[1], g.p]), "x": t.x if t.o == p.id else []})
+	if t.size(): d.merge({"n": t.n, "t": t.t, "mine": t.o == p.id, "until": t.u, "g": t.g.map(func(g): return [g.i, g.p]), "w": t.w.map(func(g): return [g.i[0], g.i[1], g.p]), "x": t.x if t.o == p.id else [], "m": t.get("m", {})})
 	s.send(p, "stall", d)
 
 ## [x, y, z, what, ...]
@@ -244,6 +246,12 @@ func _own(p: Dictionary, k: String, t: Dictionary, what: String, v: Array) -> vo
 			s.pay("pot:stall:" + k, p.id, t.w[i].i[1] * t.w[i].p, "stall wants nothing")
 			t.w.remove_at(i)
 		"title": t.t = str(v[0]).strip_edges().replace("\n", " ").left(Stall.TITLE) if v.size() and str(v[0]).strip_edges() != "" else "%s's stall" % p.name
+		"menu": # a dish, and what a serving of it costs, 0 to stop
+			if v.size() < 2 or not Data.items.has(str(v[0])) or not Data.item(str(v[0])).has("serving"): return
+			if not t.has("m"): t.m = {}
+			if int(v[1]) > 0: t.m[str(v[0])] = Stall.price(v[1])
+			else: t.m.erase(str(v[0]))
+			if t.m.is_empty(): t.erase("m")
 		"leave": if t.u > 0: return _end(k, "You gave up your stall. ")
 		_: return
 	_changed(k)
@@ -280,14 +288,8 @@ func _buy(p: Dictionary, k: String, i: int, id: String, n: int, seen: int) -> vo
 	g.i[1] -= n
 	if g.i[1] <= 0: t.g.remove_at(i)
 	s.did(p, "stall_buy", id, n)
-	var sum: int = n * seen - Stall.tax(n * seen, _tax(k))
-	if s.by_id.has(t.o):
-		s.tell(s.by_id[t.o], "%s bought %d %s at your stall. You get %s." % [p.name, n, Data.item_name(id), Kit.money(sum)], "#ffe08a")
-		s.did(s.by_id[t.o], "stall_sell", id, n)
-	else:
-		var h := _of(t.o)
-		h.sold = int(h.sold) + sum
-		h.n = int(h.n) + n
+	_earned(p, t, k, n, "%d %s" % [n, Data.item_name(id)], n * seen)
+	if s.by_id.has(t.o): s.did(s.by_id[t.o], "stall_sell", id, n)
 	_changed(k)
 
 func _sell(p: Dictionary, k: String, i: int, id: String, n: int, seen: int) -> void:
@@ -321,6 +323,77 @@ func _sell(p: Dictionary, k: String, i: int, id: String, n: int, seen: int) -> v
 	s.did(p, "stall_sell", id, n)
 	if s.by_id.has(t.o): s.tell(s.by_id[t.o], "%s sold %d %s to your stall." % [p.name, n, Data.item_name(id)], "#ffe08a")
 	_changed(k)
+
+# ------------------------------------------------------------------ meals by the serving
+## A dish on a table near a stall can have a price for each serving. Guests pay and eat, also while the owner is away, and
+## when it is empty the next one comes from the stock of the stall. The eating itself is server/part_meals.gd.
+
+## [price of a serving, key of the stall] when this player has to pay for the dish at this place, else [].
+func till(p: Dictionary, at_: Vector3i, dish: String) -> Array:
+	var best := []
+	var near := Stall.TABLES
+	var wide: int = Data.planets[p.b].width
+	var cells := {}
+	for dx in [-near, near]: for dz in [-near, near]: cells[_cell(p.b, posmod(at_.x + int(dx), wide), at_.z + int(dz))] = true
+	for c in cells:
+		for k in squares.get(c, {}):
+			var t: Dictionary = stalls.get(k, {})
+			if not t.get("m", {}).has(dish): continue
+			var q := at(k)
+			var far := Vector2(Space.wrap_dx(Data.planets[p.b], q[1] - at_.x), q[3] - at_.z).length()
+			if far > near or absi(q[2] - at_.y) > 4 or not _same_land(p.b, q[1], q[3], at_): continue
+			near = far
+			best = [] if t.o == p.id else [int(t.m[dish]), k]
+	if best.size():
+		var host: String = s.part("meals").host(p.b, at_)
+		if host != "" and host != stalls[best[1]].o: return [] # somebody else brought it along
+	return best
+
+func _same_land(b: int, x: int, z: int, at_: Vector3i) -> bool:
+	return s.nations.plots.owner(b, x, z) == s.nations.plots.owner(b, at_.x, at_.z) and s.nations.nation_at(b, x, z) == s.nations.nation_at(b, at_.x, at_.z)
+
+## Nobody carries away what is sold by the serving.
+func _is_served(p: Dictionary, a: Array) -> bool:
+	var q := Vector3i(int(a[0]), int(a[1]), int(a[2]))
+	var b := Meals.dish(s.world(p.b).get_block(q.x, q.y, q.z))
+	if b.is_empty() or (p.mode == "creative" and p.role == "admin") or s.nations.plots.owner(p.b, q.x, q.z) == "p:" + p.id: return false
+	var t := till(p, q, b.of)
+	if t.is_empty(): return false
+	s.tell(p, "This is sold by the serving, %s each." % Kit.money(t[0]), "#ffd27a")
+	s.undo(p, q.x, q.y, q.z)
+	return true
+
+## A guest pays for a serving. False: they can't.
+func serving(p: Dictionary, bill: Array, dish: String) -> bool:
+	if p.credits < bill[0]:
+		s.tell(p, "A serving costs %s here." % Kit.money(bill[0]), "#ffd27a")
+		return false
+	var t: Dictionary = stalls[bill[1]]
+	_money(p.id, t.o, bill[1], bill[0], "ate %s at a stall" % dish)
+	s.did(p, "stall_meal", dish)
+	_earned(p, t, bill[1], 1, "a serving of %s" % Data.item_name(dish), bill[0])
+	if s.by_id.has(t.o): s.did(s.by_id[t.o], "stall_serve", dish)
+	return true
+
+## The dish is empty: how many servings the next one has that comes from the stock, 0 when there is none.
+func next_dish(bill: Array, dish: String) -> int:
+	var t: Dictionary = stalls.get(bill[1], {})
+	for g in t.get("g", []):
+		if g.i[0] != dish: continue
+		var n := int(g.i[2])
+		g.i[1] -= 1
+		if g.i[1] <= 0: t.g.erase(g)
+		_changed(bill[1])
+		return n
+	return 0
+
+## The owner hears about a sale now, or all of them together when they come back.
+func _earned(p: Dictionary, t: Dictionary, k: String, n: int, what: String, price: int) -> void:
+	var sum := price - Stall.tax(price, _tax(k))
+	if s.by_id.has(t.o): return s.tell(s.by_id[t.o], "%s bought %s at your stall. You get %s." % [p.name, what, Kit.money(sum)], "#ffe08a")
+	var h := _of(t.o)
+	h.sold = int(h.sold) + sum
+	h.n = int(h.n) + n
 
 ## From one to the other, the nation of the land takes its part first.
 func _money(from: String, to: String, k: String, sum: int, why: String) -> void:
