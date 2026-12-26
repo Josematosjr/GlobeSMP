@@ -109,3 +109,4 @@ A new feature doesn't edit `server.gd`, `client.gd` or `player_hands.gd`. It is 
 - **Blocks that are not cubes**: `"shape": "model"`. They count for walking, aiming and light, but the land does not draw them.
 - **Items used on something**: `"apply": "block" | "liquid" | "animal"` on the item, then `apply()` or `apply_animal()` on the server.
 - **Protected land**: `allow()` lets a feature permit what the rules forbid, such as breaking an ore at a crash site during the tutorial.
+- **Crash sites**: `starter.h` lays rocks with ore, trees and food on ground a player can walk to from each pod; `server/part_tutorial.gd` lets learners take them and grows them back when they finish or leave. Another feature that breaks blocks (felling a tree, a drill) asks `s.allowed(...)` for each block and then calls `broken()` of every part, or the block won't grow back. `--selftest starter` checks all sites, `tools/test_camp.sh [earth|oruna]` plays three people at one site.

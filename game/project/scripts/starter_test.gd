@@ -14,6 +14,7 @@ static func run(ok: Callable, planet: String) -> void:
 		var bad := []
 		var least := {}
 		var took := 0
+		var b := Data.planets.find_custom(func(q): return q.id == pid)
 		for i in range(0, s.size(), 2):
 			for cz in range((s[i + 1] - REACH - 8) >> 5, ((s[i + 1] + REACH + 8) >> 5) + 1): for cx in range((s[i] - REACH - 8) >> 5, ((s[i] + REACH + 8) >> 5) + 1): w.ensure(cx, cz)
 			var y := maxi(w.top_y(s[i] + 3, s[i + 1]), int(Space.SEA)) + 1.0
@@ -26,8 +27,10 @@ static func run(ok: Callable, planet: String) -> void:
 			for k in NEED:
 				least[k] = mini(least.get(k, 9999), have[k])
 				if have[k] < NEED[k]: lack.append("%s %d of %d" % [k, have[k], NEED[k]])
+			var near := Places.touching(b, s[i] - REACH, s[i + 1] - REACH, REACH * 2, REACH * 2)
+			if not near.is_empty(): lack.append("%s is on it" % near.id)
 			if not lack.is_empty(): bad.append("%d in %s: %s" % [i / 2 + 1, Data.biome_info(pid, w.biome(s[i], s[i + 1])).get("id", "?"), ", ".join(lack)])
 			var l := w.loaded_columns()
 			for c in range(0, l.size(), 2): w.unload(l[c], l[c + 1], false)
-		for b in bad: print("      site ", b)
+		for line in bad: print("      site ", line)
 		ok.call("%s: all %d crash sites have what the tutorial needs within %d blocks" % [pid, s.size() / 2, REACH], bad.is_empty(), "%d without, the poorest site has %s" % [bad.size(), least])
