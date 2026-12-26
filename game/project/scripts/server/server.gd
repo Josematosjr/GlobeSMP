@@ -880,7 +880,7 @@ func _regrow() -> void:
 			if worlds[b].is_loaded(s[i], s[i + 1]) and not part("tutorial").sites.has([b, i]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
 
 # ------------------------------------------------------------------ survival
-const LOST := {"ship": "lost their ship for a moment", "fall": "fell too far", "air": "ran out of air", "void": "drifted away", "hunger": "starved", "animal": "lost to wildlife", "burn": "burned", "poison": "was poisoned", "blast": "was caught in a blast"}
+const LOST := {"ship": "lost their ship for a moment", "fall": "fell too far", "air": "ran out of air", "void": "drifted away", "hunger": "starved", "animal": "lost to wildlife", "burn": "burned", "poison": "was poisoned", "blast": "was caught in a blast", "spark": "was struck by a storm crystal"}
 ## Every loss of health goes through here. by: who did it and how, see CONTRACTS.md section 7.
 ## Returns "hit", or what stopped it: "blocked", "parried", "dodged", "broken" (through a shield), "" (nothing happened).
 func hurt(p: Dictionary, n: float, why: String, by := {}) -> String:
