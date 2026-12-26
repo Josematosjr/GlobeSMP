@@ -21,7 +21,8 @@ var _b := PackedInt32Array()
 var _w := PackedFloat32Array()
 var _i := PackedInt32Array()
 var _extra := PackedInt32Array() ## triangles only seen from near
-var fine := false ## while true, everything added is a detail: from far away it is left out (see mesh)
+var _stand := PackedInt32Array() ## triangles only seen from far away
+var only := 0 ## what is added now is seen 0 always, 1 only from near (a detail), 2 only from far away (something plain in its place), see mesh
 var _of := PackedInt32Array() ## which face a corner belongs to
 var faces: Array = [] ## [length, breadth, style, side, points along it, breadth direction, half breadth]
 var spots: Array = [] ## Rect2i of every face in the picture
@@ -177,11 +178,13 @@ var first_twin := 0 ## bones below this number stay the same on both sides
 func _tri(a: int, b: int, c: int) -> void:
 	var g := (_v[b] - _v[a]).cross(_v[c] - _v[a])
 	if g.length_squared() < 1e-14: return
-	tris += 1
+	if only < 2: tris += 1
 	var turned := g.dot(_n[a] + _n[b] + _n[c]) > 0.0
 	var q := [a, c, b] if turned else [a, b, c]
-	if fine: _extra.append_array(q)
-	else: _i.append_array(q)
+	match only:
+		1: _extra.append_array(q)
+		2: _stand.append_array(q)
+		_: _i.append_array(q)
 func _quad(a: int, b: int, c: int, d: int) -> void:
 	_tri(a, b, c)
 	_tri(a, c, d)
@@ -237,7 +240,7 @@ func arrays(bones := true) -> Array:
 	return a
 
 ## The triangles that stay when it is far away, or {} if there are no details. For mesh().
-func plain() -> Dictionary: return {px * 0.8: _i} if _extra else {}
+func plain() -> Dictionary: return {px * 0.8: _i + _stand} if _extra or _stand else {}
 
 ## less: from plain(). The engine itself changes to it once a dot of the shape is smaller than a dot on the screen: about 35 blocks
 ## away for a cow and 130 for a whale, sooner on a small screen. Same corners, same picture, still one draw.

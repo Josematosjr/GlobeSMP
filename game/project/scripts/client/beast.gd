@@ -218,6 +218,9 @@ func _quad(dt: float, see: Variant) -> void:
 	var S := BeastShapes
 	var leg: float = sh.info.leg
 	var hop: bool = sh.info.hop
+	var gait: Dictionary = sh.info.gait
+	var bounce: float = gait.get("bounce", 1.0)
+	var roll: float = gait.get("roll", 1.0)
 	var heavy := clampf((float(sh.info.size) - 1.3) * 1.2, 0.0, 1.0)
 	# running starts at a speed that fits the length of the legs
 	var want := smoothstep(2.6, 4.2, go / sqrt(leg)) if not hop else clampf(go * 2.0, 0.0, 1.0)
@@ -243,6 +246,7 @@ func _quad(dt: float, see: Variant) -> void:
 			if look & YOUNG or hop: _squash.y += 4.5
 	_shake = maxf(0.0, _shake - dt)
 	var shake := sin(time * 42.0) * sin(clampf(_shake / 0.7, 0.0, 1.0) * PI) * (0.16 if not sh.info.trunk else 0.0)
+	var rest_ := still * (1.0 - _eat) * smoothstep(0.1, 0.4, _drift(0.13, 5.0)) if not hop else 0.0
 	# legs: back right, front right, back left, front left when walking; back pair then front pair when running
 	var amp := lerpf(0.6, 0.92, _run) * on * (1.0 - 0.2 * heavy)
 	for i in 4:
@@ -256,20 +260,37 @@ func _quad(dt: float, see: Variant) -> void:
 		var sw := sin(q + 0.35 * sin(q)) * amp # quicker forward than back
 		var lift := maxf(0.0, -cos(q)) * on # the leg comes forward
 		var up := (S.B1 if back else S.F1) + int(left)
-		_rot(up, sw * (0.95 if back else 1.0) - lift * (0.12 if back else 0.2))
-		_rot(up + 2, lift * (lerpf(0.95, 1.3, _run) if not back else lerpf(0.75, 1.0, _run)))
+		var high := lift * float(gait.get("lift", 1.0))
+		var air_ := clampf(lift * 1.6, 0.0, 1.0) # on the ground the sole lies flat, in the air the toes hang
+		if back: # knee and hock fold against each other
+			var ease := rest_ * float(int(left) == id % 2) # standing, it takes the weight off one hind leg
+			var hip := sw * 0.95 - high * 0.2 - ease * 0.16
+			var knee := high * lerpf(0.8, 1.05, _run) + ease * 0.42
+			var hock := -high * lerpf(0.55, 0.7, _run) - sw * 0.25 - ease * 0.1
+			_rot(up, hip)
+			_rot(up + 2, knee)
+			_rot(up + 4, hock)
+			_rot(up + 6, lerpf(-hip - knee - hock, high * 0.6, air_) + ease * 0.55)
+		else:
+			var arm := sw - high * 0.2
+			var knee := high * lerpf(0.95, 1.3, _run)
+			_rot(up, arm)
+			_rot(up + 2, knee)
+			_rot(up + 4, lerpf(-arm - knee, high * 0.7, air_))
 		if on > 0.5 and (_run > 0.35 or heavy > 0.3) and _beat(was, 0.75 - o): _step(sh.rest[up].x, sh.rest[up].z + leg * 0.3, maxf(run, heavy * 0.6))
 	# body: up and down twice for every walking cycle, a big bound for every running one, squeezed when it lands
 	var air := sin(p + 0.9)
 	var bob := absf(sin(p)) * 0.075 * walk + maxf(0.0, air + 0.35) * 0.2 * run * (1.7 if hop else 1.0) * (1.0 - 0.45 * heavy)
 	var jolt := sin(clampf(flash / FLASH, 0.0, 1.0) * PI)
 	var give := (absf(sin(p)) - 0.6) * 0.05 * walk + (air + 0.15) * 0.075 * run * (1.6 if hop else 1.0)
+	bob *= bounce
+	give *= bounce
 	skel.scale *= Vector3(1.0 - give * 0.6, 1.0 + give, 1.0 - give * 0.6)
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(sin(p) * 0.045 * leg * walk, bob * leg + jolt * 0.1, 0))
+	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(sin(p) * 0.045 * leg * walk * roll, bob * leg + jolt * 0.1, 0))
 	var rock := sin(p + 0.35) * 0.17 * run * (1.8 if hop else 1.0) * (1.0 - 0.4 * heavy)
-	_rot(S.HIPS, rock - jolt * 0.16, 0, sin(p) * 0.06 * walk + shake)
+	_rot(S.HIPS, rock - jolt * 0.16, 0, sin(p) * 0.06 * walk * roll + shake + rest_ * (0.05 if id % 2 else -0.05))
 	var bend := clampf(turn * 0.17, -0.36, 0.36)
-	_rot(S.CHEST, -rock * 1.4 - 0.014 * breath, bend + sin(p) * 0.05 * walk, -sin(p) * 0.075 * walk - shake * 1.6)
+	_rot(S.CHEST, -rock * 1.4 - 0.014 * breath, bend + sin(p) * 0.05 * walk * roll, -sin(p) * 0.075 * walk * roll - shake * 1.6)
 	skel.set_bone_pose_scale(S.CHEST, Vector3(1.0 + 0.02 * breath * still, 1.0 + 0.026 * breath * still, 1.0))
 	_flop = spring(_flop, (bob - 0.05) * 5.0 * on, 15.0, 0.28, dt)
 	# neck and head: nods with the steps, reaches the grass, looks around
@@ -280,8 +301,13 @@ func _quad(dt: float, see: Variant) -> void:
 	var share := 0.8 if reach.length() > 0.3 else 0.55
 	var chew := sin(time * 9.0) * 0.09 * _eat
 	var nod := sin(p * 2.0 + 0.6) * 0.09 * walk - rock * 0.55
+	# prowlers carry the head low and still, the others call now and then: up goes the head and the mouth opens
+	var low: float = float(gait.get("low", 0.0)) * on * (1.0 - 0.5 * _run)
+	var call_ := smoothstep(0.86, 0.95, _drift(0.37, 11.0)) * float(gait.get("calls", 0.0) > 0.0) * (1.0 - _eat) if fposmod(id * 0.37 + floorf(time / 9.0) * 0.61, 1.0) < float(gait.get("calls", 0.0)) else 0.0
+	nod += low * 0.35 - call_ * 0.28
+	_rot(S.JAW, maxf(0.0, sin(time * 9.0)) * 0.16 * _eat + call_ * (0.34 + 0.08 * sin(time * 31.0)) + jolt * 0.35 + run * float(gait.has("toes")) * (0.16 + 0.05 * sin(time * 15.0)))
 	_rot(S.NECK, nod + _eat * down * share + run * 0.18 - _gaze.y * 0.35 + jolt * -0.4, _gaze.x * 0.42 + bend * 1.3, shake * 1.5)
-	_rot(S.HEAD, chew - _eat * down * (share - 0.55) - nod * 0.7 - run * 0.1 - _gaze.y * 0.6, _gaze.x * 0.5 + bend * 0.6, _gaze.x * 0.16 - shake * 2.6)
+	_rot(S.HEAD, chew - _eat * down * (share - 0.55) - nod * 0.7 - low * 0.2 - run * 0.1 - _gaze.y * 0.6, _gaze.x * 0.5 + bend * 0.6, _gaze.x * 0.16 - shake * 2.6)
 	_eyes(S.EYES)
 	# ears and tail follow late; ears flick now and then and lie back when it runs or is hit
 	var f := maxf(0.0, sin(time * 1.3 + id) - 0.93) * 14.0
