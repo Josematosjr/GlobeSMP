@@ -1,5 +1,9 @@
 shader_type spatial;
+#ifdef SIMPLE
+render_mode cull_disabled, unshaded, depth_draw_always;
+#else
 render_mode cull_disabled, ambient_light_disabled, depth_draw_always;
+#endif
 #include "block.gdshaderinc"
 uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec3 wpos;
@@ -12,7 +16,17 @@ void vertex() {
 	NORMAL = n;
 	is_top = f == 2 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef SIMPLE
+	lit = all_light(n, 0.0);
+#endif
 }
+#ifdef SIMPLE
+void fragment() {
+	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
+	ALBEDO = water_color.rgb * lit + g_ambient * fres * 0.8 * shade.y;
+	ALPHA = mix(0.62, 0.93, fres);
+}
+#else
 void fragment() {
 	vec3 nw = N[2];
 	if (is_top > 0.5) {
@@ -35,3 +49,4 @@ void light() {
 	vec3 h = normalize(LIGHT + VIEW);
 	SPECULAR_LIGHT += pow(max(dot(NORMAL, h), 0.0), 220.0) * LIGHT_COLOR * ATTENUATION * open * 1.4;
 }
+#endif
