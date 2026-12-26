@@ -82,7 +82,7 @@ static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
 			m.tasks.erase(t)
 	if m.tasks.has(0): return {}
 	if not m.has("mesh"):
-		m.mesh = Shaper.mesh(m.arrays)
+		m.mesh = Shaper.mesh(m.arrays, m.sh.s.plain())
 		m.erase("arrays")
 		var skin := Skin.new()
 		for r in m.sh.rest: skin.add_bind(skin.get_bind_count(), Transform3D(Basis(), -r))
@@ -192,6 +192,7 @@ func move(dt: float, speed: float, spin: float, see: Variant = null, climb := 0.
 		"jelly": _jelly(dt)
 		"squid": _squid(dt, climb)
 		"eel": _eel(dt, climb)
+		"whale": SeaMoves.whale(self, dt, climb)
 
 func _eyes(b: int) -> void:
 	skel.set_bone_pose_scale(b, Vector3(1, 0.12 if _blink < 0.0 or flash > 0.0 else 1.0, 1))

@@ -20,6 +20,8 @@ var _e := PackedFloat32Array()
 var _b := PackedInt32Array()
 var _w := PackedFloat32Array()
 var _i := PackedInt32Array()
+var _extra := PackedInt32Array() ## triangles only seen from near
+var fine := false ## while true, everything added is a detail: from far away it is left out (see mesh)
 var _of := PackedInt32Array() ## which face a corner belongs to
 var faces: Array = [] ## [length, breadth, style, side, points along it, breadth direction, half breadth]
 var spots: Array = [] ## Rect2i of every face in the picture
@@ -30,7 +32,8 @@ static func at(x: float, y: float, z: float, hw: float, hh: float, b := 0, b2 :=
 	return [Vector3(x, y, z), hw, hh, b, b if b2 < 0 else b2, k]
 
 ## style: see Coat. o: xf Transform3D, bev share of rounding 0..1, caps "both|start|end|none", twin: bone distance of a
-## mirrored copy on the other side (-1 none), up: a fixed height direction for all rectangles, so that feet stand flat.
+## mirrored copy on the other side (-1 none), up: a fixed height direction for all rectangles, so that feet stand flat,
+## skip: sides nobody can see, [RIGHT, BOTTOM ...], to save triangles.
 func loft(style: Dictionary, s: Array, o := {}) -> void:
 	var xf: Transform3D = o.get("xf", Transform3D.IDENTITY)
 	var bev: float = o.get("bev", 0.0)
@@ -56,12 +59,16 @@ func loft(style: Dictionary, s: Array, o := {}) -> void:
 	for q in s: line.append(xf * q[0])
 	var side: Array = [] # per ring: x direction
 	for i in n: side.append(ups[i].cross(dir[i]).normalized() if absf(dir[i].x) >= 0.9 else Vector3.RIGHT)
+	var skip: Array = o.get("skip", [])
+	var ids := [-1, -1, -1, -1]
 	for f in 4: # right, left, top, bottom
+		if f in skip: continue
 		var sg := 1.0 if f in [RIGHT, TOP] else -1.0
 		var flat := f < 2
 		var ways := []
 		for i in n: ways.append((xf.basis * (ups[i] if flat else side[i])).normalized())
 		var id := _face([long, (hh if flat else hw) * 2.0, style, f, line, ways, hh if flat else hw, run])
+		ids[f] = id
 		var q := []
 		for i in n:
 			var h: float = s[i][2] if flat else s[i][1] # half breadth here
@@ -85,11 +92,11 @@ func loft(style: Dictionary, s: Array, o := {}) -> void:
 				if i: _quad(before, before + 1, c0 + 1, c0)
 				before = c0
 	if bev > 0.0: # really rounded edges between the four sides
-		var base := faces.size() - 4
 		for e in 4:
 			var sx := 1.0 if e < 2 else -1.0
 			var sy := 1.0 if e % 2 == 0 else -1.0
-			var id := base + (TOP if sy > 0 else BOTTOM)
+			var id: int = ids[TOP if sy > 0 else BOTTOM]
+			if id < 0: continue
 			for mirror in 2 if twin >= 0 else 1:
 				var before := 0
 				for i in n:
@@ -169,9 +176,10 @@ func _tri(a: int, b: int, c: int) -> void:
 	var g := (_v[b] - _v[a]).cross(_v[c] - _v[a])
 	if g.length_squared() < 1e-14: return
 	tris += 1
-	_i.append(a)
-	if g.dot(_n[a] + _n[b] + _n[c]) > 0.0: _i.append(c); _i.append(b)
-	else: _i.append(b); _i.append(c)
+	var turned := g.dot(_n[a] + _n[b] + _n[c]) > 0.0
+	var q := [a, c, b] if turned else [a, b, c]
+	if fine: _extra.append_array(q)
+	else: _i.append_array(q)
 func _quad(a: int, b: int, c: int, d: int) -> void:
 	_tri(a, b, c)
 	_tri(a, c, d)
@@ -220,13 +228,18 @@ func arrays(bones := true) -> Array:
 	a[Mesh.ARRAY_TEX_UV] = _u
 	a[Mesh.ARRAY_COLOR] = _c
 	a[Mesh.ARRAY_CUSTOM0] = _e
-	a[Mesh.ARRAY_INDEX] = _i
+	a[Mesh.ARRAY_INDEX] = _i + _extra
 	if bones:
 		a[Mesh.ARRAY_BONES] = _b
 		a[Mesh.ARRAY_WEIGHTS] = _w
 	return a
 
-static func mesh(a: Array) -> ArrayMesh:
+## The triangles that stay when it is far away, or {} if there are no details. For mesh().
+func plain() -> Dictionary: return {px * 0.8: _i} if _extra else {}
+
+## less: from plain(). The engine itself changes to it once a dot of the shape is smaller than a dot on the screen: about 35 blocks
+## away for a cow and 130 for a whale, sooner on a small screen. Same corners, same picture, still one draw.
+static func mesh(a: Array, less := {}) -> ArrayMesh:
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], less, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return m

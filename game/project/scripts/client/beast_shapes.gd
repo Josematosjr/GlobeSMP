@@ -53,7 +53,7 @@ const LOOK := {
 	"frog": [["#80c843", "#d9e682", "#5ea236"]], "crab": [["#f37230", "#cf5220"]], "glass_crab": [["#6197cc", "#62ecff", "#efbb68"]],
 	"sea_turtle": [["#6fa94c", "#b1d862", "#f3e9a8"]], "seal": [["#c0bac3", "#dcd2cd", "#a29ca8"]],
 	"salmon": [["#f58a80", "#6470b8", "#f9e9e8"]], "tuna": [["#5088da", "#f1f2f8", "#3c66b8"]], "clownfish": [["#fb8a2c", "#fdf6f1", "#3c2a34"]], "angelfish": [["#fccb34", "#2d3a74", "#62a8ea"]],
-	"lantern_salmon": [["#6d70cc", "#ff83a6", "#efe7f6"]], "dolphin": [["#7797d8", "#e4e8f6", "#5f7ec0"]], "blue_whale": [["#4678d6", "#ebedf8", "#365fb4"]], "reef_shark": [["#879dc8", "#f0f1f8", "#6b82b0"]],
+	"lantern_salmon": [["#6d70cc", "#ff83a6", "#efe7f6"]], "dolphin": [["#7797d8", "#e4e8f6", "#5f7ec0"]], "blue_whale": [["#34529c", "#f1eef8", "#22376f", "#86abec"]], "reef_shark": [["#879dc8", "#f0f1f8", "#6b82b0"]],
 	"manta_ray": [["#44568c", "#eef0f8", "#344272"]], "sail_ray": [["#7284e2", "#efecfa", "#5868c4"]], "jellyfish": [["#d978f2", "#7f86ff", "#f0a6fa"]], "glow_jelly": [["#e06af0", "#7a74ff", "#ffa6f6"]],
 	"squid": [["#d0749f", "#f59abf", "#a9527e"]], "ember_eel": [["#544c62", "#ffa52e", "#ff7a22"]]}
 const SAME := {"shale_boar": "pig"}
@@ -117,6 +117,44 @@ func b(st: Dictionary, x: float, y: float, z: float, w: float, h: float, l: floa
 ## A shape with sloping sides: rows of [x, y, z, width, height, bone, second bone, its share] through its middle.
 func taper(st: Dictionary, rows: Array, o := {}) -> void:
 	s.loft(st, rows.map(func(r): return Shaper.at(r[0] * px, r[1] * px, r[2] * px, r[3] * px * 0.5, r[4] * px * 0.5, r[5], r[6] if r.size() > 6 else -1, r[7] if r.size() > 7 else 0.0)), o)
+
+## Where a body made with taper() is at z: [y, width, height, bone, second bone, its share]. rows go along z, either way.
+func along(rows: Array, z: float) -> Array:
+	var n := rows.size()
+	var way := signf(rows[n - 1][2] - rows[0][2])
+	var i := 0
+	while i < n - 2 and (rows[i + 1][2] - z) * way < 0.0: i += 1
+	var a: Array = rows[i]
+	var e: Array = rows[i + 1]
+	var t := clampf((z - a[2]) / (e[2] - a[2]), 0.0, 1.0)
+	var q := [lerpf(a[1], e[1], t), lerpf(a[3], e[3], t), lerpf(a[4], e[4], t), a[5], a[5], 0.0]
+	if a.size() > 7 and a[7] > 0.0: q[4] = a[6]; q[5] = lerpf(a[7], 0.0, t)
+	elif e.size() > 7 and e[7] > 0.0 and e[6] == a[5]: q[3] = e[5]; q[4] = a[5]; q[5] = lerpf(1.0, e[7], t)
+	elif e[5] != a[5]: q[4] = e[5]; q[5] = t
+	return q
+
+## A plate lying on such a body from z0 to z1 and bending with it: the layers that make an animal more than a box.
+## side "t", "b" or "r" (that one comes on both sides); from, to: which part of the breadth it covers, -1 to 1 (for "r" from the
+## bottom to the top); thick: how far it stands out at z0 and at z1. Plates look layered when each starts thicker than the last one ended.
+func plate(st: Dictionary, rows: Array, side: String, z0: float, z1: float, from: float, to: float, thick0: float, thick1: float, steps := 1, o := {}) -> void:
+	var list := []
+	for i in steps + 1:
+		var z := lerpf(z0, z1, i / float(steps))
+		var q := along(rows, z)
+		var th := lerpf(thick0, thick1, i / float(steps))
+		var sunk := 0.5
+		var r: Array
+		if side == "r": r = [q[1] * 0.5 + (th - sunk) * 0.5, q[0] + q[2] * 0.25 * (from + to), z, th + sunk, q[2] * 0.5 * (to - from)]
+		else: r = [q[1] * 0.25 * (from + to), q[0] + (q[2] * 0.5 + (th - sunk) * 0.5) * (1.0 if side == "t" else -1.0), z, q[1] * 0.5 * (to - from), th + sunk]
+		list.append(r + [q[3], q[4], q[5]])
+	var hide: Array = [Shaper.LEFT] if side == "r" else [Shaper.BOTTOM if side == "t" else Shaper.TOP]
+	taper(st, list, {"skip": hide, "twin": 1 if side == "r" or from > 0.0 else -1}.merged(o, true))
+
+## Everything added inside is only drawn from near: with(func(): ...).
+func detail(what: Callable) -> void:
+	s.fine = true
+	what.call()
+	s.fine = false
 
 func flat(c: Color, more := {}) -> Dictionary: return {"c": c, "tone": 0.0}.merged(more, true)
 func coat(c: Color, more := {}) -> Dictionary: return {"c": c}.merged(more, true)
@@ -774,27 +812,11 @@ func _fish() -> void:
 ## Sharks, dolphins and whales.
 func _swimmer() -> void:
 	var id: String = k.id
-	var whale: bool = float(k.size[2]) > 6.0
+	if float(k.size[2]) > 6.0: return SeaShapes.whale(self)
 	var dolphin := id == "dolphin"
 	var c := p[0] as Color
-	info = {"leg": 0.5, "side": not whale and not dolphin, "fast": k.size[2], "size": k.size[1]}
+	info = {"leg": 0.5, "side": not dolphin, "fast": k.size[2], "size": k.size[1]}
 	var fin := flat(p[2])
-	if whale:
-		_scale(70.0, 2)
-		_water(8.0, 70.0, Vector3(8.4, 3.6, 12.0), Vector3(0, 7.0, 18.0))
-		var skin := coat(c, {"tone": 0.05})
-		var belly := flat(p[1], {"marks": [["rl", 0, 1.0, 0, 1.5, p[1].darkened(0.14)], ["rl", 0, 2.6, 0, 3.1, p[1].darkened(0.14)], ["rl", 0, 4.2, 0, 4.7, p[1].darkened(0.14)], ["b", 0, 3, 0, 3.6, p[1].darkened(0.14)], ["b", 0, 6, 0, 6.6, p[1].darkened(0.14)], ["b", 0, 9, 0, 9.6, p[1].darkened(0.14)]]})
-		taper(skin, [[0, 9.0, -30.0, 2.6, 2.4, W_TAIL], [0, 9.0, -20.0, 6.0, 5.4, W_BACK, W_TAIL, 0.4]], {"caps": "end"})
-		taper(skin, [[0, 9.0, -20.4, 6.2, 5.6, W_BACK], [0, 9.0, -4.0, 14.0, 11.0, W_MID, W_BACK, 0.4]], {"caps": "end"})
-		taper(skin, [[0, 9.4, -4.4, 14.2, 11.2, W_MID], [0, 10.4, 12.0, 15.6, 10.4, W_HEAD, W_MID, 0.4]], {"caps": "none"})
-		taper(skin, [[0, 10.4, 11.8, 15.6, 10.4, W_HEAD], [0, 10.9, 28.0, 14.0, 8.4, W_HEAD], [0, 10.6, 34.0, 10.4, 5.4, W_HEAD]], {"caps": "end"})
-		taper(belly, [[0, 4.6, -4.0, 10.0, 4.0, W_MID], [0, 4.2, 11.8, 14.6, 7.4, W_HEAD, W_MID, 0.4]], {"caps": "start"})
-		taper(belly, [[0, 4.2, 11.6, 14.6, 7.4, W_HEAD], [0, 5.2, 27.0, 13.4, 6.6, W_HEAD], [0, 7.4, 33.0, 9.6, 3.0, W_HEAD]], {"caps": "end"})
-		eyes("s", 7.9, 8.4, 18.0, 2.6, 2.2, W_EYES)
-		b(fin, 0, 13.4, -14.0, 1.8, 3.4, 4.0, W_BACK, {"turn": Vector3(-0.3, 0, 0)})
-		taper(fin, [[7.0, 3.6, 12.0, 6.4, 2.2, W_FIN], [15.0, 1.0, 7.0, 4.6, 1.4, W_FIN]], {"twin": 1, "caps": "end"})
-		taper(fin, [[0.6, 9.0, -30.0, 5.0, 2.0, W_TAIL], [9.4, 9.0, -34.0, 3.0, 1.2, W_TAIL]], {"twin": 1, "caps": "end"})
-		return
 	_scale(42.0, 2)
 	_water(7.0, 42.0, Vector3(4.0, 4.6, 7.0), Vector3(0, 8.8, 13.4))
 	var skin := coat(c, {"tone": 0.04, "under": p[1], "low": 0.36})
