@@ -35,7 +35,7 @@ static func shape(k: String) -> Shaper:
 	s.px = DOT
 	s.unit = DOT * 0.5
 	match k:
-		"glider": # two swept panels on a dark spar, orange tips and stripes, a bar to hold on to
+		"glider", "glider_own": # two swept panels on a dark spar, orange tips and stripes, a bar to hold on to
 			for w in [-1.0, 1.0]:
 				var ring := func(x: float, z: float, half: float, thick: float, y := 0.0) -> Array: return [Vector3(x * w, y + x * 0.07, z), half, thick, 0, 0, 0.0]
 				s.loft(_flat(WHITE), [ring.call(0.12, 0.0, 0.78, 0.05), ring.call(1.15, 0.28, 0.62, 0.05), ring.call(2.1, 0.6, 0.44, 0.04)])
@@ -43,7 +43,7 @@ static func shape(k: String) -> Shaper:
 				s.loft(_flat(ORANGE), [ring.call(0.86, 0.2, 0.7, 0.062), ring.call(1.1, 0.27, 0.65, 0.062)])
 				s.loft(_flat(DARK), [ring.call(0.1, -0.72, 0.06, 0.08), ring.call(1.15, -0.3, 0.055, 0.075), ring.call(2.75, 0.52, 0.04, 0.055)])
 				s.box(_flat(DARK), Vector3(0.24 * w, -0.52, -0.3), Vector3(0.05, 1.12, 0.05), 0, Vector3(0.1, 0, 0.12 * w))
-				s.box(_flat(DARK), Vector3(0.2 * w, -0.46, 0.34), Vector3(0.04, 1.0, 0.04), 0, Vector3(-0.35, 0, 0.1 * w))
+				if k == "glider": s.box(_flat(DARK), Vector3(0.2 * w, -0.46, 0.34), Vector3(0.04, 1.0, 0.04), 0, Vector3(-0.35, 0, 0.1 * w))
 			s.loft(_flat(NAVY), [Shaper.at(0, 0.02, -0.98, 0.1, 0.05), Shaper.at(0, 0.03, -0.6, 0.25, 0.1), Shaper.at(0, 0.03, 0.7, 0.2, 0.09), Shaper.at(0, 0.03, 1.05, 0.08, 0.05)])
 			s.loft(_flat(ORANGE), [Shaper.at(0, 0.13, 0.4, 0.03, 0.05), Shaper.at(0, 0.3, 1.0, 0.03, 0.2), Shaper.at(0, 0.36, 1.2, 0.03, 0.14)])
 			s.box(_flat(GREY), Vector3(0, -1.06, -0.36), Vector3(0.86, 0.07, 0.07))
@@ -104,8 +104,9 @@ func _show(k: String) -> void:
 				flames.append(m)
 	elif k != "":
 		big = MeshInstance3D.new()
-		big.mesh = get_shape(k)[0]
-		big.material_override = get_shape(k)[1]
+		var made := get_shape("glider_own" if eyes and k == "glider" else k) # the back bars would hang right before the eyes
+		big.mesh = made[0]
+		big.material_override = made[1]
 		big.visibility_range_end = 160.0 # somebody is flying with it
 		add_child(big)
 
@@ -122,7 +123,7 @@ func step(dt: float, k: String, way: Vector3, bend: float, push := 1.0) -> void:
 		"glider":
 			var climb := clampf(atan2(way.y + 1.5, maxf(4.0, Vector2(way.x, way.z).length())), -1.1, 0.7)
 			big.basis = (Basis(Vector3.BACK, bend) * Basis(Vector3.RIGHT, climb)).scaled_local(Vector3(maxf(0.15, e), 1.0, 0.6 + 0.4 * e))
-			big.position = Basis(Vector3.BACK, bend) * Vector3(0, 1.12, -0.12) + Vector3.UP * sin(_t * 9.0) * 0.012 + (Vector3(0, 0.3, -0.22) if eyes else Vector3.ZERO)
+			big.position = Basis(Vector3.BACK, bend) * Vector3(0, 1.12, -0.12) + Vector3.UP * sin(_t * 9.0) * 0.012 + (Vector3(0, 0.3, -0.75) if eyes else Vector3.ZERO)
 		"chute":
 			big.basis = Basis.from_euler(Vector3(sin(_t * 1.3) * 0.05 - way.z * 0.015, 0, bend - way.x * 0.02)).scaled_local(Vector3(maxf(0.12, e), 0.4 + 0.6 * e, maxf(0.2, e)))
 			big.position = Vector3(0, 0.05, 0.12)
