@@ -126,10 +126,10 @@ def places_by_hand(d):
             d.notes.append({"kind": "circle", "p": (x + math.sin(t) * w, z + math.cos(t) * w), "y": y, "yaw": math.atan2(math.sin(t), math.cos(t)), "near": (x + math.sin(t) * (w + 0.5), z + math.cos(t) * (w + 0.5)), "group": g})
     for i in range(12): ring_of(2 + i % 3, i * 30 + 12, 27.6 if i % 2 else 35.6)
     for i in range(6): ring_of(2 + (i + 1) % 3, i * 60 + 10, 37.6 if i % 2 else 23.0, y=ATRIUM_FLOOR)
-    for i in range(9): ring_of(2 + i % 3, 17 + i * 7.5, 168 + (3.0 if i % 2 else -3.2))
+    for i in range(16): ring_of(2 + i % 3, 15 + i * 4.2, 168 + (3.0 if i % 2 else -3.2))
     for i in range(6): ring_of(2 + i % 2, 106 + i * 11, 168 + (3.0 if i % 2 else -2.6))
-    for i in range(7): ring_of(2 + i % 3, 196 + i * 10, 168 + (6.2 if i % 2 else -4.4))
-    for i in range(6): ring_of(2 + i % 3, 285 + i * 11.5, 168 + (3.4 if i % 2 else -2.2))
+    for i in range(12): ring_of(2 + i % 3, 195 + i * 5.7, 168 + (6.2 if i % 2 else -4.4))
+    for i in range(12): ring_of(2 + i % 3, 284 + i * 5.6, 168 + (3.4 if i % 2 else -2.2))
     for a in (90, 270):
         for v in (-12, 12): ring_of(3, a, 168, v)
 
@@ -476,8 +476,8 @@ def main():
                              ({"hangar": 1}, 3, "porter", 1.7), ({"docks": 1, "market": 1}, 3, "porter", 1.8), ({"workshops": 1}, 1, "porter", 1.7), ({"hangar": 1}, 4, "mechanic", 1.8), ({"workshops": 1}, 4, "mechanic", 1.8), ({"concourse": 1, "transit": 1, "market": .5}, 3, "patrol", 1.7)):
         for i in range(n): R([{"job": job}], areas, WORK[job], v, 200.0)
     # everybody else: where they mostly are, how many groups, how many in each
-    crowd = [({"concourse": 1.0}, 9, 1), ({"concourse": 1.0}, 7, 2), ({"concourse": 1.0}, 3, 3), ({"concourse": 1.0}, 1, 4), ({"market": 1.0}, 8, 1), ({"market": 1.0}, 5, 2), ({"market": 1.0}, 2, 3), ({"promenade": 1.0}, 5, 1), ({"promenade": 1.0}, 6, 2), ({"promenade": 1.0}, 2, 3),
-             ({"transit": 1.0}, 7, 1), ({"transit": 1.0}, 3, 2), ({"transit": 1.0}, 1, 3), ({"atrium": 1.0}, 6, 1), ({"atrium": 1.0}, 4, 2), ({"atrium": 1.0}, 1, 3), ({"deck": 1.0}, 4, 1), ({"deck": 1.0}, 3, 2), ({"homes": 1.0}, 4, 1), ({"homes": 1.0}, 3, 2), ({"commons": 1.0, "homes": .3, "market": .3}, 3, 1),
+    crowd = [({"concourse": 1.0}, 9, 1), ({"concourse": 1.0}, 7, 2), ({"concourse": 1.0}, 3, 3), ({"concourse": 1.0}, 1, 4), ({"market": 1.0}, 24, 1), ({"market": 1.0}, 14, 2), ({"market": 1.0}, 4, 3), ({"promenade": 1.0}, 15, 1), ({"promenade": 1.0}, 14, 2), ({"promenade": 1.0}, 5, 3),
+             ({"transit": 1.0}, 16, 1), ({"transit": 1.0}, 8, 2), ({"transit": 1.0}, 2, 3), ({"atrium": 1.0}, 6, 1), ({"atrium": 1.0}, 4, 2), ({"atrium": 1.0}, 1, 3), ({"deck": 1.0}, 4, 1), ({"deck": 1.0}, 3, 2), ({"homes": 1.0}, 9, 1), ({"homes": 1.0}, 5, 2), ({"commons": 1.0, "homes": .3, "market": .3}, 3, 1),
              ({"concourse": 1.0, "market": 1.0, "deck": .6}, 5, 1), ({"concourse": 1.0, "transit": 1.0, "promenade": .6}, 5, 1), ({"concourse": 1.0, "atrium": 1.0, "market": .6}, 4, 1), ({"transit": 1.0, "homes": 1.0, "concourse": .6}, 3, 1), ({"concourse": 1.0, "atrium": 1.0, "promenade": 1.0}, 2, 2), ({"docks": .5, "transit": 1.0, "concourse": 1.0}, 3, 1)]
     for areas, groups, n in crowd:
         for i in range(groups): R([{"job": "visitor"} for _ in range(n)], areas, FREE, float(rng.uniform(1.7, 2.35)) if n == 1 else float(rng.uniform(1.6, 1.95)), 110.0)

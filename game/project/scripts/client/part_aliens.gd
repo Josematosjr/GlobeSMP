@@ -149,12 +149,14 @@ func step(dt: float) -> void:
 	_times(dt)
 	var drawn := 0
 	var feet := []
+	var near_feet: Array[Vector3] = []
 	var calm := 420.0 if Quality.level else 120.0
 	var me: Vector3 = c.player.l
 	near = null
 	var best := 0.80
 	var front := -v.cam.basis.z
-	var may: bool = talk == null and c.player.veh == "" and c.playing_hud() and c.ui.name_ == "" and (_station() == null or station.offer.is_empty())
+	var dress := c.get_node_or_null("part_wardrobe") as Node # at a mirror F is for clothes
+	var may: bool = talk == null and not (dress and dress.get("glass")) and c.player.veh == "" and c.playing_hud() and c.ui.name_ == "" and (_station() == null or station.offer.is_empty())
 	for b in order:
 		var n := b.node
 		if not n.built(): continue
@@ -164,7 +166,7 @@ func step(dt: float) -> void:
 		if b.far > calm and n.visible and (b.skip + a.i) % 2: # the further ones take turns
 			if b.wants: drawn += 1
 			if b.far < 2000.0: feet.append([n, 0.85 * n.scale.x])
-			if _life and b.far < 900.0: _life.get("people").append(Vector3(a.pos.x + b.aside.x, a.pos.y, a.pos.z + b.aside.z))
+			if _life and b.far < 900.0: near_feet.append(Vector3(a.pos.x + b.aside.x, a.pos.y, a.pos.z + b.aside.z))
 			continue
 		var past := b.late
 		b.late = 0.0
@@ -185,7 +187,7 @@ func step(dt: float) -> void:
 		var s := (KID if a.job == "kid" else 1.0) * _pop(b.size)
 		n.scale = Vector3.ONE * s
 		if b.far < 2000.0: feet.append([n, 0.85 * s])
-		if _life and b.far < 900.0: _life.get("people").append(Vector3(a.pos.x + b.aside.x, a.pos.y, a.pos.z + b.aside.z))
+		if _life and b.far < 900.0: near_feet.append(Vector3(a.pos.x + b.aside.x, a.pos.y, a.pos.z + b.aside.z))
 		if b.label: b.label.visible = b.far < 200.0 and not c.hide_ui and b.said == null
 		if may and b.far < 90.0:
 			var to := n.position + Vector3(0, 1.3 * s, 0) - eye
@@ -195,11 +197,15 @@ func step(dt: float) -> void:
 					best = d
 					near = b
 	blobs.step(v, feet)
+	if near_feet.size(): _tell_robots.call_deferred(near_feet) # after StationClient has emptied the list for this frame
 	_hint()
 	_sounds(dt, eye)
 	_arrow(me)
 
 static func _pop(k: float) -> float: return 1.0 if k >= 1.0 else maxf(0.01, 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0)) ## grows a little too big, then settles
+
+## Cleaning robots and carts stop for these.
+func _tell_robots(at: Array[Vector3]) -> void: _life.get("people").append_array(at)
 
 func _find(a: AlienRound, eye: Vector3) -> void:
 	a.go(c.view.time - lag.get(a.i, 0.0))
