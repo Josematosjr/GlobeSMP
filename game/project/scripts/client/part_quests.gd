@@ -118,7 +118,7 @@ func step(dt: float) -> void:
 			if not to.is_empty():
 				if to.b != c.view.body: line.text += "  (%s)" % Data.planets[to.b].name
 				else:
-					var real: Dictionary = c.part("spots").there.get(to.get("id", ""), {})
+					var real: Dictionary = c.part("aliens").whereabouts(to.person) if to.has("person") else c.part("spots").there.get(to.get("id", ""), {})
 					if not real.is_empty(): line.at = [to.b, real.x, real.y + 3.0, real.z]
 					else: line.at = [to.b, to.x, maxf(c.view.here().height(int(to.x), int(to.z)), Space.SEA) + 5.0, to.z]
 					line.mark = to.name
@@ -133,8 +133,14 @@ func _from(who: Dictionary) -> String: return "person:" + who.id
 func over(who: Dictionary) -> String:
 	for id in open:
 		var q := Quests.get_quest(id, open[id])
-		if q.get("from") == _from(who) and (Quests.complete(q, open[id].n) or ready_to_give(q, open[id])): return "?"
+		if q.get("from") == _from(who) and Quests.complete(q, open[id].n) or not _for(who, id).is_empty(): return "?"
 	return "!" if not Quests.at_giver(_from(who), me()).is_empty() else ""
+## Which goals of this quest can be done with somebody now: a word to say, a thing to hand over.
+func _for(who: Dictionary, id: String) -> Array:
+	var q := Quests.get_quest(id, open[id])
+	return Quests.open_goals(q, open[id].n).filter(func(i):
+		var g: Dictionary = q.goals[i]
+		return g.what == who.id if g.do == "talk" else g.do == "bring" and Quests.desk(q, g) == _from(who) and have(q, open[id], i) >= Quests.need(g))
 func ask(who: Dictionary) -> Array: ## the lines are asked for again after each of them
 	var out := []
 	if hearing in Quests.at_giver(_from(who), me()):
@@ -142,11 +148,16 @@ func ask(who: Dictionary) -> Array: ## the lines are asked for again after each 
 		return [["I will do it.", func(): Net.act("quests_take", [q.id]); hearing = ""; return q.get("yes", "Good. I will be here."), true], ["Not now.", func(): hearing = ""; return "As you like."]]
 	for id in open:
 		var q := Quests.get_quest(id, open[id])
-		if q.get("from") != _from(who) and not q.goals.any(func(g): return g.get("to", "") == _from(who)): continue
+		var now := _for(who, id)
 		if Quests.complete(q, open[id].n):
+			if q.get("from") != _from(who): continue
 			if q.has("choose"): for i in q.choose.size(): out.append([q.choose[i].text, func(): Net.act("quests_end", [id, i]); return q.choose[i].get("thanks", q.get("thanks", "")), true])
 			else: out.append(["About \"%s\": it is done." % q.title, func(): Net.act("quests_end", [id, -1]); return q.get("thanks", "Thank you."), true])
-		elif ready_to_give(q, open[id]): out.append(["I brought what you asked for.", func(): Net.act("quests_give", [id]); return q.get("thanks", "Thank you."), true])
+		elif now.size():
+			var g: Dictionary = q.goals[now[0]]
+			var says_: String = g.get("say", q.get("thanks", "Thank you.") if Quests.open_goals(q, open[id].n).size() == 1 and now[0] == q.goals.size() - 1 else "Thank you.")
+			if g.do == "talk": out.append([g.get("ask", "Somebody sent me: \"%s\"." % q.title), func(): Net.act("quests_tell", [id, now[0]]); return says_, true])
+			else: out.append([g.get("ask", "I brought what you asked for." if q.get("from") == _from(who) else "I have something for you."), func(): Net.act("quests_give", [id]); return says_, true])
 	for id in Quests.at_giver(_from(who), me()).slice(0, 2):
 		var q: Dictionary = Quests.all[id]
 		out.append([q.get("ask", "Tell me about \"%s\"." % q.title), func(): hearing = id; return q.text, true])
@@ -156,7 +167,7 @@ func ask(who: Dictionary) -> Array: ## the lines are asked for again after each 
 func me() -> Dictionary:
 	var rep := {}
 	for k in pts: rep[k] = Repute.level(pts[k])
-	return {"id": c.my_id, "done": done, "open": open, "seen": c.seen, "rep": rep}
+	return {"id": c.my_id, "done": done, "open": open, "seen": c.seen, "rep": rep, "known": c.part("aliens").known}
 
 func _world() -> String:
 	var b: int = c.view.body

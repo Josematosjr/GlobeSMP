@@ -32,10 +32,27 @@ static func start() -> void:
 		assert(d is Dictionary, "bad data file " + f)
 		for q in d.get("quests", []):
 			assert(not all.has(q.id), "two quests are called " + q.id)
+			_names(q)
 			all[q.id] = q
 			from.get_or_add(q.get("from", "radio"), []).append(q.id)
 			codes[code(q.id)] = q.id
 		jobs.append_array(d.get("jobs", []))
+
+## "@baker" in any text is the name of the baker in the town of the one who asks, "@earth_ski_town/baker" of another one.
+static func _names(q: Dictionary) -> void:
+	if "@" not in str(q): return
+	var town: String = q.get("from", "").trim_prefix("person:").trim_prefix("place:").get_slice("/", 0)
+	for d in [q] + q.goals + q.get("choose", []): for k in ["title", "text", "ask", "yes", "say", "thanks"]: if d.has(k): d[k] = _name(d[k], town)
+static func _name(text: String, town: String) -> String:
+	var re := RegEx.create_from_string("@([a-z_]+/)?([a-z]+)")
+	for m in re.search_all(text):
+		var who := Gossip.person((m.get_string(1) if m.get_string(1) else town + "/") + m.get_string(2))
+		if not who.is_empty(): text = text.replace(m.get_string(), who.name) if m.get_string(1) else RegEx.create_from_string("@" + m.get_string(2) + "\\b").sub(text, who.name, true)
+	return text
+## Somebody in a town: {id, name, job, town}, or {} for those on the station.
+static func person(desk_: String) -> Dictionary:
+	var id := desk_.trim_prefix("person:")
+	return Gossip.person(id) if id.contains("/") else {}
 
 ## What stands for a finished quest in a save: six letters instead of the whole name, so hundreds fit.
 static func code(id: String) -> String: return id.md5_text().left(6)
@@ -96,6 +113,7 @@ static func things(what: Variant, n: int) -> String:
 	var name := ""
 	if what == null or what == "": return "%d" % n
 	if what.begins_with("place:"): return place(what.substr(6)).get("name", "?")
+	if not person(what).is_empty(): return "%s, %s" % [person(what).name, Towns.of(what.get_slice("/", 0)).name]
 	if Data.animal_by_id.has(what): name = Data.animal_by_id[what].name.to_lower()
 	elif Fishes.by_id.has(what): name = Fishes.by_id[what].name.to_lower()
 	elif Data.planet_index.has(what): return Data.planets[Data.planet_index[what]].name
@@ -119,9 +137,14 @@ static func leads(q: Dictionary, g: Dictionary) -> Dictionary:
 	var id: String = g.get("where", {}).get("near", "")
 	if id == "" and str(g.get("what", "")).begins_with("place:"): id = g.what.substr(6)
 	if id == "" and g.do in ["bring", "back"] and desk(q, g).begins_with("place:"): id = desk(q, g).substr(6)
+	var who: String = g.what if g.do == "talk" else desk(q, g).trim_prefix("person:") if g.do in ["bring", "back"] and desk(q, g).begins_with("person:") else ""
+	if who.contains("/"): id = who.get_slice("/", 0)
 	var p := place(id)
 	if p.is_empty(): return {}
 	var to := {"b": Data.planet_index[p.planet], "x": float(p.x), "z": float(p.z), "r": float(p.r), "name": p.name}
+	if who.contains("/"):
+		to.merge({"person": who, "name": things(who, 1)}, true)
+		return to
 	if g.do in ["bring", "back"]: to.merge(board(p), true)
 	return to
 
@@ -132,14 +155,22 @@ static func board(p: Dictionary) -> Dictionary:
 static func has_board(p: Dictionary) -> bool: return not Data.places_off.has(p.id) and (p.has("pieces") or from.has("place:" + p.id)) and p.get("kind", "") != "cavern"
 
 # ------------------------------------------------------------------ what is on offer
-## who: {"id", "done": {code: true}, "open": {}, "seen": {}, "rep": {path: level}}
+## who: {"id", "done": {code: true}, "open": {}, "seen": {}, "rep": {path: level}, "known": {person: what they remember}}
 static func may(q: Dictionary, who: Dictionary) -> bool:
 	if who.done.has(code(q.id)) or who.open.has(q.id): return false
 	var n: Dictionary = q.get("needs", {})
 	for r in n.get("rep", {}): if int(who.rep.get(r, 0)) < int(n.rep[r]): return false
 	for d in n.get("done", []): if not who.done.has(code(d)): return false
 	for d in n.get("seen", []): if not who.seen.has(d): return false
+	if n.has("knows") and Gossip.level({"p": known_in(q.from.trim_prefix("person:"), who.get("known", {}))}) < int(n.knows): return false
 	return true
+
+## People in a town talk about whoever helps one of them: what all of them remember together.
+static func known_in(id: String, known: Dictionary) -> int:
+	if not id.contains("/"): return int(known.get(id, {}).get("p", 0))
+	var n := 0
+	for k in known: if k.begins_with(id.get_slice("/", 0) + "/"): n += int(known[k].get("p", 0))
+	return n
 
 static func at_giver(giver: String, who: Dictionary) -> Array: return from.get(giver, []).filter(func(id): return may(all[id], who))
 

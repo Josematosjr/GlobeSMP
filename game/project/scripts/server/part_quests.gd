@@ -21,7 +21,7 @@ func spot(p: Dictionary, o: Dictionary) -> void: s.send(p, "quests_board", o.id.
 
 func fresh() -> Dictionary: return {"open": {}, "done": "", "day": 0, "paid": 0, "taken": {}, "track": "", "count": 0}
 func facts(p: Dictionary) -> Array: return [["quest", "Quests finished", str(int(mine(p).count))]]
-func acts() -> Dictionary: return {"quests_take": 1, "quests_give": 1, "quests_end": 2, "quests_drop": 1, "quests_track": 1}
+func acts() -> Dictionary: return {"quests_take": 1, "quests_give": 1, "quests_end": 2, "quests_drop": 1, "quests_track": 1, "quests_tell": 2}
 
 func joined(p: Dictionary) -> void:
 	var m := mine(p)
@@ -57,7 +57,7 @@ func _index(p: Dictionary) -> void:
 			if q.goals[i].do == "find": s.part("spots").hide(p, "%s#%d" % [id, i], q.goals[i])
 	waits[p.id] = w
 
-func who(p: Dictionary) -> Dictionary: return {"id": p.id, "done": done.get(p.id, {}), "open": mine(p).open, "seen": p.seen, "rep": s.part("rep").levels(p)}
+func who(p: Dictionary) -> Dictionary: return {"id": p.id, "done": done.get(p.id, {}), "open": mine(p).open, "seen": p.seen, "rep": s.part("rep").levels(p), "known": s.part("aliens").mine(p).get("known", {})}
 func has_done(p: Dictionary, id: String) -> bool: return done.get(p.id, {}).has(Quests.code(id))
 func running(p: Dictionary, id: String) -> bool: return mine(p).open.has(id)
 
@@ -138,6 +138,10 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 				_forget(p, id)
 				_index(p)
 		"quests_give": if m.open.has(id): _give(p, id)
+		"quests_tell": # a goal "talk": said to the right one
+			if not m.open.has(id) or not a[1] is int: return
+			var q := Quests.get_quest(id, m.open[id])
+			if a[1] in Quests.open_goals(q, m.open[id].n) and q.goals[a[1]].do == "talk" and _at(p, "person:" + q.goals[a[1]].what): advance(p, id, a[1], 1)
 		"quests_end":
 			if not m.open.has(id) or not a[1] is int: return
 			var q := Quests.get_quest(id, m.open[id])
