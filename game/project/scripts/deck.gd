@@ -39,9 +39,11 @@ const PLANS := {
 			"table": [Vector3(0, 2.4, 0.72), "Ship's systems", 1.5],
 			"bed": [Vector3(-1.2, 1.85, -1.2), "Rest", 1.7],
 			"hold": [Vector3(1.3, 2.1, 2.5), "Open the hold", 1.8],
+			"shelf": [Vector3(-1.5, 2.95, 0.86), "Shelf", 1.5],
 			"locker": [Vector3(-1.3, 2.4, 3.6), "Change equipment", 1.7]},
 		"door": Vector3(1.3, 1.34, -1.58), "door_yaw": PI / 2, "helm": Vector3(0, 2.37, -3.6), "helm_yaw": 0.0, "bed": Vector3(-0.5, 1.34, -1.0),
 		"windows": [[-1, -2.1, 0.3, 2.0, 3.12], [1, -0.85, 0.45, 2.05, 3.12]], # [side, z, z, y, y]
+		"shelf": [Vector3(-1.5, 2.84, 0.58), Vector3(-1.5, 2.84, 0.86), Vector3(-1.5, 2.84, 1.14)], # places for trophies
 		"lamps": [Vector4(0, 3.4, -1.55, 1.0), Vector4(0, 3.4, 0.1, 1.0), Vector4(0, 3.4, 2.2, 1.0), Vector4(0, 3.4, 3.5, 0.8), Vector4(-1.45, 2.25, 0.06, 0.8), Vector4(1.5, 2.25, 1.05, 0.7),
 			Vector4(-1.4, 2.62, 2.2, 0.5), Vector4(0, 4.2, -3.0, 0.7), Vector4(-1.3, 3.3, -4.4, 0.35), Vector4(1.3, 3.3, -4.4, 0.35), Vector4(-0.9, 2.95, -2.35, 0.4), Vector4(0.9, 2.95, -2.35, 0.4)]}}
 

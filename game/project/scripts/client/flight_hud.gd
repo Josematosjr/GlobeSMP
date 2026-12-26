@@ -21,7 +21,7 @@ func setup(player) -> void:
 	visible = false
 
 func step(dt: float) -> void:
-	var on: bool = p.veh != "" and p.c.state == "play" and p.c.cine.mode == ""
+	var on: bool = p.veh != "" and not p.on_deck and p.c.state == "play" and p.c.cine.mode == ""
 	p.c.ui.flight.visible = false
 	_shown = move_toward(_shown, 1.0 if on else 0.0, dt * 3.0)
 	visible = _shown > 0
@@ -55,19 +55,20 @@ func _status() -> String:
 	if p.speed < 8 and p.view.body >= 0: return "HOVERING"
 	return ""
 
+func _room() -> Array: return [["Z", "Walk around"]] if Deck.has(p.c.ents.ships.get(p.veh, {}).get("item", "")) else []
 func _keys() -> Array:
-	if not p.pilot: return [["F", "Get out"], ["V", "View"]]
+	if not p.pilot: return [["F", "Get out"], ["V", "View"]] + _room()
 	match p.veh_info().get("kind", ""):
 		"rover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Faster"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
 		"hover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Boost"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
 		"submersible": return [["W S", "Drive"], ["A D", "Steer"], ["Space C", "Up, down"], ["Shift", "Faster"], ["V", "View"], ["F", "Get out"]]
 	match p.flight.mode:
-		Flight.GROUND: return [["Space", "Lift off"], ["V", "View"], ["F", "Get out"]]
+		Flight.GROUND: return [["Space", "Lift off"], ["V", "View"]] + _room() + [["F", "Get out"]]
 		Flight.LIFT: return []
 		Flight.LAND: return [["W", "Stop landing"]] if p.planet().get("kind", "") != "station" else []
-	if p.flight.auto.on: return [["W S", "Speed"], ["A D", "Take over"], ["V", "View"]]
-	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"]]
-	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"], ["F", "Land"]]
+	if p.flight.auto.on: return [["W S", "Speed"], ["A D", "Take over"], ["V", "View"]] + _room()
+	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"]] + _room()
+	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"]] + _room() + [["F", "Land"]]
 
 func _word(at: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	var f := get_theme_default_font()

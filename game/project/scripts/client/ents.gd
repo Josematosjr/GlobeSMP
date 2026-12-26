@@ -122,6 +122,7 @@ func states(d: Array) -> void: # time, players, animals
 		p.hand = e[8]
 		p.veh = e[9]
 		p.seen = c.now
+		p.deck = e[16] if e.size() > 16 else []
 		if e[11] and ships.has(e[9]):
 			var s: Dictionary = ships[e[9]]
 			if s.b != e[1]: s.show = at.duplicate()
@@ -159,6 +160,7 @@ func step(dt: float) -> void:
 	for id in people:
 		var p: Dictionary = people[id]
 		var fresh: bool = c.now - p.get("seen", -99.0) < 3.0
+		if p.veh != "" and p.get("deck", []).size() == 3: continue # below, once the ships are in their place
 		p.node.visible = fresh and p.veh == "" and near(p.b, p.pos, 260)
 		if c.now - p.get("seen", -99.0) < 0.2 and p.veh == "": for i in 3: p.tp[i] += p.v[i] * dt
 		p.pos = mixp(p.b, p.pos, p.tp, k)
@@ -171,6 +173,7 @@ func step(dt: float) -> void:
 		p.node.animate(dt, p.anim, p.pitch, {"vel": p.v.rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": angle_difference(was, p.body) / maxf(dt, 0.001)})
 		p.node.hold(p.hand)
 	for id in ships: _craft(ships[id], dt, k)
+	for id in people: if people[id].veh != "" and people[id].get("deck", []).size() == 3: _aboard(people[id], dt, k)
 	for id in beasts.keys(): _beast(id, beasts[id], dt, eye)
 	var own: Avatar = c.player.avatar
 	if own and not own.on_step.is_valid():
@@ -187,6 +190,21 @@ func step(dt: float) -> void:
 	if pod_wait <= 0:
 		pod_wait = 0.7
 		_pods()
+
+## Somebody who walks around in the room of a ship. Only those who are in there too see them.
+func _aboard(p: Dictionary, dt: float, k: float) -> void:
+	p.node.visible = p.veh == c.player.veh and c.player.cabin.room.visible and c.now - p.get("seen", -99.0) < 3.0
+	p.pos = p.tp.duplicate()
+	if not p.node.visible: return
+	var to := Vector3(p.deck[0], p.deck[1], p.deck[2])
+	var was: Vector3 = p.get("stands", to)
+	p.stands = was.lerp(to, k) if was.distance_to(to) < 3.0 else to
+	p.yaw = lerp_angle(p.yaw, p.tyaw, k)
+	p.body = lerp_angle(p.body, p.tbody, k)
+	p.node.transform = Transform3D(Basis(c.player.q), c.player.l) * Transform3D(Basis(Vector3.UP, p.body), p.stands)
+	p.node.distance = p.node.position.distance_to(view.cam.position)
+	p.node.animate(dt, p.anim, p.pitch, {"vel": ((p.stands - was) / maxf(dt, 0.001)).rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": 0.0})
+	p.node.hold(p.hand)
 
 ## Somebody took a bite.
 func _crumbs(at: Vector3, id: String) -> void: if id != "": view.bits.pop(at, Meal.color(id), 6, "bite")
@@ -271,7 +289,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 	var n: Vehicle = s.node
 	if s.id == p.veh and view.body == s.b: # the one we sit in is ahead of the server
 		s.show = p.pos()
-		n.visible = p.third > 0
+		n.visible = p.third > 0 or p.cabin.room.visible # from the room one sees the wings through the windows
 		n.transform = Transform3D(Basis(p.q), p.l)
 		var ship: bool = p.veh_info().get("kind", "") == "ship"
 		if ship:

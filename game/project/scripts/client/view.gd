@@ -30,6 +30,7 @@ var near_r := 0.0
 var most := 0 ## triangles of real blocks before the simpler far land takes over, 0: no limit
 var near_gap := 0 ## every column nearer than this, in columns squared, is made of real blocks
 var underwater := false
+var aboard := false ## the eyes are in the room of a ship
 var sea_now := "" ## the water colour of the planet we are on
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var day := 1.0 ## 0 night to 1 day

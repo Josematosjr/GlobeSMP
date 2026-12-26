@@ -48,6 +48,11 @@ var slip := 0.0 ## seconds in which a push carries them on
 var _rush := Vector3.ZERO ## a lunge or a dodge: this speed for so long
 var _rush_t := 0.0
 
+## Walking around in the room of a ship, see deck.gd. The ship flies on meanwhile: yaw, pitch, q and speed are the ship's.
+var on_deck := false
+var deck := Vector3.ZERO ## the feet, in the ship's own metres
+var head := Vector2.ZERO ## yaw and pitch of the eyes in there
+
 ## Vehicle state lives here because the camera, the display and the network all read it.
 var q := Quaternion.IDENTITY ## vehicle attitude in the current frame
 var speed := 0.0
@@ -87,6 +92,7 @@ func in_hand() -> String:
 	if dish != "" and (meal > 0.0 or c.now < dish_until): return Dining.PRE + dish
 	return c.inv[slot][0] if c.inv.size() > slot and c.inv[slot] else ""
 
+func afoot() -> bool: return veh == "" or on_deck ## the hands are free
 func veh_info() -> Dictionary:
 	return Refit.vehicle(c.ents.ships[veh]) if veh != "" and c.ents.ships.has(veh) else {}
 
@@ -99,14 +105,15 @@ func place_at(b: int, p: Array) -> void:
 	pos_ok = true
 
 ## How far a key, or the same button of a controller, is pressed: 0 to 1.
-func down(k: Key) -> float: return Controls.down(k) if c.playing() else 0.0
+func down(k: Key) -> float: return Controls.down(k) if c.playing() and not on_deck else 0.0
 
 func send() -> void:
 	var p := pos()
 	if view.body >= 0 and not Space.flat(planet()): p[0] = fposmod(p[0], planet().width)
-	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
+	var a := [seq, view.body, p[0], p[1], p[2], head.x if on_deck else yaw, head.y if on_deck else pitch, anim(), slot]
 	a.append(attitude() if veh != "" else [])
 	a.append_array([body_yaw, swings, meal > 0.0, fight.wire() if fight else 0])
+	if on_deck: a.append([deck.x, deck.y, deck.z])
 	Net.send_state(a)
 
 func attitude() -> Array: return [q.x, q.y, q.z, q.w]

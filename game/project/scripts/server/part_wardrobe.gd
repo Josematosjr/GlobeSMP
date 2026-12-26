@@ -51,6 +51,8 @@ func _open(p: Dictionary, at: Array) -> void:
 func _at_closet(p: Dictionary) -> bool:
 	if s.part("trade").near(p) and s.part("trade").stand(p).wear().size(): return true # the mirror of a tailor
 	if p.veh == "" and Wear.at_wardrobe(p.b, p.pos): return true
+	var deck: ServerPart = s.part("deck")
+	if deck and deck.place(p) != null and deck._off(s.ships[p.veh], deck.place(p), "locker"): return true # the lockers of a ship
 	var q: Array = p.get("closet", [])
 	return not q.is_empty() and q[0] == p.b and p.veh == "" and s.reach_ok(p, q[1], q[2], q[3]) and Pieces.of(maxi(0, s.near_world(p, q[1], q[2], q[3]).get_block(q[1], q[2], q[3]))).get("dress", false)
 

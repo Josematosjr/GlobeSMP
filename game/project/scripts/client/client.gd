@@ -421,6 +421,7 @@ func _msg(k: String, d: Variant) -> void:
 				if b.has("id"):
 					boarded = now
 					player.board(b.id, b.pilot, b.air)
+					if b.has("deck"): player.walk_in(Vector3(b.deck[0], b.deck[1], b.deck[2]), d.yaw)
 				elif b.has("why"): ui.tip(b.why)
 				show_menu(null)
 				state = "play"
@@ -492,6 +493,8 @@ func _msg(k: String, d: Variant) -> void:
 		"aboard":
 			boarded = now
 			player.board(d.id, d.pilot, d.get("air", false))
+			if d.has("deck"): player.walk_in(Vector3(d.deck[0], d.deck[1], d.deck[2]), d.yaw)
+			elif d.has("sit"): player.sit_down()
 		"nation":
 			if d[1] == null: nations.erase(d[0])
 			else: nations[d[0]] = d[1]
@@ -735,7 +738,7 @@ func _input(e: InputEvent) -> void:
 		if cine.mode != "" and cine.holds_player(): cine.input()
 		elif state == "play" and ui.name_ == "" and menu == null:
 			if mouse_is_free: mouse_free(false)
-			elif player.veh == "" and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: pick(posmod(player.slot + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 9))
+			elif player.afoot() and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: pick(posmod(player.slot + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 9))
 			elif e.button_index == MOUSE_BUTTON_LEFT: player.use_wait = maxf(player.use_wait, 0)
 			if e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: player.tapped |= int(e.button_index)
 		return
@@ -768,7 +771,7 @@ func _input(e: InputEvent) -> void:
 			return
 	match k:
 		KEY_ESCAPE: ui.open("pause")
-		KEY_E: if player.veh == "": ui.open("bag")
+		KEY_E: if player.afoot(): ui.open("bag")
 		KEY_M: ui.open("map")
 		KEY_N: ui.open("nation")
 		KEY_T, KEY_ENTER, KEY_SLASH:
@@ -782,7 +785,7 @@ func _input(e: InputEvent) -> void:
 		KEY_TAB: ui.open("players")
 		KEY_F1: hide_ui = not hide_ui
 		_:
-			if k >= KEY_1 and k <= KEY_9 and player.veh == "": pick(k - KEY_1)
+			if k >= KEY_1 and k <= KEY_9 and player.afoot(): pick(k - KEY_1)
 			else: player.key(k)
 
 func pick(i: int) -> void:

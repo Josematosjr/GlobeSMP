@@ -3,15 +3,16 @@ extends Curved
 ## What a ship looks like from inside, in the ship's own metres and within its real hull: smooth panels, soft furniture, warm
 ## lamps. One mesh and one draw call; the light is worked out in inside.gdshader. The room of a large ship belongs to deck.gd.
 
-const PANEL := Color("7a6e66")
-const PANEL2 := Color("5a525a")
-const DARKER := Color("3a3640")
-const RIB := Color("a39a92")
-const FLOOR := Color("59535a")
-const WOOD := Color("a8703e")
-const WOOD2 := Color("7d5030")
+const PANEL := Color("625d5e")
+const PANEL2 := Color("423f49")
+const DARKER := Color("2e2b34")
+const RIB := Color("827b7a")
+const FLOOR := Color("4b464e")
+const WOOD := Color("7e583b")
+const WOOD2 := Color("5c412f")
 const CREAM := Color("e9dfce")
-const COVER := Color("35508f")
+const COVER := Color(1, 1, 1, 0.76) ## cloth in the colours its owner chose, see CLOTHS
+const SOFA := Color(1, 1, 1, 0.7)
 const LEAF := Color("5f9a48")
 const LEAF2 := Color("3f7a3c")
 const WARM := Color(1.0, 0.76, 0.44)
@@ -22,32 +23,71 @@ var shade := PackedFloat32Array() ## for every corner of the BODY parts, how muc
 var solids := []
 var plain := false ## cloth and wood have no seams of plates
 
-static func of(item: String) -> Array:
-	if not made.has(item):
+const CLOTHS := {"ember": [Color("c4682f"), Color("35508f")], "ocean": [Color("2f7f95"), Color("d8c9a4")], "forest": [Color("5b7d45"), Color("b5813f")], "dusk": [Color("7a5aa0"), Color("c0587a")]}
+const LIGHTS := {"warm": [Color(1.0, 0.8, 0.6), 1.0], "bright": [Color(1.25, 1.2, 1.15), 1.1], "dim": [Color(0.2, 0.15, 0.12), 0.25]}
+static var _task := {} ## item -> number of the thread that builds it
+static var _work := {} ## item -> what it builds
+
+## Builds the room of this craft beside the game, so that nobody waits at the door. True: it is there.
+static func prepare(item: String) -> bool:
+	if made.has(item): return true
+	if not PANES.has(item): return false
+	if not _task.has(item):
 		var h := Inside.new()
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/inside.gdshader")
-		m.set_shader_parameter("sheet", Curved.sheet())
-		var lamps := []
-		var panes := []
-		match item:
-			"ship_pelican":
-				h._pelican()
-				var plan: Dictionary = Deck.PLANS[item]
-				lamps = plan.lamps
-				panes = [Vector4(-1.7, 2.6, -0.9, 0.75), Vector4(1.7, 2.6, -0.2, 0.5), Vector4(0, 4.3, -5.4, 1.1)]
-		m.set_shader_parameter("lamps", lamps)
-		m.set_shader_parameter("lamp_count", lamps.size())
-		m.set_shader_parameter("panes", panes)
-		m.set_shader_parameter("pane_count", panes.size())
-		made[item] = [h.room(m), m]
+		_work[item] = h
+		_task[item] = WorkerThreadPool.add_task(func() -> void: h.arrays = h._all(item))
+	if not WorkerThreadPool.is_task_completed(_task[item]): return false
+	of(item)
+	return true
+
+const PANES := {"ship_pelican": [Vector4(-1.7, 2.6, -0.9, 0.75), Vector4(1.7, 2.6, -0.2, 0.5), Vector4(0, 4.3, -5.4, 1.1)]} ## where light comes in: [place, how large]
+static func has(item: String) -> bool: return PANES.has(item)
+
+## [mesh, material], waits for it if it must.
+static func of(item: String) -> Array:
+	if made.has(item): return made[item]
+	var h: Inside = _work.get(item)
+	if h: WorkerThreadPool.wait_for_task_completion(_task[item])
+	else:
+		h = Inside.new()
+		h.arrays = h._all(item)
+	_work.erase(item)
+	_task.erase(item)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/inside.gdshader")
+	m.set_shader_parameter("sheet", Curved.sheet())
+	var lamps: Array = Deck.PLANS[item].lamps
+	m.set_shader_parameter("lamps", lamps)
+	m.set_shader_parameter("lamp_count", lamps.size())
+	m.set_shader_parameter("panes", PANES[item])
+	m.set_shader_parameter("pane_count", PANES[item].size())
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, h.arrays)
+	mesh.surface_set_material(0, m)
+	made[item] = [mesh, m]
+	furnish(item, {})
 	return made[item]
 
-func room(mat: Material) -> ArrayMesh:
-	var out := ArrayMesh.new()
+## The light and the cloth its owner chose.
+static func furnish(item: String, room: Dictionary) -> void:
+	var m: ShaderMaterial = made[item][1]
+	var cloth: Array = CLOTHS[room.get("cloth", "ember")]
+	m.set_shader_parameter("cloth_a", cloth[0])
+	m.set_shader_parameter("cloth_b", cloth[1])
+	var l: Array = LIGHTS[room.get("light", "warm")]
+	m.set_shader_parameter("lamp_tone", l[0])
+	m.set_shader_parameter("glow", l[1])
+
+var arrays := []
+func _all(item: String) -> Array:
+	match item:
+		"ship_pelican": _pelican()
+	return _room()
+
+func _room() -> Array:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
-	for m in 3: for i in c[m].size(): c[m][i] = Color(c[m][i], [1.0 if c[m][i].a < 0.95 else 0.88, 0.5, 0.0][m])
+	for m in 3: for i in c[m].size(): c[m][i] = Color(c[m][i], [c[m][i].a if c[m][i].a < 0.8 else 1.0 if c[m][i].a < 0.95 else 0.88, 0.5, 0.0][m])
 	arr[Mesh.ARRAY_VERTEX] = v[0] + v[1] + v[2]
 	arr[Mesh.ARRAY_NORMAL] = n[0] + n[1] + n[2]
 	arr[Mesh.ARRAY_COLOR] = c[0] + c[1] + c[2]
@@ -56,9 +96,7 @@ func room(mat: Material) -> ArrayMesh:
 	for i in v[0].size(): dim.append(Vector2(_corner_light(v[0][i], n[0][i]), 0))
 	for i in v[1].size() + v[2].size(): dim.append(Vector2.ONE)
 	arr[Mesh.ARRAY_TEX_UV2] = dim
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	out.surface_set_material(0, mat)
-	return out
+	return arr
 
 ## Darker close to things that stand in the way.
 func _corner_light(p: Vector3, o: Vector3) -> float:
@@ -74,7 +112,7 @@ func _corner_light(p: Vector3, o: Vector3) -> float:
 func soft(at: Vector3, size: Vector3, r: float, col: Color, m := BODY, fine := 1) -> void:
 	var h := size * 0.5
 	var least := minf(size.x, minf(size.y, size.z))
-	if plain: col.a = 0.9
+	if plain and col.a > 0.8: col.a = 0.9
 	if least < 0.032: return box(at, size, col, 0.0, m)
 	r = minf(r, least * 0.49)
 	var k := h - Vector3.ONE * r
@@ -430,18 +468,16 @@ func _lounge() -> void:
 	books(Vector3(-1.52, F + 0.52, 0.47), 0.5, 2, 3)
 	books(Vector3(-1.52, F + 1.0, 0.75), 0.5, 2, 8)
 	pot(Vector3(-1.5, F + 0.52, 1.13), 0.075, Color("c9793a"), 5)
-	up(Vector3(-1.5, F + 1.0, 0.58), [[0.0, 0.06, WOOD2], [0.03, 0.06, WOOD2], [0.035, 0.015, Color("d9a941")], [0.07, 0.015, Color("d9a941")], [0.09, 0.05, Color("e8bb52")], [0.19, 0.075, Color("e8bb52")], [0.19, 0.06, Color("a87a2a")], [0.12, 0.0, Color("a87a2a")]], 12) # a cup
-	up(Vector3(-1.5, F + 1.48, 0.62), [[0.0, 0.05, DARKER], [0.03, 0.05, DARKER], [0.035, 0.02, DARKER], [0.06, 0.02, DARKER]], 10)
-	ball(Vector3(-1.5, F + 1.65, 0.62), 0.105, Color("4f93c9"), Color("6fae5c"))
-	crystal(Vector3(-1.5, F + 1.48, 0.93), 0.17, Color("b78cff"))
-	crystal(Vector3(-1.46, F + 1.48, 1.04), 0.11, Color("8fd8ff"))
+	up(Vector3(-1.5, F + 1.0, 0.6), [[0.0, 0.05, DARKER], [0.03, 0.05, DARKER], [0.035, 0.02, DARKER], [0.06, 0.02, DARKER]], 10)
+	ball(Vector3(-1.5, F + 1.17, 0.6), 0.105, Color("4f93c9"), Color("6fae5c"))
+	for z in Deck.PLANS.ship_pelican.shelf: up(Vector3(z.x, z.y - 0.02, z.z), [[0.0, 0.1, WOOD2], [0.02, 0.1, WOOD2], [0.02, 0.085, Color("d9a941")], [0.021, 0.0, Color("5a3a2a")]], 14) # for what the crew brings home
 	soft(Vector3(-1.53, F + 0.24, 0.66), Vector3(0.24, 0.3, 0.34), 0.03, Color("b98a58"))
 	soft(Vector3(-1.53, F + 0.24, 1.07), Vector3(0.24, 0.3, 0.34), 0.03, Color("8a6a4a"))
 	# sofa under the other window
 	soft(Vector3(1.4, F + 0.16, -0.03), Vector3(0.7, 0.24, 1.62), 0.05, WOOD2, BODY, 3)
-	for k in 2: soft(Vector3(1.34, F + 0.35, -0.4 + k * 0.74), Vector3(0.62, 0.2, 0.73), 0.075, Color("c4682f"), BODY, 2)
-	for k in 2: soft(Vector3(1.61, F + 0.56, -0.4 + k * 0.74), Vector3(0.2, 0.36, 0.72), 0.085, Color("b85f2b"), BODY, 2)
-	for z in [-0.83, 0.77]: soft(Vector3(1.38, F + 0.36, z), Vector3(0.68, 0.36, 0.14), 0.065, Color("b85f2b"))
+	for k in 2: soft(Vector3(1.34, F + 0.35, -0.4 + k * 0.74), Vector3(0.62, 0.2, 0.73), 0.075, SOFA, BODY, 2)
+	for k in 2: soft(Vector3(1.61, F + 0.56, -0.4 + k * 0.74), Vector3(0.2, 0.36, 0.72), 0.085, SOFA.darkened(0.08), BODY, 2)
+	for z in [-0.83, 0.77]: soft(Vector3(1.38, F + 0.36, z), Vector3(0.68, 0.36, 0.14), 0.065, SOFA.darkened(0.08))
 	soft(Vector3(1.42, F + 0.53, -0.58), Vector3(0.14, 0.3, 0.32), 0.065, CREAM)
 	soft(Vector3(1.4, F + 0.52, 0.54), Vector3(0.14, 0.28, 0.3), 0.065, COVER.lightened(0.15))
 	soft(Vector3(1.24, F + 0.457, 0.2), Vector3(0.62, 0.03, 0.34), 0.012, COVER)
@@ -454,7 +490,7 @@ func _lounge() -> void:
 	var c0 := Vector3(0.08, F + 0.006, -1.05)
 	for i in 7:
 		var r0 := 0.66 - i * 0.094
-		up(c0 + Vector3(0, i * 0.0012, 0), [[0.0, r0, [Color("394a86"), CREAM, Color("4d62a8"), Color("394a86"), Color("c98a4a"), Color("4d62a8"), CREAM][i]], [0.0, maxf(0.0, r0 - 0.1), CREAM]], 30)
+		up(c0 + Vector3(0, i * 0.0012, 0), [[0.0, r0, [COVER, CREAM, COVER.lightened(0.0), COVER.darkened(0.1), SOFA, COVER, CREAM][i]], [0.0, maxf(0.0, r0 - 0.1), CREAM]], 30)
 	# the table with the picture of the ship
 	up(Vector3(0, F, 0.72), [[0.0, 0.24, DARKER], [0.05, 0.22, DARKER], [0.09, 0.1, PANEL2], [0.6, 0.1, PANEL2], [0.66, 0.29, RIB], [0.74, 0.32, RIB], [0.78, 0.31, DARKER], [0.78, 0.23, TEAL, GLOW], [0.782, 0.2, Color("16384a")], [0.782, 0.0, Color("16384a")]], 22)
 	for i in 6: soft(Vector3(cos(i * TAU / 6) * 0.27, F + 0.785, 0.72 + sin(i * TAU / 6) * 0.27), Vector3(0.03, 0.012, 0.03), 0.004, WARM if i % 2 else TEAL, GLOW)

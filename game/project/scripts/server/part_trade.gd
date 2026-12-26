@@ -235,6 +235,7 @@ func room(p: Dictionary) -> Dictionary: return mine(p).get("room", {})
 func _room_for(p: Dictionary, d: Trade.Stand) -> void:
 	if d.lodger or d.place == "" or not charge(p, int(Trade.data().services.room.price), "a room at %s" % d.key()): return
 	mine(p).room = {"place": d.place, "b": p.b, "pos": p.pos.duplicate()}
+	s.part("deck").forget(p)
 	p.dirty = true
 	_home(p)
 	s.send(p, "shop_done", "room")
