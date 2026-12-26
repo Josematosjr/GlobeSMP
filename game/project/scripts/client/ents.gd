@@ -31,6 +31,7 @@ func clear() -> void:
 func who(k: Dictionary) -> void:
 	if k.peer == c.me:
 		c.player.avatar.set_skin(k.skin)
+		c.player.avatar.hue = k.get("hue", "")
 		c.player.avatar.set_gear(k.head, k.body, k.back)
 		return
 	if not people.has(k.peer):
@@ -57,6 +58,7 @@ func who(k: Dictionary) -> void:
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
 	p.node.set_gear(k.head, k.body, k.back)
 	p.node.set_off(k.get("off", ""))
+	p.node.hue = k.get("hue", "")
 	p.node.set_skin(k.skin)
 
 func gone(peer: int) -> void:

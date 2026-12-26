@@ -199,7 +199,12 @@ Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: 
 - **Rights**: `act_break` asks `may_break` for every single block, so claims and protected places hold for big tools without extra code. New rules belong into `may_break` or a part's `allow`.
 - **Several blocks at once**: put the changes inside `s.together(b, func(): ...)`. Everybody then gets one message instead of one for each block.
 - **Wind**: a client part may answer `wind(at: Vector3) -> Vector3` (blocks a second). It carries gliders and parachutes, for updrafts or a storm.
-- **How people look in the air**: `anim` 9 glider, 10 parachute, 11 jetpack. The server allows the speed of a glider only while one is open.
+- **Ways through the air**, each with its own feel: free fall (`falls`), glider, jetpack with heat, parachute, rope of a hook. Numbers and formulas are in `gear.gd`, moving in `client/player_air.gd`, poses in `client/air_moves.gd`, wing, canopy and flames in `client/gear_view.gd`, wind lines, trails, ropes and warm air in `client/air_fx.gd`. A new way gets one branch in each, not a file of its own.
+- **How people look in the air**: `anim` 9 glider, 10 parachute, 11 jetpack, 12 free fall, 13 on a rope, 14 tumbling. The next free number is 15. The server allows the speed of a glider only while one is open.
+- **Trails**: `c.ents.flyby.trail(..., thin)` draws all ribbons in one call, 1 for a ship and about 0.2 to 0.4 for a person.
+- **Warm air** rises in one place of every square of 192 blocks over land on the worlds in `Gear.WARM_ON`, the same for everybody and without a message. Worlds with winds of their own answer `wind()` instead.
+- **Grappling hook**: an item with `"hook": true`. The server checks reach and block in `part_gear.gd` and tells people near about the rope; it changes no blocks, so it works on protected ground.
+- **Colour of the nation**: `hue` in what everybody knows about a player. Wings and canopies use it, others may.
 - **Falls**: water poured in the last moment saves the legs, as long as the server lets the water stay.
 
 ### People of the station
