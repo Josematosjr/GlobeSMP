@@ -37,6 +37,15 @@ var _gaze := Vector2.ZERO ## where the head points, sideways and up
 var _blink := 0.0
 var _mood := 0.0
 var _flap := 0.0
+var on_step := Callable() ## told where a foot comes down (seen from the animal) and how hard
+var _size := 1.0
+var _squash := Vector2.ZERO ## springs: value and its speed. The whole body: above 0 tall and thin, below flat and wide
+var _flop := Vector2.ZERO ## ears and tail, always a little late
+var _pull := Vector2.ZERO ## speed of the head
+var _want := Vector2.ZERO
+var _next := 0.0 ## until it looks somewhere else
+var _shake := 0.0 ## seconds left of shaking itself
+var _rest_wait := 6.0
 var _q: Array[Quaternion] = []
 
 func _init(of := 0, number := 0) -> void:
@@ -56,8 +65,7 @@ static func _make(kind_: int, bald: bool, out: Dictionary) -> void:
 	out.images = {0: Coat.new().paint(b.s)}
 
 static func _coat(kind_: int, n: int, shapes: BeastShapes, out: Dictionary) -> void:
-	var c: Array = BeastShapes.COATS[Data.animals[kind_].id][n - 1]
-	out.images[n] = Coat.new().paint(shapes.s, {shapes.c1.to_html(false): Color(c[0]), shapes.c2.to_html(false): Color(c[1])}, n)
+	out.images[n] = Coat.new().paint(BeastShapes.new().build(Data.animals[kind_], shapes.shorn, n).s)
 
 ## The shared parts of a kind, or {} while they are being made. wait: make them now.
 static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
@@ -92,8 +100,9 @@ static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
 	return m
 
 func coat() -> int:
-	var c: Array = BeastShapes.COATS.get(Data.animals[kind].id, [])
-	return (id * 7 + (id >> 3)) % (c.size() + 1) if c.size() and id else 0
+	var n := BeastShapes.coats(Data.animals[kind].id)
+	var h := Coat.h(id, 5, 1) # two of three wear the first one
+	return 0 if n < 2 or h < 0.66 or id == 0 else 1 + int((h - 0.66) / 0.3401 * (n - 1))
 
 ## Puts mesh and coat on as soon as they are ready.
 func dress(bits := 0, wait := false) -> bool:
@@ -119,15 +128,18 @@ func dress(bits := 0, wait := false) -> bool:
 	body.mesh = m.mesh
 	body.skin = m.skin
 	body.material_override = m.coats[n]
-	skel.scale = Vector3.ONE * (0.55 if bits & YOUNG else 1.0)
+	_size = 0.55 if bits & YOUNG else 1.0
+	skel.scale = Vector3.ONE * _size
 	if plan == "quad": skel.set_bone_pose_scale(BeastShapes.HEAD, Vector3.ONE * (1.35 if bits & YOUNG else 1.0))
 	look = bits
 	ready_ = true
 	return true
 
-## Hit: a short red flash and a start.
+## Hit: a short red flash, and it is squeezed and springs back.
 func hurt() -> void:
 	flash = FLASH
+	_squash.y -= 5.5
+	_flop.y += 9.0
 	if _red == null:
 		_red = StandardMaterial3D.new()
 		_red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -142,6 +154,18 @@ func set_far(on: bool) -> void:
 # ------------------------------------------------------------------ moving
 func _rot(b: int, x: float, y := 0.0, z := 0.0) -> void: skel.set_bone_pose_rotation(b, Quaternion.from_euler(Vector3(x, y, z)))
 
+## A spring: starts quickly, goes a little too far and settles. hard: how fast, soft: 1 without overshoot, 0 never stops.
+static func spring(v: Vector2, to: float, hard: float, soft: float, dt: float) -> Vector2:
+	var n := ceili(dt / 0.02)
+	for i in n:
+		v.y += ((to - v.x) * hard * hard - v.y * 2.0 * soft * hard) * dt / n
+		v.x += v.y * dt / n
+	return v
+
+## Whether the steps went past this part of the cycle in the last moment.
+func _beat(was: float, at: float) -> bool: return fposmod(phase - at, 1.0) < fposmod(phase - was, 1.0)
+func _step(x: float, z: float, k: float) -> void: if on_step.is_valid() and not far: on_step.call(Vector3(x, 0.0, z) * _size, k)
+
 ## speed in blocks per second, spin in radians per second, see: where somebody interesting is, seen from the animal
 ## (sideways and up, in radians) or null. Rotation: +x lowers what points forward and swings a hanging leg back.
 func move(dt: float, speed: float, spin: float, see: Variant = null, climb := 0.0) -> void:
@@ -153,6 +177,8 @@ func move(dt: float, speed: float, spin: float, see: Variant = null, climb := 0.
 		if flash <= 0.0: body.material_overlay = null
 	_blink -= dt
 	if _blink < -0.12: _blink = 2.0 + fposmod(time * 13.7 + id, 4.0)
+	_squash = spring(_squash, 0.0, 19.0, 0.3, dt)
+	skel.scale = Vector3(1.0 - _squash.x * 0.55, 1.0 + _squash.x, 1.0 - _squash.x * 0.55) * _size
 	match plan:
 		"quad": _quad(dt, see)
 		"bird": _bird(dt, see)
@@ -174,75 +200,102 @@ func _eyes(b: int) -> void:
 func _drift(k: float, o: float) -> float: return sin(time * k + id * 1.7 + o) * 0.6 + sin(time * k * 0.43 + id * 2.9 + o * 2.0) * 0.4
 
 func _look_at(dt: float, see: Variant, still: float) -> void:
-	var to := Vector2(_drift(0.5, 0.0) * 0.7, _drift(0.37, 4.0) * 0.18) * still
+	_next -= dt
+	if _next < 0.0: # looks at something, holds still, looks at something else
+		var n := Coat.h(int(time * 10.0), id, 3)
+		_next = 0.7 + n * 2.6
+		_want = Vector2((Coat.h(int(time * 10.0), id, 4) - 0.5) * 1.7, (Coat.h(int(time * 10.0), id, 5) - 0.45) * 0.5) if n > 0.25 else Vector2.ZERO
+	var to := _want * still
 	if see is Vector2 and _drift(0.21, 9.0) > -0.35: to = Vector2(clampf(see.x, -1.1, 1.1), clampf(see.y, -0.5, 0.6))
-	_gaze = _gaze.lerp(to, 1.0 - exp(-3.5 * dt))
+	var x := spring(Vector2(_gaze.x, _pull.x), to.x, 11.0, 0.55, dt)
+	var y := spring(Vector2(_gaze.y, _pull.y), to.y, 11.0, 0.6, dt)
+	_gaze = Vector2(x.x, y.x)
+	_pull = Vector2(x.y, y.y)
 
 func _quad(dt: float, see: Variant) -> void:
+	var S := BeastShapes
 	var leg: float = sh.info.leg
 	var hop: bool = sh.info.hop
+	var heavy := clampf((float(sh.info.size) - 1.3) * 1.2, 0.0, 1.0)
 	# running starts at a speed that fits the length of the legs
 	var want := smoothstep(2.6, 4.2, go / sqrt(leg)) if not hop else clampf(go * 2.0, 0.0, 1.0)
 	_run = lerpf(_run, want, 1.0 - exp(-5.0 * dt))
-	var stride := leg * lerpf(2.1, 4.4, _run) # blocks per full cycle of the four legs
+	var stride := leg * lerpf(2.5, 5.0, _run) # blocks per full cycle of the four legs
+	var was := phase
 	phase = fposmod(phase + dt * go / stride, 1.0)
 	var on := clampf(go / (0.35 + leg * 0.3), 0.0, 1.0)
 	var still := 1.0 - on
 	var eat: bool = sh.info.eats and still > 0.6 and see == null and _drift(0.16, 2.0) > 0.12 or look & EATS
-	_eat = lerpf(_eat, 1.0 if eat else 0.0, 1.0 - exp(-2.6 * dt))
+	_eat = lerpf(_eat, 1.0 if eat else 0.0, 1.0 - exp(-4.5 * dt))
 	_look_at(dt, see, still * (1.0 - _eat))
 	var p := phase * TAU
-	var breath := sin(time * 1.7 + id)
+	var breath := sin(time * 1.9 + id)
+	var walk := on * (1.0 - _run)
+	var run := on * _run
+	# now and then it shakes itself from nose to tail, or a small one jumps
+	_rest_wait -= dt
+	if _rest_wait < 0.0:
+		_rest_wait = 7.0 + Coat.h(int(time * 7.0), id, 8) * 14.0
+		if still > 0.9 and _eat < 0.2:
+			_shake = 0.7
+			if look & YOUNG or hop: _squash.y += 4.5
+	_shake = maxf(0.0, _shake - dt)
+	var shake := sin(time * 42.0) * sin(clampf(_shake / 0.7, 0.0, 1.0) * PI) * (0.16 if not sh.info.trunk else 0.0)
 	# legs: back right, front right, back left, front left when walking; back pair then front pair when running
-	var amp := lerpf(0.46, 0.72, _run) * on
+	var amp := lerpf(0.6, 0.92, _run) * on * (1.0 - 0.2 * heavy)
 	for i in 4:
 		var back := i > 1
 		var left := i % 2 == 1
 		var a: float = [0.25, 0.75, 0.5, 0.0][i]
 		var b: float = [0.55, 0.45, 0.06, 0.0][i]
 		if hop: b = 0.5 if not back else 0.0
-		var q := p + lerpf(a, b, _run) * TAU
-		var sw := sin(q) * amp
+		var o := lerpf(a, b, _run)
+		var q := p + o * TAU
+		var sw := sin(q + 0.35 * sin(q)) * amp # quicker forward than back
 		var lift := maxf(0.0, -cos(q)) * on # the leg comes forward
-		var up := (BeastShapes.B1 if back else BeastShapes.F1) + int(left)
-		var out := 0.0
-		if back: _rot(up, sw * 0.95 - lift * 0.1 + 0.02 * breath * still, 0, out)
-		else: _rot(up, sw - lift * 0.16, 0, out)
-		_rot(up + 2, lift * (lerpf(0.75, 1.15, _run) if not back else lerpf(0.55, 0.8, _run)) + (maxf(0.0, -sin(q)) * 0.12 * on if back else 0.0))
-	# body
-	var bob := (absf(sin(p)) * 0.035 * (1.0 - _run) + (sin(p + 0.9) * 0.5 + 0.3) * 0.17 * _run * (1.6 if hop else 1.0)) * leg * on
+		var up := (S.B1 if back else S.F1) + int(left)
+		_rot(up, sw * (0.95 if back else 1.0) - lift * (0.12 if back else 0.2))
+		_rot(up + 2, lift * (lerpf(0.95, 1.3, _run) if not back else lerpf(0.75, 1.0, _run)))
+		if on > 0.5 and (_run > 0.35 or heavy > 0.3) and _beat(was, 0.75 - o): _step(sh.rest[up].x, sh.rest[up].z + leg * 0.3, maxf(run, heavy * 0.6))
+	# body: up and down twice for every walking cycle, a big bound for every running one, squeezed when it lands
+	var air := sin(p + 0.9)
+	var bob := absf(sin(p)) * 0.075 * walk + maxf(0.0, air + 0.35) * 0.2 * run * (1.7 if hop else 1.0) * (1.0 - 0.45 * heavy)
 	var jolt := sin(clampf(flash / FLASH, 0.0, 1.0) * PI)
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(sin(p) * 0.02 * leg * on * (1.0 - _run), bob + jolt * 0.08, 0))
-	var rock := sin(p + 0.35) * 0.11 * _run * on * (1.8 if hop else 1.0)
-	_rot(BeastShapes.HIPS, rock - jolt * 0.12, 0, sin(p) * 0.03 * on * (1.0 - _run))
-	var bend := clampf(turn * 0.14, -0.3, 0.3)
-	_rot(BeastShapes.CHEST, -rock * 1.5 - 0.012 * breath, bend + sin(p) * 0.035 * on * (1.0 - _run), -sin(p) * 0.035 * on * (1.0 - _run))
-	skel.set_bone_pose_scale(BeastShapes.CHEST, Vector3(1.0 + 0.012 * breath, 1.0 + 0.012 * breath, 1.0))
+	var give := (absf(sin(p)) - 0.6) * 0.05 * walk + (air + 0.15) * 0.075 * run * (1.6 if hop else 1.0)
+	skel.scale *= Vector3(1.0 - give * 0.6, 1.0 + give, 1.0 - give * 0.6)
+	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(sin(p) * 0.045 * leg * walk, bob * leg + jolt * 0.1, 0))
+	var rock := sin(p + 0.35) * 0.17 * run * (1.8 if hop else 1.0) * (1.0 - 0.4 * heavy)
+	_rot(S.HIPS, rock - jolt * 0.16, 0, sin(p) * 0.06 * walk + shake)
+	var bend := clampf(turn * 0.17, -0.36, 0.36)
+	_rot(S.CHEST, -rock * 1.4 - 0.014 * breath, bend + sin(p) * 0.05 * walk, -sin(p) * 0.075 * walk - shake * 1.6)
+	skel.set_bone_pose_scale(S.CHEST, Vector3(1.0 + 0.02 * breath * still, 1.0 + 0.026 * breath * still, 1.0))
+	_flop = spring(_flop, (bob - 0.05) * 5.0 * on, 15.0, 0.28, dt)
 	# neck and head: nods with the steps, reaches the grass, looks around
 	var nape: Vector3 = sh.info.nape
 	var from: Vector3 = sh.info.chest
 	var reach := nape - from
-	var down := clampf(atan2(reach.y, reach.z) + asin(clampf((from.y - 0.12) / maxf(reach.length() + 0.35, 0.3), 0.0, 0.96)), 0.0, 2.3) * (1.0 if not sh.info.trunk else 0.0)
+	var down := clampf(atan2(reach.y, reach.z) + asin(clampf((from.y - 0.22) / maxf(reach.length() + 0.35, 0.3), 0.0, 0.96)), 0.0, 2.3 if reach.length() > 0.3 else 0.95) * (1.0 if not sh.info.trunk else 0.0)
 	var share := 0.8 if reach.length() > 0.3 else 0.55
-	var chew := sin(time * 7.0) * 0.05 * _eat
-	var nod := sin(p * 2.0 + 0.6) * 0.05 * on * (1.0 - _run) - rock * 0.5
-	_rot(BeastShapes.NECK, nod + _eat * down * share + _run * on * 0.16 - _gaze.y * 0.35 + jolt * -0.3, _gaze.x * 0.42 + bend * 1.3)
-	_rot(BeastShapes.HEAD, chew - _eat * down * (share - 0.55) - nod * 0.6 - _run * on * 0.1 - _gaze.y * 0.6, _gaze.x * 0.5 + bend * 0.6, _gaze.x * 0.12)
-	_eyes(BeastShapes.EYES)
-	# ears flick now and then and lie back when it runs or is hit
+	var chew := sin(time * 9.0) * 0.09 * _eat
+	var nod := sin(p * 2.0 + 0.6) * 0.09 * walk - rock * 0.55
+	_rot(S.NECK, nod + _eat * down * share + run * 0.18 - _gaze.y * 0.35 + jolt * -0.4, _gaze.x * 0.42 + bend * 1.3, shake * 1.5)
+	_rot(S.HEAD, chew - _eat * down * (share - 0.55) - nod * 0.7 - run * 0.1 - _gaze.y * 0.6, _gaze.x * 0.5 + bend * 0.6, _gaze.x * 0.16 - shake * 2.6)
+	_eyes(S.EYES)
+	# ears and tail follow late; ears flick now and then and lie back when it runs or is hit
 	var f := maxf(0.0, sin(time * 1.3 + id) - 0.93) * 14.0
-	var lie := -(_run * on * 0.5 + jolt * 0.7)
-	var big := sin(time * 1.4 + id) * 0.16 if sh.info.trunk else 0.0
-	_rot(BeastShapes.EAR, lie, big + (-0.3 if sh.info.trunk else 0.0) * _run, sin(time * 22.0) * 0.3 * f)
-	_rot(BeastShapes.EAR_L, lie, -big, -sin(time * 22.0) * 0.2 * maxf(0.0, f - 0.4))
-	var wag := sin(time * (2.1 + 2.0 * on) + id) * (0.16 + 0.12 * on)
-	var lift := (_run * on) * 0.55 + jolt * 0.5
-	_rot(BeastShapes.TAIL, lift - 0.03, wag - bend, 0)
-	_rot(BeastShapes.TAIL2, -lift * 0.4, sin(time * (2.1 + 2.0 * on) + id - 1.1) * 0.3, 0)
+	var lie := -(run * 0.35 + jolt * 0.7)
+	var big := sin(time * 1.4 + id) * 0.2 if sh.info.trunk else 0.0
+	var flap := clampf(_flop.x * 0.55, -0.6, 0.6) + shake * 3.0
+	_rot(S.EAR, lie, big + (-0.3 if sh.info.trunk else 0.0) * _run, flap + sin(time * 26.0) * 0.4 * f)
+	_rot(S.EAR_L, lie, -big, -flap - sin(time * 26.0) * 0.3 * maxf(0.0, f - 0.4))
+	var wag := sin(time * (2.6 + 5.0 * on) + id) * (0.22 + 0.14 * on)
+	var lift := run * 0.6 + jolt * 0.5
+	_rot(S.TAIL, lift - 0.03 + _flop.x * 0.3, wag - bend, shake * 2.0)
+	_rot(S.TAIL2, -lift * 0.4 + _flop.x * 0.35, sin(time * (2.6 + 5.0 * on) + id - 1.1) * 0.4)
 	if sh.info.trunk:
 		var up := maxf(0.0, _drift(0.23, 6.0) - 0.55) * 2.6 * still
-		_rot(BeastShapes.TRUNK, -sin(time * 0.9 + id) * 0.12 - sin(p) * 0.1 * on - up * 0.9, sin(time * 0.6 + id) * 0.14)
-		_rot(BeastShapes.TRUNK2, -sin(time * 0.9 + id - 0.9) * 0.22 - up * 1.3 - 0.1, sin(time * 0.6 + id - 0.8) * 0.2)
+		_rot(S.TRUNK, -sin(time * 0.9 + id) * 0.14 - sin(p) * 0.14 * on - up * 0.9, sin(time * 0.6 + id) * 0.18)
+		_rot(S.TRUNK2, -sin(time * 0.9 + id - 0.9) * 0.26 - up * 1.3 - 0.1, sin(time * 0.6 + id - 0.8) * 0.25)
 
 func _bird(dt: float, see: Variant) -> void:
 	var S := BeastShapes
@@ -269,18 +322,22 @@ func _bird(dt: float, see: Variant) -> void:
 			_rot(S.B_FOOT + i, 0.4)
 		_eyes(S.B_EYES)
 		return
-	phase = fposmod(phase + dt * go / (leg * 2.6), 1.0)
+	var was := phase
+	phase = fposmod(phase + dt * go / (leg * 3.0), 1.0)
 	var p := phase * TAU
 	var fast := smoothstep(1.4, 2.6, go)
 	var peck := maxf(0.0, _drift(0.33, 3.0) - 0.05) * (1.0 - on) if see == null else 0.0
-	_eat = lerpf(_eat, 1.0 if peck > 0.0 and not sh.info.duck else 0.0, 1.0 - exp(-5.0 * dt))
-	var dip := _eat * (0.75 + 0.25 * sin(time * 9.0))
+	_eat = lerpf(_eat, 1.0 if peck > 0.0 and not sh.info.duck else 0.0, 1.0 - exp(-7.0 * dt))
+	var dip := _eat * (0.62 + 0.38 * smoothstep(-0.2, 0.5, sin(time * 11.0))) # quick pecks
 	for i in 2:
 		var q := p + i * PI
-		_rot(S.B_LEG + i, sin(q) * 0.7 * on - dip * 0.55)
+		_rot(S.B_LEG + i, sin(q) * 0.85 * on - dip * 0.55)
+		if fast > 0.5 and _beat(was, 0.75 - i * 0.5): _step(sh.rest[S.B_LEG + i].x, 0.0, 0.4)
 		_rot(S.B_FOOT + i, maxf(0.0, -cos(q)) * 0.9 * on)
-	var waddle := 0.16 if sh.info.duck else 0.05
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, absf(cos(p)) * 0.02 * on + sin(flash / FLASH * PI) * 0.12, 0))
+	var waddle := 0.24 if sh.info.duck else 0.09
+	var hopp := absf(cos(p)) * on
+	skel.scale *= Vector3(1.0 - (hopp - 0.5) * 0.05 * on, 1.0 + (hopp - 0.5) * 0.09 * on, 1.0 - (hopp - 0.5) * 0.05 * on)
+	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, hopp * 0.045 + sin(flash / FLASH * PI) * 0.2, 0))
 	_rot(S.B_BODY, dip * 0.55 + fast * 0.2, sin(p) * waddle * 0.6 * on, sin(p) * waddle * on)
 	# the head stays put while the body walks on under it, then jumps ahead
 	var jerk := (fposmod(phase * 2.0, 1.0) - 0.5) * 0.7 * on * (0.3 if sh.info.duck else 1.0)
@@ -288,7 +345,8 @@ func _bird(dt: float, see: Variant) -> void:
 	_rot(S.B_HEAD, dip * 0.35 + jerk * 0.6 - _gaze.y * 0.5, _gaze.x * 0.6, _gaze.x * 0.2)
 	_rot(S.B_TAIL, sin(time * 2.0 + id) * 0.05 - dip * 0.2, sin(time * 11.0) * 0.35 * maxf(0.0, _drift(0.6, 7.0) - 0.6) * 2.0)
 	_flap = lerpf(_flap, maxf(fast, 1.0 if flash > 0.0 else 0.0), 1.0 - exp(-9.0 * dt))
-	var a := (0.75 + sin(time * 34.0) * 0.55) * _flap + 0.03 * sin(time * 1.6 + id)
+	_flop = spring(_flop, hopp * 0.16, 17.0, 0.3, dt)
+	var a := (0.85 + sin(time * 38.0) * 0.7) * _flap + 0.03 * sin(time * 1.6 + id) + maxf(0.0, _flop.x)
 	_rot(S.B_WING, 0, 0, a)
 	_rot(S.B_WINGL, 0, 0, -a)
 	_eyes(S.B_EYES)
@@ -299,8 +357,10 @@ func _penguin(dt: float) -> void:
 	_look_at(dt, null, 1.0)
 	phase = fposmod(phase + dt * maxf(go, 0.0) / 0.52, 1.0)
 	var p := phase * TAU
-	_rot(S.P_BODY, 0.05 * on, sin(p) * 0.2 * on, sin(p) * 0.17 * on + _drift(0.5, 1.0) * 0.02)
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, absf(sin(p)) * 0.03 * on, 0))
+	_rot(S.P_BODY, 0.05 * on, sin(p) * 0.24 * on, sin(p) * 0.24 * on + _drift(0.5, 1.0) * 0.03)
+	var give := (absf(sin(p)) - 0.5) * 0.08 * on + sin(time * 2.0 + id) * 0.012 * (1.0 - on)
+	skel.scale *= Vector3(1.0 - give * 0.6, 1.0 + give, 1.0 - give * 0.6)
+	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, absf(sin(p)) * 0.045 * on, 0))
 	_rot(S.P_HEAD, -_gaze.y * 0.8 - 0.05 * on, _gaze.x * 0.8 - sin(p) * 0.2 * on, -sin(p) * 0.15 * on)
 	for i in 2: _rot(S.P_LEG + i, -maxf(0.0, sin(p + i * PI)) * 0.5 * on, 0, -sin(p) * 0.17 * on)
 	var out := 0.12 + on * 0.38 + maxf(0.0, _drift(0.4, 5.0) - 0.6) * 1.6 * absf(sin(time * 8.0)) + (0.8 if flash > 0.0 else 0.0)
@@ -311,10 +371,17 @@ func _penguin(dt: float) -> void:
 
 ## Time in the air of one jump, 0 on the ground to 1 at the top, and where in the jump we are.
 func _jump(dt: float, long: float) -> Vector2:
+	var was := phase
 	if go > 0.25 or phase > 0.02: phase = fposmod(phase + dt * maxf(go, 0.9) / long, 1.0)
 	if go <= 0.25 and phase > 0.96: phase = 0.0
 	var k := clampf((phase - 0.18) / 0.72, 0.0, 1.0)
-	return Vector2(sin(k * PI), k)
+	if was > 0.1 and was < 0.9 and (phase >= 0.9 or phase < 0.1): # lands
+		_squash.y -= 3.2
+		_step(0.0, 0.0, 0.8)
+	var air := sin(k * PI)
+	var give := air * 0.1 - sin(clampf(phase / 0.18, 0.0, 1.0) * PI) * (0.13 if phase < 0.18 else 0.0)
+	skel.scale *= Vector3(1.0 - give * 0.6, 1.0 + give, 1.0 - give * 0.6)
+	return Vector2(air, k)
 
 func _hopper(dt: float) -> void:
 	var S := BeastShapes
@@ -358,12 +425,12 @@ func _crab(_dt: float) -> void:
 	phase = fposmod(phase + _dt * go / 0.28, 1.0)
 	var p := phase * TAU
 	# crabs walk sideways: the body turns a quarter while it goes
-	_rot(S.C_BODY, 0, on * PI * 0.42 * (1.0 if id % 2 else -1.0), sin(p * 2.0) * 0.03 * on)
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, sin(time * 1.8 + id) * 0.008 + absf(sin(p)) * 0.02 * on, 0))
+	_rot(S.C_BODY, 0, on * PI * 0.42 * (1.0 if id % 2 else -1.0), sin(p * 2.0) * 0.07 * on)
+	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, sin(time * 1.8 + id) * 0.008 + absf(sin(p)) * 0.035 * on, 0))
 	for i in 3: for l in 2:
 		var q := p + i * 2.1 + l * PI
 		var sg := 1.0 - 2.0 * l
-		_rot(S.C_L1 + i * 2 + l, 0, sin(q) * 0.25 * on, sg * (sin(q) * 0.2 + maxf(0.0, cos(q)) * 0.35) * on)
+		_rot(S.C_L1 + i * 2 + l, 0, sin(q) * 0.38 * on, sg * maxf(0.0, cos(q)) * 0.5 * on)
 	var wave := maxf(0.0, _drift(0.6, 3.0) - 0.3) * (1.0 - on)
 	for l in 2:
 		var sg := 1.0 - 2.0 * l
@@ -393,7 +460,7 @@ func _fish(dt: float, climb: float) -> void:
 	var flat: bool = sh.info.side
 	var bank := -clampf(turn * 0.25, -0.5, 0.5)
 	var bend := clampf(turn * 0.2, -0.4, 0.4)
-	var w := [sin(p + 1.2) * 0.07 * amp, sin(p) * 0.1 * amp, sin(p - 1.1) * 0.3 * amp, sin(p - 2.1) * 0.5 * amp]
+	var w := [sin(p + 1.2) * 0.09 * amp, sin(p) * 0.13 * amp, sin(p - 1.1) * 0.38 * amp, sin(p - 2.1) * 0.66 * amp]
 	if flat:
 		_rot(S.W_MID, -climb, w[1], bank)
 		_rot(S.W_HEAD, 0, -w[0] * 1.5 + bend)
@@ -404,14 +471,19 @@ func _fish(dt: float, climb: float) -> void:
 		_rot(S.W_HEAD, -w[0] * 1.5, bend)
 		_rot(S.W_BACK, w[2] * 0.8, -bend)
 		_rot(S.W_TAIL, w[3] * 0.9, -bend)
-	var f := sin(p * 0.6) * 0.22 + 0.1
+	var give := absf(cos(p)) * 0.03 * amp
+	skel.scale *= Vector3(1.0 - give, 1.0 - give, 1.0 + give * 1.4)
+	if plan == "fish": _blink_side(S.W_EYES)
+	var f := sin(p * 0.6) * 0.3 + 0.1
 	for i in 2: _rot(S.W_FIN + i, sin(p * 0.6 + 0.8) * 0.15, 0, (1.0 - 2.0 * i) * (f if flat else f * 0.7 - 0.15))
+
+func _blink_side(b: int) -> void: skel.set_bone_pose_scale(b, Vector3(1, 0.12 if flash > 0.0 else 1.0, 1))
 
 func _ray(dt: float, climb: float) -> void:
 	var S := BeastShapes
 	phase += dt * (1.3 + go * 0.8)
-	var a := sin(phase) * 0.42
-	var b := sin(phase - 1.0) * 0.55
+	var a := sin(phase + 0.3 * sin(phase)) * 0.5 + 0.06
+	var b := sin(phase - 1.0) * 0.66 + 0.1
 	_rot(S.R_BODY, -climb, 0, -clampf(turn * 0.35, -0.6, 0.6))
 	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, -sin(phase) * 0.06, 0))
 	_rot(S.R_WING, 0, 0, a); _rot(S.R_WINGL, 0, 0, -a)
@@ -423,8 +495,8 @@ func _jelly(dt: float) -> void:
 	var S := BeastShapes
 	phase += dt * (1.7 + go)
 	var c := pow(maxf(0.0, sin(phase)), 1.5) # quick squeeze, slow opening
-	skel.set_bone_pose_scale(S.J_BELL, Vector3(1.0 - 0.1 * c, 1.0 + 0.14 * c, 1.0 - 0.1 * c))
-	skel.set_bone_pose_scale(S.J_RIM, Vector3(1.0 - 0.24 * c, 1.0, 1.0 - 0.24 * c))
+	skel.set_bone_pose_scale(S.J_BELL, Vector3(1.0 - 0.14 * c, 1.0 + 0.22 * c, 1.0 - 0.14 * c))
+	skel.set_bone_pose_scale(S.J_RIM, Vector3(1.0 - 0.3 * c, 1.0, 1.0 - 0.3 * c))
 	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, sin(phase - 0.8) * 0.1, 0))
 	_rot(S.J_BELL, _drift(0.4, 1.0) * 0.18, 0, _drift(0.33, 2.0) * 0.18)
 	_rot(S.J_ARMS, _drift(0.4, 0.2) * -0.25, sin(time * 0.5) * 0.2, _drift(0.33, 1.2) * -0.25)
@@ -435,7 +507,7 @@ func _squid(dt: float, climb: float) -> void:
 	phase += dt * (1.6 + go * 0.9)
 	var c := maxf(0.0, sin(phase)) # arms close and it shoots ahead
 	_rot(S.Q_BODY, -climb, 0, sin(time * 0.7) * 0.08)
-	skel.set_bone_pose_scale(S.Q_BODY, Vector3(1.0 - 0.08 * c, 1.0 - 0.08 * c, 1.0 + 0.06 * c))
+	skel.set_bone_pose_scale(S.Q_BODY, Vector3(1.0 - 0.13 * c, 1.0 - 0.13 * c, 1.0 + 0.14 * c))
 	for i in 3: for l in 2:
 		var sg := 1.0 - 2.0 * l
 		var open := 0.45 * (1.0 - c)

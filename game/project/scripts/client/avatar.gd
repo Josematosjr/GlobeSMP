@@ -29,6 +29,7 @@ var hand_id := "-"
 var fig: Figure
 var extra := {} ## bone name -> Vector3 of angles added on top, for acted scenes
 var swing := 0.0
+var _hangs := false ## a bucket hangs straight down from the hand
 var distance := 0.0 ## from the viewer, set by whoever moves this person; far people move in fewer steps
 var _picture := ""
 var _mood := "calm"
@@ -214,6 +215,8 @@ func arm() -> MeshInstance3D:
 func hold(id: String) -> void:
 	if id == hand_id: return
 	hand_id = id
+	_hangs = ToolArt.kind_of(id) == "bucket"
+	hand.rotation.x = 0.0
 	for c in hand.get_children(): c.queue_free()
 	if id != "": hand.add_child(held_mesh(id, 0.26))
 
@@ -242,7 +245,7 @@ static func _held_mesh(id: String, size: float) -> MeshInstance3D:
 		m.mesh = t[0]
 		m.material_override = t[1]
 		m.scale = Vector3.ONE * size / 0.26
-		m.rotation = Vector3(-1.05, 0, 0)
+		m.rotation = Vector3(0.0 if ToolArt.kind_of(id) == "bucket" else -1.05, 0, 0) # a bucket just hangs
 		return m
 	var mt := StandardMaterial3D.new()
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -308,6 +311,7 @@ var _cape := Vector2.ZERO ## swing angle and speed of whatever hangs down the ba
 var _side := Vector2.ZERO
 var _owed := 0.0
 var _skip := 0
+var on_step := Callable() ## told how hard a foot came down, at a run or after a fall
 
 static func near(a: float, b: float, rate: float, dt: float) -> float: return lerpf(a, b, 1.0 - exp(-rate * dt))
 
@@ -329,7 +333,9 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	var speed := flat.length()
 	var wet := anim in [SWIM, DIVE]
 	var land := anim in [STAND, WALK, RUN, CROUCH]
-	if land and _air > 0.5 and fell < -4.0: _dip = clampf(-fell * 0.055, 0.25, 0.9)
+	if land and _air > 0.5 and fell < -4.0:
+		_dip = clampf(-fell * 0.055, 0.25, 0.9)
+		if on_step.is_valid(): on_step.call(1.0 + _dip * 2.0)
 	_dip = near(_dip, 0.0, 7.0, dt)
 	_move = near(_move, clampf(speed / 1.6, 0, 1) if land else 0.0, 12, dt)
 	_run = near(_run, smoothstep(4.7, 5.8, speed) if land else 0.0, 7, dt)
@@ -351,7 +357,9 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 
 	# ---- walking and running: one cycle is two steps, and its length follows the speed
 	var long := lerpf(lerpf(1.15, 2.1, clampf(speed / 4.4, 0, 1)), 3.0, _run)
+	var was := floori(phase / PI)
 	phase = fposmod(phase + speed * dt / long * TAU * (1.0 if dirf > -0.2 else -1.0), TAU * 4.0)
+	if _run > 0.5 and distance < 24.0 and floori(phase / PI) != was and on_step.is_valid(): on_step.call(0.8)
 	var gait := _move * (1.0 - _air * 0.75)
 	var amp := lerpf(lerpf(0.4, 0.62, clampf(speed / 4.4, 0, 1)), 0.92, _run) * gait * lerpf(1.0, 0.7, _crouch)
 	for i in 2:
@@ -419,7 +427,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	lift = lerpf(lift, 8.0 - l1 - l2, _sit)
 
 	# ---- holding and swinging
-	swing = maxf(0.0, swing - dt * 4.5)
+	swing = maxf(0.0, swing - dt * 3.4)
 	_p[Figure.ARM_R].x = lerpf(_p[Figure.ARM_R].x, _p[Figure.ARM_R].x * 0.55 + 0.28, _hold * (1.0 - _sit))
 	_p[Figure.FORE_R].x += 0.45 * _hold * (1.0 - _run) * (1.0 - _sit)
 
@@ -476,11 +484,12 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		if _swim > 0.001: q = q.slerp(Quaternion.from_euler(_s[b]), _swim)
 		if not extra.is_empty() and extra.has(Figure.NAMES[b]): q *= Quaternion.from_euler(extra[Figure.NAMES[b]])
 		if swing > 0.0:
-			var hit := sin(swing * PI)
-			if b == Figure.ARM_R: q = Quaternion.from_euler(Vector3(hit * 1.35, 0, -hit * 0.25)) * q
-			elif b == Figure.FORE_R: q *= Quaternion(Vector3.RIGHT, hit * 0.35)
-			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, sin(swing * TAU) * 0.16)
+			var hit := _chop(1.0 - swing)
+			if b == Figure.ARM_R: q = Quaternion.from_euler(Vector3(hit * 1.6, 0, -hit * 0.25)) * q
+			elif b == Figure.FORE_R: q *= Quaternion(Vector3.RIGHT, hit * 0.3)
+			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, hit * 0.2)
 		skel.set_bone_pose_rotation(b, q)
+	if _hangs: hand.rotation.x = -skel.get_bone_pose_rotation(Figure.ARM_R).get_euler().x - skel.get_bone_pose_rotation(Figure.FORE_R).get_euler().x
 	var hip: Vector3 = fig.rest[Figure.HIPS]
 	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
 	var tb := Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz)
@@ -491,6 +500,13 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_blink -= dt
 	if _blink < 0.0: _blink = 2.2 + randf() * 3.6
 	mat.set_shader_parameter("blink", clampf(1.0 - absf(_blink - 0.09) / 0.09, 0, 1) if layers and _mood != "asleep" and distance < 12.0 else 0.0)
+
+## How high the arm is while hitting: quickly up, faster down and a little too far, then it settles.
+static func _chop(k: float) -> float:
+	if k < 0.34: return 1.0 - pow(1.0 - k / 0.34, 2.0)
+	if k < 0.54: return lerpf(1.0, -0.22, pow((k - 0.34) / 0.2, 1.6))
+	var t := (k - 0.54) / 0.46
+	return -0.22 * (1.0 - t) * cos(t * 4.0)
 
 ## Smooth path through angles spread evenly over one stroke.
 static func keys(k: Array, t: float) -> float:
