@@ -2519,6 +2519,11 @@
        "clump": true
       },
       {
+       "block": "sunflower",
+       "density": 0.015,
+       "clump": true
+      },
+      {
        "block": "daisy",
        "density": 0.02
       },
