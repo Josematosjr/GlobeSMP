@@ -105,7 +105,7 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -
 	for k in ["rain", "snow", "dust", "ash"]:
 		if w[k] > most: kind = k; most = w[k]
 	if v.underwater: kind = "bubbles"; most = FALL.bubbles.n
-	if kind == "dust": lit = lit.lerp(Vector3(0.22, 0.14, 0.07), 1.0 - v.day) # sand stays sand at night
+	if kind == "dust": lit = lit.lerp(Vector3(0.11, 0.085, 0.065), 1.0 - v.day) # sand stays sand at night
 	_use(fall, kind, FALL.get(kind, {}), most if kind != "" else 0.0, lit)
 	var at := Vector2i(v.ox + int(eye.x), v.oz + int(eye.z))
 	var l := _life(pl.id, v.biome, v.day, v.underwater)
