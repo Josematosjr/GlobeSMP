@@ -247,7 +247,7 @@ func step(dt: float) -> void:
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and (p.third == 0 or p.shoulder > 0.5) and screen == null
+	cross.visible = p.veh == "" and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -285,6 +285,7 @@ func step(dt: float) -> void:
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
+		if game and not game.bag(): h = ""
 		for q in c.parts:
 			var own: String = q.says(p.target, p.held())
 			if own != "":

@@ -85,7 +85,7 @@ def make(id, recipe, count=1, station="crafting_table", group=None, suffix=""):
     recipes.append(r)
 
 
-HINTS = {"seat": "Sit down", "door": "Open", "lamp": "Switch on", "piano": "Play", "telescope": "Look through"}
+HINTS = {"seat": "Sit down", "door": "Open", "lamp": "Switch on", "piano": "Play", "telescope": "Look through", "games": "Play"}
 FULL = [0, 0, 0, 16, 16, 16]
 WALL = {"wall": True, "turns": 4}
 
@@ -172,6 +172,10 @@ piece("bench", "Bench", "Put several in a row for a longer one.", "4 #planks,1 i
 piece("office_chair", "Pilot's Chair", "Comes out of the same workshop as the seats of the ships.", "2 iron_ingot,2 #wool,1 rubber", boxes=[[2, 0, 2, 14, 9.8, 14], [3, 9.8, 1.8, 13, 21, 4]], turns=4, use="seat", seat=[[8, 9.8, 9]], stats=SEAT1, tool=None, color="#d6d2cc")
 piece("coffee_table", "Coffee Table", "A low table for in front of the sofa.", "4 #planks,1 iron_ingot", boxes=[[0.4, 0, 2, 15.6, 7.2, 14]], turns=4)
 piece("round_table", "Round Table", "A small table on one foot.", "2 iron_ingot,1 polished_marble", boxes=[[0.4, 14, 0.4, 15.6, 16, 15.6], [3, 0, 3, 13, 1.2, 13], [6.7, 1.2, 6.7, 9.3, 14, 9.3]], color="#eceae4", tool="pickaxe")
+TOP = [[0, 9.4, 0, 16, 11.8, 16]]
+piece("game_table", "Game Table", "Sit down with others and play cards. Stools come with whoever joins. Two by two blocks.", "8 #planks,1 #wool,1 torch,2 iron_ingot", boxes=TOP + [[8, 0, 8, 16, 9.4, 16]], use="games", light=11,
+      cells=[{}, {"at": [1, 0, 0], "model": "", "light": 0, "boxes": TOP + [[0, 0, 8, 8, 9.4, 16]]}, {"at": [0, 0, 1], "model": "", "light": 0, "boxes": TOP + [[8, 0, 0, 16, 9.4, 8]]}, {"at": [1, 0, 1], "model": "", "light": 0, "boxes": TOP + [[0, 0, 0, 8, 9.4, 8]]}],
+      stats=[("seat", "Up to 6 players"), ("box", "2 by 2 blocks"), ("light", "Light 11")])
 piece("desk", "Desk", "With drawers and a screen. Two blocks wide.", "6 #planks,1 circuit,1 glass", boxes=[[0, 14, 0.6, 16, 16, 15.4], [1, 0, 1.6, 2.6, 12.6, 14.4], [7.5, 16, 4.6, 16, 24.4, 5.6]], turns=4, light=5,
       cells=[{}, {"at": [1, 0, 0], "model": "", "light": 0, "boxes": [[0, 14, 0.6, 16, 16, 15.4], [5, 0, 1.4, 15, 12.6, 14.4], [0, 16, 4.6, 4.5, 24.4, 5.6]]}], stats=[("box", "2 blocks wide"), ("light", "Light 5")])
 piece("bed", "Camp Bed", "Right click to come back here after an accident, for as long as the bed stands.", None, boxes=[[0, 0, 0, 16, 7.5, 16]], model="cot", tints=["#c94a4a"], color="#c94a4a", turns=4, use="bed", tool=None, hard=0.4, seat=[[8, 7.5, 8]], stats=[("bed", "You come back here")])

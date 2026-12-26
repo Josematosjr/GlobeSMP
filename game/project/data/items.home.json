@@ -465,6 +465,7 @@
 {"id":"office_chair","info":"Comes out of the same workshop as the seats of the ships.","type":"Furniture","stats":[{"icon":"seat","text":"Seats 1"}]},
 {"id":"coffee_table","info":"A low table for in front of the sofa.","type":"Furniture"},
 {"id":"round_table","info":"A small table on one foot.","type":"Furniture"},
+{"id":"game_table","info":"Sit down with others and play cards. Stools come with whoever joins. Two by two blocks.","type":"Furniture","stats":[{"icon":"seat","text":"Up to 6 players"},{"icon":"box","text":"2 by 2 blocks"},{"icon":"light","text":"Light 11"}]},
 {"id":"desk","info":"With drawers and a screen. Two blocks wide.","type":"Furniture","stats":[{"icon":"box","text":"2 blocks wide"},{"icon":"light","text":"Light 5"}]},
 {"id":"bed","info":"Right click to come back here after an accident, for as long as the bed stands.","type":"Furniture","stats":[{"icon":"bed","text":"You come back here"}]},
 {"id":"nightstand","info":"Two small drawers beside the bed.","type":"Furniture","stats":[{"icon":"box","text":"9 slots"}]},

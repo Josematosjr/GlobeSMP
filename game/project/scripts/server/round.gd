@@ -18,6 +18,8 @@ var pot := 0
 var until := 0.0 ## server time at which the countdown or the results end
 var at := {} ## {b, x, y, z} of the table, {} for a game that was opened from the menu
 var results: Array = []
+var chairs: Array = [] ## those one can sit on, for a game at a table. Each seat has its "chair". See game_seats.gd.
+var near := {} ## player id -> true: everybody close enough to see the table
 var changed := true ## tell everybody in it how things stand
 var stage: Stage ## its place in space, if it has one
 var rng := RandomNumberGenerator.new()
@@ -38,6 +40,8 @@ func versus(_p: Dictionary, _q: Dictionary) -> bool: return false ## may p hurt 
 func soften(_p: Dictionary, _n: float, _why: String, _by: Dictionary) -> float: return 0.0 ## how much of this damage somebody with lent things takes
 func downed(_p: Dictionary, _by: Dictionary, _why: String) -> void: pass ## no health left, it is full again already. They are not sent home: move them or call out().
 func names() -> Array: return Games.CREW
+func board() -> Dictionary: return {} ## at a table: what everybody who stands around may see, no secrets
+func most() -> int: return mini(int(game.max), chairs.size()) if chairs else int(game.max) ## how many can play here
 
 # ------------------------------------------------------------------ people
 func seat(pid: String) -> Dictionary:
@@ -58,9 +62,10 @@ func say(p: Dictionary, k: String, d := {}) -> void: if not p.is_empty(): s.send
 func show(p: Dictionary) -> void: if not p.is_empty(): s.send(p, "game", ["facts", facts(p).merged({"id": id, "game": game.id})])
 
 func add_bot() -> bool:
-	if seats.size() >= int(game.max): return false
+	if seats.size() >= most(): return false
 	var free := names().filter(func(n): return not seats.any(func(q): return q.name == n))
 	seats.append({"id": "bot:%s:%d" % [id, rng.randi()], "name": free[rng.randi() % free.size()] if free else "Drone %d" % seats.size(), "bot": true, "ready": true, "state": "in"})
+	if chairs: hub.tables.seat(self, seats[-1])
 	changed = true
 	return true
 
@@ -94,5 +99,5 @@ func finish(ranks: Array) -> void: hub.finish(self, ranks)
 
 ## What everybody may know about this game, for the list and the lobby.
 func card() -> Dictionary:
-	return {"id": id, "game": game.id, "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "until": until, "at": at, "results": results, "watching": watchers.size(),
-		"seats": seats.map(func(q): return {"id": q.id, "name": q.name, "bot": q.bot, "ready": q.ready, "state": q.state, "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})}
+	return {"id": id, "game": game.id, "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "most": most(), "until": until, "at": at, "results": results, "watching": watchers.size(),
+		"seats": seats.map(func(q): return {"id": q.id, "name": q.name, "bot": q.bot, "ready": q.ready, "state": q.state, "chair": q.get("chair", -1), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})}
