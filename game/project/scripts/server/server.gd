@@ -543,6 +543,10 @@ func _process(dt: float) -> void:
 		acc.half = 0.0
 	if acc.sec >= 1.0:
 		acc.sec = 0.0
+		if Meter.print_it: # not part of any row
+			t = Meter.now()
+			Meter.paces.append(snappedf(Meter.pace(1), 0.01))
+			began += Meter.now() - t
 		if sky != "" and time > sky_until: set_sky("")
 		if until_empty: # started by a player's own game: close shortly after they leave
 			alone = alone + 1 if players.is_empty() else 0
