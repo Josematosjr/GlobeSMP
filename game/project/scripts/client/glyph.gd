@@ -26,6 +26,7 @@ const ART := {
 	"box": ["bbbbbbbbb", "booobooob", "booobooob", "bbbbybbbb", "boooyooob", "booooooob", "booooooob", "booooooob", "bbbbbbbbb"],
 	"leaf": ["      ll ", "    llLl ", "   lLLll ", " llLLLl  ", " lLLlLl  ", " lLlLl   ", " llLl    ", " llll    ", "ll       "],
 	"bed": ["g        ", "g        ", "gGG rrrr ", "gGGrrrrrr", "grrrrrrrr", "ggggggggg", "g       g", "g       g", "         "],
+	"home": ["    #    ", "   #y#   ", "  #yOy#  ", " #yOOOy# ", "#yOOOOOy#", "#yyGGGyy#", " #GGGGG# ", " #GnGnG# ", " #GGbGG# ", " #GGbGG# ", " ####### "],
 	"durability": [" GGGGGGG ", "gGGGGGGGg", "  ggggg  ", "   ggg   ", "   ggg   ", "  ggggg  ", " GGGGGGG ", " GGGGGGG ", "         "],
 	"pin": ["  GGG  ", " GGGGG ", "GG   GG", "GG   GG", " GGGGG ", "  GGG  ", "   G   ", "   G   "],
 	"arrow": ["    c    ", "    c    ", "   cCc   ", "   cCc   ", "  cCCCc  ", "  cCCCc  ", " cCCcCCc ", " cCc cCc ", "cc     cc"],
