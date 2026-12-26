@@ -75,6 +75,9 @@ func save_options() -> void:
 	for k in opt: f.set_value("game", k, opt[k])
 	f.save("user://settings.cfg")
 
+## One value moved on the settings screen. quality.gd can hook in here.
+func option_changed(_key: String) -> void: apply_options()
+
 func apply_options() -> void:
 	opt.invert = -1.0 if opt.flip else 1.0
 	view.radius = int(opt.view)
@@ -90,7 +93,9 @@ func apply_options() -> void:
 func skin_image() -> Image:
 	var im := Image.new()
 	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == 128: return im
-	return SkinArt.paint(opt.get("look", SkinArt.DEFAULT))
+	var look: Dictionary = opt.get("look", {}).duplicate()
+	look.merge(SkinArt.DEFAULT)
+	return SkinArt.paint(look)
 
 # ------------------------------------------------------------------ menus
 func show_menu(n: Control) -> void:
@@ -113,7 +118,7 @@ func main_menu(problem := "") -> void:
 	name_box.max_length = 20
 	name_box.text_changed.connect(func(t): opt.name = t)
 	var addr := Kit.field("Server address", opt.address, 206)
-	var v := Kit.col([Kit.outlined(Kit.label("GLOBE", 76)), Kit.outlined(Kit.label("Two worlds. One new start.", 18, Color(1, 1, 1, 0.75))), Kit.sized(Control.new(), 0, 18)], 10)
+	var v := Kit.col([Kit.outlined(Kit.head("Globe", 66)), Kit.outlined(Kit.label("Two worlds. One new start.", 18, Color(1, 1, 1, 0.75))), Kit.sized(Control.new(), 0, 18)], 10)
 	if problem != "":
 		var pp := Kit.panel(12, Color(0.25, 0.08, 0.07, 0.9))
 		pp.add_child(Kit.label(problem, 15, Kit.TEXT, true))
@@ -131,7 +136,7 @@ func main_menu(problem := "") -> void:
 				save_options()
 				join(opt.address)), 86, 0)]))
 	v.add_child(Kit.sized(Kit.button("Character", func(): edit_character()), 300, 42))
-	v.add_child(Kit.sized(Kit.button("Settings", func(): _menu_settings()), 300, 42))
+	v.add_child(Kit.sized(Kit.button("Settings", func(): menu_settings()), 300, 42))
 	v.add_child(Kit.sized(Kit.button("Quit", func(): quit()), 300, 42))
 	r.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
@@ -147,10 +152,10 @@ func _named() -> bool:
 	main_menu("Choose a name with 2 to 20 letters first.")
 	return false
 
-func _menu_settings() -> void:
+func menu_settings() -> void:
 	var r := page()
 	var p := Kit.panel(24)
-	p.add_child(Kit.col([Kit.row([Kit.label("Settings", 24), Kit.space(), Kit.button("Back", func(): main_menu())]), ui.settings_body()], 16))
+	p.add_child(Kit.col([Kit.row([Kit.head("Settings", 20), Kit.space(), Kit.button("Back", func(): main_menu())]), ui.settings_body()], 16))
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(p)
@@ -184,7 +189,7 @@ func choose_world() -> void:
 	var cards := Kit.row([], 16)
 	for id in ["earth", "oruna"]:
 		var p := Space.planet(id)
-		var v := Kit.col([Kit.label(p.name, 30, Color(p.sky.day).lightened(0.25)), Kit.label(p.tagline, 15, Kit.TEXT)], 6)
+		var v := Kit.col([Kit.head(p.name, 24, Color(p.sky.day).lightened(0.25)), Kit.label(p.tagline, 15, Kit.TEXT)], 6)
 		for s in p.strengths: v.add_child(Kit.label("+  " + s, 14, Kit.ACCENT, true))
 		for s in p.challenges: v.add_child(Kit.label("-  " + s, 14, Kit.WARM, true))
 		v.add_child(Kit.space())
@@ -196,7 +201,7 @@ func choose_world() -> void:
 		for ch in v.get_children(): if ch is Label: ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cards.add_child(b)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	var all := Kit.col([Kit.outlined(Kit.label("Where will you land?", 32)), Kit.outlined(Kit.label("You can fly to the other one later.", 16, Color(1, 1, 1, 0.8))), Kit.space(), cards], 8)
+	var all := Kit.col([Kit.outlined(Kit.head("Where will you land?", 28)), Kit.outlined(Kit.label("You can fly to the other one later.", 16, Color(1, 1, 1, 0.8))), Kit.space(), cards], 8)
 	for i in 2: all.get_child(i).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var m := MarginContainer.new()
 	for k in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + k, 28)
@@ -384,7 +389,7 @@ func _msg(k: String, d: Variant) -> void:
 			if ui.name_ == "nation": ui.inv_changed()
 		"invite":
 			ui.invites[d[0]] = [d[1], d[2]]
-			ui.tip("%s invited you to join %s. Press N." % [d[2], d[1]])
+			ui.tip("%s invited you to join %s. Press [key:N]." % [d[2], d[1]])
 		"friends":
 			friends = d
 			if ui.name_ == "players": ui.inv_changed()
@@ -520,7 +525,6 @@ func _input(e: InputEvent) -> void:
 	if not e is InputEventKey: return
 	var k: Key = e.physical_keycode if e.physical_keycode else e.keycode
 	if not e.pressed:
-		if k == KEY_TAB and ui.name_ == "players": ui.close()
 		return
 	if e.echo: return
 	if cine.mode != "" and cine.holds_player():
@@ -535,7 +539,7 @@ func _input(e: InputEvent) -> void:
 	if state != "play" or menu != null: return
 	var typing: bool = get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
 	if ui.name_ != "":
-		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation"))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
+		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation") or (k == KEY_TAB and ui.name_ == "players"))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
 			ui.close()
 			get_viewport().set_input_as_handled()
 		return

@@ -174,7 +174,7 @@ func _borders() -> void:
 	var s := pos()
 	if Space.dist(s, Space.POS.meridian) < 420:
 		_to_body(Space.planet("meridian"), s)
-		c.ui.tip("Meridian Station. Land on one of the round pads, then press F.")
+		c.ui.tip("Meridian Station. Land on one of the round pads, then press [key:F].")
 		return
 	for pl in Data.planets:
 		if pl.kind != "station" and Space.altitude(pl, s) < Space.TOP - Space.SEA - 150: 
