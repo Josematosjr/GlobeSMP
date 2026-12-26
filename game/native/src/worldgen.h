@@ -1,6 +1,7 @@
 // Turns the design data into land: a pure function of position, the same on every computer.
 // Only + - * / sqrt and floor are used on floats, because other maths functions differ between compilers.
 #pragma once
+#include <functional>
 #include "voxel.h"
 
 namespace globe {
@@ -117,6 +118,7 @@ struct Builder {
 	virtual void ready(const Generator &) {} // every pad lies in place now, so heights are final
 	virtual void build(const Generator &, std::vector<uint16_t> &, int, int) const {} // write into one column of blocks, runs on worker threads
 	virtual bool far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return false; } // the distant view
+	virtual void lights(const Generator &, const std::function<void(int, int, int)> &) const {} // calls f(x, z, light) for every lit block
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
 inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
@@ -140,6 +142,7 @@ struct Generator {
 	std::vector<uint8_t> layout; // the station's blocks, see station.h
 	std::vector<uint16_t> layout_ids; // block for each number in the layout
 	bool has_liquid = true, any_over = false;
+	float sea_rgb[3] = { 43, 98, 174 }; // the sea from afar
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
 
 	std::vector<Feat> feats;
@@ -319,7 +322,11 @@ struct Generator {
 	float region_d(const Feat &f, double fx, double fz) const {
 		float dx = float(gap_x(int(std::floor(fx)), f.x)), dz = float(fz - f.z), r = f.kind == F_RIFT ? f.len : f.r * (f.kind == F_REGION ? 1.0f : 1.25f);
 		float d = std::sqrt(dx * dx + dz * dz) / r;
-		if (d > 1.6f) return d;
+		if (d > 1.6f || d < 0.2f) return d;
+		if (f.kind == F_REGION && r > 700.0f) { // wide regions have bays and tongues, so nobody sees a circle from above
+			d += n2(fx, fz, r > 3000.0f ? 4096 : r > 1500.0f ? 2048 : 1024, 98) * 0.62f;
+			if (r > 3000.0f) d += n2(fx, fz, 2048, 94) * 0.3f;
+		}
 		return d + n2(fx, fz, 1024, 95) * std::min(0.35f, 260.0f / r) + n2(fx, fz, 256, 96) * std::min(0.3f, 90.0f / r) + n2(fx, fz, 32, 97) * std::min(0.2f, 12.0f / r);
 	}
 	int biome_at(int x, int z) const {
@@ -929,7 +936,7 @@ struct Generator {
 				for (int i = bare; i <= h; i++) {
 					int left = h - i, rad = std::min(4, (left + 2) / 3);
 					rad -= (left % 3 == 1) + (left % 3 == 2 && rad > 2);
-					if (left == 0) rad = 0;
+					if (left < 2) rad = left; // the tip
 					for (int dz = -rad; dz <= rad; dz++)
 						for (int dx = -rad; dx <= rad; dx++)
 							if (std::abs(dx) + std::abs(dz) <= rad + rad / 2) w.put(x + dx, y + i, z + dz, lf, false);
@@ -1038,7 +1045,7 @@ struct Generator {
 				for (int i = h / 3; i <= h + 1; i++) {
 					int left = h + 1 - i, rad = std::min(5, 1 + left / 4);
 					rad -= left % 3;
-					if (rad < 1) rad = left < 3 ? 0 : 1;
+					if (rad < 1) rad = left ? 1 : 0;
 					for (int dz = -rad; dz <= rad + 1; dz++)
 						for (int dx = -rad; dx <= rad + 1; dx++) {
 							int ax = dx > 0 ? dx - 1 : -dx, az = dz > 0 ? dz - 1 : -dz;
@@ -1277,7 +1284,7 @@ struct Generator {
 						if (!column)
 							for (int y = y0; y <= y1; y++) b[sidx(x, y, z)] = f.b && y <= lake ? f.b : 0;
 						uint32_t q = hash2(wx, wz, seed ^ 6800);
-						if (f.a && y0 > 6 && (n2(fx, fz, 16, 124) > 0.1f || column)) {
+						if (f.a && y0 > 6 && (n2(fx, fz, 16, 124) > (REG[f.a].light ? 0.42f : 0.1f) || (column && !REG[f.a].light))) {
 							for (int y = y0 - 2; y < y0; y++) b[sidx(x, y, z)] = f.a;
 							if (y1 < h - 7 && y1 > y0) for (int y = y1 + 1; y < y1 + 3; y++) b[sidx(x, y, z)] = f.a;
 						}
@@ -1592,6 +1599,15 @@ struct Generator {
 		rgb[1] = uint8_t(clampf(c.g * k, 0, 255));
 		rgb[2] = uint8_t(clampf(c.b * k, 0, 255));
 	}
+	// Layered rock from afar: thin layers melt into their average, and broad bands still show.
+	void far_layers(const BiomeDef &bd, int y, uint8_t *rgb) const {
+		float a[3] = { 0, 0, 0 };
+		for (uint16_t id : bd.strata) { a[0] += REG[id].r; a[1] += REG[id].g; a[2] += REG[id].b; }
+		const BlockDef &b = REG[bd.strata[size_t(y / 14) % bd.strata.size()]];
+		const float n = float(bd.strata.size()), q[3] = { float(b.r), float(b.g), float(b.b) };
+		for (int k = 0; k < 3; k++) rgb[k] = uint8_t(lerpf(a[k] / n, q[k], 0.35f));
+	}
+
 	// Colour of the ground seen from far away. Used by distant terrain, globes and the map.
 	// side: colour of a cliff face below this point. Returns the block light shining from the ground, 0 to 15.
 	int far_sample(int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side = nullptr) const {
@@ -1607,18 +1623,26 @@ struct Generator {
 		for (const auto &p : builders) if (p->far(*this, x, z, step, h, rgb, side)) return 0;
 		uint32_t q = hash2(x, z, 99);
 		float shade = 0.95f + 0.10f * h01(q);
-		if (side) tint(side, REG[rock_of(bd, x, z, int(h) - 2)], 0.95f);
+		uint8_t band[3];
+		const bool layered = !bd.strata.empty() && h > SEA && !s.wet;
+		if (layered) far_layers(bd, int(h), band);
+		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[rock_of(bd, x, z, int(h) - 2)], 0.95f); }
 		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return REG[s.fluid].light; }
 		if (has_liquid && h < SEA) {
 			if (ice && (edge_dist(x, z) < D / 26 || (bd.floes && n2(x + 0.5, z + 0.5, 32, 46) > 0.02f))) c = &REG[ice];
 			else {
-				const BlockDef &wd = REG[water];
+				const struct { float r, g, b; } wd = { sea_rgb[0], sea_rgb[1], sea_rgb[2] };
 				float k = clampf((SEA - h) / 34.0f, 0.0f, 1.0f);
 				float r = lerpf(wd.r * 0.95f, wd.r * 0.40f, k), g = lerpf(std::min(255.0f, wd.g * 1.12f), wd.g * 0.55f, k), bl = lerpf(wd.b, wd.b * 0.68f, k);
 				if (bd.sea && k < 0.8f && !bd.heads.empty()) { // reefs shine through
 					const BlockDef &cd = REG[bd.heads[q % bd.heads.size()]];
 					float a = 0.16f * (1.0f - k);
 					r = lerpf(r, cd.r, a); g = lerpf(g, cd.g, a); bl = lerpf(bl, cd.b, a);
+				}
+				if (!bd.sea && (!step || step >= 32)) { // from far away small rivers and ponds melt into their banks
+					const BlockDef &land = REG[bd.top];
+					float a = 0.75f * (1.0f - smooth(5.0f, 16.0f, SEA - h));
+					r = lerpf(r, land.r, a); g = lerpf(g, land.g, a); bl = lerpf(bl, land.b, a);
 				}
 				rgb[0] = uint8_t(r); rgb[1] = uint8_t(g); rgb[2] = uint8_t(bl);
 				h = SEA;
@@ -1643,9 +1667,10 @@ struct Generator {
 			const BlockDef &l = REG[t->leaves ? t->leaves : t->log];
 			float a = std::min(0.8f, bd.canopy * 2.2f), k = shade * 0.94f;
 			rgb[0] = uint8_t(clampf(lerpf(c->r, l.r, a) * k, 0, 255)); rgb[1] = uint8_t(clampf(lerpf(c->g, l.g, a) * k, 0, 255)); rgb[2] = uint8_t(clampf(lerpf(c->b, l.b, a) * k, 0, 255));
-			return 0;
+			return std::max(int(c->light * (1 - a)), int(l.light * a));
 		}
 		if (h > SEA) shade *= 0.9f + 0.2f * smooth(float(SEA), 190.0f, h);
+		if (layered && std::find(bd.strata.begin(), bd.strata.end(), top) != bd.strata.end()) { std::memcpy(rgb, band, 3); return 0; }
 		tint(rgb, *c, shade);
 		return c->light;
 	}

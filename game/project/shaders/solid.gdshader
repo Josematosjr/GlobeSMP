@@ -13,16 +13,24 @@ void vertex() {
 	NORMAL = n;
 #ifdef SIMPLE
 	lit = all_light(n, 0.0);
+#else
+	play = is_loose(la) ? vec2(1.0, f == 2 || f == 3 ? 1.0 : 0.0) : vec2(0.0);
 #endif
 }
 void fragment() {
-	vec3 c = texture(tex, vec3(uvc, layer)).rgb;
 #ifdef SIMPLE
-	ALBEDO = c * lit;
+	vec4 q = texture(tex, vec3(uvc, layer));
+#else
+	vec4 q = natural(-VERTEX.z);
+#endif
+	vec3 c = q.rgb;
+	float glow = shine(q.a);
+#ifdef SIMPLE
+	ALBEDO = c * lit + c * glow;
 }
 #else
 	ALBEDO = c;
-	EMISSION = c * indirect();
+	EMISSION = c * indirect() + c * glow * 1.35;
 }
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);

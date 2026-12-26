@@ -372,6 +372,7 @@ func _forget_land() -> void:
 
 func _msg(k: String, d: Variant) -> void:
 	match k:
+		"lights": view.more_lights(d)
 		"welcome":
 			if Data.leave_out(d.off): _forget_land()
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role

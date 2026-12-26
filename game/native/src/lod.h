@@ -9,7 +9,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 	const int M = LN + 2;
 	struct Slab { int16_t lo = 0, hi = -1; uint8_t biome = 0; bool arch = false; }; // floating islands and arches, one layer
 	std::vector<float> h(M * M);
-	std::vector<uint8_t> c(M * M * 3), cliff(M * M * 3);
+	std::vector<uint8_t> c(M * M * 3), cliff(M * M * 3), lit(M * M);
 	std::vector<Slab> slabs;
 	std::vector<Over> overs;
 	int bx = tx * LN * step, bz = tz * LN * step;
@@ -18,7 +18,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 	for (int z = 0; z < M; z++)
 		for (int x = 0; x < M; x++) {
 			int i = x + z * M, wx = bx + (x - 1) * step + step / 2, wz = bz + (z - 1) * step + step / 2;
-			g.far_sample(wx, wz, step, h[i], &c[i * 3], &cliff[i * 3]);
+			lit[i] = uint8_t(g.far_sample(wx, wz, step, h[i], &c[i * 3], &cliff[i * 3]));
 			for (const Over &o : overs) {
 				int bot, top;
 				if (!g.over_at(o, wx, wz, int(h[i]), bot, top)) continue;
@@ -31,7 +31,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 	const float S = float(step), sink = 0.45f;
 	float X0, X1, Z0, Z1, P[4][3];
 	uint8_t A[4][4];
-	auto col = [&](const uint8_t *rgb, int f) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30); } };
+	auto col = [&](const uint8_t *rgb, int f, int light = 0) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30 + light); } }; // light 0 to 15
 	auto set = [&](int k, float a, float b, float e) { P[k][0] = a; P[k][1] = b; P[k][2] = e; };
 	auto wall = [&](int f, float lo, float y) {
 		switch (f) {
@@ -54,7 +54,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 				const BiomeDef &bd = g.biomes[s.biome];
 				float lo = float(s.lo), hi = s.hi + 1.0f;
 				uint8_t rgb[3];
-				Generator::tint(rgb, REG[s.arch ? bd.rock : bd.top], 1.0f); col(rgb, 2);
+				Generator::tint(rgb, REG[s.arch ? bd.rock : bd.top], 1.0f); col(rgb, 2, REG[s.arch ? bd.rock : bd.top].light);
 				set(0, X0, hi, Z0); set(1, X0, hi, Z1); set(2, X1, hi, Z1); set(3, X1, hi, Z0);
 				out.quad(P, A, false);
 				Generator::tint(rgb, REG[bd.rock], 0.92f); col(rgb, 3);
@@ -77,7 +77,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 			if (edge[3]) Z0 -= lap;
 			if (edge[2]) Z1 += lap;
 			ymin = std::min(ymin, y); ymax = std::max(ymax, y);
-			col(&c[i * 3], 2);
+			col(&c[i * 3], 2, lit[i]);
 			set(0, X0, y, Z0); set(1, X0, y, Z1); set(2, X1, y, Z1); set(3, X1, y, Z0);
 			out.quad(P, A, false);
 			for (int k = 0; k < 4; k++) {
