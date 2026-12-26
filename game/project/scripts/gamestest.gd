@@ -126,8 +126,9 @@ func host() -> void: # Ann
 func guest() -> void: # Ben, at the same time
 	cmd("credits Ben 1000")
 	ok("everybody is asked to join", await wait(func(): return got.has("alert") and got.alert.title == "Orbit", 90))
+	var asks: String = got.get("alert", {}).get("id", "") # another alert may come in between
 	ok("whoever stands near sees the table before joining", await wait(func(): return boards.size() == 1, 3) and rnd.is_empty())
-	Net.act("news_answer", [got.get("alert", {}).get("id", ""), 0])
+	Net.act("news_answer", [asks, 0])
 	ok("yes means being in", await wait(func(): return phase() == Games.LOBBY))
 	await wait(func(): return rnd.stake == 100, 5)
 	await rest(1.0)
