@@ -7,6 +7,9 @@ Start Globe-Server and leave its window open. That is all.
 - To update later: unzip the new kit anywhere and start its Globe-Server. It closes the old one,
   makes a backup, tries the new version on a copy, and only then switches. If anything goes wrong,
   the old version keeps running with its data as it was.
+- Then open the Globe launcher and press Play. The launcher and the game update themselves from
+  here. If the launcher isn't installed yet, its installer is in app/launcher-windows and
+  app/launcher-linux.
 - Type help for commands and stop to save and close.
 - Backups are made every hour while people play, and before every update. Type backups to see
   them and restore to go back to one.

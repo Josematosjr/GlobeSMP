@@ -76,9 +76,29 @@ func scene() -> void:
 	cmd("setblock %d 200 %d loot_vault" % [vault.x, vault.z])
 	cmd("setblock %d 200 %d loot_crate" % [vault.x + 2, vault.z])
 	cmd("setblock %d 200 %d furnace" % [vault.x - 2, vault.z])
+	cmd("fill %d 200 %d %d 205 %d stone" % [at.x + 4, at.z - 8, at.x + 8, at.z - 4]) # with a shaft in it
+	cmd("fill %d 201 %d %d 205 %d air" % [at.x + 6, at.z - 6, at.x + 6, at.z - 6])
 	ok("the admin sets the scene", await wait(func(): return block(vault) == "loot_vault" and block(vault + Vector3i(-2, 0, 0)) == "furnace", 5), block(vault))
 
+## Asks to be let out of the hole, and says where that led: [x, y, z] or [].
+func climb() -> Array:
+	var s: int = P.seq
+	Net.act("climb", [])
+	await wait(func(): return P.seq != s, 2.5)
+	await rest(0.2)
+	return P.pos if P.seq != s else []
+
 func one_ann() -> void:
+	await wait(func(): return block(Vector3i(at.x + 6, 205, at.z - 6)) == "air", 5)
+	for i in 6: # a real player sends where they are 15 times a second
+		stand(-0.5)
+		await rest(0.15)
+	var from: Array = P.pos.duplicate()
+	ok("nobody is moved while they can walk away", (await climb()).is_empty(), str(P.pos))
+	await go(at.x + 6.5, 201.0, at.z - 5.5)
+	var to := await climb()
+	ok("out of a hole in a protected place, back to where they stood", to.size() == 3 and Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]).length() < 3.1, "%s from %s" % [to, from])
+	await go(at.x + 0.5, 200.0, at.z + 0.5)
 	await wait(func(): return peers.has("Ben") and peers.has("Cat"), 30)
 	await rest(12.0)
 	ok("the vault still stands after everyone tried to break it", block(vault) == "loot_vault", block(vault))
@@ -162,6 +182,11 @@ func two_dan() -> void:
 	await looter()
 	await forbidden()
 func two_ann() -> void:
+	await go(at.x + 6.5, 201.0, at.z - 5.5)
+	var to := await climb()
+	var far := Vector2(Space.wrap_dx(Data.planets[0], to[0] - at.x - 0.5), to[2] - at.z - 0.5).length() if to else 0.0
+	ok("who wakes up in a hole gets to the land outside the place", far > 30 and far < 42 and Places.at(0, int(to[0]), int(to[2])).is_empty(), "%s, %.1f blocks from the middle" % [to, far])
+	await go(at.x + 0.5, 200.0, at.z + 0.5)
 	await wait(func(): return chat.has("Dan left") and chat.has("Ben left"), 40)
 	cmd("gamemode creative")
 	await rest(0.3)

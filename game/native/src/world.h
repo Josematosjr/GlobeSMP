@@ -167,6 +167,7 @@ public:
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
+	int pocket(double x, double y, double z, int most) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;
 	bool overlaps(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height) const;
 	godot::Dictionary raycast(int64_t ox, int64_t oz, godot::Vector3 from, godot::Vector3 dir, float len, bool liquids) const;

@@ -62,6 +62,12 @@ static func nearest_site(b: int, x: int, z: int, r: int) -> int:
 	return -1
 static func near_site(b: int, x: int, z: int, r: int) -> bool: return nearest_site(b, x, z, r) >= 0
 
+const POCKET := 8000 ## a hole or closed cave has at most this many blocks of floor; the largest found so far has 3379
+
+## In a hole or closed cave of a place where nobody may dig: the way out is offered here.
+static func stuck(w: GlobeWorld, b: int, pos: Array) -> bool:
+	return not at(b, int(floor(pos[0])), int(floor(pos[2]))).is_empty() and w.pocket(pos[0], pos[1], pos[2], POCKET) > 0
+
 ## Why the plot around this spot can never belong to anyone, or "" when it can.
 static func no_claim(b: int, x: int, z: int) -> String:
 	if Data.planets[b].kind == "station": return "%s belongs to everyone." % Data.planets[b].name

@@ -407,6 +407,53 @@ bool GlobeWorld::sky_open(int64_t x, int y, int64_t z) const {
 	return !c || y > c->sky_top[(x & 31) + (z & 31) * CS];
 }
 
+// How many blocks of floor somebody standing here can walk, jump or swim to when they can't get away: a hole, a crack or a
+// closed cave. 0 when there is a way on (more than `most` blocks, or ground that isn't loaded). Same steps as tools/walk.
+int GlobeWorld::pocket(double px, double py, double pz, int most) const {
+	auto id = [&](int64_t x, int y, int64_t z) { int b = get_block(x, y, z); return b < 0 ? 0 : b; };
+	auto open = [&](int64_t x, int y, int64_t z) { return !REG[id(x, y, z)].solid; };
+	auto wet = [&](int64_t x, int y, int64_t z) { return REG[id(x, y, z)].shape == SHAPE_LIQUID; };
+	auto room = [&](int64_t x, int y, int64_t z) { return y > 0 && y < WH - 1 && open(x, y, z) && open(x, y + 1, z); };
+	auto stand = [&](int64_t x, int y, int64_t z) { return room(x, y, z) && (wet(x, y, z) || !open(x, y - 1, z)); };
+	const int64_t ox = int64_t(std::floor(px)), oz = int64_t(std::floor(pz));
+	std::unordered_set<uint32_t> seen;
+	std::vector<uint32_t> todo;
+	bool out = false;
+	auto add = [&](int64_t x, int y, int64_t z) {
+		int64_t dx = x - ox + 2048, dz = z - oz + 2048;
+		if (dx < 0 || dz < 0 || dx > 4095 || dz > 4095) { out = true; return; }
+		uint32_t k = uint32_t(dx) << 20 | uint32_t(dz) << 8 | uint32_t(y);
+		if (seen.insert(k).second) todo.push_back(k);
+	};
+	auto fall = [&](int64_t x, int y, int64_t z) { // from an open spot down to the floor or the water
+		while (y > 1 && !stand(x, y, z)) y--;
+		if (stand(x, y, z)) add(x, y, z); else out = true;
+	};
+	const int y0 = std::clamp(int(std::floor(py + 0.05)), 1, WH - 2);
+	for (double a : { -0.29, 0.29 }) for (double b : { -0.29, 0.29 }) { // feet can rest on the edge of a block
+		int64_t x = int64_t(std::floor(px + a)), z = int64_t(std::floor(pz + b));
+		if (!is_loaded(x, z)) return 0;
+		if (stand(x, y0, z)) add(x, y0, z);
+	}
+	if (todo.empty()) fall(ox, y0, oz);
+	static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+	while (!out && !todo.empty()) {
+		uint32_t k = todo.back(); todo.pop_back();
+		int64_t x = int64_t(k >> 20) - 2048 + ox, z = int64_t(k >> 8 & 4095) - 2048 + oz;
+		int y = int(k & 255);
+		for (int i = 0; i < 4; i++) {
+			int64_t a = x + DX[i], b = z + DZ[i];
+			if (b < 0 || b >= gen->D) continue;
+			if (!is_loaded(a, b)) return 0;
+			if (room(a, y, b)) fall(a, y, b);
+			if (open(x, y + 2, z) && stand(a, y + 1, b)) add(a, y + 1, b);
+		}
+		if (wet(x, y, z)) for (int t : { y + 1, y - 1 }) if (room(x, t, z) && wet(x, t, z)) add(x, t, z);
+		if (int(seen.size()) > most) return 0;
+	}
+	return out ? 0 : int(seen.size());
+}
+
 // ---------------------------------------------------------------- collision
 bool GlobeWorld::overlaps(int64_t bx, int64_t bz, Vector3 p, float half, float hgt) const {
 	for (int64_t z = bz + int64_t(std::floor(p.z - half)); z <= bz + int64_t(std::floor(p.z + half)); z++)
@@ -784,7 +831,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");

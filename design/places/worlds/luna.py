@@ -1,6 +1,6 @@
 """Built places of Luna, first set: the Quiet Works, where Meridian Station was made. Drawings in _luna.py."""
 from worlds._fit import fit
-from worlds import _luna as d
+from worlds import _luna as d, _luna2 as e
 
 fit("luna_tranquility_base", "Tranquility Base", "luna", 46108, 18787, d.tranquility_base(), "settlement",
     "The heart of the Quiet Works. Every chair faces Earth.", lights=2,
@@ -13,3 +13,17 @@ fit("luna_helion_field", "Helion Field", "luna", 24684, 16763, d.helion_field(),
 fit("luna_unlit_door", "The Unlit Door", "luna", 65114, 7962, d.unlit_door(), "underground",
     "The dig that ended everything. They found a door under the dust, older than the dust.",
     chests=[((0, -53, -10), "ancient", "vault"), ((-15, -53, 7), "science", "chest"), ((-34, 1, -30), "science", "crate")])
+
+# ---- second set
+fit("luna_quiet_dish", "The Quiet Dish", "luna", 76543, 25180, e.quiet_dish(), "industrial",
+    "On the side that never sees Earth. They wanted to hear something else for once.", lights=1,
+    chests=[((8, 2, 56), "science", "chest")])
+fit("luna_underlight", "Underlight", "luna", 28781, 15912, e.underlight(), "settlement",
+    "A street under forty blocks of stone, with a sky made of lamps.", lights=1,
+    chests=[((-57, -39, -24), "settlement", "crate"), ((34, -39, 25), "settlement", "crate"), ((60, -39, 24), "science", "chest"), ((-18, -39, -24), "industrial", "crate")])
+fit("luna_boneyard", "The Boneyard", "luna", 51949, 16754, e.boneyard(), "industrial",
+    "Ships that came home and were never fixed. Every piece has a number.", lights=1,
+    chests=[((-48, 2, -26), "shipwreck", "chest"), ((40, 1, -34), "science", "crate"), ((-8, 1, 46), "industrial", "crate")])
+fit("luna_last_light", "Last Light", "luna", 43764, 39271, e.last_light(), "industrial",
+    "The sun never climbs over the rim here, so they built something tall enough to reach it.", lights=2,
+    chests=[((-26, -16, -16), "science", "chest"), ((-6, 1, 6), "farm", "crate")])
