@@ -74,6 +74,8 @@ func _ready() -> void:
 	station_proxy = StationView.new()
 	add_child(station_proxy)
 
+## Columns of real blocks around the player. The station's light copy takes over further out.
+func near_radius() -> int: return mini(radius, 8) if body == Station.body() else radius
 func core(id: String) -> GlobeWorld:
 	if not cores.has(id):
 		var w := Data.make_world(id)
@@ -239,7 +241,7 @@ func render(dt: float, eye: Vector3) -> void:
 			rs.global_shader_parameter_set("g_to_render", Projection(Transform3D(Basis(), Vector3(eye.x, 0, eye.z))))
 		var near := eye.y < 620.0
 		here().poll()
-		near_r = here().update_view(eye, radius, clampf(7000.0 + maxf(0, alt) * 5.0, 7000, 30000), near, 2500)
+		near_r = here().update_view(eye, near_radius(), clampf(7000.0 + maxf(0, alt) * 5.0, 7000, 30000), near, 2500)
 		if not near: near_r = 0.0
 	else:
 		var p := {}
