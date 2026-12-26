@@ -21,7 +21,9 @@ static func _cells(b: int) -> Dictionary:
 	var pl: Dictionary = Data.planets[b]
 	var out := {}
 	var nc: int = maxi(1, pl.width / CELL)
-	for p in Data.places.get(pl.id, []):
+	var all: Array = Data.places.get(pl.id, [])
+	# built places first: a town at the foot of a famous mountain is the town's ground
+	for p in all.filter(func(q): return q.has("pieces")) + all.filter(func(q): return not q.has("pieces")):
 		var r := protects(p)
 		if r <= 0 or Data.places_off.has(p.id): continue
 		for cz in range(floori(float(p.z - r) / CELL), floori(float(p.z + r) / CELL) + 1):
