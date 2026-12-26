@@ -5,6 +5,7 @@ extends "res://scripts/coretest.gd"
 class Ear extends "res://scripts/server/server.gd": ## a server that writes down what it sends
 	var sent := []
 	func send(p: Dictionary, kind: String, data: Variant = null) -> void: sent.append([p.id, kind, data])
+	func send_to(peers: Array, k: String, d: Variant = null) -> void: for q in peers: if players.has(q): send(players[q], k, d)
 
 func _ready() -> void:
 	s = Ear.new()

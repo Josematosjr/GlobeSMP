@@ -111,6 +111,36 @@ func around(b: int, pos: Array, r: float, by: Dictionary, own := false, ask := t
 		var k: Dictionary = Data.animals[q[1].kind]
 		out.append({"beast": q[0], "a": q[1], "size": Vector2(Creatures.half(k), Creatures.tall(k))})
 	return _boxes(out)
+## The same, but only who could get into the way of something that flies from pos along dir in the next moment.
+func ahead(b: int, pos: Array, dir: Vector3, far: float, by: Dictionary) -> Array:
+	var out := []
+	const STEP := 2.6 ## what somebody can move in that time, and half of their height
+	var wide: float = Data.planets[b].width
+	var reach := far * 0.5 + STEP
+	var mid := [pos[0] + dir.x * far * 0.5, pos[1] + dir.y * far * 0.5, pos[2] + dir.z * far * 0.5]
+	var mine_: String = by.get("player", "")
+	for q in s.nearby.people(b, mid, reach):
+		var at: Array = q.pos
+		var dz: float = at[2] - mid[2]
+		if absf(dz) > reach: continue
+		var dx: float = at[0] - mid[0]
+		if absf(dx) > wide * 0.5: dx -= signf(dx) * wide
+		if absf(dx) > reach: continue
+		var to := Vector3(dx, at[1] + 0.9 - mid[1], dz)
+		if (to - dir * clampf(to.dot(dir), -far * 0.5, far * 0.5)).length_squared() > STEP * STEP: continue
+		if q.ready and q.started and q.b == b and q.veh == "" and q.id != mine_: out.append({"p": q, "size": Vector3(0.3, 1.8, 0.3)})
+	if by.has("beast") or by.get("only", "") == "players": return out
+	for id in s.nearby.beasts(b, mid, reach):
+		var a: Dictionary = s.beasts[b][id]
+		var dz: float = a.z - mid[2]
+		var dx: float = a.x - mid[0]
+		if absf(dx) > wide * 0.5: dx -= signf(dx) * wide
+		if absf(dz) > reach + 6.0 or absf(dx) > reach + 6.0: continue # most are much farther away
+		var k: Dictionary = Data.animals[a.kind]
+		var half := Creatures.half(k)
+		var to := Vector3(dx, a.y + Creatures.tall(k) * 0.5 - mid[1], dz)
+		if (to - dir * clampf(to.dot(dir), -far * 0.5, far * 0.5)).length() < half + Creatures.tall(k) * 0.5 + 1.7: out.append({"beast": id, "a": a, "size": Vector3(half, Creatures.tall(k), half)})
+	return out
 func _boxes(l: Array) -> Array:
 	for e in l: e.size = Vector3(e.size.x, e.size.y, e.size.x)
 	return l
@@ -246,7 +276,7 @@ func _wear_off(q: Dictionary) -> void: s.wear(q, Game.SLOT_OF.off)
 ## Everybody near sees and hears it: [whose peer, how, from where]
 func _clash(q: Dictionary, how: String, by := {}) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how, _list(by.pos) if by.has("pos") else []])
 func near(b: int, pos: Array, r: float, kind: String, d: Variant) -> void:
-	for p in s.nearby.people(b, pos, r): if p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r: s.send(p, kind, d)
+	s.send_to(s.nearby.people(b, pos, r).filter(func(p): return p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r).map(func(p): return p.peer), kind, d)
 
 ## The last one who hurt them, if that was a moment ago.
 func culprit(q: Dictionary, by: Dictionary) -> Dictionary:
@@ -536,7 +566,9 @@ func bits(p: Dictionary) -> int:
 
 # ------------------------------------------------------------------ time
 func frame(dt: float) -> void:
+	var t0 := Meter.now()
 	shots.frame(dt)
+	Meter.add('zz shots', t0)
 	if loading: _load()
 	npc.frame()
 	if blows.is_empty(): return
@@ -549,11 +581,21 @@ func step(_dt: float) -> void: if ill: _sick()
 
 ## Each game hears whom its player may hurt, when that changes: it aims at them and shows it.
 func slow(_dt: float) -> void:
+	var free := {} ## who has switched it on and stands on free land
+	var special := {} ## for whom something else may count: a match, a bounty
+	for p in s.players.values():
+		if not p.ready or p.b < 0 or p.veh != "": continue
+		if mine(p).get("pvp", false) and p.mode != "creative" and _open(p): free[p.id] = true
+		if deciders.any(func(d): return d.has_say(p)): special[p.id] = true
 	for p in s.players.values():
 		if not p.ready or not p.started: continue
 		var l := []
 		if p.b >= 0 and p.veh == "":
-			for q in s.nearby.people(p.b, p.pos, 90.0): if q.ready and q.b == p.b and q.id != p.id and q.veh == "" and shots.gap(p.b, p.pos, q.pos).length() < 90 and may({"player": p.id}, q): l.append(q.peer)
+			var by := {"player": p.id}
+			if special or free.has(p.id): for q in s.nearby.people(p.b, p.pos, 90.0):
+				if q.id == p.id or not q.ready or q.b != p.b or q.veh != "": continue
+				var ask: bool = special.has(p.id) or special.has(q.id)
+				if (ask or free.has(p.id) and free.has(q.id)) and shots.gap(p.b, p.pos, q.pos).length() < 90 and (not ask or may(by, q)): l.append(q.peer)
 		if told.get(p.id, []) == l: continue
 		told[p.id] = l
 		s.send(p, "foes", l)

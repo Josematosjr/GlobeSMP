@@ -53,7 +53,7 @@ func gap(b: int, a: Array, z: Array) -> Vector3: # from a to z, the short way ro
 func place(sh: Dictionary, p: Vector3) -> Array:
 	return [fposmod(sh.o[0] + p.x, Data.planets[sh.b].width) if sh.b >= 0 and Data.planets[sh.b].kind != "station" else sh.o[0] + p.x, sh.o[1] + p.y, sh.o[2] + p.z]
 func _tell(sh: Dictionary, kind: String, d: Array) -> void:
-	for peer in sh.seen: if s.players.has(peer): s.send(s.players[peer], kind, d)
+	s.send_to(sh.seen, kind, d)
 
 func frame(dt: float) -> void:
 	if smoke and smoke[0].until < s.time: smoke.pop_front()
@@ -85,9 +85,9 @@ func _fly(sh: Dictionary) -> void:
 	# who is in the way
 	if sh.look <= beat:
 		sh.look = beat + 4
-		var half: float = sh.v.length() * Arms.TICK * 2.5 # only along the way until it looks again, and nobody gets far in that time
-		if sh.k.has("fuse"): sh.near = c.around(sh.b, place(sh, a), half * 2.0 + 4.0, sh.by, false, false) # it may turn round
-		else: sh.near = c.around(sh.b, place(sh, Arms.at(sh.p0, sh.v, sh.g, sh.t + Arms.TICK * 2.5)), half + 4.0, sh.by, false, false)
+		if sh.b < 0: sh.near = []
+		elif sh.k.has("fuse"): sh.near = c.around(sh.b, place(sh, a), sh.v.length() * Arms.TICK * 5.0 + 4.0, sh.by, false, false) # it may turn round
+		else: sh.near = c.ahead(sh.b, place(sh, a), dir, sh.v.length() * Arms.TICK * 4.0, sh.by) # only until it looks again
 	var best := far
 	var found := {}
 	for e in sh.near:
@@ -162,7 +162,7 @@ func boom(b: int, pos: Array, r: float, hit: float, what: String, by := {}) -> v
 	if what == "smoke":
 		smoke.append({"b": b, "pos": pos, "r": r, "until": s.time + SMOKE})
 		smoke.sort_custom(func(x, y): return x.until < y.until)
-	for p in s.players.values(): if p.ready and p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN: s.send(p, "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
+	s.send_to(s.players.values().filter(func(p): return p.ready and p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN).map(func(p): return p.peer), "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
 	for q in s.parts: q.boom(b, pos, r, what, by)
 	if what == "smoke" or b < 0: return
 	var w: GlobeWorld = s.world(b)

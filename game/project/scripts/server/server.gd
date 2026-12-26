@@ -162,6 +162,15 @@ func send(p: Dictionary, kind: String, data: Variant = null) -> void:
 	if p.peer in multiplayer.get_peers():
 		Net._s_msg.rpc_id(p.peer, kind, data)
 		Meter.weigh(kind, data)
+## The same message for many at once: a good deal cheaper than one send for each. peers: their connections.
+func send_to(peers: Array, kind: String, data: Variant = null) -> void:
+	var here := multiplayer.get_peers()
+	var n := 0
+	for q in peers:
+		if not q in here: continue
+		Net._s_msg.rpc_id(q, kind, data)
+		n += 1
+	if n: Meter.weigh(kind, data, n)
 func tell(p: Dictionary, text: String, color := "") -> void: send(p, "chat", ["", text, color])
 func broadcast(kind: String, data: Variant) -> void:
 	for p in players.values(): if p.ready: send(p, kind, data)

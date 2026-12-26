@@ -298,6 +298,7 @@ func stops(p: Dictionary, kind: String, a: Array) -> bool:
 	return true
 
 ## The next three are asked by the fighting (part_combat.gd). Inside a game only its own rules count.
+func has_say(p: Dictionary) -> bool: return inside(p)
 func versus(p: Dictionary, q: Dictionary) -> int:
 	if not inside(p) and not inside(q): return 0
 	var r := round_of(p)

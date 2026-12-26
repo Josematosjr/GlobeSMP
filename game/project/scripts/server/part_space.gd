@@ -82,6 +82,7 @@ func _aimed(by: Dictionary, pilot: Dictionary, ship: Dictionary) -> bool:
 
 func shot_hit(what: Variant, shot: Dictionary, _at: Array) -> void: if s.ships.has(what): harm(s.ships[what], shot.hit, shot.by)
 
+func has_say(p: Dictionary) -> bool: return p.b < 0
 func versus(p: Dictionary, q: Dictionary) -> int: ## in open space it is enough that both have switched fighting on
 	return 1 if p.b < 0 and q.b < 0 and _fight().mine(p).pvp and _fight().mine(q).pvp and not Refit.quiet(-1, q.pos) else 0
 
