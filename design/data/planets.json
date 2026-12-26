@@ -117,13 +117,18 @@
      "mix": [
       {
        "top": "shell_sand",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 64
       },
       {
        "top": "gravel",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 64
+      },
+      {
+       "top": "sea_moss_rock",
+       "share": 0.08,
+       "size_blocks": 32
       }
      ],
      "patches": [
@@ -234,13 +239,18 @@
      "mix": [
       {
        "top": "vent_rock",
-       "share": 0.09,
+       "share": 0.12,
        "size_blocks": 64
       },
       {
        "top": "silt",
-       "share": 0.165,
+       "share": 0.22,
        "size_blocks": 128
+      },
+      {
+       "top": "barnacle_rock",
+       "share": 0.1,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -384,13 +394,18 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.21,
+       "share": 0.28,
        "size_blocks": 64
       },
       {
        "top": "pink_sand",
-       "share": 0.112,
+       "share": 0.15,
        "size_blocks": 32
+      },
+      {
+       "top": "sea_moss_rock",
+       "share": 0.08,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -470,18 +485,23 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.21,
+       "share": 0.28,
        "size_blocks": 128
       },
       {
        "top": "shell_sand",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
+       "top": "river_stones",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -557,25 +577,30 @@
       },
       {
        "block": "daisy",
-       "density": 0.02
+       "density": 0.025
       },
       {
        "block": "wildflower",
-       "density": 0.02
+       "density": 0.025
       },
       {
        "block": "poppy",
-       "density": 0.03,
+       "density": 0.05,
        "clump": true
       },
       {
        "block": "bluebell",
+       "density": 0.05,
+       "clump": true
+      },
+      {
+       "block": "lavender",
        "density": 0.03,
        "clump": true
       },
       {
        "block": "clover",
-       "density": 0.06,
+       "density": 0.08,
        "clump": true
       },
       {
@@ -596,18 +621,23 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.18,
+       "share": 0.24,
        "size_blocks": 32
       },
       {
        "top": "bloom_grass",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
+       "top": "coarse_dirt",
+       "share": 0.035,
+       "size_blocks": 24
+      },
+      {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -721,12 +751,17 @@
       },
       {
        "block": "bluebell",
-       "density": 0.06,
+       "density": 0.07,
        "clump": true
       },
       {
        "block": "lavender",
-       "density": 0.03,
+       "density": 0.04,
+       "clump": true
+      },
+      {
+       "block": "clover",
+       "density": 0.05,
        "clump": true
       },
       {
@@ -745,18 +780,23 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.165,
+       "share": 0.22,
        "size_blocks": 32
       },
       {
        "top": "leaf_litter",
-       "share": 0.12,
-       "size_blocks": 32
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "moss_block",
+       "share": 0.09,
+       "size_blocks": 24
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -876,18 +916,23 @@
      "mix": [
       {
        "top": "pine_litter",
-       "share": 0.165,
-       "size_blocks": 32
+       "share": 0.22,
+       "size_blocks": 24
       },
       {
        "top": "moss_block",
-       "share": 0.075,
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "lush_grass",
+       "share": 0.06,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -981,18 +1026,23 @@
      "mix": [
       {
        "top": "permafrost",
-       "share": 0.098,
+       "share": 0.13,
        "size_blocks": 32
       },
       {
        "top": "golden_moss",
-       "share": 0.053,
+       "share": 0.07,
+       "size_blocks": 24
+      },
+      {
+       "top": "sparkle_snow",
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1059,18 +1109,18 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.188,
+       "share": 0.25,
        "size_blocks": 64
       },
       {
        "top": "striped_ice",
-       "share": 0.045,
+       "share": 0.06,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1167,18 +1217,23 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 128
       },
       {
        "top": "cracked_mud",
-       "share": 0.038,
+       "share": 0.05,
        "size_blocks": 32
       },
       {
-       "top": "lichen_rock",
+       "top": "red_sand",
        "share": 0.07,
-       "size_blocks": 32,
+       "size_blocks": 64
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1284,18 +1339,23 @@
      "mix": [
       {
        "top": "steppe_grass",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.038,
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
+       "top": "red_clay",
+       "share": 0.06,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1424,18 +1484,23 @@
      "mix": [
       {
        "top": "moss_block",
-       "share": 0.12,
-       "size_blocks": 32
+       "share": 0.16,
+       "size_blocks": 24
       },
       {
        "top": "leaf_litter",
-       "share": 0.075,
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "lush_grass",
+       "share": 0.18,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1547,18 +1612,23 @@
      "mix": [
       {
        "top": "peat",
-       "share": 0.165,
+       "share": 0.22,
        "size_blocks": 32
       },
       {
        "top": "moss_block",
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "silt",
        "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1627,15 +1697,29 @@
      "plants": [
       {
        "block": "tall_grass",
-       "density": 0.12
+       "density": 0.14
       },
       {
        "block": "daisy",
        "density": 0.03
       },
       {
+       "block": "fern",
+       "density": 0.02
+      },
+      {
        "block": "lavender",
-       "density": 0.04,
+       "density": 0.05,
+       "clump": true
+      },
+      {
+       "block": "poppy",
+       "density": 0.03,
+       "clump": true
+      },
+      {
+       "block": "clover",
+       "density": 0.05,
        "clump": true
       }
      ],
@@ -1650,24 +1734,35 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "bloom_grass",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
+       "top": "coarse_dirt",
+       "share": 0.07,
+       "size_blocks": 24
+      },
+      {
        "top": "andesite",
-       "share": 0.098,
+       "share": 0.119,
+       "size_blocks": 32,
+       "rock": true
+      },
+      {
+       "top": "diorite",
+       "share": 0.068,
        "size_blocks": 32,
        "rock": true
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1757,18 +1852,23 @@
      "mix": [
       {
        "top": "red_clay",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       },
       {
+       "top": "orange_claystone",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -1879,18 +1979,23 @@
      "mix": [
       {
        "top": "bloom_grass",
-       "share": 0.18,
+       "share": 0.24,
        "size_blocks": 32
       },
       {
        "top": "lush_grass",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
-       "top": "lichen_rock",
+       "top": "moss_block",
        "share": 0.07,
-       "size_blocks": 32,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2011,18 +2116,23 @@
      "mix": [
       {
        "top": "leaf_litter",
-       "share": 0.21,
-       "size_blocks": 32
+       "share": 0.28,
+       "size_blocks": 24
       },
       {
        "top": "moss_block",
-       "share": 0.045,
-       "size_blocks": 32
+       "share": 0.06,
+       "size_blocks": 24
+      },
+      {
+       "top": "coarse_dirt",
+       "share": 0.05,
+       "size_blocks": 24
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2124,18 +2234,23 @@
      "mix": [
       {
        "top": "pine_litter",
-       "share": 0.21,
-       "size_blocks": 32
+       "share": 0.28,
+       "size_blocks": 24
       },
       {
        "top": "moss_block",
-       "share": 0.12,
-       "size_blocks": 32
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "root_block",
+       "share": 0.03,
+       "size_blocks": 24
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2238,18 +2353,23 @@
      "mix": [
       {
        "top": "moss_block",
-       "share": 0.12,
-       "size_blocks": 32
+       "share": 0.16,
+       "size_blocks": 24
       },
       {
        "top": "lush_grass",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
+       "top": "leaf_litter",
+       "share": 0.06,
+       "size_blocks": 24
+      },
+      {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2351,18 +2471,23 @@
      "mix": [
       {
        "top": "red_clay",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.075,
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "sand",
+       "share": 0.1,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2436,18 +2561,23 @@
      "mix": [
       {
        "top": "peat",
-       "share": 0.165,
+       "share": 0.22,
        "size_blocks": 32
       },
       {
        "top": "silt",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
+       "top": "moss_block",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2505,31 +2635,36 @@
      "plants": [
       {
        "block": "lavender",
-       "density": 0.07,
+       "density": 0.11,
        "clump": true
       },
       {
        "block": "poppy",
-       "density": 0.06,
+       "density": 0.09,
        "clump": true
       },
       {
        "block": "tulip",
-       "density": 0.05,
+       "density": 0.08,
+       "clump": true
+      },
+      {
+       "block": "bluebell",
+       "density": 0.07,
        "clump": true
       },
       {
        "block": "sunflower",
-       "density": 0.015,
+       "density": 0.02,
        "clump": true
       },
       {
        "block": "daisy",
-       "density": 0.02
+       "density": 0.03
       },
       {
        "block": "tall_grass",
-       "density": 0.1
+       "density": 0.12
       }
      ],
      "animals": [
@@ -2541,18 +2676,18 @@
      "mix": [
       {
        "top": "bloom_grass",
-       "share": 0.27,
+       "share": 0.36,
        "size_blocks": 32
       },
       {
        "top": "lush_grass",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2616,18 +2751,23 @@
      "mix": [
       {
        "top": "black_sand",
-       "share": 0.075,
-       "size_blocks": 32
+       "share": 0.1,
+       "size_blocks": 24
       },
       {
        "top": "moss_block",
-       "share": 0.075,
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "tuff",
+       "share": 0.08,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2707,18 +2847,23 @@
      "mix": [
       {
        "top": "tuff",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "pumice",
-       "share": 0.075,
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "char_sand",
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -2816,12 +2961,17 @@
      "mix": [
       {
        "top": "kelp_mat",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "barnacle_rock",
-       "share": 0.105,
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "river_stones",
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -2906,18 +3056,23 @@
      "mix": [
       {
        "top": "savanna_grass",
-       "share": 0.165,
+       "share": 0.22,
        "size_blocks": 32
       },
       {
        "top": "coarse_dirt",
-       "share": 0.053,
+       "share": 0.07,
+       "size_blocks": 24
+      },
+      {
+       "top": "bloom_grass",
+       "share": 0.05,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -3026,18 +3181,23 @@
      "mix": [
       {
        "top": "savanna_grass",
-       "share": 0.15,
-       "size_blocks": 32
+       "share": 0.2,
+       "size_blocks": 24
       },
       {
        "top": "red_clay",
-       "share": 0.045,
+       "share": 0.06,
        "size_blocks": 32
       },
       {
+       "top": "chalk",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -3124,13 +3284,18 @@
      "mix": [
       {
        "top": "river_stones",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "silt",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 64
+      },
+      {
+       "top": "barnacle_rock",
+       "share": 0.1,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -3218,18 +3383,18 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.18,
-       "size_blocks": 32
+       "share": 0.24,
+       "size_blocks": 24
       },
       {
        "top": "sand",
-       "share": 0.09,
-       "size_blocks": 32
+       "share": 0.12,
+       "size_blocks": 24
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -3285,18 +3450,18 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.038,
+       "share": 0.05,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.07,
-       "size_blocks": 32,
+       "share": 0.1,
+       "size_blocks": 24,
        "rock": true
       }
      ],
@@ -3419,13 +3584,18 @@
      "mix": [
       {
        "top": "shell_sand",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 64
       },
       {
        "top": "white_sand",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 64
+      },
+      {
+       "top": "kelp_mat",
+       "share": 0.06,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -4406,13 +4576,18 @@
      "mix": [
       {
        "top": "teal_sand",
-       "share": 0.18,
+       "share": 0.24,
        "size_blocks": 64
       },
       {
        "top": "violet_sand",
-       "share": 0.09,
+       "share": 0.12,
        "size_blocks": 32
+      },
+      {
+       "top": "bubble_rock",
+       "share": 0.05,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -4513,12 +4688,17 @@
      "mix": [
       {
        "top": "teal_rock",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 64
       },
       {
        "top": "violet_sand",
-       "share": 0.12,
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "vent_rock",
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -4587,12 +4767,12 @@
      "mix": [
       {
        "top": "teal_sand",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 64
       },
       {
        "top": "pink_sand",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -4697,13 +4877,18 @@
      "mix": [
       {
        "top": "goldleaf_turf",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "rose_turf",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
+      },
+      {
+       "top": "spore_soil",
+       "share": 0.04,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -4817,13 +5002,18 @@
      "mix": [
       {
        "top": "amber_turf",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
        "top": "leaf_litter",
-       "share": 0.105,
-       "size_blocks": 32
+       "share": 0.14,
+       "size_blocks": 24
+      },
+      {
+       "top": "golden_moss",
+       "share": 0.14,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -4917,13 +5107,18 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "spore_soil",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
+      },
+      {
+       "top": "star_moss",
+       "share": 0.1,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -5010,12 +5205,12 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "violet_sand",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       }
      ],
@@ -5111,12 +5306,17 @@
      "mix": [
       {
        "top": "violet_sand",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 64
       },
       {
        "top": "scoria",
-       "share": 0.045,
+       "share": 0.06,
+       "size_blocks": 32
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.07,
        "size_blocks": 32
       }
      ],
@@ -5214,12 +5414,12 @@
      "mix": [
       {
        "top": "rose_turf",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "crimson_turf",
-       "share": 0.09,
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -5289,11 +5489,16 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.165,
+       "share": 0.22,
        "size_blocks": 64
       },
       {
        "top": "violet_ice",
+       "share": 0.08,
+       "size_blocks": 32
+      },
+      {
+       "top": "striped_ice",
        "share": 0.06,
        "size_blocks": 32
       }
@@ -5389,12 +5594,12 @@
      "mix": [
       {
        "top": "red_clay",
-       "share": 0.09,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "whorl_stone",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       }
      ],
@@ -5497,13 +5702,18 @@
      "mix": [
       {
        "top": "rose_turf",
-       "share": 0.195,
-       "size_blocks": 32
+       "share": 0.26,
+       "size_blocks": 24
       },
       {
        "top": "spore_soil",
-       "share": 0.075,
-       "size_blocks": 32
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.07,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -5607,13 +5817,18 @@
      "mix": [
       {
        "top": "glow_turf",
-       "share": 0.225,
-       "size_blocks": 32
+       "share": 0.3,
+       "size_blocks": 24
       },
       {
        "top": "star_moss",
-       "share": 0.09,
-       "size_blocks": 32
+       "share": 0.12,
+       "size_blocks": 24
+      },
+      {
+       "top": "peat",
+       "share": 0.1,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -5702,13 +5917,18 @@
      "mix": [
       {
        "top": "glow_turf",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "rose_turf",
-       "share": 0.06,
-       "size_blocks": 32
+       "share": 0.08,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.1,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -5787,12 +6007,12 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       }
      ],
@@ -5891,13 +6111,13 @@
      "mix": [
       {
        "top": "rose_turf",
-       "share": 0.075,
-       "size_blocks": 32
+       "share": 0.1,
+       "size_blocks": 24
       },
       {
        "top": "red_moss",
-       "share": 0.18,
-       "size_blocks": 32
+       "share": 0.24,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -6025,13 +6245,18 @@
      "mix": [
       {
        "top": "teal_sand",
-       "share": 0.195,
+       "share": 0.26,
        "size_blocks": 32
       },
       {
        "top": "violet_sand",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
+      },
+      {
+       "top": "tide_stone",
+       "share": 0.08,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -6110,12 +6335,12 @@
      "mix": [
       {
        "top": "char_sand",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "whorl_stone",
-       "share": 0.038,
+       "share": 0.05,
        "size_blocks": 32
       }
      ],
@@ -6179,12 +6404,12 @@
      "mix": [
       {
        "top": "pink_sand",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "violet_sand",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       }
      ],
@@ -6252,13 +6477,13 @@
      "mix": [
       {
        "top": "brimstone",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "golden_moss",
-       "share": 0.06,
-       "size_blocks": 32
+       "share": 0.08,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -6340,12 +6565,12 @@
      "mix": [
       {
        "top": "iron_crust",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
        "top": "red_clay",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -6425,13 +6650,18 @@
      "mix": [
       {
        "top": "malachite",
-       "share": 0.045,
-       "size_blocks": 32
+       "share": 0.06,
+       "size_blocks": 24
       },
       {
        "top": "teal_rock",
-       "share": 0.09,
+       "share": 0.12,
        "size_blocks": 32
+      },
+      {
+       "top": "golden_moss",
+       "share": 0.1,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -6506,13 +6736,18 @@
      "mix": [
       {
        "top": "white_clay",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "sparkle_snow",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
+      },
+      {
+       "top": "star_moss",
+       "share": 0.07,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -6588,12 +6823,12 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       }
      ],
@@ -6684,13 +6919,18 @@
      "mix": [
       {
        "top": "spore_soil",
-       "share": 0.15,
-       "size_blocks": 32
+       "share": 0.2,
+       "size_blocks": 24
       },
       {
        "top": "glow_turf",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
+      },
+      {
+       "top": "star_moss",
+       "share": 0.1,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -6762,13 +7002,13 @@
      "mix": [
       {
        "top": "star_moss",
-       "share": 0.12,
-       "size_blocks": 32
+       "share": 0.16,
+       "size_blocks": 24
       },
       {
        "top": "golden_moss",
-       "share": 0.105,
-       "size_blocks": 32
+       "share": 0.14,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -6842,13 +7082,18 @@
      "mix": [
       {
        "top": "spore_soil",
-       "share": 0.18,
-       "size_blocks": 32
+       "share": 0.24,
+       "size_blocks": 24
       },
       {
        "top": "peat",
-       "share": 0.105,
-       "size_blocks": 32
+       "share": 0.14,
+       "size_blocks": 24
+      },
+      {
+       "top": "glow_turf",
+       "share": 0.1,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -6925,12 +7170,12 @@
      "mix": [
       {
        "top": "golden_moss",
-       "share": 0.135,
-       "size_blocks": 32
+       "share": 0.18,
+       "size_blocks": 24
       },
       {
        "top": "rose_turf",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -7003,13 +7248,13 @@
      "mix": [
       {
        "top": "star_moss",
-       "share": 0.195,
+       "share": 0.26,
        "size_blocks": 32
       },
       {
        "top": "glow_turf",
-       "share": 0.075,
-       "size_blocks": 32
+       "share": 0.1,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -7084,13 +7329,18 @@
      "mix": [
       {
        "top": "spore_soil",
-       "share": 0.15,
-       "size_blocks": 32
+       "share": 0.2,
+       "size_blocks": 24
       },
       {
        "top": "star_moss",
-       "share": 0.09,
-       "size_blocks": 32
+       "share": 0.12,
+       "size_blocks": 24
+      },
+      {
+       "top": "root_block",
+       "share": 0.03,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -7177,12 +7427,17 @@
      "mix": [
       {
        "top": "ochre_rock",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.09,
+       "share": 0.12,
+       "size_blocks": 32
+      },
+      {
+       "top": "whorl_stone",
+       "share": 0.05,
        "size_blocks": 32
       }
      ],
@@ -7903,12 +8158,12 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 64
       },
       {
        "top": "anorthosite",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       }
      ],
@@ -7968,17 +8223,17 @@
      "mix": [
       {
        "top": "silver_dust",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 64
       },
       {
        "top": "breccia",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       },
       {
        "top": "anorthosite",
-       "share": 0.098,
+       "share": 0.119,
        "size_blocks": 32,
        "rock": true
       }
@@ -8044,12 +8299,12 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 64
       },
       {
        "top": "breccia",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -8109,12 +8364,12 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.21,
+       "share": 0.28,
        "size_blocks": 128
       },
       {
        "top": "moon_basalt",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       }
      ],
@@ -8163,12 +8418,12 @@
      "mix": [
       {
        "top": "anorthosite",
-       "share": 0.09,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "regolith",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 64
       }
      ],
@@ -8218,17 +8473,17 @@
      "mix": [
       {
        "top": "anorthosite",
-       "share": 0.165,
+       "share": 0.22,
        "size_blocks": 64
       },
       {
        "top": "breccia",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       },
       {
        "top": "anorthosite",
-       "share": 0.154,
+       "share": 0.187,
        "size_blocks": 32,
        "rock": true
       }
@@ -8273,7 +8528,7 @@
      "mix": [
       {
        "top": "silver_dust",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 128
       }
      ],
@@ -8328,13 +8583,13 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
        "top": "moon_glass",
-       "share": 0.045,
-       "size_blocks": 32
+       "share": 0.06,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -8395,12 +8650,12 @@
      "mix": [
       {
        "top": "striped_ice",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       },
       {
        "top": "titan_dust",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 64
       }
      ],
@@ -8711,12 +8966,12 @@
      "mix": [
       {
        "top": "char_sand",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "scoria",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       }
      ],
@@ -8784,13 +9039,18 @@
      "mix": [
       {
        "top": "char_sand",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 64
       },
       {
        "top": "scoria",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
+      },
+      {
+       "top": "ember_glass",
+       "share": 0.02,
+       "size_blocks": 24
       }
      ],
      "patches": [
@@ -8856,12 +9116,12 @@
      "mix": [
       {
        "top": "iron_crust",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       },
       {
        "top": "tuff",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       }
      ],
@@ -8931,13 +9191,13 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "ember_glass",
-       "share": 0.022,
-       "size_blocks": 32
+       "share": 0.03,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -8993,12 +9253,12 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.21,
+       "share": 0.28,
        "size_blocks": 32
       },
       {
        "top": "iron_crust",
-       "share": 0.075,
+       "share": 0.1,
        "size_blocks": 32
       }
      ],
@@ -9055,12 +9315,12 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "iron_crust",
-       "share": 0.14,
+       "share": 0.17,
        "size_blocks": 32,
        "rock": true
       }
@@ -9111,12 +9371,12 @@
      "mix": [
       {
        "top": "pumice",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -9173,12 +9433,12 @@
      "mix": [
       {
        "top": "brimstone",
-       "share": 0.225,
+       "share": 0.3,
        "size_blocks": 32
       },
       {
        "top": "scoria",
-       "share": 0.06,
+       "share": 0.08,
        "size_blocks": 32
       }
      ],
@@ -9247,12 +9507,12 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -9302,12 +9562,12 @@
      "mix": [
       {
        "top": "ember_glass",
-       "share": 0.03,
-       "size_blocks": 32
+       "share": 0.04,
+       "size_blocks": 24
       },
       {
        "top": "scoria",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       }
      ],
@@ -9728,12 +9988,12 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.225,
+       "share": 0.3,
        "size_blocks": 128
       },
       {
        "top": "packed_snow",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -9794,12 +10054,17 @@
      "mix": [
       {
        "top": "striped_ice",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 64
       },
       {
        "top": "teal_ice",
-       "share": 0.075,
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "sparkle_snow",
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -9866,12 +10131,12 @@
      "mix": [
       {
        "top": "teal_ice",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       },
       {
        "top": "sparkle_snow",
-       "share": 0.135,
+       "share": 0.18,
        "size_blocks": 32
       }
      ],
@@ -9932,12 +10197,12 @@
      "mix": [
       {
        "top": "violet_ice",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "frost_rock",
-       "share": 0.105,
+       "share": 0.14,
        "size_blocks": 32
       }
      ],
@@ -9989,12 +10254,12 @@
      "mix": [
       {
        "top": "striped_ice",
-       "share": 0.225,
+       "share": 0.3,
        "size_blocks": 64
       },
       {
        "top": "teal_ice",
-       "share": 0.09,
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -10060,13 +10325,18 @@
      "mix": [
       {
        "top": "teal_ice",
-       "share": 0.105,
-       "size_blocks": 32
+       "share": 0.14,
+       "size_blocks": 24
       },
       {
        "top": "violet_ice",
-       "share": 0.105,
-       "size_blocks": 32
+       "share": 0.14,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.07,
+       "size_blocks": 24
       }
      ],
      "patches": []
@@ -10115,12 +10385,12 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 64
       },
       {
        "top": "frost_rock",
-       "share": 0.14,
+       "share": 0.17,
        "size_blocks": 32,
        "rock": true
       }
@@ -10172,12 +10442,12 @@
      "mix": [
       {
        "top": "violet_ice",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       },
       {
        "top": "teal_ice",
-       "share": 0.12,
+       "share": 0.16,
        "size_blocks": 32
       }
      ],
@@ -10238,13 +10508,18 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.15,
+       "share": 0.2,
        "size_blocks": 32
       },
       {
        "top": "frost_rock",
-       "share": 0.045,
+       "share": 0.06,
        "size_blocks": 32
+      },
+      {
+       "top": "amber_ice",
+       "share": 0.04,
+       "size_blocks": 24
       }
      ],
      "patches": []

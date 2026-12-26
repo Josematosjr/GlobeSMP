@@ -120,7 +120,7 @@ func one_ann() -> void:
 	# lamps
 	await put("floor_lamp", 4, 0, 4)
 	use(4, 1, 4)
-	ok("a lamp switches on", await now(4, 0, 4, "floor_lamp~on") and see(4, 1, 4) == "floor_lamp~part1-on", see(4, 1, 4))
+	ok("a lamp switches on", await now(4, 0, 4, "floor_lamp~on") and await now(4, 1, 4, "floor_lamp~part1-on"), see(4, 1, 4))
 	# a piece never goes where there is no room
 	cmd("setblock %d %d %d stone" % [at.x - 5, at.y + 1, at.z + 3])
 	await rest(0.3)
