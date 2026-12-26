@@ -36,7 +36,7 @@ WOODS = [("oak", "Oak", "#6b4f2f", "#3f7034", "#b58d57"), ("birch", "Birch", "#d
          ("cherry", "Cherry", "#6b3d44", "#f0a8c8", "#e7b1a4"), ("maple", "Maple", "#7a6250", "#cc5f30", "#c98a58"), ("redwood", "Redwood", "#7d4028", "#3c6b3f", "#a8543a"),
          ("mangrove", "Mangrove", "#6a4a3e", "#3f7f3a", "#8a4136"), ("cypress", "Cypress", "#8a7a68", "#3b6640", "#cdb98c"), ("bamboo", "Bamboo", "#8fae3c", "#6fae3f", "#d9c25e"),
          ("goldleaf", "Goldleaf", "#e6d8c4", "#e3ad3a", "#e9cf9a"), ("duskwood", "Duskwood", "#3d2b52", "#7b4ba0", "#6d4d8f"),
-         ("crimson", "Crimsonwood", "#c8692e", "#b0343f", "#c7703e"), ("glowcap", "Glowcap", "#e8dcc8", "#3fb6c8", "#b9c8d8")]
+         ("crimson", "Crimsonwood", "#c8692e", "#b0343f", "#c7703e"), ("glowcap", "Glowcap", "#e8dcc8", "#2f98ae", "#b9c8d8")]
 FRUIT = dict(oak="apple", goldleaf="ember_fruit", cherry="cherries", palm="coconut", crimson="star_fruit")
 for i, n, lg, lf, pl in WOODS:
     b(f"{i}_log", f"{n} Log", lg, "log", 1.5, "axe", groups=["logs"])

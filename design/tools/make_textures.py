@@ -394,8 +394,8 @@ def crystal(T, glow=0.55):
     ids, seam = cells(T.r, 3, 3, 0.9, 0.7)
     lv = tones(T.r, 9, [-1.4, -0.6, 0.2, 0.9, 1.6])
     side = ((X * 2 + Y) // 5) % 2
-    T.t += lv[ids] + side * 0.5; T.t[seam] += 1.6
-    T.glow[:] = np.clip(glow + (lv[ids] + side * 0.5) * 0.12 + seam * 0.3, 0.1, 1.0)
+    T.t += lv[ids] * 1.25 + side * 0.5 - 0.5; T.t[seam] += 2.0
+    T.glow[:] = np.clip(glow + (lv[ids] + side * 0.5) * 0.10 + seam * 0.3, 0.03, 1.0)   # only the bright faces shine, so the cut stays visible in the dark
     T.t[15] -= 0.8
 
 def magma(T):
@@ -517,7 +517,7 @@ def face(b, pat):
         if i == "magma_rock": magma(T)
         elif i == "fused_sand": fused(T)
         elif i == "energy_block": energy(T)
-        else: crystal(T, 0.35 if b.get("light", 0) < 8 else 0.55)
+        else: crystal(T, 0.14 if b.get("light", 0) < 8 else 0.22)
     elif pat == "metal":
         if i == "metal_grate": grate(T)
         elif i == "alloy_block": alloy(T)
