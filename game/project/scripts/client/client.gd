@@ -6,6 +6,7 @@ var player := Player.new()
 var flows := FlowView.new()
 var ents := Ents.new()
 var held_light := HeldLight.new()
+var parts: Array = [] ## features in their own files, see part.gd
 var ui := Ui.new()
 var cine := Cine.new()
 var sfx := Sfx.new()
@@ -36,7 +37,7 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
 var tuner := Tuner.new()
@@ -70,6 +71,7 @@ func _ready() -> void:
 	ents.setup(self)
 	player.setup(self)
 	ui.setup(self)
+	parts = ClientPart.all(self)
 	cine.setup(self)
 	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
@@ -89,6 +91,7 @@ func _ready() -> void:
 		join(Main.arg("--join"))
 	else: main_menu()
 	if "--bench" in OS.get_cmdline_user_args(): bench()
+	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
 
 # ------------------------------------------------------------------ settings
@@ -321,6 +324,7 @@ func _reset() -> void:
 	friends = []
 	mates = {}
 	looted = {}
+	for q in parts: q.reset()
 
 func quit_to_menu() -> void:
 	_reset()
@@ -492,6 +496,7 @@ func _msg(k: String, d: Variant) -> void:
 		"kick":
 			_reset()
 			main_menu(d)
+		_: for q in parts: if q.msg(k, d): return
 
 ## Runs the speed test in place of the menu, then shows or saves the result. Leaves the world first.
 func bench() -> void:
@@ -564,6 +569,7 @@ func land_name(p: Array) -> String:
 ## Says why this block can't be broken here, before the hand even starts.
 func guarded(t: Dictionary) -> String:
 	if role == "admin" and creative(): return ""
+	if parts.any(func(q): return q.allow(t)): return ""
 	if Data.blocks[t.id].get("use") == "loot": return "Loot chests can't be broken. Open them with [key:RMB]."
 	if view.body < 0: return ""
 	var p := Places.at(view.body, t.x, t.z)
@@ -619,6 +625,7 @@ func _process(dt: float) -> void:
 				view.render(dt, view.cam.position)
 				ents.step(dt)
 				flows.step(dt)
+				for q in parts: q.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""
@@ -684,6 +691,7 @@ func _input(e: InputEvent) -> void:
 			ui.close()
 			get_viewport().set_input_as_handled()
 		return
+	for q in parts: if q.key(k): return
 	match k:
 		KEY_ESCAPE: ui.open("pause")
 		KEY_E: if player.veh == "": ui.open("bag")
