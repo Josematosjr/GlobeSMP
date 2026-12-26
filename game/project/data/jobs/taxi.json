@@ -7,7 +7,7 @@
 "about": "Pick up passengers and take them to their destination safely.",
 "head": ["Taxi job", "Passenger transport"],
 "points": [["taxi", "Use a Meridian Taxi (for the shift)"], ["trade", "Earn credits for every trip"], ["people", "Always other passengers"], ["map", "Local and interstellar routes"], ["star", "Reputation and tips"]],
-"words": {"one": "ride", "many": "rides", "ask": "Taxi request", "go": "Pick up {who}", "ride": "Take {who} to {to}", "done": "{who} paid {n} credits"},
+"words": {"one": "ride", "many": "rides", "ask": "Taxi request", "title": "Ride complete", "go": "Pick up {who}", "ride": "Take {who} to {to}", "car": "taxi", "crew": "Passenger", "lost": "Meridian sends another taxi for your passenger. Nobody was hurt.", "dropped": "Your passenger takes the next one."},
 "board": 4.5,
 "off": 3.0,
 "rest": [7, 16],
@@ -25,9 +25,6 @@
 	{"item": "taxi_cab", "rank": 0, "seats": 3, "text": "Quick and small. Lands where others only look."},
 	{"item": "taxi_liner", "rank": 3, "seats": 5, "text": "Room for groups. They pay for every seat."}
 ],
-"sights": ["volcano", "crater", "falls", "springs", "arch", "lake", "spires", "table", "peak", "rift", "landmark", "monument", "ruin"],
-"names": [["Tomas Reed", "Ada Lindqvist", "Marco Bell", "Priya Nair", "Jonah Weiss", "Lena Okoro", "Sami Haddad", "Ruth Calloway", "Kenji Mori", "Clara Voss"], ["Aelis", "Ilune", "Seoma", "Vael", "Orie", "Luma", "Isenn", "Eolh"], ["Raxa", "Vikk", "Zarn", "Kessa", "Drev", "Tarka", "Azzik", "Morrit"], ["Gorm", "Hilda Stonn", "Bardo", "Runa", "Thane", "Ulva", "Borrik", "Signe"], ["Tirrik", "Sso", "Quen", "Issil", "Tikka", "Rill", "Zeth", "Nixa"], ["Kael Dhun", "Naruu", "Soren Vey", "Mahk", "Ishara", "Oruk", "Tamsin Kesh", "Dhala"]],
-"folk": {"earth": [6, 1, 1, 1, 1, 1], "meridian": [2, 2, 2, 2, 2, 2], "luna": [4, 1, 1, 2, 1, 1], "oruna": [2, 4, 2, 1, 2, 3], "ashka": [1, 1, 3, 3, 1, 3], "mirel": [1, 3, 1, 3, 2, 1]},
 "people": {
 	"tourist": {"name": "Tourist", "weight": 5, "to": ["#sights", "city", "settlement"], "pay": 1.0, "text": ["I have three hours, one camera and no plan. {to}, please.", "Everybody at home says {to} looks better in person. Let us find out.", "Is it true you can see {to} from far off? Take the pretty way.", "I saved for two years to see {to}. No hurry. Well, a little hurry."]},
 	"scientist": {"name": "Scientist", "weight": 4, "to": ["science", "#sights", "ruin"], "pay": 1.1, "text": ["I need to be at {to} before my samples warm up.", "{to}, please. If the case hums, that is normal. If it stops humming, tell me.", "My colleagues at {to} have found something, and they will touch it if I am not there.", "Can you take me to {to}? I'm late for a research council meeting."]},
