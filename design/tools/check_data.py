@@ -72,7 +72,7 @@ for p in P:
         if set(c.get("biomes") or []) - names or c.get("biome", next(iter(names), "")) not in names: bad(f"{p['id']}: wonder biome {c}")
     for c in p.get("hidden", []):
         w = f"{p['id']}: hidden {c['kind']}"
-        if c["kind"] not in "giant sink garden heart bones star ring".split(): bad(w)
+        if c["kind"] not in "giant sink garden heart bones star ring arches tower hall home wreck crash".split(): bad(w)
         [blk(c[k], w) for k in "abc" if c.get(k)]
         if set(c["biomes"] or []) - names or ("biome" in c and c["biome"] not in names): bad(f"{w}: landscape")
         if "grows" in c: blk(c["grows"]["log"], w); c["grows"]["kind"] in kinds or bad(w)

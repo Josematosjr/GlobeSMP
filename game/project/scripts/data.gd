@@ -18,7 +18,8 @@ const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cact
 	"willow": 30, "pine": 31, "baobab": 32, "coil": 33} ## enum TreeKind in worldgen.h
 const LANDS := ["rough", "river", "mesa", "canyon", "dune", "alp", "karst", "spire", "hex", "crack", "step", "volcano"] ## enum LandK
 const WONDERS := {"region": 0, "peak": 1, "volcano": 2, "crater": 3, "table": 4, "falls": 5, "springs": 6, "arch": 7, "lake": 8, "rift": 9, "spires": 10, "cavern": 11,
-	"giant": 12, "sink": 13, "garden": 14, "heart": 15, "bones": 16, "star": 17, "ring": 18} ## enum FeatKind
+	"giant": 12, "sink": 13, "garden": 14, "heart": 15, "bones": 16, "star": 17, "ring": 18,
+	"arches": 19, "tower": 20, "hall": 21, "home": 22, "wreck": 23, "crash": 24} ## enum FeatKind
 const FALLING := ["sand", "red_sand", "black_sand", "gravel", "ash", "regolith", "silver_dust", "dark_dust", "cinder"]
 ## Widths are the design files' source of truth only up to launch; the game rounds nothing.
 const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 512}

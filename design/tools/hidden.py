@@ -11,10 +11,16 @@ New entries go at the end of a world's list: what players found is remembered by
   bones   something very large, long ago      a bone, c a light in the skull
   star    a stone that fell                   a stone, b burnt ground, c what it brought
   ring    things standing in a circle         grows: what stands, b ground, c lights
+
+Ruins, what forgotten peoples left (a walls, b trim, floor or roof, c what still shines, grows: hearth or bands, and what hangs from the walls).
+Every people has its own landscapes, one way of building and a small history in a few sentences: each place tells one of them.
+  arches  ribs leaning in over a round floor  tower  a round tower with steps, broken on one side
+  hall    pillars on a platform               home   a small house, a well, a vegetable bed
+  wreck   a wooden ship on the sea floor      crash  a courier that came down
 """
 def h(kind, chance, r, tall, biomes, names, say, box="loot_chest", **k):
     grows = k.pop("grows", None)
-    return dict(kind=kind, chance=chance, r=list(r), h=list(tall), biomes=biomes, names=names, say=say, box=box, **({"grows": dict(zip(("kind", "log", "leaves"), grows))} if grows else {}), **k)
+    return dict(kind=kind, chance=chance, r=list(r), h=list(tall), biomes=biomes, names=names, say=say, box=box, **({"grows": {q: x for q, x in zip(("kind", "log", "leaves"), grows) if x}} if grows else {}), **k)
 FOREST = ["temperate_forest", "grassland", "flower_meadow", "wetland", "mountains"]
 WILD = ["temperate_forest", "grassland", "flower_meadow", "taiga", "autumn_forest", "redwood_forest", "karst_forest", "rainforest", "cherry_grove", "scrubland", "mountains"]
 DRY = ["desert", "savanna", "red_outback", "canyonlands", "steppe", "scrubland"]
@@ -33,6 +39,7 @@ SAY = dict(
     garden=["The roof fell in one day, and the forest moved downstairs.", "Rain falls here through a hole in the ground above.", "Somebody ought to water it. Somebody does."],
     heart=["The mountain has been keeping this to itself.", "Every wall is looking at you, in a friendly way.", "It hums, if you don't."],
     bones=["It must have needed a very large breakfast.", "Whatever it was running from, it stopped.", "The skull has the best view."],
+    whale=["It sank slowly, and a whole town moved in.", "It sang on the way down. Something still answers.", "Everything here is somebody's house now."],
     star=["It came a long way to make this hole.", "Still warm. Best not to ask.", "Somebody's wish, slightly off target."],
     ring=["Nobody saw them sit down.", "Step inside and the wind stops.", "They were talking a moment ago."])
 WORDS = dict(
@@ -41,6 +48,103 @@ WORDS = dict(
     luna=["Selka", "Tranquil", "Halden", "Mira", "Osric", "Pale Anna", "Quiet", "Copernica", "Dust", "Echo", "Far", "Grey Tom", "Hush", "Lumen", "Nine", "Orbit"],
     ashka=["Cinder", "Brand", "Ember", "Old Smoke", "Scorra", "Vulka", "Tinder", "Kiln", "Soot", "Pyrra", "Ashmere", "Coal Mary", "Flint", "Grate", "Ignes", "Slag"],
     mirel=["Isbrand", "Frostine", "Kelda", "Nix", "Halvard", "Winterly", "Snowdrop", "Eira", "Glace", "Rime", "Solveig", "Tindra", "Ullr", "White Agnes", "Yule", "Zima"])
+def ruin(kind, chance, biomes, people, names, say, a, b, c, log=None, vines=None, **k):
+    size = dict(arches=((15, 19), (13, 18)), tower=((11, 13), (20, 28)), hall=((14, 18), (8, 11)), home=((14, 15), (0, 0)), wreck=((15, 20), (0, 0)), crash=((15, 18), (0, 0)))[kind]
+    return h(kind, chance, *size, biomes, names, say, k.pop("box", "loot_chest"), people=people, a=a, b=b, c=c, grows=("oak", log or a, vines) if log or vines else None, **k)
+SHIP = ["The %s", "The Good Ship %s", "%s's Folly", "The Patient %s"]
+CRASH = ["The Courier %s", "Flight of %s", "The Late %s", "%s's Last Delivery"]
+def ruins():
+    return dict(
+        earth=[
+            ruin("arches", .24, ["savanna", "steppe", "grassland"], "The Ribwrights", ["%s's Ribs", "The Ribs of %s", "The %s Vault"], [
+                "The Ribwrights built the roof last, and ran out of century.", "Every rib is signed with a thumb. One thumb is very small.", "They measured the sky here, and found it too big to cover."],
+                "granite_bricks", "polished_granite", "amber_lamp"),
+            ruin("tower", .20, ["temperate_forest", "autumn_forest", "redwood_forest", "taiga"], "The Lamplighters", ["%s's Lamp", "The %s Light", "Watch of %s"], [
+                "The Lamplighters kept a flame in every tower, each in sight of the next.", "One night a tower stayed dark. They all went to look.", "The last keeper left the lamp burning, and a note: back soon."],
+                "stone_bricks", "mossy_bricks", "lantern", vines="vines"),
+            ruin("home", .22, ["flower_meadow", "cherry_grove", "wetland", "scrubland"], "The Beekeepers", ["%s's Place", "The House of %s", "%s's Rest"], [
+                "The Beekeepers paid for everything in honey, and owed nobody.", "They told the bees all their news. The bees moved first.", "The table is laid for four. The well is still sweet."],
+                "oak_planks", "spruce_log", "lantern", log="mossy_cobblestone"),
+            ruin("hall", .24, ["desert", "oasis", "canyonlands", "red_outback", "salt_flat"], "The Sun Court", ["The Court of %s", "%s's Hall", "The Seat of %s"], [
+                "The Sun Court held its meetings at noon, so that nobody would talk for long.", "They kept the water in the south hall and the arguments in the north.", "When the river moved, the Court voted on it. The river did not attend."],
+                "sandstone_bricks", "carved_sandstone", "citrine"),
+            ruin("hall", .22, ["rainforest", "karst_forest", "mangrove"], "The River Mothers", ["The Steps of %s", "%s's Landing", "The Hall of %s"], [
+                "The River Mothers settled quarrels by sending both sides fishing.", "One step for every flood they had outlived.", "The forest asked for its hall back, politely, one root at a time."],
+                "mossy_bricks", "polished_jadestone", "glowworm_rock", vines="vines"),
+            ruin("tower", .20, ["tundra", "ice_cap", "mountains"], "The Snow Wardens", ["Warden %s's Post", "The %s Watch", "Cold %s"], [
+                "The Snow Wardens counted travellers in and counted them out.", "On the last page the two numbers are the same. They closed the book and went home.", "They burned the doors for heat, and then had no reason to stay in."],
+                "slate_bricks", "polished_slate", "lantern"),
+            ruin("arches", .24, ["volcanic", "basalt_coast"], "The Ash Singers", ["The Choir of %s", "%s's Echo", "The %s Ribs"], [
+                "The Ash Singers sang to the mountain so it would sleep.", "It slept for three hundred years. Then somebody had a cold.", "Stand in the middle and hum. The stones remember the second voice."],
+                "basalt_bricks", "polished_basalt", "amber_lamp"),
+            ruin("home", .30, ["beach"], "The Shore Folk", ["%s's Hut", "The Last House of %s", "%s's Harbour"], [
+                "The Shore Folk built one house for each boat, and one more for the sea.", "They went out on a calm morning. It must have been a good one.", "The shells on the sill are sorted by size, then by who found them."],
+                "palm_planks", "palm_log", "lantern", log="limestone"),
+            ruin("wreck", .24, ["ocean", "coral_reef", "sea_shelf", "kelp_forest"], "The Long Fleet", SHIP, [
+                "Nineteen ships of the Long Fleet set out. The other eighteen sent letters.", "Her cargo was bells. On quiet days you may hear why she sank.", "The captain's log ends in the middle of a joke."],
+                "oak_planks", "spruce_log", "glow_sponge", sharp=True),
+            ruin("wreck", .24, ["deep_ocean", "frozen_sea"], "The Ice Whalers", SHIP, [
+                "They followed a whale for a year, and were starting to like it.", "The ice let her go in spring, straight down.", "Everybody got off in time. The cat went back for the ship."],
+                "spruce_planks", "redwood_log", "glow_sponge", sharp=True),
+            h("bones", .14, (26, 34), (0, 0), ["deep_ocean", "ocean"], ["%s's Rest", "The Quiet of %s", "Old %s, Asleep"], "whale", a="bone_block", c="glow_sponge", sharp=True)],
+        oruna=[
+            ruin("tower", .20, ["glow_marsh", "mushroom_forest", "blue_moss", "lantern_meadow"], "The Lanternkin", ["%s's Glow", "The %s Lantern", "Tower of %s"], [
+                "The Lanternkin planted their lights and waited for them to grow.", "They built up to see over the caps. The caps took it as a challenge.", "No door was ever locked here. The hinges are on both sides."],
+                "teal_rock_bricks", "polished_teal_rock", "lumen_rock", vines="glow_vine"),
+            ruin("arches", .24, ["copper_highlands", "redstone_mountains", "mesa_lands", "rust_desert"], "The Copper Choir", ["The Choir of %s", "%s's Chord", "The %s Ribs"], [
+                "When the wind came from the west, the whole valley was in tune.", "The Copper Choir tuned each rib with a hammer and a lot of patience.", "One rib is a little flat. They argued about it for forty years."],
+                "ochre_bricks", "verdigris", "amber_lamp"),
+            ruin("hall", .22, ["amber_plains", "goldleaf_forest", "domelands", "crimson_grove"], "The Amber Court", ["%s's Court", "The Golden Hall of %s", "The Steps of %s"], [
+                "The Amber Court wrote its laws on leaves, so that no law lasted longer than a year.", "Every guest left a stone from home. The floor is made of guests.", "The last harvest feast was so good that everybody moved closer to the kitchen."],
+                "ochre_rock", "ochre_bricks", "amber_lamp"),
+            ruin("hall", .22, ["violet_highlands", "bloom_thicket", "blackwood", "purple_swamp"], "The Dusk Readers", ["The Library of %s", "%s's Reading Room", "The Quiet Hall of %s"], [
+                "The Dusk Readers read by the light of one crystal, and passed it round.", "They lent out every book they had. This is a building full of trust.", "Whispering was allowed. Turning pages loudly was not."],
+                "violet_bricks", "plum_bricks", "amethyst_crystal", vines="glow_vine"),
+            ruin("arches", .24, ["glass_desert", "petrified_forest", "sulfur_basin", "hex_barrens", "crystal_fields"], "The Glass Tribe", ["%s's Lens", "The Eye of %s", "The %s Circle"], [
+                "The Glass Tribe held a lens up here, as wide as a house, and wrote on the ground with the sun.", "The last word they wrote is under your feet.", "They sold the lens to a cloud, the story goes, and were paid in rain."],
+                "hexstone_bricks", "polished_hexstone", "azure_lamp"),
+            ruin("home", .24, ["sky_isles", "pale_forest", "glassleaf_wood"], "The Cloud Herders", ["%s's Fold", "The House of %s", "%s's Pasture"], [
+                "The Cloud Herders brought the clouds down for shearing, twice a year.", "The door faces up the hill, because that is where the flock was.", "They followed one that got away. It was a very fine cloud."],
+                "whorl_stone_bricks", "goldleaf_log", "azure_lamp", log="pale_rock"),
+            ruin("tower", .22, ["ember_fields", "obsidian_highlands"], "The Ember Smiths", ["%s's Forge", "The %s Chimney", "Anvil of %s"], [
+                "The Ember Smiths borrowed their fire from the ground, and always gave it back.", "They made one perfect nail and retired.", "It was never cold here, and never quiet."],
+                "basalt_bricks", "polished_basalt", "ember_glass"),
+            ruin("home", .26, ["salt_shore", "pale_cap"], "The Salt Folk", ["%s's House", "The White House of %s", "%s's Store"], [
+                "The Salt Folk built with what they had, and then it rained.", "They kept summer in jars. Two jars are missing.", "The well was dug for company as much as for water."],
+                "limestone_bricks", "glowcap_log", "azure_lamp", log="pale_rock"),
+            ruin("wreck", .24, ["shallow_sea", "teal_deep", "glow_reef"], "The Tide Merchants", SHIP, [
+                "The Tide Merchants never bought a map. They sold them.", "She was built for smooth seas and brave passengers, and got neither.", "The hold was full of lamps. The fish have not slept since."],
+                "duskwood_planks", "goldleaf_log", "lumen_coral", sharp=True)],
+        luna=[
+            ruin("arches", .16, ["helion_basin", "moon_seas", "silver_fields", "dust_sea", "glass_fields"], "The Listeners", ["%s's Ear", "The Ear of %s", "The %s Array"], [
+                "The Listeners built an ear and pointed it at Earth.", "They heard music for sixty years, and never once complained.", "The last thing they wrote down was a recipe."],
+                "moonstone_bricks", "polished_moonstone", "azure_lamp"),
+            ruin("tower", .16, ["moon_highlands", "rille_lands", "silent_mountains", "shadow_ice"], "The Listeners", ["%s's Station", "The %s Post", "Tower of %s"], [
+                "Two Listeners lived in each tower, and took turns being quiet.", "The steps are worn on one side only. They were polite people.", "From the top you can see Earth. That was the point of the top."],
+                "anorthosite_bricks", "polished_moonstone", "azure_lamp"),
+            ruin("crash", .10, None, "The Couriers", CRASH, [
+                "Parcels for eleven worlds, and one for you, more or less.", "The pilot walked away. The footprints are still sharp.", "It was on time until the very end."],
+                "hull_panel", "dark_dust", "azure_lamp", log="orange_trim")],
+        ashka=[
+            ruin("hall", .18, ["ash_plains", "obsidian_flats", "ash_highlands", "sulfur_plains", "violet_veins"], "The Kiln People", ["The Kiln of %s", "%s's Hall", "The Steps of %s"], [
+                "The Kiln People fired their houses like pots, with everybody outside.", "Each pillar was a wedding present. The short ones were quick weddings.", "They were never burnt out. They were finished."],
+                "ash_rock_bricks", "scoria_bricks", "ember_glass"),
+            ruin("arches", .18, ["basalt_columns", "ember_rifts", "cinder_cones", "ember_mountains", "red_glass_plains"], "The Kiln People", ["The Bellows of %s", "%s's Chimneys", "The %s Ribs"], [
+                "The Kiln People caught the hot wind here and sent it down to the ovens.", "On feast days the ribs glowed, and you could read by them.", "They let the fire go out on purpose, once, to hear what the mountain sounded like."],
+                "basalt_bricks", "brimstone_bricks", "ember_glass"),
+            ruin("crash", .10, None, "The Couriers", CRASH, [
+                "It carried fire extinguishers. It used them all.", "The pilot walked away, quickly.", "Fragile, it says on every crate."],
+                "hull_panel", "cinder", "amber_lamp", log="orange_trim")],
+        mirel=[
+            ruin("tower", .18, ["snow_dunes", "ice_flats", "frost_spires", "glacier", "glass_peaks"], "The Winter Choir", ["%s's Bell Tower", "The %s Bell", "Tower of %s"], [
+                "The Winter Choir rang a bell in every storm, so that nobody was lost alone.", "The bell is gone. In a storm you can still tell where it hung.", "The song had forty verses. The forty-first is the wind."],
+                "rime_rock_bricks", "ice_bricks", "azure_lamp"),
+            ruin("home", .20, ["crevasse_fields", "aurora_gardens", "white_mountains", "frozen_forest"], "The Winter Choir", ["%s's House", "The Warm House of %s", "%s's Hearth"], [
+                "Whoever knocked was let in. That was the whole of the law.", "They kept one chair by the fire for somebody who was late.", "The bed under the snow grew turnips, and one rose, for no reason."],
+                "frost_rock_bricks", "petrified_log", "azure_lamp", log="rime_rock"),
+            ruin("crash", .10, None, "The Couriers", CRASH, [
+                "Its cargo was ice. Nobody had checked the address.", "The pilot walked away, and left the heating on.", "Signed for by: snow."],
+                "hull_panel", "permafrost", "azure_lamp", log="orange_trim")])
 def hidden():
     H = dict(
         earth=[
@@ -91,6 +195,8 @@ def hidden():
             h("heart", .09, (10, 14), (0, 0), None, HEART, "heart", a="violet_ice", b="rime_rock", c="frost_crystal"),
             h("bones", .08, (24, 34), (0, 0), None, BONES, "bones", a="bone_block", c="azure_crystal"),
             h("ring", .07, (10, 13), (0, 0), None, RING, "ring", b="packed_snow", c="frost_crystal", grows=("icespike", "blue_ice", "clear_ice"), box="loot_crate")])
-    return {w: [{**q, "say": SAY[q["say"]]} for q in l] for w, l in H.items()}
+    R = ruins()
+    for w in H: H[w] += R[w]
+    return {w: [{**q, "say": SAY[q["say"]] if isinstance(q["say"], str) else q["say"]} for q in l] for w, l in H.items()}
 OG = ["goldleaf_forest", "bloom_thicket", "crimson_grove", "violet_highlands", "glassleaf_wood", "blue_moss", "pale_forest", "blackwood", "lantern_meadow"]
 ODRY = ["rust_desert", "mesa_lands", "hex_barrens", "glass_desert", "ember_fields", "domelands", "petrified_forest", "copper_highlands", "sulfur_basin"]
