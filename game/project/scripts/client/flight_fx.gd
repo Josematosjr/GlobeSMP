@@ -19,6 +19,7 @@ var _tunnel: MeshInstance3D
 var _shell: MeshInstance3D
 var _tips: MeshInstance3D
 var _screen: ColorRect
+var _lamp := SpotLight3D.new() ## headlight of rover and submarine
 var _puffs := {} ## ship id -> [node, power]
 static var _dust: ArrayMesh
 
@@ -28,6 +29,12 @@ func setup(player) -> void:
 	_tunnel = _node(_tube(40.0, 0.4, 560.0, 10, 28), "warp")
 	_shell = _node(_cone(), "plasma")
 	_tips = _node(_tip_mesh(), "plume")
+	_lamp.spot_range = 70.0
+	_lamp.spot_angle = 40.0
+	_lamp.spot_attenuation = 0.8
+	_lamp.light_color = Color(1.0, 0.9, 0.7)
+	_lamp.visible = false
+	add_child(_lamp)
 	_screen = ColorRect.new()
 	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -232,6 +239,11 @@ func step(dt: float) -> void:
 		_tips.transform = Transform3D(Basis(p.q) * Basis.from_scale(Vector3(s.half * 0.95, s.half * 0.95, 1.0)), p.l + Basis(p.q) * Vector3(0, s.high * 0.4, s.long * 0.45))
 		_tips.set_instance_shader_parameter("size", 16.0 + sp * 0.12)
 		_tips.set_instance_shader_parameter("power", bend * 0.55)
+	# ---- headlight, in the dark and under water
+	_lamp.visible = not ship and (p.view.underwater or p.view.day < 0.55)
+	if _lamp.visible:
+		_lamp.transform = Transform3D(Basis(p.q) * Basis(Vector3.RIGHT, -0.1), p.l + Basis(p.q) * Vector3(0, s.high * 0.4, -s.long - 0.2))
+		_lamp.light_energy = 5.0
 	# ---- the whole picture
 	_screen.visible = heat + _mist + warp > 0.02
 	if _screen.visible:
@@ -249,7 +261,7 @@ func _off() -> void:
 	rush = 0.0
 	_mist = 0.0
 	_high = 0.0
-	for n in [_lines, _tunnel, _shell, _tips, _screen]: n.visible = false
+	for n in [_lines, _tunnel, _shell, _tips, _screen, _lamp]: n.visible = false
 
 ## Dust under the lifters of any ship close to the ground. up is how hard they push.
 func dust(id: String, b: int, at: Array, up: float, dt: float) -> void:
