@@ -500,7 +500,7 @@ func _msg(k: String, d: Variant) -> void:
 		"log": ui.console_line(d)
 		"poof":
 			ents.fall(view.loc(d))
-			ents.burst(view.loc(d) + Vector3(0, 0.6, 0), Color(0.95, 0.9, 0.85), 16)
+			ents.pops.poof(view.loc(d) + Vector3(0, 0.5, 0))
 			sfx.play("pop", 0, 0.6)
 		"kick":
 			_reset()
