@@ -3,7 +3,7 @@ from kit import *
 
 
 def house(a, x, y, z, w, d, floors=2, wall="plaster_white", roof="roof_tile_red", seed=0, door="s", lit=0.5, beam=None, base="cobblestone",
-          shape="gable", window="cottage_window", lamp="cottage_window_lit", floor="oak_planks", trim=None, chimney=True, fh=4, over=1, inside=True, steep=1):
+          shape="gable", window="cottage_window", lamp="cottage_window_lit", floor="oak_planks", trim=None, chimney=True, fh=4, over=1, inside=True, steep=1, thick=1):
     """A house you can walk into. x, z: north-west corner. y: the first layer above the ground. Returns the height of the eaves."""
     r = rng("house", a.p.id, seed, x, z)
     X1, Z1, top = x + w - 1, z + d - 1, y + floors * fh
@@ -44,7 +44,7 @@ def house(a, x, y, z, w, d, floors=2, wall="plaster_white", roof="roof_tile_red"
             if (q[0], q[1]) != (m[0], m[1]) and a.v[q[0], y, q[1]] == 1 and r.random() < 0.7: a.box(q[0], y, q[1], q[0], y, q[1], q[2])
     if shape == "gable":
         along = "x" if w >= d else "z"
-        a.gable(x, top, z, X1, Z1, roof, wall, along, over, steep)
+        a.gable(x, top, z, X1, Z1, roof, wall, along, over, steep, thick)
     elif shape == "hip": a.hip(x, top, z, X1, Z1, roof, over, steep)
     elif shape == "flat":
         a.box(x, top, z, X1, top, Z1, floor); a.walls(x, top + 1, z, X1, top + 1, Z1, wall)

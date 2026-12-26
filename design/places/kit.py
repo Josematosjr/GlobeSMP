@@ -74,7 +74,8 @@ class Piece:
         return (slice(max(0, x0), max(0, x1 + 1)), slice(max(0, y0), max(0, y1 + 1)), slice(max(0, z0), max(0, z1 + 1)))
 
     def box(self, x0, y0, z0, x1, y1, z1, name):
-        """Filled box, both corners included."""
+        """Filled box, both corners included. With piece.either = True the corners may come in any order (else a swapped box is empty)."""
+        if getattr(self, "either", False): x0, x1, z0, z1 = min(x0, x1), max(x0, x1), min(z0, z1), max(z0, z1)
         self.v[self._cut(x0, y0, z0, x1, y1, z1)] = self._i(name)
 
     def walls(self, x0, y0, z0, x1, y1, z1, name, t=1):

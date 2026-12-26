@@ -14,10 +14,17 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Hillside harbour town, lit at night | 63, 76 | earth_riviera_town | 4 |
 | Cape Launch Complex: two pads, assembly hall, control room | 81 | earth_cape_launch_complex | 5 |
 | Blue Shelf Colony: undersea domes, garden, moon pool, wreck | 95 | earth_blue_shelf_colony | 4 |
+| Machu Picchu: terraces, stone town, stair to the peak | 26 | earth_machu_picchu | 3 |
+| Angkor Wat: moat, galleries, five towers, strangler figs | 28 | earth_angkor_wat | 3 |
+| Petra: the crack, the carved front, theatre, street of tombs | 25 | earth_petra | 3 |
+| Moai of Easter Island and their quarry | 40 | earth_easter_island | 2 |
+| Norwegian fishing village under its peaks | 62 | earth_north_village | 3 |
+| Japanese mountain village, shrine and pagoda | 67 | earth_mountain_village | 3 |
+| Abandoned farming town with the scar of a tornado | 66 | earth_prairie_town | 4 |
 
 ## Next: own drawings
-- Landmarks: 24 Acropolis, 25 Petra, 26 Machu Picchu, 27 Chichén Itzá, 28 Angkor Wat, 29 Great Wall, 30 Taj Mahal, 33 Hagia Sophia, 34 and 35 Tower Bridge and Big Ben (with 11 London), 37 Mount Rushmore, 38 Sydney Opera House, 39 Christ the Redeemer, 40 Moai of Easter Island
-- Towns: 61 mountain village (Appalachians), 62 fishing village (Lofoten), 64 Caribbean island, 65 Dominican mountain village, 66 abandoned farming town, 67 Japanese mountain village, 68 ski settlement, 69 savanna trading village, 70 Amazon river settlement, 71 caravan town, 72 Arctic outpost, 73 mining town, 74 Himalayan monastery, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
+- Landmarks: 24 Acropolis, 27 Chichén Itzá, 29 Great Wall, 30 Taj Mahal, 33 Hagia Sophia, 34 and 35 Tower Bridge and Big Ben (with 11 London), 37 Mount Rushmore, 38 Sydney Opera House, 39 Christ the Redeemer
+- Towns: 61 mountain village (Appalachians), 64 Caribbean island, 65 Dominican mountain village, 68 ski settlement, 69 savanna trading village, 70 Amazon river settlement, 71 caravan town, 72 Arctic outpost, 73 mining town, 74 Himalayan monastery, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
 - Industry and science: 82 space research center, 83 solar megafarm, 84 oil platform, 85 bunker, 86 nuclear research, 87 mountain radar, 88 underground railway, 89 airport and aircraft graveyard, 90 dam, 91 underground observatory, 92 weather station, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
 - Cities: 2 Washington, 3 Los Angeles, 4 San Francisco, 5 Chicago, 6 Miami, 7 Orlando, 8 Las Vegas, 9 Seattle, 10 Boston, 11 London, 13 Rome, 14 Berlin, 15 Moscow, 16 Tokyo, 17 Osaka, 18 Seoul, 19 Beijing, 20 Shanghai
 

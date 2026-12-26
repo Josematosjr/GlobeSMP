@@ -170,7 +170,7 @@ edge = np.minimum(np.minimum(X - px0, px1 - X), np.minimum(Z - pz0, pz1 - Z))
 ph = np.where(PX, S + np.clip(hill, -3, 7) * np.clip(edge / 8, 0, 1), 0)
 lake = PX & (((X - 165) / 38) ** 2 + ((Z - 150) / 24) ** 2 + (n2_ - 0.5) * 0.7 < 1)
 shore = ((X - 165) / 38) ** 2 + ((Z - 150) / 24) ** 2 + (n2_ - 0.5) * 0.7  # banks low enough to climb out
-for q, h in ((1.5, 2), (1.3, 1), (1.15, 0)): ph = np.where(shore < q, np.minimum(ph, G + h), ph)
+for q, h in ((1.5, 2), (1.35, 1), (1.24, 0), (1.12, -1)): ph = np.where(shore < q, np.minimum(ph, G + h), ph)
 ph = np.where(lake, G - 3, ph).astype(int)
 for y in range(G - 5, S + 9):
     m = PX & (y <= ph); a.v[:, y][m] = V("dirt"); a.v[:, y][PX & (y > ph)] = 1
@@ -277,15 +277,16 @@ for k in range(9):
 flat = isl & ~PX
 sx = np.where(flat, level, -1)
 for lv in range(G - 2, S + 1): street_things(a, lv, road & (sx == lv), walk & (sx == lv) & (a.v[:, lv + 1] < 2), lv, 46 if lv == S else 12, 34 if lv == S else 8, 60 if lv == S else (10 if lv > G else 0))
-low = a.v[:, :G + 1]
+low = a.v[:, :G]  # the sea ends one layer below G
 hollow = low < 2
 deepest = np.minimum.accumulate(~hollow[:, ::-1], axis=1)[:, ::-1]  # solid all the way up to the surface
 tunnels = np.zeros((W, D), bool)
 for x, z, l in ((AV[2], 250, 30), (AV[4], 352, 24)): tunnels[x:x + 11, z - 33:z + l + 37] = True
-keep_dry = np.repeat((tunnels & (Z < 330))[:, None, :], G + 1, 1)
+keep_dry = np.repeat((tunnels & (Z < 330))[:, None, :], G, 1)
 low[hollow & ~keep_dry] = V("water")
+a.v[:, G][a.v[:, G] < 1] = 1
 for c in p.chests:
-    if c["y"] + 1 <= G: a.v[c["x"], c["y"] + 1, c["z"]] = V("water")
+    if c["y"] + 1 < G: a.v[c["x"], c["y"] + 1, c["z"]] = V("water")
 s = (slice(0, 440), slice(G, S + 8), slice(None))
 p.pad(230, 60, y=98, at=(0, -190)); p.pad(150, 60, y=98, at=(-60, -40)); p.pad(120, 50, y=98, at=(210, 60)); p.pad(90, 50, y=98, at=(230, 220))
 for z in (-60, 40, 140, 240): p.pad(70, 30, y=84, flags="seabed", at=(-300, z))

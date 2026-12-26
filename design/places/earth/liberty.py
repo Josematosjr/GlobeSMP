@@ -14,7 +14,7 @@ h = np.where(d < 1, np.minimum(G + 2, G - 2 + (1 - d) * 22), G - 3 - (d - 1) * 3
 h = np.clip(h, 1, G + 2).astype(int)
 near = d < 1.35
 for y in range(0, G + 8):
-    a.v[:, y][near & (y <= h)] = V("stone"); a.v[:, y][near & (y > h)] = V("water") if y <= G else 1
+    a.v[:, y][near & (y <= h)] = V("stone"); a.v[:, y][near & (y > h)] = V("water") if y < G else 1
 xs, zs = np.nonzero(near)
 top = np.where(h >= G + 2, V("grass_block"), np.where(h >= G - 1, V("sand"), V("gravel")))
 a.v[xs, h[xs, zs], zs] = top[xs, zs]
