@@ -52,7 +52,7 @@ func gap(b: int, a: Array, z: Array) -> Vector3: # from a to z, the short way ro
 func place(sh: Dictionary, p: Vector3) -> Array:
 	return [fposmod(sh.o[0] + p.x, Data.planets[sh.b].width) if sh.b >= 0 and Data.planets[sh.b].kind != "station" else sh.o[0] + p.x, sh.o[1] + p.y, sh.o[2] + p.z]
 func _tell(sh: Dictionary, kind: String, d: Array) -> void:
-	for peer in sh.seen: if s.players.has(peer): s.send(s.players[peer], kind, d)
+	s.send_to(sh.seen, kind, d)
 
 func frame(dt: float) -> void:
 	if smoke and smoke[0].until < s.time: smoke.pop_front()
@@ -160,7 +160,7 @@ func boom(b: int, pos: Array, r: float, hit: float, what: String, by := {}) -> v
 	if what == "smoke":
 		smoke.append({"b": b, "pos": pos, "r": r, "until": s.time + SMOKE})
 		smoke.sort_custom(func(x, y): return x.until < y.until)
-	for p in s.players.values(): if p.ready and p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN: s.send(p, "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
+	s.send_to(s.players.values().filter(func(p): return p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN).map(func(p): return p.peer), "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
 	for q in s.parts: q.boom(b, pos, r, what, by)
 	if what == "smoke" or b < 0: return
 	var w: GlobeWorld = s.world(b)

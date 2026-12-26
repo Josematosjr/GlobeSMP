@@ -6,7 +6,10 @@ extends RefCounted
 
 const SLACK := 3.0 ## how far somebody on foot gets until the squares are made again
 var s ## the server
-var widest := 0.0 ## half the width of the biggest creature
+const WIDE := 1.5 ## half the width of what counts as big: big ones are few and are looked at from everywhere
+var half: PackedFloat32Array = [] ## kind of creature -> half its width
+var tall: PackedFloat32Array = [] ## and its height
+var big := {} ## planet -> [numbers of the big ones]
 var people_in := {} ## planet -> {square: [players]}
 var people_at := -1
 var people_n := 0
@@ -15,7 +18,9 @@ var beasts_at := {} ## planet -> [step, the next number then]
 
 func _init(server) -> void:
 	s = server
-	for k in Data.animals: widest = maxf(widest, Creatures.half(k))
+	for k in Data.animals:
+		half.append(Creatures.half(k))
+		tall.append(Creatures.tall(k))
 
 ## Players in the game on this planet, on foot or in a craft.
 func people(b: int, pos: Array, r: float) -> Array:
@@ -39,10 +44,16 @@ func beasts(b: int, pos: Array, r: float) -> Array:
 	var at: Array = beasts_at.get(b, [-1, 0])
 	if at[0] != s.ticks or at[1] != s.next_id:
 		var to := {}
-		for id in all: _sort(to, b, all[id].x, all[id].z, id)
+		big[b] = []
+		for id in all:
+			var a: Dictionary = all[id]
+			if half[a.kind] > WIDE: big[b].append(id)
+			else: _sort(to, b, a.x, a.z, id)
 		beasts_in[b] = to
 		beasts_at[b] = [s.ticks, s.next_id]
-	return _from(beasts_in[b], b, pos, r + SLACK + widest).filter(func(id): return all.has(id))
+	var out := []
+	for id in _from(beasts_in[b], b, pos, r + SLACK + WIDE) + big[b]: if all.has(id): out.append(id)
+	return out
 
 func _sort(to: Dictionary, b: int, x: float, z: float, what: Variant) -> void:
 	var k := Vector2i(posmod(int(floorf(x)) >> 5, int(Data.planets[b].width) >> 5), int(floorf(z)) >> 5)
