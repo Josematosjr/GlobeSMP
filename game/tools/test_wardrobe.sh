@@ -1,6 +1,6 @@
 #!/bin/bash
 # Clothes one owns, wardrobes and the clothes shops with two players, also after the server dies without warning.
-cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24985}
+cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24988}
 serve() { $G --headless --path . -- --server --port $PORT --data $D > $D/server$1.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server$1.log && break; sleep 0.2; done; }
 bot() { timeout 100 $G --headless --path . -- --wardrobetest --who $1 --part $2 --port $PORT > $D/$2-$1.log 2>&1; }
 serve 1
