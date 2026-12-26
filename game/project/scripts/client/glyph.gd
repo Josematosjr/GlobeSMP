@@ -9,6 +9,7 @@ const ART := {
 	"food": ["  ####  ", " #oOoo# ", "#oOooob#", "#ooooob#", " #oobb# ", "  ##b#w#", "    #ww#", "     ## "],
 	"air": ["  ####  ", " #cCcc# ", "#cCcccc#", "#ccccccn", "#ccccnn#", " #ccnn# ", "  ####  ", "        "],
 	"bag": ["   gGGg   ", "  g    g  ", " GGGGGGGG ", "GGgGGGGgGG", "GgggggggGG", "GG      GG", "GG gyyg GG", "GG gyyg GG", "GG      GG", " GGGGGGGG "],
+	"games": ["  vvvv    ", " vvvvvvccc", " vvOOvvCcc", " vOyyOvcCc", " vOyyOvcCc", " vvOOvvccC", " vvvvvvccc", " vvvvvvcc ", "  vvvv    ", "          "],
 	"map": ["GG  gg  GG", "GGG ggg GG", "GGGGgggGGG", "GcGGggyGGG", "GGcGggGyGG", "GGGcggGGGG", "GGcGggGrGG", "GGGGgggGGG", " GG  gg GG", "     g   G"],
 	"flag": [" gyyyyyy  ", " gyyyyyyy ", " gyyyyyyyy", " gyyyyyyyy", " gyyyyyyy ", " g   yyy  ", " g        ", " g        ", " g        ", "ggg       "],
 	"people": ["  GG      ", " GGGG  gg ", " GGGG gggg", "  GG  gggg", " GGGG  gg ", "GGGGGG ggg", "GGGGGGgggg", "GGGGGGgggg", "GG  GG g g", "GG  GG g g"],
