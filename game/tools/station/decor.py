@@ -217,7 +217,7 @@ class Decor:
                     for j in range(4):
                         self.polar(p, a - 2.5, 168 + side * (1.6 + j * 2.4), 119.6 - 1.5 * math.sin(j * 0.9 + 0.2))
                         self.box(0, 0, 0, 0.36, 0.4, 0.36, (WARM, rgb("FF9AC8"), rgb("B79CFF"))[(j + b) % 3], 1.0)
-            if 102 < a < 168 and b % 2:
+            if 102 < a < 168 and b % 2 and abs(a - 137.5) > 2.5:
                 self.polar(p, a, 158.6, 108, 0, 0).bench()
             if 282 < a < 348 and abs(a - 315) > 6:
                 if b % 2: 
