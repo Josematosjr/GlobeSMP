@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal finished
 const Cast := preload("res://scripts/client/intro/cast.gd")
+const Stage := preload("res://scripts/client/intro/stage.gd")
 const STORY_END := 152.0
 const ROAD_END := 22.0
 ## second it starts, set, shot. Times follow the storyboard.
@@ -180,9 +181,7 @@ func _plan() -> void:
 			return
 
 func prepare(names := ["space"]) -> void:
-	var set_base: GDScript = load("res://scripts/client/intro/stage.gd")
-	set_base.plain = set_base.low()
-	port.scaling_3d_scale = 0.7 if set_base.plain else 1.0
+	port.scaling_3d_scale = Stage.opt.scale
 	for n in names:
 		if job and job_name == n: _collect()
 		if sets.has(n): continue
