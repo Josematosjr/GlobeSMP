@@ -1,7 +1,7 @@
 class_name PlayerCore
 extends Node3D
 ## What every part of the local player shares: where it is, what it looks at, what it holds, what it is in.
-## The player is one object written in layers: PlayerCore > PlayerWalk > PlayerDrive > PlayerHands > Player.
+## The player is one object written in layers: PlayerCore > PlayerWalk > PlayerDrive > PlayerHold > PlayerHands > Player.
 
 const GRAVITY := 27.0
 
