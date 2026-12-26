@@ -557,11 +557,11 @@ func voice(i: int) -> void:
 ## What other parts are told about somebody.
 func info(a: AlienRound) -> Dictionary: return {"id": a.id, "name": a.card.get("name", ""), "title": a.card.get("title", ""), "job": a.job, "where": a.where, "b": c.view.body, "pos": a.pos + (Vector3(float(town.x), 0, float(town.z)) if town.size() else Vector3.ZERO)}
 
-## Where somebody of this town is right now, for a mark on the way: {x, y, z}, or {} when they are in another one.
+## Where somebody of this town is right now, for a mark on the way: {x, y, z, i}, or {} when they are in another one.
 func whereabouts(id: String) -> Dictionary:
 	for a in people: if a.id == id:
 		var at: Vector3 = info(a).pos
-		return {"x": roundf(at.x), "y": roundf(at.y), "z": roundf(at.z)}
+		return {"x": roundf(at.x), "y": roundf(at.y), "z": roundf(at.z), "i": a.i}
 	return {}
 
 func _talk(b: Body) -> void:

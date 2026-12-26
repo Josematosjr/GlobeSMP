@@ -49,6 +49,13 @@ static func _name(text: String, town: String) -> String:
 		var who := Gossip.person((m.get_string(1) if m.get_string(1) else town + "/") + m.get_string(2))
 		if not who.is_empty(): text = text.replace(m.get_string(), who.name) if m.get_string(1) else RegEx.create_from_string("@" + m.get_string(2) + "\\b").sub(text, who.name, true)
 	return text
+## Who asked, in words.
+static func giver(q: Dictionary) -> String:
+	var f: String = q.get("from", "radio")
+	if f.begins_with("place:"): return place(f.substr(6)).get("name", "?")
+	if f.contains("/"): return things(f.trim_prefix("person:"), 1)
+	if f.begins_with("person:"): for a in Data.read_json("aliens").people: if a.get("id", "") == f.substr(7): return a.name + ", Meridian"
+	return "whoever asked"
 ## Somebody in a town: {id, name, job, town}, or {} for those on the station.
 static func person(desk_: String) -> Dictionary:
 	var id := desk_.trim_prefix("person:")
@@ -130,6 +137,7 @@ static func some(what: String, n: int) -> String:
 static func goal_text(g: Dictionary) -> String:
 	if g.has("text"): return g.text
 	var t: String = WORDS.get(g.do, g.do.capitalize() + " %s") % things(g.get("what", g.get("where", {}).get("near", "") if g.do != "visit" else "place:" + str(g.get("where", {}).get("near", ""))), need(g))
+	if g.do == "bring" and not person(g.get("to", "")).is_empty(): t += " to " + things(g.to.trim_prefix("person:"), 1)
 	return t + (" at night" if g.get("where", {}).get("night", false) else "")
 
 ## Where a goal leads: {b, x, z, r, name}, or {} when it can be done anywhere.

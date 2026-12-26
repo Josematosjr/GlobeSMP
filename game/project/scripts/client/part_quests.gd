@@ -63,6 +63,10 @@ func msg(kind: String, d: Variant) -> bool:
 			show_rep = d.show
 		_: return false
 	_changed()
+	if _said and (kind == "quest" and d[0] == _said and d[1] != null or kind == "quest_done" and d.id == _said): # the talk goes on
+		_said = ""
+		var talk = c.part("aliens").talk
+		if is_instance_valid(talk): talk.go_on()
 	return true
 
 func _changed() -> void:
@@ -104,7 +108,7 @@ func step(dt: float) -> void:
 			var g := {}
 			if o.is_empty():
 				g = {"do": "back"}
-				line.text = "Choose how it ends: [O]" if q.has("choose") and not Quests.back(q) else "Go back and tell them"
+				line.text = "Choose how it ends: [O]" if q.has("choose") and not Quests.back(q) else "Go back to " + Quests.giver(q)
 			else:
 				g = q.goals[o[0]]
 				var n := have(q, e, o[0])
@@ -122,6 +126,9 @@ func step(dt: float) -> void:
 					if not real.is_empty(): line.at = [to.b, real.x, real.y + 3.0, real.z]
 					else: line.at = [to.b, to.x, maxf(c.view.here().height(int(to.x), int(to.z)), Space.SEA) + 5.0, to.z]
 					line.mark = to.name
+					if to.has("person") and not real.is_empty(): # in the same town the name says enough
+						line.mark = to.name.get_slice(", ", 0)
+						line.text = line.text.replace(to.name, line.mark)
 	var is_ := str([line.get("title"), line.get("text"), line.get("have"), line.get("at")])
 	if is_ == news: return
 	news = is_
@@ -129,6 +136,12 @@ func step(dt: float) -> void:
 
 # ------------------------------------------------------------------ people in towns and on the station (alien_talk.gd asks)
 var hearing := "" ## the quest somebody is just telling about
+var _said := "" ## the quest just answered for; until the server has heard it, nobody asks again
+func _say(kind: String, a: Array) -> void:
+	_said = a[0]
+	hearing = ""
+	Net.act(kind, a)
+	c.get_tree().create_timer(2.0).timeout.connect(func(): if _said == a[0]: _said = "")
 func _from(who: Dictionary) -> String: return "person:" + who.id
 func over(who: Dictionary) -> String:
 	for id in open:
@@ -145,20 +158,21 @@ func ask(who: Dictionary) -> Array: ## the lines are asked for again after each 
 	var out := []
 	if hearing in Quests.at_giver(_from(who), me()):
 		var q: Dictionary = Quests.all[hearing]
-		return [["I will do it.", func(): Net.act("quests_take", [q.id]); hearing = ""; return q.get("yes", "Good. I will be here."), true], ["Not now.", func(): hearing = ""; return "As you like."]]
+		return [["I will do it.", func(): _say("quests_take", [q.id]); return q.get("yes", "Good. I will be here."), true, true], ["Not now.", func(): hearing = ""; return "As you like.", false, true]]
 	for id in open:
 		var q := Quests.get_quest(id, open[id])
+		if id == _said: continue
 		var now := _for(who, id)
 		if Quests.complete(q, open[id].n):
 			if q.get("from") != _from(who): continue
-			if q.has("choose"): for i in q.choose.size(): out.append([q.choose[i].text, func(): Net.act("quests_end", [id, i]); return q.choose[i].get("thanks", q.get("thanks", "")), true])
-			else: out.append(["About \"%s\": it is done." % q.title, func(): Net.act("quests_end", [id, -1]); return q.get("thanks", "Thank you."), true])
+			if q.has("choose"): for i in q.choose.size(): out.append([q.choose[i].text, func(): _say("quests_end", [id, i]); return q.choose[i].get("thanks", q.get("thanks", "")), true])
+			else: out.append(["About \"%s\": it is done." % q.title, func(): _say("quests_end", [id, -1]); return q.get("thanks", "Thank you."), true])
 		elif now.size():
 			var g: Dictionary = q.goals[now[0]]
 			var says_: String = g.get("say", q.get("thanks", "Thank you.") if Quests.open_goals(q, open[id].n).size() == 1 and now[0] == q.goals.size() - 1 else "Thank you.")
-			if g.do == "talk": out.append([g.get("ask", "Somebody sent me: \"%s\"." % q.title), func(): Net.act("quests_tell", [id, now[0]]); return says_, true])
-			else: out.append([g.get("ask", "I brought what you asked for." if q.get("from") == _from(who) else "I have something for you."), func(): Net.act("quests_give", [id]); return says_, true])
-	for id in Quests.at_giver(_from(who), me()).slice(0, 2):
+			if g.do == "talk": out.append([g.get("ask", "Somebody sent me: \"%s\"." % q.title), func(): _say("quests_tell", [id, now[0]]); return says_, true])
+			else: out.append([g.get("ask", "I brought what you asked for." if q.get("from") == _from(who) else "I have something for you."), func(): _say("quests_give", [id]); return says_, true])
+	for id in Quests.at_giver(_from(who), me()).filter(func(q): return q != _said).slice(0, 2):
 		var q: Dictionary = Quests.all[id]
 		out.append([q.get("ask", "Tell me about \"%s\"." % q.title), func(): hearing = id; return q.text, true])
 	return out
@@ -262,7 +276,7 @@ func _detail(v: VBoxContainer, id: String) -> void:
 	var e: Dictionary = open.get(id, {})
 	v.add_child(Kit.head(q.title, 18))
 	var f: String = q.get("from", "radio")
-	v.add_child(Kit.label(("Heard on the radio" if f == "radio" else "Notice board, " + Quests.place(f.substr(6)).get("name", "") if f.begins_with("place:") else str(q.get("who", "Asked in person"))) + ("   Random job" if q.has("job") else ""), 13, Kit.DIM))
+	v.add_child(Kit.label(("Heard on the radio" if f == "radio" else "Notice board, " + Quests.place(f.substr(6)).get("name", "") if f.begins_with("place:") else str(q.get("who", Quests.giver(q)))) + ("   Random job" if q.has("job") else ""), 13, Kit.DIM))
 	v.add_child(Kit.label(q.text, 16, Kit.TEXT, true))
 	var goals := Kit.col([], 7)
 	var o := Quests.open_goals(q, e.n) if e.has("n") else []
@@ -285,12 +299,13 @@ func _detail(v: VBoxContainer, id: String) -> void:
 		if e.has("n") and o.is_empty(): for i in q.choose.size(): v.add_child(Kit.row([Kit.grow(Kit.button(q.choose[i].text, func(): Net.act("quests_end", [id, i]), true)), Kit.label(_reward_text(q.choose[i]), 13, Kit.WARM)], 10))
 	else: v.add_child(_rewards(q))
 	var desk := Quests.desk(q)
+	if e.has("n"): for i in o: if q.goals[i].do == "bring" and have(q, e, i) > e.n[i]: desk = Quests.desk(q, q.goals[i])
 	var row := Kit.row([], 8)
 	if e.is_empty(): row.add_child(Kit.sized(Kit.button("Accept", func(): Net.act("quests_take", [id]); tab = "mine"; chosen = id, true), 160, 40))
 	else:
 		if ready_to_give(q, e) or Quests.open_goals(q, e.n).any(func(i): return q.goals[i].do == "bring" and have(q, e, i) > e.n[i]):
 			row.add_child(Kit.sized(Kit.button("Hand in", func(): Net.act("quests_give", [id]), true), 150, 40))
-			if desk: v.add_child(Kit.label("Hand it in at " + Quests.leads(q, {"do": "bring"}).get("name", "the one who asked") + ".", 13, Kit.DIM))
+			if desk: v.add_child(Kit.label(("Hand it over to " if desk.begins_with("person:") else "Hand it in at ") + Quests.leads(q, {"do": "bring", "to": desk}).get("name", Quests.giver(q)) + ".", 13, Kit.DIM))
 			else: v.add_child(Kit.label("A small drone comes for it, wherever you are.", 13, Kit.DIM))
 		elif o.is_empty() and Quests.back(q) and not q.has("choose"): row.add_child(Kit.sized(Kit.button("It is done", func(): Net.act("quests_end", [id, -1]), true), 150, 40))
 		if track != id: row.add_child(Kit.button("Follow", func(): track = id; Net.act("quests_track", [id]); _changed()))
