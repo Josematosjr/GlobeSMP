@@ -434,7 +434,7 @@ export class Scene {
       if (r > H * 0.3) for (const p of w.places) if (p.kind !== 'planet') add(p, 'place', p.name, 5, `p:${p.id}`);
     }
     items.sort((a, b) => b.rank - a.rank);
-    const taken = [], seen = new Set();
+    const taken = ship && !ship.hidden && ship.z > 0 && ship.size >= 60 ? [[ship.x - ship.size, ship.y - ship.size * 0.5, ship.size * 2, ship.size]] : [], seen = new Set(); // no names across the ship
     for (const it of items) {
       if (it.x < -40 || it.y < -20 || it.x > W + 40 || it.y > H + 20 || items.length > 400 && taken.length > 200) continue;
       const wide_ = it.name.length * 7.5 + 22, box = it.kind === 'body' ? [it.x - wide_ / 2, it.y, wide_, 20] : [it.x - 8, it.y - 10, wide_ + 8, 20];

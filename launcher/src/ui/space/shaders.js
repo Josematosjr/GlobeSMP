@@ -162,7 +162,10 @@ void main() {
   vec3 amb = mix(vec3(.018, .024, .05), vec3(.05, .055, .07), glowK) + fill * vec3(.5, .55, .66) * wallK;
   if (kind >= 2.) amb *= .45;
   vec3 lit = col * (light * 1.25 + amb);
-  if (water) { vec3 wn = normalize(up + .035 * (vec3(id, hash(vec3(c.yx, f)), fract(id * 7.)) - .5)); lit += vec3(1., .82, .6) * pow(max(dot(reflect(d, wn), sun), 0.), 70.) * .5 * day; }
+  if (water) { // the sun on the sea: a small bright core, and single blocks of water that catch it around that
+    vec3 r = reflect(d, up), j = vec3(id, hash(vec3(c.yx, f)), fract(id * 7.)) - .5;
+    lit += vec3(1., .88, .66) * (pow(max(dot(r, sun), 0.), 420.) * .55 + pow(max(dot(normalize(r + j * .26), sun), 0.), 500.) * .75) * day;
+  }
   if (lava > .5 && kind == 0. && g.r > .8 && g.b < .25) lit = max(lit, g.rgb * g.rgb * (1. + .5 * id) * 1.25);
   if (glows && kind < 2.) { vec3 s = texelFetch(glow, ivec2(f * int(n) + c.x, c.y), 0).rgb; lit += s * s * 1.3 * (1. - .85 * day) * (1. - fog); }
   if (wild > .5 && kind == 0. && !water && g.a < .3) { // towns after dark
