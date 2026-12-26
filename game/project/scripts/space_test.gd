@@ -26,6 +26,7 @@ class Yard: ## as much of the server as these parts ask for
 	func having(what: String) -> Array: return parts.filter(func(q): return q.get_script().get_script_method_list().any(func(m): return m.name == what))
 	func send(p: Dictionary, kind: String, d: Variant = null) -> void: said[p.id].append([kind, d])
 	func tell(p: Dictionary, t: String, _c := "") -> void: said[p.id].append(["chat", t])
+	func send_to(to: Array, kind: String, d: Variant) -> void: for k in to: if players.has(k): send(players[k], kind, d)
 	func broadcast(kind: String, d: Variant) -> void: for p in players.values(): send(p, kind, d)
 	func mark(kind: String, id: String) -> void: marked[kind + id] = true
 	func did(_p: Dictionary, _w: String, _i := "", _n := 1) -> void: pass
