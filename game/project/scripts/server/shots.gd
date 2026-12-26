@@ -34,7 +34,7 @@ func shoot(b: int, from: Array, v: Vector3, what: String, by := {}, more := {}) 
 		if p.ready and p.b == b and gap(b, p.pos, from).length() < (Arms.SEEN if b >= 0 else 4000.0): sh.seen.append(p.peer)
 	air[sh.id] = sh
 	var who: Dictionary = s.by_id.get(by.get("player", ""), {})
-	_tell(sh, "shot", [sh.id, what, b, from, v, who.get("peer", 0), more.get("n", 0)])
+	_tell(sh, "shot", [sh.id, what, b, from, v, who.get("peer", 0), more.get("n", 0)] + ([more.drift] if more.has("drift") else []))
 	return sh.id
 
 ## Something that flies straight can only meet one wall, so it is looked for once.
@@ -116,7 +116,8 @@ func _fly(sh: Dictionary) -> void:
 			if sh.v.length() < 2.2 and n.y > 0.5:
 				sh.v = Vector3.ZERO
 				sh.g = 0.0
-			sh.all += sh.t
+			elif sh.v.length() < 0.6: sh.v = Vector3.ZERO # caught at a wall: straight down
+			sh.all += sh.t + Arms.TICK # also when it is stuck in a corner, or the fuse would never end
 			sh.t = 0.0
 			_tell(sh, "shot_turn", [sh.id, place(sh, sh.p0), sh.v])
 		else: return _end(sh, stop, 1, wall.normal)

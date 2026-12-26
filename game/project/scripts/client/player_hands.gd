@@ -13,6 +13,7 @@ var struck := -9.0 ## when the last hit landed
 var armed := "?" ## what the marker is getting ready
 var down_now := false ## the left mouse button, now and in the frame before
 var was_down := false
+var tapped := 0 ## buttons pressed since the last frame, so a click shorter than a frame counts too
 var outline: MeshInstance3D
 var crack: MeshInstance3D
 var cracks: Array = []
@@ -71,8 +72,9 @@ func charge() -> float: return Game.charge(held(), c.now - struck)
 func _aim(dt: float) -> void:
 	was_down = down_now
 	use_was = use_now
-	use_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	down_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	use_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or tapped & MOUSE_BUTTON_RIGHT != 0
+	down_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or tapped & MOUSE_BUTTON_LEFT != 0
+	tapped = 0
 	var id: String = c.inv[slot][0] if c.inv.size() > slot and c.inv[slot] else ""
 	if id != armed:
 		armed = id
@@ -99,6 +101,7 @@ func _aim(dt: float) -> void:
 		dig = 0.0
 		_eat(dt)
 		return
+	if fight and fight.hands(): return
 	if not aim_ent.is_empty():
 		_use_entity()
 		return
@@ -247,16 +250,6 @@ func _use() -> void:
 	Net.act("place", [p.x, p.y, p.z, turn])
 
 func _use_entity() -> void:
-	var ready := charge()
-	# every click hits at once, holding the button hits each time the marker is full
-	if aim_ent.kind == "animal" and down_now and hit_wait <= 0 and (ready >= 1.0 or not was_down):
-		hit_wait = 0.1
-		hand_swing = 1.0
-		avatar.swing = 1.0
-		c.sfx.play("swish", lerpf(-22, -9, ready), lerpf(1.5, 1.0, ready))
-		Net.act("hit", [aim_ent.id])
-		struck = c.now
-		for q in c.parts: q.attack(aim_ent, held())
 	if aim_ent.kind == "animal" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0 and held().has("apply"):
 		use_wait = 0.3
 		hand_swing = 1.0

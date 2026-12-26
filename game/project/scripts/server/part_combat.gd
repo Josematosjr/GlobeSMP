@@ -118,6 +118,7 @@ func strike(b: int, e: Dictionary, n: float, why: String, by: Dictionary, o: Dic
 		all.merge(o, true)
 		if by.has("player") and by.player != q.id: n *= AMONG
 		how = s.hurt(q, n, why, all)
+		if how == "hit" and all.has("way"): _clash(q, how, all)
 		left_ = 0.0 if q.seq != seq else q.hp # they are somewhere else now
 	else:
 		left_ = harm(b, e.beast, n, by, o)
@@ -196,7 +197,7 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 	var from := shots.gap(q.b, q.pos, _list(by.pos))
 	if Vector2(from.x, from.z).normalized().dot(Vector2(-sin(q.yaw), -cos(q.yaw))) < Arms.FRONT: return [n, "hit"]
 	if g.shield and by.way != "blast" and f.get("fresh", false) and s.time - f.up < Arms.PARRY + 0.05:
-		_clash(q, "parried")
+		_clash(q, "parried", by)
 		if by.way == "melee":
 			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 			if p: afflict(q.b, p, "stun", 0.9, {"player": q.id})
@@ -210,14 +211,15 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 		f.spent = s.time
 		s.send(q, "wind", 0.0)
 		afflict(q.b, q, "stun", Arms.BROKEN_FOR, by)
-		_clash(q, "broken")
+		_clash(q, "broken", by)
 		return [n * (1.0 - g.block * 0.5), "broken"]
 	spend(q, cost)
-	_clash(q, "blocked")
+	_clash(q, "blocked", by)
 	return [n * (1.0 - g.block), "blocked"]
 func _list(v) -> Array: return [v.x, v.y, v.z] if v is Vector3 else v
 func _wear_off(q: Dictionary) -> void: s.wear(q, Game.SLOT_OF.off)
-func _clash(q: Dictionary, how: String) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how])
+## Everybody near sees and hears it: [whose peer, how, from where]
+func _clash(q: Dictionary, how: String, by := {}) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how, _list(by.pos) if by.has("pos") else []])
 func near(b: int, pos: Array, r: float, kind: String, d: Variant) -> void:
 	for p in s.players.values(): if p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r: s.send(p, kind, d)
 
@@ -264,7 +266,7 @@ func _land(w: Dictionary) -> void:
 	var m: Dictionary = Arms.MOVES[w.move]
 	var reach := Arms.reach(w.it, w.move)
 	var ox := int(floor(p.pos[0])); var oz := int(floor(p.pos[2]))
-	var eye := Vector3(p.pos[0] - ox, p.pos[1] + (1.3 if p.anim == 5 else Game.EYE), p.pos[2] - oz)
+	var eye := Vector3(p.pos[0] - ox, p.pos[1] + (1.42 if p.anim == 5 else Game.EYE), p.pos[2] - oz)
 	var dir := Arms.toward(p.yaw, p.pitch)
 	var by := {"player": p.id}
 	var list := []
@@ -298,7 +300,7 @@ func _land(w: Dictionary) -> void:
 		strike(p.b, e, n, "fight", by, {"way": "melee", "what": w.it.get("id", ""), "pos": p.pos, "push": push + Vector3(0, 2.0, 0), "breaks": float(w.it.get("breaks", 1.0)) * (1.0 if w.full else 0.5), "full": w.full, "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
 
 # ------------------------------------------------------------------ bows, blasters, throwing
-func _eye(p: Dictionary) -> Array: return [p.pos[0], p.pos[1] + (1.3 if p.anim == 5 else Game.EYE), p.pos[2]]
+func _eye(p: Dictionary) -> Array: return [p.pos[0], p.pos[1] + Game.EYE - (0.2 if p.anim == 5 else 0.0), p.pos[2]]
 
 ## Lets the string go or pulls the trigger. n counts this player's shots, so both sides scatter the same way.
 func fire(p: Dictionary, yaw: float, pitch: float, n: int) -> void:

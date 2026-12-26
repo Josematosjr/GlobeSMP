@@ -251,6 +251,12 @@ func hold(id: String) -> void:
 		hand_l.add_child(bow)
 	elif id != "": hand.add_child(held_mesh(id, 0.35 if ToolArt.has(id) else 0.26)) # tools are bold, blocks fit the hand
 
+## Where a shot leaves the weapon in the hand.
+func muzzle() -> Vector3:
+	if hand.get_child_count() == 0 or not hand.get_child(-1) is MeshInstance3D: return hand.global_position
+	var m: MeshInstance3D = hand.get_child(-1)
+	return m.global_transform * Vector3(0, ToolArt.DOT, m.mesh.get_aabb().position.z) if m.mesh else hand.global_position
+
 ## The shield on the left arm, or "".
 func set_off(id: String) -> void:
 	if id == off_id: return
@@ -581,7 +587,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		var lying := Quaternion(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)))
 		arm_l.quaternion = lying if raised < 0.01 else lying.slerp(skel.get_bone_global_pose(Figure.FORE_L).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(0.12, 0.16, 0.06)), raised)
 	if fight.aim > 0.01 and fight.kind in ["blaster", "rifle", "cannon"]: # the barrel looks where they look
-		hand.quaternion = Quaternion.IDENTITY.slerp(skel.get_bone_global_pose(Figure.FORE_R).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(clampf(pitch, -1.2, 1.2) + 0.3 * fight.kick + PI * 0.5, 0, 0)), fight.aim)
+		hand.quaternion = Quaternion.IDENTITY.slerp(skel.get_bone_global_pose(Figure.FORE_R).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(clampf(pitch, -1.2, 1.2) + 0.1 * fight.kick + PI * 0.5, 0, 0)), fight.aim)
 	var hip: Vector3 = fig.rest[Figure.HIPS]
 	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
 	var tb := Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz + turned)

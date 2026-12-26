@@ -33,6 +33,7 @@ func take(id: String, scale_: float) -> void:
 	load_arrow(arrow_id)
 	pull(0.0, false)
 
+func load_arrow_if(id: String) -> void: if id and id != arrow_id: load_arrow(id)
 func load_arrow(id: String) -> void:
 	arrow_id = id
 	if _arrow: _arrow.queue_free()

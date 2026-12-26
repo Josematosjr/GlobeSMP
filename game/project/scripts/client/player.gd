@@ -65,7 +65,7 @@ func step(dt: float) -> void:
 		send()
 
 func mouse(rel: Vector2) -> void:
-	var k: float = 0.0022 * c.opt.sens
+	var k: float = 0.0022 * c.opt.sens / (zoom if veh == "" else 1.0)
 	if veh != "" and _drive_mouse(rel, k): return
 	yaw = wrapf(yaw - rel.x * k, -PI, PI)
 	pitch = clampf(pitch - rel.y * k * c.opt.invert, -1.55, 1.55)

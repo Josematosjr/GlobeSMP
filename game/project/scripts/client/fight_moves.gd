@@ -63,7 +63,7 @@ const OWN := {
 	"cut_r": [[Vector3(0.1, 0.12, 0.08), Vector3(0.3, -0.75, -0.5)], [Vector3(-0.24, 0.07, -0.2), Vector3(-0.85, 0.35, 0.75)], [Vector3(-0.52, -0.05, -0.02), Vector3(-1.0, 1.35, 1.2)]],
 	"cut_l": [[Vector3(-0.44, 0.1, -0.04), Vector3(-0.4, 1.35, 1.0)], [Vector3(-0.16, 0.08, -0.22), Vector3(-0.9, 0.15, -0.2)], [Vector3(0.16, 0.0, 0.0), Vector3(-0.7, -0.95, -1.05)]],
 	"over": [[Vector3(-0.06, 0.26, 0.12), Vector3(0.75, 0.05, 0.05)], [Vector3(-0.2, 0.04, -0.26), Vector3(-1.15, 0.2, 0.2)], [Vector3(-0.22, -0.2, -0.14), Vector3(-1.8, 0.25, 0.25)]],
-	"stab": [[Vector3(0.05, 0.0, 0.26), Vector3(-0.95, 0.1, 0.0)], [Vector3(-0.22, 0.1, -0.5), Vector3(-1.15, 0.12, 0.0)], [Vector3(-0.14, 0.05, -0.2), Vector3(-1.05, 0.12, 0.0)]],
+	"stab": [[Vector3(0.05, 0.04, 0.2), Vector3(-0.35, -0.2, 0.1)], [Vector3(-0.2, 0.1, -0.44), Vector3(-0.74, 0.0, 0.1)], [Vector3(-0.12, 0.06, -0.16), Vector3(-0.6, 0.0, 0.1)]],
 	"smash": [[Vector3(-0.26, 0.34, 0.12), Vector3(0.95, 0.0, 0.0)], [Vector3(-0.3, 0.02, -0.3), Vector3(-1.25, 0.05, 0.1)], [Vector3(-0.3, -0.28, -0.16), Vector3(-1.9, 0.05, 0.1)]],
 	"side": [[Vector3(0.14, 0.05, 0.1), Vector3(-0.2, -1.2, -0.7)], [Vector3(-0.28, 0.06, -0.26), Vector3(-1.0, 0.2, 0.8)], [Vector3(-0.62, 0.0, 0.0), Vector3(-1.1, 1.5, 1.1)]],
 	"rise": [[Vector3(0.05, -0.3, 0.04), Vector3(-2.0, -0.2, -0.4)], [Vector3(-0.2, 0.05, -0.28), Vector3(-0.85, 0.2, 0.1)], [Vector3(-0.2, 0.34, 0.0), Vector3(0.5, 0.3, 0.2)]],
@@ -157,8 +157,8 @@ static func pose(p: PackedVector3Array, f: Dictionary, pitch: float, still: floa
 			roll = float(g.z) * guard
 	var kick: float = f.get("kick", 0.0) # a shot pushes back
 	if kick > 0.0:
-		p[Figure.ARM_R].x += 0.35 * kick
-		p[Figure.ARM_L].x += 0.25 * kick
+		p[Figure.ARM_R].x += 0.14 * kick
+		p[Figure.ARM_L].x += 0.07 * kick
 		p[Figure.TORSO].x += 0.12 * kick
 	var move: int = f.move
 	var t: float = f.t

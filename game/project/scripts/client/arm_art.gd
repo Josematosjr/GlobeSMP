@@ -175,7 +175,8 @@ static func _gun(s: Shaper, id: String, b: Callable) -> void:
 static func _shield(s: Shaper, id: String, b: Callable, m: Array) -> void:
 	var up := {"up": Vector3.UP}
 	var strap := ToolArt._flat(Color("#6b3a1c"))
-	b.call(strap, 0, -1.6, 2.6, 7.0, 3.2, 1.4)
+	b.call(strap, 0, -5.4, 2.0, 11.0, 2.4, 1.4)
+	b.call(strap, 0, 3.4, 2.0, 11.0, 2.4, 1.4)
 	match id:
 		"wood_shield":
 			var wood := [ToolArt._flat(Color("#c98a4a")), ToolArt._flat(Color("#b5733a")), ToolArt._flat(Color("#d79a58"))]
@@ -199,9 +200,10 @@ static func _shield(s: Shaper, id: String, b: Callable, m: Array) -> void:
 		_:
 			var d := ToolArt.DOT
 			var white := ToolArt._flat(Color("#eef3f9"))
-			var cyan := ToolArt._flat(Color(m[0]), 0.7)
+			var cyan := ToolArt._flat(Color(m[0]), 0.12)
 			s.loft(cyan, [Shaper.at(0, -18.0 * d, 0, 0.6 * d, 1.1 * d), Shaper.at(0, -6.0 * d, 0, 9.0 * d, 1.1 * d), Shaper.at(0, 9.0 * d, 0, 11.0 * d, 1.1 * d), Shaper.at(0, 15.0 * d, 0, 8.6 * d, 1.1 * d)], {"up": Vector3.BACK})
 			s.loft(white, [Shaper.at(0, -15.0 * d, -0.9 * d, 0.6 * d, 0.9 * d), Shaper.at(0, -5.4 * d, -0.9 * d, 7.4 * d, 0.9 * d), Shaper.at(0, 8.6 * d, -0.9 * d, 9.2 * d, 0.9 * d), Shaper.at(0, 13.0 * d, -0.9 * d, 7.4 * d, 0.9 * d)], {"up": Vector3.BACK})
+			s.loft(ToolArt._flat(Color("#6d7c93")), [Shaper.at(0, -14.4 * d, 0.9 * d, 0.6 * d, 0.9 * d), Shaper.at(0, -5.2 * d, 0.9 * d, 7.2 * d, 0.9 * d), Shaper.at(0, 8.4 * d, 0.9 * d, 9.0 * d, 0.9 * d), Shaper.at(0, 12.8 * d, 0.9 * d, 7.2 * d, 0.9 * d)], {"up": Vector3.BACK})
 			var star := ToolArt._flat(Color("#ff9a3d"), 0.35)
 			for t in 2: b.call(star, 0, -2.4, -2.2, 6.6, 6.6, 1.0, Vector3(0, 0, t * PI * 0.25))
 			b.call(star, 0, -6.0, -2.1, 1.9, 13.8, 0.9)
