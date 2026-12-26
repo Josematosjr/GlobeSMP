@@ -89,7 +89,7 @@ func _ask() -> void:
 		"trade": o.append(["Show me what you buy and sell.", _trade, true])
 		"clothes", "accessories": if _shop(): o.append(["Let me try something on.", func(): var s = _shop(); var kind: String = card.does; close(); s.shop(kind), true])
 		"bounty": if part.c.part("bounty"): o.append(["I want to put a price on somebody.", func(): var q = part.c.part("bounty"); close(); q.open(), true])
-		"shop": o.append(["What do you buy and sell?", _trade, true])
+		"shop": o.append([{"barber": "Can you do my hair?", "tavern": "What have you got tonight?", "tailor": "Show me your cloth and clothes."}.get(card.get("shop", ""), "What do you buy and sell?"), _trade, true])
 		"way": o.append(["Which way is...", _places, true])
 		"around": o.append(["What is worth seeing around here?", _around, true])
 		"dance": o.append(["Play something loud!", _loud, true])

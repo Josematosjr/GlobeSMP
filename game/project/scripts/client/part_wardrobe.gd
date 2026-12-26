@@ -61,7 +61,7 @@ func msg(kind: String, d: Variant) -> bool:
 	if closet and is_instance_valid(closet) and c.menu == closet:
 		if closet.goods != "" and closet.trying in state.own and closet.trying not in closet.own: c.sfx.play("craft", -4)
 		closet.owned(state.own)
-	elif c.state != "play" or c.menu != null: pass
+	elif c.state != "play" or (c.menu != null and want != "stand"): pass
 	elif want != "":
 		_show("" if want == "wardrobe" else want, false)
 		want = ""

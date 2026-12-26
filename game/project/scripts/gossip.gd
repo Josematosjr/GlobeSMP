@@ -76,7 +76,7 @@ static func news(id: String, b: int, at: Vector2, day: int) -> Array:
 		var far := Vector2(Space.wrap_dx(p, q.x - at.x), q.z - at.y).length()
 		if far < 6000.0: near.append([far, q])
 	near.sort_custom(func(x, y): return x[0] < y[0])
-	for q in near.slice(0, 3): out.append(["%s Have you been to %s? %s" % [_pick(["You like old things?", "If you have a day to spare.", "Not many go out that way."], q[1].id + id), q[1].name, q[1].get("text", "")], q[1].name, float(q[1].x), float(q[1].z)])
+	for q in near.slice(0, 3): out.append(["%s Have you been to %s? They say: %s" % [_pick(["You like old things?", "If you have a day to spare.", "Not many go out that way."], q[1].id + id), q[1].name, q[1].get("text", "")], q[1].name, float(q[1].x), float(q[1].z)])
 	for t in data().worlds.get(p.id, []): out.append([t])
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%s news %d" % [id, day])

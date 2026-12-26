@@ -203,7 +203,7 @@ func step(dt: float) -> void:
 		n.visible = b.size > 0.0 and in_view
 		if not n.visible: continue
 		_make_room(b, at, me, past)
-		if a.doing() == "sell" and a.acts[0][9].is_empty(): at.y += STEP
+		if _raised(a): at.y += STEP
 		n.position = at + b.aside
 		_move(b, past, me)
 		n.rotation.y = b.yaw
@@ -315,7 +315,7 @@ func _body(a: AlienRound) -> Body:
 	if town.has("suits"): b.node.set_gear("space_helmet", "space_suit", "oxygen_tank") # there is no air where they live
 	var glare: Array = AlienRound.texts(where).get("eyes", {}).get(a.job, []) # eyes that shine in the dark
 	if glare.size(): b.node.mat.set_shader_parameter("glare", Color(glare[a.i % glare.size()]).srgb_to_linear())
-	if a.doing() == "sell" and a.acts[0][9].is_empty(): b.node.stand_on("step")
+	if _raised(a): b.node.stand_on("step")
 	if a.doing() == "drum": b.node.stand_on("drums")
 	if not a.card.is_empty(): b.label = _label(b.node, a.card.name)
 	return b
@@ -545,6 +545,9 @@ func _hello(b: Body) -> void:
 	if a.walks or a.doing() in ["chat", "gaze", "wait", "guard", "sell", "browse", "lean", "type", "greet"]:
 		_do(b, "salute" if a.job in ["guard", "patrol"] else "jump" if a.job == "kid" else "wave", -1.0)
 		b.clip_until = c.now + (2.0 if a.job != "kid" else 1.4)
+
+## Behind a counter on the station. The barber there stands on the floor.
+func _raised(a: AlienRound) -> bool: return a.doing() == "sell" and a.acts[0][9].is_empty() and a.card.get("shop", "") != "barber"
 
 ## Two short notes, higher for some and lower for others.
 func voice(i: int) -> void:
