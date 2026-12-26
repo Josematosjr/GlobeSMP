@@ -45,13 +45,14 @@ var dev := true
 var admins: Array = []
 var log_lines: Array = []
 var max_players := 40
-var acc := {"state": 0.0, "tick": 0.0, "half": 0.0, "sec": 0.0, "save": 0.0, "regrow": 0.0, "day": 0.0}
+var acc := {"state": 0.0, "tick": 0.0, "half": 0.0, "sec": 0.0, "save": 0.0, "regrow": 0.0, "day": 0.0, "tidy": 0.0}
 var stdin_thread: Thread
 var stdin_lines: Array = []
 var stdin_lock := Mutex.new()
 var closing := false
 var managed := false ## started by the server program (server/), which makes the backups and stops us by closing stdin
 var land: Land
+var nearby: Nearby ## who is close to a place
 var until_empty := false
 var alone := 0
 var visited := false
@@ -90,6 +91,7 @@ func _ready() -> void:
 	yard = ShipServer.new(self)
 	station = StationServer.new(self)
 	yard.aloft.start()
+	nearby = Nearby.new(self)
 	loot = Loot.new(self)
 	lights = NightLights.new(self)
 	parts = ServerPart.all(self)
@@ -477,6 +479,7 @@ func start_on(p: Dictionary, planet: String) -> void:
 	send(p, "home", p.spawn)
 	p.dirty = true
 	p.seq += 1
+	nearby.moved()
 	send(p, "arrive", {"b": b, "pos": p.pos, "site": [x, w.top_y(x, z) + 1, z], "seq": p.seq})
 	record("arrival", "%s crashed on %s" % [p.name, Data.planets[b].name])
 
@@ -485,6 +488,7 @@ func teleport(p: Dictionary, b: int, pos: Array) -> void:
 	p.b = b
 	p.pos = pos.duplicate()
 	p.seq += 1
+	nearby.moved()
 	p.dirty = true
 	send(p, "tp", {"b": b, "pos": pos, "seq": p.seq})
 
@@ -528,7 +532,10 @@ func _process(dt: float) -> void:
 			q.step(acc.tick)
 			Meter.add(q.tag, t)
 		acc.tick = 0.0
-	for q in framers: q.frame(dt)
+	for q in framers:
+		t = Meter.now()
+		q.frame(dt)
+		Meter.add(q.tag, t)
 	if acc.half >= 0.5:
 		_slow(acc.half)
 		acc.half = 0.0
@@ -545,6 +552,9 @@ func _process(dt: float) -> void:
 		t = Meter.now()
 		friends.tell_places()
 		Meter.add("friends", t)
+	if acc.tidy >= 20.0:
+		acc.tidy = 0.0
+		GlobeWorld.tidy_memory()
 	if acc.save >= SAVE_EVERY:
 		acc.save = 0.0
 		t = Meter.now()
@@ -1425,6 +1435,7 @@ func act_exit(p: Dictionary, a: Array) -> void:
 	leave_ship(p)
 	if a.size() == 3 and Vector3(a[0] - p.pos[0], a[1] - p.pos[1], a[2] - p.pos[2]).length() < 16: p.pos = [float(a[0]), float(a[1]), float(a[2])]
 	p.seq += 1
+	nearby.moved()
 	send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
 
 func act_hold(p: Dictionary, a: Array) -> void:
@@ -1503,6 +1514,7 @@ func _on_state(peer: int, s: Array) -> void:
 		var lim := 40.0 if p.fly else 11.0
 		if flat > lim * dt * 1.6 + 2.5 or pos[1] - p.pos[1] > (40.0 if p.fly else 16.0) * dt + 3.0:
 			p.seq += 1
+			nearby.moved()
 			send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
 			return
 	elif ship.get("pilot", 0) == peer:
