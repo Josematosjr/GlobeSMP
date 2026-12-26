@@ -22,12 +22,12 @@ static func run(ok: Callable) -> void:
 	if sheet: _sheet(sheet)
 
 static func _sheet(path: String) -> void:
-	var only: String = preload("res://scripts/main.gd").arg("--only") # such as "dress": only blocks with this value, and larger
+	var only: String = preload("res://scripts/main.gd").arg("--only") # such as "dress": only blocks with this value or of this set, and larger
 	var size := 380 if only else 150
 	var list := []
 	var seen := {}
 	for b in Data.blocks:
-		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model) or (only and not b.has(only)): continue
+		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model) or (only and not (b.has(only) or only in b.get("set", ""))): continue
 		seen[b.model] = true
 		list.append(b)
 	for id in [] if only else ["oak_stairs", "stone_brick_slab", "cobblestone_wall", "glass_pane"]: if Data.block_id.has(id): list.append(Data.blocks[Data.bid(id)])
