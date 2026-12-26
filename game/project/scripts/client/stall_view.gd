@@ -193,12 +193,12 @@ func _meals() -> void:
 	left.add_child(Kit.head("Sold by the serving", 14, Kit.ACCENT))
 	for id in all:
 		var cost := int(d.m.get(id, 0))
-		var note := "%d servings on tables, %d more in stock" % [laid.get(id, 0), stock.get(id, 0)]
+		var note := "%d servings on tables, %d whole in stock" % [laid.get(id, 0), stock.get(id, 0)]
 		if cost: left.add_child(_row([id, 1, 0], note, [["-", _ask.bind("menu", [id, maxi(1, cost - _step(cost))]), cost > 1], [Kit.money(cost), Callable(), true], ["+", _ask.bind("menu", [id, cost + _step(cost)]), true], ["Stop", _ask.bind("menu", [id, 0]), true]]))
 		else: left.add_child(_row([id, 1, 0], note, [["Sell", _ask.bind("menu", [id, maxi(1, ceili(Trade.worth(id) / float(Data.item(id).durability)))]), true]]))
 	if all.is_empty(): left.add_child(Kit.label("Cook a dish at a stove and put it on a table close to this stall.", 15, Kit.DIM, true))
 	right.add_child(Kit.head("Your own restaurant", 14, Kit.ACCENT))
-	right.add_child(Kit.label("Guests sit down, pay for each serving and eat, also while you are away. Tables up to %d blocks from this stall belong to it." % r, 16, Kit.TEXT, true))
+	right.add_child(Kit.label("Guests pay for each serving they eat, also while you are away. Tables up to %d blocks from this stall belong to it." % r, 16, Kit.TEXT, true))
 	right.add_child(Kit.label("Put more of the same dish on the stall, under For sale. When a dish on a table is empty, the next one is served from there.", 14, Kit.DIM, true))
 
 func _more() -> void:
