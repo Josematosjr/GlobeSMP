@@ -101,6 +101,7 @@ var steps = []func(*sql.Tx) error{
 			{"servers", "game_time", "REAL"},
 			{"servers", "game_time_ms", "INTEGER NOT NULL DEFAULT 0"},
 			{"worlds", "orbit", "TEXT"},
+			{"worlds", "glow", "TEXT"},
 		})
 	},
 }
