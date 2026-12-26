@@ -265,8 +265,8 @@ template <class S> void secret_blocks(const Generator &g, std::vector<uint16_t> 
 					for (int y = std::max(5, int(f.y - R - 3)); y <= std::min(h - 3, int(f.y + R + 3)); y++) {
 						float dy = float(y - f.y), q = std::sqrt(q2 + dy * dy) + float(hash3(imod(bx + x, g.W) >> 1, y >> 1, (bz + z) >> 1, salt) & 3) * 0.35f;
 						if (q > R + 2) continue;
-						// plain rock with a few beds of crystal in it, or there is nothing to look at
-						const bool bed = g.n3(imod(bx + x, g.W) + 0.5, y + 0.5, bz + z + 0.5, 8, 138) > 0.24f;
+						// plain rock with a few small beds of crystal in it, or there is nothing to look at
+						const bool bed = g.n3(imod(bx + x, g.W) + 0.5, y + 0.5, bz + z + 0.5, 8, 138) > 0.5f;
 						b[sidx(x, y, z)] = y <= fl || q > R - 0.8f ? (bed && y != fl ? f.a : f.b) : 0;
 					}
 				}
