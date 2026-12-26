@@ -76,14 +76,14 @@ func _ask(d: Dictionary) -> void:
 	all.set_anchors_preset(Control.PRESET_FULL_RECT)
 	all.theme = Kit.theme()
 	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var p := Kit.panel(26)
+	var p := Kit.panel(26, Color(Kit.BG, 1.0)) # nothing of a menu behind it shines through
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	count = Kit.head(_time(), 34, Kit.WARM)
 	var lines := [Kit.head("Are you still there?", 22)]
 	if d.stay == "": lines.append_array([count, Kit.label("You leave the world when the time is up, and everything is saved.", 15, Kit.TEXT, true)])
 	else: lines.append(Kit.label(d.stay, 15, Kit.WARM, true))
 	if d.text != "": lines.append(Kit.label(d.text, 15, Kit.DIM, true))
-	lines.append(Kit.label("Move or press anything to stay.", 15, Kit.ACCENT))
+	lines.append(Kit.label("Move or press anything to stay." if d.stay == "" else "Move or press anything to show that you are here.", 15, Kit.ACCENT))
 	for l: Label in lines:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size.x = 420
