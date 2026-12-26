@@ -9,7 +9,7 @@ export class ApiError extends Error {
 /** Plain http is fine on this PC or a home network, never across the internet. */
 export function checkBackendUrl(text) {
   let u;
-  try { u = new URL(String(text).trim()); } catch { throw new ApiError(0, 'bad_url', 'Enter a full address, like https://play.example.com.'); }
+  try { u = new URL(String(text).trim()); } catch { throw new ApiError(0, 'bad_url', 'That is not a full address, like https://play.example.com.'); }
   const h = u.hostname;
   const lan = h === 'localhost' || /^127\.\d+\.\d+\.\d+$/.test(h) || h === '[::1]' || /^10\.\d+\.\d+\.\d+$/.test(h)
     || /^192\.168\.\d+\.\d+$/.test(h) || /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(h);
@@ -18,6 +18,16 @@ export function checkBackendUrl(text) {
   }
   if (u.username || u.password) throw new ApiError(0, 'bad_url', 'Leave names and passwords out of the address.');
   return u.origin;
+}
+
+/** Which address to use instead of the built-in one, or null. Only test builds, whose built-in address is
+ *  itself on this PC or home network, listen to --globe-address, and only for another such address.
+ *  A build made for the public address has no way to be pointed anywhere else. */
+export function testAddress(wanted, builtIn, packaged) {
+  if (!wanted) return null;
+  const local = (u) => { try { return checkBackendUrl(u.replace(/^https:/i, 'http:')); } catch { return null; } };
+  if (packaged && !local(builtIn)) return null;
+  try { return local(wanted) && checkBackendUrl(wanted); } catch { return null; }
 }
 
 export class Account {

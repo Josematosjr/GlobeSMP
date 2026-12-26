@@ -9,7 +9,7 @@ render_mode cull_back, ambient_light_disabled, specular_disabled, skip_vertex_tr
 #endif
 #include "bend.gdshaderinc"
 global uniform vec3 g_ambient;
-global uniform float g_near;
+global uniform vec3 g_near; // the player's place in their column, and how far whole columns of blocks are drawn
 varying vec3 col;
 varying float sea;
 varying vec2 flatpos;
@@ -30,7 +30,9 @@ void vertex() {
 #endif
 }
 void fragment() {
-	if (dot(flatpos, flatpos) < g_near * g_near) discard;
+	// distant land reaches 4 blocks under the last blocks, so no gap shows between them
+	vec2 column = floor((flatpos + sign(flatpos) * 4.0 + g_near.xy) / 32.0);
+	if (dot(column, column) < g_near.z) discard;
 	float far = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	vec3 around = (col * 0.92 + vec3(0.62) * sea * (0.25 + 0.75 * far)) * g_ambient;
 #ifdef SIMPLE

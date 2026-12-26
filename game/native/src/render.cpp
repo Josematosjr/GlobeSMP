@@ -276,6 +276,14 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		c.born = versions;
 	}
 	find_visible(pcx, pcz, csy, radius);
+	// columns kept for a while in case the player turns back are not drawn
+	for (auto &e : rcols) {
+		ColR &c = e.second;
+		const int dx = int(near_x(int64_t(c.cx) * CS, pax) >> 5) - pcx, dz = c.cz - pcz;
+		if (dx * dx + dz * dz <= R2) continue;
+		c.see = c.see_dark = 0;
+		for (ChunkR &s : c.sec) { show(s.lit, false); show(s.dark, false); }
+	}
 	int missing = -1;
 	for (auto &o : ring) {
 		if (o[0] > R2) break;
@@ -307,6 +315,7 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		c.done = c.done || all;
 		if (!c.done && missing < 0) missing = o[0];
 	}
+	near_gap = missing < 0 ? R2 + 1 : missing;
 	near_r = missing < 0 ? float(radius * CS) : std::max(0.0f, std::sqrt(float(missing)) * CS - 34.0f);
 }
 void GlobeWorld::forget_near() {
@@ -317,6 +326,7 @@ void GlobeWorld::forget_near() {
 	asked.clear();
 	dirty_secs.clear();
 	near_r = 0;
+	near_gap = 0;
 	stale = true;
 }
 
@@ -439,6 +449,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 	} else {
 		if (near_r != 0) lod_stale = true;
 		near_r = 0;
+		near_gap = 0;
 		busy = false;
 		if (frame - away_since > 300 && !cols.empty()) forget_near();
 	}
@@ -545,7 +556,7 @@ Vector3 GlobeWorld::bent(const Vector3 &v) const {
 void GlobeWorld::draw_lods(const Vector3 &p) {
 	RenderingServer *rs = RenderingServer::get_singleton();
 	const bool round = bend_v.w >= 1.0f;
-	const float R = bend_v.x, cover = near_r - 5.0f;
+	const float R = bend_v.x, cover = std::sqrt(float(near_gap)) * CS - CS * 1.42f - 5.0f; // sure to be real blocks
 	const float reach = round ? std::acos(clampf(R / (R + std::max(0.0f, p.y - float(SEA))), -1.0f, 1.0f)) + std::acos(clampf(R / (R + 190.0f), -1.0f, 1.0f)) : 0.0f;
 	drawn_lods = 0;
 	for (LodDraw &d : lod_list) {

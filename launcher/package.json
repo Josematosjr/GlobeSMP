@@ -1,6 +1,6 @@
 {
   "name": "globe-launcher",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Sign in, update and play Globe",
   "main": "src/main.js",
   "scripts": {
@@ -11,8 +11,8 @@
   "author": "Globe",
   "license": "UNLICENSED",
   "devDependencies": {
-    "@fontsource-variable/rubik": "^6.0.0",
-    "@fontsource/pixelify-sans": "^6.0.0",
+    "@fontsource-variable/jost": "^6.0.0",
+    "@fontsource-variable/nunito-sans": "^6.0.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "playwright-core": "^1.66.1"

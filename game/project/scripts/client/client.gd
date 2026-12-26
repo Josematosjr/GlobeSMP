@@ -349,6 +349,11 @@ func _msg(k: String, d: Variant) -> void:
 			if d.started:
 				player.place_at(d.b, d.pos)
 				player.yaw = d.yaw
+				var b: Dictionary = d.get("back", {}) # they left in a craft
+				if b.has("id"):
+					boarded = now
+					player.board(b.id, b.pilot, b.air)
+				elif b.has("why"): ui.tip(b.why)
 				show_menu(null)
 				state = "play"
 			else: # a new player: the film, then who they are, then the road ahead and the choice of a world
