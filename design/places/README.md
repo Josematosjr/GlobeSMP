@@ -49,3 +49,7 @@ A place is drawn in Python as boxes of blocks, baked to a small file, and stampe
 - `game/tools/walk_places.sh [id ...]` walks and swims to every chest on the finished land. Every chest has to be reachable without breaking or placing a block.
 - Ids are forever. After launch, changing a place is a terrain change (update safety keeps old land around player builds).
 - Every place gets its own drawing. Shared helpers draw parts (walls, arches, windows), never a whole building twice: pass a random seed and vary size, plan, damage and materials.
+
+## Furniture
+`piece.put(x, y, z, "red_bed", back="n")` places a bed, chair, door, lamp or real stair with all its parts; `back` is the side its back stands against, `on=True` opens or lights it.
+`piece.homely("oak")` as the last line of a town furnishes the houses that are already drawn: beds from pairs of wool, open doors, hanging lamps, tables, rugs and pieces along the walls.

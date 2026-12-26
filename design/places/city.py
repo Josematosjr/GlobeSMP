@@ -264,3 +264,85 @@ def street_things(a, y, mask_road, mask_walk, seed, cars=40, lamps=30, trees=40)
             a.box(x, y + 1, z, x, y + 6, z, "old_steel"); a.box(x, y + 7, z, min(a.w - 1, x + 1), y + 7, z, "old_steel")
         else:
             a.box(x, y, z, x, y, z, "dirt"); a.tree(x, y + 1, z, 0.6 + r.random() * 0.75, seed=seed + k)
+
+
+class Ground:
+    """The ground a city stands on: an uneven edge, streets, squares, pavements, and a map of what is already built on."""
+
+    def __init__(self, p, a, S, seed, edge=16, rough=50, corner=26):
+        W, D = a.w, a.d
+        self.p, self.a, self.S, self.W, self.D, self.r = p, a, S, W, D, rng("ground", p.id, seed)
+        self.X, self.Z = np.arange(W)[:, None] + 0.0, np.arange(D)[None, :] + 0.0
+        self.rim = np.minimum(np.minimum(self.X, W - 1 - self.X), np.minimum(self.Z, D - 1 - self.Z))
+        self.edge = self.rim + (noise2(W, D, 40, (seed, 1)) - 0.5) * rough + (noise2(W, D, 8, (seed, 2)) - 0.5) * 10
+        self.town = (self.edge > edge) & (np.minimum(self.X, W - 1 - self.X) + np.minimum(self.Z, D - 1 - self.Z) > corner)
+        for y in range(0, S + 1): a.v[:, y][self.town] = p.num("stone" if y < S - 1 else "dirt")
+        for y in range(S + 1, S + 14): a.v[:, y][self.town] = 1
+        self.taken = ~self.town
+        self.road = np.zeros((W, D), bool); self.walk = np.zeros((W, D), bool)
+        self.lay(self.town, "grass_block")
+
+    def lay(self, mask, name, y=None): self.a.v[:, self.S if y is None else y][mask & self.town] = self.p.num(name)
+
+    def streets(self, mask, block, side=3, pave="pavement"):
+        """Streets where the mask says, with a pavement of this width beside them."""
+        self.road |= mask & self.town
+        w = np.zeros_like(self.road)
+        for u in range(-side, side + 1):
+            for v in range(-side, side + 1): w |= np.roll(np.roll(self.road, u, 0), v, 1)
+        self.walk = w & self.town & ~self.road
+        self.lay(self.walk, pave); self.lay(self.road, block)
+        self.taken |= self.road | self.walk
+
+    def relief(self, hills, xs, zs, half=6, soft=26):
+        """Raises hills under the city. xs, zs: the middles of the streets, which stay level across and take the slope along them. hills(x, z) -> height."""
+        def snap(q, roads):
+            px, py = [-20.0], [-20.0]
+            for c in roads: px += [c - half, c + half]; py += [c, c + 0.01]
+            return np.interp(q, px + [q.max() + 60], py + [q.max() + 60])
+        up = np.clip((self.rim - 8) / soft, 0, 1)
+        self.H = H = np.where(self.town, np.round(hills(snap(self.X, xs), snap(self.Z, zs)) * up), 0).astype(int) + self.S
+        for y in range(self.S, H.max() + 1): self.a.v[:, y][self.town & (H > y)] = self.p.num("stone"); self.a.v[:, y][self.town & (H == y)] = self.p.num("grass_block")
+        return H
+
+    def top(self, mask, name, up=0):
+        """Like lay, on a city with hills."""
+        i, k = np.nonzero(mask & self.town); self.a.v[i, self.H[i, k] + up, k] = self.p.num(name)
+
+    def take(self, x, z, w, d, m=1): self.taken[max(0, x - m):x + w + m, max(0, z - m):z + d + m] = True
+
+    def free(self, x, z, w, d): return x > 1 and z > 1 and x + w < self.W - 1 and z + d < self.D - 1 and not self.taken[x:x + w, z:z + d].any()
+
+    def faces(self, x, z, w, d, far=7):
+        """The sides of a plot that look onto a street, nearest first."""
+        n = {"n": self.road[x:x + w, max(0, z - far):z], "s": self.road[x:x + w, z + d:z + d + far], "w": self.road[max(0, x - far):x, z:z + d], "e": self.road[x + w:x + w + far, z:z + d]}
+        return sorted([k for k in n if n[k].any()], key=lambda k: -n[k].mean())
+
+    def lots(self, tries, most, w, d, draw, street=True, gap=1):
+        """Looks for free plots of a random size, beside a street, and lets draw(x, z, w, d, face, k) build there."""
+        n = 0
+        for k in range(tries):
+            q, t = int(self.r.integers(*w)), int(self.r.integers(*d))
+            x, z = int(self.r.integers(3, self.W - q - 3)), int(self.r.integers(3, self.D - t - 3))
+            if not self.free(x, z, q, t): continue
+            f = self.faces(x, z, q, t)
+            if street and not f: continue
+            draw(x, z, q, t, f[0] if f else "s", n); self.take(x, z, q, t, gap); n += 1
+            if n >= most: break
+        return n
+
+
+def mounds(*list_):
+    """Round hills for Ground.relief, each (x, z, height, radius)."""
+    def f(x, z):
+        h = 0
+        for cx, cz, t, q in list_: h = np.maximum(h, t * (0.5 + 0.5 * np.cos(np.pi * np.clip(np.hypot(x - cx, z - cz) / q, 0, 1))))
+        return h
+    return f
+
+
+def front(a, x, z, w, d, face):
+    """Lets a house be drawn once and look any way: box(u0, y0, v0, u1, y1, v1, name) with u along the street and v into the plot. Also returns the turn itself."""
+    T = {"n": lambda u, v: (x + u, z + v), "s": lambda u, v: (x + w - 1 - u, z + d - 1 - v), "w": lambda u, v: (x + v, z + w - 1 - u), "e": lambda u, v: (x + d - 1 - v, z + u)}[face]
+    def box(u0, y0, v0, u1, y1, v1, name): p, q = T(u0, v0), T(u1, v1); a.box(min(p[0], q[0]), y0, min(p[1], q[1]), max(p[0], q[0]), y1, max(p[1], q[1]), name)
+    return box, T

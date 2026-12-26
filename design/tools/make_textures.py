@@ -3,12 +3,15 @@
 Usage: make_textures.py [sheet.png]      needs design/data/blocks.json (run build_data.py first)
 Writes design/maps/blocks.art (packed, with all mip levels) and, when asked, a contact sheet to look at.
 
-Style: chunky flat patches, few colours per block, a lighter top edge and a darker lower edge, light parts a little
-warmer and dark parts a little cooler. 16x16 pixels. A pixel's alpha says how much it shines by itself:
+Style (Jose, Dec 26: stylized, not realistic, easy on the eye, but not too simple either): painted chunks, as in the official
+art. A face has three layers: broad patches of two or three close tones, clear shapes with a light upper edge and a shadow
+below (relief() adds those), and a few accents. No noise, no single stray pixels, no outlines around natural blocks.
+Light parts are a little warmer, dark parts a little cooler. 16x16 pixels. A pixel's alpha says how much it shines by itself:
 1 is not at all, 0.5 is fully, 0 is a hole. A block's average stays its colour in blocks.json, so the far land matches.
 Blocks with a pattern this file does not know are left out, and the game draws those itself (tex.gd)."""
 import colorsys, gzip, json, os, sys, zlib
 import numpy as np
+from palette import vivid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -25,11 +28,22 @@ def shade(c, t):
     """Colour c at tone t: +1 is one step lighter and warmer, -1 one step darker and cooler. t may be an array."""
     c = np.asarray(c, float)
     t = np.asarray(t, float)[..., None]
-    up = c + (np.array([1.0, 0.96, 0.86]) - c) * np.clip(t, 0, 4) * 0.13 + c * np.clip(t, 0, 4) * 0.05
+    up = c * (1 + np.array([0.13, 0.11, 0.06]) * np.clip(t, 0, 4)) + (np.array([1.0, 0.97, 0.85]) - c) * np.clip(t, 0, 4) * 0.06
     d = np.clip(-t, 0, 5)
     dn = c * (1 - 0.155 * d)
     dn = dn + (np.array([0.13, 0.11, 0.24]) - dn) * np.clip(d, 0, 4) * 0.05
     return np.clip(np.where(t >= 0, up, np.clip(dn, 0, 1)), 0, 1)
+
+
+def relief(im, skip, k=1.0):
+    """The light comes from above: a shape's upper edge is lighter, and what lies right below a lighter shape is in its shadow.
+    The average stays as it was."""
+    lum = im @ np.array([0.3, 0.55, 0.15]); up = np.roll(lum, 1, 0); d = (lum - up) / (lum.mean() + 0.05)
+    edge = np.where(d > 0.035, 0.42, np.where(d < -0.035, -0.42, 0.0)) * k
+    edge[skip | np.roll(skip, 1, 0)] = 0
+    got = np.clip(shade(im, edge), 0, 1); on = ~skip
+    if on.any(): got[on] = np.clip(got[on] * (im[on].mean(0) + 0.02) / (got[on].mean(0) + 0.02), 0, 1)
+    return got
 
 
 class Tile:
@@ -42,6 +56,7 @@ class Tile:
         self.hole = np.zeros((N, N), bool)
         self.r = rng(key)
         self.keep = True   # keep the average colour
+        self.depth = 1.0   # how strongly shapes catch the light, see relief()
 
     def put(self, m, c, t=0.0, glow=None):
         c = rgb(c) if isinstance(c, str) else np.asarray(c, float)
@@ -60,10 +75,11 @@ class Tile:
     def out(self):
         t = np.round(self.t * 2.5) / 2.5
         im = shade(self.c, t)
-        plain = np.isnan(self.over[..., 0])
-        if self.keep and plain.any():
-            for _ in range(3): im = np.where(plain[..., None], np.clip(im * (self.c + 0.02) / (im[plain].mean(0) + 0.02), 0, 1), im)
+        plain = np.isnan(self.over[..., 0]); part = plain & ~self.hole
+        if self.keep and part.any():
+            for _ in range(3): im = np.where(plain[..., None], np.clip(im * (self.c + 0.02) / (im[part].mean(0) + 0.02), 0, 1), im)
         im = np.where(plain[..., None], im, np.nan_to_num(self.over))
+        if self.depth: im = relief(im, self.hole | (self.glow > 0.3), self.depth)
         a = np.where(self.hole, 0.0, 1 - 0.5 * np.clip(self.glow, 0, 1))
         return np.dstack([im, a])
 
@@ -85,10 +101,48 @@ def cells(r, gx, gy, jitter=0.85, wide=1.0):
 def tones(r, n, levels): return r.permutation(np.resize(np.array(levels, float), n))
 
 
-def bevel(T, k=1.0, side=True):
-    T.t[0] += 0.75 * k; T.t[15] -= 0.7 * k
-    if side: T.t[1:15, 0] += 0.3 * k; T.t[1:15, 15] -= 0.35 * k
+def bevel(T, k=1.0, side=True): """Natural blocks have no outline: a wall of them is one calm surface."""
 
+
+# Marks are drawn as text. They never touch, and they run on over the edge, so a face tiles.
+def drawn(*rows): return [np.array([[c == "X" for c in l] for l in r.split("/")]) for r in rows]
+DASH = drawn("XXXX", "XXX./.XXX", "XXXXX", "XXX", ".XXX/XXX.", "XXXX/..XX")
+FLECK = drawn("XX/X.", "XX./.XX", "XX", ".XX/XX.", "X./XX", "XXX/.X.")
+CLOD = drawn("XX/XX", "XXX/.XX", "XXX/XX.", "XX", "X./XX", "XXX")
+CHIP = drawn("XX/XX", "XXX/XXX", "XX", "XX/XX", ".XX/XXX/XX.")
+UP = drawn("X/X/X", "X./XX/.X", ".X/XX/X.", "X/X", "X/X/X/X")
+GRAIN = drawn("X./X./XX/XX/.X/.X", ".X/XX/XX/X./X.", "X/X/X/X/X", "XX/XX/X./X.", ".X/.X/XX/X./X.", "X/X/X")
+SPOT = drawn("XX/XX", "XXX/XXX", "XXX/XXX/XX.", ".XX/XXX")
+
+def marks(T, n, shapes, t, gap=1, col=None, glow=None, area=None):
+    """n marks of one tone. gap: free pixels between them. area: only here. Returns where they are."""
+    if not hasattr(T, "used"): T.used = np.zeros((N, N), bool)
+    got = np.zeros((N, N), bool)
+    for _ in range(n):
+        s = shapes[T.r.integers(len(shapes))]; jj, ii = np.nonzero(s)
+        for _ in range(40):
+            x, y = T.r.integers(0, 16, 2); yy, xx = (jj + y) % 16, (ii + x) % 16
+            if T.used[yy, xx].any() or (area is not None and not area[yy, xx].all()): continue
+            m = np.zeros((N, N), bool); m[yy, xx] = True; got |= m
+            for dy in range(-gap, gap + 1):
+                for dx in range(-gap, gap + 1): T.used |= np.roll(np.roll(m, dy, 0), dx, 1)
+            break
+    if col is None: T.t[got] = t
+    else: T.put(got, col, t, glow)
+    return got
+
+def patches(T, k=0.3, gx=3, gy=3, wide=1.2):
+    """The first layer: broad patches of close tones."""
+    ids, _ = cells(T.r, gx, gy, 0.9, wide); T.t += tones(T.r, gx * gy, [-k, 0, k, 0])[ids]; return ids
+
+def slabs(T, gx, gy, wide=1.3, amp=1.0, crack=-0.95, share=0.7, jitter=0.85):
+    """Chunks of rock, each with its own tone. Only some of the joints are cracks, so it stays one piece."""
+    ids, seam = cells(T.r, gx, gy, jitter, wide); n = gx * gy
+    T.t += tones(T.r, n, [0, 0.32, -0.3, 0.12, -0.12])[ids] * amp
+    pair = T.r.random((n, n)) < share; other = np.where(ids != np.roll(ids, 1, 0), np.roll(ids, 1, 0), np.roll(ids, 1, 1))
+    cut = seam & pair[np.minimum(ids, other), np.maximum(ids, other)]; T.t[cut] = crack
+    foot = np.roll(cut, 1, 0) & ~cut; T.t[foot] += 0.3 * amp
+    return ids, cut
 
 def lit_seams(T, ids, seam, dark, light=0.0):
     T.t[seam] += dark
@@ -97,47 +151,32 @@ def lit_seams(T, ids, seam, dark, light=0.0):
 
 # ------------------------------------------------------------------ rock
 def stone(T, amp=1.0, crack=0.3, gx=3, gy=4, wide=1.45):
-    ids, seam = cells(T.r, gx, gy, 0.95, wide)
-    T.t += tones(T.r, gx * gy, [-0.8, -0.4, 0, 0, 0.4, 0.8])[ids] * amp
-    pick = T.r.random(gx * gy) < crack
-    T.t[seam & pick[ids]] -= 0.8 * amp
-    bevel(T, 0.8, False)
+    """Chunky slabs with a few cracks."""
+    slabs(T, 3, 3, 1.6, 0.55 + 0.35 * min(amp, 1.2), -0.45 - 0.35 * min(amp, 1.2), 0.55)
 
 def boulder(T, amp=1.0, seam_k=-1.6):
-    ids, seam = cells(T.r, 3, 4, 0.7, 1.35)
-    T.t += tones(T.r, 12, [-0.6, -0.2, 0.2, 0.6])[ids] * amp
-    lit_seams(T, ids, seam, seam_k, 0.6)
-    bevel(T, 0.8, False)
+    """Big rounded stones with clear joints."""
+    slabs(T, 3, 3, 1.25, amp, -1.15 * min(1.3, amp) if seam_k < 0 else 0.0, 0.9 if seam_k < 0 else 0.0, 0.75)
+    marks(T, 3, DASH[3:4] + CLOD[3:4], 0.55 * amp, 2, area=T.t > -0.5)
 
 def strata(T, amp=1.0, joints=True):
+    """Layers of cut looking stone. Each layer's edge steps once, and short cracks split some of them."""
     y0 = 0
-    for i, hgt in enumerate((5, 4, 4, 3)):
-        band = (Y >= y0) & (Y < y0 + hgt)
-        T.t[band] += (0.7, -0.3, 0.3, -0.5)[i] * amp
-        ids, _ = cells(T.r, 3, 4, wide=2.2)
-        T.t += np.where(band, tones(T.r, 12, [0, 0, 0.35, -0.35])[ids] * amp, 0)
-        T.t[y0 + hgt - 1] -= 0.95 * amp
-        if joints and i:
-            x = int(T.r.integers(2, 14))
-            T.t[y0:y0 + hgt - 1, x] -= 0.8 * amp
-            if x < 15: T.t[y0:y0 + hgt - 1, x + 1] += 0.35 * amp
+    for i, hgt in enumerate((5, 3, 5, 3)):
+        x = int(T.r.integers(2, 9)); w = int(T.r.integers(5, 9)); step = ((X >= x) & (X < x + w)).astype(int) if i in (1, 3) else 0
+        T.t[(Y >= y0 - step) & (Y < y0 + hgt)] = (0.25, -0.25, 0.1, -0.4)[i] * amp
+        low = Y == y0 + hgt - 1
+        T.t[low] = -0.8 * amp
+        if joints and hgt == 5: T.t[(X == (x + 3) % 16) & (Y >= y0) & (Y < y0 + hgt - 1)] = -0.7 * amp
         y0 += hgt
-    bevel(T, 0.7, False)
+    marks(T, 3, DASH[:1] + DASH[2:4], -0.35 * amp, 1, area=(Y % 8 > 0) & (Y % 8 < 4) & (T.t > -0.4)); marks(T, 3, DASH[2:4], 0.6 * amp, 1, area=(Y % 8 > 0) & (Y % 8 < 4) & (T.t > -0.4))
 
 def columns(T, amp=1.0):
-    """Basalt: tall narrow slabs."""
-    ids, seam = cells(T.r, 5, 2, 0.8, 0.45)
-    T.t += tones(T.r, 10, [-0.8, -0.3, 0.1, 0.5, 0.9])[ids] * amp
-    T.t[(ids != np.roll(ids, 1, 1))] -= 0.9 * amp
-    bevel(T, 0.8, False)
+    """Basalt: tall slabs, four pixels wide, each with a lit side."""
+    T.t += np.array([0.25, -0.2, 0.1, -0.3])[X // 4] * amp; T.t[X % 4 == 0] += 0.45 * amp; T.t[X % 4 == 3] = -1.0 * amp
+    for i, y in enumerate((5, 12, 2, 9)): T.t[y, i * 4:i * 4 + 3] = -1.0 * amp; T.t[(y + 5) % 16, i * 4 + 1:i * 4 + 3] -= 0.4 * amp
 
-def speckle(T, a, b):
-    stone(T, 0.5, 0.15)
-    for col, n in ((a, 9), (b, 7)):
-        for _ in range(n):
-            x, y = T.r.integers(0, 15, 2)
-            w, h = ((2, 1), (1, 2), (2, 2), (1, 1))[T.r.integers(4)]
-            T.t[y:y + h, x:x + w] += col
+def speckle(T, a, b): patches(T, 0.22); marks(T, 7, CLOD, a, 1); marks(T, 6, CLOD, b, 1); marks(T, 3, FLECK[2:3], a * 1.6, 0)
 
 def vein(T, col, n=2, glow=0.0, width=1):
     """Lines that wander across the block and tile."""
@@ -146,23 +185,20 @@ def vein(T, col, n=2, glow=0.0, width=1):
         for s in range(18):
             m = np.zeros((N, N), bool); m[y % N, x % N] = True
             if width > 1: m[y % N, (x + 1) % N] = True
-            T.put(m, col, 0.6 if s % 5 == 0 else 0.0, glow if glow else None)
-            if T.r.random() < 0.35: d = (d + T.r.choice([-1, 1])) % 4
+            T.put(m, col, 0.0, glow if glow else None)
+            if T.r.random() < 0.25: d = (d + T.r.choice([-1, 1])) % 4
             dx, dy = ((1, 0), (1, 1), (0, 1), (-1, 1))[d]
             x += dx; y += dy
 
 def craters(T, n=3):
-    stone(T, 0.4, 0.0)
-    for x, y, q in ((4, 4, 2.6), (11, 9, 3.4), (5, 13, 1.8))[:n]:
-        d = np.hypot(X - x, Y - y)
-        T.t[d < q] -= 0.8
-        ring = (d >= q) & (d < q + 1.1)
-        T.t[ring & (Y + X > x + y)] += 0.7
-        T.t[ring & (Y + X <= x + y)] -= 0.35
+    patches(T, 0.28); marks(T, 3, DASH[3:4] + CLOD[3:4], -0.35, 1); marks(T, 3, DASH[3:4], 0.35, 1); T.depth = 0.35
+    for x, y, q in ((3, 4, 2), (10, 9, 3), (4, 12, 1))[:n]:
+        d = np.maximum(np.abs(X - x), np.abs(Y - y)); cut = np.abs(X - x) + np.abs(Y - y) < q * 2 + (q < 2)
+        T.t[(d <= q) & cut] = -0.38; T.t[(d == q) & cut & (Y == y + q)] = 0.4
 
 ROCK = {
     "bedrock": lambda T: boulder(T, 1.6, -1.4),
-    "stone": lambda T: stone(T, 0.8, 0.3),
+    "stone": lambda T: stone(T, 0.6, 0.35, 4, 5),
     "red_rock": lambda T: boulder(T), "rust_rock": lambda T: boulder(T, 0.9, -1.4),
     "ochre_rock": strata, "pale_rock": strata, "sandstone": strata, "red_sandstone": strata, "limestone": lambda T: strata(T, 0.7),
     "red_claystone": lambda T: strata(T, 0.8, False), "orange_claystone": lambda T: strata(T, 0.8, False),
@@ -171,7 +207,7 @@ ROCK = {
     "basalt": columns, "moon_basalt": columns,
     "granite": lambda T: speckle(T, 0.9, -1.1),
     "violet_stone": lambda T: stone(T, 1.0, 0.45, 3, 4), "deep_violet": lambda T: stone(T, 1.1, 0.5, 3, 3), "ash_rock": lambda T: boulder(T, 1.0, -1.1),
-    "moonstone": craters, "rime_rock": lambda T: (stone(T, 0.8, 0.35), vein(T, "#dff2ff", 1)),
+    "moonstone": craters, "rime_rock": lambda T: (slabs(T, 3, 3, 1.3, 0.8, -0.6, 0.6), marks(T, 3, DASH, 0.8, 2)),
 }
 
 def hexes(T):
@@ -180,128 +216,141 @@ def hexes(T):
     for i, (cx, cy) in enumerate(((4, 4), (12, 4), (0, 12), (8, 12), (16, 12), (0, -4), (8, -4), (16, -4), (4, 20), (12, 20), (-4, 4), (20, 4))):
         ax, ay = np.abs(X + 0.5 - cx), np.abs(Y + 0.5 - cy); d = np.maximum(ay * 1.02, ax + ay * 0.55)
         n = d < d1; d2 = np.where(n, d1, np.minimum(d2, d)); ids[n] = (0, 1, 2, 3, 2, 2, 3, 2, 0, 1, 1, 0)[i]; d1 = np.minimum(d1, d)
-    T.t += np.array([0.3, -0.4, 0.0, 0.5])[ids]; T.t[d2 - d1 < 1.0] -= 1.3
+    T.t += np.array([0.2, -0.3, 0.0, 0.3])[ids]; T.t[d2 - d1 < 1.0] = -1.0
 ROCK["hexstone"] = hexes
 
-def marble(T): stone(T, 0.3, 0.0, 3, 3); T.c = T.c; bevel(T, 0.2); T.t += 0; vein(T, "#b9b4c4", 2)
-def obsidian(T): stone(T, 0.7, 0.2, 3, 3); vein(T, "#8a3cff", 3, 0.9)
-def lava_crust(T): boulder(T, 0.8, 0.0); ids, seam = cells(rng("lava_crust"), 3, 4, 0.7, 1.35); m = seam & (T.r.random((N, N)) < 0.8); T.put(m, "#ff7a22", (T.r.random((N, N)) > 0.6) * 1.0, 1.0)
-def mossy(T, moss="#5f8a3a"):
-    ids, seam = cells(rng(moss), 4, 4); on = rng(moss, 1).random(16) < 0.4
-    T.put(on[ids], moss, tones(T.r, 16, [-0.8, 0, 0.7])[ids])
-def copper(T): boulder(T, 0.8, -1.0); ids, _ = cells(rng("cu"), 4, 4); T.put(np.isin(ids, [2, 7, 13]), "#6aa88f", 0.2)
-def verdigris(T): boulder(T, 0.8, -1.0); ids, _ = cells(rng("ve"), 4, 4); T.put(np.isin(ids, [3, 9]), "#b8734a", 0.0)
+def marble(T): vein(T, "#c9c5d2", 2)
+def obsidian(T):
+    """Black glass in cut faces, with one crack of violet light that forks."""
+    slabs(T, 3, 3, 1.2, 2.2, 1.4, 0.4)
+    for x, y in ((3, 0), (3, 1), (4, 2), (4, 3), (5, 4), (6, 5), (6, 6), (7, 7), (8, 7), (9, 8), (10, 9), (10, 10), (11, 11), (5, 8), (4, 9), (4, 10), (3, 11), (12, 6), (13, 5)): T.px(x, y, "#8a3cff", 0.6 if y in (4, 7, 10) else 0, 0.8)
+def lava_crust(T):
+    """Dark slabs. One crack in the block still glows a little."""
+    boulder(T, 0.9); m = np.zeros((N, N), bool); m[[5, 5, 6, 6], [4, 5, 5, 6]] = True; T.put(m, "#a8431c", 0, 0.2)
+def mossy(T, moss="#6fa838"):
+    """Chunky patches of moss, each with a darker lower edge."""
+    ids, _ = cells(rng(moss), 4, 4); on = (rng(moss, 1).random(16) < 0.36)[ids]
+    T.put(on, moss, np.where(on & ~np.roll(on, -1, 0), -0.8, 0.0))
+def copper(T): boulder(T, 0.8, -1.0); marks(T, 4, SPOT, 0, 1, "#5fb89a")
+def verdigris(T): boulder(T, 0.8, -1.0); marks(T, 3, SPOT, 0, 1, "#b8734a")
 ROCK.update(marble=marble, obsidian=obsidian, lava_crust=lava_crust, copper_rock=copper, verdigris=verdigris,
             mossy_stone=lambda T: (stone(T, 0.8, 0.3), mossy(T, "#5f8a3a")))
 
 
 def cobble(T):
-    ids, seam = cells(T.r, 4, 4, 0.75, 1.15)
-    T.t += tones(T.r, 16, [-0.9, -0.3, 0.2, 0.7])[ids]
-    lit_seams(T, ids, seam, -2.0, 0.8)
+    ids, seam = cells(T.r, 3, 4, 0.7, 1.2)
+    T.t += tones(T.r, 12, [0.05, 0.45, -0.15, -0.45])[ids]; marks(T, 4, DASH[3:4] + CLOD[3:4], 0.5, 1, area=~seam); T.t[seam] = -1.7
 
 def brick(T, roof=False):
-    row = Y // 4; bx = (X + (row % 2) * 4) % 16
-    ids = row * 2 + bx // 8
-    T.t += tones(T.r, 8, [-0.6, -0.1, 0.2, 0.6])[ids]
-    T.t[Y % 4 == 0] += 0.7
-    T.t[(Y % 4 == 3) | (bx % 8 == 7)] -= 1.9
-    if roof: T.t[Y % 4 == 2] -= 0.6
+    row = Y // 4; bx = (X + (row % 2) * 4) % 16; ids = row * 2 + bx // 8
+    T.t += np.array([0, 0.4, -0.2, 0.1, -0.4, 0.1, 0.35, -0.1])[ids]
+    T.t[bx % 8 == 0] += 0.25; T.t[(bx % 8 == 6)] -= 0.2
+    joint = (Y % 4 == 3) | (bx % 8 == 7); marks(T, 3, DASH[3:4] + FLECK[2:3], -0.75, 1, area=~joint & (Y % 4 == 2)); T.t[joint] = -1.6
 
 def shingles(T):
     row = Y // 4; bx = (X + (row % 2) * 2) % 16; ids = row * 4 + bx // 4
-    T.t += tones(T.r, 16, [-0.8, -0.3, 0.2, 0.7])[ids]
-    T.t[Y % 4 == 0] += 0.8; T.t[Y % 4 == 3] -= 1.8; T.t[(bx % 4 == 3) & (Y % 4 > 0)] -= 0.9
-
+    T.t += tones(T.r, 16, [0, 0.2, 0.45, -0.35])[ids]; T.t[(Y % 4 == 2)] -= 0.4; T.t[(bx % 4 == 3) & (Y % 4 > 0)] = -1.0; T.t[Y % 4 == 3] = -1.6
 
 # ------------------------------------------------------------------ ground
 def soil(T, amp=1.0):
-    ids, seam = cells(T.r, 5, 5, 0.9, 1.2)
-    T.t += tones(T.r, 25, [-1.1, -0.6, 0, 0, 0.4, 0.8])[ids] * amp
-    bevel(T, 0.35, False)
-
+    """Clods in three tones, dark gaps between some, and a few light crumbs."""
+    ids, _ = cells(T.r, 4, 4, 0.95, 1.2); T.t += tones(T.r, 16, [0, 0.35, -0.4, 0.1])[ids] * amp
+    marks(T, 5, CLOD, -1.15 * amp, 1); marks(T, 4, CLOD[3:4] + FLECK[:3], 0.9 * amp, 1)
 def gravel(T):
-    ids, seam = cells(T.r, 5, 5, 0.9)
-    T.t += tones(T.r, 25, [-1.2, -0.5, 0.1, 0.6, 1.1])[ids]; T.t[seam & (T.r.random((N, N)) < 0.5)] -= 0.9
-
-def smooth(T, amp=0.5):
-    ids, _ = cells(T.r, 4, 4, 0.95, 1.3); T.t += tones(T.r, 16, [-0.7, 0, 0, 0.6])[ids] * amp; bevel(T, 0.45, False)
-
+    """Pebbles."""
+    ids, seam = cells(T.r, 3, 4, 0.95, 1.2); T.t += tones(T.r, 12, [0, 0.6, -0.4, 0.3, -0.15])[ids]; T.t[seam] = -1.0; marks(T, 3, FLECK[2:3], 0.8, 1, area=~seam)
+def smooth(T, amp=0.5): patches(T, 0.35 * amp); marks(T, 4, DASH, -0.8 * amp, 1); marks(T, 2, DASH[3:4], 0.7 * amp, 1)
 def sand(T):
-    ids, _ = cells(T.r, 3, 5, 1.0, 2.0)
-    T.t += tones(T.r, 15, [-0.45, 0, 0, 0.45])[ids]
-    for _ in range(5): T.t[T.r.integers(16), T.r.integers(16)] += T.r.choice([-0.8, 0.8])
-    bevel(T, 0.3, False)
+    """Low ripples blown by the wind, and a few grains."""
+    up = np.array([0, 0, 1, 1, 1, 0, 0, 0, -1, -1, -1, 0, 0, 1, 1, 0])[(X + int(T.r.integers(16))) % 16]; q = (Y + up) % 16
+    T.t += np.choose(q // 2, [0.2, 0.0, -0.15, 0.25, 0.05, -0.2, 0.15, 0.0])
+    wave = (X + int(T.r.integers(16))) % 16; T.t[(q == 4) & (wave < 11)] = -0.5; T.t[(q == 12) & (wave > 6)] = -0.5; T.t[(q == 5) & (wave < 9)] = 0.45; T.t[(q == 13) & (wave > 8)] = 0.45
+    marks(T, 2, FLECK[2:3], -0.6, 1, area=np.isin(q, [1, 2, 8, 9])); marks(T, 2, FLECK[2:3], 0.7, 1, area=np.isin(q, [1, 2, 8, 9])); T.depth = 0.6
 
 def turf(T, seed=0, amp=1.0):
-    ids, _ = cells(T.r, 6, 6, 1.0)
-    T.t += tones(T.r, 36, [-0.9, -0.45, 0, 0, 0.45, 0.45, 0.9])[ids] * amp
+    """Tufts: two close greens, short dark gaps and light blades."""
+    patches(T, 0.28 * amp, 4, 4, 1.1); marks(T, 5, UP[1:3] + FLECK[:2], -0.7 * amp, 1); marks(T, 7, UP[1:4] + FLECK, 0.85 * amp, 1)
+
+def more_turf(T, b, which):
+    """The other pictures of turf: tufts, flowers, fallen bits, and the side of a low step."""
+    i = b["id"]; glow = 0.8 if b.get("light") else None; lit = 0.6 if i == "forest_floor" else 0.8
+    if which != "grass_edge": patches(T, 0.28, 4, 4, 1.1)
+    if which == "grass_a": marks(T, 5, UP[:3], lit + 0.2, 1); marks(T, 6, UP[1:3] + FLECK[:2], -0.75, 1)     # taller blades
+    elif which == "grass_b":    # small square flowers
+        cols = FLOWERS.get(i, ["#ffffff", "#ffd83a"])
+        for k, (x, y) in enumerate(((3, 4), (11, 10), (4, 12))):
+            x += int(T.r.integers(-1, 2)); y += int(T.r.integers(-1, 2)); c = cols[k % len(cols)]
+            for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)): T.px(x + dx, y + dy, c, 0, glow); T.used = getattr(T, "used", np.zeros((N, N), bool))
+            T.px(x, y, "#f2a52a" if c != "#ffd83a" else "#c8702a", 0, glow); T.used |= np.maximum(np.abs(X - x), np.abs(Y - y)) < 3
+        marks(T, 4, FLECK, lit, 1); marks(T, 4, UP[1:3], -0.65, 1)
+    elif which == "grass_c": marks(T, 4, CLOD, 0.3, 1, b["color_side"]); marks(T, 5, FLECK, lit, 1); marks(T, 3, FLECK, -0.65, 1)      # the soil shows through
+    else: T.keep = False; T.t[:] = -0.45; T.t += np.array([0, 0.25, -0.2, 0.1])[(X // 2) % 4]; T.t[:2] = 0.3; marks(T, 6, UP, 0.35, 1, area=Y > 3); marks(T, 4, UP, -1.0, 1, area=Y > 3); T.t[14:] = -1.0
+
+FLOWERS = {"savanna_grass": ["#f0e6b0", "#d98a3a"], "autumn_grass": ["#d8642a", "#e8a83a"], "forest_floor": ["#a8602c", "#c08a3c"], "cold_grass": ["#f2f4fa", "#b8a8e0"], "steppe_grass": ["#f2e8c0", "#c878b0"],
+           "jungle_grass": ["#f07a8a", "#f4e080"], "amber_turf": ["#ffe9a8", "#c8503a"], "goldleaf_turf": ["#fff0b0", "#d06a2a"], "bloom_turf": ["#ffb8f0", "#e8d0ff"], "crimson_turf": ["#ffb088", "#f2d8c0"],
+           "sky_turf": ["#d8fff4", "#f2e080"], "marsh_turf": ["#c8f0e0", "#e0a8d8"], "blue_moss_turf": ["#d0e8ff", "#a8f0f0"], "rose_turf": ["#ffd8e0", "#fff0d8"], "glow_turf": ["#9affe0", "#e8fff4"], "bloom_grass": ["#f7f3e6", "#f2d24b", "#e07ad0"]}
 
 def grass_side(T, top, deep=False):
-    soil(T, 0.9)
-    lens = rng(T.r.integers(1 << 30)).integers(*((7, 13) if deep else (3, 7)), 16)   # strong colours hang down further, or hills turn into stripes
-    for x in range(16):                                    # blades hang over the edge, two pixels wide
-        n = int(lens[(x // 2) * 2 % 16]) - (x % 4 == 3)
-        for y in range(n):
-            T.px(x, y, top, (0.9 if y == 0 else (0.35 if (x // 2) % 2 else -0.2)) - (0.8 if y == n - 1 else 0))
-        T.t[n:n + 1, x] -= 1.2
+    """Turf hangs over the edge in crisp teeth, over plain soil."""
+    r = rng(T.r.integers(1 << 30)); base = 7 if deep else 5; x = 0; n = np.zeros(16, int); last = 0
+    while x < 16:
+        w = int(r.integers(1, 4)); k = int(r.choice([q for q in (0, 1, 2, 3) if q != last])); n[x:x + w] = base - 1 + k; last = k; x += w
+    lap = Y < n[None, :]; under = Y == n[None, :]
+    soil(T); T.t[under] = -1.6; T.t[np.roll(under, 1, 0) & ~lap & ~under] -= 0.5
+    blade = np.array([0.0, 0.3, -0.15, 0.15, -0.3])[r.integers(0, 5, 16)]
+    T.put(lap, top, np.where(Y == 0, 0.7, np.where(Y == 1, 0.25, np.where(Y >= n[None, :] - 1, -0.75, -0.2 + blade[None, :]))))
 
-def coral(T):
-    ids, seam = cells(T.r, 4, 4, 0.9)
-    T.t += tones(T.r, 16, [-0.9, -0.2, 0.3, 0.8])[ids]; T.t[seam] -= 1.1
-    for _ in range(7): x, y = T.r.integers(1, 14, 2); T.t[y, x] += 1.4; T.t[y + 1, x + 1] -= 0.9
-
-def moss(T): turf(T, 0, 1.0); T.t[T.r.random((N, N)) < 0.08] += 0.9
+def coral(T): patches(T, 0.3); marks(T, 5, SPOT, -1.0, 1); marks(T, 6, CLOD, 0.9, 1)
+def moss(T): patches(T, 0.35, 4, 4); marks(T, 7, FLECK + CLOD[:3], 0.95, 1); marks(T, 5, CLOD, -0.95, 1)
 def sponge(T):
-    smooth(T, 0.8)
-    for x, y, q in ((3, 3, 2), (9, 2, 1), (13, 6, 2), (6, 8, 1), (2, 11, 1), (10, 12, 2), (14, 13, 1)): T.t[y:y + q, x:x + q] -= 2.2; T.t[min(15, y + q), x:x + q] += 0.7
+    for x, y, q in ((3, 3, 2), (9, 2, 2), (13, 7, 2), (7, 8, 3), (2, 11, 2), (11, 12, 2)): T.t[y:y + q, x:x + q] = -1.5
+
 GROUND = {"gravel": gravel, "clay": smooth, "mud": lambda T: smooth(T, 0.9), "moss_block": moss, "sponge": sponge, "regolith": lambda T: craters(T, 2),
           "silver_dust": lambda T: smooth(T, 0.6), "dark_dust": lambda T: smooth(T, 0.8), "ash": lambda T: smooth(T, 1.0), "cinder": gravel, "coarse_dirt": gravel}
 
 def snow(T):
-    ids, _ = cells(T.r, 4, 4, 0.95, 1.2); lv = tones(T.r, 16, [0, 0, 1, 0, -1, -0.5])[ids]
-    T.t += lv * 0.6; bevel(T, 0.4, False)
+    """Soft drifts in white and pale blue."""
+    ids, _ = cells(T.r, 3, 3, 0.9, 1.4); lv = tones(T.r, 9, [0, 1, 2, 0])[ids]; T.put(lv == 1, T.c * [0.95, 0.975, 1.0]); T.put(lv == 2, T.c * [0.91, 0.955, 1.0]); marks(T, 4, DASH, 0, 1, T.c * [0.84, 0.91, 1.0]); T.depth = 0.35
 
 def ice(T):
-    ids, seam = cells(T.r, 4, 4, 0.9, 1.2)
-    T.t += tones(T.r, 16, [-0.7, -0.3, 0, 0.4, 0.9])[ids]
-    for x0, y0, n in ((2, 6, 4), (9, 12, 5), (10, 4, 3)):
-        for i in range(n): T.t[y0 - i, x0 + i] += 1.5
-    bevel(T, 0.8, False)
-
+    """Large panes, light cracks and one stepped glint."""
+    ids, seam = cells(T.r, 3, 3, 0.9, 1.1); T.t += tones(T.r, 9, [0, 0.3, -0.3, 0.12, -0.12])[ids]
+    pair = T.r.random((9, 9)) < 0.25; T.t[seam & pair[ids, np.roll(ids, 1, 0)]] = 0.6; T.depth = 0.35
+    for i in range(4): T.t[9 - i, 5 + i:7 + i] = 0.7
 
 # ------------------------------------------------------------------ wood
 def bark(T, light=False):
-    ids, _ = cells(T.r, 4, 3, 0.9, 0.55)
-    T.t += tones(T.r, 12, [-0.9, -0.4, 0.1, 0.5, 0.8])[ids]
-    T.t[ids != np.roll(ids, 1, 1)] -= 1.2
-    T.t[(ids != np.roll(ids, 1, 0))] -= 0.5
+    """Ridges of different width with a lit side. Dark grooves run between them and break off."""
+    x = 0
+    for w in T.r.permutation([3, 4, 3, 4, 2]):
+        t = float(T.r.choice([0.15, -0.15, 0.3, -0.05])); m = (X >= x) & (X < x + w); T.t[m] = t; T.t[X == x] = t + 0.5
+        y = int(T.r.integers(16)); T.t[(X == x + w - 1) & ((Y - y) % 16 > 1)] = -1.25
+        if w > 2: T.t[(y + 5) % 16, x + 1:x + w - 1] = -0.95; T.t[(y + 12) % 16, x:x + w - 2] = -0.8
+        x += w
 
 def birch(T):
-    smooth(T, 0.7)
-    for y, x, n in ((2, 1, 5), (5, 9, 4), (8, 4, 3), (10, 11, 5), (13, 2, 4)): T.put((Y == y) & (X >= x) & (X < x + n), "#3a3530", 0.3); T.put((Y == y + 1) & (X >= x + 1) & (X < x + n - 1), "#5a534a")
+    T.t += np.array([0.25, 0, -0.2, 0.1])[X // 4]; marks(T, 5, GRAIN[2:3] + GRAIN[5:], -0.4, 1)
+    for y, x, rows in ((1, 2, "XXXX/.XX."), (4, 10, ".XXX/XXX."), (8, 1, "XXX/..X"), (9, 8, "XXXXX/.XXX."), (13, 3, ".XXX/XXXX"), (13, 12, "XXX")):
+        m = np.zeros((N, N), bool); jj, ii = np.nonzero(drawn(rows)[0]); m[(jj + y) % 16, (ii + x) % 16] = True; T.put(m, "#3a3530")
 
 def bamboo(T):
     T.t += np.choose(X % 4, [0.9, 0.3, -0.3, -1.6]); T.t[(Y + (X // 4) * 5) % 16 == 0] -= 1.5; T.t[(Y + (X // 4) * 5) % 16 == 1] += 0.7
 
 def palm_bark(T):
-    T.t += np.where(Y % 4 == 0, 0.9, np.where(Y % 4 == 3, -1.3, 0)); T.t += tones(T.r, 16, [-0.5, 0, 0.4])[(X // 3 + Y // 4 * 5) % 16]
+    q = (Y + (X // 4) % 2) % 5; T.t += np.where(q == 0, 0.6, np.where(q == 4, -0.9, 0))
 
 def rings(T, wood, bark_c):
-    d = np.maximum(np.abs(X - 7.5), np.abs(Y - 7.5)); corner = (np.abs(X - 7.5) + np.abs(Y - 7.5)) > 12.5
-    T.keep = False
-    T.t += tones(T.r, 16, [-0.4, 0, 0.4])[(X // 3 + Y // 3 * 5) % 16]
-    m = (d < 6.6) & ~corner
-    T.put(m, wood, np.where(d.astype(int) % 2 == 1, -0.9, 0.5) + np.where((X > 8) & (Y > 8), -0.3, 0))
-    T.put((d < 1), wood, -1.3)
-    T.t[d > 7] += np.where(Y == 0, 0.6, -0.2)[d > 7]
+    d = np.maximum(np.abs(X - 7.5), np.abs(Y - 7.5)).astype(int); T.keep = False
+    lv = np.array([-0.9, 0.35, -0.7, 0.3, 0.1, -0.75, 0.35, 0])[d]; T.put(d < 7, wood, lv)
+    for x, y in ((11, 4), (12, 4), (4, 11), (3, 11)): T.px(x, y, wood, -0.8)
+    T.put(d == 7, bark_c, np.where((X // 3 + Y // 3) % 2 == 0, 0.3, -0.35))
 
 def planks(T):
-    row = Y // 4
-    T.t += np.array([0.35, -0.3, 0.5, -0.15])[row]
-    ids, _ = cells(T.r, 3, 4, 0.9, 2.4); T.t += tones(T.r, 12, [-0.45, 0, 0, 0.45])[ids]
-    T.t[Y % 4 == 0] += 0.5; T.t[Y % 4 == 3] -= 1.7
-    for i, x in enumerate((11, 4, 13, 7)): T.t[i * 4:i * 4 + 3, x] -= 1.3; T.t[i * 4 + 1, (x + 2) % 16] -= 1.1
+    row = Y // 4; T.t += np.array([0.2, -0.25, 0.35, 0.0])[row]; T.t[Y % 4 == 0] += 0.3
+    for i, x in enumerate((11, 4, 13, 7)): T.t[i * 4:i * 4 + 3, (x + 1) % 16:] += (0.18, -0.2, -0.25, 0.22)[i]
+    T.used = (Y % 4 == 3); marks(T, 6, DASH[:1] + DASH[2:4], -0.75, 0, area=(Y % 4 > 0) & (Y % 4 < 3)); marks(T, 3, DASH[3:4], 0.75, 0, area=(Y % 4 > 0) & (Y % 4 < 3))
+    T.t[Y % 4 == 3] = -1.45
+    for i, x in enumerate((11, 4, 13, 7)): T.t[i * 4:i * 4 + 3, x] = -1.45
 
 def shelf(T):
     planks(T)
@@ -313,21 +362,32 @@ def shelf(T):
             m = (X >= x) & (X < min(15, x + w)) & (Y >= y + 6 - hgt) & (Y < y + 6)
             T.put(m, c, np.where(X == x, 0.5, -0.3)); T.put(m & (Y == y + 7 - hgt + 1), "#e8d090"); x += w
 
-def leaves(T, kind="square"):
-    """Leaf tiles laid over a dark inside, with a few holes."""
-    T.keep = False
-    base = T.c.copy(); T.t -= 3.0; T.hole[T.r.random((N, N)) < 0.5] = True
-    n = {"square": 34, "needle": 34, "small": 46, "big": 16}[kind]
-    order = np.sort(T.r.random(n))
-    for i in range(n):
-        x, y = T.r.integers(0, 16, 2)
-        w, h = {"square": [(3, 3), (3, 2), (2, 3), (4, 3)], "needle": [(1, 4), (2, 3), (1, 3), (2, 4)], "small": [(2, 2), (2, 1), (1, 2), (2, 2)], "big": [(5, 4), (4, 5), (6, 3), (4, 4)]}[kind][T.r.integers(4)]
-        tone = -1.5 + 2.7 * order[i]
-        m = np.zeros((N, N), bool); m[np.ix_((y + np.arange(h)) % 16, (x + np.arange(w)) % 16)] = True
-        T.put(m, base, tone)
-        top = np.zeros((N, N), bool); top[y % 16, (x + np.arange(w)) % 16] = True
-        if h > 1: T.put(top, base, tone + 0.55)
-
+# Leaves, drawn one by one, with two pointed corners: L the lit half, M the other half, C the heart of a blossom.
+LEAFS = {
+    "square": ("LLL../LLLM./LLMMM/.MMMM/..MMM", "LLL./LLLM/LMMM/.MMM", "LLLL./LLLMM/.LMMM/..MMM"),
+    "small": ("LL./LLM/.MM", "LLL./LLMM/.MMM", "LL/LM/MM"),
+    "needle": ("L../LL./LLM/.LM/.MM/..M", "L./LM/LM/.M", "LL./.LM/.LM/..M"),
+    "big": ("LLLLL.../LLLLLMM./.LLMMMMM/...MMMMM", "LLLL../LLLLM./LLLMMM/.MMMMM/...MMM"),
+    "maple": ("..L../LLLMM/.LMM./.L.M.", "..LL../LLLMMM/.LLMM./.LLMM./.L..M."),
+    "bloom": (".LL./LLCM/LCMM/.MM.", ".L./LCM/.M."),
+}
+GRID = {"square": 3, "small": 4, "needle": 4, "big": 2, "maple": 3, "bloom": 4}
+def leaves(T, kind="square", heart=None):
+    """Bold leaves over a dark inside, as in the official art: a row of shaded ones behind, light ones in front, a few open gaps."""
+    T.depth = 0.0; g = GRID[kind]; step = 16 / g; dark = -2.0 if kind != "bloom" else -1.7; T.t[:] = dark
+    for front in (0, 1):
+        for c in T.r.permutation(g * g):
+            if not front and T.r.random() < 0.3 or front and T.r.random() < 0.12: continue
+            q = LEAFS[kind][T.r.integers(len(LEAFS[kind]))].split("/"); half = 0 if front else step / 2
+            x = int(c % g * step + (c // g % 2) * step / 2 + half + T.r.integers(0, 2)); y = int(c // g * step + half + T.r.integers(0, 2))
+            tone = float(T.r.choice([-0.1, 0.25, 0.5])) if front else -1.15; m = np.zeros((N, N), bool); flip = T.r.random() < 0.5; got = []
+            for j, row in enumerate(q):
+                for k, ch in enumerate(row[::-1].translate(str.maketrans("LM", "ML")) if flip and kind not in ("maple", "bloom") else row):
+                    if ch != ".": u, v = (y + j) % 16, (x + k) % 16; m[u, v] = True; got.append((u, v, ch))
+            under = np.roll(m, 1, 0) & ~m; T.t[under] = np.minimum(T.t[under], dark if front else -1.8); T.over[under] = np.nan
+            for u, v, ch in got:
+                T.t[u, v] = tone + ((0.55 if ch == "L" else 0) if front else 0); T.over[u, v] = rgb(heart) if front and heart and ch == "C" else np.nan
+    deep = T.t <= dark; ids, _ = cells(T.r, 4, 4, 0.9); T.hole[deep & (T.r.random(16) < 0.22)[ids]] = True   # some of the dark inside is open
 
 # ------------------------------------------------------------------ made things
 def glass(T):
@@ -336,11 +396,10 @@ def glass(T):
     for x, y in ((3, 6), (4, 5), (5, 4), (6, 3), (4, 7), (10, 12), (11, 11), (12, 10)): T.px(x, y, f, 1.5)
 
 def tinted(T):
-    T.clear(); T.put(EDGE == 0, T.c, np.where((X == 0) | (Y == 0), 0.8, -0.6))
-    T.put((EDGE > 0) & ((X + Y) % 2 == 0), T.c, np.where((X - Y) % 11 < 3, 0.9, 0))
+    """A bold frame and wide glints of its colour. The rest is open."""
+    T.clear(); T.put(EDGE < 2, T.c, np.where(EDGE == 0, -0.4, 0.4)); q = X + Y; T.put((EDGE > 2) & ((q > 8) & (q < 13) | (q > 14) & (q < 17)), T.c, 0.9)
 
 def metal(T):
-    ids, _ = cells(T.r, 3, 3, 1.0); T.t += tones(T.r, 9, [-0.3, 0, 0, 0.3])[ids]
     T.t[0] += 1.1; T.t[:, 0] += 0.6; T.t[15] -= 1.6; T.t[:, 15] -= 1.1
     q = (EDGE == 3); T.t[q & ((Y == 3) | (X == 3))] -= 1.4; T.t[q & ((Y == 12) | (X == 12))] += 0.9
     T.t[EDGE > 3] -= 0.35
@@ -356,16 +415,17 @@ def grate(T):
     T.clear(); m = (EDGE == 0) | (X % 5 == 0) | (Y % 5 == 0); T.put(m, T.c, np.where((X % 5 == 0) & (Y % 5 == 0), 0.9, np.where(Y % 5 == 0, 0.3, -0.5)))
 
 def polished(T):
-    ids, _ = cells(T.r, 3, 3, 1.0); T.t += tones(T.r, 9, [-0.35, 0, 0, 0.35])[ids]
-    T.t[0] += 1.0; T.t[:, 0] += 0.5; T.t[15] -= 1.3; T.t[:, 15] -= 0.9
+    """Cut and rubbed smooth: a lit rim, and a quiet sheen across the face."""
+    T.t[EDGE > 0] += np.where((X + Y) % 16 < 5, 0.18, np.where((X + Y) % 16 > 11, -0.12, 0.0))[EDGE > 0]
+    T.t[0] = 0.95; T.t[:, 0] = 0.55; T.t[15] = -1.2; T.t[:, 15] = -0.75
 
 def panel(T):
     polished(T); T.t[7] -= 1.3; T.t[8] += 0.6
     T.t[8:, 8] -= 1.1; T.t[9:15, 9] += 0.4
 
 def tiles(T):
-    ids = Y // 8 * 2 + X // 8; T.t += np.array([0.3, -0.3, -0.2, 0.4])[ids]
-    T.t[(Y % 8 == 0) | (X % 8 == 0)] += 0.7; T.t[(Y % 8 == 7) | (X % 8 == 7)] -= 1.4
+    ids = Y // 8 * 2 + X // 8; T.t += np.array([0.3, -0.3, -0.2, 0.4])[ids]; T.t[(X % 8 + Y % 8) % 7 == 3] += 0.22
+    T.t[(Y % 8 == 0) | (X % 8 == 0)] += 0.4; T.t[(Y % 8 == 7) | (X % 8 == 7)] = -1.35
 
 def lamp(T, cross=True):
     T.keep = False; c = T.c.copy()
@@ -390,38 +450,34 @@ def energy(T):
     for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)): T.px(x, y, "#9ff0ff", 0, 1.0)
 
 def crystal(T, glow=0.55):
-    """Big cut faces with bright ridges."""
-    ids, seam = cells(T.r, 3, 3, 0.9, 0.7)
-    lv = tones(T.r, 9, [-1.4, -0.6, 0.2, 0.9, 1.6])
-    side = ((X * 2 + Y) // 5) % 2
-    T.t += lv[ids] * 1.25 + side * 0.5 - 0.5; T.t[seam] += 2.0
-    T.glow[:] = np.clip(glow + (lv[ids] + side * 0.5) * 0.10 + seam * 0.3, 0.03, 1.0)   # only the bright faces shine, so the cut stays visible in the dark
-    T.t[15] -= 0.8
+    """Cut faces in clear steps of light, with bright ridges."""
+    ids, seam = cells(T.r, 3, 3, 0.95, 0.75); lv = tones(T.r, 9, [-1.1, 0, 0.8, 0.3, -0.5]); T.t += lv[ids] * 0.8
+    T.t[~seam & (np.roll(seam, -1, 0) | np.roll(seam, -1, 1))] -= 0.35; pair = T.r.random((9, 9)) < 0.7; ridge = seam & pair[ids, np.roll(ids, 1, 1)]; T.t[ridge] = 1.3
+    T.glow[:] = np.clip(glow + lv[ids] * 0.06 + ridge * 0.08, 0.03, 1.0)   # the ridges shine, so the cut stays visible in the dark
 
 def magma(T):
-    ids, seam = cells(T.r, 2, 2, 0.9, 1.2); T.keep = False   # dark plates that float on the melt
-    T.put(X >= 0, "#3d2422", tones(T.r, 12, [-0.6, 0, 0.6])[ids], 0.0)
-    near = seam | np.roll(seam, -1, 0) & (T.r.random((N, N)) < 0.6)
-    edge = seam | np.roll(seam, -1, 0) | np.roll(seam, -1, 1)
-    T.put(edge, "#c8401a", 0.0, 0.55); T.put(seam, "#ff7a22", 0.0, 0.85); T.put(seam & near & (T.r.random((N, N)) < 0.22), "#ffc04a", 0.4, 1.0)
+    """Bright melt with a few big patches that begin to cool. Flat, so that a lake of it is one warm surface."""
+    T.keep = False; T.put(X >= 0, "#ffb325", 0.0, 0.95); ids, _ = cells(T.r, 3, 3, 0.8, 1.2)
+    cool = np.isin(ids, [0, 4, 5]); T.put(cool, "#f57a16", 0.0, 0.7); T.put(cool & np.roll(cool, 1, 0) & np.roll(cool, -1, 0) & np.roll(cool, 1, 1) & np.roll(cool, -1, 1), "#ea6512", 0.0, 0.6)
+    marks(T, 3, CLOD, 0, 1, "#ffd965", 1.0, area=~cool)
 
-def fused(T): stone(T, 1.0, 0.0); T.t[(X - Y) % 7 == 0] += 0.9
+def fused(T): T.t[(X - Y) % 8 < 2] = 0.8
 
 def ore(T, col, shine, host):
+    """Four bold lumps: light corner, dark foot."""
     host(T)
-    spots = ((3, 3, 0), (10, 2, 1), (7, 8, 2), (12, 10, 0), (2, 11, 1), (8, 13, 3))
-    shapes = (((0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (1, 2)), ((0, 0), (1, 0), (2, 0), (1, 1), (2, 1)), ((1, 0), (0, 1), (1, 1), (2, 1), (1, 2), (2, 2)), ((0, 0), (1, 0), (0, 1)))
-    for x, y, s in spots:
-        for dx, dy in shapes[s]:
-            if y + dy + 1 < 16 and x + dx + 1 < 16: T.t[y + dy + 1, x + dx + 1] -= 1.1
-        for dx, dy in shapes[s]:
-            T.px(x + dx, y + dy, col, 1.3 if (dx, dy) == shapes[s][0] else (-0.8 if dx + dy > 2 else 0.0), shine)
+    for x, y, rows in ((2, 1, ".XX./XXXX/XXX."), (10, 3, "XXX./XXXX/.XX."), (4, 9, "XXXX/XXXX/.XXX"), (12, 11, ".XX/XXX/XX."), (0, 6, "XX/X.")):
+        s = drawn(rows)[0]; jj, ii = np.nonzero(s); m = np.zeros((N, N), bool); m[(y + jj) % 16, (x + ii) % 16] = True
+        low = m & ~np.roll(m, -1, 0); T.over[np.roll(m, 1, 0) & ~m] = np.nan; T.t[np.roll(m, 1, 0) & ~m] = -1.2
+        T.put(m, col, np.where(low, -1.0, 0.0), shine); T.put(m & ~low & ~np.roll(m, -1, 1), col, -0.45, shine); T.put(m & ~np.roll(m, 1, 0), col, 0.8, shine); T.put(m & ~np.roll(m, 1, 0) & ~np.roll(m, 1, 1), col, 1.9, shine)
 
 def wool(T):
-    T.t += np.where((X // 2 + Y // 2) % 2 == 0, 0.25, -0.25); ids, _ = cells(T.r, 3, 3); T.t += tones(T.r, 9, [-0.3, 0, 0.3])[ids]; bevel(T, 0.7)
+    """Knitted rows."""
+    q = (X + (Y // 2 % 2) * 2) % 4; T.t += np.where(Y % 2 == 0, np.array([0.3, 0.3, -0.1, -0.45])[q], np.array([0.1, 0.1, -0.25, -0.45])[q]); T.depth = 0.4
 def awning(T): T.put((X // 4) % 2 == 1, "#f1ead9", np.where(Y > 12, -0.6, 0.1)); T.t[(X % 4 == 0)] += 0.4; T.t[Y > 12] -= 0.7
 def hay(T, tied=True):
-    T.t += tones(T.r, 48, [-1.0, -0.4, 0.1, 0.5, 1.0])[(X * 7 + (Y // 5) * 13 + (X // 3) * 5) % 48]
+    T.t += np.array([0, 0.3, -0.25, 0.1, -0.1, 0.3, 0, -0.3])[X // 2]
+    marks(T, 6, UP + GRAIN[5:], -0.8, 1); marks(T, 5, UP, 0.8, 1)
     if tied: [T.put((Y == y) | (Y == y + 1), "#8a4a2c", 0.4 if False else np.where(Y == y, 0.5, -0.5)) for y in (3, 11)]
     else: T.t[Y % 5 == 4] -= 1.3
 def bed(T): wool(T); T.put(Y < 5, "#f0ece2", np.where(Y == 0, 0.5, -0.1)); T.put(Y == 5, "#f0ece2", -1.5); T.put(Y > 12, "#8a5f3a", np.where(Y == 13, 0.6, -0.4))
@@ -450,11 +506,21 @@ def furnace(T):
         for y in range(15 - hgt, 15): T.px(x, y, "#ff8a24" if y < 13 else "#ffd05a", 0.4 if y == 15 - hgt else 0, 1.0)
 
 
-LEAF = {"spruce_leaves": "needle", "redwood_leaves": "needle", "cypress_leaves": "needle", "palm_leaves": "big", "glowcap_leaves": "big", "cherry_leaves": "small", "bamboo_leaves": "needle",
-        "duskwood_leaves": "square", "station_blossom": "small", "goldleaf_leaves": "small", "acacia_leaves": "small", "glassleaf_leaves": "big"}
-HOST = {"#7d7d80": ROCK["stone"], "#5d4679": ROCK["violet_stone"], "#a35f42": lambda T: boulder(T, 0.8, -1.2), "#80838b": lambda T: stone(T, 0.5, 0.2), "#3a3335": ROCK["ash_rock"], "#78b0dc": ice}
+LEAF = {"spruce_leaves": "needle", "redwood_leaves": "needle", "cypress_leaves": "needle", "palm_leaves": "big", "glowcap_leaves": "big", "cherry_leaves": "bloom", "bamboo_leaves": "big", "birch_leaves": "small", "maple_leaves": "maple", "crimson_leaves": "maple",
+        "duskwood_leaves": "square", "station_blossom": "bloom", "goldleaf_leaves": "small", "acacia_leaves": "small", "glassleaf_leaves": "big"}
+FLOWERY = {"bloom_grass": ["#f7f3e6", "#f2d24b", "#e07ad0"], "rose_turf": ["#ffc0cc", "#8a3a58"], "glow_turf": ["#9affe0", "#e8fff4"]}
+HOST = {"#7d7d80": ROCK["stone"], "#5d4679": ROCK["violet_stone"], "#a35f42": lambda T: boulder(T, 0.8, -1.2), "#80838b": lambda T: stone(T, 0.5, 0.2), "#3a3335": ROCK["ash_rock"], "#78b0dc": ice,
+        "#4c5058": ROCK["slate"], "#d9b26a": ROCK["sandstone"], "#a8502c": ROCK["red_rock"], "#cfc7ae": ROCK["limestone"], "#a4553a": ROCK["rust_rock"]}
+HOST = {vivid(k, .55): v for k, v in HOST.items()}
 RING = {"birch_log": "#d8c48f", "marble_pillar": "#efece4", "petrified_log": "#8fa8c8", "bamboo_log": "#d9c25e", "glowcap_log": "#b9c8d8"}
 
+
+_lib = {}
+def library():
+    if not _lib:
+        import library_art
+        _lib.update(library_art.painters(sys.modules[__name__]))
+    return _lib
 
 def face(b, pat):
     """One face as 16x16 colour and alpha, or None when the pattern belongs to someone else."""
@@ -466,6 +532,13 @@ def face(b, pat):
         else: {"planks": planks, "brick": brick, "glass": glass, "leaves": leaves}[pat](T)
         if "moss" in b: town_art.moss(T, b)
         return T.out()
+    if i.startswith("farmland") or pat == "bush":
+        import farm_art
+        farm_art.field(T, b, pat) if pat != "bush" else farm_art.heap(T, b)
+        return T.out()
+    if pat not in ("grass_side", "grass_top", "soil", "log_top"):
+        paint = library().get("concrete" if i.endswith("_concrete") and i != "reinforced_concrete" else i)
+        if paint: paint(T); return T.out()
     if pat == "stone": (ROCK.get(i) or stone)(T)
     elif pat == "cobble": tiles(T) if i == "path_stones" else cobble(T); (mossy(T) if "mossy" in i else None)
     elif pat == "brick":
@@ -488,8 +561,13 @@ def face(b, pat):
         elif i in ("navy_banner",): banner(T)
         elif i in ("hay_bale", "thatch"): hay(T, i == "hay_bale")
         else: wool(T)
-    elif pat == "grass_top": T = Tile(b["color_top"], i + "." + pat); (soil if i == "forest_floor" else turf)(T)
-    elif pat == "grass_side": T = Tile(b["color_side"], i + "." + pat); grass_side(T, b["color_top"], b["color_side"] == "#9c5a34" or i == "forest_floor")
+    elif pat in ("grass_a", "grass_b", "grass_c", "grass_edge"):
+        T = Tile(b["color_top"], i + "." + pat); more_turf(T, b, pat)
+    elif pat == "grass_top":
+        T = Tile(b["color_top"], i + "." + pat); (soil if i == "forest_floor" else turf)(T)
+        if i in FLOWERY:
+            for c in FLOWERY[i][:2]: marks(T, 1, CLOD[:1], 0, 1, c, 0.8 if b.get("light") else None)
+    elif pat == "grass_side": T = Tile(b["color_side"], i + "." + pat); grass_side(T, b["color_top"], b["color_side"] == vivid("#9c5a34", .55) or i == "forest_floor")
     elif pat == "soil": T = Tile(b["color_side"], i + "." + pat); soil(T)
     elif pat == "log":
         if i == "birch_log": birch(T)
@@ -502,16 +580,15 @@ def face(b, pat):
         c = rgb(col); rings(T, RING.get(i) or (c * 0.35 + rgb("#d8a866") * 0.65), col)
     elif pat == "planks": shelf(T) if i == "bookshelf" else planks(T)
     elif i == "cactus":
-        T.t += np.choose(X % 4, [0.7, 0.2, -0.4, -1.5]); T.t[0] += 0.6; T.t[15] -= 0.6
+        T.t += np.choose(X % 4, [0.35, 0.35, -0.1, -0.9])
         for x, y in ((1, 3), (5, 8), (9, 2), (13, 11), (1, 12), (9, 13), (13, 5)): T.px(x, y, "#f3efc8", 0.4)
     elif i == "glowcap_leaves":   # a mushroom's cap: smooth, with pale shining spots
-        smooth(T, 0.8); T.t[Y == 0] += 0.4; T.glow[:] = 0.04
+        patches(T, 0.35); marks(T, 4, CLOD, -0.6, 1); T.glow[:] = 0.04
         for x, y, w, h in ((2, 2, 3, 3), (9, 1, 2, 2), (12, 6, 3, 3), (5, 8, 4, 3), (1, 12, 2, 2), (10, 12, 3, 2)):
             m = (X >= x) & (X < x + w) & (Y >= y) & (Y < y + h); T.put(m, "#c8fbff", np.where(Y == y, 0.5, -0.2), 0.6)
     elif pat == "leaves":
-        leaves(T, LEAF.get(i, "square"))
-        if b.get("light"): T.glow[T.t > -9] = 0.0; lum = np.nan_to_num(T.over).mean(2); T.glow = np.where(lum > np.percentile(lum[lum > 0], 70), 0.38, 0.05)
-        if i == "cherry_leaves": [T.px(*T.r.integers(0, 16, 2), "#fff0f6", 0.5) for _ in range(9)]
+        leaves(T, LEAF.get(i, "square"), {"cherry_leaves": "#e0487a", "station_blossom": "#f6d860"}.get(i))
+        if b.get("light"): T.glow = np.where(T.t > 0.35, 0.38, 0.05)
     elif pat == "glass": glass(T) if i == "glass" else tinted(T)
     elif pat == "crystal":
         if i == "magma_rock": magma(T)
@@ -533,9 +610,9 @@ def face(b, pat):
     elif pat == "table_top": table_top(T)
     elif pat == "furnace": furnace(T)
     elif pat == "furnace_top": T = Tile(col, "ft"); polished(T); T.put((EDGE > 4), "#2c2a34", np.where(EDGE == 5, -0.8, 0.3))
-    elif pat == "ore": ore(T, b["ore_color"], 0.9 if b.get("light") else 0.0, HOST[b["color"]])
+    elif pat == "ore": ore(T, b["ore_color"], 0.5 if b.get("light") else (0.0 if i.endswith("coal_ore") else 0.05), HOST[b["color"]])   # metal and gems glint a little in the dark
     elif pat == "plant":
-        import plant_art
+        import plant_art, farm_art   # farm_art adds the crops and saplings
         T = plant_art.draw(b, Tile(col, i))
         if T is None: return None
     else: return None
@@ -546,13 +623,13 @@ def faces_of(b):
     """The faces a block has, named as Data._load_blocks asks for them."""
     p = b["pattern"]
     if b["id"] in ("air", "water", "exchange_terminal", "station_window"): return []   # the last two: station_art.gd
-    if b["shape"] == "cross": return ["plant"]
-    return {"grass": ["grass_side", "grass_top", "noise"], "log": ["log", "log_top"], "table": ["table", "table_top", "planks"], "furnace": ["furnace", "stone"]}.get(p, [p])
+    if b["shape"] == "cross": return ["plant", "bush"] if b.get("form") == "bush" else ["plant"]
+    return {"grass": ["grass_side", "grass_top"] + ([] if b["id"].startswith("farmland") else ["grass_a", "grass_b", "grass_c", "grass_edge"]) + ["noise"], "log": ["log", "log_top"], "table": ["table", "table_top", "planks"], "furnace": ["furnace", "stone"]}.get(p, [p])
 
 
 # Faces the game may slide and mirror from block to block, so that ground and rock never look stamped.
-LOOSE = {"stone", "noise", "soil", "sand", "snow", "ice", "grass_side", "grass_top", "ore", "leaves", "crystal", "cobble"}
-def loose(b, f): return f in LOOSE and b["id"] not in ("hexstone", "path_stones", "cactus", "furnace", "energy_block")
+LOOSE = {"stone", "noise", "soil", "sand", "snow", "ice", "grass_side", "grass_top", "grass_a", "grass_b", "grass_c", "grass_edge", "ore", "leaves", "crystal", "cobble"}
+def loose(b, f): return f in LOOSE and b["id"] not in ("farmland", "farmland_wet", "hexstone", "path_stones", "cactus", "furnace", "energy_block")
 
 
 def mips(im):
@@ -576,8 +653,14 @@ def town_blocks():
     return [dict(b, town=True) for b in json.load(open(p))["blocks"]] if os.path.exists(p) else []
 
 
+def farm(kind):
+    """What farm.py adds to the blocks or items."""
+    p = os.path.join(os.path.dirname(ROOT), f"game/project/data/{kind}.farm.json")
+    return json.load(open(p))[kind] if os.path.exists(p) else []
+
+
 def main():
-    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks()
+    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks() + farm("blocks")
     index, turn, raw, pics = [], [], [], []
     for b in blocks:
         for f in faces_of(b):

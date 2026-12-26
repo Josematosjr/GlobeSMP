@@ -10,10 +10,17 @@ func _ready() -> void:
 	elif "--check" in a: add_child(load("res://scripts/server/check.gd").new())
 	elif "--savetest" in a: add_child(load("res://scripts/savetest.gd").new())
 	elif "--lint" in a: add_child(load("res://scripts/lint.gd").new())
+	elif "--bake-tools" in a:
+		print("tools drawn: ", ToolArt.bake())
+		get_tree().quit()
 	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
+	elif "--farmtest" in a: add_child(load("res://scripts/farmtest.gd").new())
 	elif "--reel" in a: add_child(load("res://scripts/client/intro/render.gd").new())
+	elif "--hometest" in a: add_child(load("res://scripts/hometest.gd").new())
 	elif "--loottest" in a: add_child(load("res://scripts/loottest.gd").new())
+	elif "--camptest" in a: add_child(load("res://scripts/camptest.gd").new())
 	elif "--seattest" in a: add_child(load("res://scripts/seattest.gd").new())
+	elif "--garagetest" in a: add_child(load("res://scripts/garagetest.gd").new())
 	elif "--selftest" in a:
 		var s: Node = load("res://scripts/selftest.gd").new()
 		add_child(s)

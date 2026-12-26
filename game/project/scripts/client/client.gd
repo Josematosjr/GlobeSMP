@@ -5,6 +5,8 @@ var view := View.new()
 var player := Player.new()
 var flows := FlowView.new()
 var ents := Ents.new()
+var held_light := HeldLight.new()
+var parts: Array = [] ## features in their own files, see part.gd
 var ui := Ui.new()
 var cine := Cine.new()
 var sfx := Sfx.new()
@@ -22,6 +24,7 @@ var inv: Array = []
 var stats := {}
 var disc := {}
 var seen := {}
+var home := {} ## {b, pos}: where this player wakes up
 var nations := {}
 var claims := {}
 var looted := {} ## body -> {column: {spot: opened block}}: loot chests that are open for this player only
@@ -35,8 +38,8 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
-	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false,
+var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
@@ -56,10 +59,13 @@ func _ready() -> void:
 	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
+	view.storms.sfx = sfx
 	view.add_child(ents)
 	view.add_child(player)
 	view.add_child(flows)
 	flows.setup(self)
+	view.add_child(held_light)
+	held_light.setup(self)
 	add_child(ui)
 	add_child(menu_layer)
 	add_child(cine)
@@ -67,6 +73,7 @@ func _ready() -> void:
 	ents.setup(self)
 	player.setup(self)
 	ui.setup(self)
+	parts = ClientPart.all(self)
 	cine.setup(self)
 	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
@@ -86,6 +93,7 @@ func _ready() -> void:
 		join(Main.arg("--join"))
 	else: main_menu()
 	if "--bench" in OS.get_cmdline_user_args(): bench()
+	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
 
 # ------------------------------------------------------------------ settings
@@ -318,6 +326,8 @@ func _reset() -> void:
 	friends = []
 	mates = {}
 	looted = {}
+	home = {}
+	for q in parts: q.reset()
 
 func quit_to_menu() -> void:
 	_reset()
@@ -333,13 +343,19 @@ func quit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: quit()
+	elif what == NOTIFICATION_EXIT_TREE:
+		for s in [Beast, ToolArt, Avatar]: s.clear()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
 
 # ------------------------------------------------------------------ server messages
 func _blocks(b: int, d: PackedInt32Array) -> void:
 	var w := view.core(Data.planets[b].id)
 	for i in range(0, d.size(), 4):
+		var was := w.get_block(d[i], d[i + 1], d[i + 2])
 		w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+		if was > 0 and b == view.body and i < 24 and not Data.blocks[d[i + 3]].solid and Data.blocks[was].solid: # somebody else broke it
+			var at := view.loc([d[i] + 0.5, d[i + 1] + 0.5, d[i + 2] + 0.5])
+			if at.distance_squared_to(view.cam.position) < 900.0: ents.burst(at, Data.color_of(was), 5)
 		if Data.blocks[d[i + 3]].get("use") == "loot" and looted.has(b): _loot_look(w, looted[b].get(Vector2i(d[i] >> 5, d[i + 2] >> 5), {}))
 
 func _column(b: int, x: int, z: int, d: PackedInt32Array) -> void:
@@ -377,6 +393,7 @@ func _msg(k: String, d: Variant) -> void:
 			if Data.leave_out(d.off): _forget_land()
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
 			view.time = d.time
+			view.forced = d.get("sky", "")
 			disc = d.disc; seen = d.seen; nations = d.nations; claims = d.claims
 			player.seq = d.seq
 			player.can_fly = d.mode == "creative"
@@ -449,6 +466,7 @@ func _msg(k: String, d: Variant) -> void:
 		"disc":
 			if not disc.has(d[0]): disc[d[0]] = {}
 			for q in d[1]: disc[d[0]][q] = 1
+		"home": home = d
 		"discover":
 			seen[d.key] = 1
 			var early: bool = ui.tut != null and ui.tut.n < 2
@@ -482,13 +500,16 @@ func _msg(k: String, d: Variant) -> void:
 			player.fly = d
 		"role": role = d
 		"time": view.time = d
+		"sky": view.forced = d
 		"log": ui.console_line(d)
 		"poof":
-			ents.burst(view.loc(d) + Vector3(0, 0.6, 0), Color(0.95, 0.9, 0.85), 16)
+			ents.fall(view.loc(d))
+			ents.pops.poof(view.loc(d) + Vector3(0, 0.5, 0))
 			sfx.play("pop", 0, 0.6)
 		"kick":
 			_reset()
 			main_menu(d)
+		_: for q in parts: if q.msg(k, d): return
 
 ## Runs the speed test in place of the menu, then shows or saves the result. Leaves the world first.
 func bench() -> void:
@@ -561,8 +582,12 @@ func land_name(p: Array) -> String:
 ## Says why this block can't be broken here, before the hand even starts.
 func guarded(t: Dictionary) -> String:
 	if role == "admin" and creative(): return ""
+	if parts.any(func(q): return q.allow(t)): return ""
 	if Data.blocks[t.id].get("use") == "loot": return "Loot chests can't be broken. Open them with [key:RMB]."
 	if view.body < 0: return ""
+	if Places.near_site(view.body, t.x, t.z, 24):
+		if ui.tut == null: return "Crash sites are protected. Dig and build at least 24 blocks away."
+		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
 	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
 	return "%s is protected. Explore, loot and place torches here." % p.name
@@ -616,9 +641,11 @@ func _process(dt: float) -> void:
 				view.render(dt, view.cam.position)
 				ents.step(dt)
 				flows.step(dt)
+				for q in parts: q.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""
+	held_light.step()
 	cine.step(dt)
 	ui.step(dt)
 	tuner.step(dt)
@@ -680,6 +707,7 @@ func _input(e: InputEvent) -> void:
 			ui.close()
 			get_viewport().set_input_as_handled()
 		return
+	for q in parts: if q.key(k): return
 	match k:
 		KEY_ESCAPE: ui.open("pause")
 		KEY_E: if player.veh == "": ui.open("bag")

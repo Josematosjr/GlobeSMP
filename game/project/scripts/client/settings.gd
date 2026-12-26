@@ -72,6 +72,7 @@ func build() -> void:
 				c.tell("Globe tries the normal graphics mode the next time it starts."))
 		"play":
 			slide("Mouse speed", "How far you turn when you move the mouse.", "sens", 0.2, 3.0, 0.05, percent)
+			slide("Ship steering", "How far the mouse turns your ship. In space it always turns more.", "ship_sens", 0.2, 3.0, 0.05, percent)
 			check("Turn mouse up and down around", "Moving the mouse up looks down.", "flip")
 			slide("Volume", "All sounds and music.", "vol", 0.0, 1.0, 0.05, percent)
 	_marks()
@@ -92,6 +93,8 @@ func _graphics() -> void:
 	check("Shadows", "Sun shadows of land, trees, people and ships.", "shadows")
 	check("Simple lighting", "Flatter light without sun shadows. Much faster on old computers.", "simple")
 	check("Clouds", "Clouds in the sky.", "clouds")
+	check("Rain and small things in the air", "Rain, snow, leaves, sparks and distant storms.", "motes")
+	check("Bright flashes", "The land lights up with lightning. Turn off if flashing light bothers you.", "flashes")
 	check("Glow around lights", "A soft shine around lamps, windows and engines.", "bloom")
 	check("Low-resolution textures", "Coarser blocks. Saves a little memory.", "lowtex")
 

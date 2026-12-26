@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
+#include "light.gdshaderinc"
 // One picture, four squares: colour, height, shine (R metal, G smooth, B glow), and colours for the layers on top.
 // Layers bring their shine in the vertex colour; its alpha marks really rounded edges.
 // CUSTOM0 says where on its face a point is, so that every edge can look soft without extra triangles.
@@ -34,8 +35,15 @@ void fragment() {
 	float edge = max(COLOR.a, max(rim.x, rim.y));
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	c.rgb *= 1.0 + edge * (0.1 + 0.18 * dot(NORMAL, up));
-	METALLIC = m.r * 0.7;
-	ROUGHNESS = mix(0.95, 0.2, m.g);
+	c.rgb *= mix(1.0, face_step((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), 0.8);
+	METALLIC = m.r * 0.25;
+	ROUGHNESS = mix(1.0, 0.45, m.g);
 	EMISSION = c.rgb * m.b * 1.15;
 	ALBEDO = c.rgb;
+}
+// Sun and lamps fall in the same few steps as on the land, with one small clean gleam on polished parts
+void light() {
+	DIFFUSE_LIGHT += (LIGHT_IS_DIRECTIONAL ? sun_share() : 1.0) * sun_step(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI;
+	float shine = 1.0 - ROUGHNESS;
+	SPECULAR_LIGHT += shine * step(0.93, dot(NORMAL, normalize(LIGHT + VIEW))) * ATTENUATION * LIGHT_COLOR * 0.12;
 }

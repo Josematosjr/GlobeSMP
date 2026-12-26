@@ -97,6 +97,44 @@ static func _report(ok: Callable) -> void:
 	ok.call("and in space", r.frame == "space" and r.near == "luna" and r.pos == [1.0, 2.0, 3.0] and Quaternion(r.q[0], r.q[1], r.q[2], r.q[3]).is_equal_approx(q))
 	seat.air = false
 	ok.call("and nothing when it is parked", a.report({"ready": false, "seat": seat}) == null)
+	_lake(ok)
+	_autopilot(ok)
+
+## From everywhere to everywhere: does the way it chooses stay clear of the other worlds, and does it arrive?
+## Oruna has lakes in its hills, far above the sea: nothing lands on their beds.
+static func _lake(ok: Callable) -> void:
+	var w := Data.make_world("oruna")
+	var pl := Space.planet("oruna")
+	_load(w, 249404, 100938, 70)
+	var wet := Data.watery(w.get_block(249404, w.top_y(249404, 100938) + 1, 100938))
+	var a := Ships.find_spot(w, pl, 249404.5, 100938.5, "ship_wren", 0, 48, 0.0)
+	ok.call("ships never land on the bottom of a lake", not wet or a.is_empty() or not Data.watery(w.get_block(int(a[0]), int(ceil(a[1])), int(a[2]))), "%s, a lake there: %s" % [a, wet])
+
+static func _autopilot(ok: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var auto := Autopilot.new()
+	var lost := []
+	var low := INF
+	for q in Data.planets: for goal in Data.planets:
+		if q.id == goal.id: continue
+		for n in 8:
+			var u := Vector3(rng.randfn(), rng.randfn() * 0.5, rng.randfn()).normalized()
+			var start := (700.0 if q.kind == "station" else float(q.radius) + Space.TOP - Space.SEA)
+			var at := []
+			for i in 3: at.append(Space.POS[q.id][i] + u[i] * start)
+			var there := false
+			for k in 4000:
+				if Space.dist(at, Space.POS[goal.id]) < Autopilot.close(goal) + 50.0:
+					there = true
+					break
+				var go := auto.way(at, goal)
+				var room := INF
+				for o in Data.planets: room = minf(room, Space.dist(at, Space.POS[o.id]) - Autopilot.size(o))
+				for i in 3: at[i] += go[i] * clampf(room * 0.05, 20.0, 5000.0)
+				for o in Data.planets: if o.id != goal.id and o.kind != "station": low = minf(low, Space.altitude(o, at))
+			if not there: lost.append("%s to %s" % [q.id, goal.id])
+	ok.call("holding R flies to every world without coming near another", lost.is_empty() and low > Space.TOP - Space.SEA - 150.0, "%s, closest %d above another world" % [lost, low])
 
 static func _load(w: GlobeWorld, x: float, z: float, r: float) -> void:
 	for cz in range(int(z - r) >> 5, (int(z + r) >> 5) + 1): for cx in range(int(floor(x - r)) >> 5, (int(floor(x + r)) >> 5) + 1): w.ensure(cx, cz)

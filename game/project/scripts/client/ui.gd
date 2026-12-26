@@ -14,6 +14,7 @@ var ex := {}
 var hot: Control
 var bars: Control
 var cross: Control
+var card: ItemCard
 var chat_box: VBoxContainer
 var chat_log: Array = []
 var toasts: VBoxContainer
@@ -38,10 +39,12 @@ var console_text := ""
 var console_hist: Array = []
 var hist_i := 0
 var invites := {}
-var drop_ask := -1
 var search := ""
 var only_can := false
 var picked := "" ## recipe shown in detail
+var _kin_at := 0 ## how far its colours were scrolled
+var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
+var _painting := false
 var bag_tab := "craft"
 var hold_name := 0.0
 
@@ -135,6 +138,9 @@ func _hud() -> void:
 		var s = slot_item(carry.from)
 		if s: Slot.paint(cursor, Rect2(cursor.get_local_mouse_position() - Vector2(24, 24), Vector2(48, 48)), [s[0], carry.count, s[2]]))
 	root.add_child(cursor)
+	card = ItemCard.new()
+	card.ui = self
+	root.add_child(card)
 
 func _spot(n: Control, preset: Control.LayoutPreset, r: Rect2) -> Control:
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -213,7 +219,7 @@ static func dist_text(d: float) -> String:
 	return "%d m" % d if d < 1000 else ("%.1f km" % (d / 1000.0) if d < 100000 else "%s km" % Kit.commas(int(d / 1000)))
 
 func step(dt: float) -> void:
-	hud.visible = c.playing_hud() and not c.hide_ui
+	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
 	var p: Player = c.player
 	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"]
 	bars.visible = hot.visible
@@ -225,6 +231,7 @@ func step(dt: float) -> void:
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
 	cross.visible = p.veh == "" and p.third == 0 and screen == null
+	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
 	marks.queue_redraw()
@@ -255,7 +262,7 @@ func step(dt: float) -> void:
 		elif p.target.has("id"):
 			var b: Dictionary = Data.blocks[p.target.id]
 			if b.has("use"):
-				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Set your spawn point", "exchange": "Trade"}.get(b.use, "Use")
+				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
 				a = b.name
 				if b.use == "loot" and not b.open: a += "  (yours to open)"
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
@@ -368,10 +375,14 @@ func open(n: String) -> void:
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
 		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" else 0.45) # settings show what they change
-		dim.mouse_filter = Control.MOUSE_FILTER_STOP
+		dim.mouse_filter = Control.MOUSE_FILTER_PASS
+		screen.mouse_filter = Control.MOUSE_FILTER_STOP
 		screen.add_child(dim)
+	screen.gui_input.connect(func(e): # beside the windows
+		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: let_fall(e.button_index == MOUSE_BUTTON_RIGHT))
 	root.add_child(screen)
 	root.move_child(cursor, -1)
+	root.move_child(card, -1)
 	maker.call()
 	c.mouse_free(true)
 
@@ -397,26 +408,30 @@ const TABS := [["bag", "bag", "Inventory", "E"], ["map", "map", "Map", "M"], ["n
 func center(p: Control) -> void:
 	var cc: CenterContainer = full(CenterContainer.new())
 	if name_ in ["bag", "map", "nation", "players"] and box_key == "":
-		var bar := Kit.row([], 4)
-		bar.alignment = BoxContainer.ALIGNMENT_CENTER
-		for t in TABS:
-			var b := Button.new()
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(150, 44)
-			var on: bool = t[0] == name_
-			b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
-			b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
-			var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[key:%s]" % t[3], 11)], 8))
-			r.alignment = BoxContainer.ALIGNMENT_CENTER
-			for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			b.add_child(r)
-			b.pressed.connect(func(): if name_ != t[0]: open(t[0]))
-			bar.add_child(b)
-		cc.add_child(Kit.col([bar, p], 10))
+		cc.add_child(Kit.col([_tabs(), p], 10))
 	else: cc.add_child(p)
 	screen.add_child(cc)
 
-func title(t: String, extra: Array = []) -> HBoxContainer:
+func _tabs() -> HBoxContainer:
+	var bar := Kit.row([], 4)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	for t in TABS:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(150, 44)
+		var on: bool = t[0] == name_
+		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
+		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
+		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[key:%s]" % t[3], 11)], 8))
+		r.alignment = BoxContainer.ALIGNMENT_CENTER
+		for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.add_child(r)
+		b.pressed.connect(func(): if name_ != t[0]: open(t[0]))
+		bar.add_child(b)
+	return bar
+
+## The button that closes a screen.
+func _esc() -> Button:
 	var x := Button.new()
 	x.focus_mode = Control.FOCUS_NONE
 	x.custom_minimum_size = Vector2(58, 34)
@@ -426,7 +441,10 @@ func title(t: String, extra: Array = []) -> HBoxContainer:
 	x.add_child(k)
 	x.tooltip_text = "Close"
 	x.pressed.connect(func(): close())
-	return Kit.row([Kit.head(t, 19), Kit.space()] + extra + [x], 10)
+	return x
+
+func title(t: String, extra: Array = []) -> HBoxContainer:
+	return Kit.row([Kit.head(t, 19), Kit.space()] + extra + [_esc()], 10)
 
 func inv_changed() -> void: if refresh.is_valid(): refresh.call()
 
@@ -435,19 +453,6 @@ func slot_item(i: int):
 	if i < 0: return null
 	if i < 100: return c.inv[i] if i < c.inv.size() else null
 	return box.slots[i - 100] if box.has("slots") and i - 100 < box.slots.size() else null
-
-func describe(id: String, dur := 0, with_id := true) -> String:
-	var it := Data.item(id)
-	var t: String = it.name
-	if it.has("info"): t += "\n" + it.info
-	if it.has("tool"): t += "\nBreaks %s blocks %dx faster" % [{"pickaxe": "stone", "axe": "wooden", "shovel": "soft"}.get(it.tool, "few"), int(it.get("speed", 1))] if it.tool != "sword" else ""
-	if it.has("damage"): t += "\nDamage %d" % int(it.damage)
-	if it.has("food"): t += "\nRestores %d food" % int(it.food)
-	if it.has("fuel"): t += "\nSmelts %d items" % int(it.fuel)
-	if it.has("armor"): t += "\nBlocks %d%% damage" % (int(it.armor) * 4)
-	if int(it.get("durability", 0)) > 0: t += "\n%d of %d uses left" % [dur if dur > 0 else int(it.durability), int(it.durability)]
-	if with_id and (c.stats.get("mode") == "creative" or c.role == "admin"): t += "\n" + id
-	return t
 
 func slot_click(i: int, right: bool, shift: bool) -> void:
 	var s = slot_item(i)
@@ -466,15 +471,23 @@ func slot_click(i: int, right: bool, shift: bool) -> void:
 		if carry.count <= 0 or not right: carry = {}
 	c.sfx.play("click", -14)
 
-func ask_drop(i: int) -> void:
-	if c.inv[i] == null: return
-	if drop_ask == i and tip_t > 0:
-		Net.act("drop", [i])
-		drop_ask = -1
-		tip_t = 0
-	else:
-		drop_ask = i
-		tip("Press [key:Q] again to throw away %d %s for good" % [c.inv[i][1], Data.item_name(c.inv[i][0])])
+## The mouse button went up away from the slot where it went down: that was a drag.
+func slot_release(at: Vector2) -> void:
+	if carry.is_empty() or screen == null: return
+	for q in screen.find_children("*", "Control", true, false):
+		if q is Slot and q.is_visible_in_tree() and q.get_global_rect().has_point(at):
+			if q.index != carry.from: slot_click(q.index, false, false)
+			return
+	for q in screen.find_children("*", "PanelContainer", true, false): if q.get_global_rect().has_point(at): return
+	let_fall(false)
+
+## Puts what the mouse holds on the ground for others: all of it, or one with the right button.
+func let_fall(one: bool) -> void:
+	if name_ != "bag" or carry.is_empty(): return
+	Net.act("drop", [carry.from, 1 if one else carry.count])
+	carry.count -= 1
+	if carry.count <= 0 or not one: carry = {}
+	c.sfx.play("pop", -10, 0.8)
 
 func open_box(k: String, b: Dictionary, now: bool) -> void:
 	if not now: b.merge(box) # what doesn't change is only sent once
@@ -509,14 +522,9 @@ func _bag() -> void:
 	equip.alignment = BoxContainer.ALIGNMENT_CENTER
 	var money := Kit.label("", 17, Kit.WARM)
 	var body := _portrait()
-	var bin := Kit.button("Throw away", func():
-		if not carry.is_empty():
-			Net.act("drop", [carry.from])
-			carry = {})
-	bin.tooltip_text = "Pick an item up, then click here. It is gone for good."
-	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM), Kit.space(), bin], 6)
+	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM)], 6)
 	Kit.grow(side)
-	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), grid(0, 9, 9, slots), Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM)], 9)
+	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), grid(0, 9, 9, slots), Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM), Kit.keys("[key:Q] or a click beside the window drops it on the ground", 12, Kit.DIM)], 9)
 	var lp := Kit.panel(16)
 	lp.add_child(left)
 	var rp := Kit.panel()
@@ -657,6 +665,12 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		if only_can and not have: continue
 		rows.append([0 if ok else (1 if have else 2), r, nm, ok])
 	rows.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[2] < b[2])
+	# things that only differ in colour or material share one button, which shows the one that can be made first
+	var kinds := {}
+	for q in rows:
+		var f := ItemInfo.family(q[1].out.item)
+		if not kinds.has(f): kinds[f] = []
+		kinds[f].append(q)
 	if rows.is_empty():
 		list.add_child(Kit.label("Nothing to make yet. Gather some wood first." if search == "" else "Nothing by that name.", 14, Kit.DIM, true))
 		return
@@ -666,12 +680,20 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 	g.columns = 9
 	g.add_theme_constant_override("h_separation", 4)
 	g.add_theme_constant_override("v_separation", 4)
-	for q in rows:
+	var kin: Array = kinds[ItemInfo.family(chosen[1].out.item)]
+	for f in kinds:
+		var q: Array = chosen if kinds[f] == kin else kinds[f][0]
 		var r: Dictionary = q[1]
 		var b := _item_button(r.out.item, 50)
+		if kinds[f].size() > 1:
+			var many := Kit.label(str(kinds[f].size()), 11, Kit.TEXT)
+			many.add_theme_constant_override("outline_size", 5)
+			many.add_theme_color_override("font_outline_color", Color(0.02, 0.035, 0.09))
+			many.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(many)
+			many.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 3)
 		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.38)
 		if q[1].id == chosen[1].id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 6, Kit.GLOW))
-		b.tooltip_text = q[2]
 		b.pressed.connect(func():
 			if picked == r.id and q[3]: _make(r, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1)
 			else:
@@ -679,6 +701,8 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 				_fill_recipes(list, detail))
 		g.add_child(b)
 	list.add_child(g)
+	var area: Control = list.get_parent()
+	area.custom_minimum_size.y = 236.0 if kin.size() < 2 else (196.0 if kin.size() < 16 else 162.0)
 	var r: Dictionary = chosen[1]
 	var parts := Kit.row([], 8)
 	for i in r["in"]:
@@ -687,26 +711,69 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		var box_ := PanelContainer.new()
 		box_.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 5, Color(Kit.LINE, 0.5) if n >= int(i.count) else Color(Kit.BAD, 0.7)))
 		box_.add_child(Kit.row([Kit.icon(Tex.icon(sample), 30), Kit.label("%d/%d" % [n, int(i.count)], 13, Kit.TEXT if n >= int(i.count) else Kit.BAD)], 4))
-		box_.tooltip_text = Data.item_name(i.item)
+		if i.item.begins_with("#"): box_.tooltip_text = Data.item_name(i.item)
+		else: box_.set_meta("item", i.item)
 		parts.add_child(box_)
 	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "furnace": "Made in a furnace"}[r.station]
 	var one := Kit.button("Make", func(): _make(r, 1), true)
 	var ten := Kit.button("x10", func(): _make(r, 10))
 	one.disabled = not chosen[3]
 	ten.disabled = not chosen[3]
-	var words := describe(r.out.item, 0, false).split("\n")
-	var note := "  ".join(words.slice(1)).strip_edges()
-	detail.add_child(Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), Kit.label(where if where else note, 13, Kit.WARM if where else Kit.DIM, true), Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14))
+	var note: Control = Kit.label(where, 13, Kit.WARM) if where else ItemInfo.row(r.out.item, 12, Kit.DIM)
+	if where == "" and note.get_child_count() == 0: note = Kit.label(ItemInfo.about(r.out.item), 13, Kit.DIM, true)
+	var about := Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14)
+	if kin.size() < 2:
+		detail.add_child(about)
+		return
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 3)
+	flow.add_theme_constant_override("v_separation", 3)
+	var by_name := kin.duplicate()
+	by_name.sort_custom(func(a, b): return a[2] < b[2]) # they keep their places when one is picked or runs out
+	var later := _unpainted
+	_unpainted = [] # these come first, they are what the player looks at
+	for q in by_name:
+		var b := _item_button(q[1].out.item, 30)
+		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.45)
+		if q[1].id == r.id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 3, Kit.GLOW))
+		b.pressed.connect(func():
+			picked = q[1].id
+			_kin_at = (flow.get_parent() as ScrollContainer).scroll_vertical if flow.get_parent() is ScrollContainer else 0
+			_fill_recipes(list, detail))
+		flow.add_child(b)
+	_unpainted.append_array(later)
+	var some := Kit.scroll(flow, 476, 30.0 if kin.size() < 15 else 64.0)
+	detail.add_child(Kit.col([some, about], 10))
+	if _kin_at > 0: some.set_deferred.call_deferred("scroll_vertical", _kin_at)
+	_kin_at = 0
 
 func _make(r: Dictionary, n: int) -> void:
 	Net.act("craft", [r.id, n])
 	c.sfx.play("place", -6, 1.3)
 
+## Pictures of a long list are drawn a few in each frame, from the top, so opening the bag never stalls.
+func _paint() -> void:
+	_painting = true
+	await get_tree().process_frame
+	while _unpainted.size():
+		var t := Time.get_ticks_usec()
+		while _unpainted.size() and Time.get_ticks_usec() - t < 4000:
+			var q: Array = _unpainted[0]
+			if is_instance_valid(q[0]): q[0].icon = Tex.icon(q[1])
+			_unpainted.pop_front()
+		if _unpainted.size(): await get_tree().process_frame
+	_painting = false
+
 func _item_button(id: String, side: float) -> Button:
 	var b := Button.new()
+	b.set_meta("item", id)
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(side, side)
-	b.icon = Tex.icon(id)
+	if Tex.icons.has(id): b.icon = Tex.icon(id)
+	else:
+		_unpainted.append([b, id])
+		if not _painting: _paint()
 	b.expand_icon = true
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	b.add_theme_stylebox_override("normal", Kit.box(Color(0.02, 0.035, 0.09, 0.6), 4, 6, Color(Kit.LINE, 0.5)))
@@ -723,7 +790,6 @@ func _fill_creative(list: VBoxContainer) -> void:
 	for id in Data.items:
 		if search != "" and not (Data.item_name(id).to_lower().contains(search.to_lower()) or id.contains(search)): continue
 		var b := _item_button(id, 50)
-		b.tooltip_text = describe(id)
 		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Input.is_physical_key_pressed(KEY_CTRL) else mini(99, int(Data.item(id).stack))]))
 		g.add_child(b)
 	list.add_child(g)
@@ -731,14 +797,15 @@ func _fill_creative(list: VBoxContainer) -> void:
 # ------------------------------------------------------------------ map
 func _map() -> void:
 	var m := MapView.new()
+	screen.add_child(m)
 	m.setup(c)
-	m.custom_minimum_size = Vector2(980, 480)
-	var p := Kit.panel()
-	var tabs := []
-	for pl in Data.planets:
-		if pl.kind != "station": tabs.append(Kit.button(pl.name, func(): m.show_planet(pl.id)))
-	p.add_child(Kit.col([title("Map", tabs), m, Kit.keys("Only places you have been are shown.   [key:LMB] Drag to move   [key:Wheel] Zoom", 13, Kit.DIM)], 10))
-	center(p)
+	var bar := _tabs()
+	screen.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.position.y = 14
+	put(_esc(), screen, Control.PRESET_TOP_RIGHT, Vector2(-18, 18))
+	root.move_child(tip_label, -1)
 
 # ------------------------------------------------------------------ nations
 func _nation() -> void:
@@ -845,7 +912,9 @@ func _exchange() -> void:
 	var line := func(id: String, price: int, side: String, note: String, ok: bool) -> Control:
 		var b := Kit.button(("Sell " if side == "sell" else "Buy ") + Kit.money(price), func(): Net.act("trade", [side, id, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1]); c.sfx.play("pop", -8))
 		b.disabled = not ok
-		return Kit.row([Kit.icon(Tex.icon(id), 30), Kit.label(Data.item_name(id), 15), Kit.label(note, 13, Kit.DIM), Kit.space(), b])
+		var r := Kit.row([Kit.icon(Tex.icon(id), 30), Kit.label(Data.item_name(id), 15), Kit.label(note, 13, Kit.DIM), Kit.space(), b])
+		r.set_meta("item", id)
+		return r
 	refresh = func():
 		Kit.clear(sell)
 		Kit.clear(buy)
@@ -978,7 +1047,7 @@ func _help() -> void:
 		["[key:LMB]", "Break, hit"], ["[key:T]", "Chat"], ["[key:V]", "Change camera"],
 		["[key:RMB]", "Place, use, eat, wear"], ["[key:/]", "Commands"], ["[key:F1]", "Hide the screen texts"],
 		["[key:Wheel] [key:1]-[key:9]", "Choose item"], ["[key:Esc]", "Menu"], ["[key:F2]", "Take a picture"],
-		["[key:U]", "Climb out near a crash"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
+		["[key:Q]", "Drop one, or all with Ctrl"], ["[key:U]", "Climb out near a crash"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
 		g.add_child(Kit.keys(q[0], 15))
 		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 150))
 	p.add_child(Kit.col([title("Controls"), g], 18))

@@ -1,0 +1,175 @@
+extends "res://scripts/selftest.gd"
+## Two players and a server with furniture, doors and beds, run by tools/test_home.sh. Ann sets the scene, Ben is an
+## ordinary player. Part two comes after the server died without warning.
+
+var who := ""
+var at := Vector3i.ZERO ## the middle of the platform they build on
+var sat := []
+var home := {} ## what the map shows as home
+var swung := 0
+var died := 0
+
+func _ready() -> void:
+	var Main := preload("res://scripts/main.gd")
+	who = Main.arg("--who")
+	var part := Main.arg("--part")
+	W = Data.make_world("earth")
+	Net.message.connect(_news)
+	Net.blocks.connect(func(_b, d): for i in range(0, d.size(), 4): W.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3]))
+	Net.column.connect(func(_b, x, z, d): W.set_edits(x, z, d))
+	Net.join("127.0.0.1", int(Main.arg("--port", "24980")))
+	ok("%s connects" % who, await wait(Net.online))
+	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": who, "token": "", "skin": SkinArt.paint(SkinArt.DEFAULT).save_png_to_buffer()}])
+	await wait(func(): return got.has("welcome"))
+	if not got.welcome.started:
+		Net.act("start", ["earth"])
+		await wait(func(): return got.has("arrive"))
+	else: P = {"b": got.welcome.b, "pos": got.welcome.pos, "seq": got.welcome.seq}
+	var s: PackedInt32Array = Data.sites.earth
+	at = Vector3i(posmod(s[0] + 700, Data.planets[0].width), 200, s[1])
+	for i in [-1, 0, 1]: for j in [-1, 0, 1]: W.ensure((at.x >> 5) + i, (at.z >> 5) + j)
+	await go(0, 0, 6)
+	await call(part + "_" + who.to_lower())
+	print("RESULT %s %s (%d failed)" % [who, "FAILED" if fails else "PASSED", fails])
+	get_tree().quit(1 if fails else 0)
+
+func _news(k: String, d: Variant) -> void:
+	on_msg(k, d)
+	match k:
+		"home_sit": sat.append(d)
+		"home_swing": swung += 1
+		"home": home = d
+		"died": died += 1
+func go(x: float, y: float, z: float) -> void:
+	var s: int = P.seq
+	cmd("tp %f %f %f" % [at.x + x + 0.5, at.y + y, at.z + z + 0.5])
+	await wait(func(): return P.seq != s)
+	await rest(0.25)
+func see(x: int, y: int, z: int) -> String: return Data.blocks[maxi(0, W.get_block(at.x + x, at.y + y, at.z + z))].id
+func use(x: int, y: int, z: int) -> void: Net.act("use", [at.x + x, at.y + y, at.z + z])
+func take(id: String, n := 1) -> void:
+	if count(id) < n: cmd("give %s %s %d" % [who, id, n])
+	await wait(func(): return count(id) >= n)
+	await hold(id)
+func put(id: String, x: int, y: int, z: int, turn := 0, flip := 0) -> void:
+	await take(id)
+	Net.act("home_place", [at.x + x, at.y + y, at.z + z, turn, flip])
+	await rest(0.25)
+func smash(x: int, y: int, z: int) -> void:
+	await rest(0.5)
+	Net.act("break", [at.x + x, at.y + y, at.z + z])
+	await rest(0.3)
+func now(x: int, y: int, z: int, id: String) -> bool: return await wait(func(): return see(x, y, z) == id, 3)
+func lives(x: int, z: int) -> bool: return home.has("pos") and absf(home.pos[0] - at.x - x - 0.5) < 0.1 and absf(home.pos[2] - at.z - z - 0.5) < 0.1
+func die() -> bool:
+	var n := died
+	Net.act("fall", [60.0])
+	return await wait(func(): return died > n, 4)
+func far(x: float, z: float) -> float: return Vector2(P.pos[0] - at.x - x - 0.5, P.pos[2] - at.z - z - 0.5).length()
+
+func one_ann() -> void:
+	cmd("fill %d %d %d %d %d %d stone" % [at.x - 12, at.y - 1, at.z - 12, at.x + 12, at.y - 1, at.z + 12])
+	await go(0, 0, 3)
+	await put("oak_door", 0, 0, 0)
+	ok("a door is two blocks high", await now(0, 0, 0, "oak_door") and see(0, 1, 0) == "oak_door~part1", see(0, 1, 0))
+	await put("oak_door", 1, 0, 0, 0, 1)
+	ok("a second one has its hinge on the other side", await now(1, 0, 0, "oak_door~flip"), see(1, 0, 0))
+	use(0, 1, 0)
+	ok("both open together, whichever half is used", await now(0, 0, 0, "oak_door~on") and see(1, 1, 0) == "oak_door~part1-on-flip", see(1, 1, 0))
+	ok("and swing on the screen first", swung == 1)
+	print("SCENE door open")
+	ok("Ben closes them", await wait(func(): return see(0, 0, 0) == "oak_door", 20))
+	use(0, 0, 0)
+	await now(0, 0, 0, "oak_door~on")
+	await go(0, 0, 0.4)
+	use(1, 0, 0)
+	await rest(0.6)
+	ok("nobody is shut into a door", see(0, 0, 0) == "oak_door~on", see(0, 0, 0))
+	await go(0, 0, 3)
+	var n := count("oak_door")
+	await smash(0, 1, 0)
+	ok("breaking the upper half gives one whole door", see(0, 0, 0) == "air" and see(0, 1, 0) == "air" and count("oak_door") == n + 1, "%s %d %d" % [see(0, 0, 0), n, count("oak_door")])
+	# half blocks
+	await put("oak_slab", -2, 0, 2)
+	await put("oak_slab", -2, 0, 2, 0, 1)
+	ok("two slabs make a block", await now(-2, 0, 2, "oak_planks"), see(-2, 0, 2))
+	await put("oak_stairs", -3, 0, 2, 1, 1)
+	ok("stairs stand as asked", await now(-3, 0, 2, "oak_stairs~flip~1"), see(-3, 0, 2))
+	# storage
+	await put("wardrobe", 3, 0, 1)
+	use(3, 1, 1)
+	ok("a wardrobe opens at both halves and has 36 places", await wait(func(): return got.has("box") and got.box[1].slots.size() == 36, 3))
+	await take("gold_ingot", 5)
+	var from := -1
+	for i in inv.size(): if inv[i] and inv[i][0] == "gold_ingot": from = i
+	Net.act("move", [from, 105, 5])
+	ok("something goes in", await wait(func(): return count("gold_ingot") == 0, 3))
+	Net.act("close", [])
+	await smash(3, 1, 1)
+	ok("and comes out when it is broken", count("gold_ingot") == 5 and see(3, 0, 1) == "air", str(count("gold_ingot")))
+	# rugs, colours
+	await put("red_rug", 2, 0, 4)
+	await put("white_sofa", 2, 0, 4)
+	ok("furniture takes the place of a rug, which comes back", await now(2, 0, 4, "white_sofa") and count("red_rug") == 1, see(2, 0, 4))
+	await take("blue_dye")
+	Net.act("apply", [at.x + 2, at.y, at.z + 4])
+	ok("dye colours a sofa", await now(2, 0, 4, "blue_sofa") and await wait(func(): return count("blue_dye") == 0, 2), see(2, 0, 4))
+	Net.act("home_sit", [at.x + 2, at.y, at.z + 4])
+	ok("Ann sits down", await wait(func(): return sat.size() == 1, 3))
+	print("SCENE seated")
+	# lamps
+	await put("floor_lamp", 4, 0, 4)
+	use(4, 1, 4)
+	ok("a lamp switches on", await now(4, 0, 4, "floor_lamp~on") and await now(4, 1, 4, "floor_lamp~part1-on"), see(4, 1, 4))
+	# a piece never goes where there is no room
+	cmd("setblock %d %d %d stone" % [at.x - 5, at.y + 1, at.z + 3])
+	await rest(0.3)
+	await put("wardrobe", -5, 0, 3)
+	await rest(0.3)
+	ok("no room, no wardrobe", see(-5, 0, 3) == "air" and count("wardrobe") >= 1, see(-5, 0, 3))
+	print("SCENE done")
+	ok("Ben is ready", await wait(func(): return chat.any(func(t): return "all set" in t), 40))
+	await go(-4, 0, -4)
+	await smash(-6, 0, -6) # Ben's bed. Ann is an admin, and nobody claimed this land
+	ok("Ben's bed is gone", see(-6, 0, -6) == "air" and see(-6, 0, -7) == "air", see(-6, 0, -6))
+	await rest(1.0)
+
+func one_ben() -> void:
+	ok("Ben sees the open door", await wait(func(): return see(0, 0, 0) == "oak_door~on" and see(0, 1, 0) == "oak_door~part1-on", 30))
+	await go(0, 0, 3)
+	use(0, 0, 0)
+	ok("and closes it", await now(0, 0, 0, "oak_door"))
+	ok("Ben sees the blue sofa", await wait(func(): return see(2, 0, 4) == "blue_sofa", 30))
+	await go(2, 0, 6)
+	await rest(1.0)
+	Net.act("home_sit", [at.x + 2, at.y, at.z + 4])
+	await wait(func(): return chat.any(func(t): return "already sits" in t), 3)
+	ok("but not on Ann's lap", sat.is_empty() and chat.any(func(t): return "already sits" in t))
+	# beds
+	await go(-4, 0, -4)
+	await put("green_bed", -6, 0, -6)
+	ok("a bed is two long", await now(-6, 0, -6, "green_bed") and see(-6, 0, -7) == "green_bed~part1", see(-6, 0, -7))
+	use(-6, 0, -7)
+	ok("it becomes the place to come back to", await wait(func(): return lives(-6, -6), 3), str(home))
+	await go(9, 0, 9)
+	ok("after an accident", await die())
+	await rest(0.4)
+	ok("Ben wakes up beside it", far(-6, -6.5) < 2.6 and absf(P.pos[1] - at.y) < 0.1, str(P.pos))
+	Net.act("chat", ["all set"])
+	ok("Ben hears that it is gone", await wait(func(): return home.has("pos") and not lives(-6, -6), 20), str(home))
+	ok("after another accident", await die())
+	await rest(0.4)
+	ok("he starts from the crash site", far(0, 0) > 300, str(P.pos))
+	await go(-4, 0, 6)
+	await put("bed", -6, 0, 6)
+	use(-6, 0, 6)
+	ok("a camp bed works too", await wait(func(): return lives(-6, 6), 3))
+	await rest(3.0) # everything is on the disk within two seconds
+
+func two_ben() -> void:
+	ok("the server remembers the bed", await wait(func(): return lives(-6, 6), 5), str(home))
+	await go(0, 0, 0)
+	ok("the furniture is still there", await wait(func(): return see(2, 0, 4) == "blue_sofa" and see(4, 0, 4) == "floor_lamp~on" and see(-6, 0, 6) == "bed", 6), "%s %s %s" % [see(2, 0, 4), see(4, 0, 4), see(-6, 0, 6)])
+	ok("an accident after the restart", await die())
+	await rest(0.4)
+	ok("Ben wakes up beside the camp bed", far(-6, 6) < 2.0, str(P.pos))

@@ -4,7 +4,7 @@ config_version=5
 
 run/flush_stdout_on_print=true
 config/name="Globe"
-config/version="0.3.0"
+config/version="0.5.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 run/max_fps=0
@@ -34,7 +34,7 @@ renderer/rendering_method="mobile"
 rendering_device/driver.windows="vulkan"
 rendering_device/fallback_to_opengl3=true
 lights_and_shadows/directional_shadow/size=2048
-lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0
 anti_aliasing/quality/use_debanding=true
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=0
@@ -52,3 +52,25 @@ g_anchor={"type": "vec3", "value": Vector3(0, 0, 0)}
 g_bend={"type": "vec4", "value": Vector4(50000, 0, 0, 1)}
 g_to_render={"type": "mat4", "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)}
 g_near={"type": "vec3", "value": Vector3(0, 0, 0)}
+g_zen={"type": "vec3", "value": Vector3(0.1, 0.3, 0.7)}
+g_hor={"type": "vec3", "value": Vector3(0.5, 0.7, 0.9)}
+g_side={"type": "vec3", "value": Vector3(0.6, 0.75, 0.9)}
+g_anti={"type": "vec3", "value": Vector3(0.45, 0.65, 0.9)}
+g_glow={"type": "vec4", "value": Vector4(1, 0.9, 0.7, 0.3)}
+g_sun={"type": "vec3", "value": Vector3(0, 1, 0)}
+g_haze={"type": "vec4", "value": Vector4(0, 0.01, 96, 1)}
+g_mist={"type": "vec4", "value": Vector4(0, 0.1, 96, 0)}
+g_puffs={"type": "sampler2D", "value": ""}
+g_ground={"type": "sampler2D", "value": ""}
+g_ground_at={"type": "vec4", "value": Vector4(0, 0, 0, 0)}
+g_cloud={"type": "vec4", "value": Vector4(0, 0, 300, 110)}
+g_under={
+"type": "float",
+"value": 0.0
+}
+g_screen={"type": "vec4", "value": Vector4(1, 1, 1, 0)}
+g_cave={"type": "vec4", "value": Vector4(0, 0, 0, 0)}
+g_deep={"type": "vec3", "value": Vector3(0.05, 0.055, 0.08)}
+g_white={"type": "vec3", "value": Vector3(1, 1, 1)}
+g_cloud2={"type": "vec4", "value": Vector4(0, 0, 0, 0.3)}
+g_held={"type": "mat4", "value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)}

@@ -45,6 +45,42 @@
        "log": "coral_block",
        "leaves": "purple_coral",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "tide_stone",
+       "leaves": "sea_moss_rock",
+       "density": 0.012
+      },
+      {
+       "kind": "boulder",
+       "log": "shell_block",
+       "leaves": null,
+       "density": 0.002
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -78,6 +114,23 @@
      ],
      "discover_text": "Blue all the way to the edge of the sky.",
      "sea": true,
+     "mix": [
+      {
+       "top": "shell_sand",
+       "share": 0.14,
+       "size_blocks": 64
+      },
+      {
+       "top": "gravel",
+       "share": 0.16,
+       "size_blocks": 64
+      },
+      {
+       "top": "sea_moss_rock",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "sea_shelf",
@@ -125,6 +178,42 @@
        "log": "pale_coral",
        "leaves": null,
        "density": 0.008
+      },
+      {
+       "kind": "vent",
+       "log": "vent_rock",
+       "leaves": "sulfur_block",
+       "density": 0.008
+      },
+      {
+       "kind": "boulder",
+       "log": "tide_stone",
+       "leaves": "barnacle_rock",
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -147,6 +236,23 @@
      "discover_text": "Something very large is breathing down there.",
      "sea": true,
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "vent_rock",
+       "share": 0.12,
+       "size_blocks": 64
+      },
+      {
+       "top": "silt",
+       "share": 0.22,
+       "size_blocks": 128
+      },
+      {
+       "top": "barnacle_rock",
+       "share": 0.1,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -190,6 +296,60 @@
        "log": "sponge",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "coral",
+       "log": "fire_coral",
+       "leaves": "orange_coral",
+       "density": 0.06
+      },
+      {
+       "kind": "coral",
+       "log": "turquoise_coral",
+       "leaves": "blue_coral",
+       "density": 0.06
+      },
+      {
+       "kind": "tubes",
+       "log": "lime_coral",
+       "leaves": "yellow_coral",
+       "density": 0.04
+      },
+      {
+       "kind": "fanpile",
+       "log": "white_coral",
+       "leaves": null,
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "brain_coral",
+       "leaves": null,
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -231,6 +391,23 @@
       "red_coral",
       "orange_coral"
      ],
+     "mix": [
+      {
+       "top": "white_sand",
+       "share": 0.28,
+       "size_blocks": 64
+      },
+      {
+       "top": "pink_sand",
+       "share": 0.15,
+       "size_blocks": 32
+      },
+      {
+       "top": "sea_moss_rock",
+       "share": 0.08,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "sea_shelf",
@@ -261,6 +438,30 @@
        "log": "limestone",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -281,6 +482,29 @@
       "crab"
      ],
      "discover_text": "Your first footprints here. Anyone's first.",
+     "mix": [
+      {
+       "top": "white_sand",
+       "share": 0.28,
+       "size_blocks": 128
+      },
+      {
+       "top": "shell_sand",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "river_stones",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -312,6 +536,30 @@
        "log": "oak_log",
        "leaves": "oak_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -329,21 +577,30 @@
       },
       {
        "block": "daisy",
-       "density": 0.02
+       "density": 0.025
+      },
+      {
+       "block": "wildflower",
+       "density": 0.025
       },
       {
        "block": "poppy",
-       "density": 0.03,
+       "density": 0.05,
        "clump": true
       },
       {
        "block": "bluebell",
+       "density": 0.05,
+       "clump": true
+      },
+      {
+       "block": "lavender",
        "density": 0.03,
        "clump": true
       },
       {
        "block": "clover",
-       "density": 0.06,
+       "density": 0.08,
        "clump": true
       },
       {
@@ -361,6 +618,29 @@
      ],
      "discover_text": "Good ground for a town.",
      "falls": 1,
+     "mix": [
+      {
+       "top": "lush_grass",
+       "share": 0.24,
+       "size_blocks": 32
+      },
+      {
+       "top": "bloom_grass",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "coarse_dirt",
+       "share": 0.035,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "temperate_forest",
@@ -420,6 +700,36 @@
        "log": "oak_log",
        "leaves": "oak_leaves",
        "density": 0.06
+      },
+      {
+       "kind": "mushroom",
+       "log": "mushroom_stem",
+       "leaves": "red_mushroom_block",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -441,12 +751,17 @@
       },
       {
        "block": "bluebell",
-       "density": 0.06,
+       "density": 0.07,
        "clump": true
       },
       {
        "block": "lavender",
-       "density": 0.03,
+       "density": 0.04,
+       "clump": true
+      },
+      {
+       "block": "clover",
+       "density": 0.05,
        "clump": true
       },
       {
@@ -462,6 +777,29 @@
       "fox"
      ],
      "discover_text": "Every tree here planted itself.",
+     "mix": [
+      {
+       "top": "lush_grass",
+       "share": 0.22,
+       "size_blocks": 32
+      },
+      {
+       "top": "leaf_litter",
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "moss_block",
+       "share": 0.09,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -514,6 +852,30 @@
        "log": "granite",
        "leaves": "mossy_stone",
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -551,6 +913,29 @@
      "discover_text": "Quiet enough to hear snow land.",
      "snow_y": 150,
      "snow": "snow_block",
+     "mix": [
+      {
+       "top": "pine_litter",
+       "share": 0.22,
+       "size_blocks": 24
+      },
+      {
+       "top": "moss_block",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "lush_grass",
+       "share": 0.06,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -587,6 +972,36 @@
        "log": "slate",
        "leaves": "snow_block",
        "density": 0.012
+      },
+      {
+       "kind": "dead",
+       "log": "bone_block",
+       "leaves": null,
+       "density": 0.0008
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -608,6 +1023,29 @@
       "reindeer"
      ],
      "discover_text": "Flat, white and honest.",
+     "mix": [
+      {
+       "top": "permafrost",
+       "share": 0.13,
+       "size_blocks": 32
+      },
+      {
+       "top": "golden_moss",
+       "share": 0.07,
+       "size_blocks": 24
+      },
+      {
+       "top": "sparkle_snow",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "taiga",
@@ -634,6 +1072,30 @@
        "log": "blue_ice",
        "leaves": "packed_snow",
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [],
@@ -644,6 +1106,24 @@
      ],
      "discover_text": "The top of the world. Or the bottom.",
      "crack_fill": "blue_ice",
+     "mix": [
+      {
+       "top": "sparkle_snow",
+       "share": 0.25,
+       "size_blocks": 64
+      },
+      {
+       "top": "striped_ice",
+       "share": 0.06,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -675,6 +1155,36 @@
        "log": "sandstone",
        "leaves": null,
        "density": 0.004
+      },
+      {
+       "kind": "log",
+       "log": "bone_block",
+       "leaves": null,
+       "density": 0.0008
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -704,6 +1214,29 @@
       "sandstone"
      ],
      "arches": 0.02,
+     "mix": [
+      {
+       "top": "white_sand",
+       "share": 0.1,
+       "size_blocks": 128
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.05,
+       "size_blocks": 32
+      },
+      {
+       "top": "red_sand",
+       "share": 0.07,
+       "size_blocks": 64
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "oasis",
@@ -752,6 +1285,30 @@
        "log": "red_sandstone",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "red_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "red_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "red_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -779,6 +1336,29 @@
       "lion"
      ],
      "discover_text": "Everything here can see everything else.",
+     "mix": [
+      {
+       "top": "steppe_grass",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
+       "top": "red_clay",
+       "share": 0.06,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -839,6 +1419,30 @@
        "log": "rubber_log",
        "leaves": "moss_block",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -877,6 +1481,29 @@
       "parrot"
      ],
      "discover_text": "Green above, green below, and very loud.",
+     "mix": [
+      {
+       "top": "moss_block",
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "leaf_litter",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "lush_grass",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "wetland",
@@ -919,6 +1546,36 @@
        "log": "oak_log",
        "leaves": "moss_block",
        "density": 0.02
+      },
+      {
+       "kind": "log",
+       "log": "root_block",
+       "leaves": "moss_block",
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -952,6 +1609,29 @@
       "duck"
      ],
      "discover_text": "Half land, half water, undecided.",
+     "mix": [
+      {
+       "top": "peat",
+       "share": 0.22,
+       "size_blocks": 32
+      },
+      {
+       "top": "moss_block",
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "silt",
+       "share": 0.12,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -988,20 +1668,58 @@
        "log": "stone",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
       {
        "block": "tall_grass",
-       "density": 0.12
+       "density": 0.14
       },
       {
        "block": "daisy",
        "density": 0.03
       },
       {
+       "block": "fern",
+       "density": 0.02
+      },
+      {
        "block": "lavender",
-       "density": 0.04,
+       "density": 0.05,
+       "clump": true
+      },
+      {
+       "block": "poppy",
+       "density": 0.03,
+       "clump": true
+      },
+      {
+       "block": "clover",
+       "density": 0.05,
        "clump": true
       }
      ],
@@ -1013,6 +1731,41 @@
      "rock_y": 146,
      "snow_y": 172,
      "snow": "snow_block",
+     "mix": [
+      {
+       "top": "lush_grass",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "bloom_grass",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "coarse_dirt",
+       "share": 0.07,
+       "size_blocks": 24
+      },
+      {
+       "top": "andesite",
+       "share": 0.119,
+       "size_blocks": 32,
+       "rock": true
+      },
+      {
+       "top": "diorite",
+       "share": 0.068,
+       "size_blocks": 32,
+       "rock": true
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "flower_meadow",
@@ -1056,6 +1809,30 @@
        "log": "acacia_log",
        "leaves": "acacia_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "red_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "red_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "red_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1072,6 +1849,29 @@
       "kangaroo"
      ],
      "discover_text": "Red earth, wide sky, long shadows.",
+     "mix": [
+      {
+       "top": "red_clay",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.08,
+       "size_blocks": 32
+      },
+      {
+       "top": "orange_claystone",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "savanna",
@@ -1121,6 +1921,30 @@
        "log": "granite",
        "leaves": "mossy_stone",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1152,6 +1976,29 @@
       "duck"
      ],
      "discover_text": "Spring decided to stay.",
+     "mix": [
+      {
+       "top": "bloom_grass",
+       "share": 0.24,
+       "size_blocks": 32
+      },
+      {
+       "top": "lush_grass",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "moss_block",
+       "share": 0.07,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -1206,6 +2053,30 @@
        "log": "slate",
        "leaves": "mossy_stone",
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1242,6 +2113,29 @@
       "brown_bear"
      ],
      "discover_text": "The whole hill is on fire, and nothing burns.",
+     "mix": [
+      {
+       "top": "leaf_litter",
+       "share": 0.28,
+       "size_blocks": 24
+      },
+      {
+       "top": "moss_block",
+       "share": 0.06,
+       "size_blocks": 24
+      },
+      {
+       "top": "coarse_dirt",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "temperate_forest",
@@ -1285,6 +2179,36 @@
        "log": "mossy_stone",
        "leaves": null,
        "density": 0.03
+      },
+      {
+       "kind": "mushroom",
+       "log": "mushroom_stem",
+       "leaves": "brown_mushroom_block",
+       "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1307,6 +2231,29 @@
       "brown_bear"
      ],
      "discover_text": "They were tall before anyone could count.",
+     "mix": [
+      {
+       "top": "pine_litter",
+       "share": 0.28,
+       "size_blocks": 24
+      },
+      {
+       "top": "moss_block",
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "root_block",
+       "share": 0.03,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "flower_meadow",
@@ -1351,6 +2298,30 @@
        "log": "bamboo_log",
        "leaves": "bamboo_leaves",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1379,6 +2350,29 @@
       "panda"
      ],
      "discover_text": "Someone stood the mountains on end.",
+     "mix": [
+      {
+       "top": "moss_block",
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "lush_grass",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "leaf_litter",
+       "share": 0.06,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "cherry_grove",
@@ -1417,6 +2411,30 @@
        "log": "cypress_log",
        "leaves": "cypress_leaves",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "red_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "red_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "red_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1450,6 +2468,29 @@
       "umber_claystone"
      ],
      "arches": 0.16,
+     "mix": [
+      {
+       "top": "red_clay",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "sand",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -1469,6 +2510,30 @@
        "log": "mangrove_log",
        "leaves": "mangrove_leaves",
        "density": 0.3
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1493,6 +2558,29 @@
       "frog"
      ],
      "discover_text": "The trees went for a walk and stopped halfway.",
+     "mix": [
+      {
+       "top": "peat",
+       "share": 0.22,
+       "size_blocks": 32
+      },
+      {
+       "top": "silt",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "moss_block",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -1518,41 +2606,65 @@
        "log": "cherry_log",
        "leaves": "cherry_leaves",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
       {
        "block": "lavender",
-       "density": 0.16,
+       "density": 0.11,
        "clump": true
       },
       {
        "block": "poppy",
-       "density": 0.12,
+       "density": 0.09,
        "clump": true
       },
       {
        "block": "tulip",
-       "density": 0.12,
+       "density": 0.08,
        "clump": true
       },
       {
        "block": "bluebell",
-       "density": 0.12,
+       "density": 0.07,
        "clump": true
       },
       {
        "block": "sunflower",
-       "density": 0.03,
+       "density": 0.02,
        "clump": true
       },
       {
        "block": "daisy",
-       "density": 0.08
+       "density": 0.03
       },
       {
        "block": "tall_grass",
-       "density": 0.14
+       "density": 0.12
       }
      ],
      "animals": [
@@ -1561,6 +2673,24 @@
       "rabbit"
      ],
      "discover_text": "Somebody spilled every colour at once.",
+     "mix": [
+      {
+       "top": "bloom_grass",
+       "share": 0.36,
+       "size_blocks": 32
+      },
+      {
+       "top": "lush_grass",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -1580,6 +2710,30 @@
        "log": "oak_log",
        "leaves": "oak_leaves",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1594,6 +2748,29 @@
      ],
      "animals": [],
      "discover_text": "Somebody very large was paving a road.",
+     "mix": [
+      {
+       "top": "black_sand",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "moss_block",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "tuff",
+       "share": 0.08,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -1621,6 +2798,30 @@
        "log": "basalt",
        "leaves": "obsidian",
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1643,6 +2844,29 @@
      "discover_text": "The ground is still making up its mind.",
      "lava": "magma_rock",
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "tuff",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "pumice",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "char_sand",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -1674,6 +2898,36 @@
        "log": "orange_coral",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "sea_moss_rock",
+       "leaves": "barnacle_rock",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1704,6 +2958,23 @@
      ],
      "discover_text": "A forest that sways to somebody else's wind.",
      "sea": true,
+     "mix": [
+      {
+       "top": "kelp_mat",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "barnacle_rock",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "river_stones",
+       "share": 0.12,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "ocean",
@@ -1735,6 +3006,30 @@
        "log": "stone",
        "leaves": null,
        "density": 0.005
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1758,6 +3053,29 @@
       "bison"
      ],
      "discover_text": "Wind, grass, and more wind.",
+     "mix": [
+      {
+       "top": "savanna_grass",
+       "share": 0.22,
+       "size_blocks": 32
+      },
+      {
+       "top": "coarse_dirt",
+       "share": 0.07,
+       "size_blocks": 24
+      },
+      {
+       "top": "bloom_grass",
+       "share": 0.05,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -1806,6 +3124,30 @@
        "log": "limestone",
        "leaves": null,
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1836,6 +3178,29 @@
       "goat"
      ],
      "discover_text": "It smells of thyme and warm stone.",
+     "mix": [
+      {
+       "top": "savanna_grass",
+       "share": 0.2,
+       "size_blocks": 24
+      },
+      {
+       "top": "red_clay",
+       "share": 0.06,
+       "size_blocks": 32
+      },
+      {
+       "top": "chalk",
+       "share": 0.05,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "grassland",
@@ -1865,6 +3230,36 @@
        "log": "blue_ice",
        "leaves": "packed_snow",
        "density": 0.008
+      },
+      {
+       "kind": "boulder",
+       "log": "barnacle_rock",
+       "leaves": null,
+       "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1886,6 +3281,23 @@
      "discover_text": "The sea here creaks like an old house.",
      "sea": true,
      "floes": true,
+     "mix": [
+      {
+       "top": "river_stones",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "silt",
+       "share": 0.2,
+       "size_blocks": 64
+      },
+      {
+       "top": "barnacle_rock",
+       "share": 0.1,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -1911,6 +3323,30 @@
        "log": "palm_log",
        "leaves": "palm_leaves",
        "density": 0.06
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1944,6 +3380,24 @@
       "duck"
      ],
      "discover_text": "Proof that the desert is hiding something.",
+     "mix": [
+      {
+       "top": "lush_grass",
+       "share": 0.24,
+       "size_blocks": 24
+      },
+      {
+       "top": "sand",
+       "share": 0.12,
+       "size_blocks": 24
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -1962,6 +3416,30 @@
        "log": "salt_block",
        "leaves": null,
        "density": 0.002
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [],
@@ -1969,6 +3447,24 @@
       "camel"
      ],
      "discover_text": "The sky, twice.",
+     "mix": [
+      {
+       "top": "white_sand",
+       "share": 0.08,
+       "size_blocks": 32
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.05,
+       "size_blocks": 32
+      },
+      {
+       "top": "lichen_rock",
+       "share": 0.1,
+       "size_blocks": 24,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -2000,6 +3496,54 @@
        "log": "purple_coral",
        "leaves": "coral_block",
        "density": 0.02
+      },
+      {
+       "kind": "coral",
+       "log": "turquoise_coral",
+       "leaves": "white_coral",
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "brain_coral",
+       "leaves": null,
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "shell_block",
+       "leaves": "sea_moss_rock",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "tide_stone",
+       "leaves": "barnacle_rock",
+       "density": 0.012
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2037,6 +3581,23 @@
      ],
      "discover_text": "Sunlight all the way to the floor.",
      "sea": true,
+     "mix": [
+      {
+       "top": "shell_sand",
+       "share": 0.2,
+       "size_blocks": 64
+      },
+      {
+       "top": "white_sand",
+       "share": 0.14,
+       "size_blocks": 64
+      },
+      {
+       "top": "kelp_mat",
+       "share": 0.06,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "coral_reef",
@@ -2053,48 +3614,386 @@
    ],
    "ores": [
     {
-     "block": "coal_ore",
-     "min_y": 40,
-     "max_y": 200,
-     "vein": 10,
-     "per_chunk": 12,
+     "block": "malachite",
+     "min_y": 20,
+     "max_y": 130,
+     "vein": 18,
+     "per_chunk": 0.21,
      "biomes": null
+    },
+    {
+     "block": "azurite",
+     "min_y": 20,
+     "max_y": 130,
+     "vein": 16,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "banded_iron",
+     "min_y": 20,
+     "max_y": 160,
+     "vein": 31,
+     "per_chunk": 0.27999999999999997,
+     "biomes": null
+    },
+    {
+     "block": "fossil_rock",
+     "min_y": 40,
+     "max_y": 170,
+     "vein": 23,
+     "per_chunk": 0.315,
+     "biomes": null
+    },
+    {
+     "block": "rock_salt",
+     "min_y": 30,
+     "max_y": 120,
+     "vein": 29,
+     "per_chunk": 0.24499999999999997,
+     "biomes": null
+    },
+    {
+     "block": "amber_block",
+     "min_y": 60,
+     "max_y": 150,
+     "vein": 8,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "jadestone",
+     "min_y": 8,
+     "max_y": 80,
+     "vein": 21,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "serpentine",
+     "min_y": 20,
+     "max_y": 120,
+     "vein": 31,
+     "per_chunk": 0.21,
+     "biomes": null
+    },
+    {
+     "block": "red_clay",
+     "min_y": 85,
+     "max_y": 140,
+     "vein": 26,
+     "per_chunk": 0.27999999999999997,
+     "biomes": null
+    },
+    {
+     "block": "white_clay",
+     "min_y": 80,
+     "max_y": 130,
+     "vein": 23,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "blue_clay",
+     "min_y": 70,
+     "max_y": 100,
+     "vein": 23,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "dripstone",
+     "min_y": 20,
+     "max_y": 110,
+     "vein": 34,
+     "per_chunk": 0.42,
+     "biomes": null
+    },
+    {
+     "block": "bone_block",
+     "min_y": 50,
+     "max_y": 120,
+     "vein": 9,
+     "per_chunk": 0.0875,
+     "biomes": null
+    },
+    {
+     "block": "glowworm_rock",
+     "min_y": 10,
+     "max_y": 80,
+     "vein": 12,
+     "per_chunk": 0.315,
+     "biomes": null
+    },
+    {
+     "block": "coal_ore",
+     "min_y": 6,
+     "max_y": 130,
+     "vein": 14,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "slate": "slate_coal_ore",
+      "basalt": "slate_coal_ore",
+      "sandstone": "sandstone_coal_ore",
+      "red_rock": "red_coal_ore",
+      "red_sandstone": "red_coal_ore",
+      "red_claystone": "red_coal_ore",
+      "orange_claystone": "red_coal_ore",
+      "umber_claystone": "red_coal_ore",
+      "limestone": "limestone_coal_ore",
+      "cream_claystone": "limestone_coal_ore"
+     }
+    },
+    {
+     "block": "coal_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 14,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12,
+     "hosts": {
+      "slate": "slate_coal_ore",
+      "basalt": "slate_coal_ore",
+      "sandstone": "sandstone_coal_ore",
+      "red_rock": "red_coal_ore",
+      "red_sandstone": "red_coal_ore",
+      "red_claystone": "red_coal_ore",
+      "orange_claystone": "red_coal_ore",
+      "umber_claystone": "red_coal_ore",
+      "limestone": "limestone_coal_ore",
+      "cream_claystone": "limestone_coal_ore"
+     }
     },
     {
      "block": "iron_ore",
-     "min_y": 8,
-     "max_y": 140,
-     "vein": 6,
+     "min_y": 4,
+     "max_y": 120,
+     "vein": 10,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "slate": "slate_iron_ore",
+      "basalt": "slate_iron_ore",
+      "sandstone": "sandstone_iron_ore",
+      "red_rock": "red_iron_ore",
+      "red_sandstone": "red_iron_ore",
+      "red_claystone": "red_iron_ore",
+      "orange_claystone": "red_iron_ore",
+      "umber_claystone": "red_iron_ore",
+      "limestone": "limestone_iron_ore",
+      "cream_claystone": "limestone_iron_ore"
+     }
+    },
+    {
+     "block": "iron_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 10,
      "per_chunk": 10,
-     "biomes": null
+     "biomes": null,
+     "wall": 10,
+     "hosts": {
+      "slate": "slate_iron_ore",
+      "basalt": "slate_iron_ore",
+      "sandstone": "sandstone_iron_ore",
+      "red_rock": "red_iron_ore",
+      "red_sandstone": "red_iron_ore",
+      "red_claystone": "red_iron_ore",
+      "orange_claystone": "red_iron_ore",
+      "umber_claystone": "red_iron_ore",
+      "limestone": "limestone_iron_ore",
+      "cream_claystone": "limestone_iron_ore"
+     }
     },
     {
      "block": "copper_ore",
-     "min_y": 30,
-     "max_y": 140,
-     "vein": 7,
-     "per_chunk": 7,
-     "biomes": null
+     "min_y": 20,
+     "max_y": 170,
+     "vein": 11,
+     "per_chunk": 15,
+     "biomes": null,
+     "wall": 15,
+     "hosts": {
+      "slate": "slate_copper_ore",
+      "basalt": "slate_copper_ore",
+      "sandstone": "sandstone_copper_ore",
+      "red_rock": "red_copper_ore",
+      "red_sandstone": "red_copper_ore",
+      "red_claystone": "red_copper_ore",
+      "orange_claystone": "red_copper_ore",
+      "umber_claystone": "red_copper_ore",
+      "limestone": "limestone_copper_ore",
+      "cream_claystone": "limestone_copper_ore"
+     }
+    },
+    {
+     "block": "tin_ore",
+     "min_y": 24,
+     "max_y": 180,
+     "vein": 8,
+     "per_chunk": 11,
+     "biomes": null,
+     "wall": 11,
+     "hosts": {
+      "slate": "slate_tin_ore",
+      "basalt": "slate_tin_ore",
+      "limestone": "limestone_tin_ore",
+      "cream_claystone": "limestone_tin_ore"
+     }
+    },
+    {
+     "block": "silver_ore",
+     "min_y": 6,
+     "max_y": 90,
+     "vein": 8,
+     "per_chunk": 5,
+     "biomes": null,
+     "wall": 5,
+     "hosts": {
+      "slate": "slate_silver_ore",
+      "basalt": "slate_silver_ore"
+     }
     },
     {
      "block": "gold_ore",
-     "min_y": 8,
-     "max_y": 45,
-     "vein": 5,
-     "per_chunk": 2,
-     "biomes": null
+     "min_y": 4,
+     "max_y": 64,
+     "vein": 8,
+     "per_chunk": 5,
+     "biomes": null,
+     "wall": 5,
+     "hosts": {
+      "slate": "slate_gold_ore",
+      "basalt": "slate_gold_ore",
+      "sandstone": "sandstone_gold_ore",
+      "red_rock": "red_gold_ore",
+      "red_sandstone": "red_gold_ore",
+      "red_claystone": "red_gold_ore",
+      "orange_claystone": "red_gold_ore",
+      "umber_claystone": "red_gold_ore"
+     }
+    },
+    {
+     "block": "gold_ore",
+     "min_y": 60,
+     "max_y": 180,
+     "vein": 7,
+     "per_chunk": 5,
+     "biomes": [
+      "red_outback",
+      "canyonlands",
+      "desert",
+      "savanna"
+     ],
+     "wall": 5,
+     "hosts": {
+      "slate": "slate_gold_ore",
+      "basalt": "slate_gold_ore",
+      "sandstone": "sandstone_gold_ore",
+      "red_rock": "red_gold_ore",
+      "red_sandstone": "red_gold_ore",
+      "red_claystone": "red_gold_ore",
+      "orange_claystone": "red_gold_ore",
+      "umber_claystone": "red_gold_ore"
+     }
     },
     {
      "block": "bauxite_ore",
-     "min_y": 70,
-     "max_y": 150,
-     "vein": 8,
-     "per_chunk": 8,
+     "min_y": 40,
+     "max_y": 170,
+     "vein": 9,
+     "per_chunk": 3,
+     "biomes": null,
+     "wall": 3
+    },
+    {
+     "block": "bauxite_ore",
+     "min_y": 60,
+     "max_y": 170,
+     "vein": 10,
+     "per_chunk": 9,
      "biomes": [
       "savanna",
       "rainforest",
-      "red_outback"
-     ]
+      "red_outback",
+      "mangrove",
+      "karst_forest"
+     ],
+     "wall": 9
+    },
+    {
+     "block": "quartz_ore",
+     "min_y": 10,
+     "max_y": 220,
+     "vein": 8,
+     "per_chunk": 9,
+     "biomes": null,
+     "wall": 9
+    },
+    {
+     "block": "ruby_ore",
+     "min_y": 4,
+     "max_y": 70,
+     "vein": 5,
+     "per_chunk": 2.5,
+     "biomes": null,
+     "wall": 2.5,
+     "hosts": {
+      "slate": "slate_ruby_ore",
+      "basalt": "slate_ruby_ore"
+     }
+    },
+    {
+     "block": "sapphire_ore",
+     "min_y": 4,
+     "max_y": 70,
+     "vein": 5,
+     "per_chunk": 2.5,
+     "biomes": null,
+     "wall": 2.5,
+     "hosts": {
+      "slate": "slate_sapphire_ore",
+      "basalt": "slate_sapphire_ore"
+     }
+    },
+    {
+     "block": "emerald_ore",
+     "min_y": 4,
+     "max_y": 110,
+     "vein": 5,
+     "per_chunk": 2,
+     "biomes": null,
+     "wall": 2
+    },
+    {
+     "block": "emerald_ore",
+     "min_y": 100,
+     "max_y": 240,
+     "vein": 5,
+     "per_chunk": 9,
+     "biomes": [
+      "mountains",
+      "taiga",
+      "karst_forest"
+     ],
+     "wall": 9
+    },
+    {
+     "block": "diamond_ore",
+     "min_y": 4,
+     "max_y": 42,
+     "vein": 6,
+     "per_chunk": 3,
+     "biomes": null,
+     "wall": 3,
+     "hosts": {
+      "slate": "slate_diamond_ore",
+      "basalt": "slate_diamond_ore"
+     }
     },
     {
      "block": "clay",
@@ -2163,6 +4062,57 @@
     "Full gravity: slower climbing, harder falls"
    ],
    "discover_text": "Earth. The old songs were right.",
+   "beds": [
+    "andesite",
+    "diorite",
+    "shale",
+    "granite",
+    "tuff",
+    "gneiss",
+    "chalk",
+    "rhyolite",
+    "conglomerate",
+    "limestone",
+    "quartzite",
+    "marble",
+    "rose_marble"
+   ],
+   "deep_beds": [
+    "gneiss",
+    "black_marble",
+    "serpentine",
+    "basalt"
+   ],
+   "geodes": [
+    {
+     "shell": "geode_shell",
+     "lining": "amethyst_crystal",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.025
+    },
+    {
+     "shell": "geode_shell",
+     "lining": "rose_quartz",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.02
+    },
+    {
+     "shell": "geode_shell",
+     "lining": "citrine",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.0175
+    },
+    {
+     "shell": "geode_shell",
+     "lining": "smoky_crystal",
+     "min_y": 12,
+     "max_y": 70,
+     "chance": 0.015
+    }
+   ],
    "scatter": [
     {
      "kind": "falls",
@@ -2363,63 +4313,94 @@
    ],
    "caves": [
     {
-     "share": 0.14,
+     "share": 0.16,
      "floor": "moss_block",
-     "ceil": "moss_block",
+     "ceil": null,
      "grows": [
       {
        "block": "big_fern",
-       "density": 0.12
+       "density": 0.04
       },
       {
        "block": "fern",
-       "density": 0.14
-      },
-      {
-       "block": "glow_moss",
-       "density": 0.08
+       "density": 0.03
       },
       {
        "block": "brown_mushroom",
-       "density": 0.04
+       "density": 0.01
       }
      ],
      "hangs": [
       {
        "block": "vines",
-       "density": 0.25,
-       "tall": 5
+       "density": 0.08,
+       "tall": 6
       },
       {
        "block": "roots",
-       "density": 0.06
+       "density": 0.03
       }
      ],
      "min_y": 40,
-     "max_y": 255
+     "max_y": 255,
+     "floor2": "glow_moss_block"
     },
     {
-     "share": 0.22,
+     "share": 0.24,
      "floor": null,
      "ceil": null,
      "grows": [
       {
        "block": "stalagmite",
-       "density": 0.1
-      },
-      {
-       "block": "pebbles",
-       "density": 0.05
+       "density": 0.02
       }
      ],
      "hangs": [
       {
        "block": "stalactite",
-       "density": 0.16
+       "density": 0.04
       }
      ],
      "min_y": 0,
      "max_y": 255
+    },
+    {
+     "share": 0.16,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "stalagmite",
+       "density": 0.03
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.06
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255,
+     "wall": "limestone",
+     "ceil2": "flowstone"
+    },
+    {
+     "share": 0.1,
+     "floor": null,
+     "ceil": null,
+     "grows": [],
+     "hangs": [
+      {
+       "block": "glow_vine",
+       "density": 0.015,
+       "tall": 4
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255,
+     "wall": "slate",
+     "ceil2": "glowworm_rock"
     },
     {
      "share": 0.12,
@@ -2428,25 +4409,36 @@
      "grows": [
       {
        "block": "glow_shroom",
-       "density": 0.14
+       "density": 0.03
       },
       {
        "block": "brown_mushroom",
-       "density": 0.1
-      },
-      {
-       "block": "red_mushroom",
-       "density": 0.08
+       "density": 0.03
       }
      ],
      "hangs": [
       {
        "block": "roots",
-       "density": 0.12
+       "density": 0.04
       }
      ],
      "min_y": 0,
      "max_y": 90
+    },
+    {
+     "share": 0.08,
+     "floor": "rock_salt",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.02
+      }
+     ],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 80,
+     "wall": "limestone"
     },
     {
      "share": 0.1,
@@ -2455,15 +4447,10 @@
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.12
+       "density": 0.05
       }
      ],
-     "hangs": [
-      {
-       "block": "stalactite",
-       "density": 0.04
-      }
-     ],
+     "hangs": [],
      "min_y": 0,
      "max_y": 70
     }
@@ -2520,6 +4507,42 @@
        "log": "ember_coral",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "coral",
+       "log": "veil_coral",
+       "leaves": "glow_coral",
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "tide_stone",
+       "leaves": "teal_rock",
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2550,6 +4573,23 @@
      ],
      "discover_text": "Warm, teal and glowing from below.",
      "sea": true,
+     "mix": [
+      {
+       "top": "teal_sand",
+       "share": 0.24,
+       "size_blocks": 64
+      },
+      {
+       "top": "violet_sand",
+       "share": 0.12,
+       "size_blocks": 32
+      },
+      {
+       "top": "bubble_rock",
+       "share": 0.05,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "glow_reef",
@@ -2582,6 +4622,42 @@
        "log": "azure_crystal",
        "leaves": "amethyst_crystal",
        "density": 0.008
+      },
+      {
+       "kind": "coral",
+       "log": "lumen_coral",
+       "leaves": null,
+       "density": 0.008
+      },
+      {
+       "kind": "vent",
+       "log": "vent_rock",
+       "leaves": "lumen_rock",
+       "density": 0.005
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2609,6 +4685,23 @@
      "discover_text": "The light goes further down than it should.",
      "sea": true,
      "crack_fill": "azure_crystal",
+     "mix": [
+      {
+       "top": "teal_rock",
+       "share": 0.2,
+       "size_blocks": 64
+      },
+      {
+       "top": "violet_sand",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "vent_rock",
+       "share": 0.06,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "glow_reef",
@@ -2633,6 +4726,30 @@
        "log": "pale_rock",
        "leaves": "salt_block",
        "density": 0.005
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2647,6 +4764,18 @@
       "glass_crab"
      ],
      "discover_text": "It crunches like snow. It is not snow.",
+     "mix": [
+      {
+       "top": "teal_sand",
+       "share": 0.2,
+       "size_blocks": 64
+      },
+      {
+       "top": "pink_sand",
+       "share": 0.14,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -2679,6 +4808,30 @@
        "log": "ochre_rock",
        "leaves": "rust_rock",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2720,6 +4873,23 @@
       "ochre_rock",
       "plum_rock",
       "rust_rock"
+     ],
+     "mix": [
+      {
+       "top": "goldleaf_turf",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "rose_turf",
+       "share": 0.08,
+       "size_blocks": 32
+      },
+      {
+       "top": "spore_soil",
+       "share": 0.04,
+       "size_blocks": 24
+      }
      ],
      "patches": [
       {
@@ -2779,6 +4949,30 @@
        "log": "ochre_rock",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2805,6 +4999,23 @@
       "crest_hen"
      ],
      "discover_text": "It never stops being autumn.",
+     "mix": [
+      {
+       "top": "amber_turf",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "leaf_litter",
+       "share": 0.14,
+       "size_blocks": 24
+      },
+      {
+       "top": "golden_moss",
+       "share": 0.14,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "amber_plains",
@@ -2847,6 +5058,30 @@
        "log": "amethyst_crystal",
        "leaves": null,
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2869,6 +5104,23 @@
      "discover_text": "Two moons, and nothing between you and them.",
      "snow_y": 196,
      "snow": "salt_block",
+     "mix": [
+      {
+       "top": "ribbon_stone",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "spore_soil",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "star_moss",
+       "share": 0.1,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "crystal_fields",
@@ -2906,6 +5158,30 @@
        "log": "amethyst_crystal",
        "leaves": "azure_crystal",
        "density": 0.1
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2926,6 +5202,18 @@
       "glass_fox"
      ],
      "discover_text": "They hum when you walk past.",
+     "mix": [
+      {
+       "top": "ribbon_stone",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "violet_sand",
+       "share": 0.16,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "violet_highlands",
@@ -2958,6 +5246,36 @@
        "log": "rust_rock",
        "leaves": "plum_rock",
        "density": 0.006
+      },
+      {
+       "kind": "log",
+       "log": "bone_block",
+       "leaves": null,
+       "density": 0.001
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2985,6 +5303,23 @@
       "rust_rock"
      ],
      "arches": 0.1,
+     "mix": [
+      {
+       "top": "violet_sand",
+       "share": 0.1,
+       "size_blocks": 64
+      },
+      {
+       "top": "scoria",
+       "share": 0.06,
+       "size_blocks": 32
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.07,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "glass_desert",
@@ -3019,6 +5354,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3052,6 +5411,18 @@
      "strata": [
       "plum_rock"
      ],
+     "mix": [
+      {
+       "top": "rose_turf",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "crimson_turf",
+       "share": 0.12,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "amber_plains",
@@ -3078,6 +5449,30 @@
        "log": "frost_crystal",
        "leaves": "azure_crystal",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3091,6 +5486,23 @@
      ],
      "discover_text": "Cold air, lilac light.",
      "crack_fill": "blue_ice",
+     "mix": [
+      {
+       "top": "sparkle_snow",
+       "share": 0.22,
+       "size_blocks": 64
+      },
+      {
+       "top": "violet_ice",
+       "share": 0.08,
+       "size_blocks": 32
+      },
+      {
+       "top": "striped_ice",
+       "share": 0.06,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -3123,6 +5535,30 @@
        "log": "duskwood_log",
        "leaves": null,
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3155,6 +5591,18 @@
       "rust_rock"
      ],
      "arches": 0.22,
+     "mix": [
+      {
+       "top": "red_clay",
+       "share": 0.12,
+       "size_blocks": 32
+      },
+      {
+       "top": "whorl_stone",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "rust_desert",
@@ -3203,6 +5651,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3227,6 +5699,23 @@
       "lilac_sheep"
      ],
      "discover_text": "Purple, box-shaped and very pleased with itself.",
+     "mix": [
+      {
+       "top": "rose_turf",
+       "share": 0.26,
+       "size_blocks": 24
+      },
+      {
+       "top": "spore_soil",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.07,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "amber_plains",
@@ -3269,6 +5758,30 @@
        "log": "glowcap_log",
        "leaves": "glowcap_leaves",
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3301,6 +5814,23 @@
      ],
      "animals": [],
      "discover_text": "Nobody here needs a torch.",
+     "mix": [
+      {
+       "top": "glow_turf",
+       "share": 0.3,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.12,
+       "size_blocks": 24
+      },
+      {
+       "top": "peat",
+       "share": 0.1,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "mushroom_forest",
@@ -3338,6 +5868,30 @@
        "log": "pale_rock",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3360,6 +5914,23 @@
      "discover_text": "The ground forgot to come down.",
      "isles": 0.62,
      "arches": 0.1,
+     "mix": [
+      {
+       "top": "glow_turf",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "rose_turf",
+       "share": 0.08,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.1,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "blue_moss",
@@ -3392,6 +5963,30 @@
        "log": "hexstone",
        "leaves": null,
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3409,6 +6004,18 @@
      ],
      "discover_text": "Every stone has six sides. All of them.",
      "crack_fill": "amber_crystal",
+     "mix": [
+      {
+       "top": "ribbon_stone",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "char_sand",
+       "share": 0.1,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "ember_fields",
@@ -3452,6 +6059,30 @@
        "log": "rust_rock",
        "leaves": "plum_rock",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3477,6 +6108,18 @@
       "crest_hen"
      ],
      "discover_text": "Red roofs with nobody under them.",
+     "mix": [
+      {
+       "top": "rose_turf",
+       "share": 0.1,
+       "size_blocks": 24
+      },
+      {
+       "top": "red_moss",
+       "share": 0.24,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "goldleaf_forest",
@@ -3520,6 +6163,48 @@
        "log": "glow_coral",
        "leaves": null,
        "density": 0.04
+      },
+      {
+       "kind": "coral",
+       "log": "lumen_coral",
+       "leaves": "glow_coral",
+       "density": 0.07
+      },
+      {
+       "kind": "coral",
+       "log": "veil_coral",
+       "leaves": "purple_coral",
+       "density": 0.08
+      },
+      {
+       "kind": "tubes",
+       "log": "turquoise_coral",
+       "leaves": "lumen_coral",
+       "density": 0.04
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3557,6 +6242,23 @@
       "ember_coral",
       "blue_coral"
      ],
+     "mix": [
+      {
+       "top": "teal_sand",
+       "share": 0.26,
+       "size_blocks": 32
+      },
+      {
+       "top": "violet_sand",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "tide_stone",
+       "share": 0.08,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -3583,6 +6285,30 @@
        "log": "amethyst_crystal",
        "leaves": null,
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3606,6 +6332,18 @@
       "basalt",
       "hexstone"
      ],
+     "mix": [
+      {
+       "top": "char_sand",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "whorl_stone",
+       "share": 0.05,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -3626,6 +6364,30 @@
        "log": "fused_sand",
        "leaves": "amber_crystal",
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3639,6 +6401,18 @@
       "dune_camel"
      ],
      "discover_text": "Something very hot happened here, once.",
+     "mix": [
+      {
+       "top": "pink_sand",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "violet_sand",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -3659,6 +6433,30 @@
        "log": "ochre_rock",
        "leaves": "sulfur_block",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3676,6 +6474,18 @@
      ],
      "discover_text": "Yellow, steaming and proud of the smell.",
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "brimstone",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "golden_moss",
+       "share": 0.08,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -3702,6 +6512,30 @@
        "log": "plum_rock",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3727,6 +6561,18 @@
       "ochre_rock",
       "plum_rock",
       "rust_rock"
+     ],
+     "mix": [
+      {
+       "top": "iron_crust",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "red_clay",
+       "share": 0.14,
+       "size_blocks": 32
+      }
      ],
      "patches": []
     },
@@ -3754,6 +6600,30 @@
        "log": "goldleaf_log",
        "leaves": "goldleaf_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3776,6 +6646,23 @@
       "verdigris",
       "rust_rock",
       "copper_rock"
+     ],
+     "mix": [
+      {
+       "top": "malachite",
+       "share": 0.06,
+       "size_blocks": 24
+      },
+      {
+       "top": "teal_rock",
+       "share": 0.12,
+       "size_blocks": 32
+      },
+      {
+       "top": "golden_moss",
+       "share": 0.1,
+       "size_blocks": 24
+      }
      ],
      "patches": []
     },
@@ -3802,6 +6689,30 @@
        "log": "glowcap_log",
        "leaves": "pale_leaves",
        "density": 0.1
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3822,6 +6733,23 @@
       "amber_deer"
      ],
      "discover_text": "White trunks, and somebody whispering.",
+     "mix": [
+      {
+       "top": "white_clay",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "sparkle_snow",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "star_moss",
+       "share": 0.07,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -3848,6 +6776,30 @@
        "log": "basalt",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3868,6 +6820,18 @@
      "discover_text": "Warm underfoot. Then warmer.",
      "crack_fill": "magma_rock",
      "lava": "magma_rock",
+     "mix": [
+      {
+       "top": "scoria",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "char_sand",
+       "share": 0.2,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -3899,6 +6863,36 @@
        "log": "glowcap_log",
        "leaves": "glowcap_leaves",
        "density": 0.03
+      },
+      {
+       "kind": "mushroom",
+       "log": "mushroom_stem",
+       "leaves": "red_mushroom_block",
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3922,6 +6916,23 @@
      ],
      "animals": [],
      "discover_text": "You are the small thing here.",
+     "mix": [
+      {
+       "top": "spore_soil",
+       "share": 0.2,
+       "size_blocks": 24
+      },
+      {
+       "top": "glow_turf",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "star_moss",
+       "share": 0.1,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -3947,6 +6958,30 @@
        "log": "glowcap_log",
        "leaves": "glassleaf_leaves",
        "density": 0.1
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3964,6 +6999,18 @@
       "glass_fox"
      ],
      "discover_text": "The wind sounds like somebody washing up.",
+     "mix": [
+      {
+       "top": "star_moss",
+       "share": 0.16,
+       "size_blocks": 24
+      },
+      {
+       "top": "golden_moss",
+       "share": 0.14,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -3983,6 +7030,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.22
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4008,6 +7079,23 @@
      ],
      "animals": [],
      "discover_text": "Roots like fingers, water like wine.",
+     "mix": [
+      {
+       "top": "spore_soil",
+       "share": 0.24,
+       "size_blocks": 24
+      },
+      {
+       "top": "peat",
+       "share": 0.14,
+       "size_blocks": 24
+      },
+      {
+       "top": "glow_turf",
+       "share": 0.1,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -4027,6 +7115,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4055,6 +7167,18 @@
       "lilac_sheep"
      ],
      "discover_text": "Someone left all the lights on.",
+     "mix": [
+      {
+       "top": "golden_moss",
+       "share": 0.18,
+       "size_blocks": 24
+      },
+      {
+       "top": "rose_turf",
+       "share": 0.14,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -4081,6 +7205,30 @@
        "log": "glowcap_log",
        "leaves": "glassleaf_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4097,6 +7245,18 @@
       "lilac_sheep"
      ],
      "discover_text": "Soft, blue and a little too quiet.",
+     "mix": [
+      {
+       "top": "star_moss",
+       "share": 0.26,
+       "size_blocks": 32
+      },
+      {
+       "top": "glow_turf",
+       "share": 0.1,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -4122,6 +7282,30 @@
        "log": "duskwood_log",
        "leaves": "black_leaves",
        "density": 0.16
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4142,6 +7326,23 @@
       "shale_boar"
      ],
      "discover_text": "Dark at noon.",
+     "mix": [
+      {
+       "top": "spore_soil",
+       "share": 0.2,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.12,
+       "size_blocks": 24
+      },
+      {
+       "top": "root_block",
+       "share": 0.03,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -4173,6 +7374,30 @@
        "log": "pale_rock",
        "leaves": "ochre_rock",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4199,59 +7424,232 @@
       "plum_rock",
       "rust_rock"
      ],
+     "mix": [
+      {
+       "top": "ochre_rock",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "cracked_mud",
+       "share": 0.12,
+       "size_blocks": 32
+      },
+      {
+       "top": "whorl_stone",
+       "share": 0.05,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     }
    ],
    "ores": [
     {
-     "block": "ember_ore",
-     "min_y": 40,
-     "max_y": 200,
-     "vein": 9,
-     "per_chunk": 11,
+     "block": "azurite",
+     "min_y": 20,
+     "max_y": 130,
+     "vein": 16,
+     "per_chunk": 0.21,
      "biomes": null
+    },
+    {
+     "block": "malachite",
+     "min_y": 20,
+     "max_y": 130,
+     "vein": 16,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "lumen_rock",
+     "min_y": 10,
+     "max_y": 120,
+     "vein": 12,
+     "per_chunk": 0.48999999999999994,
+     "biomes": null
+    },
+    {
+     "block": "rock_salt",
+     "min_y": 40,
+     "max_y": 140,
+     "vein": 29,
+     "per_chunk": 0.35,
+     "biomes": null
+    },
+    {
+     "block": "jadestone",
+     "min_y": 8,
+     "max_y": 80,
+     "vein": 18,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "fossil_rock",
+     "min_y": 50,
+     "max_y": 150,
+     "vein": 18,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "ember_ore",
+     "min_y": 6,
+     "max_y": 130,
+     "vein": 14,
+     "per_chunk": 15,
+     "biomes": null,
+     "wall": 15,
+     "hosts": {
+      "rust_rock": "rust_ember_ore",
+      "ochre_rock": "rust_ember_ore",
+      "plum_rock": "rust_ember_ore",
+      "pale_rock": "rust_ember_ore",
+      "copper_rock": "rust_ember_ore"
+     }
+    },
+    {
+     "block": "ember_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 14,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12,
+     "hosts": {
+      "rust_rock": "rust_ember_ore",
+      "ochre_rock": "rust_ember_ore",
+      "plum_rock": "rust_ember_ore",
+      "pale_rock": "rust_ember_ore",
+      "copper_rock": "rust_ember_ore"
+     }
     },
     {
      "block": "violet_iron_ore",
-     "min_y": 30,
-     "max_y": 170,
-     "vein": 5,
-     "per_chunk": 8,
-     "biomes": null
+     "min_y": 4,
+     "max_y": 130,
+     "vein": 10,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "rust_rock": "rust_iron_ore",
+      "ochre_rock": "rust_iron_ore",
+      "plum_rock": "rust_iron_ore",
+      "pale_rock": "rust_iron_ore",
+      "copper_rock": "rust_iron_ore"
+     }
+    },
+    {
+     "block": "violet_iron_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 10,
+     "per_chunk": 10,
+     "biomes": null,
+     "wall": 10,
+     "hosts": {
+      "rust_rock": "rust_iron_ore",
+      "ochre_rock": "rust_iron_ore",
+      "plum_rock": "rust_iron_ore",
+      "pale_rock": "rust_iron_ore",
+      "copper_rock": "rust_iron_ore"
+     }
     },
     {
      "block": "violet_copper_ore",
-     "min_y": 40,
-     "max_y": 170,
+     "min_y": 20,
+     "max_y": 180,
+     "vein": 11,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "rust_rock": "rust_copper_ore",
+      "ochre_rock": "rust_copper_ore",
+      "plum_rock": "rust_copper_ore",
+      "pale_rock": "rust_copper_ore",
+      "copper_rock": "rust_copper_ore"
+     }
+    },
+    {
+     "block": "violet_tin_ore",
+     "min_y": 24,
+     "max_y": 180,
      "vein": 8,
-     "per_chunk": 10,
-     "biomes": null
+     "per_chunk": 9,
+     "biomes": null,
+     "wall": 9
     },
     {
      "block": "titanium_ore",
-     "min_y": 20,
-     "max_y": 80,
-     "vein": 5,
-     "per_chunk": 4,
-     "biomes": null
+     "min_y": 6,
+     "max_y": 100,
+     "vein": 8,
+     "per_chunk": 8,
+     "biomes": null,
+     "wall": 8,
+     "hosts": {
+      "rust_rock": "rust_titanium_ore",
+      "ochre_rock": "rust_titanium_ore",
+      "plum_rock": "rust_titanium_ore",
+      "pale_rock": "rust_titanium_ore",
+      "copper_rock": "rust_titanium_ore"
+     }
     },
     {
      "block": "lumite_ore",
-     "min_y": 20,
-     "max_y": 110,
-     "vein": 4,
-     "per_chunk": 2,
-     "biomes": null
+     "min_y": 6,
+     "max_y": 120,
+     "vein": 7,
+     "per_chunk": 5,
+     "biomes": null,
+     "wall": 5,
+     "hosts": {
+      "rust_rock": "rust_lumite_ore",
+      "ochre_rock": "rust_lumite_ore",
+      "plum_rock": "rust_lumite_ore",
+      "pale_rock": "rust_lumite_ore",
+      "copper_rock": "rust_lumite_ore"
+     }
     },
     {
      "block": "lumite_ore",
      "min_y": 60,
-     "max_y": 160,
-     "vein": 5,
-     "per_chunk": 6,
+     "max_y": 200,
+     "vein": 8,
+     "per_chunk": 10,
      "biomes": [
-      "crystal_fields"
-     ]
+      "crystal_fields",
+      "violet_highlands"
+     ],
+     "wall": 10,
+     "hosts": {
+      "rust_rock": "rust_lumite_ore",
+      "ochre_rock": "rust_lumite_ore",
+      "plum_rock": "rust_lumite_ore",
+      "pale_rock": "rust_lumite_ore",
+      "copper_rock": "rust_lumite_ore"
+     }
+    },
+    {
+     "block": "violet_quartz_ore",
+     "min_y": 10,
+     "max_y": 220,
+     "vein": 8,
+     "per_chunk": 9,
+     "biomes": null,
+     "wall": 9
+    },
+    {
+     "block": "sunstone_ore",
+     "min_y": 4,
+     "max_y": 90,
+     "vein": 6,
+     "per_chunk": 4,
+     "biomes": null,
+     "wall": 4
     },
     {
      "block": "ochre_rock",
@@ -4299,6 +7697,50 @@
     "No rubber, aluminium or gold"
    ],
    "discover_text": "Oruna. Two moons, and room for everyone.",
+   "beds": [
+    "teal_rock",
+    "ribbon_stone",
+    "whorl_stone",
+    "pale_rock",
+    "ochre_rock",
+    "bubble_rock",
+    "plum_rock"
+   ],
+   "deep_beds": [
+    "ribbon_stone",
+    "teal_rock",
+    "hexstone"
+   ],
+   "geodes": [
+    {
+     "shell": "ribbon_stone",
+     "lining": "peridot",
+     "min_y": 12,
+     "max_y": 100,
+     "chance": 0.025
+    },
+    {
+     "shell": "geode_shell",
+     "lining": "azure_crystal",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.0225
+    },
+    {
+     "shell": "whorl_stone",
+     "lining": "rose_quartz",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.0225
+    },
+    {
+     "shell": "teal_rock",
+     "lining": "citrine",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.015
+    }
+   ],
    "scatter": [
     {
      "kind": "falls",
@@ -4505,26 +7947,26 @@
    "caves": [
     {
      "share": 0.24,
-     "floor": "blue_moss_turf",
+     "floor": "star_moss",
      "ceil": null,
      "grows": [
       {
        "block": "glow_shroom",
-       "density": 0.12
+       "density": 0.05
       },
       {
        "block": "star_bloom",
-       "density": 0.06
+       "density": 0.02
       },
       {
        "block": "sky_grass",
-       "density": 0.14
+       "density": 0.08
       }
      ],
      "hangs": [
       {
        "block": "glow_vine",
-       "density": 0.16,
+       "density": 0.06,
        "tall": 6
       }
      ],
@@ -4532,13 +7974,13 @@
      "max_y": 255
     },
     {
-     "share": 0.18,
-     "floor": "deep_violet",
-     "ceil": "deep_violet",
+     "share": 0.16,
+     "floor": null,
+     "ceil": null,
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.18
+       "density": 0.06
       }
      ],
      "hangs": [
@@ -4548,26 +7990,23 @@
       }
      ],
      "min_y": 0,
-     "max_y": 255
+     "max_y": 255,
+     "wall": "deep_violet"
     },
     {
-     "share": 0.14,
+     "share": 0.12,
      "floor": "hexstone",
      "ceil": null,
      "grows": [
       {
        "block": "ember_moss",
-       "density": 0.18
-      },
-      {
-       "block": "ember_vent",
-       "density": 0.03
+       "density": 0.05
       }
      ],
      "hangs": [
       {
        "block": "stalactite",
-       "density": 0.08
+       "density": 0.06
       }
      ],
      "min_y": 0,
@@ -4575,29 +8014,64 @@
     },
     {
      "share": 0.14,
-     "floor": "marsh_turf",
+     "floor": "red_moss",
      "ceil": null,
      "grows": [
       {
        "block": "bulb_stem",
-       "density": 0.08,
+       "density": 0.04,
        "tall": 3,
        "tip": "bulb_flower"
       },
       {
        "block": "glow_moss",
-       "density": 0.12
+       "density": 0.04
       }
      ],
      "hangs": [
       {
        "block": "glow_vine",
-       "density": 0.08,
+       "density": 0.03,
        "tall": 3
       }
      ],
      "min_y": 0,
      "max_y": 255
+    },
+    {
+     "share": 0.1,
+     "floor": "teal_sand",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.02
+      }
+     ],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 255,
+     "ceil2": "lumen_rock"
+    },
+    {
+     "share": 0.1,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "star_bloom",
+       "density": 0.04
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.05
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255,
+     "wall": "plum_rock"
     }
    ],
    "ground": {
@@ -4652,6 +8126,24 @@
        "log": "moonstone",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4663,6 +8155,18 @@
      "animals": [],
      "discover_text": "The dust glitters back at you.",
      "crack_fill": "helion_crystal",
+     "mix": [
+      {
+       "top": "titan_dust",
+       "share": 0.16,
+       "size_blocks": 64
+      },
+      {
+       "top": "anorthosite",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "glass_fields",
@@ -4688,6 +8192,24 @@
        "log": "moonstone",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4698,6 +8220,24 @@
      ],
      "animals": [],
      "discover_text": "One small step. Then a very long jump.",
+     "mix": [
+      {
+       "top": "silver_dust",
+       "share": 0.16,
+       "size_blocks": 64
+      },
+      {
+       "top": "breccia",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "anorthosite",
+       "share": 0.119,
+       "size_blocks": 32,
+       "rock": true
+      }
+     ],
      "patches": [
       {
        "biome": "silver_fields",
@@ -4728,6 +8268,24 @@
        "log": "moon_basalt",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4738,6 +8296,18 @@
      ],
      "animals": [],
      "discover_text": "Rivers ran here. Not water.",
+     "mix": [
+      {
+       "top": "titan_dust",
+       "share": 0.14,
+       "size_blocks": 64
+      },
+      {
+       "top": "breccia",
+       "share": 0.14,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "moon_seas",
@@ -4762,6 +8332,24 @@
        "log": "moon_basalt",
        "leaves": null,
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4773,6 +8361,18 @@
      "animals": [],
      "discover_text": "A sea with no water and no sound.",
      "only": true,
+     "mix": [
+      {
+       "top": "titan_dust",
+       "share": 0.28,
+       "size_blocks": 128
+      },
+      {
+       "top": "moon_basalt",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -4791,12 +8391,42 @@
        "log": "moonstone",
        "leaves": "silver_dust",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "Bright enough to need sunglasses.",
      "only": true,
+     "mix": [
+      {
+       "top": "anorthosite",
+       "share": 0.12,
+       "size_blocks": 32
+      },
+      {
+       "top": "regolith",
+       "share": 0.18,
+       "size_blocks": 64
+      }
+     ],
      "patches": []
     },
     {
@@ -4816,12 +8446,48 @@
        "log": "moonstone",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "Mountains with no snow and no sound.",
      "only": true,
+     "mix": [
+      {
+       "top": "anorthosite",
+       "share": 0.22,
+       "size_blocks": 64
+      },
+      {
+       "top": "breccia",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "anorthosite",
+       "share": 0.187,
+       "size_blocks": 32,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -4835,11 +8501,37 @@
       "rough": 0.1,
       "dune": 1
      },
-     "trees": [],
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
+      }
+     ],
      "plants": [],
      "animals": [],
      "discover_text": "It has waves. They have never moved.",
      "only": true,
+     "mix": [
+      {
+       "top": "silver_dust",
+       "share": 0.2,
+       "size_blocks": 128
+      }
+     ],
      "patches": []
     },
     {
@@ -4859,6 +8551,24 @@
        "log": "azure_crystal",
        "leaves": "clear_ice",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4870,6 +8580,18 @@
      "animals": [],
      "discover_text": "A sea of glass, made in one second.",
      "only": true,
+     "mix": [
+      {
+       "top": "titan_dust",
+       "share": 0.18,
+       "size_blocks": 32
+      },
+      {
+       "top": "moon_glass",
+       "share": 0.06,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -4895,6 +8617,24 @@
        "log": "blue_ice",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4907,25 +8647,73 @@
      "discover_text": "Colder than the space between planets.",
      "only": true,
      "crack_fill": "blue_ice",
+     "mix": [
+      {
+       "top": "striped_ice",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "titan_dust",
+       "share": 0.2,
+       "size_blocks": 64
+      }
+     ],
      "patches": []
     }
    ],
    "ores": [
     {
-     "block": "helion_ore",
-     "min_y": 40,
-     "max_y": 130,
-     "vein": 5,
-     "per_chunk": 5,
+     "block": "moon_glass",
+     "min_y": 20,
+     "max_y": 180,
+     "vein": 13,
+     "per_chunk": 0.35,
      "biomes": null
     },
     {
-     "block": "iron_ore",
-     "min_y": 20,
-     "max_y": 100,
-     "vein": 4,
-     "per_chunk": 3,
+     "block": "titan_dust",
+     "min_y": 30,
+     "max_y": 160,
+     "vein": 31,
+     "per_chunk": 0.35,
      "biomes": null
+    },
+    {
+     "block": "helion_ore",
+     "min_y": 10,
+     "max_y": 180,
+     "vein": 7,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
+    },
+    {
+     "block": "moon_iron_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 10,
+     "per_chunk": 14,
+     "biomes": null,
+     "wall": 14
+    },
+    {
+     "block": "moon_silver_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 8,
+     "per_chunk": 10,
+     "biomes": null,
+     "wall": 10
+    },
+    {
+     "block": "moon_quartz_ore",
+     "min_y": 10,
+     "max_y": 220,
+     "vein": 9,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
     },
     {
      "block": "moon_basalt",
@@ -4944,6 +8732,31 @@
     "No air"
    ],
    "discover_text": "Luna. Earth's quiet neighbour.",
+   "beds": [
+    "anorthosite",
+    "breccia",
+    "moon_basalt"
+   ],
+   "deep_beds": [
+    "breccia",
+    "titan_dust"
+   ],
+   "geodes": [
+    {
+     "shell": "breccia",
+     "lining": "moon_glass",
+     "min_y": 12,
+     "max_y": 110,
+     "chance": 0.025
+    },
+    {
+     "shell": "geode_shell",
+     "lining": "azure_crystal",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.02
+    }
+   ],
    "scatter": [
     {
      "kind": "arch",
@@ -5030,17 +8843,17 @@
    ],
    "caves": [
     {
-     "share": 0.14,
+     "share": 0.24,
      "floor": null,
      "ceil": null,
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.08
+       "density": 0.04
       },
       {
        "block": "pebbles",
-       "density": 0.08
+       "density": 0.04
       }
      ],
      "hangs": [],
@@ -5048,23 +8861,33 @@
      "max_y": 255
     },
     {
-     "share": 0.12,
+     "share": 0.14,
      "floor": "blue_ice",
      "ceil": null,
      "grows": [
       {
        "block": "frost_bloom",
-       "density": 0.03
+       "density": 0.02
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.12
+       "density": 0.08
       }
      ],
      "min_y": 0,
-     "max_y": 48
+     "max_y": 60
+    },
+    {
+     "share": 0.14,
+     "floor": "titan_dust",
+     "ceil": null,
+     "grows": [],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 255,
+     "ceil2": "moon_glass"
     }
    ],
    "ground": {
@@ -5116,12 +8939,42 @@
        "log": "obsidian",
        "leaves": null,
        "density": 0.002
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "Every step crunches.",
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "char_sand",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "scoria",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "red_glass_plains",
@@ -5154,6 +9007,24 @@
        "log": "ash_rock",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5165,6 +9036,23 @@
      "animals": [],
      "discover_text": "Everything here has already burned.",
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "char_sand",
+       "share": 0.2,
+       "size_blocks": 64
+      },
+      {
+       "top": "scoria",
+       "share": 0.08,
+       "size_blocks": 32
+      },
+      {
+       "top": "ember_glass",
+       "share": 0.02,
+       "size_blocks": 24
+      }
+     ],
      "patches": [
       {
        "biome": "sulfur_plains",
@@ -5196,6 +9084,24 @@
        "log": "basalt",
        "leaves": null,
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5207,6 +9113,18 @@
      "animals": [],
      "discover_text": "Six-sided, and warm to the touch.",
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "iron_crust",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "tuff",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "violet_veins",
@@ -5239,6 +9157,24 @@
        "log": "basalt",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5252,6 +9188,18 @@
      "crack_fill": "magma_rock",
      "lava": "magma_rock",
      "arches": 0.08,
+     "mix": [
+      {
+       "top": "scoria",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "ember_glass",
+       "share": 0.03,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -5272,6 +9220,24 @@
        "log": "ash_rock",
        "leaves": "lava_crust",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5284,6 +9250,18 @@
      "discover_text": "Every hill here is loaded.",
      "crack_fill": "magma_rock",
      "lava": "magma_rock",
+     "mix": [
+      {
+       "top": "scoria",
+       "share": 0.28,
+       "size_blocks": 32
+      },
+      {
+       "top": "iron_crust",
+       "share": 0.1,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -5292,7 +9270,7 @@
      "map_color": "#7a2c18",
      "top": "cinder",
      "under": "ash_rock",
-     "rock": "lava_crust",
+     "rock": "ash_rock",
      "land": {
       "rough": 0.8,
       "alp": 1,
@@ -5304,6 +9282,24 @@
        "log": "lava_crust",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5316,6 +9312,19 @@
      "discover_text": "They glow a little, from the inside.",
      "only": true,
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "scoria",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "iron_crust",
+       "share": 0.17,
+       "size_blocks": 32,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -5335,12 +9344,42 @@
        "log": "petrified_log",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "Grey hills under a red sky.",
      "only": true,
+     "mix": [
+      {
+       "top": "pumice",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "char_sand",
+       "share": 0.14,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -5361,6 +9400,24 @@
        "log": "ash_rock",
        "leaves": "sulfur_block",
        "density": 0.012
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5373,6 +9430,18 @@
      "discover_text": "Yellow as a warning.",
      "only": true,
      "crack_fill": "magma_rock",
+     "mix": [
+      {
+       "top": "brimstone",
+       "share": 0.3,
+       "size_blocks": 32
+      },
+      {
+       "top": "scoria",
+       "share": 0.08,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -5398,6 +9467,24 @@
        "log": "amethyst_crystal",
        "leaves": null,
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5417,13 +9504,25 @@
       "amethyst_crystal",
       "basalt"
      ],
+     "mix": [
+      {
+       "top": "ribbon_stone",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "char_sand",
+       "share": 0.14,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
      "id": "red_glass_plains",
      "name": "Red Glass Plains",
      "map_color": "#c8352f",
-     "top": "lava_crust",
+     "top": "ash",
      "under": "obsidian",
      "rock": "obsidian",
      "land": {
@@ -5436,23 +9535,106 @@
        "log": "red_glass",
        "leaves": "amber_crystal",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "obsidian",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "obsidian",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "obsidian",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "Red light, through red glass.",
      "only": true,
+     "mix": [
+      {
+       "top": "ember_glass",
+       "share": 0.04,
+       "size_blocks": 24
+      },
+      {
+       "top": "scoria",
+       "share": 0.16,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     }
    ],
    "ores": [
     {
-     "block": "tungsten_ore",
-     "min_y": 20,
-     "max_y": 110,
-     "vein": 4,
-     "per_chunk": 5,
+     "block": "ember_glass",
+     "min_y": 6,
+     "max_y": 160,
+     "vein": 13,
+     "per_chunk": 0.48999999999999994,
      "biomes": null
+    },
+    {
+     "block": "brimstone",
+     "min_y": 20,
+     "max_y": 180,
+     "vein": 31,
+     "per_chunk": 0.35,
+     "biomes": null
+    },
+    {
+     "block": "tungsten_ore",
+     "min_y": 6,
+     "max_y": 160,
+     "vein": 7,
+     "per_chunk": 11,
+     "biomes": null,
+     "wall": 11
+    },
+    {
+     "block": "ash_iron_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 10,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
+    },
+    {
+     "block": "ash_ember_ore",
+     "min_y": 6,
+     "max_y": 220,
+     "vein": 14,
+     "per_chunk": 13,
+     "biomes": null,
+     "wall": 13
+    },
+    {
+     "block": "fire_opal_ore",
+     "min_y": 4,
+     "max_y": 120,
+     "vein": 6,
+     "per_chunk": 6,
+     "biomes": null,
+     "wall": 6
+    },
+    {
+     "block": "ash_sulfur_ore",
+     "min_y": 40,
+     "max_y": 220,
+     "vein": 9,
+     "per_chunk": 8,
+     "biomes": null,
+     "wall": 8
     },
     {
      "block": "magma_rock",
@@ -5496,6 +9678,33 @@
     "Tungsten needs a titanium pickaxe"
    ],
    "discover_text": "Ashka. Oruna's bad-tempered moon.",
+   "beds": [
+    "scoria",
+    "tuff",
+    "iron_crust",
+    "basalt",
+    "brimstone"
+   ],
+   "deep_beds": [
+    "scoria",
+    "obsidian"
+   ],
+   "geodes": [
+    {
+     "shell": "obsidian",
+     "lining": "ember_glass",
+     "min_y": 12,
+     "max_y": 120,
+     "chance": 0.03
+    },
+    {
+     "shell": "geode_shell",
+     "lining": "amethyst_crystal",
+     "min_y": 12,
+     "max_y": 90,
+     "chance": 0.02
+    }
+   ],
    "scatter": [
     {
      "kind": "volcano",
@@ -5645,23 +9854,24 @@
    ],
    "caves": [
     {
-     "share": 0.25,
-     "floor": "lava_crust",
+     "share": 0.26,
+     "floor": null,
      "ceil": null,
      "grows": [
       {
        "block": "ember_vent",
-       "density": 0.08
+       "density": 0.015
       }
      ],
      "hangs": [
       {
        "block": "stalactite",
-       "density": 0.08
+       "density": 0.04
       }
      ],
      "min_y": 0,
-     "max_y": 255
+     "max_y": 255,
+     "floor2": "lava_crust"
     },
     {
      "share": 0.18,
@@ -5670,7 +9880,7 @@
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.16
+       "density": 0.06
       }
      ],
      "hangs": [],
@@ -5678,13 +9888,13 @@
      "max_y": 255
     },
     {
-     "share": 0.12,
+     "share": 0.14,
      "floor": "sulfur_block",
      "ceil": null,
      "grows": [
       {
        "block": "ember_vent",
-       "density": 0.05
+       "density": 0.02
       }
      ],
      "hangs": [
@@ -5695,6 +9905,16 @@
      ],
      "min_y": 0,
      "max_y": 255
+    },
+    {
+     "share": 0.12,
+     "floor": "char_sand",
+     "ceil": null,
+     "grows": [],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 255,
+     "ceil2": "ember_glass"
     }
    ],
    "ground": {
@@ -5742,11 +9962,41 @@
        "log": "rime_rock",
        "leaves": "packed_snow",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "Dunes, but they squeak.",
+     "mix": [
+      {
+       "top": "sparkle_snow",
+       "share": 0.3,
+       "size_blocks": 128
+      },
+      {
+       "top": "packed_snow",
+       "share": 0.14,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "frozen_forest",
@@ -5772,6 +10022,24 @@
        "log": "blue_ice",
        "leaves": null,
        "density": 0.002
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5783,6 +10051,23 @@
      "animals": [],
      "discover_text": "You can see your own reflection for miles.",
      "crack_fill": "clear_ice",
+     "mix": [
+      {
+       "top": "striped_ice",
+       "share": 0.18,
+       "size_blocks": 64
+      },
+      {
+       "top": "teal_ice",
+       "share": 0.1,
+       "size_blocks": 32
+      },
+      {
+       "top": "sparkle_snow",
+       "share": 0.12,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "aurora_gardens",
@@ -5814,6 +10099,24 @@
        "log": "blue_ice",
        "leaves": "packed_snow",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5825,6 +10128,18 @@
      "animals": [],
      "discover_text": "Step where it is white. Not where it is blue.",
      "crack_fill": "clear_ice",
+     "mix": [
+      {
+       "top": "teal_ice",
+       "share": 0.14,
+       "size_blocks": 32
+      },
+      {
+       "top": "sparkle_snow",
+       "share": 0.18,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -5851,6 +10166,24 @@
        "log": "frost_crystal",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5861,6 +10194,18 @@
      ],
      "animals": [],
      "discover_text": "Winter, stacked up to the stars.",
+     "mix": [
+      {
+       "top": "violet_ice",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "frost_rock",
+       "share": 0.14,
+       "size_blocks": 32
+      }
+     ],
      "patches": [
       {
        "biome": "glass_peaks",
@@ -5881,12 +10226,43 @@
       "crack": 0.7,
       "step": 0.5
      },
-     "trees": [],
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
+      }
+     ],
      "plants": [],
      "animals": [],
      "discover_text": "It is moving. Give it a thousand years.",
      "only": true,
      "crack_fill": "clear_ice",
+     "mix": [
+      {
+       "top": "striped_ice",
+       "share": 0.3,
+       "size_blocks": 64
+      },
+      {
+       "top": "teal_ice",
+       "share": 0.12,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -5912,6 +10288,24 @@
        "log": "amethyst_crystal",
        "leaves": "frost_crystal",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5928,6 +10322,23 @@
      "discover_text": "The sky comes down here to grow.",
      "only": true,
      "crack_fill": "azure_crystal",
+     "mix": [
+      {
+       "top": "teal_ice",
+       "share": 0.14,
+       "size_blocks": 24
+      },
+      {
+       "top": "violet_ice",
+       "share": 0.14,
+       "size_blocks": 24
+      },
+      {
+       "top": "star_moss",
+       "share": 0.07,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     },
     {
@@ -5947,12 +10358,43 @@
        "log": "rime_rock",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "Nothing has ever climbed these.",
      "only": true,
+     "mix": [
+      {
+       "top": "sparkle_snow",
+       "share": 0.2,
+       "size_blocks": 64
+      },
+      {
+       "top": "frost_rock",
+       "share": 0.17,
+       "size_blocks": 32,
+       "rock": true
+      }
+     ],
      "patches": []
     },
     {
@@ -5973,12 +10415,42 @@
        "log": "clear_ice",
        "leaves": "frost_crystal",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
      "animals": [],
      "discover_text": "You can see the far side, through the near side.",
      "only": true,
+     "mix": [
+      {
+       "top": "violet_ice",
+       "share": 0.16,
+       "size_blocks": 32
+      },
+      {
+       "top": "teal_ice",
+       "share": 0.16,
+       "size_blocks": 32
+      }
+     ],
      "patches": []
     },
     {
@@ -6004,6 +10476,24 @@
        "log": "petrified_log",
        "leaves": null,
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -6015,25 +10505,86 @@
      "animals": [],
      "discover_text": "Trees, or something that remembered trees.",
      "only": true,
+     "mix": [
+      {
+       "top": "sparkle_snow",
+       "share": 0.2,
+       "size_blocks": 32
+      },
+      {
+       "top": "frost_rock",
+       "share": 0.06,
+       "size_blocks": 32
+      },
+      {
+       "top": "amber_ice",
+       "share": 0.04,
+       "size_blocks": 24
+      }
+     ],
      "patches": []
     }
    ],
    "ores": [
     {
-     "block": "frostglass_ore",
-     "min_y": 30,
-     "max_y": 140,
-     "vein": 5,
-     "per_chunk": 5,
+     "block": "amber_ice",
+     "min_y": 20,
+     "max_y": 180,
+     "vein": 18,
+     "per_chunk": 0.27999999999999997,
      "biomes": null
     },
     {
-     "block": "copper_ore",
+     "block": "violet_ice",
      "min_y": 20,
-     "max_y": 90,
-     "vein": 4,
-     "per_chunk": 3,
+     "max_y": 180,
+     "vein": 29,
+     "per_chunk": 0.35,
      "biomes": null
+    },
+    {
+     "block": "rock_salt",
+     "min_y": 20,
+     "max_y": 140,
+     "vein": 21,
+     "per_chunk": 0.175,
+     "biomes": null
+    },
+    {
+     "block": "frostglass_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 7,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
+    },
+    {
+     "block": "ice_copper_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 10,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
+    },
+    {
+     "block": "ice_silver_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 8,
+     "per_chunk": 10,
+     "biomes": null,
+     "wall": 10
+    },
+    {
+     "block": "ice_sapphire_ore",
+     "min_y": 4,
+     "max_y": 140,
+     "vein": 6,
+     "per_chunk": 7,
+     "biomes": null,
+     "wall": 7
     },
     {
      "block": "rime_rock",
@@ -6068,6 +10619,32 @@
     "No air"
    ],
    "discover_text": "Mirel. Small, bright and very cold.",
+   "beds": [
+    "frost_rock",
+    "striped_ice",
+    "teal_ice",
+    "violet_ice"
+   ],
+   "deep_beds": [
+    "frost_rock",
+    "slate"
+   ],
+   "geodes": [
+    {
+     "shell": "frost_rock",
+     "lining": "frost_crystal",
+     "min_y": 12,
+     "max_y": 120,
+     "chance": 0.03
+    },
+    {
+     "shell": "violet_ice",
+     "lining": "azure_crystal",
+     "min_y": 12,
+     "max_y": 100,
+     "chance": 0.02
+    }
+   ],
    "scatter": [
     {
      "kind": "lake",
@@ -6201,13 +10778,13 @@
      "grows": [
       {
        "block": "frost_bloom",
-       "density": 0.06
+       "density": 0.03
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.22,
+       "density": 0.14,
        "tall": 2
       }
      ],
@@ -6221,17 +10798,17 @@
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.1
+       "density": 0.05
       },
       {
        "block": "frost_bloom",
-       "density": 0.06
+       "density": 0.02
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.1
+       "density": 0.06
       }
      ],
      "min_y": 0,
@@ -6239,26 +10816,37 @@
     },
     {
      "share": 0.14,
-     "floor": "blue_moss_turf",
+     "floor": "star_moss",
      "ceil": null,
      "grows": [
       {
        "block": "glow_shroom",
-       "density": 0.12
-      },
-      {
-       "block": "glow_moss",
-       "density": 0.12
+       "density": 0.05
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.06
+       "density": 0.04
       }
      ],
      "min_y": 0,
      "max_y": 60
+    },
+    {
+     "share": 0.14,
+     "floor": "teal_ice",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.03
+      }
+     ],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 255,
+     "ceil2": "violet_ice"
     }
    ],
    "ground": {

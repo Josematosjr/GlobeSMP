@@ -16,22 +16,24 @@ void vertex() {
 	NORMAL = n;
 	nw = n;
 #ifdef SIMPLE
-	lit = sunshine(n, 0.3);
+	lit = sunshine(n, 0.3, 1.0);
 #endif
 	sp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + origin;
 }
 void fragment() {
 	vec4 t = texture(tex, vec3(uvc, layer));
 	if (t.a < 0.5) discard;
+	t.rgb = ink(t.rgb);
 	vec3 c = t.rgb * (0.7 + 0.5 * hash13(floor(sp - nw * 0.5)));
 	vec3 l = station_light(sp, nw, shade.x, shade.y, shade.z);
 	// blossom glows by itself
 	float violet = smoothstep(0.12, 0.4, t.b - t.g);
 	vec3 own = c * l + c * violet * 0.16;
 #ifdef SIMPLE
-	ALBEDO = own + c * lit;
+	ALBEDO = shown(own + c * lit);
 }
 #else
+	to_screen(c, own);
 	ALBEDO = c;
 	EMISSION = own;
 }

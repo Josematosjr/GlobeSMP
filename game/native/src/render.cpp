@@ -21,6 +21,8 @@
 using namespace godot;
 namespace globe {
 
+static const uint32_t GROUND_LAYER = 2; // keeps the small lamps of carried torches off the land, whose own shaders do that (held.gdshaderinc)
+
 // ---------------------------------------------------------------- packing (worker threads)
 void Pool::step_back() {
 #ifdef _WIN32
@@ -32,6 +34,8 @@ void Pool::step_back() {
 
 // Positions become 16 bit numbers inside a fixed box. 51 divides 65535, so whole blocks land exactly on a step.
 static const AABB NEAR_BOX(Vector3(-9, -9, -9), Vector3(51, 51, 51));
+constexpr int ROOT = 128; // blocks per cell of the largest distant tiles
+constexpr int COARSE = 256; // the same tiles with a quarter of the cells
 static AABB lod_box(int step) { return AABB(Vector3(-9.0f * step, -386, -9.0f * step), Vector3(51.0f * step, 771, 51.0f * step)); }
 static void pack_geo(const Geo &g, const AABB &box, PackedByteArray &v, PackedByteArray &a, PackedByteArray &ix, Vector3 &lo, Vector3 &hi) {
 	const size_t n = g.pos.size() / 3;
@@ -72,8 +76,9 @@ void GlobeWorld::pack_lod(const Geo &g, int step, SurfaceData &s) {
 void GlobeWorld::upload(RID mesh, const SurfaceData &s, const AABB &box, const RID &mat) {
 	typedef RenderingServer RS;
 	Dictionary d;
+	const bool coloured = s.verts && s.a.size() == int64_t(s.verts) * 8; // models carry a colour as well
 	d["primitive"] = RS::PRIMITIVE_TRIANGLES;
-	d["format"] = int64_t(RS::ARRAY_FORMAT_VERTEX) | int64_t(RS::ARRAY_FORMAT_CUSTOM0) | int64_t(RS::ARRAY_FORMAT_INDEX) | int64_t(RS::ARRAY_CUSTOM_RGBA8_UNORM) << RS::ARRAY_FORMAT_CUSTOM0_SHIFT | int64_t(RS::ARRAY_FLAG_COMPRESS_ATTRIBUTES) | int64_t(RS::ARRAY_FLAG_FORMAT_CURRENT_VERSION);
+	d["format"] = int64_t(RS::ARRAY_FORMAT_VERTEX) | int64_t(RS::ARRAY_FORMAT_CUSTOM0) | int64_t(RS::ARRAY_FORMAT_INDEX) | int64_t(RS::ARRAY_CUSTOM_RGBA8_UNORM) << RS::ARRAY_FORMAT_CUSTOM0_SHIFT | int64_t(RS::ARRAY_FLAG_COMPRESS_ATTRIBUTES) | int64_t(RS::ARRAY_FLAG_FORMAT_CURRENT_VERSION) | (coloured ? int64_t(RS::ARRAY_FORMAT_COLOR) : 0);
 	d["vertex_data"] = s.v; d["vertex_count"] = s.verts; d["attribute_data"] = s.a;
 	d["index_data"] = s.i; d["index_count"] = s.indices;
 	d["aabb"] = box;
@@ -105,7 +110,7 @@ void GlobeWorld::relook(uint64_t key, int sy, bool links) {
 // ---------------------------------------------------------------- near terrain
 void GlobeWorld::set_render(const RID &sc, const TypedArray<RID> &m) {
 	scenario = sc;
-	for (int i = 0; i < 4 && i < m.size(); i++) mats[i] = m[i];
+	for (int i = 0; i < 5 && i < m.size(); i++) mats[i] = m[i];
 }
 void GlobeWorld::set_origin(int64_t x, int64_t z) {
 	if (x == ox && z == oz) return;
@@ -116,7 +121,7 @@ void GlobeWorld::set_camera(const Array &f, float detail, int deep_columns, int 
 	planes.clear();
 	for (int i = 0; i < f.size(); i++) planes.push_back(f[i]);
 	if (detail != lod_detail) lod_stale = true;
-	if (int cells = detail < 0.6f ? 2 : 4; cells != far_cells) { far_cells = cells; clear_lods(); }
+	if (int cells = detail < 0.9f ? 2 : 4, least = detail < 0.6f ? 4 : 2; cells != far_cells || least != far_least) { far_cells = cells; far_least = least; clear_lods(); }
 	if (deep_columns != deep || fine_columns != fine) stale = true;
 	lod_detail = detail;
 	deep = deep_columns;
@@ -153,9 +158,10 @@ void GlobeWorld::place(PartR &c, const ColR &rc, int sy, const SurfaceData *s, i
 		return;
 	}
 	if (!c.mesh.is_valid()) c.mesh = rs->mesh_create();
-	for (int i = 0; i < n; i++) if (s[i].indices) upload(c.mesh, s[i], NEAR_BOX, mats[i]);
+	for (int i = 0; i < n; i++) if (s[i].indices) upload(c.mesh, s[i], NEAR_BOX, mats[i == G_MODEL ? 4 : i]);
 	if (!c.inst.is_valid()) {
 		c.inst = rs->instance_create2(c.mesh, scenario);
+		rs->instance_set_layer_mask(c.inst, GROUND_LAYER);
 		c.shown = true;
 		rs->instance_set_transform(c.inst, spot(rc, sy));
 		if (n == 1) rs->instance_geometry_set_cast_shadows_setting(c.inst, RenderingServer::SHADOW_CASTING_SETTING_OFF); // the sun never gets there
@@ -191,7 +197,7 @@ bool GlobeWorld::submit_mesh(ColR &c, uint64_t key, int sy, bool rough, bool fro
 		mesh_section(n.data(), sy, o, rough);
 		MeshResult r;
 		r.key = key; r.sy = sy; r.ver = ver;
-		for (int i = 0; i < (full ? 4 : 3); i++) pack_near(o.g[i], r.s[i]);
+		for (int i = 0; i < (full ? 5 : 4); i++) pack_near(o.g[i], r.s[i]);
 		std::lock_guard<std::mutex> l(s->m);
 		s->meshes.push_back(std::move(r));
 	}, front);
@@ -285,6 +291,23 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		c.see = c.see_dark = 0;
 		for (ChunkR &s : c.sec) { show(s.lit, false); show(s.dark, false); }
 	}
+	// Dense woods and cities would be too much to draw as far as open land: there the simpler far land starts nearer.
+	int want = 1 << 30;
+	if (most > 0) {
+		int64_t sum = 0;
+		for (auto &o : ring) {
+			if (o[0] > R2) break;
+			auto it = rcols.find(ck(pcx + o[1], pcz + o[2]));
+			if (it == rcols.end()) continue;
+			for (int sy = 0; sy < SECS; sy++) {
+				if (it->second.see >> sy & 1) sum += it->second.sec[sy].lit.tris;
+				if (it->second.see_dark >> sy & 1) sum += it->second.sec[sy].dark.tris;
+			}
+			if (sum > most && o[0] >= (fine + 2) * (fine + 2)) { want = o[0]; break; }
+		}
+	}
+	// small changes don't move that border, so nothing flickers there
+	if (want > R2 || cut > R2 || std::fabs(std::sqrt(float(want)) - std::sqrt(float(cut))) >= 1.0f) cut = want;
 	int missing = -1;
 	for (auto &o : ring) {
 		if (o[0] > R2) break;
@@ -301,8 +324,8 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		for (int sy = 0; sy < SECS; sy++) {
 			ChunkR &s = c.sec[sy];
 			const bool see = c.see >> sy & 1, dark = c.see_dark >> sy & 1;
-			show(s.lit, see && near_on);
-			show(s.dark, dark && near_on);
+			show(s.lit, see && near_on && o[0] < cut);
+			show(s.dark, dark && near_on && o[0] < cut);
 			if (close) c.see_dark |= 1 << sy;
 			if (!see && !(close && std::abs(sy - csy) <= 1)) continue;
 			if (!s.want && me.sec[sy]->is_uniform() && REG[me.sec[sy]->uniform].shape == SHAPE_AIR) continue;
@@ -316,7 +339,7 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		c.done = c.done || all;
 		if (!c.done && missing < 0) missing = o[0];
 	}
-	near_gap = missing < 0 ? R2 + 1 : missing;
+	near_gap = std::min(cut, missing < 0 ? R2 + 1 : missing);
 	near_r = missing < 0 ? float(radius * CS) : std::max(0.0f, std::sqrt(float(missing)) * CS - 34.0f);
 }
 void GlobeWorld::forget_near() {
@@ -329,6 +352,41 @@ void GlobeWorld::forget_near() {
 	near_r = 0;
 	near_gap = 0;
 	stale = true;
+}
+
+// Columns never change, an edit puts a new one in place: so comparing pointers finds what has to be drawn again.
+void GlobeWorld::draw_ground(int64_t pax, int64_t paz) {
+	if (ground_px.is_empty()) return;
+	const int cx0 = int((pax - GM / 2 + CS / 2) >> 5), cz0 = int((paz - GM / 2 + CS / 2) >> 5);
+	int done = 0;
+	for (int k = 0; k < 16 && done < 4; k++) {
+		const int cx = cx0 + k % 4, cz = cz0 + k / 4, sx = cx & 3, sz = cz & 3;
+		auto it = cols.find(ck(cx, cz));
+		if (it == cols.end() || ground_of[sx + sz * 4] == it->second) continue;
+		const Column &c = *(ground_of[sx + sz * 4] = it->second);
+		uint8_t *px = ground_px.ptrw();
+		for (int z = 0; z < CS; z++)
+			for (int x = 0; x < CS; x++) {
+				uint8_t *o = px + ((sx * CS + x) + (sz * CS + z) * GM) * 4;
+				o[0] = o[1] = o[2] = 0; o[3] = 255;
+				for (int y = c.sky_top[x + z * CS], lo = std::max(0, y - 48); y > lo; y--) { // down through leaves
+					const BlockDef &d = REG[c.get(x, y, z)];
+					if (!d.opaque) continue;
+					if (d.ground) { o[0] = uint8_t(d.top & 255); o[1] = uint8_t(d.top >> 8 | 4); o[2] = uint8_t(y); }
+					break;
+				}
+			}
+		done++;
+	}
+	if (done) ground_tex->update(Image::create_from_data(GM, GM, false, Image::FORMAT_RGBA8, ground_px));
+}
+Ref<ImageTexture> GlobeWorld::ground_picture() {
+	if (ground_tex.is_null()) {
+		ground_px.resize(GM * GM * 4);
+		ground_px.fill(0);
+		ground_tex = ImageTexture::create_from_image(Image::create_from_data(GM, GM, false, Image::FORMAT_RGBA8, ground_px));
+	}
+	return ground_tex;
 }
 
 // Returns the radius around the player that is fully built, in blocks.
@@ -375,8 +433,8 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		ChunkR &c = rc.sec[r.sy];
 		if (r.ver <= c.have || r.ver <= rc.born) continue;
 		c.have = r.ver;
-		place(c.lit, rc, r.sy, r.s, 3, near && (rc.see >> r.sy & 1));
-		place(c.dark, rc, r.sy, r.s + 3, 1, near && (rc.see_dark >> r.sy & 1));
+		place(c.lit, rc, r.sy, r.s, G_DARK, near && (rc.see >> r.sy & 1));
+		place(c.dark, rc, r.sy, r.s + G_DARK, 1, near && (rc.see_dark >> r.sy & 1));
 	}
 	if (mi < ms.size()) {
 		std::lock_guard<std::mutex> l(sh->m);
@@ -394,8 +452,9 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		n.tris = r.s.indices / 3;
 		if (!r.s.indices) continue;
 		n.mesh = rs->mesh_create();
-		upload(n.mesh, r.s, lod_box(n.step), mats[3]);
+		upload(n.mesh, r.s, lod_box(std::min(n.step, ROOT)), mats[3]);
 		n.inst = rs->instance_create2(n.mesh, scenario);
+		rs->instance_set_layer_mask(n.inst, GROUND_LAYER);
 		rs->instance_geometry_set_cast_shadows_setting(n.inst, RenderingServer::SHADOW_CASTING_SETTING_OFF);
 		// the shader bends distant land into a globe, so the engine cannot tell where it is: draw_lods() sorts it out
 		rs->instance_set_custom_aabb(n.inst, AABB(Vector3(-60000, -60000, -60000), Vector3(120000, 120000, 120000)));
@@ -422,6 +481,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		if (!near) for (auto &e : rcols) for (ChunkR &s : e.second.sec) { show(s.lit, false); show(s.dark, false); }
 	}
 	if (near) {
+		draw_ground(pax, paz);
 		if (moved || force_place || (frame & 63) == 0) {
 			for (auto it = rcols.begin(); it != rcols.end();) {
 				int dx = int(near_x(int64_t(it->second.cx) * CS, pax) >> 5) - pcx, dz = it->second.cz - pcz;
@@ -463,16 +523,19 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 			for (LodDraw &d : lod_list) d.n->used = frame - 1;
 			std::vector<LodDraw> before;
 			before.swap(lod_list);
-			const int root = 128, size = LN * root;
+			const int root = ROOT, size = LN * root;
 			int r = int(lod_radius / size) + 1;
 			int rx = int(std::floor(double(pax) / size)), rz = int(std::floor(double(paz) / size));
 			float alt = std::max(0.0f, p.y - 120.0f);
+			const bool high = alt > size * 4.5f * lod_detail; // from here on, a quarter of the pieces looks the same
 			for (int z = -r; z <= r; z++)
 				for (int x = -r; x <= r; x++) {
 					double cx = (rx + x + 0.5) * size - double(pax), cz = (rz + z + 0.5) * size - double(paz);
 					if (rz + z < 0 || int64_t(rz + z) * size >= gen->D) continue;
 					if (cx * cx + cz * cz > (lod_radius + size * 0.7) * (lod_radius + size * 0.7)) continue;
-					lod_visit(root, rx + x, rz + z, pax, paz, alt);
+					if (lod_visit(high ? COARSE : root, rx + x, rz + z, pax, paz, alt)) continue;
+					auto other = lods.find(lod_key(high ? root : COARSE, imod(rx + x, gen->W / size), rz + z)); // until it is made, what is there stays
+					if (other != lods.end() && other->second.ready) lod_visit(high ? root : COARSE, rx + x, rz + z, pax, paz, high ? 1e5f : alt);
 				}
 			std::unordered_set<LodR *> now;
 			for (LodDraw &d : lod_list) now.insert(d.n);
@@ -493,7 +556,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 
 // ---------------------------------------------------------------- distant terrain
 bool GlobeWorld::lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, float alt) {
-	const int size = LN * step;
+	const int size = LN * std::min(step, ROOT);
 	uint64_t key = lod_key(step, imod(tx, gen->W / size), tz);
 	LodR &n = lods[key];
 	n.used = frame;
@@ -508,8 +571,8 @@ bool GlobeWorld::lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, f
 			Geo o;
 			LodResult r;
 			r.key = key;
-			mesh_lod(*g, ax, tz, step, o, r.lo, r.hi);
-			pack_lod(o, step, r.s);
+			mesh_lod(*g, ax, tz, std::min(step, ROOT), o, r.lo, r.hi, step == COARSE ? LN / 2 : LN);
+			pack_lod(o, std::min(step, ROOT), r.s);
 			std::lock_guard<std::mutex> l(s->m);
 			s->lods.push_back(std::move(r));
 		});
@@ -519,7 +582,7 @@ bool GlobeWorld::lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, f
 	double dx = std::max(0.0, std::fabs(double(tx) * size + size / 2 - double(pax)) - size / 2);
 	double dz = std::max(0.0, std::fabs(double(tz) * size + size / 2 - double(paz)) - size / 2);
 	double d = std::sqrt(dx * dx + dz * dz + double(alt) * alt);
-	bool split = step > 4 && d < size * 1.6 * lod_detail;
+	bool split = step > 4 && step != COARSE && d < size * 1.6 * lod_detail;
 	if (split) {
 		bool ok = true;
 		for (int k = 0; k < 4; k++) {
@@ -648,7 +711,7 @@ Dictionary GlobeWorld::survey(int cx, int cz, int n) const {
 	for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) g.push_back(gen->generate(imod(cx + x, gen->W / CS), cz + z, nullptr));
 	Dictionary d;
 	d["gen_us"] = us(t) / (side * side);
-	int64_t quads[4] = { 0, 0, 0, 0 }, bytes = 0, secs = 0;
+	int64_t quads[5] = { 0, 0, 0, 0, 0 }, bytes = 0, secs = 0;
 	double block = 0;
 	for (auto &c : g) block += double(column_bytes(*c));
 	t = std::chrono::steady_clock::now();
@@ -659,8 +722,8 @@ Dictionary GlobeWorld::survey(int cx, int cz, int n) const {
 			MeshOut o;
 			mesh_section(nb, s, o);
 			bool any = false;
-			for (int i = 0; i < 4; i++) {
-				size_t q = o.g[i].attr.size() / 16;
+			for (int i = 0; i < 5; i++) {
+				size_t q = o.g[i].idx.size() / 6;
 				quads[i] += q;
 				any = any || q;
 				bytes += o.g[i].attr.size() * 3 + o.g[i].idx.size() * 2;
@@ -669,7 +732,7 @@ Dictionary GlobeWorld::survey(int cx, int cz, int n) const {
 		}
 	}
 	double c = n * n;
-	d["mesh_us"] = us(t) / c; d["solid"] = quads[0] / c; d["cutout"] = quads[1] / c; d["water"] = quads[2] / c; d["dark"] = quads[3] / c;
+	d["mesh_us"] = us(t) / c; d["solid"] = quads[0] / c; d["cutout"] = quads[1] / c; d["water"] = quads[2] / c; d["models"] = quads[G_MODEL] / c; d["dark"] = quads[G_DARK] / c;
 	d["sections"] = secs / c; d["mesh_kb"] = bytes / c / 1024.0; d["block_kb"] = block / (side * side) / 1024.0;
 	return d;
 }

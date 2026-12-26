@@ -5,7 +5,14 @@ from collections import Counter
 D = sys.argv[1]; L = lambda n: json.load(open(f"{D}/data/{n}.json"))
 B, I, R, P, A, T, RU, IN = L("blocks")["blocks"], L("items")["items"], L("recipes")["recipes"], L("planets")["planets"], L("animals")["animals"], L("tutorial")["steps"], L("rules"), L("intro")["lines"]
 err = []; bad = err.append
-bi = {b["id"]: b for b in B}; ids = {**{b["id"]: b for b in B}, **{i["id"]: i for i in I}}
+import os
+TOWN = f"{D}/../game/project/data/blocks.places.json"   # what ruins and towns are built of: kept by the people who build those
+TOWN = json.load(open(TOWN))["blocks"] if os.path.exists(TOWN) else []
+bi = {b["id"]: b for b in B}; ids = {**{b["id"]: b for b in B + TOWN}, **{i["id"]: i for i in I}}
+for f in ("blocks", "items"):   # what farm.py adds
+    p_ = f"{D}/../game/project/data/{f}.farm.json"
+    if os.path.exists(p_):
+        for x in json.load(open(p_))[f]: ids.setdefault(x["id"], x); f == "blocks" and bi.setdefault(x["id"], x)
 groups = {}
 for x in B + I:
     for g in x.get("groups", []): groups.setdefault("#" + g, set()).add(x["id"])
@@ -92,11 +99,14 @@ def reach(planets, start=("pod_core",)):
                 for t in b["trees"]: src[t["log"]] = 1; src[t["leaves"] or t["log"]] = 1
                 for k in b.get("strata", []) + b.get("heads", []) + [b.get("crack_fill"), b.get("snow"), b.get("lava")]:
                     if k: src[k] = 1
+                for q in b.get("mix", []): src[q["top"]] = 1
                 for q in b["plants"]: src[q["block"]] = src[q.get("tip", q["block"])] = 1
             for o in p["ores"]: src[o["block"]] = 1
             for c in p.get("caves", []):
-                for k in [c["floor"], c["ceil"]] + [q["block"] for q in c["grows"] + c["hangs"]] + [q["tip"] for q in c["grows"] if "tip" in q]:
+                for k in [c.get("wall"), c["floor"], c["ceil"], c.get("floor2"), c.get("ceil2")] + [q["block"] for q in c["grows"] + c["hangs"]] + [q["tip"] for q in c["grows"] if "tip" in q]:
                     if k: src[k] = 1
+            for k in p.get("beds", []) + p.get("deep_beds", []) + [q[k] for q in p.get("geodes", []) for k in ("shell", "lining")]:
+                if k: src[k] = 1
             for k in p.get("ground", {}).values():
                 if isinstance(k, str): src[k] = 1
     while True:

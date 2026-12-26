@@ -1,8 +1,10 @@
 // Shared by solid and cutout blocks. CUSTOM0 packs layer, face, corner shade, sky and lamp light.
 uniform sampler2DArray tex : source_color, filter_nearest_mipmap, repeat_enable;
-global uniform vec3 g_ambient;
 global uniform float g_sun_vis;
 global uniform float g_time;
+#include "res://shaders/air.gdshaderinc"
+#include "res://shaders/held.gdshaderinc"
+#include "res://shaders/light.gdshaderinc"
 #ifdef SIMPLE // all light is worked out at the corners
 global uniform vec3 g_sun_dir;
 global uniform vec3 g_sun_light;
@@ -11,6 +13,12 @@ varying vec3 lit;
 varying flat float layer;
 varying vec2 uvc;
 varying vec3 shade; // corner, sky, lamp
+varying vec4 hz; // air in front of it: colour and amount
+varying vec3 amb; // soft light from the sky, by the way a face looks
+varying float dim; // the fixed step of this side, see light.gdshaderinc
+#ifndef SIMPLE
+varying vec3 wp;
+#endif
 const vec3 N[8] = vec3[](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1), vec3(0,1,0), vec3(0,1,0));
 
 void unpack_block(vec3 v, vec4 c0, out vec3 n, out int face, out float la, out vec2 u, out vec3 sh) {
@@ -24,17 +32,22 @@ void unpack_block(vec3 v, vec4 c0, out vec3 n, out int face, out float la, out v
 	else if (face < 6) u = vec2(face == 4 ? v.x : -v.x, -v.y);
 	else u = vec2(face == 7 ? 1.0 : 0.0, -v.y);
 }
+// Air and soft light, worked out at the corners. w: position in the view's frame, n: normal
+#ifdef SIMPLE
+#define SURROUND(w, n) hz = cave_between(air_between(w - CAMERA_POSITION_WORLD, CAMERA_POSITION_WORLD.y), w - CAMERA_POSITION_WORLD, shade.y); amb = soft_light(n); dim = face_step(n);
+#else
+#define SURROUND(w, n) hz = cave_between(air_between(w - CAMERA_POSITION_WORLD, CAMERA_POSITION_WORLD.y), w - CAMERA_POSITION_WORLD, shade.y); amb = soft_light(n); dim = face_step(n); wp = w;
+#endif
 // How much a pixel shines by itself is kept in its alpha: 1 is not at all, 0.5 is fully.
 float shine(float a) { return clamp(2.0 - a * 2.0 - 0.02, 0.0, 1.0); }
-#ifndef SIMPLE
 uniform ivec4 loose[8]; // one bit per layer: may this face be slid and mirrored from block to block?
-varying flat vec2 play; // how much of that this face allows: sideways and mirrored, also upright
 bool is_loose(float la) { int i = int(la); return ((loose[i >> 7][(i >> 5) & 3] >> (i & 31)) & 1) != 0; }
-// The same picture never sits twice side by side: each block slides, mirrors and tints it by its own place.
+varying flat vec2 play; // how much of that this face allows: sideways and mirrored, also upright
+// The same picture never sits twice side by side: each block slides and mirrors it by its own place, with barely another tint.
 // The size to read is worked out before that, or seams would show between blocks.
-vec4 natural(float far) {
+vec4 natural(float la, float far) {
 	vec2 cell = floor(uvc), u = uvc;
-	vec2 q = fract(cell * vec2(0.7548777, 0.5698403) + layer * 0.31);
+	vec2 q = fract(cell * vec2(0.7548777, 0.5698403) + la * 0.31);
 	q += dot(q, q.yx + 3.7);
 	float r = fract(q.x * q.y * 7.13);
 	vec2 dx = dFdx(uvc) * 16.0, dy = dFdy(uvc) * 16.0;
@@ -45,19 +58,29 @@ vec4 natural(float far) {
 		if (play.y > 0.0 && mod(k, 4.0) > 1.5) u.y = -u.y;
 		u += floor(vec2(k * 0.25, k * 0.5)) * 0.25 * play;
 	}
-	vec4 c = textureLod(tex, vec3(u, layer), lod);
-	c.rgb *= 1.0 + (r - 0.5) * 0.14 * (1.0 - smoothstep(30.0, 90.0, far));
+	vec4 c = textureLod(tex, vec3(u, la), lod);
+	c.rgb *= 1.0 + (r - 0.5) * 0.04 * (1.0 - smoothstep(30.0, 90.0, far));
 	return c;
 }
-#endif
 vec3 indirect() {
 	float s = shade.y * shade.y;
-	vec3 lamp = vec3(1.0, 0.76, 0.48) * pow(shade.z, 1.65) * 1.1;
-	return (g_ambient * s + lamp + vec3(0.031, 0.035, 0.050)) * mix(0.42, 1.0, shade.x);
+	return (amb * s + (lamp_light(shade.z) + g_deep) * dim) * mix(0.5, 1.0, shade.x);
 }
 #ifdef SIMPLE
-vec3 sunshine(vec3 n, float soft) {
-	return mix(max(dot(n, g_sun_dir), 0.0), 0.75, soft) * smoothstep(0.75, 1.0, shade.y) * mix(0.7, 1.0, shade.x) * g_sun_light;
+vec3 sunshine(vec3 n, float soft, float sunny) {
+	return mix(sun_face(n, dot(n, g_sun_dir)), 0.85, soft) * smoothstep(0.75, 1.0, shade.y) * mix(0.8, 1.0, shade.x) * g_sun_light * sunny;
 }
-vec3 all_light(vec3 n, float soft) { return indirect() + sunshine(n, soft); }
+vec3 all_light(vec3 n, float soft) { return indirect() + sunshine(n, soft, 1.0); }
+vec3 all_light_at(vec3 n, float soft, vec3 w) { return indirect() + sunshine(n, soft, cloud_shade(w)); }
+#endif
+#ifndef SIMPLE
+// Wet ground after rain: a little deeper in colour, nothing more
+vec3 rained_on(vec3 c) { return c * mix(vec3(1.0), vec3(0.78, 0.84, 0.92), g_cloud2.z * smoothstep(0.75, 1.0, shade.y)); }
+// Sunlight broken by waves, dancing on the sea floor
+float caustic(vec3 p) {
+	p = floor(p * 4.0) / 4.0;
+	vec2 q = p.xz * 0.23 + p.y * 0.07;
+	float a = abs(sin(q.x * 3.1 + sin(q.y * 2.3 + g_time * 0.9) * 1.6) + sin(q.y * 2.9 - g_time * 0.7 + sin(q.x * 1.9 - g_time * 0.6) * 1.7));
+	return step(0.62, 1.0 - a * 0.62) * 0.5;
+}
 #endif

@@ -57,6 +57,7 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
 	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
 	for (int i = 0; i < lay_ids.size(); i++) g->layout_ids.push_back(uint16_t(lay_ids[i]));
+	g->starters = std::make_shared<StarterPlans>();
 	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
 	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);
 	if (g->mw) {
@@ -70,7 +71,7 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	for (int i = 0; i < bs.size(); i++) {
 		Dictionary d = bs[i];
 		BiomeDef b;
-		b.top = U(d, "top"); b.under = U(d, "under"); b.rock = U(d, "rock");
+		b.top = U(d, "top"); b.under = U(d, "under"); b.rock = U(d, "rock"); b.quarry = U(d, "quarry");
 		PackedFloat32Array l = d.get("land", PackedFloat32Array());
 		for (int k = 0; k < L_N; k++) b.land[k] = k < l.size() ? l[k] : 0.0f;
 		Array ts = d.get("trees", Array());
@@ -82,6 +83,18 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 			b.trees.push_back(td);
 		}
 		b.plants = plant_list(d, "plants");
+		Array mx = d.get("mix", Array());
+		for (int k = 0; k < mx.size(); k++) {
+			Dictionary p = mx[k];
+			MixDef m;
+			m.top = U(p, "top"); m.under = U(p, "under"); m.rock = p.get("rock", false);
+			int size = p.get("size_blocks", 32);
+			while (m.cell * 2 <= size && m.cell < 256) m.cell *= 2;
+			float share = clampf(p.get("share", 0.1), 0.0f, 0.5f), z = 0;
+			for (int j = 1; j < 10; j++) if (share <= SH[j]) { z = lerpf(ZV[j - 1], ZV[j], (share - SH[j - 1]) / (SH[j] - SH[j - 1])); break; }
+			m.cut = z * 0.37f;
+			b.mix.push_back(m);
+		}
 		Array pt = d.get("patches", Array());
 		for (int k = 0; k < pt.size(); k++) {
 			Dictionary p = pt[k];
@@ -109,11 +122,20 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	for (int i = 0; i < cs.size(); i++) {
 		Dictionary d = cs[i];
 		CaveDef v;
-		v.floor = U(d, "floor"); v.ceil = U(d, "ceil");
+		v.wall = U(d, "wall"); v.floor = U(d, "floor"); v.ceil = U(d, "ceil");
+		v.floor2 = U(d, "floor2"); v.ceil2 = U(d, "ceil2");
 		v.grows = plant_list(d, "grows"); v.hangs = plant_list(d, "hangs");
 		v.share = d.get("share", 0.2);
 		v.lo = d.get("min_y", 0); v.hi = d.get("max_y", 255);
 		g->caves.push_back(v);
+	}
+	g->beds = block_list(c, "beds"); g->deep_beds = block_list(c, "deep_beds");
+	Array gs = c.get("geodes", Array());
+	for (int i = 0; i < gs.size(); i++) {
+		Dictionary d = gs[i];
+		GeodeDef q;
+		q.shell = U(d, "shell"); q.lining = U(d, "lining"); q.min_y = d.get("min_y", 10); q.max_y = d.get("max_y", 80); q.chance = d.get("chance", 0.0);
+		g->geodes.push_back(q);
 	}
 	Array os = c.get("ores", Array());
 	for (int i = 0; i < os.size(); i++) {
@@ -121,6 +143,10 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 		OreDef o;
 		o.block = U(d, "block"); o.min_y = d.get("min_y", 4); o.max_y = d.get("max_y", 64); o.vein = d.get("vein", 6); o.per_chunk = d.get("per_chunk", 4.0);
 		o.biomes = uint64_t(int64_t(d.get("biomes", int64_t(-1))));
+		o.wall = d.get("wall", 0.0);
+		Dictionary hs = d.get("hosts", Dictionary());
+		Array rocks = hs.keys();
+		for (int k = 0; k < rocks.size(); k++) o.hosts.push_back({ uint16_t(int(rocks[k])), uint16_t(int(hs[rocks[k]])) });
 		g->ores.push_back(o);
 	}
 	PackedInt32Array s = c.get("sites", PackedInt32Array());

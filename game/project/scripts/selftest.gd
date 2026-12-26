@@ -1,5 +1,5 @@
 extends Node
-## Automatic checks, run with `-- --selftest [world|ships|station|loot|start|play]`. `play` needs a server on 127.0.0.1.
+## Automatic checks, run with `-- --selftest [world|ships|station|loot|start|starter|ui|home|play]`. `play` needs a server on 127.0.0.1.
 
 var fails := 0
 var got := {}
@@ -23,13 +23,18 @@ func _ready() -> void:
 	elif m == "station": StationTest.run(ok)
 	elif m == "ships": ShipTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "loot": loot_check()
+	elif m == "home": HomeTest.run(ok)
 	elif m == "start": TunerTest.run(ok)
+	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
+	elif m == "ui": UiTest.run(ok)
 	else: world()
 	print("RESULT %s (%d failed)" % ["FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)
 
 func world() -> void:
+	ok("a carried torch gives light, a stone does not", HeldLight.glow("torch") > 0.9 and HeldLight.glow("lantern") == 1.0 and HeldLight.glow("stone") == 0.0 and HeldLight.glow("") == 0.0)
 	ok("blocks fit the texture table", Data.layers.size() < 1024, "%d blocks, %d textures" % [Data.blocks.size(), Data.layers.size()])
+	WeatherTest.run(ok)
 	for r in Data.recipes:
 		for i in r["in"]: if not i.item.begins_with("#") and not Data.items.has(i.item): ok("recipe " + r.id, false, i.item)
 		if not Data.items.has(r.out.item): ok("recipe " + r.id, false, r.out.item)
@@ -236,6 +241,9 @@ func on_msg(k: String, d: Variant) -> void:
 func play() -> void:
 	Net.message.connect(on_msg)
 	Net.blocks.connect(func(_b, d): edits.append_array(Array(d)))
+	Net.column.connect(func(_b, cx, cz, d: PackedInt32Array): # before joining: the land can arrive together with the welcome
+		if not got.has("cols"): got.cols = []
+		got.cols.append([cx, cz, d]))
 	Net.failed.connect(func(r): print("connection: ", r))
 	Net.join("127.0.0.1", int(preload("res://scripts/main.gd").arg("--port", str(Net.PORT))))
 	ok("connects", await wait(Net.online))
@@ -284,8 +292,7 @@ func play() -> void:
 	await rest(0.5)
 	await hold("crafting_table")
 	Net.act("place", [gx + 2, gy + 1, gz])
-	await rest(0.4)
-	ok("placed the workbench", count("crafting_table") == 0, str([P.pos, inv.slice(0, 5), W.get_block(gx + 2, gy + 1, gz), gy, edits.slice(-8)]))
+	ok("placed the workbench", await wait(func(): return count("crafting_table") == 0 and edits.size() > 0, 3), str([P.pos, inv.slice(0, 5), W.get_block(gx + 2, gy + 1, gz), gy, edits.slice(-8)]))
 	Net.act("craft", [rid.call("stick"), 4])
 	await rest(0.2)
 	Net.act("craft", [rid.call("wood_pickaxe"), 1])
@@ -370,8 +377,7 @@ func play() -> void:
 	ok("tutorial: finished", await wait(func(): return got.has("tut_done"), 3), str(tut))
 	var c0: int = stats.credits
 	Net.act("trade", ["sell", "iron_ingot", 10])
-	await rest(0.5)
-	ok("sold iron", stats.credits > c0, "%d to %d credits" % [c0, stats.credits])
+	ok("sold iron", await wait(func(): return stats.credits > c0, 3), "%d to %d credits" % [c0, stats.credits])
 	cmd("credits Tester 1000")
 	await rest(0.3)
 	Net.act("nation", ["create", "Test Land", "TST", "Republic", "#44aaff"])
@@ -394,10 +400,6 @@ func play() -> void:
 	print(chat[-1])
 
 func second_visit() -> void:
-	# first of all, the land may arrive while the bag is being checked
-	Net.column.connect(func(_b, cx, cz, d: PackedInt32Array):
-		if not got.has("cols"): got.cols = []
-		got.cols.append([cx, cz, d]))
 	ok("remembers me", got.welcome.nations.size() == 1 and got.welcome.claims.size() >= 1 and got.welcome.ships.size() == 1, "%d nations, %d claims, %d ships" % [got.welcome.nations.size(), got.welcome.claims.size(), got.welcome.ships.size()])
 	ok("bag is saved", await wait(func(): return count("iron_ingot") > 5, 3))
 	var glass := false

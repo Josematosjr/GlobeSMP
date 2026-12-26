@@ -20,7 +20,10 @@ void fragment() {
 	if (t.a < 0.5) discard;
 	vec3 n = FRONT_FACING ? nw : -nw;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	ALBEDO = t.rgb;
-	EMISSION = t.rgb * (station_light(sp, n, 1.0, li.x, li.y) + 0.22);
+	vec3 own_sun = ink(t.rgb);
+	vec3 own_light = own_sun * (station_light(sp, n, 1.0, li.x, li.y) + 0.22);
+	to_screen(own_sun, own_light);
+	ALBEDO = own_sun;
+	EMISSION = own_light;
 }
 void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR * sun_open(li.x) / PI; }

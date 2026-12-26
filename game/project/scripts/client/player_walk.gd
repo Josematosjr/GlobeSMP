@@ -21,7 +21,7 @@ var _turning := false
 var _was_swing := 0.0
 
 func anim() -> int:
-	if veh != "": return Avatar.SIT
+	if veh != "" or not sit.is_empty(): return Avatar.SIT
 	if fly: return Avatar.FLY
 	if in_water and not ground: return Avatar.DIVE if head_wet else Avatar.SWIM
 	if not ground and _off > 0.09: return Avatar.AIR
@@ -46,7 +46,10 @@ func _walk(dt: float) -> void:
 	var feet := liquid(l + Vector3(0, 0.1, 0))
 	var mid := liquid(l + Vector3(0, 0.9, 0))
 	if mid and not in_water and vel.y < -4: c.sfx.play("splash", -6)
+	var wet := in_water
 	in_water = mid or (feet and not ground)
+	if in_water and not wet and vel.y < -2.5: # a splash, larger from higher up
+		view.bits.pop(l + Vector3(0, 0.7, 0), Color(0.82, 0.94, 1.0), clampi(int(-vel.y * 1.1), 5, 16), "splash", l.y)
 	head_wet = liquid(eye())
 	var f := down(KEY_W) - down(KEY_S)
 	var r := down(KEY_D) - down(KEY_A)
@@ -82,6 +85,11 @@ func _walk(dt: float) -> void:
 		vel.x = hv.x
 		vel.z = hv.z
 		vel.y = maxf(vel.y - GRAVITY * g * dt, -60.0)
+		if _ladder(w): # forward goes up, or down when looking down; crouching holds on
+			vel.y = 0.0 if sneak else (2.9 * (-1.0 if f > 0 and pitch < -0.7 else 1.0) if f > 0 or up > 0 else maxf(vel.y, -2.6))
+			peak = l.y
+			_jump = 0.0
+			_space = true
 		# a jump still counts just after an edge, and just before landing
 		if up > 0 and not _space: _jump = 0.13
 		if (up > 0 or _jump > 0) and (ground or (_off < 0.1 and vel.y <= 0.0 and _jump > 0)):
@@ -118,6 +126,7 @@ func _walk(dt: float) -> void:
 			c.sfx.play("soft", 2)
 			shake = minf(0.35, (peak - l.y) * 0.03)
 			if peak - l.y > 4 and not can_fly: Net.act("fall", [peak - l.y])
+		if not was and peak - l.y > 0.8: _puff(w, clampi(int((peak - l.y) * 3.0), 3, 12))
 		peak = l.y
 		var moved := Vector2(l.x - before.x, l.z - before.z).length()
 		stepped += moved
@@ -127,6 +136,17 @@ func _walk(dt: float) -> void:
 			var u := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y - 0.1)), view.oz + int(floor(l.z)))
 			if u > 0: c.sfx.play(Sfx.block_sound(Data.blocks[u]), -18, 0.8)
 
+## A hard landing throws up a ring of dust in the colour of the ground. Dust from steps is in pops.gd.
+func _puff(w: GlobeWorld, n: int) -> void:
+	var u := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y - 0.1)), view.oz + int(floor(l.z)))
+	if u > 0: view.bits.pop(l + Vector3(0, 0.1, 0), Data.color_of(u).lightened(0.3), n, "puff")
+
+func _ladder(w: GlobeWorld) -> bool:
+	for h in [0.05, 0.9]:
+		var id := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y + h)), view.oz + int(floor(l.z)))
+		if id > 0 and Data.blocks[id].get("climb", false): return true
+	return false
+
 ## Where the camera is and how it is turned on foot: eyes, behind or in front.
 func _walk_camera(dt: float) -> Transform3D:
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
@@ -134,7 +154,7 @@ func _walk_camera(dt: float) -> Transform3D:
 	for i in n: # a soft spring, so a landing settles instead of stopping dead
 		_dip_v += (-_dip * 260.0 - _dip_v * 24.0) * dt / n
 		_dip += _dip_v * dt / n
-	_low = lerpf(_low, 0.2 if crouching() else 0.0, 1.0 - exp(-14.0 * dt))
+	_low = lerpf(_low, 0.36 if not sit.is_empty() else (0.2 if crouching() else 0.0), 1.0 - exp(-14.0 * dt))
 	var e := l + Vector3(0, Game.EYE - _low, 0)
 	var flat := Vector2(vel.x, vel.z).length()
 	_amp = lerpf(_amp, clampf(flat / 5.2, 0, 1.1) if ground and not fly and not in_water else 0.0, 1.0 - exp(-7.0 * dt))
@@ -161,6 +181,9 @@ func _walk_fov() -> float:
 ## head is straight again. Moving, the body faces the way it walks while the head keeps looking.
 func _turn_body(dt: float) -> float:
 	var was := body_yaw
+	if not sit.is_empty():
+		body_yaw = sit.yaw
+		return 0.0
 	var side := angle_difference(body_yaw, yaw)
 	var flat := Vector2(vel.x, vel.z).length()
 	if flat > 0.7 or fly or (in_water and not ground):

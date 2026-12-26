@@ -45,6 +45,8 @@ func _status() -> String:
 		Flight.GROUND: return "LANDED"
 		Flight.LIFT: return "LIFTING OFF"
 		Flight.LAND: return "LANDING"
+	if f.auto.on: return ("ARRIVING AT " if f.auto.stopping else "FLYING TO ") + Space.planet(f.auto.to).name.to_upper()
+	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON OR THE STATION"
 	if f.warned > 0.4: return "TERRAIN"
 	if p.fx.warp > 0.35: return "WARP"
 	if p.fx.heat > 0.3: return "ENTERING THE ATMOSPHERE" if p.vel.y < 0 else "LEAVING THE ATMOSPHERE"
@@ -57,13 +59,15 @@ func _keys() -> Array:
 	if not p.pilot: return [["F", "Get out"], ["V", "View"]]
 	match p.veh_info().get("kind", ""):
 		"rover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Faster"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
+		"hover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Boost"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
 		"submersible": return [["W S", "Drive"], ["A D", "Steer"], ["Space C", "Up, down"], ["Shift", "Faster"], ["V", "View"], ["F", "Get out"]]
 	match p.flight.mode:
 		Flight.GROUND: return [["Space", "Lift off"], ["V", "View"], ["F", "Get out"]]
 		Flight.LIFT: return []
 		Flight.LAND: return [["W", "Stop landing"]] if p.planet().get("kind", "") != "station" else []
-	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["R", "Hold speed"], ["V", "View"]]
-	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["R", "Hold speed"], ["V", "View"], ["F", "Land"]]
+	if p.flight.auto.on: return [["S", "Take over"], ["V", "View"]]
+	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["R", "Hold speed, or fly there"], ["V", "View"]]
+	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["R", "Hold speed, or fly there"], ["V", "View"], ["F", "Land"]]
 
 func _word(at: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	var f := get_theme_default_font()
@@ -114,9 +118,12 @@ func _draw() -> void:
 			draw_arc(o, r, s - 0.2, s + 0.2, 16, Color(LINE, 0.55), 2.0, true)
 			for e in [-0.2, 0.2]: draw_line(o + Vector2.from_angle(s + e) * r, o + Vector2.from_angle(s + e) * (r - 9), Color(LINE, 0.55), 2.0, true)
 		_reticle()
+		if p.pilot:
+			_target()
+			_pad()
 	# what the ship is doing
 	if _mode != "":
-		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP"] or _mode.ends_with("ATMOSPHERE") else clampf(3.5 - _mode_t, 0.0, 1.0)
+		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP", "LOCKING ON"] or _mode.ends_with("ATMOSPHERE") or p.flight.auto.on or p.flight.auto.holding else clampf(3.5 - _mode_t, 0.0, 1.0)
 		var c := WARM if _mode in ["TERRAIN", "BOOST"] or _mode.ends_with("ATMOSPHERE") else TEXT
 		if a > 0: _word(Vector2(m.x - 200, size.y * (0.25 if in_seat else 0.2)), _mode, 17, Color(c, a), HORIZONTAL_ALIGNMENT_CENTER, 400)
 	if _hint > 0.01: _show_keys(_keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 66), _hint)
@@ -140,6 +147,54 @@ func _reticle() -> void:
 			for s in [-1.0, 1.0]: draw_line(o + d * s * 48, o + d * s * 92, Color(LINE, 0.5), 2.0, true)
 	var s: Vector2 = p.flight.stick
 	if s.length() > 0.05: draw_circle(o + Vector2(s.x, -s.y) * r * 1.4, 3.0, Color(WARM, 0.8))
+
+## A place the ship can fly to by itself: brackets around it, and a ring that fills while R is held.
+func _target() -> void:
+	var a: Autopilot = p.flight.auto
+	var id: String = a.to if a.on else a.seen
+	if id == "" or p.flight.mode != Flight.FLY: return
+	var cam: Camera3D = p.view.cam
+	var pl: Dictionary = Space.planet(id)
+	var rel := Space.diff(Space.POS[id], p.view.eye_space)
+	var dist := rel.length()
+	var at: Vector3 = cam.position + p.view.to_local.basis * (rel / dist) * 1000.0
+	if cam.is_position_behind(at): return
+	var o := cam.unproject_position(at)
+	var wide := tan(asin(clampf(Autopilot.size(pl) / dist, 0.0, 0.99))) / tan(deg_to_rad(cam.fov) / 2) * size.y / 2
+	var r := clampf(wide + 14.0, 30.0, size.y * 0.36)
+	var c := WARM if a.holding or a.on else LINE
+	var turn := Time.get_ticks_msec() * 0.0006 if a.on else 0.0
+	for i in 4: draw_arc(o, r, turn + i * PI / 2 + 0.55, turn + (i + 1) * PI / 2 - 0.55, 12, Color(c, 0.9), 2.0, true)
+	if a.lock > 0.0:
+		draw_arc(o, r + 8.0, -PI / 2, -PI / 2 + TAU, 64, Color(c, 0.2), 5.0, true)
+		draw_arc(o, r + 8.0, -PI / 2, -PI / 2 + TAU * a.lock, 64, Color(WARM, 0.95), 5.0, true)
+		for i in 4: # four marks close in on it
+			var d := Vector2.from_angle(i * PI / 2 + PI / 4 + (1.0 - a.lock) * 1.2)
+			draw_line(o + d * (r + 16.0 + 50.0 * (1.0 - a.lock)), o + d * (r + 30.0 + 50.0 * (1.0 - a.lock)), Color(WARM, a.lock), 3.0, true)
+	if not a.on and not a.holding:
+		var y := minf(o.y + r + 30.0, size.y - 90.0)
+		var t := "Hold to fly to %s" % pl.name
+		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var x := o.x - (w + 34.0) / 2
+		x += Keys.draw(self, Vector2(x, y - 17), "R", 24.0, 1.0) + 8.0
+		_word(Vector2(x, y), t, 15, TEXT)
+
+## A landing pad close by.
+func _pad() -> void:
+	var garage: ClientPart = p.c.get_node_or_null("part_garage")
+	if garage == null or p.flight.mode != Flight.FLY or p.view.body < 0 or p.l.y > 700: return
+	var q: Dictionary = garage.landing(p, 900.0)
+	if q.is_empty(): return
+	var at: Vector3 = p.view.loc(q.pos)
+	var cam: Camera3D = p.view.cam
+	if cam.is_position_behind(at): return
+	var o := cam.unproject_position(at)
+	var off := at.distance_to(p.l)
+	for i in 4: draw_line(o + Vector2.from_angle(i * PI / 2) * 13, o + Vector2.from_angle((i + 1) * PI / 2) * 13, Color(WARM, 0.9), 2.0, true)
+	var t := "Landing pad  %s" % Ui.dist_text(off)
+	var x := o.x + 22.0
+	if Vector2(at.x - p.l.x, at.z - p.l.z).length() < Flight.PAD_REACH and p.flight.height < 170.0: x += Keys.draw(self, Vector2(x, o.y - 12), "F", 24.0, 1.0) + 8.0
+	_word(Vector2(x, o.y + 5), t, 15, TEXT)
 
 ## Keys with a word beside each.
 func _show_keys(list: Array, at: Vector2, a: float) -> void:

@@ -1,5 +1,6 @@
 // Light of the station, shared by its blocks, furniture and banners. Lamps are baked into the vertices;
 // the colour of each hall is worked out here from the position, so no real-time lights are needed.
+#include "screen.gdshaderinc"
 uniform vec3 origin; // station coordinates of this frame's zero point
 
 const vec3 EARTH_DIR = vec3(0.17, -0.34, -0.92);

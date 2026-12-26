@@ -1,4 +1,4 @@
-GLOBE prototype 0.3.0
+GLOBE prototype 0.5.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -14,11 +14,16 @@ FRIENDS
 KEYS
   W A S D move    Space jump, swim up    Ctrl sprint    Shift sneak
   Left mouse break    Right mouse place, use, eat, wear    E inventory and crafting
+  Q drop what you hold    Shift + right mouse place against a door or chest
   F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways
-  (roll in space), Shift boost, R hold speed, V cockpit, F land. Hold a mouse button and drag to look around.
+  (roll in space), Shift boost, R hold speed, V cockpit, F land. The mouse turns the ship;
+  hold a mouse button and drag to look around. Aim at a planet, a moon or the station and hold R to fly there by itself.
   G calls your ship from 300 blocks away or more, once a minute.
+  It comes down on your landing pad when one is near, and F close to a landing pad lands you on it.
+  A rover, hovercraft or submarine comes with its own pad. Leave it anywhere: it is gone while you are away
+  and back in the same spot when you return. At the pad, F brings it back and P packs both up.
 
 ADMIN
   Open the console with F10. Creative on/off, teleport, time, give items and more are buttons there.

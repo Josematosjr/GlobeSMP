@@ -2,14 +2,15 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.3.0"
+const WORLDGEN := 5 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const VERSION := "0.5.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
-const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
+const FORMS := {"bush": 6, "crop": 7} ## plants that fill their block: a leafy box with twigs, and rows like a hash sign
+const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is anything that is not a full block, see pieces.gd
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
 	"jungle": 10, "redwood": 11, "cherry": 12, "maple": 13, "bamboo": 14, "mangrove": 15, "cypress": 16, "bush": 17, "log": 18, "puff": 19, "flat": 20,
@@ -26,6 +27,7 @@ var items := {} ## id -> dictionary
 var groups := {} ## "#planks" -> [ids]
 var recipes: Array = []
 var recipe_by_id := {}
+var models := [""] ## names of the shapes in client/models_*.gd, by the number the C++ core has for them
 var planets: Array = []
 var planet_index := {}
 var animals: Array = []
@@ -74,6 +76,7 @@ func read_json(n: String) -> Dictionary:
 		if v.has(n) and FileAccess.file_exists(path): v[n].append_array(JSON.parse_string(FileAccess.get_file_as_string(path))[n])
 	return v
 
+const NATURAL := ["grass", "noise", "sand", "snow", "stone"] ## ground whose pictures reach into each other where two kinds meet
 func _layer(pattern: String, color: Color, extra := {}) -> int:
 	var l := {"pattern": pattern, "color": color}
 	l.merge(extra)
@@ -81,7 +84,13 @@ func _layer(pattern: String, color: Color, extra := {}) -> int:
 	return layers.size() - 1
 
 func _load_blocks() -> void:
-	var raw: Array = read_json("blocks").blocks
+	var raw := []
+	var known := {}
+	for b in read_json("blocks").blocks: # a block listed again changes the earlier one, like items
+		if known.has(b.id): known[b.id].merge(b, true)
+		else:
+			known[b.id] = b
+			raw.append(b)
 	for b in raw: if b.id == "air": b.shape = "air"
 	for b in raw.duplicate():
 		if b.id == "water":
@@ -90,10 +99,13 @@ func _load_blocks() -> void:
 				w.id = "water_%d" % i
 				w.level = i
 				raw.append(w)
+		if b.shape == "model": b.merge({"pattern": ""})
+		Pieces.states(b)
+		_variants(b, raw)
 	var defs := []
 	for b in raw:
 		var c := Color(b.color)
-		var pat: String = b.pattern
+		var pat: String = b.get("pattern", "")
 		var cube: bool = b.shape == "cube" and b.id != "air"
 		var trans: bool = b.get("transparent", false)
 		var top_c := Color(b.get("color_top", b.color))
@@ -104,12 +116,16 @@ func _load_blocks() -> void:
 		var side := 0
 		var top := 0
 		var bottom := 0
-		if b.id != "air" and not b.has("level"):
+		var edge := 0
+		if b.id != "air" and not b.has("level") and b.shape != "model":
 			match pat:
 				"grass":
 					ex.top = top_c
 					side = _layer("grass_side", side_c, ex)
 					top = _layer("grass_top", top_c, ex)
+					if not b.id.begins_with("farmland"):
+						for q in ["grass_a", "grass_b", "grass_c"]: _layer(q, top_c, ex) # right after the top: the shader counts on it
+						edge = _layer("grass_edge", top_c, ex)
 					bottom = _layer("noise", side_c, ex)
 				"log":
 					side = _layer("log", c, ex)
@@ -130,7 +146,7 @@ func _load_blocks() -> void:
 					bottom = top
 				_:
 					side = _layer(("plant" if b.shape == "cross" else pat), c, ex)
-					top = side
+					top = side if b.get("form") != "bush" else _layer("bush", c, ex)
 					bottom = side
 		elif b.has("level"):
 			side = defs[block_id["water"]].side
@@ -139,16 +155,51 @@ func _load_blocks() -> void:
 		var num := blocks.size()
 		b.num = num
 		b.solid = b.get("solid", false)
+		b.light = int(b.get("light", 0))
 		if b.get("wet", false): WET.append(b.id)
 		blocks.append(b)
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
-		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else SHAPES[b.shape]), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"wet": b.get("wet", false), "falls": b.id in FALLING, "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
-			"top": top, "side": side, "bottom": bottom, "color": top_c})
+		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else FORMS.get(b.get("form"), SHAPES[b.shape])), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
+			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "window": pat in ["glass", "window", "pane"], "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"top": top, "side": side, "bottom": bottom, "edge": edge, "ground": cube and not trans and pat in NATURAL and not b.id.begins_with("farmland"), "color": top_c})
+		if b.shape == "model":
+			defs[num].merge(Pieces.core(b, block_id, defs, models), true)
+			top = defs[num].top
+			side = defs[num].side
 		b.layer_top = top
 		b.layer_side = side
 	GlobeWorld.set_blocks(defs)
+
+## Blocks that can face four ways ("turns": 4) or change ("states": [{"name": "open", "solid": false}]) are listed
+## once in the data. Every way is its own block here: "door", "door~1" to "door~3", "door~open", "door~open~1"...
+func _variants(b: Dictionary, raw: Array) -> void:
+	if not b.has("turns") and not b.has("states"): return
+	b.turns = int(b.get("turns", 1))
+	b.of = b.id
+	b.turn = 0
+	b.state = ""
+	for st in [{}] + b.get("states", []):
+		for t in b.turns:
+			if st.is_empty() and t == 0: continue
+			var v: Dictionary = b.duplicate()
+			v.merge(st, true)
+			v.name = b.name
+			v.state = st.get("name", "")
+			v.turn = t
+			v.id = b.id + ("~" + v.state if v.state else "") + ("~%d" % t if t else "")
+			raw.append(v)
+
+## The same block facing another way (0 to 3) or in another state.
+func turned(id: int, turn: int, state := "") -> int:
+	var b: Dictionary = blocks[id]
+	if not b.has("of"): return id
+	turn = posmod(turn, b.turns)
+	return bid(b.of + ("~" + state if state else "") + ("~%d" % turn if turn else ""))
+## Which block of the data this is, whatever way it faces: use it to compare names.
+func base(id: int) -> String: return blocks[id].get("of", blocks[id].id)
+## Is this space taken, so nothing else can be placed in it?
+func fills(id: int) -> bool: return blocks[id].shape in ["cube", "model"]
 
 ## What is left when this block goes away: water plants leave water.
 func after(id: int) -> int: return bid("water") if blocks[id].id in WET else 0
@@ -156,13 +207,15 @@ func watery(id: int) -> bool: return id > 0 and (blocks[id].shape == "liquid" or
 
 func _load_items() -> void:
 	for b in blocks:
-		if b.shape == "air" or b.has("level"): continue
+		if b.shape == "air" or b.has("level") or (b.has("of") and b.of != b.id): continue
 		items[b.id] = {"id": b.id, "name": b.name, "color": b.color, "stack": 99, "block": b.num, "places": b.id, "groups": b.get("groups", [])}
 	for i in read_json("items").items:
 		var it: Dictionary = items.get(i.id, {})
 		it.merge(i, true)
 		it.stack = int(it.get("stack", 99))
 		items[i.id] = it
+	var words: Dictionary = read_json("info").info # sentences for items that don't bring their own
+	for id in words: if items.has(id) and items[id].get("info", "") == "": items[id].info = words[id]
 	for id in items:
 		for g in items[id].get("groups", []):
 			var k: String = "#" + g
@@ -236,6 +289,9 @@ func _built(planet: String) -> Array:
 			"chests": p.get("chests", []).map(func(c): return {"x": int(c.x), "y": int(c.y), "z": int(c.z), "piece": names.get(c.get("piece"), 0)}), "data": raw[f]})
 	return out
 
+## The colour a block shows from above.
+func color_of(id: int) -> Color: return Color(blocks[id].get("color_top", blocks[id].color))
+
 func bid(n) -> int:
 	return block_id.get(n, 0) if n != null else 0
 
@@ -254,6 +310,10 @@ func make_world(planet: String) -> GlobeWorld:
 	var w := GlobeWorld.new()
 	w.configure(world_settings(planet))
 	return w
+
+## Does this rock give something that stone tools and furnaces can be made of?
+func _is_cobble(id: String) -> bool:
+	return blocks[bid(id)].get("drops", []).any(func(d): return matches("#cobble", d.item))
 
 ## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
 func world_settings(planet: String) -> Dictionary:
@@ -277,12 +337,13 @@ func world_settings(planet: String) -> Dictionary:
 	for i in bs.size(): bi[bs[i].id] = i
 	var out := []
 	for b in bs:
-		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "trees": [], "patches": [], "plants": _plants(b.get("plants", []), 0.5),
+		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "quarry": bid(b.rock if _is_cobble(b.rock) else p.biomes[0].rock), "trees": [], "patches": [], "plants": _plants(b.get("plants", []), 0.5),
 			"heads": _bids(b.get("heads", [])), "strata": _bids(b.get("strata", [])), "snow": bid(b.get("snow")), "crack_fill": bid(b.get("crack_fill")), "lava": bid(b.get("lava"))}
 		for k in ["isles", "arches", "rock_y", "snow_y", "sea", "floes"]: if b.has(k): o[k] = b[k]
 		var land := PackedFloat32Array()
 		for k in LANDS: land.append(b.get("land", {}).get(k, 0.0))
 		o.land = land
+		if b.has("mix"): o.mix = b.mix.map(func(q): return {"top": bid(q.top), "under": bid(q.get("under")), "share": q.share, "size_blocks": int(q.size_blocks), "rock": q.get("rock", false)})
 		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
 		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})
 		for f in b.get("features", []):
@@ -295,12 +356,17 @@ func world_settings(planet: String) -> Dictionary:
 		if o.get("biomes") != null:
 			mask = 0
 			for b in o.biomes: mask |= 1 << int(bi[b])
-		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "biomes": mask})
+		var hosts := {}
+		for h in o.get("hosts", {}): hosts[bid(h)] = bid(o.hosts[h])
+		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "wall": float(o.get("wall", 0.0)), "hosts": hosts, "biomes": mask})
 	cfg.ores = ores
 	cfg.sites = sites[planet]
 	cfg.bands = bs.size() - bs.filter(func(b): return b.get("only", false)).size()
 	for k in p.get("ground", {}): cfg[k] = bid(p.ground[k]) if p.ground[k] is String else int(p.ground[k])
-	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "floor": bid(c.floor), "ceil": bid(c.ceil), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
+	cfg.beds = _bids(p.get("beds", []))
+	cfg.deep_beds = _bids(p.get("deep_beds", []))
+	cfg.geodes = p.get("geodes", []).map(func(q): return {"shell": bid(q.shell), "lining": bid(q.lining), "min_y": int(q.min_y), "max_y": int(q.max_y), "chance": float(q.chance)})
+	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "wall": bid(c.get("wall")), "floor": bid(c.floor), "ceil": bid(c.ceil), "floor2": bid(c.get("floor2")), "ceil2": bid(c.get("ceil2")), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
 	var scatter := []
 	for q in p.get("scatter", []):
 		var f := _wonder(q, bi)

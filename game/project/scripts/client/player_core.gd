@@ -1,7 +1,7 @@
 class_name PlayerCore
 extends Node3D
 ## What every part of the local player shares: where it is, what it looks at, what it holds, what it is in.
-## The player is one object written in layers: PlayerCore > PlayerWalk > PlayerDrive > PlayerHands > Player.
+## The player is one object written in layers: PlayerCore > PlayerWalk > PlayerDrive > PlayerHold > PlayerHands > Player.
 
 const GRAVITY := 27.0
 
@@ -27,6 +27,7 @@ var bob := 0.0
 var tap_w := 0.0
 var tap_space := 0.0
 var sprinting := false
+var sit := {} ## the seat under this player, {"yaw"}: no walking until part_home.gd lets go
 var avatar: Avatar
 var body_yaw := 0.0 ## where the body points; yaw is where the eyes look
 var swings := 0 ## counts arm swings, so others see them

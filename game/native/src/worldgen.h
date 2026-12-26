@@ -19,8 +19,10 @@ struct PlantDef {
 	bool floats = false; // lies on the water
 };
 struct PatchDef { int biome = 0, cell = 256; float cut = 1; };
+struct MixDef { uint16_t top = 0, under = 0; int cell = 32; float cut = 1; bool rock = false; }; // another ground (or cliff) in patches
 struct BiomeDef {
 	uint16_t top = 0, under = 0, rock = 0;
+	uint16_t quarry = 0; // the rock at crash sites, one that tools and furnaces can be made of
 	float land[L_N] = { 0.3f };
 	std::vector<TreeDef> trees;
 	std::vector<PlantDef> plants;
@@ -28,6 +30,7 @@ struct BiomeDef {
 	std::vector<PatchDef> patches;
 	std::vector<uint16_t> heads; // rounded clumps on the sea floor, for reefs
 	std::vector<uint16_t> strata; // coloured rock layers, two blocks each
+	std::vector<MixDef> mix;
 	uint16_t dome = 0;
 	int dome_min = 25, dome_max = 70;
 	float isles = 0, arches = 0; // chance per 256 block cell
@@ -35,13 +38,25 @@ struct BiomeDef {
 	uint16_t snow = 0, crack_fill = 0, lava = 0;
 	bool sea = false, floes = false;
 };
-struct OreDef { uint16_t block = 0; int min_y = 0, max_y = 64, vein = 6; float per_chunk = 4; uint64_t biomes = ~0ULL; };
+struct OreDef {
+	uint16_t block = 0; int min_y = 0, max_y = 64, vein = 6; float per_chunk = 4; uint64_t biomes = ~0ULL;
+	float wall = 0; // how often it shows in cave walls, next to the other ores
+	std::vector<std::pair<uint16_t, uint16_t>> hosts; // rock -> how the ore looks in it
+	uint16_t in(uint16_t rock) const {
+		for (const auto &h : hosts) if (h.first == rock) return h.second;
+		return block;
+	}
+};
 struct CaveDef {
+	uint16_t wall = 0; // the rock all around, so that a cave is one calm place. 0: the rock that is there
 	uint16_t floor = 0, ceil = 0;
+	uint16_t floor2 = 0, ceil2 = 0; // the accent: a few connected patches
 	std::vector<PlantDef> grows, hangs;
 	float share = 0;
 	int lo = 0, hi = 255;
 };
+// A hollow stone ball under the ground, lined with crystal.
+struct GeodeDef { uint16_t shell = 0, lining = 0; int min_y = 10, max_y = 80; float chance = 0; };
 enum Kind { PLANET, MOON, STATION };
 enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM, T_CRYSTAL, T_SPIRE, T_DEAD,
 	T_JUNGLE, T_REDWOOD, T_CHERRY, T_MAPLE, T_BAMBOO, T_MANGROVE, T_CYPRESS, T_BUSH, T_LOG, T_PUFF, T_FLAT,
@@ -113,17 +128,19 @@ struct CellIndex {
 
 struct Generator;
 // Built places. One subclass per file, see places.h.
-inline std::atomic<int> far_cells{ 4 }; // cells of a distant building per step of the land around it; fewer on Low
+inline std::atomic<int> far_cells{ 4 }, far_least{ 2 }; // cells of a distant building per step of the land around it, fewer on Low and Medium; the smallest cell, in blocks
 struct Builder {
 	virtual ~Builder() {}
 	virtual void init(Generator &) {} // choose places, call add_pad
 	virtual void ready(const Generator &) {} // every pad lies in place now, so heights are final
 	virtual void build(const Generator &, std::vector<uint16_t> &, int, int) const {} // write into one column of blocks, runs on worker threads
-	virtual bool far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return false; } // the distant view
+	virtual int far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return 0; } // the distant view: 0 nothing here, 1 ground, 2 water
 	virtual void lights(const Generator &, const std::function<void(int, int, int)> &) const {} // calls f(x, z, light) for every lit block
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
 inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
+struct StarterPlans;
+inline void starter_ring(const Generator &g, std::vector<uint16_t> &b, int sx, int sz, int lx, int lz); // starter.h
 struct Generator {
 	int W = 4096, D = 2048;
 	bool wrap = true;
@@ -134,6 +151,8 @@ struct Generator {
 	std::vector<uint8_t> hmap, bmap; // height in blocks, biome index
 	std::vector<BiomeDef> biomes;
 	std::vector<OreDef> ores;
+	std::vector<GeodeDef> geodes;
+	std::vector<uint16_t> beds, deep_beds; // other kinds of rock lying in the common one; 0 = the common one
 	std::vector<CaveDef> caves;
 	std::vector<std::pair<int, int>> sites;
 	std::vector<int16_t> site_grid; // nearest crash site by 512 block cell, -1 if none is close
@@ -145,7 +164,8 @@ struct Generator {
 	std::vector<uint16_t> layout_ids; // block for each number in the layout
 	bool has_liquid = true, any_over = false;
 	float sea_rgb[3] = { 43, 98, 174 }; // the sea from afar
-	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
+	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // what grows and lies around crash sites
+	std::shared_ptr<StarterPlans> starters;
 
 	std::vector<Feat> feats;
 	std::vector<ScatterDef> scatter;
@@ -241,6 +261,10 @@ struct Generator {
 		is_rock.assign(REG.d.size() + 1, 0);
 		auto rock = [&](uint16_t b) { if (b && b < is_rock.size()) is_rock[b] = 1; };
 		rock(stone); rock(deep);
+		for (uint16_t q : beds) rock(q);
+		for (uint16_t q : deep_beds) rock(q);
+		for (const CaveDef &c : caves) rock(c.wall);
+		for (const OreDef &o : ores) if (o.wall <= 0) rock(o.block); // lumps of other rock, not ores
 		for (auto &b : biomes) {
 			rock(b.rock);
 			for (uint16_t s : b.strata) rock(s);
@@ -789,10 +813,30 @@ struct Generator {
 			} else if (sand && (coast || n > 0.2f) && b.top != sand && !b.floes && s.bank < 0.9f + coast) top = under = sand;
 			return;
 		}
-		if (h < SEA && has_liquid) return;
+		if (h < SEA && has_liquid) { mixed(b, x, z, false, top, under); return; }
 		int ry = b.rock_y == 999 ? 999 : b.rock_y + int(n2(x + 0.5, z + 0.5, 32, 43) * 16.0f), sy = b.snow_y == 999 ? 999 : b.snow_y + int(n2(x + 0.5, z + 0.5, 32, 44) * 12.0f);
 		if (h >= sy && slope < 5 && b.snow) { top = b.snow; under = slope < 3 ? b.snow : rock_of(b, x, z, h); return; }
-		if (slope >= 3 || h >= ry) top = under = rock_of(b, x, z, h);
+		const bool bare = slope >= 3 || h >= ry;
+		if (bare) top = under = rock_of(b, x, z, h);
+		mixed(b, x, z, bare, top, under);
+	}
+	// Ground is never one block from end to end: other kinds lie in it in large patches with round borders.
+	void mixed(const BiomeDef &b, int x, int z, bool bare, uint16_t &top, uint16_t &under) const {
+		for (size_t i = 0; i < b.mix.size(); i++) {
+			const MixDef &m = b.mix[i];
+			if (m.rock != bare) continue;
+			float n = n2(x + 0.5, z + 0.5, m.cell, 460u + uint32_t(i));
+			if (n + 0.2f < m.cut) continue; // the finer noise cannot lift it any more
+			if (n + 0.2f * n2(x + 0.5, z + 0.5, 8, 480u + uint32_t(i)) < m.cut) continue;
+			top = m.top;
+			if (m.under) under = m.under;
+			return;
+		}
+	}
+	// The kind of rock at a height: beds of about 14 blocks that rise and fall, broken by faults.
+	uint16_t bed(const std::vector<uint16_t> &list, int y, int rise, int fault, uint16_t common) const {
+		if (list.empty()) return common;
+		return ((y + rise) / 14) % 4 == 1 ? list[size_t(imod(fault, int(list.size())))] : common; // one other rock per region, every fourth layer
 	}
 
 	// ---- domes, floating islands, arches
@@ -1201,47 +1245,6 @@ struct Generator {
 			}
 		}
 	}
-	// Trees, open ore and food 24 to 60 blocks from every crash site, so nobody starts stuck.
-	void starter_ring(std::vector<uint16_t> &b, int sx, int sz, int lx, int lz) const {
-		Brush w{ b };
-		Rng r{ hash2(sx, sz, seed ^ 2222) };
-		for (int k = 0; k < 24; k++) {
-			int ox = 0, oz = 0, h = 0;
-			bool ok = false;
-			for (int t = 0; t < 40 && !ok; t++) {
-				ox = r.range(121) - 60;
-				oz = r.range(121) - 60;
-				int d2 = ox * ox + oz * oz;
-				if (d2 < 26 * 26 || d2 > 60 * 60) continue;
-				h = int(height_f(imod(sx + ox, W), sz + oz));
-				ok = h > SEA || !has_liquid;
-			}
-			if (!ok) continue;
-			int x = lx + ox, z = lz + oz;
-			if (x < -6 || z < -6 || x > CS + 6 || z > CS + 6) { r.next(); continue; }
-			Rng rr{ r.next() };
-			const BiomeDef &bd = biomes[biome_at(imod(sx + ox, W), sz + oz)];
-			if (k < 10) {
-				uint16_t ore = k < 3 ? s_iron : (k < 5 ? s_copper : (k < 7 ? s_coal : (bd.rock ? bd.rock : stone)));
-				uint16_t rock = bd.rock ? bd.rock : stone;
-				for (int dy = -2; dy <= 0; dy++)
-					for (int dz = -1; dz <= 1; dz++)
-						for (int dx = -1; dx <= 1; dx++)
-							if (uint16_t *c = w.cell(x + dx, h + dy, z + dz)) *c = rock;
-				static const int P[6][3] = { { 0, 1, 0 }, { 1, 1, 0 }, { 0, 1, 1 }, { 0, 2, 0 }, { -1, 1, 0 }, { 0, 1, -1 } };
-				for (int i = 0; i < 6; i++)
-					if (uint16_t *c = w.cell(x + P[i][0], h + P[i][1], z + P[i][2])) *c = i < 4 ? ore : rock;
-			} else if (k < 17) {
-				TreeDef t;
-				t.kind = T_OAK; t.log = s_log; t.leaves = s_leaves;
-				if (uint16_t *c = w.cell(x, h, z)) if (!*c) *c = bd.under;
-				tree(w, x, h + 1, z, t, rr);
-			} else {
-				if (uint16_t *c = w.cell(x, h, z)) if (!*c) *c = bd.under;
-				w.put(x, h + 1, z, s_food, false);
-			}
-		}
-	}
 	ColPtr finish(std::vector<uint16_t> &b) const {
 		auto c = std::make_shared<Column>();
 		for (int s = 0; s < SECS; s++) c->sec[s] = Section::pack(&b[size_t(s) * CS * CS * CS]);
@@ -1263,9 +1266,54 @@ struct Generator {
 			return;
 		}
 	}
+	// One vein: a lump of ore around its middle, never further out than LODE blocks.
+	static constexpr int LODE = 5;
+	void lode(std::vector<uint16_t> &b, int ox, int oy, int oz, const OreDef &od, int vein, Rng r, const CaveDef *cave) const {
+		if (ox < -LODE || oz < -LODE || ox >= CS + LODE || oz >= CS + LODE) return;
+		int x = ox, y = oy, z = oz;
+		for (int v = vein + vein / 2; v > 0; v--) { // some steps meet ore that is there already
+			if (x >= 0 && z >= 0 && x < CS && z < CS && y > 0 && y < WH) {
+				uint16_t &c = b[sidx(x, y, z)];
+				if (c && ((c < is_rock.size() && is_rock[c]) || (cave && (c == cave->floor || c == cave->ceil || c == cave->floor2 || c == cave->ceil2)))) c = od.in(c);
+			}
+			switch (r.range(7)) {
+				case 0: x++; break;
+				case 1: x--; break;
+				case 2: z++; break;
+				case 3: z--; break;
+				case 4: y++; break;
+				case 5: y--; break;
+				default: x = ox; y = oy; z = oz;
+			}
+			if (std::abs(x - ox) > LODE || std::abs(z - oz) > LODE) { x = ox; y = oy; z = oz; }
+		}
+	}
+	// A vein in the wall of a cave: any ore that belongs at this height, the common ones more often.
+	void wall_lode(std::vector<uint16_t> &b, int x, int y, int z, int biome, Rng r, const CaveDef *cave) const {
+		auto fits = [&](const OreDef &o) { return o.wall > 0 && y >= o.min_y && y <= o.max_y && (o.biomes >> biome & 1); };
+		float all = 0;
+		for (const OreDef &o : ores) if (fits(o)) all += o.wall;
+		float pick = r.f() * all;
+		for (const OreDef &o : ores)
+			if (fits(o) && (pick -= o.wall) < 0) { lode(b, x, y, z, o, std::min(o.vein, 8), Rng{ r.next() }, cave); return; }
+	}
+	bool other(int x, int y, int z) const { return n2(x + 0.5, z + 0.5, 16, 470u + uint32_t(y >> 4)) > 0.38f; }
+	void geode(std::vector<uint16_t> &b, int ox, int oy, int oz, const GeodeDef &g, int bx, int bz, Rng r) const {
+		const float rad = 4.0f + 2.6f * r.f(), sx = 0.85f + 0.3f * r.f(), sy = 0.85f + 0.3f * r.f();
+		for (int y = std::max(3, oy - 8); y <= oy + 8; y++)
+			for (int z = std::max(0, oz - 8); z <= std::min(CS - 1, oz + 8); z++)
+				for (int x = std::max(0, ox - 8); x <= std::min(CS - 1, ox + 8); x++) {
+					float dx = (x - ox) * sx, dy = (y - oy) * sy, dz = float(z - oz), d = std::sqrt(dx * dx + dy * dy + dz * dz) + h01(hash3(bx + x, y, bz + z, seed ^ 4407)) * 0.7f;
+					if (d > rad + 1.0f) continue;
+					uint16_t &c = b[sidx(x, y, z)];
+					if (d > rad) { if (c && c != water) c = g.shell; }
+					else if (d > rad - 1.1f) c = other(bx + x, y, bz + z) ? g.shell : g.lining;
+					else c = 0;
+				}
+	}
 	const CaveDef *cave_style(int x, int z) const {
 		if (caves.empty()) return nullptr;
-		float n = clampf((n2(x + 0.5, z + 0.5, 128, 61) * 0.8f + n2(x + 0.5, z + 0.5, 512, 62) * 0.5f) * 1.1f + 0.5f, 0.0f, 0.999f);
+		float n = clampf((n2(x + 0.5, z + 0.5, 256, 61) * 0.8f + n2(x + 0.5, z + 0.5, 1024, 62) * 0.5f) * 1.1f + 0.5f, 0.0f, 0.999f);
 		for (const CaveDef &c : caves) { if (n < c.share) return &c; n -= c.share; }
 		return nullptr;
 	}
@@ -1280,8 +1328,11 @@ struct Generator {
 				float dx = float(gap_x(wx, f.x)), dz = float(wz - f.z), d = std::sqrt(dx * dx + dz * dz) / f.r;
 				double fx = wx + 0.5, fz = wz + 0.5;
 				const int h = int(surf(x, z).h);
-				if (d < 1.15f && h > SEA - 40) {
+				if (d < 1.3f && h > SEA - 40) {
 					d += n2(fx, fz, 32, 120) * 0.22f + n2(fx, fz, 8, 121) * 0.05f;
+					// the whole hall is cut into one rock: a, unless a shines
+					if (f.a && !REG[f.a].light && d < 1.12f)
+						for (int y = std::max(4, int(low) - 4); y <= std::min(int(cy + f.H * 1.25f) + 3, h - 6); y++) b[sidx(x, y, z)] = f.a;
 					if (d < 1) {
 						float up = std::sqrt(1 - d * d) * f.H;
 						int y1 = std::min(int(cy + up * (0.8f + n2(fx, fz, 16, 122) * 0.35f)), h - 6), y0 = std::max(5, int(low + (d > 0.62f ? (d - 0.62f) * f.H * 1.3f : 0.0f) + n2(fx, fz, 16, 123) * 3));
@@ -1289,17 +1340,15 @@ struct Generator {
 						bool column = d < 0.85f && pillars(fx, fz, 64, 6700, 0.35f, 3, 7, 1, 1, false) > 0.2f;
 						if (!column)
 							for (int y = y0; y <= y1; y++) b[sidx(x, y, z)] = f.b && y <= lake ? f.b : 0;
-						uint32_t q = hash2(wx, wz, seed ^ 6800);
-						if (f.a && y0 > 6 && (n2(fx, fz, 16, 124) > (REG[f.a].light ? 0.42f : 0.1f) || (column && !REG[f.a].light))) {
+						if (f.a && REG[f.a].light && y0 > 6 && n2(fx, fz, 16, 124) > 0.42f) { // what shines lies in a few patches
 							for (int y = y0 - 2; y < y0; y++) b[sidx(x, y, z)] = f.a;
 							if (y1 < h - 7 && y1 > y0) for (int y = y1 + 1; y < y1 + 3; y++) b[sidx(x, y, z)] = f.a;
 						}
 						if (f.c && y1 > y0 + 6 && !column) {
-							float p = pillars(fx, fz, 32, 6900, 0.6f, 2, 5, f.H * 0.2f, f.H * 0.7f, true);
+							float p = pillars(fx, fz, 32, 6900, 0.4f, 2, 5, f.H * 0.2f, f.H * 0.7f, true);
 							for (int k = 0; k < int(p) && y0 + k < y1; k++) b[sidx(x, y0 + k, z)] = f.c;
-							p = pillars(fx, fz, 32, 6901, 0.6f, 2, 5, f.H * 0.15f, f.H * 0.6f, true);
+							p = pillars(fx, fz, 32, 6901, 0.4f, 2, 5, f.H * 0.15f, f.H * 0.6f, true);
 							for (int k = 0; k < int(p) && y1 - k > y0; k++) b[sidx(x, y1 - k, z)] = f.c;
-							if (q % 90 == 0) b[sidx(x, y1, z)] = f.c;
 						}
 					}
 				}
@@ -1385,10 +1434,17 @@ struct Generator {
 				const uint16_t rock0 = bd.rock ? bd.rock : stone;
 				int wob = layered ? int((n2(wx, wz, 256, 41) + 1.0f) * 7.0f) : 0;
 				size_t band = layered ? size_t(wob) / 2 % bd.strata.size() : 0; // goes up by one every second block
+				const int rise = beds.empty() ? 0 : 64 + int(n2(wx + 0.5, wz + 0.5, 128, 52) * 26.0f), fault = beds.empty() ? 0 : int((n2(wx + 0.5, wz + 0.5, 512, 53) + 1.0f) * 11.0f);
+				uint16_t mid = rock0, low = deep;
+				const CaveDef *cave = solid || h < 30 ? nullptr : cave_style(wx, wz);
+				const bool one_rock = cave && (cave->wall || cave->floor || cave->floor2 || cave->ceil2); // no layers of other rock in a cave that has a look of its own
+				const int wall_lo = cave && cave->wall ? std::max(4, cave->lo) : 999, wall_hi = cave && cave->wall ? std::min({ cave->hi, h - 12, SEA + 10 }) : 0;
 				if (!solid) { pillar(c1, x, z, v1); pillar(c2, x, z, v2); pillar(c3, x, z, v3); }
 				for (int y = 0; y <= h; y++) {
 					if (layered && y > 0 && ((y + wob) & 1) == 0 && ++band == bd.strata.size()) band = 0;
-					uint16_t id = y == h ? top : (y > h - soil ? under : (deep && y < deep_y ? deep : (layered && y > SEA - 30 ? bd.strata[band] : rock0)));
+					if (!one_rock && (y == 0 || (y + rise) % 14 == 0)) { mid = bed(beds, y, rise, fault, rock0); low = bed(deep_beds, y, rise, fault, deep); }
+					uint16_t id = y == h ? top : (y > h - soil ? under : (deep && y < deep_y ? low : (layered && y > SEA - 30 ? bd.strata[band] : mid)));
+					if (y >= wall_lo && y <= wall_hi) id = cave->wall;
 					if (y < 2 || (y < 4 && (hash3(wx, y, wz, seed) & 1))) id = bedrock;
 					else if (solid || (shore && y > 34)) {}
 					else if (y < h - (drowned ? 5 : 0)) {
@@ -1454,6 +1510,13 @@ struct Generator {
 			for (int gx = -1; gx <= 2; gx++) {
 				int wx = imod(bx + gx * 16, W), wz = bz + gz * 16;
 				int bi = biome_at(wx + 8, wz + 8);
+				for (size_t o = 0; o < geodes.size(); o++) {
+					Rng r{ hash3(wx, int(o), wz, seed ^ 901) };
+					if (r.f() >= geodes[o].chance) continue;
+					int ox = gx * 16 + r.range(16), oz = gz * 16 + r.range(16), oy = geodes[o].min_y + r.range(geodes[o].max_y - geodes[o].min_y + 1);
+					if (wz + 8 < 0 || wz + 8 >= D || site_dist(imod(bx + ox, W), bz + oz) < 60 || height_f(imod(bx + ox, W), bz + oz) < oy + 14) continue;
+					geode(b, ox, oy, oz, geodes[o], bx, bz, r);
+				}
 				for (size_t o = 0; o < ores.size(); o++) {
 					const OreDef &od = ores[o];
 					if (!(od.biomes >> bi & 1)) continue;
@@ -1461,16 +1524,7 @@ struct Generator {
 					int cnt = int(od.per_chunk) + (r.f() < od.per_chunk - std::floor(od.per_chunk) ? 1 : 0);
 					for (int k = 0; k < cnt; k++) {
 						int ox = gx * 16 + r.range(16), oz = gz * 16 + r.range(16), oy = od.min_y + r.range(od.max_y - od.min_y + 1);
-						for (int v = 0; v < od.vein; v++) {
-							if (ox >= 0 && oz >= 0 && ox < CS && oz < CS && oy > 0 && oy < WH) {
-								uint16_t &c = b[sidx(ox, oy, oz)];
-								if (c < is_rock.size() && is_rock[c]) c = od.block;
-							}
-							int a = r.range(6);
-							ox += a == 0 ? 1 : (a == 1 ? -1 : 0);
-							oz += a == 2 ? 1 : (a == 3 ? -1 : 0);
-							oy += a == 4 ? 1 : (a == 5 ? -1 : 0);
-						}
+						lode(b, ox, oy, oz, od, od.vein, Rng{ r.next() }, nullptr);
 					}
 				}
 			}
@@ -1481,18 +1535,31 @@ struct Generator {
 			for (int z = 0; z < CS; z++)
 				for (int x = 0; x < CS; x++) {
 					const CaveDef *c = st[x + z * CS];
-					if (!c) continue;
-					int h = std::min(int(S(x, z).h) - 3, c->hi), i0 = sidx(x, 0, z);
+					int h = int(S(x, z).h) - 3, i0 = sidx(x, 0, z);
 					uint16_t below = b[i0 + 3 * CS * CS];
+					// Ore shows in the walls, so a walk through a cave always pays.
+					for (int y = 4; y < h; y++) {
+						uint16_t me = b[i0 + y * CS * CS];
+						const bool open = me == 0 || (me == water && water), was = below == 0 || (below == water && water);
+						if (open != was) {
+							uint32_t q = hash3(bx + x, y, bz + z, seed ^ 4405);
+							if (q % 170 == 0) wall_lode(b, x, open ? y - 1 : y, z, S(x, z).biome, Rng{ q }, c);
+						}
+						below = me;
+					}
+					if (!c) continue;
+					h = std::min(h, c->hi);
+					below = b[i0 + 3 * CS * CS];
 					for (int y = 4; y < h; y++) {
 						uint16_t me = b[i0 + y * CS * CS];
 						if (y >= c->lo && me == 0 && below && below < is_rock.size() && is_rock[below]) {
-							if (c->floor) b[i0 + (y - 1) * CS * CS] = c->floor;
+							if (uint16_t f = other(bx + x, y, bz + z) && c->floor2 ? c->floor2 : c->floor) // three deep, so that high steps show it too
+								for (int k = 1; k <= 3 && y - k > 3; k++) { uint16_t &u = b[i0 + (y - k) * CS * CS]; if (u && u < is_rock.size() && is_rock[u]) u = f; else break; }
 							int room = 1;
 							while (room < 6 && b[i0 + (y + room) * CS * CS] == 0) room++;
 							grow(b, c->grows, x, y, z, bx + x, bz + z, room - 1, 1, Rng{ hash3(bx + x, y, bz + z, seed ^ 4401) }, false);
 						} else if (y >= c->lo && me && me < is_rock.size() && is_rock[me] && below == 0) {
-							if (c->ceil) b[i0 + y * CS * CS] = c->ceil;
+							if (uint16_t f = other(bx + x, y, bz + z) && c->ceil2 ? c->ceil2 : c->ceil) b[i0 + y * CS * CS] = f;
 							int room = 1;
 							while (room < 8 && y - 1 - room > 0 && b[i0 + (y - 1 - room) * CS * CS] == 0) room++;
 							grow(b, c->hangs, x, y - 1, z, bx + x, bz + z, room - 1, -1, Rng{ hash3(bx + x, y, bz + z, seed ^ 4402) }, false);
@@ -1594,7 +1661,7 @@ struct Generator {
 				int dx = st.first - (bx + 16), dz = st.second - (bz + 16);
 				if (dx > W / 2) dx -= W;
 				if (dx < -W / 2) dx += W;
-				if (std::abs(dx) < 90 && std::abs(dz) < 90) starter_ring(b, st.first, st.second, dx + 16, dz + 16);
+				if (std::abs(dx) < 90 && std::abs(dz) < 90) starter_ring(*this, b, st.first, st.second, dx + 16, dz + 16);
 			}
 		for (const auto &p : builders) p->build(*this, b, bx, bz);
 	}
@@ -1615,7 +1682,8 @@ struct Generator {
 	}
 
 	// Colour of the ground seen from far away. Used by distant terrain, globes and the map.
-	// side: colour of a cliff face below this point. Returns the block light shining from the ground, 0 to 15.
+	// side: colour of a cliff face below this point. Returns the block light shining from the ground, 0 to 15,
+	// or for distant terrain (step above 0) 16 where it is open water, 18 where small water melts into its banks.
 	int far_sample(int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side = nullptr) const {
 		x = imod(x, W);
 		z = std::min(D - 1, std::max(0, z));
@@ -1626,19 +1694,20 @@ struct Generator {
 		top_blocks(s, x, z, int(h), 0, top, under);
 		const BiomeDef &bd = biomes[s.biome];
 		const BlockDef *c = &REG[top];
-		for (const auto &p : builders) if (p->far(*this, x, z, step, h, rgb, side)) return 0;
+		for (const auto &p : builders) if (const int f = p->far(*this, x, z, step, h, rgb, side)) return f == 2 && step ? 16 : 0;
 		uint32_t q = hash2(x, z, 99);
 		float shade = 0.95f + 0.10f * h01(q);
 		uint8_t band[3];
 		const bool layered = !bd.strata.empty() && h > SEA && !s.wet;
 		if (layered) far_layers(bd, int(h), band);
 		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[s.paint ? s.paint : rock_of(bd, x, z, int(h) - 2)], 0.95f); }
-		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return REG[s.fluid].light; }
+		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return s.fluid ? REG[s.fluid].light : (step ? 16 : 0); }
 		if (has_liquid && h < SEA) {
 			if (ice && (edge_dist(x, z) < D / 26 || (bd.floes && n2(x + 0.5, z + 0.5, 32, 46) > 0.02f))) c = &REG[ice];
 			else {
 				const struct { float r, g, b; } wd = { sea_rgb[0], sea_rgb[1], sea_rgb[2] };
 				float k = clampf((SEA - h) / 34.0f, 0.0f, 1.0f);
+				bool open = step > 0;
 				float r = lerpf(wd.r * 0.95f, wd.r * 0.40f, k), g = lerpf(std::min(255.0f, wd.g * 1.12f), wd.g * 0.55f, k), bl = lerpf(wd.b, wd.b * 0.68f, k);
 				if (bd.sea && k < 0.8f && !bd.heads.empty()) { // reefs shine through
 					const BlockDef &cd = REG[bd.heads[q % bd.heads.size()]];
@@ -1649,14 +1718,15 @@ struct Generator {
 					const BlockDef &land = REG[bd.top];
 					float a = 0.75f * (1.0f - smooth(5.0f, 16.0f, SEA - h));
 					r = lerpf(r, land.r, a); g = lerpf(g, land.g, a); bl = lerpf(bl, land.b, a);
+					open = open && a < 0.3f;
 				}
 				rgb[0] = uint8_t(r); rgb[1] = uint8_t(g); rgb[2] = uint8_t(bl);
 				h = SEA;
-				return 0;
+				return open ? 16 : (step ? 18 : 0); // 18: water that melts into its banks
 			}
 			h = SEA;
 		} else if (step && bd.canopy > 0.01f && h < bd.rock_y && !s.clear) {
-			float cover = std::min(0.92f, bd.canopy * 2.6f), roll = h01(mix32(q + 5));
+			float cover = std::min(0.92f, bd.canopy * 2.6f), roll = h01(mix32((step == 4 ? hash2(x >> 3, z >> 3, 99) : q) + 5)); // close by, a crown is two cells wide
 			if (roll < cover) {
 				float w = roll / cover * bd.canopy;
 				const TreeDef *t = nullptr;

@@ -5,22 +5,21 @@ from make_textures import EDGE, N, X, Y, bevel, cells, polished, rgb, rng, smoot
 
 
 def streaks(T, k=0.7, share=0.25):
-    for x in range(16):
-        if T.r.random() < share: n = int(T.r.integers(4, 13)); T.t[1:n, x] -= k
+    from make_textures import UP, marks
+    marks(T, round(share * 9), UP, -k, 2, area=T.t == 0)
 
-def slab(T, b): smooth(T, 0.7); T.t[0] += 0.7; T.t[15] -= 1.3; T.t[:, 15] -= 0.8; streaks(T, 0.5); [T.t.__setitem__((y, x), T.t[y, x] - 1.2) for x, y in ((3, 3), (12, 3), (3, 12), (12, 12))]
+def slab(T, b): streaks(T, 0.4); T.t[15] = -0.9; T.t[:, 15] = -0.6; [T.t.__setitem__((y, x), T.t[y, x] - 1.2) for x, y in ((3, 3), (12, 3), (3, 12), (12, 12))]
 def asphalt(T, b):
-    stone(T, 0.6, 0.35); T.t[T.r.random((N, N)) < 0.07] += 0.8
-    if "line" in b: T.put(((X == 7) | (X == 8)) & (T.r.random((N, N)) < 0.88), b["line"], np.where(X == 7, 0.3, -0.3))
+    stone(T, 0.6)
+    if "line" in b: T.put((X == 7) | (X == 8), b["line"])
 def paving(T, b):
     o = np.where(Y < 8, 0, 4); ids = (Y // 8) * 2 + (X + o) // 8 % 2
-    T.t += np.array([0.4, -0.3, -0.1, 0.5])[ids]; T.t[Y % 8 == 0] += 0.6; T.t[(Y % 8 == 7) | ((X + o) % 8 == 7)] -= 1.6; streaks(T, 0.3, 0.1)
+    T.t += np.array([0.35, -0.15, 0.05, 0.3])[ids]; from make_textures import DASH, marks; marks(T, 4, DASH, -0.45, 1); T.t[(Y % 8 == 0)] += 0.35; T.t[(Y % 8 == 7) | ((X + o) % 8 == 7)] = -1.4
 def ashlar(T, b):
     """Two courses of large cut stones."""
     o = np.where(Y < 8, 0, 6); bx = (X + o) % 16; ids = (Y // 8) * 2 + (bx > 9)
-    pid, _ = cells(T.r, 4, 4); T.t += np.array([0.35, -0.35, -0.15, 0.45])[ids] + tones(T.r, 16, [-0.4, 0, 0, 0.35])[pid]
-    T.t[Y % 8 == 0] += 0.8; T.t[(bx == 0) | (bx == 10)] += 0.35; T.t[(Y % 8 == 7) | (bx == 9) | (bx == 15)] -= 1.6
-    if "worn" in b["id"] or "temple" in b["id"]: T.t[T.r.random((N, N)) < 0.10] -= 1.2
+    T.t += np.array([0.35, -0.15, 0.05, 0.3])[ids]; from make_textures import DASH, marks as mk; mk(T, 4, DASH, -0.45, 1); T.t[Y % 8 == 0] += 0.35; T.t[(Y % 8 == 7) | (bx == 9) | (bx == 15)] = -1.4
+    if "worn" in b["id"] or "temple" in b["id"]: from make_textures import CLOD, marks; marks(T, 4, CLOD, -0.7, 1)
 def banded(T, b):
     pid, _ = cells(T.r, 3, 3); wob = np.round(tones(T.r, 9, [0, 1, 0, 1])[pid]).astype(int); band = np.array([0.8, 0.8, 0, -0.4, -0.4, -0.9, 0.3, 0.3, 0.3, 1.0, 0, -0.7, -0.7, 0.2, 0.5, -0.2]); T.t += band[(Y + wob) % 16]
 def carved(T, b):
@@ -30,7 +29,7 @@ def inlay(T, b): smooth(T, 0.4); q = np.abs(X - 7.5) + np.abs(Y - 7.5); T.put((q
 def sheet(T, b):
     polished(T); streaks(T, 0.5, 0.2)
     for x in (2, 7, 12): T.t[2, x] += 1.2; T.t[3, x] -= 0.9; T.t[12, x] += 1.2; T.t[13, x] -= 0.9
-def rust(T, b): pid, seam = cells(T.r, 5, 5, 0.95); lv = tones(T.r, 25, [-1.4, -0.6, 0, 0.5, 1.2])[pid]; T.t += lv; T.put(lv > 1, "#b56a34", -0.2); T.t[15] -= 0.8
+def rust(T, b): from make_textures import SPOT, marks; marks(T, 4, SPOT, -0.8, 1); marks(T, 3, SPOT, 0, 1, "#b56a34")
 def ribbed(T, b):
     T.t += np.choose(X % 4, [0.9, 0.2, -1.4, -0.4]); T.t[0] -= 1.2; T.t[15] -= 1.6; pid, _ = cells(T.r, 5, 5); T.put(np.isin(pid, [3, 17]) & (EDGE > 0), "#74452a", np.choose(X % 4, [0.6, 0, -1.2, -0.3]))
 def lattice(T, b):
@@ -53,10 +52,10 @@ def hazard(T, b): T.put(((X + Y) // 4) % 2 == 0, b["line"], np.where(Y == 0, 0.8
 def tiles(T, b):
     """Round roof tiles, each row half a tile further."""
     o = np.where((Y // 4) % 2 == 0, 0, 2); ids = (Y // 4) * 4 + (X + o) // 4 % 4
-    T.t += tones(T.r, 16, [-0.7, -0.2, 0.2, 0.7])[ids] + np.array([0.4, 0.8, 0.0, -1.0])[(X + o) % 4]; T.t[Y % 4 == 3] -= 1.6; T.t[Y % 4 == 0] += 0.3
-def thatch(T, b): T.t += tones(T.r, 64, [-1.1, -0.5, 0, 0.5, 1.0])[(X * 7 + (Y // 4) * 13 + X // 3) % 64]; T.t[Y % 8 == 7] -= 1.6; T.t[Y % 8 == 0] += 0.7
+    T.t += tones(T.r, 16, [0, 0, 0.3, -0.3])[ids] + np.array([0.3, 0.3, 0.0, -0.8])[(X + o) % 4]; T.t[Y % 4 == 3] = -1.3
+def thatch(T, b): from make_textures import UP, marks; T.used = Y % 8 == 7; marks(T, 5, UP, -0.7, 1); marks(T, 4, UP, 0.7, 1); T.t[Y % 8 == 7] = -1.2
 def plaster(T, b):
-    smooth(T, 0.7); pid, _ = cells(T.r, 5, 5); chip = np.isin(pid, [6, 18]); T.t[chip] -= 1.1; T.t[np.roll(chip, 1, 0) & ~chip] += 0.6; streaks(T, 0.3, 0.12)
+    from make_textures import SPOT, marks; from make_textures import DASH, patches; patches(T, 0.22); marks(T, 1, SPOT, -0.9, 1); marks(T, 3, DASH, -0.45, 1); marks(T, 2, DASH[3:4], 0.5, 1); T.t[15] = -0.6
 def timber(T, b):
     smooth(T, 0.6); m = (EDGE < 3); T.put(m, b["line"], np.where((X == 0) | (Y == 0), 0.8, np.where(EDGE == 2, -1.0, 0.1)) + np.where((X + Y * 3) % 7 == 0, -0.5, 0)); T.t[3, 3:13] -= 0.9
 def awning(T, b): T.put((X // 4) % 2 == 0, b["line"], np.where(Y > 12, -0.7, 0.1)); T.t[X % 4 == 0] += 0.5; T.t[Y > 12] -= 0.8; T.t[0] += 0.5
@@ -71,4 +70,4 @@ PAINT["asphalt_line"] = asphalt
 
 def moss(T, b):
     r = rng(b["id"], "moss"); pid, _ = cells(r, 5, 5, 0.95); on = r.random(25) < 0.34; on[:5] |= r.random(5) < 0.5
-    T.put(on[pid], b["moss"], tones(r, 25, [-0.9, -0.2, 0.4, 0.9])[pid]); m = on[pid]; T.t[np.roll(m, 1, 0) & ~m] -= 0.8
+    from palette import vivid; m = on[pid]; T.put(m, vivid(b["moss"]), np.where(m & ~np.roll(m, -1, 0), -0.8, 0))
