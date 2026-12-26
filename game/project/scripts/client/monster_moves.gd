@@ -79,7 +79,6 @@ static func _shade(n: Beast, dt: float, see: Variant) -> void:
 		_r(n, MonsterShapes.H_HAND + i, -0.45 - 0.35 * fast - 0.3 * w + n._flop.x * 0.2, 0, 0)
 	n._eyes(MonsterShapes.H_EYES)
 
-## Zombies drag one leg and hold their arms out. Skeletons walk upright, carry the bow low and draw it before a shot.
 static func _bug(n: Beast, dt: float) -> void:
 	var on := clampf(n.go / 0.3, 0.0, 1.0)
 	n.phase = fposmod(n.phase + dt * n.go / (n.sh.info.leg * 3.2), 1.0)
