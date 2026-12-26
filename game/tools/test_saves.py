@@ -267,6 +267,28 @@ def case_vanished_block():
     ok("a changed planet list stops the update", not c["ok"] and c["code"] == "content", c["message"])
 
 
+def case_clothes():
+    """Clothes are saved as ["back", 1, 15], which looks like an item and is none."""
+    def give(d, old, new):
+        db = sqlite3.connect(d + "/world.db")
+        k, v = db.execute("SELECT id, data FROM players").fetchone()
+        assert old in v, old
+        db.execute("UPDATE players SET data=? WHERE id=?", (v.replace(old, new, 1), k))
+        db.commit()
+        db.close()
+    d = world("clothes")
+    give(d, "{", '{"more": {"wardrobe": {"own": [["outfit", 2, 3, 4, 17], ["back", 1, 15], ["head", 4, 14]], "base": PackedByteArray()}},')
+    c = check(d)
+    ok("clothes are not taken for items", c["ok"], c["message"])
+    db = sqlite3.connect(d + "/world.db")
+    ok("and are still there", '["back", 1, 15]' in db.execute("SELECT data FROM players").fetchone()[0])
+    db.close()
+    d = world("unknown")
+    give(d, '"inv": [', '"inv": [["no_such_thing", 1, 0], ')
+    c = check(d)
+    ok("an item that vanished from a bag still stops the update", not c["ok"] and "no_such_thing" in c["message"], c["message"])
+
+
 def case_managed():
     d = world("managed")
     s = Server(d, PROJECT, "--managed")

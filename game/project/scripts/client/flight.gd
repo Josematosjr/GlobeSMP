@@ -335,7 +335,7 @@ func _air(v: Dictionary, dt: float) -> void:
 	if way != Vector3.ZERO: # by itself: turn there and climb out of the air
 		var e := wrapf(atan2(-way.x, -way.z) - p.yaw, -PI, PI) if Vector2(way.x, way.z).length() > 0.05 else 0.0
 		rates.y = lerpf(rates.y, clampf(-e * 1.6, -0.9, 0.9), 1.0 - exp(-4.2 * dt))
-		var up_to := asin(clampf(way.y, -1, 1)) if station else clampf(asin(clampf(way.y, -1, 1)), 0.7, 1.15)
+		var up_to := asin(clampf(way.y, -1, 1)) if station or auto.to == Autopilot.HOME and p.view.body == int(auto.home().get("b", -1)) else clampf(asin(clampf(way.y, -1, 1)), 0.7, 1.15)
 		tilt = clampf((up_to - p.pitch) * 1.8, -0.8, 0.8)
 		fast = 1.0
 	if absf(tilt) < 0.02 and absf(p.pitch) < 0.05: tilt = -p.pitch * 1.4 # nearly level: finish it

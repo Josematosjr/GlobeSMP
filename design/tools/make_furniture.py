@@ -159,6 +159,10 @@ def box_of(n):
     return {"use": "chest", "slots": n, "stats": [("box", f"{n} slots")]}
 
 
+def closet(n):  # storage where one also changes clothes, see scripts/wear.gd
+    return {**box_of(n), "stats": [("box", f"{n} slots"), ("bag", "Change your clothes here")]}
+
+
 def lamp(id, name, info, recipe, light, **k):
     piece(id, name, info + " Right click switches it on and off.", recipe, use="lamp", on={"light": light, "model": id + "_on", "hint": "Switch off"}, stats=[("light", "Gives bright light when it is on" if light > 10 else "Gives some light when it is on")], **k)
 
@@ -174,14 +178,22 @@ piece("bed", "Camp Bed", "Right click to come back here after an accident, for a
 
 piece("nightstand", "Nightstand", "Two small drawers beside the bed.", "4 #planks,1 copper_ingot", boxes=[[0.5, 0, 0.5, 15.5, 16, 14.8]], turns=4, **box_of(9))
 piece("dresser", "Dresser", "Three wide drawers.", "6 #planks,1 copper_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, **box_of(18))
-piece("wardrobe", "Wardrobe", "Room for every suit and helmet. Two blocks high.", "8 #planks,1 copper_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], **box_of(36))
+piece("wardrobe", "Wardrobe", "Room for every suit and helmet. Two blocks high.", "8 #planks,1 copper_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], dress=True, **closet(36))
+piece("mirror_wardrobe", "Mirror Wardrobe", "Sliding mirror doors with light above. Two blocks wide and two high.", "8 #planks,4 glass,2 iron_ingot,1 torch", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, light=7, cells=[{}, {"at": [1, 0, 0], "model": "", "light": 0}, {"at": [0, 1, 0], "model": "", "light": 0}, {"at": [1, 1, 0], "model": "", "light": 0}], color="#d6d2cc", dress=True, **closet(54))
+piece("armoire", "Armoire", "An old one with carved doors and brass feet. Two blocks high.", "8 #planks,2 gold_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], color="#7b5234", dress=True, **closet(36))
+piece("open_closet", "Walk-in Closet", "Everything in sight: coats, shelves, shoes. Two blocks wide and two high.", "8 #planks,3 #wool,2 iron_ingot,1 torch", boxes=[[0, 0, 0, 16, 16, 14]], turns=4, light=8, cells=[{}, {"at": [1, 0, 0], "model": "", "light": 0}, {"at": [0, 1, 0], "model": "", "light": 0}, {"at": [1, 1, 0], "model": "", "light": 0}], dress=True, **closet(54))
+piece("suit_locker", "Suit Locker", "From the changing rooms of the station. Two blocks high.", "5 iron_ingot,2 aluminium_ingot,1 glass,1 circuit", boxes=[[0.2, 0, 0, 15.8, 16, 15]], turns=4, light=8, cells=[{}, {"at": [0, 1, 0], "model": "", "light": 0}], color="#d6d2cc", tool="pickaxe", hard=1.5, dress=True, **closet(36))
+piece("clothes_rail", "Clothes Rail", "A wardrobe without walls, on wheels. Two blocks high.", "3 iron_ingot,2 #wool", boxes=[[0.4, 0, 3, 15.6, 16, 13]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[0.4, 0, 5, 15.6, 11, 11]]}], color="#4a4854", tool="pickaxe", hard=0.6, dress=True, **closet(18))
+piece("vanity_table", "Vanity Table", "A mirror with lights around it and a drawer below.", "4 #planks,2 glass,1 copper_ingot,1 torch", boxes=[[0, 0, 1, 16, 12, 15]], turns=4, light=9, cells=[{}, {"at": [0, 1, 0], "model": "", "light": 0, "boxes": [[1.4, 0, 1, 14.6, 13, 3]], "solid": False}], color="#eceae4", **box_of(9))
+piece("standing_mirror", "Standing Mirror", "Shows you from head to toe. Two blocks high.", "2 glass,2 #planks,1 copper_ingot", boxes=[[2, 0, 4, 14, 16, 12]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[2, 0, 5, 14, 14, 10]]}], hard=0.5)
+piece("wall_mirror", "Wall Mirror", "A round mirror for the hall.", "1 glass,1 copper_ingot", boxes=[[1.6, 1.6, 0, 14.4, 14.4, 1.4]], solid=False, color="#cf9d45", tool=None, hard=0.2, **WALL)
 piece("locker", "Locker", "Steel storage from the hangar. Two blocks high.", "5 iron_ingot", boxes=[[0.4, 0, 0.4, 15.6, 16, 15]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[0.4, 0, 0.4, 15.6, 15.4, 15]]}], color="#d6d2cc", tool="pickaxe", hard=1.5, **box_of(36))
 piece("bookcase", "Bookcase", "Shelves full of books. Two blocks high.", "6 #planks,3 book", boxes=[[0, 0, 0, 16, 16, 8]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": ""}], **box_of(18))
 piece("wall_shelf", "Wall Shelf", "Hangs on a wall and holds a few things.", "3 #planks,1 iron_ingot", count=2, boxes=[[0, 4.4, 0, 16, 13.6, 6.4]], solid=False, **WALL, **box_of(9))
 
 piece("kitchen_counter", "Kitchen Counter", "Cupboard below, worktop above.", "2 iron_ingot,2 #planks,1 polished_marble", count=2, boxes=[FULL], turns=4, color="#d6d2cc", **box_of(18))
 piece("kitchen_sink", "Kitchen Sink", "Running water at home.", "3 iron_ingot,2 #planks,1 polished_marble", boxes=[[0, 0, 0, 16, 16, 16]], turns=4, color="#d6d2cc")
-piece("stove", "Stove", "Cooks and smelts like a furnace.", "4 iron_ingot,1 furnace", boxes=[FULL], turns=4, use="furnace", light=6, color="#d6d2cc", tool="pickaxe", hard=1.8, stats=[("fuel", "Works like a furnace")])
+piece("stove", "Stove", "Cooks and smelts like a furnace.", "4 iron_ingot,1 furnace", boxes=[FULL], turns=4, use="furnace", on={"light": 9, "model": "stove_lit"}, color="#d6d2cc", tool="pickaxe", hard=1.8, stats=[("fuel", "Works like a furnace")])
 piece("fridge", "Fridge", "Keeps the food together. Two blocks high.", "5 iron_ingot,1 copper_ingot", boxes=[[0.4, 0, 0, 15.6, 16, 16]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[0.4, 0, 0, 15.6, 15.4, 16]]}], color="#eceae4", tool="pickaxe", hard=1.5, **box_of(27))
 piece("wall_cabinet", "Wall Cabinet", "Hangs above the counter and lights it.", "2 iron_ingot,2 #planks", count=2, boxes=[[0, 2, 0, 16, 16, 7.4]], light=6, color="#d6d2cc", **WALL, **box_of(18))
 
@@ -250,6 +262,17 @@ for g in ["glass", "red_glass", "yellow_glass", "green_glass", "blue_glass", "pu
 
 # what stands in the place of a door while it swings, never saved
 blocks.append({"id": "home_moving", "name": "Door", "shape": "model", "solid": False, "transparent": True, "light": 0, "color": "#808080", "hardness": -1, "tool": None, "tier": 0, "drops": [], "boxes": [], "model": "", "admin": True})
+
+# Three blocks from build_data.py that are more than a cube. Only what is different is written here, Data puts it on top.
+blocks += [
+    {"id": "torch", "shape": "model", "pattern": "", "piece": True, "model": "torch", "boxes": [[6, 0, 6, 10, 13, 10]], "turns": 4, "wall": True, "hold": True, "weak": True,
+     "flip": {"model": "torch_wall", "boxes": [[6, 3, 0, 10, 15.5, 7.4]]}},
+    {"id": "chest", "shape": "model", "pattern": "", "transparent": True, "piece": True, "model": "chest", "boxes": [[1, 0, 1.4, 15, 13, 14.8]], "turns": 4, "slots": 27,
+     "lid": "chest_lid", "pivot": [8, 8.6, 1.6], "on": {"model": "chest_box"}},
+    {"id": "furnace", "shape": "model", "pattern": "", "transparent": True, "piece": True, "model": "furnace", "boxes": [FULL], "turns": 4, "light": 0,
+     "on": {"light": 10, "model": "furnace_on"}, "flip": {"look": True}},  # flip: one that stands in a town
+]
+items.append({"id": "torch", "type": "Light", "info": "Light for caves and dark evenings. Stands on the ground and hangs on walls."})
 
 # groups that recipes above ask for
 def group(name, ids):

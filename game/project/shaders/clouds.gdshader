@@ -65,6 +65,11 @@ void fragment() {
 				if (i0 > 0.0 || i == 0) k = d.y > 0.0 ? 0.1 + 0.12 * step(h, 0.5) : 1.0;
 				else k = 0.42 + 0.3 * rise + 0.28 * (side ? -s.y * toward.y : -s.x * toward.x);
 				c = mix(ink(dark), ink(lit), clamp(k, 0.0, 1.0));
+				if (rainy > 0.0) { // a rainy ceiling has heavy dark cells and lighter gaps between them
+					vec2 q = (id + 0.5) * C;
+					float n = textureLod(g_puffs, q / 2300.0, 0.0).r * 0.6 + textureLod(g_puffs, q / 610.0 + 0.3, 0.0).r * 0.4;
+					c *= mix(1.0, mix(1.35, 0.42, smoothstep(0.3, 0.68, n)), rainy);
+				}
 				t += i0;
 				found = true;
 				break;
@@ -80,6 +85,6 @@ void fragment() {
 	c += g_glow.rgb * g_glow.a * pow(max(dot(d, g_sun), 0.0), 12.0) * 0.35;
 	vec4 hz = air_between(d * far, o.y);
 	hz.a = max(hz.a, smoothstep(0.2, 1.0, far * flat_ / 7500.0) * float(inside == 0));
-	ALBEDO = shown(mix(c, air_color(normalize(vec3(d.x, abs(d.y), d.z))), hz.a * 0.85));
+	ALBEDO = shown(mix(c, air_color(normalize(vec3(d.x, abs(d.y), d.z))), hz.a * mix(0.85, 0.5, rainy)));
 	ALPHA = 0.94 * fade * (1.0 - smoothstep(0.55, 1.0, far * flat_ / 9000.0));
 }

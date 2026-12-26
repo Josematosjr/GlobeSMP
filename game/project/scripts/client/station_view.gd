@@ -11,6 +11,7 @@ static var lit: Array = [] ## materials that need to know where the frame's zero
 var far_near := MeshInstance3D.new()
 var far_far := MeshInstance3D.new()
 var inside: Node3D
+var life: StationLife ## everything that moves
 var globe: MeshInstance3D
 var far_mats: Array = []
 var boards: Array = [] ## departure boards
@@ -95,6 +96,7 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 		inside.visible = here
 		if here:
 			globe.rotate_y(dt * 0.12)
+			life.step(v, dt)
 			if holo_map == null:
 				var im := v.want_map("earth")
 				globe.visible = im != null
@@ -140,6 +142,8 @@ func _furnish(v: View) -> void:
 	sp.radius = h[3]; sp.height = h[3] * 2.0; sp.radial_segments = 40; sp.rings = 20
 	globe = _put(sp, _mat("station_holo"), INSIDE)
 	globe.position = Vector3(h[0], h[1], h[2])
+	life = StationLife.new()
+	inside.add_child(life)
 
 func _put(m: Mesh, mat: Material, reach: float) -> MeshInstance3D:
 	var i := MeshInstance3D.new()

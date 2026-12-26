@@ -3,9 +3,11 @@ extends ClientPart
 ## The server decides, see server/part_home.gd.
 
 const SWING := 0.28 ## seconds a door takes
+const LID := 0.45 ## and the lid of a chest
 
 var seat := {} ## where we sit: {"x", "y", "z" in the world, "yaw", "out": the way one gets up}
 var moving: Array = [] ## doors that swing right now
+var lids := {} ## Vector3i -> a chest whose lid moves or is open, see _lid
 var zoom := false
 var note: AudioStreamWAV
 var still := 0.0
@@ -14,6 +16,8 @@ func reset() -> void:
 	_stand(false)
 	for m in moving: m.node.queue_free()
 	moving.clear()
+	for k in lids: lids[k].node.queue_free()
+	lids.clear()
 	zoom = false
 
 # ---------------------------------------------------------------- the right mouse button
@@ -73,6 +77,9 @@ func _place(t: Dictionary, b: Dictionary) -> void:
 		var beside: Dictionary = Data.blocks[maxi(0, w.get_block(at.x, at.y, at.z))]
 		half = b.has("slab") and beside.get("of") == b.id
 	var how := Pieces.stance(b, p.yaw, n, spot)
+	if b.get("hold", false):
+		how = Pieces.hold(w, b.id, at, how[0], how[1])
+		if how.is_empty(): return
 	var cells := Pieces.plan(b.id, at, how[0], how[1])
 	if half: cells = [[at, Data.bid(b.cut)]]
 	for q in cells:
@@ -94,6 +101,7 @@ func msg(kind: String, d: Variant) -> bool:
 	match kind:
 		"home_sit": if d[0] == c.view.body: _sit(d)
 		"home_swing": if d[0] == c.view.body: _swing(d[1])
+		"home_lid": if d[0] == c.view.body: lid(Vector3i(d[1], d[2], d[3]), d[4] == 1)
 		"home_note": if d[0] == c.view.body: _play(d)
 		_: return false
 	return true
@@ -149,6 +157,7 @@ func step(dt: float) -> void:
 		if p.veh != "" or p.third > 0 or not c.playing() or [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SPACE].any(func(k): return p.down(k) > 0): zoom = false
 		else: c.view.cam.fov = 12.0
 	for i in range(moving.size() - 1, -1, -1): if _turn(moving[i], dt): moving.remove_at(i)
+	for k in lids.keys(): if _raise(k, lids[k], dt): lids.erase(k)
 
 # ---------------------------------------------------------------- doors that swing
 ## The server is about to change these blocks. Until the door has turned, a block without a shape stands in its place.
@@ -200,6 +209,53 @@ func _turn(m: Dictionary, dt: float) -> bool:
 	var mid := Vector3(0.5, 0, 0.5)
 	var o: Vector3 = c.view.loc([float(at.x), float(at.y), float(at.z)])
 	m.node.transform = Transform3D(Basis(), o + mid) * turn * Transform3D(Basis(), m.spin[0] - mid) * Transform3D(spin, Vector3.ZERO) * Transform3D(Basis(), -m.spin[0])
+	return false
+
+# ---------------------------------------------------------------- lids that open
+## The lid of the chest at this place starts to open or close. While it moves or is open the block shows only the box
+## below it, and the lid is a thing of its own. then: the block that stays when it is open for good, as with loot.
+func lid(at: Vector3i, open: bool, then := 0) -> void:
+	var w: GlobeWorld = c.view.here()
+	var id := maxi(0, w.get_block(at.x, at.y, at.z))
+	var b: Dictionary = Data.blocks[id]
+	if lids.has(at):
+		if lids[at].open != open: _creak(at, open)
+		lids[at].open = open
+		return
+	if not open or not b.has("lid"): return
+	_creak(at, true)
+	var n := MeshInstance3D.new()
+	n.mesh = Models.mesh(id, 0, w.light_near(at.x, at.y, at.z), b.lid)
+	n.material_override = c.view.mats[4]
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	var p: Array = b.pivot
+	lids[at] = {"node": n, "b": c.view.body, "open": true, "t": 0.0, "wait": 0, "shut": Pieces.with(id, 0), "box": Pieces.with(id, 1), "then": then, "turn": Pieces.facing(w, at, id), "pivot": Vector3(p[0], p[1], p[2]) / 16.0}
+	_raise(at, lids[at], 0.0)
+
+func _creak(at: Vector3i, open: bool) -> void:
+	if c.view.loc([at.x + 0.5, at.y + 0.5, at.z + 0.5]).distance_to(c.view.cam.position) < 16.0: c.sfx.play("wood", -6, 0.8 if open else 0.65)
+
+func _raise(at: Vector3i, m: Dictionary, dt: float) -> bool:
+	var w: GlobeWorld = c.view.here()
+	var gone: bool = w == null or c.view.body != m.b
+	var now := 0 if gone else w.get_block(at.x, at.y, at.z)
+	if gone or Data.blocks[maxi(0, now)].get("of", "") != Data.blocks[m.shut].of and now != m.then:
+		m.node.queue_free() # somebody broke it, or it is far away
+		return true
+	m.t = clampf(m.t + minf(dt, 0.05) / LID * (1 if m.open else -1), 0, 1)
+	var rest: int = m.shut if m.t <= 0 and not m.open else (m.then if m.t >= 1 and m.then else m.box) # what the land shows
+	if now != rest: w.remote_block(at.x, at.y, at.z, rest)
+	if rest != m.box:
+		m.wait += 1 # until the land around it is drawn again
+		if m.wait > 5:
+			m.node.queue_free()
+			return true
+	else: m.wait = 0
+	var k: float = m.t
+	k = 1.0 + 2.2 * pow(k - 1.0, 3) + 1.2 * pow(k - 1.0, 2) if m.open else k * k # quick, a little too far, and back
+	var mid := Vector3(0.5, 0, 0.5)
+	m.node.transform = Transform3D(Basis(), c.view.loc([float(at.x), float(at.y), float(at.z)]) + mid) * Transform3D(Basis(Vector3.UP, m.turn * PI / 2), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, -Models.WIDE * k), m.pivot - mid) * Transform3D(Basis(), -m.pivot)
 	return false
 
 # ---------------------------------------------------------------- piano

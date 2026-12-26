@@ -41,6 +41,19 @@ bool GlobeWorld::natural(int64_t x64, int y, int64_t z64) const {
 	auto g = grown.find(k);
 	return g != grown.end() && g->second.count(i);
 }
+// What the land was made with at a spot that somebody or something changed since, or -1 where nothing changed.
+int GlobeWorld::origin(int64_t x64, int y, int64_t z64) const {
+	const int x = wrapx(x64), z = int(z64);
+	if (y < 0 || y >= WH || z < 0 || z >= gen->D) return -1;
+	const uint64_t k = ck(x >> 5, z >> 5);
+	auto e = edits.find(k);
+	if (e == edits.end() || !e->second.count(uint32_t(sidx(x & 31, y, z & 31)))) return -1;
+	if (!origin_col || origin_key != k) { // making a column takes a while, and people break many blocks at the same spot
+		origin_col = base_column(x >> 5, z >> 5);
+		origin_key = k;
+	}
+	return origin_col->get(x & 31, y, z & 31);
+}
 void GlobeWorld::set_grown(int cx, int cz, const PackedInt32Array &p) {
 	auto &g = grown[ck(cx, cz)];
 	g.clear();
@@ -141,19 +154,33 @@ PackedInt32Array GlobeWorld::loose_leaves(const PackedInt32Array &logs, int id) 
 			});
 	}
 	if (!rest) whole = true;
-	for (int d = 1; d <= REACH * 2 && !stand.empty(); d++, stand.swap(next)) {
-		next.clear();
-		for (uint32_t k : stand)
-			around(n, k, [&](int64_t a, int b, int64_t c) {
-				uint32_t q = n.key(a, b, c);
-				auto it = cut.find(q);
-				if (it != cut.end() && it->second && held.emplace(q, d).second) next.push_back(q);
-			});
-	}
+	// What grew from a sapling is held by logs that grew too. The beams of a house beside it hold nothing.
+	auto is_grown = [&](uint32_t k) {
+		const int64_t a = wrapx(n.x(k)), c = n.z(k);
+		auto g = grown.find(ck(int(a >> 5), int(c >> 5)));
+		return g != grown.end() && g->second.count(uint32_t(sidx(int(a & 31), Near::y(k), int(c & 31)))) > 0;
+	};
+	std::vector<uint32_t> planted;
+	for (uint32_t k : stand) if (is_grown(k)) planted.push_back(k);
+	auto spread = [&](std::vector<uint32_t> &from, std::unordered_map<uint32_t, int> &to) {
+		for (int d = 1; d <= REACH * 2 && !from.empty(); d++, from.swap(next)) {
+			next.clear();
+			for (uint32_t k : from)
+				around(n, k, [&](int64_t a, int b, int64_t c) {
+					uint32_t q = n.key(a, b, c);
+					auto it = cut.find(q);
+					if (it != cut.end() && it->second && to.emplace(q, d).second) next.push_back(q);
+				});
+		}
+	};
+	std::unordered_map<uint32_t, int> held_planted;
+	spread(stand, held);
+	spread(planted, held_planted);
 	for (auto &l : cut) {
 		if (!l.second || l.second > REACH) continue;
-		auto h = held.find(l.first);
-		if (h != held.end() && (whole ? h->second <= l.second : h->second <= HOLD)) continue;
+		const auto &by = is_grown(l.first) ? held_planted : held;
+		auto h = by.find(l.first);
+		if (h != by.end() && (whole ? h->second <= l.second : h->second <= HOLD)) continue;
 		const int64_t a = n.x(l.first), c = n.z(l.first);
 		const int b = Near::y(l.first);
 		if (!natural(a, b, c)) continue;

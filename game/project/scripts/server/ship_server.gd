@@ -81,17 +81,41 @@ func recall(p: Dictionary) -> void:
 		return
 	p.recall = now
 	p.dirty = true
-	waiting[ship.id] = {"player": p.id, "to": to, "since": Time.get_ticks_msec(), "sky": ship.b != p.b, "pad": pad.get("id", "")}
+	waiting[ship.id] = {"player": p.id, "to": to, "since": Time.get_ticks_msec(), "sky": ship.b != p.b, "yaw": p.yaw, "pad": pad.get("id", "")}
 	if s.has_method("pad_freed"): s.pad_freed(ship.id)
-	# load the way at both ends; the ship stays above everything wherever the ground isn't known
-	var w: GlobeWorld = s.world(p.b)
-	for e in ([to] if waiting[ship.id].sky else [to, ship.pos]):
-		var dir := Vector2(Space.wrap_dx(pl, ship.pos[0] - to[0]), ship.pos[2] - to[2]).normalized() if ship.b == p.b else Vector2.RIGHT.rotated(p.yaw)
-		if e != to: dir = -dir
-		for i in 12: for j in [-12, 0, 12]:
-			var q: Vector2 = Vector2(e[0], e[2]) + dir * i * 15.0 + dir.orthogonal() * j
-			if q.y > 0 and q.y < pl.depth: w.request(int(floor(q.x)) >> 5, int(floor(q.y)) >> 5)
+	_load_way(waiting[ship.id], ship, p.b)
 	s.tell(p, "The %s is on its way%s." % [name_, "" if pad.is_empty() else " to the landing pad"], "#9ff0b0")
+
+const LOAD_TIME := 2500 ## ms to wait for the land along the way. Where it isn't known the ship stays above everything.
+
+## Asks for the land around both ends of the flight and along the way it comes in, all at once and off the main thread.
+func _load_way(k: Dictionary, ship: Dictionary, b: int) -> void:
+	var pl: Dictionary = Data.planets[b]
+	var want := {}
+	for e in [[k.to, Ferry.LOAD]] + ([[ship.pos, Ferry.LOAD_FROM]] if ship.b == b else []):
+		var r: float = e[1]
+		for cz in range(int(floor(e[0][2] - r)) >> 5, (int(floor(e[0][2] + r)) >> 5) + 1):
+			for cx in range(int(floor(e[0][0] - r)) >> 5, (int(floor(e[0][0] + r)) >> 5) + 1): want[Vector2i(cx, cz)] = true
+	var from := _comes_from(k, ship, b)
+	var lane := Vector2(Space.wrap_dx(pl, from[0] - k.to[0]), from[2] - k.to[2])
+	var far := lane.length()
+	var d := Ferry.LOAD - 32.0
+	while d < minf(Ferry.LANE, far):
+		for side: float in [-32.0, 0.0, 32.0]:
+			var at: Vector2 = Vector2(k.to[0], k.to[2]) + lane / far * d + lane.orthogonal() / far * side
+			want[Vector2i(int(floor(at.x)) >> 5, int(floor(at.y)) >> 5)] = true
+		d += 16.0
+	k.land = s.hold_land(b, want.keys())
+
+func _loaded(k: Dictionary, b: int) -> bool:
+	if b < 0 or Time.get_ticks_msec() - k.since > LOAD_TIME: return true
+	var w: GlobeWorld = s.world(b)
+	k.land = k.land.filter(func(c: Vector2i) -> bool: return not w.is_loaded(c.x << 5, c.y << 5))
+	return k.land.is_empty()
+
+## Where it appears: where it stands, or out of the sky the way its owner was looking.
+func _comes_from(k: Dictionary, ship: Dictionary, b: int) -> Array:
+	return ship.pos.duplicate() if ship.b == b and not k.sky else [k.to[0] - sin(k.yaw + 0.4) * 1000.0, 262.0, k.to[2] - cos(k.yaw + 0.4) * 1000.0]
 
 func _start(id: String, k: Dictionary) -> void:
 	var ship: Dictionary = s.ships.get(id, {})
@@ -117,16 +141,18 @@ func _start(id: String, k: Dictionary) -> void:
 	if not sky: # parked under a roof or in a cave: it comes from orbit instead, so nobody loses a ship
 		load_near(b, ship.pos[0], ship.pos[2], 14.0)
 		sky = not Ships.open_above(w, ship.pos, yaw, ship.item)
-	var from: Array = ship.pos.duplicate()
-	if sky: from = [k.to[0] + sin(p.yaw + 0.6) * 1000.0, 262.0, k.to[2] + cos(p.yaw + 0.6) * 1000.0]
+	k.sky = sky
+	var from := _comes_from(k, ship, b)
+	var faces := []
+	if k.pad != "": for i in 4: faces.append(garage.pads[k.pad].yaw + i * PI / 2)
 	ship.b = b
-	var plan := Ferry.make(w, pl, id, ship.item, from, yaw, k.to, s.time, false, sky)
+	var plan := Ferry.make(w, pl, id, ship.item, from, yaw, k.to, s.time, false, sky, 0.0, [p.pos[0], p.pos[2]], faces)
 	plan.pad = k.pad
+	s.say("Called ship: land ready after %d ms, flight takes %.1f s" % [Time.get_ticks_msec() - k.since, plan.time])
 	fly(ship, plan)
 
 func fly(ship: Dictionary, plan: Dictionary) -> void:
 	ferries[ship.id] = plan
-	plan.held = 0
 	# saved as already there, so a crash or restart in the middle never leaves a ship in the air
 	ship.pos = plan.to.duplicate()
 	var q := Quaternion(Vector3.UP, plan.yaw)
@@ -159,6 +185,7 @@ func bring_down(ship: Dictionary) -> void:
 	var w: GlobeWorld = s.world(ship.b)
 	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2]))) < 1.6: return
 	var to := _any_spot(ship.b, ship.pos[0], ship.pos[2], ship.item, ship.id)
+	load_near(ship.b, to[0], to[2], Ferry.LOAD_FROM)
 	var f := Basis(Quaternion(ship.q[0], ship.q[1], ship.q[2], ship.q[3]).normalized()).z
 	var from: Array = ship.pos.duplicate()
 	from[1] = minf(from[1], 420.0)
@@ -167,7 +194,7 @@ func bring_down(ship: Dictionary) -> void:
 func tick() -> void:
 	for id in waiting.keys():
 		var k: Dictionary = waiting[id]
-		if Time.get_ticks_msec() - k.since < 700: continue
+		if not _loaded(k, s.by_id[k.player].b if s.by_id.has(k.player) else -1): continue
 		waiting.erase(id)
 		_start(id, k)
 	for id in ferries.keys():
@@ -181,12 +208,10 @@ func tick() -> void:
 			s.broadcast("ship", s.ships[id])
 			var own: Dictionary = s.by_id.get(s.ships[id].owner, {})
 			if not own.is_empty(): s.tell(own, "The %s has landed." % Data.item_name(plan.item), "#9ff0b0")
-		elif o.part == 4 and plan.held < 20: # someone stands on the landing spot: wait above, up to 10 seconds
+		elif o.part == 4 and plan.hold < 10.0: # someone stands on the landing spot: wait above, up to 10 seconds
 			for q in people(plan.b):
 				if Vector2(Space.wrap_dx(Data.planets[plan.b], q[0] - plan.to[0]), q[1] - plan.to[2]).length() < Ships.radius(plan.item) - 0.5:
-					plan.held += 1
-					plan.go[4] += 0.5
-					plan.time += 0.5
+					plan.hold = maxf(plan.hold, s.time - plan.t0 - plan.spool - plan.wait * Ferry.DT + 0.5)
 					s.broadcast("ferry", plan)
 					break
 
@@ -212,7 +237,7 @@ func changed(b: int, ch: PackedInt32Array) -> void:
 		var pl: Dictionary = Data.planets[b]
 		ferries.erase(sid)
 		var to := _any_spot(b, plan.to[0], plan.to[2], ship.item, sid)
-		fly(ship, Ferry.make(s.world(b), pl, sid, ship.item, o.pos, o.yaw, to, s.time, true))
+		fly(ship, Ferry.make(s.world(b), pl, sid, ship.item, o.pos, o.yaw, to, s.time, true, false, o.speed))
 
 # ------------------------------------------------------------------ placing and riding
 func place(p: Dictionary, x: int, y: int, z: int) -> void:

@@ -6,6 +6,8 @@ const WALK := 4.4
 const SPRINT := 6.0
 const SNEAK := 1.5
 const JUMP := 8.35
+const CLOSE := 2.35 ## the camera behind somebody with a weapon in the hand
+const BESIDE := 0.8 ## and how far it is to the side, over the right shoulder
 const NECK := 0.9 ## how far the head turns to the side before the body follows, about 50 degrees
 
 var _space := false
@@ -17,6 +19,7 @@ var _lean := 0.0
 var _dip := 0.0 ## the view gives a little on landing
 var _dip_v := 0.0
 var _far := 4.0
+var _beside := 0.0 ## blocks between the head and the camera beside it
 var _turning := false
 var _was_swing := 0.0
 
@@ -159,11 +162,20 @@ func _walk_camera(dt: float) -> Transform3D:
 	var flat := Vector2(vel.x, vel.z).length()
 	_amp = lerpf(_amp, clampf(flat / 5.2, 0, 1.1) if ground and not fly and not in_water else 0.0, 1.0 - exp(-7.0 * dt))
 	_lean = lerpf(_lean, clampf(vel.dot(b.x) / 6.0, -1, 1) if not fly else 0.0, 1.0 - exp(-6.0 * dt))
+	var fight := third == 1 and Game.is_weapon(held()) and sit.is_empty()
+	shoulder = lerpf(shoulder, 1.0 if fight else 0.0, 1.0 - exp(-7.0 * dt)) if third == 1 else 0.0
 	if third > 0:
 		var d := b.z * (1.0 if third == 1 else -1.0)
-		e.y += 0.12
-		var hit := world().raycast(view.ox, view.oz, e, d, 4.6, false)
-		var room: float = clampf(hit.dist - 0.3, 0.4, 4.0) if hit.has("dist") else 4.0
+		var far := lerpf(4.0, CLOSE, shoulder)
+		e.y += 0.12 + 0.06 * shoulder
+		if shoulder > 0.01: # first to the side, then back, and neither goes through a wall
+			var side := world().raycast(view.ox, view.oz, e, b.x, BESIDE + 0.3, false)
+			var wide: float = (clampf(side.dist - 0.3, 0.0, BESIDE) if side.has("dist") else BESIDE) * shoulder
+			_beside = wide if wide < _beside else lerpf(_beside, wide, 1.0 - exp(-9.0 * dt))
+			e += b.x * _beside
+		else: _beside = 0.0
+		var hit := world().raycast(view.ox, view.oz, e, d, far + 0.6, false)
+		var room: float = clampf(hit.dist - 0.3, 0.4, far) if hit.has("dist") else far
 		_far = room if room < _far else lerpf(_far, room, 1.0 - exp(-5.0 * dt)) # in at once, out gently
 		e += d * _far
 		if third == 2: b = Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, -pitch)
@@ -189,10 +201,11 @@ func _turn_body(dt: float) -> float:
 	if flat > 0.7 or fly or (in_water and not ground):
 		var v := vel.rotated(Vector3.UP, -yaw)
 		var off := clampf(atan2(v.x, absf(v.z) + 0.25 * flat) * smoothstep(0.7, 2.0, flat), -0.8, 0.8)
+		off *= 1.0 - 0.6 * shoulder # with a weapon up, the chest stays towards the crosshair
 		body_yaw = lerp_angle(body_yaw, yaw - (off if v.z < 0.3 * flat else -off), 1.0 - exp(-11.0 * dt))
 		_turning = false
 	else:
-		if absf(side) > (NECK if avatar.swing <= 0.0 else 0.3): _turning = true
+		if absf(side) > (NECK if avatar.swing <= 0.0 and shoulder < 0.5 else 0.3): _turning = true
 		if _turning:
 			body_yaw = lerp_angle(body_yaw, yaw, 1.0 - exp(-7.5 * dt))
 			if absf(side) < 0.05: _turning = false
@@ -210,6 +223,7 @@ func _body(dt: float) -> void:
 	if avatar.visible:
 		avatar.transform = Transform3D(Basis(Vector3.UP, body_yaw), l)
 		avatar.hold(c.inv[slot][0] if c.inv.size() and c.inv[slot] else "")
+		avatar.eating = meal > 0.0
 		avatar.animate(dt, anim(), pitch, {"vel": vel.rotated(Vector3.UP, -body_yaw), "head": angle_difference(body_yaw, yaw), "turn": turn})
 	else: avatar.swing = maxf(0.0, avatar.swing - dt * 4.5)
 	_was_swing = avatar.swing

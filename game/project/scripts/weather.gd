@@ -5,7 +5,7 @@ extends RefCounted
 ## Nothing here changes how anything plays.
 
 const CELL := 2600.0 ## blocks from one front to the next
-const SPAN := 540.0 ## seconds a front takes to come or go
+const SPAN := 420.0 ## seconds a front takes to come or go
 const NONE := {"rain": 0.0, "snow": 0.0, "dust": 0.0, "ash": 0.0, "fog": 0.0, "storm": 0.0, "wind": 0.0}
 const KINDS := {"clear": {"wind": 0.35}, "rain": {"rain": 0.75, "wind": 0.5}, "storm": {"rain": 1.0, "storm": 1.0, "wind": 1.0}, "snow": {"snow": 0.8, "wind": 0.4}, "dust": {"dust": 0.9, "wind": 1.0}, "fog": {"fog": 1.0, "wind": 0.2}}
 const COLD := ["tundra", "ice_cap", "taiga", "frozen_sea", "pale_cap"]
@@ -41,17 +41,17 @@ static func at(p: Dictionary, biome: String, x: float, y: float, z: float, t: fl
 		o.merge(KINDS[forced], true)
 		return o
 	var f := front(p, x, z, t, 11 + Data.planet_index[p.id])
-	var wet := smoothstep(0.62, 0.75, f)
+	var wet := smoothstep(0.58, 0.69, f)
 	o.wind = 0.3 + 0.5 * smoothstep(0.5, 0.85, f)
 	match p.id:
 		"ashka": o.ash = 0.45 + 0.55 * wet
 		"mirel": o.snow = wet * 0.8
 		_:
-			if biome in DRY: o.dust = smoothstep(0.7, 0.82, f)
+			if biome in DRY: o.dust = smoothstep(0.6, 0.71, f)
 			elif biome in COLD or (biome in ["mountains", "redstone_mountains"] and y > 165.0): o.snow = wet
 			else:
 				o.rain = wet
-				o.storm = smoothstep(0.75, 0.86, f)
+				o.storm = smoothstep(0.7, 0.8, f)
 			o.wind = maxf(o.wind, maxf(o.dust, o.storm))
 			if biome in MISTY: # mornings in the forest
 				var h := Space.local_time(p, x, t) * 24.0
@@ -72,6 +72,6 @@ static func strikes(p: Dictionary, x: float, z: float, t: float, forced := "") -
 		var k := posmod(a, n)
 		var sx := (a + 0.15 + 0.7 * _h(k, b, slot, 501)) * size
 		var sz := (b + 0.15 + 0.7 * _h(k, b, slot, 502)) * size
-		var s := 1.0 if forced == "storm" else (0.0 if forced != "" else smoothstep(0.75, 0.86, front(p, sx, sz, t, 11 + Data.planet_index[p.id])))
+		var s := 1.0 if forced == "storm" else (0.0 if forced != "" else smoothstep(0.7, 0.8, front(p, sx, sz, t, 11 + Data.planet_index[p.id])))
 		if _h(k, b, slot, 503) < 0.13 * s: out.append([sx, sz, (slot + 0.9 * _h(k, b, slot, 504)) * SLOT])
 	return out

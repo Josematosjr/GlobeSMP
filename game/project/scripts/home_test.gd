@@ -1,5 +1,5 @@
 class_name HomeTest
-## Checks furniture, doors and beds. Run with `-- --selftest home`; `--sheet <file.png>` also draws every shape once.
+## Checks furniture, doors and beds. Run with `-- --selftest home`; `--sheet <file.png>` also draws every shape once, `--only dress` the wardrobes.
 
 const MOST := 700 ## triangles in one shape. LIMITS.md: a furnished house has to fit into the frame of a slow laptop.
 
@@ -22,23 +22,25 @@ static func run(ok: Callable) -> void:
 	if sheet: _sheet(sheet)
 
 static func _sheet(path: String) -> void:
-	var size := 150
+	var only: String = preload("res://scripts/main.gd").arg("--only") # such as "dress": only blocks with this value, and larger
+	var size := 380 if only else 150
 	var list := []
 	var seen := {}
 	for b in Data.blocks:
-		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model): continue
+		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model) or (only and not b.has(only)): continue
 		seen[b.model] = true
 		list.append(b)
-	for id in ["oak_stairs", "stone_brick_slab", "cobblestone_wall", "glass_pane"]: if Data.block_id.has(id): list.append(Data.blocks[Data.bid(id)])
-	var im := Image.create(size * 10, size * ceili(list.size() / 10.0), false, Image.FORMAT_RGBA8)
+	for id in [] if only else ["oak_stairs", "stone_brick_slab", "cobblestone_wall", "glass_pane"]: if Data.block_id.has(id): list.append(Data.blocks[Data.bid(id)])
+	var row := 5 if only else 10
+	var im := Image.create(size * row, size * ceili(float(list.size()) / row), false, Image.FORMAT_RGBA8)
 	im.fill(Color("5a6478"))
 	var t := Time.get_ticks_usec()
 	for i in list.size():
 		var p := Models.icon(list[i].num, size).get_image()
-		im.blend_rect(p, Rect2i(0, 0, size, size), Vector2i(i % 10 * size, i / 10 * size))
+		im.blend_rect(p, Rect2i(0, 0, size, size), Vector2i(i % row * size, i / row * size))
 	print("sheet: %d pictures, %.1f ms each" % [list.size(), (Time.get_ticks_usec() - t) / 1000.0 / list.size()])
 	im.save_png(path)
-	for i in list.size(): print("%d,%d %s" % [i / 10, i % 10, list[i].get("model", list[i].id)])
+	for i in list.size(): print("%d,%d %s" % [i / row, i % row, list[i].get("model", list[i].id)])
 
 ## What a walking person feels: steps, slabs, fences, doors.
 static func _bodies(ok: Callable) -> void:
@@ -81,6 +83,24 @@ static func _bodies(ok: Callable) -> void:
 	ok.call("a table stops people", p.z > 1.2 and p.y < 0.01, str(p))
 	var hit := w.raycast(o.x, o.z, Vector3(0.5, o.y + 1.6, 2.5), Vector3(0, -0.25, -1).normalized(), 5.0, false)
 	ok.call("one points at the top of the table", hit.get("id") == Data.bid("oak_table") and absf(hit.normal.y) + absf(hit.normal.z) == 1.0 and is_equal_approx(hit.hi.y, 1.0), str(hit))
+	clear.call()
+	# thin things on the ground are no higher than they look
+	w.set_block(o.x, o.y, o.z, Data.bid("pebbles"))
+	w.set_block(o.x, o.y, o.z - 1, Data.bid("stone"))
+	hit = w.raycast(o.x, o.z, Vector3(0.5, o.y + 1.6, 2.5), Vector3(0, -0.45, -1).normalized(), 6.0, false)
+	ok.call("one digs what is behind pebbles, right above them", hit.get("id") == Data.bid("stone") and int(hit.z) == o.z - 1, str(hit))
+	hit = w.raycast(o.x, o.z, Vector3(0.5, o.y + 1.6, 1.5), Vector3(0, -1.6, -1).normalized(), 6.0, false)
+	ok.call("and can still pick them up", hit.get("id") == Data.bid("pebbles") and hit.hi.y < 0.1 and hit.normal.y == 1.0, str(hit))
+	clear.call()
+	var at := Vector3i(o.x, o.y, o.z)
+	w.set_block(at.x, at.y, at.z - 1, Data.bid("loot_chest"))
+	w.set_block(at.x, at.y, at.z, Data.bid("stone"))
+	ok.call("a loot chest turns its front to an open side", Pieces.facing(w, at - Vector3i(0, 0, 1), Data.bid("loot_chest")) == 2)
+	w.set_block(at.x, at.y, at.z, 0)
+	w.set_block(at.x + 1, at.y, at.z - 1, Data.bid("stone"))
+	ok.call("and rather has a wall behind it", Pieces.facing(w, at - Vector3i(0, 0, 1), Data.bid("loot_chest")) == 3)
+	w.set_block(at.x, at.y, at.z, Data.bid("oak_slab"))
+	ok.call("a torch hangs on full sides only", not Pieces.firm(Data.bid("oak_slab"), Vector3i(0, 0, 1)) and Pieces.firm(Data.bid("oak_slab~flip"), Vector3i.UP) and Pieces.firm(Data.bid("stone"), Vector3i(1, 0, 0)) and not Pieces.firm(Data.bid("pebbles"), Vector3i.UP) and not Pieces.firm(Data.bid("chest"), Vector3i.UP) and Pieces.firm(Data.bid("furnace"), Vector3i.UP))
 	clear.call()
 
 ## The data: every way of a piece finds its way back, everything can be made, nothing lacks a sentence.

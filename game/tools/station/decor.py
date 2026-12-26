@@ -20,12 +20,15 @@ DIGITS = [("###", "#.#", "#.#", "#.#", "###"), (".#.", "##.", ".#.", ".#.", "###
           ("###", "#..", "###", "..#", "###"), ("###", "#..", "###", "#.#", "###"), ("###", "..#", "..#", "..#", "..#"), ("###", "#.#", "###", "#.#", "###"), ("###", "#.#", "###", "..#", "###")]
 
 
+SHOPS = {37.5: ("clothes", 0), 42.5: ("clothes", 1), 52.5: ("clothes", 2), 57.5: ("accessories", 3)}     # compass angle in the market
+
+
 class Decor:
     def __init__(self, V):
         self.V = V
         self.g = {}           # part -> list of (corners 8x3, colour, glow)
         self.part = ""
-        self.banners, self.signs, self.fields, self.gates = [], [], [], []
+        self.banners, self.signs, self.fields, self.gates, self.shops, self.spots = [], [], [], [], [], []
         self.rng = np.random.default_rng(11)
 
     def frame(self, part, x, y, z, yaw=0.0):
@@ -76,11 +79,18 @@ class Decor:
         p = self.world((x, y, z))
         self.signs.append({"t": text, "p": [round(float(v), 2) for v in p], "yaw": round(math.atan2(self.s, self.c), 4), "size": size, "c": col})
 
+    def spot(self, use, x, z, turn=0.0):
+        """A place for people: feet position and the way they look, in the same meaning as a player's yaw."""
+        p, s, c = self.world((x, 0, z)), self.s * math.cos(turn) + self.c * math.sin(turn), self.c * math.cos(turn) - self.s * math.sin(turn)
+        return {"use": use, "x": round(float(p[0]), 2), "y": round(float(p[1]), 2), "z": round(float(p[2]), 2), "yaw": round(math.atan2(-s, -c), 4)}
+
     # -------------------------------------------------------------- furniture
     def bench(self, x=0.0, z=0.0, w=2.6):
         self.box(x, 0.42, z, w, 0.16, 0.75, WOODC)
         self.box(x, 0.5, z - 0.34, w, 0.6, 0.12, WOODC, tilt=-0.15)
-        for s in (-1, 1): self.box(x + s * w * 0.4, 0, z, 0.2, 0.42, 0.62, DARK_HULL)
+        for s in (-1, 1):
+            self.box(x + s * w * 0.4, 0, z, 0.2, 0.42, 0.62, DARK_HULL)
+            self.spots.append(self.spot("sit", x + s * w * 0.23, z + 0.05))
         self.block(x, 0, z, w, 1, 0.5)
 
     def table(self, x, z, chairs=4, turn=0.4):
@@ -95,6 +105,7 @@ class Decor:
             cx, cz = x + math.sin(a) * 1.6, z + math.cos(a) * 1.6
             self.box(cx, 0.42, cz, 0.62, 0.1, 0.62, WOODC)
             self.box(cx, 0, cz, 0.5, 0.42, 0.5, WOOD2)
+            self.spots.append(self.spot("sit", cx, cz, a + math.pi))
             self.box(cx + math.sin(a) * 0.3, 0.5, cz + math.cos(a) * 0.3, 0.62, 0.62, 0.62 if abs(math.sin(a)) < 0 else 0.12, WOODC)
 
     def crate(self, x, y, z, s, col=WOODC, solid=True):
@@ -107,6 +118,7 @@ class Decor:
         """A market stall with a striped roof, a counter full of goods and lanterns."""
         stripes = [(rgb("8A5CC2"), rgb("E8D8F2")), (rgb("C24E7A"), rgb("F2D8E0")), (rgb("D9662C"), rgb("F2E0C8")), (rgb("7B4BA0"), rgb("D98AA8")), (rgb("3E6FB0"), rgb("DCE6F2"))][k % 5]
         W, D = 6.2, 3.2
+        self.spots.append(self.spot("sell", 0, -0.3)); self.spots.append(self.spot("shop", 0.8 if k % 2 else -0.8, 2.9, math.pi))
         for sx in (-1, 1):
             self.box(sx * W * 0.47, 0, D * 0.42, 0.24, 3.0, 0.24, WOOD2)
             self.box(sx * W * 0.47, 0, -D * 0.45, 0.24, 3.9, 0.24, WOOD2)
@@ -134,6 +146,79 @@ class Decor:
         self.crate(-W * 0.62, 0, D * 0.3, 0.9)
         self.crate(-W * 0.60, 0.9, D * 0.32, 0.6)
         self.crate(W * 0.63, 0, D * 0.1, 1.0, rgb("8C7A5E"))
+
+    def mannequin(self, x, z, dress):
+        """A plain figure without a face, wearing a dress or a coat."""
+        skin, c, c2 = rgb("D6D6DE"), *((rgb("E85A8C"), rgb("F7B4CC")) if dress else (rgb("3E6FB0"), rgb("F2D06B")))
+        self.box(x, 0, z, 1.0, 0.18, 1.0, MID_HULL, solid=True)
+        if dress:
+            self.box(x, 0.18, z, 0.34, 0.5, 0.3, skin)
+            self.box(x, 0.62, z, 0.86, 0.34, 0.62, c2); self.box(x, 0.92, z, 0.68, 0.32, 0.5, c); self.box(x, 1.2, z, 0.52, 0.5, 0.34, c)
+        else:
+            for s in (-1, 1): self.box(x + s * 0.14, 0.18, z, 0.24, 0.6, 0.28, rgb("4A4560"))
+            self.box(x, 0.66, z, 0.62, 1.04, 0.42, c); self.box(x, 0.68, z + 0.2, 0.1, 1.0, 0.06, c2); self.box(x, 1.5, z, 0.5, 0.24, 0.5, c2)
+        for s in (-1, 1): self.box(x + s * (0.38 if dress else 0.42), 0.98 if dress else 0.9, z, 0.2, 0.72, 0.26, skin if dress else c)
+        self.box(x, 1.7, z, 0.18, 0.14, 0.18, skin); self.box(x, 1.82, z, 0.46, 0.46, 0.46, skin)
+
+    def wardrobe(self, x, z):
+        """Where one puts on what was just bought. The game finds it by its place, see at_wardrobe() in scripts/wear.gd."""
+        self.box(x, 0, z, 1.7, 0.16, 0.8, DARK_HULL)
+        self.box(x, 0.16, z, 1.8, 2.2, 0.9, WOOD2, solid=True)
+        self.box(x, 2.36, z + 0.03, 2.0, 0.16, 1.06, WOODC)
+        for s in (-1, 1):
+            self.box(x + s * 0.44, 0.26, z + 0.45, 0.82, 2.0, 0.08, WOODC)
+            for y, h in ((0.38, 0.78), (1.28, 0.86)): self.box(x + s * 0.44, y, z + 0.49, 0.56, h, 0.04, WOOD2)
+            self.box(x + s * 0.09, 1.05, z + 0.51, 0.07, 0.4, 0.08, GOLD)
+        self.box(x, 2.26, z + 0.5, 1.5, 0.07, 0.07, rgb("FFE2A8"), 0.9)
+
+    def shop(self, kind, look):
+        """A shop where the look can be changed. Its place goes to station.json: who sells stands behind the counter."""
+        main, light = [(rgb("E0527E"), rgb("FBE3EA")), (rgb("2FA59A"), rgb("E2F6F0")), (rgb("7A55D6"), rgb("ECE4FB")), (rgb("F0A02E"), rgb("FFF1D2"))][look]
+        W, D, wear = 8.4, 3.2, kind == "clothes"
+        for sx in (-1, 1):
+            self.box(sx * W * 0.48, 0, 0.6, 0.26, 3.6, 0.26, WOOD2, solid=True)
+            self.box(sx * W * 0.48, 0, -D * 0.45, 0.26, 4.4, 0.26, WOOD2)
+            self.lantern(sx * W * 0.3, 2.75, 1.9)
+        for i in range(9):
+            x, c = (i - 4) * (W + 0.6) / 9, (main, light)[i % 2]
+            self.box(x, 3.52, 1.0, (W + 0.6) / 9, 0.14, 4.4, c, tilt=0.2)
+            self.box(x, 2.66, 3.1, (W + 0.6) / 9, 0.6 - 0.16 * (i % 2), 0.12, c)
+        self.box(0, 4.15, 1.2, 5.6, 1.1, 0.3, main); self.box(0, 4.05, 1.2, 5.9, 0.12, 0.4, GOLD); self.box(0, 5.25, 1.2, 5.9, 0.12, 0.4, GOLD)
+        self.sign("CLOTHES" if wear else "ACCESSORIES", 44, 4.7, 1.4, col="FFFFFF")
+        # counter, and shelves with folded things behind it
+        cw = 3.0 if wear else 5.0
+        self.box(0, 0, 1.15, cw, 0.95, 0.9, light, solid=True); self.box(0, 0.95, 1.15, cw + 0.2, 0.12, 1.1, main); self.box(0, 0.42, 1.61, cw, 0.12, 0.04, main)
+        self.box(0, 0, -D * 0.5, W * 0.94, 2.9, 0.14, WOODC)
+        tones = [rgb(c) for c in ("E8574A", "F2B63C", "5BB36A", "3F8FD9", "8E5BD6", "F28CB4", "F4EFE6")]
+        for j, y in enumerate((0.8, 1.55, 2.3)):
+            self.box(0, y, -D * 0.41, W * 0.9, 0.08, 0.52, WOOD2)
+            for i in range(9):
+                c, x = tones[(i * 3 + j * 2 + look) % 7], (i - 4) * 0.8
+                self.box(x, y + 0.08, -D * 0.41, 0.56, 0.18, 0.4, c); self.box(x, y + 0.26, -D * 0.41, 0.54, 0.14, 0.38, tones[(i + j + 3) % 7])
+        if wear:
+            for s in (-1, 1): self.box(-2.75 + s * 0.95, 0, 1.3, 0.12, 1.95, 0.12, MID_HULL)
+            self.box(-2.75, 1.9, 1.3, 2.1, 0.1, 0.1, LIGHT_HULL); self.block(-2.75, 0, 1.3, 2.0, 1, 0.5)
+            for i in range(6):
+                x, c, long = -3.5 + i * 0.3, tones[(i * 2 + look) % 7], 0.9 + 0.3 * (i % 2)
+                self.box(x, 1.8 - long, 1.3, 0.2, long, 0.7, c); self.box(x, 1.62, 1.3, 0.21, 0.12, 0.9, c)
+            self.mannequin(2.35, 1.35, True); self.mannequin(3.5, 1.35, False)
+            self.wardrobe(-5.2, 0.8)
+        else:
+            for i, c in enumerate((tones[0], tones[3], tones[1], tones[4])):      # hats on stands
+                x = -1.95 + i * 0.75
+                self.box(x, 1.07, 1.15, 0.1, 0.34, 0.1, DARK_HULL); self.box(x, 1.4, 1.15, 0.62, 0.08, 0.62, c); self.box(x, 1.46, 1.15, 0.38, 0.28, 0.38, c); self.box(x, 1.47, 1.15, 0.4, 0.07, 0.4, light)
+            for i in range(3):                                                    # jewels on cushions
+                x = 1.0 + i * 0.55
+                self.box(x, 1.07, 1.2, 0.42, 0.12, 0.42, NAVY); self.box(x, 1.19, 1.2, 0.16, 0.16, 0.16, (CYAN, rgb("FF7AB8"), GOLD)[i], 0.6, roll=0.78)
+            for i, c in enumerate((tones[5], tones[2], tones[0])):                # scarves and bags at the side
+                self.box(3.1 + 0.36 * i, 0.9, 1.3, 0.24, 1.1 - 0.2 * (i % 2), 0.12, c); self.box(3.1 + 0.36 * i, 0.8, 1.3, 0.24, 0.1, 0.1, light)
+            self.box(3.46, 2.0, 1.3, 1.3, 0.1, 0.1, LIGHT_HULL)
+            for s in (-1, 1): self.box(3.46 + s * 0.6, 0, 1.3, 0.1, 2.0, 0.1, MID_HULL)
+            for i in range(2): self.box(-3.2 - 0.5 * i, 0.55 * i, 1.2, 0.7, 0.5, 0.36, tones[(i * 4 + 1) % 7]); self.box(-3.2 - 0.5 * i, 0.55 * i + 0.24, 1.39, 0.2, 0.1, 0.04, GOLD)
+            self.box(-3.7, 0, 1.2, 0.8, 0.55, 0.5, WOODC, solid=True)
+            self.wardrobe(-5.2, 0.8)
+        p = self.spot(kind, 0, -0.35)
+        self.shops.append({"kind": kind, **{k: p[k] for k in ("x", "y", "z", "yaw")}})
 
     def gate(self, name, part):
         """A transit gate: stand in it and choose where to go."""
@@ -207,8 +292,10 @@ class Decor:
             a, p = b * 5 + 2.5, self.arc(b // 6)
             if 12 < a < 78:
                 near = any(abs((a - q + 180) % 360 - 180) < 3.6 for q in PIERS)
-                if b % 3 != 1:
+                if a in SHOPS: self.polar(p, a, 168 - 7.6, 108, 0, 0).shop(*SHOPS[a])
+                elif b % 3 != 1 and a != 47.5:      # the transit gate stands at 47.5
                     self.polar(p, a, 168 - 7.0, 108, 0, 0).stall(k)
+                if b % 3 != 1:
                     k += 1
                     if not near:
                         self.polar(p, a, 168 + 7.0, 108, 0, 180).stall(k)
@@ -228,6 +315,7 @@ class Decor:
                     self.polar(p, a, 168, 108, 0, 0)
                     self.box(0, 0, 0, 2.4, 1.1, 1.2, DARK_HULL, solid=True)
                     self.box(0, 1.1, 0, 2.6, 0.12, 1.4, LIGHT_HULL)
+                    for s in (-1, 1): self.spots.append(self.spot("work", 0, s * 1.5, 0 if s < 0 else math.pi))
                     for s in (-1, 1): self.box(0, 1.2, s * 0.3, 1.8, 1.0, 0.1, BLUEL, 0.75, tilt=s * 0.25)
                 else: self.polar(p, a, 161, 108, 0, 0).bench()
         for a in (201, 219, 231, 249):       # departures boards
@@ -266,6 +354,7 @@ class Decor:
             self.polar("ring9", 270, 178, 108, v, 180)
             for i in range(3): self.crate((i - 1) * 1.7, 0, 0, 1.5, (ORANGE, MID_HULL, WOODC)[i])
             self.crate(-0.7, 1.5, 0, 1.3, DARK_HULL)
+            self.spots.append(self.spot("work", 0, 1.8, math.pi))
 
     def deck(self):
         for row, r in enumerate((183.0, 189.0, 195.0)):
@@ -282,6 +371,7 @@ class Decor:
         for v in (-15, 15): self.polar("deck", 0, 158, 108, v, 0).gate("deck", "")
         for a in (-4, 4):                    # telescopes
             self.polar("deck", a, 199.4, 108)
+            self.spots.append(self.spot("look", 0, -1.2))
             self.box(0, 0, 0, 0.3, 1.2, 0.3, MID_HULL, solid=True); self.box(0, 1.25, 0.2, 0.4, 0.4, 1.7, LIGHT_HULL, tilt=-0.25); self.box(0, 1.5, 1.1, 0.5, 0.5, 0.15, GOLD, tilt=-0.25)
 
     def hangar(self):
@@ -291,6 +381,7 @@ class Decor:
             for j in range(3): self.crate((j - 1) * 2.0, 0, 0, float(r.uniform(1.3, 1.9)), (WOODC, MID_HULL, ORANGE, DARK_HULL)[int(r.integers(4))])
             self.crate(float(r.uniform(-1, 1)), 1.7, 0, 1.3, (WOODC, LIGHT_HULL)[i % 2], False)
             self.lantern(3.2, 0, 0.5, 0.6)
+            self.spots.append(self.spot("work", 0, 2.0, math.pi))
         for z in (-22, 22):
             for x in (-24, -8, 8, 24):       # bays with service arms
                 self.frame("hangar", C + x, 67, C + z * 1.08, 0 if z < 0 else math.pi)
@@ -364,6 +455,12 @@ class Decor:
 
     def all(self):
         self.concourse(); self.atrium(); self.ring(); self.deck(); self.hangar(); self.spokes(); self.piers(); self.masts()
+        self.spots = [p for p in self.spots if self.free(p)]
+
+    def free(self, p):
+        """Two blocks of air to stand in. Seats are inside their bench, which is invisible blocks, so only the head counts there."""
+        X, Y, Z = int(p["x"]), int(p["y"] + 0.05), int(p["z"])
+        return not self.V[Y + 1:Y + 3, Z, X].any() and (p["use"] == "sit" or (self.V[Y, Z, X] == 0 and self.V[Y - 1, Z, X] != 0))
 
 
 FACES = [((1, 3, 7, 5), (1, 0, 0)), ((0, 4, 6, 2), (-1, 0, 0)), ((2, 6, 7, 3), (0, 1, 0)), ((0, 1, 5, 4), (0, -1, 0)), ((4, 5, 7, 6), (0, 0, 1)), ((0, 2, 3, 1), (0, 0, -1))]

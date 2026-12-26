@@ -6,7 +6,7 @@ extends Control
 signal finished
 const FILE := "user://character.png"
 const MINE := "user://character_painted.png" ## the last hand-painted picture, kept safe while trying other things
-const PAGES := ["Species", "Body", "Face", "Eyes", "Markings", "Hair", "Outfit", "Accessories", "Name", "Paint it"]
+var pages := ["Species", "Body", "Face", "Eyes", "Markings", "Hair", "Outfit", "Accessories", "Name", "Paint it"]
 const FACE := Vector3(0, 1.46, 4.4) ## height the camera looks at and how far away it is
 const BODY := Vector3(0, 0.98, 6.6)
 
@@ -25,6 +25,7 @@ var side: VBoxContainer
 var head: Label
 var note: Label
 var thumbs: Thumbs
+var dot := 34 ## size of a colour to choose
 
 func setup(client, done_text: String) -> void:
 	c = client
@@ -109,7 +110,7 @@ static func light(to: Node) -> void:
 	to.add_child(we)
 
 func _process(dt: float) -> void:
-	var want := FACE if page in ["Species", "Face", "Eyes", "Markings", "Hair"] else BODY
+	var want := FACE if _close_up() else BODY
 	at = at.lerp(Vector3(0, want.y * (0.95 + 0.01 * look.height), want.z * zoom), 1.0 - exp(-7.0 * dt))
 	cam.position = Vector3(0.0, at.y + 0.05 * at.z, -at.z)
 	cam.look_at(Vector3(0, at.y, 0))
@@ -119,12 +120,14 @@ func _process(dt: float) -> void:
 	var m := get_local_mouse_position() / size - Vector2(0.43, 0.4)
 	avatar.animate(dt, Avatar.STAND, clampf(-m.y * 0.5, -0.3, 0.3), {"head": clampf(-m.x * 0.7 - wrapf(spin, -PI, PI) * 0.35, -0.7, 0.7)})
 
+func _close_up() -> bool: return page in ["Species", "Face", "Eyes", "Markings", "Hair"]
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed: return
-	var i := PAGES.find(page)
+	var i := pages.find(page)
 	match e.keycode:
-		KEY_UP: _open(PAGES[posmod(i - 1, PAGES.size())])
-		KEY_DOWN: _open(PAGES[(i + 1) % PAGES.size()])
+		KEY_UP: _open(pages[posmod(i - 1, pages.size())])
+		KEY_DOWN: _open(pages[(i + 1) % pages.size()])
 		KEY_LEFT: spin -= 0.35
 		KEY_RIGHT: spin += 0.35
 		KEY_ENTER, KEY_KP_ENTER: if not e.echo: _done()
@@ -136,7 +139,7 @@ func _open(p: String) -> void:
 	if p != page: zoom = 1.0
 	page = p
 	Kit.clear(menu)
-	for k in PAGES:
+	for k in pages:
 		var b := Kit.button(k, _open.bind(k))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if k == page: _mark(b)
@@ -154,9 +157,10 @@ func _fill() -> void:
 	var kin: Dictionary = Look.SPECIES[look.species]
 	match page:
 		"Species":
-			_cards("", Look.SPECIES.map(func(s): return s.name), look.species, func(i): return Look.of(i), func(i): _become(i), 112)
+			_cards("", Look.GENDERS, look.gender, func(i): return Look.turned(look, i), func(i): _set_all(Look.turned(look, i)), 170)
+			_cards("Species", Look.SPECIES.map(func(s): return s.name), look.species, func(i): return Look.of(i, look.gender), func(i): _become(i), 112)
 			side.add_child(Kit.label(kin.info, 14, Kit.DIM, true))
-			_cards("Presets", ["", "", ""], -1, func(i): return Look.random(look.species * 100 + i + 1, look.species), func(i): _set_all(Look.random(look.species * 100 + i + 1, look.species)), 112)
+			_cards("Presets", ["", "", ""], -1, func(i): return Look.random(look.species * 100 + i + 1, look.species, look.gender), func(i): _set_all(Look.random(look.species * 100 + i + 1, look.species, look.gender)), 112)
 			_dots("Skin tone", "tone", kin.tones)
 		"Body":
 			_words("Build", "body", Look.BODIES)
@@ -171,7 +175,8 @@ func _fill() -> void:
 			_pick("Brows", "brows", Look.BROWS)
 			_pick("Mouth", "mouth", Look.MOUTHS)
 			_pick("Ears", "ears", Look.EARS)
-			_pick("Beard", "beard", Look.BEARDS)
+			_words("Lips", "lips", Look.LIPS)
+			if not look.gender or look.beard: _pick("Beard", "beard", Look.BEARDS)
 		"Eyes":
 			_dots("Eye colour", "eyes", Look.EYES)
 			_pick("Brows", "brows", Look.BROWS)
@@ -180,17 +185,22 @@ func _fill() -> void:
 			_dots("Marking colour", "mark_c", Look.MARK_C)
 		"Hair":
 			_dots("Hair colour", "hair_c", Look.HAIR_C)
-			_pick("Style", "hair", Look.HAIRS)
+			var first: Array = Look.HAIR_FIRST[look.gender]
+			_pick("Style", "hair", Look.HAIRS, false, false, first)
+			_pick("More styles", "hair", Look.HAIRS, false, false, range(Look.HAIRS.size()).filter(func(i): return i not in first))
 		"Outfit":
-			_cards("Clothes", Look.OUTFITS, look.outfit, func(i): return _worn({}, i), func(i): Look.dress(look, i); _redo(), 86, true)
+			side.add_child(Kit.label("These are yours to keep. Shops at Meridian Station sell more, and a wardrobe is where you change.", 13, Kit.DIM, true))
+			var have := _free("outfit")
+			_cards("Clothes", have.map(func(i): return Look.OUTFITS[i]), have.find(look.outfit), func(i): return _worn({}, have[i]), func(i): Look.dress(look, have[i]); _redo(), 86, true)
 			for q in [["Main colour", "c1"], ["Second colour", "c2"], ["Accent", "c3"]]: _dots(q[0], q[1], Look.DYES)
 			_words("Badge", "emblem", Look.EMBLEMS)
 		"Accessories":
 			side.add_child(Kit.label("Helmets, suits and hats go on top. You find or craft those in the game.", 13, Kit.DIM, true))
 			_pick("Head", "head", Look.HEADS)
+			if Wear.dyes("head", look.head) == ["head_c"]: _dots("Its colour", "head_c", Look.DYES)
 			_pick("Ears", "ear_gear", Look.EAR_GEAR)
 			_pick("Neck", "neck", Look.NECKS, true)
-			if look.neck: _dots("Neck colour", "neck_c", Look.DYES)
+			if Wear.dyes("neck", look.neck): _dots("Neck colour", "neck_c", Look.DYES)
 			_pick("Back", "back", Look.BACKS, true, true)
 			if look.back or look.head == 4: _dots("Back colour", "back_c", Look.DYES)
 			_pick("Shoulders", "shoulder", Look.SHOULDERS, true)
@@ -219,11 +229,11 @@ static func _flow(gap := 7) -> HFlowContainer:
 	return f
 
 func _dots(title: String, key: String, colors: Array) -> void:
-	var f := _flow()
+	var f := _flow(7 if dot > 30 else 4)
 	for i in colors.size():
 		var b := Button.new()
 		b.focus_mode = FOCUS_NONE
-		b.custom_minimum_size = Vector2(34, 34)
+		b.custom_minimum_size = Vector2(dot, dot)
 		var k := Color(colors[i])
 		var on: bool = look[key] == i
 		b.add_theme_stylebox_override("normal", _ring(k, on))
@@ -247,8 +257,11 @@ func _words(title: String, key: String, names: Array) -> void:
 	_part(title, f)
 
 ## Little portraits to choose from, each showing this person with that choice.
-func _pick(title: String, key: String, names: Array, whole := false, behind := false) -> void:
-	_cards(title, names, look[key], func(i): return _worn({key: i}), func(i): look[key] = i; _redo(), 86, whole, behind)
+## only: which of them to offer, otherwise all that aren't kept for the shops.
+func _pick(title: String, key: String, names: Array, whole := false, behind := false, only: Array = _free(key)) -> void:
+	_cards(title, only.map(func(i): return names[i]), only.find(look[key]), func(i): return _worn({key: only[i]}), func(i): look[key] = only[i]; _redo(), 86, whole, behind)
+
+static func _free(key: String) -> Array: return range(Look.options(key)).filter(func(i): return i not in Look.SHOP_ONLY.get(key, []))
 
 func _worn(change: Dictionary, outfit := -1) -> Dictionary:
 	var o := look.duplicate()
@@ -260,7 +273,7 @@ func _cards(title: String, names: Array, now: int, person: Callable, choose: Cal
 	var f := _flow()
 	for i in names.size():
 		var b := Kit.button("", choose.bind(i))
-		b.custom_minimum_size = Vector2(w, w + (18 if names[i] else 0))
+		b.custom_minimum_size = Vector2(w, w + (18 * (1 + names[i].count("\n")) if names[i] else 0))
 		if i == now: _mark(b)
 		var t := Kit.icon(null, w - 8)
 		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -280,13 +293,13 @@ func _cards(title: String, names: Array, now: int, person: Callable, choose: Cal
 
 # ------------------------------------------------------------------ changes
 func _become(species: int) -> void:
-	if species != look.species: _set_all(Look.of(species))
+	if species != look.species: _set_all(Look.of(species, look.gender))
 
 func _set_all(o: Dictionary) -> void:
 	look = o
 	_redo()
 
-func _surprise() -> void: _set_all(Look.random(randi()))
+func _surprise() -> void: _set_all(Look.random(randi(), -1, look.gender))
 
 func _redo(all := true) -> void:
 	custom = false
@@ -380,8 +393,9 @@ class Thumbs extends SubViewport:
 		if wait == 1:
 			var tall: float = 0.95 + 0.01 * busy[1].height
 			who.rotation.y = 2.6 if busy[3] else 0.5
-			eye.position = Vector3(0, 1.15 * tall, -4.9) if busy[2] else Vector3(0, 1.58 * tall, -2.1)
-			eye.look_at(Vector3(0, (0.98 if busy[2] else 1.5) * tall, 0))
+			var hat := 0.09 if busy[1].head >= 6 else 0.0 # room above the head
+			eye.position = Vector3(0, 1.15 * tall, -4.9) if busy[2] else Vector3(0, 1.58 * tall + hat, -2.1 - hat * 3.0)
+			eye.look_at(Vector3(0, (0.98 if busy[2] else 1.5 + hat) * tall, 0))
 			render_target_update_mode = SubViewport.UPDATE_ONCE
 		elif wait == 3:
 			var t := ImageTexture.create_from_image(get_texture().get_image())

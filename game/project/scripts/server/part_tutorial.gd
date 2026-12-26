@@ -41,7 +41,7 @@ func learning(p: Dictionary) -> bool: return p.started and p.tut >= 0
 func allow(p: Dictionary, what: String, x: int, y: int, z: int, id: int) -> bool:
 	if not learning(p) or p.b < 0 or not Places.near_site(p.b, x, z, 24): return false # further out the usual rules are enough
 	var bl: Dictionary = Data.blocks[id]
-	if what == "place": return bl.id in TOOLS
+	if what == "place": return Data.base(id) in TOOLS
 	if bl.get("admin", false): return false
 	if Places.placed(s.world(p.b), x, y, z) > 0: return _owner(p.b, x, y, z) in [p.id, ""]
 	return not (Places.near_site(p.b, x, z, POD) and Data.fills(id) and not gives.get(id, [""])[0] == "wood")
@@ -94,7 +94,7 @@ func finished(p: Dictionary) -> void:
 func _pack(p: Dictionary, at: Array) -> bool:
 	var w: GlobeWorld = s.world(at[0])
 	w.ensure(at[1] >> 5, at[3] >> 5)
-	var id: String = Data.blocks[maxi(0, w.get_block(at[1], at[2], at[3]))].id
+	var id := Data.base(maxi(0, w.get_block(at[1], at[2], at[3])))
 	if id not in TOOLS: return true
 	var key := "%d:%d:%d:%d" % at
 	var bag: Array = p.inv.duplicate(true)
@@ -120,7 +120,7 @@ func grow(b: int, at: PackedInt32Array) -> void:
 		w.ensure(k.x, k.y)
 		var e := w.get_edits(k.x, k.y, false)
 		for i in range(0, e.size(), 2):
-			if e[i + 1] <= 0 or not Data.fills(e[i + 1]) or Data.blocks[e[i + 1]].id in TOOLS: continue
+			if e[i + 1] <= 0 or not Data.fills(e[i + 1]) or Data.base(e[i + 1]) in TOOLS: continue
 			var c := Vector3i(k.x * 32 + (e[i] & 31), e[i] >> 10, k.y * 32 + (e[i] >> 5 & 31))
 			for dx in range(-2, 3): for dy in range(-2, 3): for dz in range(-2, 3): built[c + Vector3i(dx, dy, dz)] = true
 	var now := PackedInt32Array()

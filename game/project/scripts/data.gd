@@ -3,9 +3,9 @@ extends Node
 
 const PROTOCOL := 1
 const WORLDGEN := 5 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.5.0"
+const VERSION := "0.7.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
@@ -88,7 +88,7 @@ func _load_blocks() -> void:
 	var known := {}
 	for b in read_json("blocks").blocks: # a block listed again changes the earlier one, like items
 		if known.has(b.id): known[b.id].merge(b, true)
-		else:
+		elif b.has("name"): # without one it only says more about a block that is gone
 			known[b.id] = b
 			raw.append(b)
 	for b in raw: if b.id == "air": b.shape = "air"
@@ -135,11 +135,6 @@ func _load_blocks() -> void:
 					side = _layer("table", c, ex)
 					top = _layer("table_top", c, ex)
 					bottom = _layer("planks", c, ex)
-				"loot":
-					ex.merge({"grade": b.grade, "open": b.open, "trim": Color(b.trim), "top": false})
-					side = _layer("loot", c, ex)
-					top = _layer("loot", c, ex.merged({"top": true}, true))
-					bottom = top
 				"furnace":
 					side = _layer("furnace", c, ex)
 					top = _layer("stone", c, ex)
@@ -284,7 +279,7 @@ func _built(planet: String) -> Array:
 			o.merge(q)
 			pads.append(o)
 		var pal := PackedInt32Array()
-		for n in p.palette: pal.append(bid(n))
+		for n in p.palette: pal.append(Pieces.town(n))
 		out.append({"id": p.id, "index": i, "x": int(p.x), "z": int(p.z), "turn": int(p.get("turn", 0)), "off": places_off.has(p.id), "palette": pal, "fill": int(p.get("fill", 0)), "pads": pads, "pieces": ps,
 			"chests": p.get("chests", []).map(func(c): return {"x": int(c.x), "y": int(c.y), "z": int(c.z), "piece": names.get(c.get("piece"), 0)}), "data": raw[f]})
 	return out

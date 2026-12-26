@@ -22,7 +22,6 @@ static func soft(x: int, y: int, s: int, n: int) -> float: # tiling value noise,
 
 static func draw(l: Dictionary, s: int) -> Image:
 	if l.pattern.begins_with("st_") or l.id in ["exchange_terminal", "station_window"]: return StationArt.draw(l, s)
-	if l.pattern == "loot": return TexLoot.draw(l, s)
 	# a block that has no painted face yet
 	var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	if l.pattern == "plant": TexPlaces.vines(im, l.color, s)
@@ -50,6 +49,12 @@ static func loose_bits(turf := false) -> PackedInt32Array:
 	for i in Data.layers.size():
 		var l: Dictionary = Data.layers[i]
 		if art.has("%s.grass_a" % l.id) and l.pattern == "grass_top" if turf else loose.has("%s.%s" % [l.id, l.pattern]): out[i >> 5] |= 1 << (i & 31)
+	return out
+## The same for blocks that each show as a cube of their own.
+static func stout_bits() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(32)
+	for i in Data.layers.size(): if Data.layers[i].pattern in ["stone", "cobble", "ore", "log", "leaves", "noise", "soil"]: out[i >> 5] |= 1 << (i & 31)
 	return out
 ## The same for painted windows, which light up at night.
 static func glass_bits() -> PackedInt32Array:
