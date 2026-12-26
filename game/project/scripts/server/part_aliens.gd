@@ -141,7 +141,7 @@ func _present(p: Dictionary, q: AlienRound) -> void:
 	s.send(p, "aliens_gift", [q.i, item])
 
 # ---------------------------------------------------------------- the watch
-const WATCH := 30.0 ## blocks from which a guard sees danger and shoots
+const WATCH := 48.0 ## blocks from which a guard sees danger and shoots
 var _loaded := {} ## guard -> when they can shoot again
 var _watch := 0.0
 
@@ -175,8 +175,19 @@ func _guard(dt: float) -> void:
 			_loaded[w + str(best.i)] = now + 1.4
 			var at := spot(best)
 			var from := [at[1], at[2] + 1.45, at[3]]
-			var to := Vector3(Space.wrap_dx(Data.planets[p.b], a.x - from[0]), a.y + Creatures.tall(Data.animals[a.kind]) * 0.6 - from[1], a.z - from[2]).normalized()
+			var aim := [a.x, a.y + Creatures.tall(Data.animals[a.kind]) * 0.6, a.z]
+			if not _open_line(p.b, from, aim): # behind a wall or on a roof: over the top instead, or not at all
+				var side := Vector3(Space.wrap_dx(Data.planets[p.b], from[0] - aim[0]), 0, from[2] - aim[2]).limit_length(4.0)
+				from = [aim[0] + side.x, aim[1] + 8.0, aim[2] + side.z]
+				if not _open_line(p.b, from, aim): continue
+			var to := Vector3(Space.wrap_dx(Data.planets[p.b], aim[0] - from[0]), aim[1] - from[1], aim[2] - from[2]).normalized()
 			s.part("combat").shoot(p.b, from, to * 95.0, "bolt", {"foe": func(_q): return false, "name": "the town guard"})
+
+## Nothing solid between two places?
+func _open_line(b: int, from: Array, to: Array) -> bool:
+	var way := Vector3(Space.wrap_dx(Data.planets[b], to[0] - from[0]), to[1] - from[1], to[2] - from[2])
+	var at := Vector3(from[0] - floorf(from[0]), from[1], from[2] - floorf(from[2]))
+	return s.world(b).raycast(floori(from[0]), floori(from[2]), at, way, maxf(0.0, way.length() - 0.3), false).is_empty()
 
 func slow(dt: float) -> void:
 	_guard(dt)
