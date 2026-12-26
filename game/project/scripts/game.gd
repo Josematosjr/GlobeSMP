@@ -24,6 +24,7 @@ static func break_time(block: Dictionary, item: Dictionary, creative := false) -
 ## Hits per second at full strength, for things whose data doesn't say (attack_speed).
 const PACE := {"sword": 1.6, "axe": 1.0, "pickaxe": 1.2, "shovel": 1.0}
 const HAND_PACE := 4.0
+const MEAL := 1.4 ## seconds the button is held to eat one thing
 const HIT_GRACE := 0.07 ## seconds: messages don't all travel equally fast, a full hit should not count as less for that
 static func pace(item: Dictionary) -> float: return clampf(float(item.get("attack_speed", PACE.get(item.get("tool", ""), HAND_PACE))), 0.25, 8.0)
 static func is_weapon(item: Dictionary) -> bool: return item.get("weapon", item.get("tool", "") in ["sword", "axe"])

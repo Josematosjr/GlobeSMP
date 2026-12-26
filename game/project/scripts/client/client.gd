@@ -449,7 +449,7 @@ func _msg(k: String, d: Variant) -> void:
 		"broke":
 			ui.tip("%s broke" % Data.item_name(d))
 			sfx.play("wood", 0, 0.7)
-		"ate": sfx.play("eat")
+		"ate": sfx.play("gulp", -4)
 		"hurt":
 			ui.flash.color.a = 0.32
 			player.shake = maxf(player.shake, 0.12)
