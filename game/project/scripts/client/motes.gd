@@ -15,8 +15,8 @@ const LEAF2 := "..#../.###./#####/.###./..#.."
 const PETAL := ".##../####./#####/.####/..##."
 const FALL := {
 	"rain": {"box": Vector3(26, 20, 26), "drift": Vector3(1.6, -17, 0.6), "size": Vector2(0.032, 0.62), "stretch": 1.0, "sway": 0.0, "splash": 0.3, "a": Color(0.72, 0.84, 1.0, 0.7), "b": Color(0.56, 0.72, 1.0, 0.6)},
-	"snow": {"box": Vector3(26, 16, 26), "drift": Vector3(1.4, -1.5, 0.5), "size": Vector2(0.15, 0.15), "sway": 0.8, "spin": 0.6, "shapes": [FLAKE, CORE, PLUS, CORE], "a": Color(1, 1, 1), "b": Color(0.88, 0.94, 1)},
-	"dust": {"box": Vector3(30, 14, 30), "drift": Vector3(12, -0.4, 3), "size": Vector2(0.14, 0.14), "sway": 0.8, "spin": 2.0, "shapes": [SQUARE, PETAL, CORE, DOT], "a": Color(0.96, 0.74, 0.44), "b": Color(0.72, 0.46, 0.26)},
+	"snow": {"box": Vector3(20, 13, 20), "drift": Vector3(1.9, -1.7, 0.7), "size": Vector2(0.17, 0.17), "sway": 0.8, "spin": 0.6, "shapes": [FLAKE, CORE, PLUS, CORE], "a": Color(1, 1, 1), "b": Color(0.88, 0.94, 1)},
+	"dust": {"box": Vector3(20, 10, 20), "drift": Vector3(17, -0.5, 5), "size": Vector2(0.05, 0.34), "stretch": 1.0, "sway": 0.8, "shapes": [SQUARE, SQUARE, CORE, DOT], "a": Color(1.0, 0.84, 0.58), "b": Color(0.96, 0.74, 0.5)},
 	"bubbles": {"box": Vector3(18, 12, 18), "drift": Vector3(0, 1.1, 0), "size": Vector2(0.13, 0.13), "sway": 0.3, "spin": 0.0, "shapes": [RING, RING, CORE, RING], "a": Color(0.86, 1, 1, 0.85), "b": Color(0.62, 0.92, 1, 0.75), "n": 0.1},
 	"ash": {"box": Vector3(28, 16, 28), "drift": Vector3(0.9, -0.7, 0.3), "size": Vector2(0.13, 0.13), "sway": 0.8, "shapes": [CORE, PLUS, PETAL, DOT], "a": Color(0.42, 0.34, 0.36), "b": Color(0.7, 0.6, 0.58)},
 }
@@ -24,13 +24,13 @@ const LIFE := {
 	"pollen": {"box": Vector3(22, 10, 22), "drift": Vector3(0.25, 0.05, 0.1), "size": Vector2(0.06, 0.06), "sway": 0.7, "shapes": [CORE, CORE, PLUS, CORE], "a": Color(1, 0.94, 0.62, 0.95), "b": Color(1, 1, 0.88, 0.95), "n": 0.22},
 	"leaves": {"box": Vector3(26, 14, 26), "drift": Vector3(1.0, -0.9, 0.4), "size": Vector2(0.24, 0.24), "sway": 1.3, "spin": 1.4, "shapes": [LEAF, LEAF2, LEAF, PETAL], "a": Color(0.94, 0.5, 0.16), "b": Color(0.98, 0.76, 0.24), "n": 0.05},
 	"petals": {"box": Vector3(26, 14, 26), "drift": Vector3(0.9, -0.7, 0.3), "size": Vector2(0.17, 0.17), "sway": 1.2, "spin": 1.4, "shapes": [PETAL, LEAF2, PETAL, PETAL], "a": Color(1, 0.78, 0.89), "b": Color(1, 0.62, 0.8), "n": 0.1},
-	"flies": {"box": Vector3(26, 7, 26), "drift": Vector3(0.05, 0.02, 0.05), "size": Vector2(0.13, 0.13), "sway": 1.5, "spin": 0.0, "glow": 1.0, "shapes": [PLUS, CORE, PLUS, CORE], "a": Color(0.86, 1.0, 0.4), "b": Color(1.0, 0.9, 0.4), "n": 0.16},
+	"flies": {"box": Vector3(30, 9, 30), "drift": Vector3(0.05, 0.02, 0.05), "size": Vector2(0.17, 0.17), "sway": 1.7, "spin": 0.0, "glow": 1.0, "shapes": [PLUS, CORE, PLUS, CORE], "a": Color(0.86, 1.0, 0.4), "b": Color(1.0, 0.86, 0.34), "n": 0.4},
 	"spores": {"box": Vector3(24, 12, 24), "drift": Vector3(0.1, 0.3, 0.05), "size": Vector2(0.12, 0.12), "sway": 0.9, "spin": 0.3, "glow": 0.8, "shapes": [CORE, PLUS, CORE, STAR], "a": Color(0.86, 0.5, 1.0), "b": Color(0.5, 0.9, 1.0), "n": 0.28},
 	"embers": {"box": Vector3(24, 14, 24), "drift": Vector3(0.5, 1.2, 0.2), "size": Vector2(0.1, 0.1), "sway": 0.9, "glow": 1.0, "shapes": [CORE, SQUARE, CORE, PLUS], "a": Color(1.0, 0.5, 0.14), "b": Color(1.0, 0.78, 0.3), "n": 0.3},
 	"glitter": {"box": Vector3(24, 12, 24), "drift": Vector3(0.2, -0.15, 0.1), "size": Vector2(0.14, 0.14), "sway": 0.5, "spin": 0.2, "glow": 1.0, "shapes": [STAR, PLUS, STAR, DOT], "a": Color(0.8, 0.95, 1), "b": Color(1, 1, 1), "n": 0.2},
 	"plankton": {"box": Vector3(20, 12, 20), "drift": Vector3(0.12, 0.05, 0.08), "size": Vector2(0.05, 0.05), "sway": 0.4, "shapes": [CORE, DOT, CORE, PLUS], "a": Color(0.8, 1, 0.95, 0.8), "b": Color(0.6, 0.92, 1, 0.7), "n": 0.5},
 }
-const COUNT := [260, 700, 1500, 3000] ## per graphics level, the most that is ever drawn
+const COUNT := [320, 900, 2000, 3800] ## per graphics level, the most that is ever drawn
 const TIGHT := [0.62, 0.8, 1.0, 1.15] ## fewer of them stay closer to the eye
 var fall := MultiMeshInstance3D.new()
 var life := MultiMeshInstance3D.new()
@@ -88,6 +88,7 @@ func _use(n: MultiMeshInstance3D, kind: String, d: Dictionary, amount: float, li
 		m.set_shader_parameter("colour", d.a)
 		m.set_shader_parameter("colour2", d.b)
 	n.multimesh.visible_instance_count = ceili(minf(amount, 1.0) * n.multimesh.instance_count)
+	if kind == "snow": light = light.lerp(Vector3(0.96, 1.0, 1.08) * light[light.max_axis_index()], 0.7) * 1.25 # white, whatever the sun does
 	m.set_shader_parameter("light", light)
 
 func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -> void:
@@ -133,7 +134,7 @@ func _life(id: String, biome: String, day: float, wet: bool) -> String:
 	if wet: return "plankton"
 	match id:
 		"earth":
-			if day < 0.35: return "flies" if biome in ["grassland", "temperate_forest", "flower_meadow", "wetland", "rainforest", "mangrove", "cherry_grove"] else ""
+			if day < 0.35: return "flies" if biome in ["grassland", "temperate_forest", "flower_meadow", "wetland", "rainforest", "mangrove", "cherry_grove", "savanna", "karst_forest", "redwood_forest", "autumn_forest", "oasis", "steppe"] else ""
 			if biome == "cherry_grove": return "petals"
 			if biome == "autumn_forest": return "leaves"
 			return "pollen" if biome not in ["desert", "ice_cap", "tundra", "salt_flat", "mountains"] else ""

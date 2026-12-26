@@ -70,7 +70,7 @@ void vertex() {
 	VERTEX = v;
 	uv = UV;
 	vec4 c = mix(colour, colour2, step(0.5, fract(w * 13.7)));
-	tint = vec4(ink(c.rgb) * mix(light, vec3(1.25), glow), c.a);
+	tint = vec4(ink(c.rgb) * mix(light, vec3(2.8), glow), c.a);
 }
 void fragment() {
 	ivec2 q = ivec2(clamp(floor(uv * 5.0), 0.0, 4.0));

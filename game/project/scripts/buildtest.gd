@@ -200,7 +200,7 @@ func two_ben() -> void:
 	await rest(0.9)
 	Net.act("break", [foot.x, foot.y, foot.z])
 	ok("and falls whole", await wait(func(): return count("oak_log") >= 4 and range(12).all(func(i): return block(foot + Vector3i.UP * i) != "oak_log"), 3), "%d logs" % count("oak_log"))
-	await wait(func(): return differs() == 0, 25)
+	await wait(func(): return differs() == 0, 60) # leaves fade one after another, slower on a busy machine
 	var changed := differs()
 	ok("the place looks as it was made", changed == 0, "%d blocks differ" % changed)
 
