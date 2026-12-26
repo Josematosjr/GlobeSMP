@@ -117,6 +117,9 @@ CUT = [w + "_planks" for w in WOODS] + ["cobblestone", "stone_bricks", "brick_bl
        "marble", "polished_marble", "marble_bricks", "polished_basalt", "basalt_bricks", "polished_limestone", "limestone_bricks", "polished_slate", "slate_bricks", "polished_hexstone", "hexstone_bricks", "polished_moonstone",
        "moonstone_bricks", "ash_rock_bricks", "rime_rock_bricks", "ochre_bricks", "plum_bricks", "mossy_bricks", "mossy_cobblestone", "obsidian_tiles", "ice_bricks", "red_roof", "blue_roof", "green_roof", "slate_roof", "thatch",
        "metal_panel", "hull_panel", "metal_grate"]
+CUT += [i for i, b in have.items() if i not in CUT and b.get("shape", "cube") == "cube" and "turns" not in b and (  # building blocks that came later
+    i.endswith(("_bricks", "_concrete", "_tiles", "_roof")) or i.startswith("polished_")
+    or i in ("quartz_block", "terracotta", "smooth_stone", "smooth_sandstone", "copper_roof", "corrugated_metal", "parquet"))]
 WALLS = ["cobblestone", "mossy_cobblestone", "stone_bricks", "brick_block", "violet_bricks", "sandstone_bricks", "marble_bricks", "basalt_bricks", "slate_bricks", "hexstone_bricks", "moonstone_bricks"]
 for c in CUT:
     if c not in have:
@@ -261,7 +264,7 @@ def group(name, ids):
 
 group("plants", ["fern", "big_fern", "tall_grass", "agave", "amber_grass", "ribbon_grass", "coil_fern", "dry_grass", "reeds", "cattail"])
 group("flowers", ["wildflower", "poppy", "daisy", "tulip", "bluebell", "orchid", "lavender", "sunflower", "lantern_flower", "star_bloom"])
-group("dyes", [i for i in things if i.endswith("_dye")])
+group("dyes", [i for i in sorted(things) if i.endswith("_dye")])
 group("stones", ["stone", "cobblestone", "violet_stone", "violet_cobble", "moonstone", "basalt", "granite", "limestone", "slate", "ash_rock"])
 # a dye changes the colour of a piece that comes in colours
 for i in sorted(things):
