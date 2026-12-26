@@ -19,8 +19,10 @@ const WAVES := [
 	[["magma_golem", 2, 0.5], ["night_panther", 1, 1]]]
 const LONG := {2: 4, 3: 8, 5: 12} ## how many waves there are
 const DUEL := {2: 1, 3: 2, 5: 3} ## bouts one has to win in a duel of a tournament
-const GIFTS := ["health", "strength", "grenade", "health", "smoke"]
 
+var ground: GDScript = Arena ## where it happens: numbers, kits, places and the building
+var waves: Array = WAVES
+var book := "arena" ## what a player's bests here are called: arena_wins, arena_cups, arena_wave
 var mode := "ffa"
 var state := Arena.INTRO
 var ends := 0.0 ## of this state
@@ -47,11 +49,11 @@ var cup: Cup ## a tournament, null in every other match
 var bouts := 0 ## in this duel of it
 
 func ready_up() -> void:
-	raise(Arena.raise)
+	raise(func(st): ground.raise(st))
 	mode = options.mode
 	if mode != "waves" and seats.filter(func(q): return q.state == "in").size() < 2:
 		mode = "waves"
-		for p in here(): s.tell(p, "Nobody is here to fight you, so you face the gates.", "#ffd27a")
+		for p in here(): s.tell(p, "Nobody is here to fight you, so you face %s." % ground.HOST, "#ffd27a")
 	if mode == "cup" and seats.filter(func(q): return q.state == "in").size() < 3:
 		mode = "ffa"
 		for p in here(): s.tell(p, "A tournament needs three or more. This is a duel.", "#ffd27a")
@@ -72,7 +74,7 @@ func ready_up() -> void:
 		team.append(i % 2 if mode == "teams" else (0 if mode == "waves" else i))
 		alive.append(seats[i].state != "out")
 		wins.append(0)
-		kits.append(Arena.KITS[i % 2].id)
+		kits.append(ground.KITS[i % mini(2, ground.KITS.size())].id)
 		worn.append(kits[i])
 		fells.append(0)
 		favour.append(0.0)
@@ -94,17 +96,17 @@ func begin() -> void:
 
 ## Where they begin.
 func _start(i: int) -> Vector3:
-	if mode == "cup": return Arena.start(maxi(0, cup.pair().find(i)), 2)
-	if mode == "teams": return Arena.toward((0.0 if team[i] == 0 else PI) + (i / 2 - (seats.size() - 1) / 4.0) * 0.22, 15.5)
-	return Arena.start(i, seats.size())
+	if mode == "cup": return ground.start(maxi(0, cup.pair().find(i)), 2)
+	if mode == "teams": return ground.toward((0.0 if team[i] == 0 else PI) + (i / 2 - (seats.size() - 1) / 4.0) * 0.22, ground.FROM)
+	return ground.start(i, seats.size())
 
 ## Puts a fighter in front of their gate with what they chose, fresh again.
 func _place(i: int) -> void:
 	var p := who(seats[i])
 	if p.is_empty() or seats[i].state != "in": return
-	var k := Arena.kit(worn[i])
+	var k: Dictionary = ground.kit(worn[i])
 	var at := _start(i)
-	lend(p, {"b": Station.body(), "pos": spot(at), "yaw": Arena.yaw(at), "inv": k.inv, "worn": {Game.SLOT_OF.off: k.off} if k.has("off") else {}})
+	lend(p, {"b": Station.body(), "pos": spot(at), "yaw": ground.yaw(at), "inv": k.inv, "worn": {Game.SLOT_OF.off: k.off} if k.has("off") else {}})
 	var c = s.part("combat")
 	c.woke(p)
 	c.state(p).safe = 0.0
@@ -113,11 +115,11 @@ func _place(i: int) -> void:
 func _aside(i: int) -> void:
 	var p := who(seats[i])
 	if p.is_empty(): return
-	lend(p, {"b": Station.body(), "pos": spot(Arena.watch(i)), "yaw": Arena.yaw(Arena.watch(i)), "fly": true, "unseen": true})
+	lend(p, {"b": Station.body(), "pos": spot(ground.watch(i)), "yaw": ground.yaw(ground.watch(i)), "fly": true, "unseen": true})
 func watch(p: Dictionary) -> void:
 	if p.is_empty() or stage == null: return
-	var at := Arena.watch(randi() % 10)
-	lend(p, {"b": Station.body(), "pos": spot(at), "yaw": Arena.yaw(at), "fly": true, "unseen": true})
+	var at: Vector3 = ground.watch(randi() % 10)
+	lend(p, {"b": Station.body(), "pos": spot(at), "yaw": ground.yaw(at), "fly": true, "unseen": true})
 
 func facts(_p: Dictionary) -> Dictionary:
 	return {"slot": stage.slot if stage else 0, "s": _card(), "gifts": gifts}
@@ -148,7 +150,7 @@ func tick(dt: float) -> void:
 func _fight() -> void:
 	bout += 1
 	if options.kits == "same":
-		var k: String = Arena.KITS[rng.randi() % Arena.KITS.size()].id
+		var k: String = ground.KITS[rng.randi() % ground.KITS.size()].id
 		worn.fill(k)
 	else: worn = kits.duplicate()
 	won = []
@@ -182,10 +184,10 @@ func _wave() -> void:
 	for i in seats.size(): if alive[i]: peers.append(who(seats[i]).get("peer", 0))
 	var n := 0
 	var life = s.part("creatures")
-	for e in WAVES[mini(bout - 1, WAVES.size() - 1)]:
+	for e in waves[mini(bout - 1, waves.size() - 1)]:
 		for k in maxi(1, int(round(float(e[1]) + float(e[2]) * (many - 1)))):
-			var at := Arena.gate(n % 4) + Vector3((n / 4) * 1.4 - 0.7, 0, (n / 4) * 0.9 - 0.4)
-			var id: int = life.spawn(e[0], Station.body(), spot(at), {"target": peers[n % peers.size()], "only": peers, "home": [spot(Vector3(0.5, 1, 0.5)), 20.0], "loot": false, "power": 1.0 + 0.04 * bout, "gone": _slain})
+			var at: Vector3 = ground.gate(n % 4) + Vector3((n / 4) * 1.4 - 0.7, 0, (n / 4) * 0.9 - 0.4)
+			var id: int = life.spawn(e[0], Station.body(), spot(at), {"target": peers[n % peers.size()], "only": peers, "home": [spot(Vector3(0.5, 1, 0.5)), ground.FLOOR - 1.5], "loot": false, "power": 1.0 + 0.04 * bout, "health": ground.TOUGH, "gone": _slain})
 			if id: beasts[id] = e[0]
 			n += 1
 
@@ -209,7 +211,7 @@ func _check() -> void:
 	if state != Arena.FIGHT or s.time - began < 0.5: return
 	var up := _sides()
 	if mode == "waves":
-		if up.is_empty(): _over([], "The gates have won.")
+		if up.is_empty(): _over([], "You were beaten by %s." % ground.HOST)
 		elif beasts.is_empty(): _over(range(seats.size()).filter(func(i): return seats[i].state == "in"), "Wave %d is beaten." % bout)
 		return
 	if up.size() > 1: return
@@ -243,14 +245,14 @@ func _finish() -> void:
 		for i in seats.size():
 			var p := who(seats[i])
 			var reached := bout if beaten else bout - 1
-			if p: hub.best(p, "arena_wave", reached, false)
+			if p: hub.best(p, book + "_wave", reached, false)
 			ranks.append({"id": seats[i].id, "place": 1 if beaten else 2, "note": "%d waves, %d felled" % [reached, fells[i]]})
 	elif mode == "cup":
 		for i in seats.size():
 			var place: int = cup.places.get(i, seats.size())
 			var p := who(seats[i])
 			if p and place == 1 and seats[i].state == "in":
-				hub.best(p, "arena_cups", int(hub.mine(p).get("best", {}).get("arena_cups", 0)) + 1, false)
+				hub.best(p, book + "_cups", int(hub.mine(p).get("best", {}).get(book + "_cups", 0)) + 1, false)
 				s.did(p, "cup", "arena")
 			ranks.append({"id": seats[i].id, "place": place, "note": "%d felled" % fells[i]})
 	else:
@@ -260,7 +262,7 @@ func _finish() -> void:
 		for i in seats.size():
 			var place: int = order.find(wins[i]) + 1
 			var p := who(seats[i])
-			if p and place == 1: hub.best(p, "arena_wins", int(hub.mine(p).get("best", {}).get("arena_wins", 0)) + 1, false)
+			if p and place == 1: hub.best(p, book + "_wins", int(hub.mine(p).get("best", {}).get(book + "_wins", 0)) + 1, false)
 			ranks.append({"id": seats[i].id, "place": place, "note": "%d of %d rounds, %d felled" % [wins[i], bout, fells[i]]})
 	if options.get("rated", "no") == "yes" and mode in ["ffa", "cup"]: s.part("arena").rated(self, ranks)
 	finish(ranks)
@@ -332,7 +334,7 @@ func act(q: Dictionary, what: String, a: Array) -> void:
 	var i := seats.find(q)
 	match what:
 		"kit":
-			if a.size() and Arena.KITS.any(func(k): return k.id == str(a[0])) and options.kits == "own":
+			if a.size() and ground.KITS.any(func(k): return k.id == str(a[0])) and options.kits == "own":
 				kits[i] = str(a[0])
 				if state != Arena.FIGHT and seats[i].state == "in" and (mode != "waves" or bout == 0):
 					worn[i] = kits[i]
@@ -361,8 +363,8 @@ func _cheer(i: int, what: String, key: String) -> void:
 	favour[i] += float(Arena.LIKES[what]) / (1 + again)
 	if favour[i] < Arena.GIFT: return
 	favour[i] = 0.0
-	var at := Arena.toward(rng.randf() * TAU, rng.randf_range(2.0, minf(11.0, Arena.ring(s.time - began) - 2.0)))
-	gifts[next_gift] = [at, GIFTS[rng.randi() % GIFTS.size()], s.time + 14.0]
+	var at: Vector3 = ground.toward(rng.randf() * TAU, rng.randf_range(2.0, minf(11.0, ground.ring(s.time - began) - 2.0)))
+	gifts[next_gift] = [at, _treat(), s.time + 14.0]
 	tell("gift", {"n": next_gift, "g": gifts[next_gift], "by": i})
 	next_gift += 1
 
@@ -378,27 +380,31 @@ func _gifts() -> void:
 			var p := who(seats[i])
 			if not alive[i] or p.is_empty() or Stage.local(stage.slot, p.pos).distance_to(g[0]) > 1.5: continue
 			gifts.erase(n)
-			match g[1]:
-				"health": p.hp = minf(20.0, p.hp + 6.0)
-				"strength": s.part("combat").rested(p)
-				"grenade": s.give(p, "grenade", 1)
-				"smoke": s.give(p, "smoke_bomb", 1)
+			_got(p, g[1])
 			p.stat_dirty = true
 			tell("taken", {"n": n, "i": i, "what": g[1]})
 			break
 
+func _treat() -> String: return ground.GIFTS[rng.randi() % ground.GIFTS.size()]
+func _got(p: Dictionary, what: String) -> void:
+	match what:
+		"health": p.hp = minf(20.0, p.hp + 6.0)
+		"strength": s.part("combat").rested(p)
+		"grenade": s.give(p, "grenade", 1)
+		"smoke": s.give(p, "smoke_bomb", 1)
+
 ## The fire that closes in. Waves have an end of their own.
 func _ring(dt: float) -> void:
-	if mode == "waves" or s.time - began < Arena.RING_AFTER: return
+	if mode == "waves" or s.time - began < ground.RING_AFTER: return
 	burn += dt
 	if burn < 0.5: return
 	burn -= 0.5
-	var r := Arena.ring(s.time - began)
+	var r: float = ground.ring(s.time - began)
 	for i in seats.size():
 		var p := who(seats[i])
 		if not alive[i] or p.is_empty(): continue
 		var at := Stage.local(stage.slot, p.pos)
-		if Vector2(at.x - 0.5, at.z - 0.5).length() > r: s.hurt(p, Arena.RING_HIT * 0.5, "burn")
+		if Vector2(at.x - 0.5, at.z - 0.5).length() > r: s.hurt(p, ground.RING_HIT * 0.5, "burn")
 
 ## Nobody gets out, by whatever trick.
 func _inside() -> void:
@@ -406,4 +412,4 @@ func _inside() -> void:
 		var p := who(seats[i])
 		if not alive[i] or p.is_empty(): continue
 		var at := Stage.local(stage.slot, p.pos)
-		if Vector2(at.x - 0.5, at.z - 0.5).length() > Arena.FLOOR + 3.5 or at.y < -1.0 or at.y > 7.0: move(p, Station.body(), spot(_start(i)), Arena.yaw(_start(i)))
+		if ground.outside(at): move(p, Station.body(), spot(_start(i)), ground.yaw(_start(i)))
