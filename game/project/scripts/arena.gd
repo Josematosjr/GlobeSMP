@@ -3,6 +3,7 @@ extends RefCounted
 ## The colosseum: how it is built, where people stand, the kits, the waves, and what the crowd likes. Client and server
 ## both use it. The rules of a match: server/round_arena.gd, what one sees: client/game_arena.gd.
 ## Places are those of a Stage: (0, 0, 0) is the middle of the floor, people stand on 1.
+## pit.gd is another place with the same names, for the same rules: whatever a match asks its place for is in both.
 
 const FLOOR := 21.5 ## radius of the sand
 const WALL := 5 ## height of the wall around it
@@ -11,6 +12,11 @@ const TIER := 1.5 ## blocks from one row of seats to the next, each one block hi
 const EDGE := 43.5
 const TOP := 24
 const BOX := Vector3(0.5, 9, -27) ## the seat of honour
+const FROM := 15.5 ## how far from the middle everybody begins
+const TOUGH := 1.0 ## of the health of what comes out of the gates
+const TITLE := "THE COLOSSEUM"
+const HOST := "the gates" ## who sends what one fights alone
+const GIFTS := ["health", "strength", "grenade", "health", "smoke"] ## what the crowd throws down
 
 enum {INTRO, FIGHT, BETWEEN, END}
 const INTRO_TIME := 7.0
@@ -44,10 +50,13 @@ const GIFT := 100.0
 # ------------------------------------------------------------------ places
 static func toward(a: float, r: float, y := 1.0) -> Vector3: return Vector3(0.5 + sin(a) * r, y, 0.5 + cos(a) * r)
 ## Where number i of `many` begins, in front of the gates, looking to the middle.
-static func start(i: int, many: int) -> Vector3: return toward(TAU * i / maxi(2, many), 15.5)
+static func start(i: int, many: int) -> Vector3: return toward(TAU * i / maxi(2, many), FROM)
 ## Gate number i (0 to 3), just inside the wall.
 static func gate(i: int) -> Vector3: return toward(i * PI / 2, 19.5)
 static func watch(i: int) -> Vector3: return BOX + Vector3((i % 5) * 1.6 - 3.2, 0.1, -(i / 5) * 1.5)
+static func outside(at: Vector3) -> bool: return Vector2(at.x - 0.5, at.z - 0.5).length() > FLOOR + 3.5 or at.y < -1.0 or at.y > 7.0 ## where nobody who fights has any business
+## The flight before a match: where the eye is at k (0 to 1), and what it looks at.
+static func flight(k: float) -> Array: return [toward(lerpf(2.5, 0.35, k), lerpf(33.0, 15.0, k), lerpf(20.0, 4.0, k)), Vector3(0.5, lerpf(7.0, 3.5, k), 0.5) + Vector3(0, 0, -8.0 * k)]
 static func yaw(at: Vector3) -> float: return atan2(at.x - 0.5, at.z - 0.5) # to the middle
 static func ring(sec: float) -> float: return FLOOR + 1.0 if sec < RING_AFTER else lerpf(FLOOR, RING_LEAST, clampf((sec - RING_AFTER) / RING_TIME, 0.0, 1.0))
 static func seats() -> Array: ## [place, row, angle] of everybody who watches
