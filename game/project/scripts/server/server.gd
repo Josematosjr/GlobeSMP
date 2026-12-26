@@ -885,14 +885,7 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false) -> bool:
 		return false
 	return true
 
-func near_site(b: int, x: int, z: int, r: int) -> bool:
-	var pl: Dictionary = Data.planets[b]
-	var s: PackedInt32Array = Data.sites[pl.id]
-	for i in range(0, s.size(), 2):
-		if absi(z - s[i + 1]) > r: continue
-		var dx := Space.wrap_dx(pl, x - s[i])
-		if dx * dx + (z - s[i + 1]) * (z - s[i + 1]) <= r * r: return true
-	return false
+func near_site(b: int, x: int, z: int, r: int) -> bool: return nearest_site(b, x, z, r) >= 0
 
 func reach_ok(p: Dictionary, x: int, y: int, z: int) -> bool:
 	if p.b < 0: return false
@@ -903,6 +896,28 @@ func near_world(p: Dictionary, x: int, y: int, z: int) -> GlobeWorld:
 	var w := world(p.b)
 	if not w.is_loaded(x, z) and reach_ok(p, x, y, z): w.ensure(x >> 5, z >> 5)
 	return w
+
+## Out of a cave or a hole that a player can't dig out of: on protected ground, or while they are still learning.
+func act_climb(p: Dictionary, _a: Array) -> void:
+	if p.b < 0 or p.veh != "" or Data.planets[p.b].kind == "station": return
+	var now := Time.get_ticks_msec()
+	if now - p.get("climbed", -60000) < 20000: return
+	var x := int(floor(p.pos[0]))
+	var z := int(floor(p.pos[2]))
+	var i := nearest_site(p.b, x, z, 48)
+	if i < 0 and p.tut < 0: return
+	p.climbed = now
+	var to := [float(x) + 0.5, 0.0, float(z) + 0.5]
+	if i >= 0: to = [Data.sites[Data.planets[p.b].id][i] + 3.5, 0.0, Data.sites[Data.planets[p.b].id][i + 1] + 0.5]
+	to[1] = ground(p.b, to[0], to[2])
+	teleport(p, p.b, to)
+
+func nearest_site(b: int, x: int, z: int, r: int) -> int:
+	var pl: Dictionary = Data.planets[b]
+	var s: PackedInt32Array = Data.sites.get(pl.id, PackedInt32Array())
+	for i in range(0, s.size(), 2):
+		if absi(z - s[i + 1]) <= r and Vector2(Space.wrap_dx(pl, x - s[i]), z - s[i + 1]).length() <= r: return i
+	return -1
 
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
@@ -1300,6 +1315,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 			hurt(p, maxf(0.0, (float(a[0]) - 4.0) * g), "fall")
 		"nation": nations.act(p, a)
 		"friend": friends.act(p, a)
+		"climb": act_climb(p, a)
 		"take_creative":
 			if p.mode == "creative" and a.size() == 2 and Data.items.has(str(a[0])): Game.add_to(p.inv, str(a[0]), clampi(int(a[1]), 1, 99))
 			p.inv_dirty = true
