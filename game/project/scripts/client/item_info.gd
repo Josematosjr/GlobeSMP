@@ -63,13 +63,15 @@ static func stats(id: String) -> Array:
 	if it.has("damage") and float(it.damage) > 0:
 		out.append(["damage", "%s damage" % num.call(float(it.damage))])
 		out.append(["speed", "%s %s a second" % [num.call(Game.pace(it)), "hit" if Game.pace(it) == 1.0 else "hits"]])
-	if it.has("tool") and it.tool != "sword" and float(it.get("speed", 1)) > 1: out.append(["tool", "Breaks %s %s times faster" % [TOOLS.get(it.tool, "some blocks"), num.call(float(it.speed))]])
+	if it.has("tool") and it.tool != "sword" and float(it.get("speed", 1)) > 1: out.append(["tool", "Breaks %s %s times faster" % [" and ".join(([it.tool] + it.get("tools", [])).map(func(q): return TOOLS.get(q, "some blocks"))), num.call(float(it.speed))]])
+	if it.has("area"): out.append(["box", {"face": "3 by 3 blocks at once", "tunnel": "2 blocks at once", "trunk": "A whole trunk at once"}.get(it.area, "")])
 	if it.get("tool", "") == "pickaxe" and ores().get(int(it.get("tier", 0)), "") != "": out.append(["star", "Strong enough for %s" % ores()[int(it.tier)]])
 	if float(it.get("food", 0)) > 0: out.append(["food", "Restores %s food" % num.call(float(it.food))])
 	if float(it.get("heal", 0)) > 0: out.append(["heart", "Heals %s health" % num.call(float(it.heal))])
 	if it.has("armor"): out.append(["armor", "Blocks %d%% of damage" % (int(it.armor) * 4)])
 	if float(it.get("breath_seconds", 0)) > 0: out.append(["air", "%s more air" % span(float(it.breath_seconds))])
 	if float(it.get("fuel", 0)) >= 1: out.append(["fuel", "Smelts %s" % ("1 item" if int(it.fuel) == 1 else "%d items" % int(it.fuel))])
+	if it.has("tank"): for cell in it.tank: out.append(["fuel", "%s: %s" % [Data.item_name(cell), amount(it, int(it.tank[cell]))]])
 	if it.has("vehicle"):
 		var v: Dictionary = it.vehicle
 		var fast := float(v.get("speed_high", v.get("speed_mps", 0)))
@@ -99,6 +101,13 @@ static func ores() -> Dictionary:
 		for b in Data.blocks: # the first one listed for each level is the best known
 			if b.get("pattern", "") == "ore" and not ore_of.has(int(b.tier)): ore_of[int(b.tier)] = b.name
 	return ore_of
+
+## What a wear or a filling of n means for this item.
+static func amount(it: Dictionary, n: int) -> String:
+	match it.get("gear", ""):
+		"jet": return "%d seconds of flight" % (n / 10)
+		"glider": return "%s of flight" % span(n)
+	return "%s blocks" % Kit.commas(n) if it.has("tank") else "%s uses" % Kit.commas(n)
 
 static func span(sec: float) -> String:
 	if sec < 90: return "%d seconds" % int(sec)

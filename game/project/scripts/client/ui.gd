@@ -1066,9 +1066,9 @@ func _help() -> void:
 	g.add_theme_constant_override("h_separation", 16)
 	g.add_theme_constant_override("v_separation", 8)
 	for q in [["[key:W][key:A][key:S][key:D]", "Move"], ["[key:E]", "Inventory and crafting"], ["[key:F]", "Get in or out"],
-		["[key:Space]", "Jump, swim up"], ["[key:M]", "Map"], ["[key:G]", "Call your ship"],
+		["[key:Space]", "Jump, swim up, open what is on your back in the air"], ["[key:M]", "Map"], ["[key:G]", "Call your ship"],
 		["[key:Ctrl]", "Sprint"], ["[key:N]", "Nation and land"], ["[key:H]", "Open its hold"],
-		["[key:Shift]", "Sneak"], ["[key:Tab]", "Players and friends"], ["[key:P]", "Pack it up"],
+		["[key:Shift]", "Sneak, one block with a big tool"], ["[key:Tab]", "Players and friends"], ["[key:P]", "Pack it up"],
 		["[key:LMB]", "Break, hit"], ["[key:T]", "Chat"], ["[key:V]", "Change camera"],
 		["[key:RMB]", "Place, use, eat, wear"], ["[key:/]", "Commands"], ["[key:F1]", "Hide the screen texts"],
 		["[key:Wheel] [key:1]-[key:9]", "Choose item"], ["[key:Esc]", "Menu"], ["[key:F2]", "Take a picture"],
