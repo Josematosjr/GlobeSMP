@@ -70,15 +70,42 @@ func _wear(p: Dictionary, list: Array) -> void:
 	var j := {"p": p, "png": PackedByteArray()}
 	var png: PackedByteArray = p.skin
 	var base: PackedByteArray = mine(p).base
-	j.task = WorkerThreadPool.add_task(func(): j.png = _picture(png, base, worn))
+	var em := crest(p)
+	j.task = WorkerThreadPool.add_task(func(): j.png = _picture(png, base, worn, em))
 	jobs.append(j)
 
 ## In another thread. Painting takes longer than a step of the server may.
-static func _picture(png: PackedByteArray, base: PackedByteArray, worn: Array) -> PackedByteArray:
-	if base.is_empty(): return Wear.paint(Wear.dressed(SkinArt.open(png)[1], worn)).save_png_to_buffer()
+static func _picture(png: PackedByteArray, base: PackedByteArray, worn: Array, em := {}) -> PackedByteArray:
+	if base.is_empty(): return Wear.paint(Wear.crested(Wear.dressed(SkinArt.open(png)[1], worn), em)).save_png_to_buffer()
 	var r := Wear.open(base)
-	var o := Wear.dressed(r[0], worn)
+	var o := Wear.crested(Wear.dressed(r[0], worn), em)
 	return base if o == Wear.dressed(r[0], Wear.pieces(r[0])) else Wear.paint(o, r[1], r[0]).save_png_to_buffer()
+
+# ---------------------------------------------------------------- clothes of a nation
+## The emblem somebody may wear now, {} without a nation.
+func crest(p: Dictionary) -> Dictionary:
+	var n: Dictionary = s.nations.all.get(p.nation, {})
+	return Crest.of(n) if n else {}
+
+## Whoever joined, left or logged in, or whose nation has a new emblem, gets the clothes of their nation painted again.
+## Called by the nations at once, and looked at every second for everything else.
+func dress_nation(_id := "") -> void:
+	for p in s.players.values():
+		if not p.ready or p.skin.is_empty(): continue
+		var em := crest(p)
+		if p.get("crest") == em or jobs.any(func(j): return j.p == p): continue
+		p.crest = em.duplicate()
+		var o := Wear.who(p.skin)
+		var now := Wear.crested(o.duplicate(), em)
+		if now == o: continue
+		var j := {"p": p, "png": PackedByteArray()}
+		var png: PackedByteArray = p.skin
+		var base: PackedByteArray = mine(p).base
+		var worn := Wear.pieces(o)
+		j.task = WorkerThreadPool.add_task(func(): j.png = _picture(png, base, worn, em))
+		jobs.append(j)
+
+func slow(_dt: float) -> void: dress_nation()
 
 func step(_dt: float) -> void:
 	for j in jobs.duplicate():
@@ -112,6 +139,7 @@ func _buy(p: Dictionary, kind: String, q: Array) -> void:
 func _sell(p: Dictionary, q: Array, cost: int, to: String) -> void:
 	var have := own(p)
 	if cost <= 0 or q in have: return
+	if Wear.nation(q[0], q[1]) and crest(p).is_empty(): return s.tell(p, "These are made for the members of a nation.", "#ffd27a")
 	if have.size() >= Wear.MOST: return s.tell(p, "Your wardrobe is full.", "#ffd27a")
 	if p.mode != "creative" and not s.pay(p.id, to, cost, "bought %s" % Wear.title(q)): return s.tell(p, "That costs %s." % Kit.money(cost), "#ffd27a")
 	have.append(q)
@@ -139,11 +167,12 @@ func _style(p: Dictionary, d: Trade.Stand, list: Array) -> void:
 	if cost <= 0 or not s.part("trade").charge(p, cost, "a cut at %s" % d.key()): return
 	var j := {"p": p, "png": PackedByteArray(), "base": PackedByteArray(), "cost": 0 if p.mode == "creative" else cost}
 	var base: PackedByteArray = mine(p).base
+	var em := crest(p)
 	j.task = WorkerThreadPool.add_task(func():
 		if base.is_empty(): j.png = Wear.paint(now).save_png_to_buffer()
 		else:
 			var r := Wear.open(base)
 			j.base = Wear.restyle(r[1], r[0], Wear.styled(r[0], list))[0].save_png_to_buffer()
-			j.png = _picture(j.base, j.base, Wear.pieces(now)))
+			j.png = _picture(j.base, j.base, Wear.pieces(now), em))
 	jobs.append(j)
 	s.did(p, "salon", d.place)

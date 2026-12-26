@@ -244,6 +244,7 @@ class Town:
         rec = next(p for w in ("earth", "worlds") for p in json.load(open(os.path.join(DATA, f"places.{w}.json")))["places"] if p["id"] == self.id)
         out = {"id": self.id, "name": rec["name"], "world": L["planet"], "x": L["x"], "z": L["z"], "r": L["r"], "shops": list(self.keep), "folk": sorted(set(self.t["folk"])), "people": cast}
         if self.t.get("suits"): out["suits"] = 1
+        if "yard" in self.m: out["yard"] = self.m["yard"]
         s = self.units.get("strum")
         if s: out["music"] = [round(s[0].x - self.X, 1), round(s[0].spots[0][1], 1), round(s[0].z - self.Z, 1), 0.69, 0.96]
         return out
