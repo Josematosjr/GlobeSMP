@@ -194,9 +194,8 @@ func one_cid() -> void: # what people in towns do for money
 	var guard: Array = AlienRound.everybody(town).filter(func(o): o.go(Time.get_unix_time_from_system()); return o.job == "patrol" and o.doing() != "home")
 	ok("somebody is on watch", guard.size() > 0)
 	if guard.is_empty(): return
-	spot = preload("res://scripts/server/part_aliens.gd").spot(guard[0])
 	s = P.seq
-	cmd("tp %f %f %f" % [spot[1], spot[2] + 0.1, spot[3]])
+	cmd("tp 156007.5 102.1 33426.5") # the open square: upstairs in a house no guard can reach a monster, and shouldn't
 	await wait(func(): return P.seq != s)
 	got.erase("aliens_alarm")
 	got.erase("poof")
