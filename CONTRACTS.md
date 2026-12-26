@@ -69,7 +69,7 @@ Planets keep their order and their size; new ones are added at the end of the li
 
 **rules.json**: nation and currency numbers (`starting_credits`, `nation_create_cost`, `claim_cost`, `claim_size` = 32, `claims_per_member`, `tax_max_percent`, `sell_prices` {item: credits}, `buy_prices` {item: credits}).
 
-**intro.json** `lines[]`: `{"t":0.0,"dur":4.0,"text":"..."}`; 40 s or less, always skippable.
+**intro.json** (version 2) `lines[]`: `{"t":43.0,"dur":4.0,"title":"THE ESCAPE","text":"..."}`, times in seconds on the clock of the film; `title` makes a chapter heading with `text` under it, without it `text` is a caption. Lines with `"part":"crash"` count from the start of the crash. Hold Space skips; the names on screen come only from here.
 
 ## 4. v2 additions
 - Maps are 4096x2048. One pixel is 77 blocks; the game blends heights between pixels and adds its own noise and coast detail.
