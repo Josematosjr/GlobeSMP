@@ -15,7 +15,8 @@ const PATCH := {
 	"dark": Rect2(0, 16, 16, 16), "metal": Rect2(16, 16, 16, 16), "neck": Rect2(32, 16, 16, 16), "back": Rect2(48, 16, 16, 16),
 	"skin": Rect2(0, 32, 16, 16), "white": Rect2(16, 32, 16, 16), "grey": Rect2(32, 32, 16, 16), "orange": Rect2(48, 32, 16, 16),
 	"cape": Rect2(0, 48, 16, 15), "emblem": Rect2(16, 48, 8, 8), "glow": Rect2(24, 48, 8, 8), "blue": Rect2(32, 48, 8, 8), "straw": Rect2(40, 48, 8, 8), "glass": Rect2(48, 48, 8, 8), "gold": Rect2(56, 48, 8, 8),
-	"tips": Rect2(16, 56, 16, 7), "leather": Rect2(32, 56, 16, 7), "shirt": Rect2(48, 56, 16, 7)}
+	"tips": Rect2(16, 56, 16, 7), "leather": Rect2(32, 56, 16, 7), "shirt": Rect2(48, 56, 16, 7),
+	"hat": Rect2(-32, -64, 16, 16), "hat2": Rect2(-16, -64, 16, 16)} ## these two lie in the unused part of the upper left square
 const EXPRESSIONS := ["calm", "worried", "sad", "shocked", "determined", "asleep"]
 
 const DEFAULT := Look.DEFAULT
@@ -138,6 +139,10 @@ static func _head(o: Dictionary, skin: Color, mood: String) -> void:
 				var c := Color(0.93, 0.91, 0.93) if i < 2 else (iris.darkened(0.62) if (i == 3 and j == 1) or (j == 0 and tall > 1) else iris.lightened(0.05 * j))
 				if mood == "asleep": c = skin.darkened(0.45)
 				put.call(x, y, c, 0.45, 0.85)
+		if o.gender and mood != "asleep": # lashes, longer at the outer corner
+			var lash := Color("#1f161c").lerp(hair, 0.15)
+			for i in 4: put.call(2 + i if m == 0 else 13 - i, 10 - tall, lash, 0.8)
+			put.call(1 if m == 0 else 14, 9 - tall, lash, 0.8)
 		# brows
 		if o.brows < 4:
 			var bc := (hair if o.hair_c not in [6, 7] else hair.darkened(0.45)).darkened(0.45)
@@ -151,11 +156,16 @@ static func _head(o: Dictionary, skin: Color, mood: String) -> void:
 					"determined": y += [-1, 0, 0, 1, 1][i]
 					_: y += 1 if i > 3 and o.brows == 1 else 0
 				if o.brows == 3 and i == 0: continue
+				if o.gender: # one fine line, a little higher than a man's
+					if i < 4 or o.brows == 1: put.call(x, y - 1 + int(i == 0 and o.brows == 2), bc.lerp(skin, 0.25), 0.8)
+					if o.brows == 1: put.call(x, y - 2, bc.lerp(skin, 0.25), 0.8)
+					continue
 				put.call(x, y, bc, 0.9)
 				if o.brows == 1 or (o.brows == 0 and i > 0 and mood != "sad"): put.call(x, y - 1, bc, 0.9)
 	put.call(7, 11, skin.darkened(0.05), 0.75)
 	put.call(8, 11, skin.darkened(0.05), 0.75)
 	var lip := skin.darkened(0.42)
+	if o.lips: lip = skin.lerp(Color(Look.LIP_C[o.lips]), 0.85)
 	match mood:
 		"shocked":
 			for y in range(12, 15): for x in range(6, 10): put.call(x, y, Color(0.2, 0.09, 0.1) if y > 12 else Color(0.9, 0.87, 0.87), 0.3)
@@ -193,7 +203,10 @@ static func _clothes(o: Dictionary, skin: Color) -> void:
 		[c1, c1, 8.5, Color.TRANSPARENT, c2, boot], [c3, c1, 7.0, Color.TRANSPARENT, c2, boot],
 		[Color("#d9d2d6"), c1, 10.0, Color.TRANSPARENT, c2, dark], [c2, c2, 6.0, Color.TRANSPARENT, c2, c1.darkened(0.25)],
 		[c2, c1, 8.0, Color.TRANSPARENT, c1.darkened(0.08), c1.darkened(0.2)], [c2, c2, 5.0, dark, c2.darkened(0.1), dark],
-		[c2, c1, 9.5, Color.TRANSPARENT, c1, c2.darkened(0.25)]][o.outfit]
+		[c2, c1, 9.5, Color.TRANSPARENT, c1, c2.darkened(0.25)],
+		[c1, c1, 2.5, Color.TRANSPARENT, skin, c2], [c2, c1, 9.0, Color.TRANSPARENT, dark, dark.darkened(0.25)], [c1, c2, 9.5, Color.TRANSPARENT, c2.darkened(0.12), boot],
+		[c2, c2, 5.0, Color.TRANSPARENT, c1, boot], [c1, skin, 1.0, Color.TRANSPARENT, c1, c3], [c1, skin, 1.0, Color.TRANSPARENT, c1.darkened(0.1), c3],
+		[c1, c1, 10.0, Color.TRANSPARENT, c2, c2.darkened(0.2)], [c1, c1, 10.0, Color.TRANSPARENT, c2, c3]][o.outfit]
 	_band("torso", 0, 12, t[0], 0.5)
 	for a in ["arm_r", "arm_l"]:
 		_band(a, 0, t[2], t[1], 0.55)
@@ -243,6 +256,24 @@ static func _clothes(o: Dictionary, skin: Color) -> void:
 			for s in ["front", "back"]: for x in [1.0, 6.0]: _fill("torso", s, x, 0, x + 1.0, 12, c3, 0.75, 0.3, 0.4)
 			for a in ["arm_r", "arm_l"]: _band(a, 6.5, 7.5, c3, 0.75, 0.3, 0.4)
 			for l in ["leg_r", "leg_l"]: _band(l, 7, 7.5, c3, 0.7, 0.3, 0.4)
+		11, 16: # open at the neck
+			for s in ["front", "back"]: _fill("torso", s, 2, 0, 6, 1.5 if o.outfit == 11 else 1.0, skin, 0.4, 0, 0.22)
+			if o.outfit == 16: for a in ["arm_r", "arm_l"]: _band(a, 6.0, 12, c1, 0.6)
+			else: # small flowers on the cloth
+				for q in [[1, 4], [5, 3], [3, 7], [6.5, 6.5], [1.5, 9.5], [5, 10]]: for s in ["front", "back"]: _fill("torso", s, q[0], q[1], q[0] + 0.5, q[1] + 0.5, c2, 0.7)
+		12:
+			_fill("torso", "front", 3.5, 1, 4.5, 11, c2.darkened(0.12), 0.4)
+			for y in [2.5, 5.0, 7.5]: _fill("torso", "front", 3.75, y, 4.25, y + 0.5, c3, 0.9)
+		13, 17, 18:
+			for i in 5: _fill("torso", "front", 2.0 + i * 0.5, i, 3.0 + i * 0.5, i + 1.0, c3, 0.75)
+			for i in 3: _fill("torso", "front", 5.0 - i * 0.5, i, 6.0 - i * 0.5, i + 1.0, c3, 0.75)
+			for a in ["arm_r", "arm_l"]: _band(a, t[2] - 0.75, t[2], c3, 0.7)
+		14:
+			for y in [1.0, 3.0, 5.0]: _band("torso", y, y + 0.75, c2.lerp(c3, 0.35), 0.5)
+		15:
+			for l in ["leg_r", "leg_l"]: for s in ["right", "left"]: _fill(l, s, 1.5, 0, 2.5, 9, c2, 0.6)
+			for s in ["right", "left"]: _fill("torso", s, 1.5, 0, 2.5, 12, c2, 0.6)
+			_band("torso", 7.5, 9.0, c2, 0.6)
 	if o.neck == 4:
 		var gold := Color("#e8b548")
 		for q in [[0.5, 0], [1, 1], [1.5, 1.5], [2, 2], [2.5, 2.5], [3, 3], [3.5, 3], [4, 3], [4.5, 3], [5, 2.5], [5.5, 2], [6, 1.5], [6.5, 1], [7, 0], [3.5, 3.5], [4, 3.5], [3.5, 4], [4, 4]]: _fill("torso", "front", q[0], q[1], q[0] + 0.5, q[1] + 0.5, gold, 1.0, 1.0, 0.85)
@@ -250,9 +281,9 @@ static func _clothes(o: Dictionary, skin: Color) -> void:
 # ------------------------------------------------------------------ colours for the layers on top
 static func _patch(id: String, c: Color) -> void:
 	var r: Rect2 = PATCH[id]
-	for y in range(int(r.position.y * 2), int(r.end.y * 2)): for x in range(int(r.position.x * 2), int(r.end.x * 2)): _dot(x, y, c, _tiles[y * 128 + x])
+	for y in range(int(r.position.y * 2), int(r.end.y * 2)): for x in range(int(r.position.x * 2), int(r.end.x * 2)): _dot(x, y, c, _tiles[posmod(y, 128) * 128 + posmod(x, 128)])
 static func _dot(x: int, y: int, c: Color, k := 1.0) -> void:
-	var i := ((y + H) * W + x + H) * 4
+	var i := ((y + H) * W + x + H) * 4 # x and y may be negative, see PATCH
 	_b[i] = mini(255, int(c.r * k * 255.0)); _b[i + 1] = mini(255, int(c.g * k * 255.0)); _b[i + 2] = mini(255, int(c.b * k * 255.0)); _b[i + 3] = 255
 
 static func _patches(o: Dictionary, skin: Color) -> void:
@@ -263,7 +294,7 @@ static func _patches(o: Dictionary, skin: Color) -> void:
 	var back := Color(Look.DYES[o.back_c])
 	for q in [["hair", hair], ["tips", hair.lightened(0.16)], ["c1", c1], ["c2", c2], ["c3", c3], ["dark", Color("#2b2730").lerp(c2, 0.25)], ["metal", Color("#8f8b98")], ["neck", Color(Look.DYES[o.neck_c])], ["back", back],
 		["skin", skin], ["white", Color("#d6d6de")], ["grey", Color("#565566")], ["orange", Color("#e0802e")], ["glow", c3.lightened(0.2)], ["blue", Color("#4fc4ff")], ["straw", Color("#d8b25c")], ["glass", Color("#16233f")], ["gold", Color("#e8b548")],
-		["leather", Color("#6a4836")], ["shirt", Color("#d9d2d6")]]: _patch(q[0], q[1])
+		["leather", Color("#6a4836")], ["shirt", Color("#d9d2d6")], ["hat", Color(Look.DYES[o.head_c])], ["hat2", Color(Look.DYES[o.head_c]).lightened(0.22)]]: _patch(q[0], q[1])
 	# hair runs in strands
 	var r: Rect2 = PATCH.hair
 	for y in 32: for x in 32:
