@@ -183,7 +183,9 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	for i in GROUND.size():
 		mats[i].shader = ground_shader(GROUND[i], simple)
 		if i < 3: mats[i].set_shader_parameter("tex", Tex.blocks(opt.lowtex))
-		if i < 2: mats[i].set_shader_parameter("loose", Tex.loose_bits())
+		if i < 2:
+			mats[i].set_shader_parameter("loose", Tex.loose_bits())
+			mats[i].set_shader_parameter("stout", Tex.stout_bits())
 		if i == 0: mats[i].set_shader_parameter("turf", Tex.loose_bits(true))
 		if i == 0: mats[i].set_shader_parameter("glass", Tex.glass_bits())
 	mats[4].set_shader_parameter("grain", Models.grain())

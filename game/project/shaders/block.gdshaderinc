@@ -42,14 +42,26 @@ void unpack_block(vec3 v, vec4 c0, out vec3 n, out int face, out float la, out v
 float shine(float a) { return clamp(2.0 - a * 2.0 - 0.02, 0.0, 1.0); }
 uniform ivec4 loose[8]; // one bit per layer: may this face be slid and mirrored from block to block?
 bool is_loose(float la) { int i = int(la); return ((loose[i >> 7][(i >> 5) & 3] >> (i & 31)) & 1) != 0; }
+uniform ivec4 stout[8]; // one bit per layer: does each block of this show as a cube of its own? Rock, soil, trunks and leaves do.
+bool is_stout(float la) { int i = int(la); return ((stout[i >> 7][(i >> 5) & 3] >> (i & 31)) & 1) != 0; }
+// As in the official art: every such block has one of four close shades, a light upper and left edge and a soft lower and right one.
+vec3 cube(float r, float far) {
+	float s = floor(r * 3.999) / 3.0 - 0.5;
+	vec2 f = fract(uvc), e = step(f, vec2(0.0625)), d = step(vec2(0.9375), f);
+	float edge = max(e.x * 0.6, e.y) * 0.13 - max(d.x * 0.6, d.y) * 0.13;
+	return (1.0 + s * vec3(0.17, 0.15, 0.10) * (1.0 - smoothstep(50.0, 140.0, far))) * (1.0 + edge * (1.0 - smoothstep(10.0, 34.0, far)));
+}
+float block_dice(float la) { // the same number all over one block's face
+	vec2 q = fract(floor(uvc) * vec2(0.7548777, 0.5698403) + la * 0.31);
+	q += dot(q, q.yx + 3.7);
+	return fract(q.x * q.y * 7.13);
+}
 varying flat vec2 play; // how much of that this face allows: sideways and mirrored, also upright
 // The same picture never sits twice side by side: each block slides and mirrors it by its own place, with barely another tint.
 // The size to read is worked out before that, or seams would show between blocks.
 vec4 natural(float la, float far) {
-	vec2 cell = floor(uvc), u = uvc;
-	vec2 q = fract(cell * vec2(0.7548777, 0.5698403) + la * 0.31);
-	q += dot(q, q.yx + 3.7);
-	float r = fract(q.x * q.y * 7.13);
+	vec2 u = uvc;
+	float r = block_dice(la);
 	vec2 dx = dFdx(uvc) * 16.0, dy = dFdy(uvc) * 16.0;
 	float lod = max(0.0, 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8)));
 	if (play.x > 0.0) {
@@ -59,7 +71,7 @@ vec4 natural(float la, float far) {
 		u += floor(vec2(k * 0.25, k * 0.5)) * 0.25 * play;
 	}
 	vec4 c = textureLod(tex, vec3(u, la), lod);
-	c.rgb *= 1.0 + (r - 0.5) * 0.04 * (1.0 - smoothstep(30.0, 90.0, far));
+	c.rgb *= is_stout(la) ? cube(fract(r * 7.0), far) : vec3(1.0 + (r - 0.5) * 0.04 * (1.0 - smoothstep(30.0, 90.0, far)));
 	return c;
 }
 vec3 indirect() {
