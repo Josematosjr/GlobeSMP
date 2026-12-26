@@ -54,6 +54,7 @@ func dress(_p: Dictionary, _png: PackedByteArray) -> bool: return true ## the ga
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.
 func serve(_p: Dictionary, _stand: Trade.Stand, _what: String, _args: Array) -> bool: return false ## a player asks for a service of the shop they stand at (its "does"). They are near and the shop offers it. Money: s.part("trade").charge(p, cost, why). True: it was yours.
 func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
+func facts(_p: Dictionary) -> Array: return [] ## lines for the profile of this player (key I): [[glyph, "Fish caught", "12 of 43"], ...]. Everybody can read them.
 func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
 func versus(_p: Dictionary, _q: Dictionary) -> int: return 0 ## may player p hurt player q? 0 no opinion, 1 yes (a bounty), -1 no; 2 and -2 only for matches, they win over everything. One no beats one yes. With no opinion both must have switched it on and stand on free land. Keep it fast.
 func soften(_p: Dictionary, n: float, _why: String, _by: Dictionary) -> float: return n ## what is left of this damage, after shield and armor. 0: nothing happens.

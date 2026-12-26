@@ -1,0 +1,4 @@
+{"recipes": [
+{"id": "fishing_rod", "station": "crafting_table", "time": 0, "in": [{"item": "stick", "count": 3}, {"item": "wool", "count": 1}], "out": {"item": "fishing_rod", "count": 1}},
+{"id": "camera", "station": "crafting_table", "time": 0, "in": [{"item": "iron_ingot", "count": 2}, {"item": "glass", "count": 1}, {"item": "copper_ingot", "count": 1}], "out": {"item": "camera", "count": 1}}
+]}

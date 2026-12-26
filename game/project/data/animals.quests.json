@@ -1,0 +1,173 @@
+{
+ "about": "Animals that only show themselves in one kind of weather or at night (data/events.json, event \"rare\"). They stand in no landscape's list.",
+ "animals": [
+  {
+   "id": "moon_stag",
+   "name": "Moon Stag",
+   "variant_of": "deer",
+   "planet": "earth",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#f4f6ff",
+   "color2": "#bfe3ff",
+   "size": [
+    0.8,
+    1.9,
+    1.7
+   ],
+   "speed": 1.9,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  },
+  {
+   "id": "storm_ram",
+   "name": "Storm Ram",
+   "variant_of": "goat",
+   "planet": "earth",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#4a5a7a",
+   "color2": "#ffe27a",
+   "size": [
+    0.9,
+    1.5,
+    1.7
+   ],
+   "speed": 1.7,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  },
+  {
+   "id": "mist_fox",
+   "name": "Mist Fox",
+   "variant_of": "fox",
+   "planet": "earth",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#dfe8ee",
+   "color2": "#ffffff",
+   "size": [
+    0.5,
+    0.7,
+    1.0
+   ],
+   "speed": 2.3,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  },
+  {
+   "id": "dust_camel",
+   "name": "Golden Camel",
+   "variant_of": "camel",
+   "planet": "earth",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#f1c04a",
+   "color2": "#fff0b8",
+   "size": [
+    1.0,
+    2.3,
+    2.3
+   ],
+   "speed": 1.6,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  },
+  {
+   "id": "snow_deer",
+   "name": "Snow Deer",
+   "variant_of": "reindeer",
+   "planet": "earth",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#9fc8f0",
+   "color2": "#ffffff",
+   "size": [
+    0.8,
+    1.6,
+    1.7
+   ],
+   "speed": 1.8,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  },
+  {
+   "id": "lantern_deer",
+   "name": "Lantern Deer",
+   "variant_of": "deer",
+   "planet": "oruna",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#3d4a8a",
+   "color2": "#ffd86a",
+   "size": [
+    0.8,
+    1.9,
+    1.6
+   ],
+   "speed": 1.9,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  },
+  {
+   "id": "thunder_boar",
+   "name": "Thunder Boar",
+   "variant_of": "pig",
+   "planet": "oruna",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#2f3b66",
+   "color2": "#7fe8ff",
+   "size": [
+    1.0,
+    1.1,
+    1.5
+   ],
+   "speed": 1.8,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  },
+  {
+   "id": "glass_ghost",
+   "name": "Glass Ghost",
+   "variant_of": "fox",
+   "planet": "oruna",
+   "biomes": [],
+   "body": "quadruped",
+   "color": "#a8fff0",
+   "color2": "#ffffff",
+   "size": [
+    0.55,
+    0.8,
+    1.1
+   ],
+   "speed": 2.3,
+   "habitat": "land",
+   "health": 14,
+   "flees": true,
+   "priority": 2,
+   "drops": []
+  }
+ ]
+}

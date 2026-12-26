@@ -20,6 +20,7 @@ func start() -> void:
 func spot(p: Dictionary, o: Dictionary) -> void: s.send(p, "quests_board", o.id.trim_prefix("board:"))
 
 func fresh() -> Dictionary: return {"open": {}, "done": "", "day": 0, "paid": 0, "taken": {}, "track": "", "count": 0}
+func facts(p: Dictionary) -> Array: return [["quest", "Quests finished", str(int(mine(p).count))]]
 func acts() -> Dictionary: return {"quests_take": 1, "quests_give": 1, "quests_end": 2, "quests_drop": 1, "quests_track": 1}
 
 func joined(p: Dictionary) -> void:
