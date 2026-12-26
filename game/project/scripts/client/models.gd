@@ -57,7 +57,7 @@ class Maker extends Hull:
 		for s in [-1.0, 1.0]:
 			put.call([P.call(s, 1, 1) + Vector3(0, -k, -k), P.call(s, 1, -1) + Vector3(0, -k, k), P.call(s, -1, -1) + Vector3(0, lo, k), P.call(s, -1, 1) + Vector3(0, lo, -k)])
 			put.call([P.call(1, 1, s) + Vector3(-k, -k, 0), P.call(-1, 1, s) + Vector3(k, -k, 0), P.call(-1, -1, s) + Vector3(k, lo, 0), P.call(1, -1, s) + Vector3(-k, lo, 0)])
-			if s > 0 or absf(a.y) > 0.01:
+			if s > 0 or t.basis.y.y < 0.99 or absf((t * a).y) > 0.01: # nobody sees what lies flat on the floor
 				var i := k if s > 0 or under else 0.0
 				put.call([P.call(1, s, 1) + Vector3(-i, 0, -i), P.call(-1, s, 1) + Vector3(i, 0, -i), P.call(-1, s, -1) + Vector3(i, 0, i), P.call(1, s, -1) + Vector3(-i, 0, i)])
 		if k < 0.05: return
