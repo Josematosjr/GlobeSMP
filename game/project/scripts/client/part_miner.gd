@@ -22,7 +22,7 @@ func setup() -> void:
 	for i in MOST:
 		var n := Sprite3D.new()
 		n.texture = _glow()
-		n.pixel_size = 0.02
+		n.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		n.no_depth_test = true
 		n.shaded = false
@@ -51,7 +51,7 @@ static func _glow() -> ImageTexture:
 	var im := Image.create_empty(15, 15, false, Image.FORMAT_RGBA8)
 	for y in 15: for x in 15:
 		var d := absi(x - 7) + absi(y - 7)
-		im.set_pixel(x, y, Color(1, 1, 1, [1.0, 1.0, 0.95, 0.9, 0.75, 0.32, 0.2, 0.1][d] if d < 8 else 0.0))
+		im.set_pixel(x, y, [Color.WHITE, Color.WHITE, Color(0.94, 0.94, 0.94), Color(0.84, 0.84, 0.84), Color(0.7, 0.7, 0.7), Color(0.06, 0.07, 0.14, 0.85), Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.16)][d] if d < 8 else Color.TRANSPARENT)
 	return ImageTexture.create_from_image(im)
 
 func reset() -> void:
@@ -124,7 +124,7 @@ func step(dt: float) -> void:
 		n.set_meta("t", t)
 		n.position = c.view.loc(n.get_meta("at"))
 		n.modulate.a = smoothstep(0.0, 0.2, t) * smoothstep(SHOW, SHOW - 1.5, t) * (0.78 + 0.22 * sin(t * 5.0))
-		n.pixel_size = 0.02 + 0.03 * maxf(0.0, 0.25 - t)
+		n.pixel_size = clampf(n.position.distance_to(c.view.cam.position) * 0.0058, 0.026, 0.09) * (1.0 + 2.0 * maxf(0.0, 0.25 - t)) # far ones stay easy to see
 		n.visible = t < SHOW
 	for at in bench.keys(): _hammer(at, dt)
 	for q in shows.duplicate():
