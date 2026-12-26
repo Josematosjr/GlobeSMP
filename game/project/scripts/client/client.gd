@@ -663,6 +663,8 @@ func _process(dt: float) -> void:
 			if player.pos_ok:
 				player.step(dt)
 				cine.camera()
+				var game: GameView = part("games").view
+				if game: game.camera(dt)
 				Meter.add("player", began)
 				var t := Meter.now()
 				view.render(dt, view.cam.position)

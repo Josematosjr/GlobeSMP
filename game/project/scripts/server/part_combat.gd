@@ -14,11 +14,13 @@ var npc: Fighters ## creatures with a person's body and weapons
 var life ## server/part_creatures.gd
 var ill := {} ## "p" + player id or "b" + animal -> {"b", "of": player or animal number, "fx": {effect: {"until", "by", "next"}}}
 var blows: Array = [] ## swings on their way: they land a moment after the click
+var onlookers: Array = [] ## parts that want to know what happens in a fight
 var deciders: Array = [] ## parts with an opinion on who may hurt whom
 var told := {} ## player id -> whom they may hurt, as their game knows it
 
 func start() -> void:
 	deciders = s.having("versus")
+	onlookers = s.having("clashed")
 	shots.s = s
 	shots.c = self
 	shots.start()
@@ -137,6 +139,7 @@ func strike(b: int, e: Dictionary, n: float, why: String, by: Dictionary, o: Dic
 		left_ = harm(b, e.beast, n, by, o if how in ["hit", "broken"] else {})
 		full = e.a.full
 	var p: Dictionary = s.by_id.get(by.get("player", ""), {})
+	if p and how in ["hit", "broken"] and not (e.has("p") and e.p.id == p.id) and o.has("way"): for q in onlookers: q.clashed(p, how, o)
 	if p and not (e.has("p") and e.p.id == p.id):
 		s.send(p, "struck", [e.beast if e.has("beast") else -e.p.peer, n, maxf(0.0, left_), full, o.get("full", true), how, o.get("head", false)])
 	if e.has("p") and how in ["hit", "broken"] and left_ > 0:
@@ -178,6 +181,12 @@ func spend(p: Dictionary, n: float) -> bool:
 	s.send(p, "wind", p.fight.wind)
 	return true
 
+## All strength back at once.
+func rested(p: Dictionary) -> void:
+	wind(p)
+	p.fight.wind = Arms.WIND
+	s.send(p, "wind", Arms.WIND)
+
 func _guard(p: Dictionary, on: bool) -> void:
 	var f := state(p)
 	if on == (f.up > 0): return
@@ -203,7 +212,9 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 			if p: state(p).gave = s.time
 	if not by.has("way"): return [n, "hit"]
-	if f.dodge > s.time and by.way != "blast": return [0.0, "dodged"]
+	if f.dodge > s.time and by.way != "blast":
+		for x in onlookers: x.clashed(q, "dodged", by)
+		return [0.0, "dodged"]
 	if f.up <= 0 or not by.has("pos"): return [n, "hit"]
 	var g := Arms.guard(held(q), off(q))
 	if g.is_empty() or (not g.shield and by.way != "melee"): return [n, "hit"]
@@ -211,6 +222,7 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 	if Vector2(from.x, from.z).normalized().dot(Vector2(-sin(q.yaw), -cos(q.yaw))) < Arms.FRONT: return [n, "hit"]
 	if g.shield and by.way != "blast" and f.get("fresh", false) and s.time - f.up < Arms.PARRY + 0.05:
 		_clash(q, "parried", by)
+		for x in onlookers: x.clashed(q, "parried", by)
 		if by.way == "melee":
 			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 			if p: afflict(q.b, p, "stun", 0.9, {"player": q.id})
@@ -316,7 +328,7 @@ func _land(w: Dictionary) -> void:
 			var face := Vector2(sin(e.a.yaw), cos(e.a.yaw)) if e.has("a") else Vector2(-sin(e.p.yaw), -cos(e.p.yaw))
 			if face.dot(Vector2(push.x, push.z).normalized()) > 0.5: n *= st.back
 		if e.has("p") and has(e.p, "stun"): n *= 1.2
-		strike(p.b, e, n, "fight", by, {"way": "melee", "what": w.it.get("id", ""), "pos": p.pos, "push": push + Vector3(0, 2.0, 0), "breaks": float(w.it.get("breaks", 1.0)) * float(m.get("breaks", 1.0)) * (1.0 if w.full else 0.5), "full": w.full, "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
+		strike(p.b, e, n, "fight", by, {"way": "melee", "what": w.it.get("id", ""), "move": w.move, "pos": p.pos, "push": push + Vector3(0, 2.0, 0), "breaks": float(w.it.get("breaks", 1.0)) * float(m.get("breaks", 1.0)) * (1.0 if w.full else 0.5), "full": w.full, "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
 
 # ------------------------------------------------------------------ bows, blasters, throwing
 func _eye(p: Dictionary) -> Array: return [p.pos[0], p.pos[1] + Game.EYE - (0.2 if p.anim == 5 else 0.0), p.pos[2]]

@@ -308,6 +308,12 @@ func soften(p: Dictionary, n: float, why: String, by: Dictionary) -> float:
 	var r := round_of(p)
 	return r.soften(p, n, why, by) if r and r.phase == Games.PLAY else 0.0
 
+## Told by the fighting: what somebody did in a fight.
+func clashed(p: Dictionary, how: String, o: Dictionary) -> void:
+	if not inside(p): return
+	var r := round_of(p)
+	if r and r.phase == Games.PLAY: r.clashed(p, how, o)
+
 func downed(p: Dictionary, by: Dictionary, why: String) -> bool:
 	if not inside(p): return false
 	p.hp = 20.0

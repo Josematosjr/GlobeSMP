@@ -37,6 +37,9 @@ func _ready() -> void:
 	lib.thump = make(0.5, func(t, r): return (sin(t * 420.0 * exp(-t * 4.0)) * 0.9 + r * exp(-t * 20.0) * 0.5) * exp(-t * 7.0), 0.25)
 	lib.twang = make(0.35, func(t, r): return (sin(t * 1180.0 + sin(t * 190.0) * 1.4) * 0.5 + r * exp(-t * 70.0) * 0.6) * exp(-t * 13.0), 0.6)
 	lib.creak = make(0.7, func(t, r): return r * absf(sin(t * (150.0 + t * 90.0))) * sin(minf(t / 0.7, 1.0) * PI) * 0.3, 0.3)
+	# the arena
+	lib.cheer = make(2.4, func(t, r): return r * (0.55 + 0.25 * sin(t * 31.0) * sin(t * 7.3)) * sin(minf(t / 2.4, 1.0) * PI) * (0.8 + 0.2 * sin(t * 900.0)), 0.22)
+	lib.gong = make(2.6, func(t, r): return (sin(t * 610.0) * 0.5 + sin(t * 1013.0) * 0.32 * exp(-t * 1.2) + sin(t * 1687.0) * 0.2 * exp(-t * 2.5) + r * exp(-t * 50.0) * 0.4) * exp(-t * 1.7) * 0.8)
 	engine = loop(make(1.0, func(t, r): return sin(t * TAU * 55.0) * 0.35 + sin(t * TAU * 110.0) * 0.2 + sin(t * TAU * 83.0) * 0.12 + r * 0.12, 0.3))
 	wind = loop(make(2.0, func(t, r): return r * (0.5 + 0.2 * sin(t * TAU * 0.5)), 0.05))
 	rain = loop(make(1.3, func(_t, r): return r * 0.6, 0.55))

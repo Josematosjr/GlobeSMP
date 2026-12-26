@@ -21,6 +21,8 @@ const LOOM := 0.17 ## half the angle (radians) a world in the sky is made to fil
 var globes := {}
 var clouds := MeshInstance3D.new()
 var cloud_mat := ShaderMaterial.new()
+var soft := Vector3.ZERO ## the shade of this hour
+var scene := {} ## a game on a stage may stand under the sky of a planet: {planet, up: how high the sun is in the sky's colours, sun: where the light comes from}. {}: space
 var station_proxy: StationView
 var near_r := 0.0
 var most := 0 ## triangles of real blocks before the simpler far land takes over, 0: no limit
@@ -488,7 +490,12 @@ func render(dt: float, eye: Vector3) -> void:
 		if g.shell: g.shell.set_shader_parameter("sun", sun_dir)
 	var srel := Space.diff(Space.POS.meridian, eye_space)
 	station_proxy.follow(self, station, to_local.basis * srel, dt)
-	_light(pl, space, station, sun_dir, eye, dt)
+	if station and scene:
+		for id in globes: globes[id].node.visible = false
+		seen.clear()
+		_light(scene.planet, false, false, Vector3(scene.sun.x, scene.up, scene.sun.z).normalized(), Vector3(eye.x, 180.0, eye.z), dt)
+	else: _light(pl, space, station, sun_dir, eye, dt)
+	StationView.open_air(soft if station and scene else Vector3.ZERO)
 	_halos(seen, sun_dir, on_ground)
 
 ## The glow around the largest worlds in the sky: as bright as the part of them that is lit, and only while the sky is dark.
@@ -656,6 +663,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sun.light_color = (Color(0.56, 0.7, 1.0) if moon else sun_col.linear_to_srgb())
 	sun.light_energy = 0.42 * (1.0 - gloom) * (1.0 - smoothstep(-0.12, -0.04, up)) if moon else power * vis
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
+	if scene and not outer and body >= 0 and Data.planets[body].kind == "station": dir = scene.sun
 	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
@@ -672,6 +680,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		amb = amb.lerp(Vector3(0.50, 0.17, 0.42), dusk)
 		sun.light_energy *= 1.0 - 0.9 * dusk
 	if underwater: amb = amb * 0.45 + v3.call(m.zen) * 0.75
+	soft = amb
 	rs.global_shader_parameter_set("g_ambient", amb)
 	if sea_now: # water loses its colour in the dark, like everything
 		var dim := smoothstep(0.1, -0.16, sd.y) * (1.0 - vac)

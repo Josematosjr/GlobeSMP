@@ -1,0 +1,10 @@
+{"games": [
+{"id": "arena", "name": "Colosseum", "tag": "Arena", "color": "#C8352F", "icon": "arena", "min": 1, "max": 8, "fill": 1, "where": "stage", "watch": true, "late": true, "bots": false, "dead_win": false,
+ "text": "Fight in front of thousands: against each other, in two teams, or together against whatever comes out of the gates.",
+ "how": ["Choose how you fight: six kinds of fighters, and you may change between the rounds.", "Everybody has the same health and no armour. Your own things stay safe at home.", "The crowd loves courage and variety: parries, heavy blows, something new. Win its favour and it throws a gift into the sand, for whoever gets there first.", "After 75 seconds a ring of fire closes in.", "Alone you fight what comes out of the gates."],
+ "options": [
+  {"id": "mode", "name": "Fight", "list": [["ffa", "All against all"], ["teams", "Two teams"], ["waves", "Together against the gates"]], "use": 0},
+  {"id": "goal", "name": "Length", "list": [[2, "Short"], [3, "Normal"], [5, "Long"]], "use": 1},
+  {"id": "kits", "name": "Weapons", "list": [["own", "Everybody chooses"], ["same", "The same for all, new each round"]], "use": 0}],
+ "stakes": [0, 50, 200, 1000], "split": [1.0], "reward": {"play": 10, "win": 50}}
+]}

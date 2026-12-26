@@ -1,0 +1,280 @@
+extends GameView
+## The arena on the player's side: the flight around it before a match, choosing how to fight, the crowd's favour, the
+## ring of fire, gifts, and the last picture of the winner. The rules: server/round_arena.gd, numbers and places: arena.gd,
+## crowd, banners and fires: arena_props.gd.
+
+const RED := Color("#E5534B")
+const GOLD := Color("#FFC861")
+const SIDE := [Color("#E5534B"), Color("#5AA9FF")] ## two teams
+const FLIGHT := Arena.INTRO_TIME - Arena.COUNT_TIME
+
+var world: ArenaProps
+var bar: Control
+var w := {} ## how the match stands: Round's _card()
+var shown := [-1, -1] ## state and bout that were announced
+var title := ["", "", 0.0, Color.WHITE] ## text, smaller text, when, colour
+var slot := -1 ## of the hotbar: turning it chooses a kit while there is time
+var third := -1 ## the camera the player had before the flight
+var counted := 9
+var fell := {} ## seat -> [place, yaw, when]
+var salutes := {} ## seat -> when
+var roar_at := 0.0
+var orbit := 0.0
+
+func setup() -> void:
+	if world == null:
+		world = ArenaProps.new()
+		c.view.add_child(world)
+		c.view.scene = {"planet": Data.planets[Data.planet_index.earth], "up": 0.155, "sun": Vector3(0.62, 0.62, 0.48).normalized()}
+		bar = Control.new()
+		c.ui.full(bar)
+		add_child(bar)
+		bar.draw.connect(_paint)
+	for n in d.gifts: world.gift(n, d.gifts[n])
+	_state(d.s)
+
+func done() -> void:
+	c.view.scene = {}
+	_pose_all(true)
+	_own_eyes()
+	if world: world.queue_free()
+	world = null
+
+func pos(p: Vector3) -> Vector3: return c.view.loc(Stage.at(d.slot, p))
+func me() -> Vector3: return Stage.local(d.slot, c.player.pos())
+func up(i: int) -> bool: return i >= 0 and i < w.alive.size() and w.alive[i]
+func choosing() -> bool: return w.get("choose", false) and w.state in [Arena.INTRO, Arena.BETWEEN] and my_seat() >= 0 and flight() >= 1.0
+func flight() -> float: return clampf(1.0 - (left(w.ends) - Arena.COUNT_TIME) / FLIGHT, 0.0, 1.0) if w.get("state", -1) == Arena.INTRO else 1.0
+func color(i: int) -> Color: return SIDE[w.team[i]] if w.mode == "teams" else (GOLD if i == my_seat() else Kit.TEXT)
+
+# ------------------------------------------------------------------ news
+func news(k: String, x: Dictionary) -> void:
+	if world == null: return
+	match k:
+		"state": _state(x)
+		"favour": w.favour = x.f
+		"slain":
+			w.left = x.left
+			_love(0.35)
+		"fell":
+			fell[x.i] = [x.pos, x.yaw, c.now]
+			w.alive[x.i] = false
+			_love(0.8)
+			var by: String = seat(x.by).get("name", str(x.name).capitalize()) if x.by >= 0 or x.name else "the fire"
+			if x.i == my_seat(): _say("You have fallen", "to %s" % by if x.by != x.i else "", RED)
+			else: c.ui.tip("%s has fallen to %s." % [seat(x.i).get("name", ""), by])
+		"gift":
+			world.gift(x.n, x.g)
+			_love(0.5)
+			c.sfx.play("chime", -10, 1.3)
+			c.ui.tip("The crowd loves %s and throws something down!" % ("you" if x.by == my_seat() else seat(x.by).get("name", "")))
+		"taken":
+			if x.i >= 0 and world.gifts.has(x.n):
+				c.sfx.play("pop", -4)
+				if x.i == my_seat(): c.ui.tip(ArenaProps.GIFT[x.what][1])
+			world.taken(x.n)
+		"salute":
+			salutes[x.i] = c.now
+			_love(0.45)
+
+func _love(k: float) -> void:
+	world.cheer(k)
+	if c.now < roar_at: return
+	roar_at = c.now + 0.7
+	c.sfx.play("cheer", lerpf(-22.0, -9.0, k), lerpf(0.9, 1.1, k))
+
+func _say(t: String, more := "", col := Color.WHITE) -> void: title = [t, more, c.now, col]
+
+func _state(x: Dictionary) -> void:
+	w = x
+	if shown == [int(w.state), int(w.bout)]: return
+	var first: bool = shown[0] < 0
+	shown = [int(w.state), int(w.bout)]
+	match int(w.state):
+		Arena.INTRO: counted = 9
+		Arena.FIGHT:
+			fell = {}
+			c.player.slot = 0
+			slot = 0
+			if first: return
+			_say("Fight!" if w.mode != "waves" else "Wave %d" % w.bout, "" if w.mode != "waves" else "The gates are open", RED)
+			c.sfx.play("gong", -4)
+			_love(0.6)
+		Arena.BETWEEN:
+			slot = c.player.slot
+			for n in world.gifts.keys(): world.taken(n)
+			_love(0.9)
+			world.wave = 0.0
+			_say(_winners() if w.mode != "waves" else str(w.note), "Next round in a moment", GOLD)
+		Arena.END:
+			for n in world.gifts.keys(): world.taken(n)
+			_love(1.0)
+			world.wave = 0.0
+			if w.won: c.sfx.play("gong", -2, 1.4)
+			_say(_winners() if w.mode != "waves" else ("Glory!" if w.won else "The gates have won"), "" if w.mode != "waves" else "%d of %d waves" % [w.bout if w.won else w.bout - 1, w.goal], GOLD if w.won else RED)
+			for i in w.won: world.petals(_where(i))
+
+func _winners() -> String:
+	if w.won.is_empty(): return "Nobody is left standing"
+	if w.mode == "teams": return "%s wins" % ["Red", "Blue"][w.team[w.won[0]]]
+	return "Victory!" if w.won[0] == my_seat() else "%s wins" % seat(w.won[0]).get("name", "")
+
+# ------------------------------------------------------------------ every frame
+func step(dt: float) -> void:
+	if world == null or w.is_empty(): return
+	world.position = pos(Vector3.ZERO)
+	world.step(dt, clampf(0.12 + 0.003 * float(w.favour.max() if w.favour else 0), 0.0, 0.4) if w.state == Arena.FIGHT else 0.35)
+	world.fly(c.view.time)
+	var sec: float = c.view.time - w.began
+	world.close_in(Arena.ring(sec) if w.state == Arena.FIGHT and w.mode != "waves" and sec > Arena.RING_AFTER - 4.0 else 0.0)
+	if w.state == Arena.INTRO and flight() >= 1.0:
+		var n := ceili(left(w.ends))
+		if n < counted and n > 0:
+			counted = n
+			_say(str(n), "", Color.WHITE)
+			c.sfx.play("thud", -6, 0.8 + 0.1 * (3 - n))
+	if choosing() and c.player.slot != slot:
+		if slot >= 0 and c.player.slot < Arena.KITS.size(): do("kit", [Arena.KITS[c.player.slot].id])
+		slot = c.player.slot
+	_pose_all(false)
+	bar.queue_redraw()
+
+func _where(i: int) -> Vector3:
+	if i == my_seat(): return me()
+	var p: Dictionary = c.ents.people.get(int(seat(i).get("peer", 0)), {})
+	return Stage.local(d.slot, p.pos) if p else Vector3(0.5, 1, 0.5)
+
+## Somebody who plays to the crowd or has won throws the arms up.
+func _pose_all(off: bool) -> void:
+	for i in round_.get("seats", []).size():
+		var a: Avatar = c.player.avatar if i == my_seat() else c.ents.people.get(int(seat(i).get("peer", 0)), {}).get("node")
+		if a == null: continue
+		var t: float = c.now - salutes.get(i, -9.0)
+		var k := clampf(minf(t, Arena.SALUTE - t) * 6.0, 0.0, 1.0)
+		if not off and w.get("state", -1) == Arena.END and i in w.won: k = 1.0
+		if off or k <= 0.0:
+			if a.extra.has("won"): a.extra = {}
+			continue
+		var beat := sin(c.now * 9.0) * 0.18
+		a.extra = {"won": Vector3.ZERO, "arm_r": Vector3(2.7 + beat, 0, 0.25) * k, "arm_l": Vector3(2.5 - beat, 0, -0.45) * k, "head": Vector3(0.28, 0, 0) * k}
+
+## Before the land is drawn: the flight around the arena, and round the winner at the end. Otherwise it is the player's own.
+func camera(dt: float) -> void:
+	if world == null or w.is_empty(): return
+	var cam: Camera3D = c.view.cam
+	if w.state == Arena.INTRO and flight() < 1.0:
+		_look_on()
+		var k := smoothstep(0.0, 1.0, flight())
+		var a := lerpf(2.5, 0.35, k)
+		var at := Arena.toward(a, lerpf(33.0, 15.0, k), lerpf(20.0, 4.0, k))
+		cam.transform = Transform3D(Basis(), pos(at)).looking_at(pos(Vector3(0.5, lerpf(7.0, 3.5, k), 0.5) + Vector3(0, 0, -8.0 * k)))
+		cam.fov = lerpf(72.0, 60.0, k)
+	elif w.state == Arena.END and w.won:
+		_look_on()
+		orbit += dt * 0.35
+		var p := pos(_where(w.won[int(orbit / 1.4) % w.won.size()]))
+		cam.transform = Transform3D(Basis(), p + Vector3(sin(orbit) * 4.2, 1.1, cos(orbit) * 4.2)).looking_at(p + Vector3(0, 1.45, 0))
+		cam.fov = 52.0
+	else: _own_eyes()
+
+func _look_on() -> void:
+	if third >= 0: return
+	third = c.player.third
+	c.player.third = 1
+func _own_eyes() -> void:
+	if third < 0: return
+	c.player.third = third
+	third = -1
+
+# ------------------------------------------------------------------ keys and hints
+func bag() -> bool: return up(my_seat()) and w.state == Arena.FIGHT
+func place() -> Array: return ["Colosseum", "Wave %d of %d" % [maxi(1, w.bout), w.goal] if w.mode == "waves" else "Round %d, first to %d" % [maxi(1, w.bout), w.goal], "", ""] if w else ["Colosseum", "", "", ""]
+func key(k: Key) -> bool:
+	if k == KEY_F:
+		if up(my_seat()) and w.state == Arena.FIGHT and c.now - salutes.get(my_seat(), -99.0) > Arena.SALUTE_AGAIN: do("salute")
+		return true
+	return false
+func says(_t: Dictionary, _i: Dictionary) -> String:
+	if w.is_empty() or w.state != Arena.FIGHT or not up(my_seat()): return " "
+	return "[key:F] Play to the crowd" if w.favour[my_seat()] >= 55 and c.now - salutes.get(my_seat(), -99.0) > Arena.SALUTE_AGAIN else ""
+func marks() -> Array:
+	var out := []
+	if world: for n in world.gifts:
+		var g: Array = world.gifts[n].get_meta("g")
+		out.append({"name": ArenaProps.GIFT[g[1]][1], "at": pos(g[0] + Vector3(0, 1.4, 0)), "dist": g[0].distance_to(me()), "color": Color(ArenaProps.GIFT[g[1]][0])})
+	return out
+
+# ------------------------------------------------------------------ over the picture
+func _paint() -> void:
+	if w.is_empty(): return
+	var s := bar.size
+	var f := Kit.bold()
+	var mid := func(t: String, x: float, y: float, px: int, col: Color, font: Font = f) -> void:
+		var wide := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		bar.draw_string_outline(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
+		bar.draw_string(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	if w.state == Arena.INTRO and flight() < 1.0: # as in a film
+		var k := smoothstep(0.0, 0.12, flight()) * (1.0 - smoothstep(0.9, 1.0, flight()))
+		for y in [0.0, s.y - s.y * 0.1 * k]: bar.draw_rect(Rect2(0, y, s.x, s.y * 0.1 * k), Color(0.01, 0.01, 0.015))
+		mid.call("THE COLOSSEUM", s.x / 2, s.y * 0.44, 58, Color(GOLD, k), Kit.wide())
+		mid.call({"ffa": "All against all", "teams": "Red against blue", "waves": "Together against the gates"}[w.mode], s.x / 2, s.y * 0.44 + 40, 21, Color(1, 1, 1, k))
+		return
+	if w.state != Arena.END: _heads(s, mid)
+	var sec: float = c.view.time - w.began
+	if w.state == Arena.FIGHT:
+		if w.mode == "waves": mid.call("%d left" % w.left, s.x / 2, 86, 17, Kit.TEXT)
+		elif sec > Arena.RING_AFTER - 5.0: mid.call("The fire closes in", s.x / 2, 88, 18, Kit.WARM.lerp(RED, 0.5 + 0.5 * sin(c.now * 5.0)))
+		var i := my_seat()
+		if up(i): _favour(Rect2(s.x / 2 - 110, 98 if w.mode == "waves" or sec > Arena.RING_AFTER - 5.0 else 72, 220, 7), float(w.favour[i]), mid)
+		elif i >= 0: mid.call("You fight again in the next round" if w.mode != "waves" else "You fight again in the next wave", s.x / 2, s.y - 60, 17, Kit.DIM)
+	if choosing(): _kits(s, mid)
+	var t: float = c.now - title[2]
+	var long := 0.9 if str(title[0]).length() == 1 else 2.6
+	if title[0] != "" and t < long:
+		var a := clampf(minf(t * 8.0, (long - t) * 3.0), 0.0, 1.0)
+		var px := int(lerpf(96.0, 64.0, 1.0 - pow(1.0 - clampf(t * 5.0, 0.0, 1.0), 3.0)))
+		mid.call(str(title[0]).to_upper(), s.x / 2, s.y * 0.34, px, Color(title[3], a), Kit.wide())
+		if title[1]: mid.call(title[1], s.x / 2, s.y * 0.34 + 38, 20, Color(1, 1, 1, a))
+
+## Everybody who fights, with what they have won.
+func _heads(s: Vector2, mid: Callable) -> void:
+	var n: int = round_.seats.size()
+	var list := range(n).filter(func(i): return seat(i).state != "out" and i < w.team.size())
+	if w.mode == "teams": list.sort_custom(func(a, b): return w.team[a] < w.team[b] or w.team[a] == w.team[b] and a < b)
+	var wide := 62.0
+	var x: float = s.x / 2 - (list.size() - 1) * wide / 2
+	for i in list:
+		var on := up(i) or w.state == Arena.INTRO
+		var r := Rect2(x - 17, 14, 34, 34)
+		bar.draw_rect(r.grow(2), Color(color(i), 1.0 if on else 0.3))
+		bar.draw_texture_rect(GameView.face(c, seat(i)), r, false, Color.WHITE if on else Color(0.3, 0.28, 0.32))
+		if not on:
+			bar.draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 6), RED, 3.0)
+			bar.draw_line(r.position + Vector2(28, 6), r.position + Vector2(6, 28), RED, 3.0)
+		if w.mode != "waves": for k in w.goal: bar.draw_circle(Vector2(x + (k - (w.goal - 1) / 2.0) * 9.0, 56), 3.2, GOLD if k < w.wins[i] else Color(1, 1, 1, 0.22))
+		elif w.fells[i]: mid.call(str(w.fells[i]), x, 66, 13, GOLD)
+		x += wide
+
+func _favour(r: Rect2, v: float, mid: Callable) -> void:
+	bar.draw_rect(r.grow(2), Color(0.03, 0.02, 0.05, 0.75))
+	bar.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v / Arena.GIFT, 0.0, 1.0), r.size.y)), GOLD.lerp(Color.WHITE, 0.4 * float(v > 80.0) * (0.5 + 0.5 * sin(c.now * 9.0))))
+	mid.call("Favour of the crowd", r.get_center().x, r.end.y + 16, 12, Color(1, 1, 1, 0.7))
+
+func _kits(s: Vector2, mid: Callable) -> void:
+	var n := Arena.KITS.size()
+	var size := Vector2(118, 104)
+	var x := s.x / 2 - (size.x + 8) * n / 2 + 4
+	var y := s.y - 188
+	var mine: String = w.kits[my_seat()]
+	mid.call("How do you want to fight?", s.x / 2, y - 16, 19, Kit.TEXT)
+	for i in n:
+		var k: Dictionary = Arena.KITS[i]
+		var on: bool = k.id == mine
+		var r := Rect2(x, y - (6 if on else 0), size.x, size.y)
+		bar.draw_rect(r, Color(0.16, 0.05, 0.06, 0.92) if on else Color(Kit.BG, 0.82))
+		bar.draw_rect(r, GOLD if on else Color(Kit.LINE, 0.7), false, 2.0 if on else 1.0)
+		bar.draw_texture_rect(Tex.icon(k.icon), Rect2(r.position + Vector2(size.x / 2 - 26, 10), Vector2(52, 52)), false)
+		mid.call(k.name, r.get_center().x, r.position.y + 82, 15, Kit.TEXT if on else Kit.DIM)
+		bar.draw_string(Kit.bold(), r.position + Vector2(7, 17), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, GOLD if on else Kit.DIM)
+		if on: mid.call(k.text, s.x / 2, y + size.y + 26, 16, Kit.TEXT)
+		x += size.x + 8
