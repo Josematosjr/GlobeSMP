@@ -42,7 +42,7 @@ static func fork(dish: String) -> MeshInstance3D:
 	var f := thing("table_setting~fork")
 	var b := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(0.12, 0.1, 0.1)
+	box.size = Vector3(0.085, 0.07, 0.075)
 	var look := StandardMaterial3D.new()
 	look.albedo_color = Meal.color(dish)
 	look.roughness = 0.9

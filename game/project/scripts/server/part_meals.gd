@@ -147,7 +147,7 @@ func _down(peer: int) -> void:
 func _eat(p: Dictionary, at: Vector3i) -> void:
 	var k: Dictionary = plates.get(p.peer, {})
 	_down(p.peer)
-	if k.is_empty() or k.at != at or k.b != p.b or Time.get_ticks_msec() - k.since < Game.MEAL * 700: return
+	if k.is_empty() or k.at == null or k.at != at or k.b != p.b or Time.get_ticks_msec() - k.since < Game.MEAL * 700: return
 	var b := _dish(p, at)
 	if b.is_empty() or b.of != k.dish or not _may(p, at): return
 	var n := int(b.left) - 1
@@ -164,6 +164,8 @@ func _eat(p: Dictionary, at: Vector3i) -> void:
 	for id in h.ate: # good company counts for everybody at the table
 		var q: Dictionary = s.by_id.get(id, {})
 		if not q.is_empty() and q.ready and (id == p.id or (first and q.b == p.b and _far(q, at) < Meals.NEAR)): _feed(q, Meals.fed(h.ate.size()))
+	plates[p.peer] = {"at": null, "b": p.b, "dish": b.of, "since": now - 5600} # the plate stays in the hands for a moment
+	p.dish = b.of
 	s.send(p, "ate", b.of)
 	s.did(p, "eat", b.of)
 	var host: Dictionary = s.by_id.get(h.id, {})
