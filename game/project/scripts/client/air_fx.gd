@@ -122,11 +122,11 @@ func _ribbons() -> void:
 	if p.third > 0 and p.veh == "": here[-1] = [p.avatar, p.anim(), view.body, p.pos(), p.vel, p.push]
 	for id in c.ents.people:
 		var q: Dictionary = c.ents.people[id]
-		if q.anim >= Avatar.GLIDE and q.node.visible and q.node.distance < NEAR: here[id] = [q.node, q.anim, q.b, q.pos, q.v, 1.0]
+		if q.anim >= Avatar.GLIDE and q.anim <= Avatar.FLIP and q.node.visible and q.node.distance < NEAR: here[id] = [q.node, q.anim, q.b, q.pos, q.v, 1.0]
 	for id in _tracks.keys(): if not here.has(id): _tracks.erase(id)
 	for id in here:
 		var h: Array = here[id]
-		if h[1] < Avatar.GLIDE or h[1] in [Avatar.CHUTE, Avatar.HOOK]:
+		if h[1] < Avatar.GLIDE or h[1] > Avatar.FLIP or h[1] in [Avatar.CHUTE, Avatar.HOOK]:
 			_tracks.erase(id)
 			continue
 		var a: Avatar = h[0]

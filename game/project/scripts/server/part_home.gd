@@ -6,7 +6,7 @@ extends ServerPart
 const HEAR := 24.0 ## how far a piano carries, in blocks
 
 var beds := {} ## "body:x:y:z" -> [player ids], of people who are here now
-var seats := {} ## "body:x:y:z" -> player id
+var seats := {} ## "body:x:y:z" -> {which of its places: player id}
 var noise := {} ## player id -> when they last made a sound
 var lids := {} ## box -> [body, place] of chests that somebody has open
 var falling: Array = [] ## [body, place] of torches whose wall or floor went away
@@ -158,7 +158,9 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 			var k := _box(p.b, Pieces.root(at, id), d)
 			s.look_into(p, k)
 			s.send(p, "box", [k, s.boxes[k], true])
-		"bed": _bed(p, Pieces.root(at, id))
+		"bed":
+			_bed(p, Pieces.root(at, id))
+			_sit(p, x, y, z)
 		_: return false # another part knows what it does
 	return true
 
@@ -318,7 +320,7 @@ func changed(b: int, x: int, y: int, z: int, id: int) -> void: # keep it fast: i
 	_torches(b, x, y, z, id)
 	if seats.size():
 		var k := key(b, Vector3i(x, y, z))
-		if seats.has(k) and Pieces.of(maxi(0, id)).get("use") != "seat": seats.erase(k)
+		if seats.has(k) and not Pieces.of(maxi(0, id)).has("seat"): seats.erase(k)
 	if beds.is_empty(): return
 	var k := key(b, Vector3i(x, y, z))
 	if not beds.has(k) or Pieces.of(maxi(0, id)).get("use") == "bed": return
@@ -358,15 +360,32 @@ func _sit(p: Dictionary, x: int, y: int, z: int) -> void:
 	if not d.has("seat"): return
 	var at := Pieces.root(Vector3i(x, y, z), id)
 	var k := key(p.b, at)
-	if seats.has(k) and seats[k] != p.id: return s.tell(p, "Somebody already sits here.", "#ffd27a")
+	var taken: Dictionary = seats.get(k, {})
+	# the free place closest to where they point, and of two alike the one closer to them
+	var best := -1
+	var far := INF
+	for i in d.seat.size():
+		if taken.has(i) and taken[i] != p.id: continue
+		var o := Vector3(at) + Pieces.seat(d, i)
+		var me := Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - o.x), 0, p.pos[2] - o.z)
+		var n := Vector2(o.x - x - 0.5, o.z - z - 0.5).length() + me.length() * 0.3
+		if n < far:
+			far = n
+			best = i
+	if best < 0: return s.tell(p, "Somebody already sits here." if d.seat.size() == 1 else "Every place here is taken.", "#ffd27a")
 	_up(p)
-	seats[k] = p.id
+	if not seats.has(k): seats[k] = {}
+	seats[k][best] = p.id
 	p.sat = k
-	s.send(p, "home_sit", [p.b, at.x, at.y, at.z, Pieces.num(d.get("of", d.id), d.get("turn", 0))])
+	s.send(p, "home_sit", [p.b, at.x, at.y, at.z, Pieces.num(d.get("of", d.id), d.get("turn", 0)), best])
+	if d.has("live"): s.part("cozy").rest(p.b, at, k)
 
 func _up(p: Dictionary) -> void:
-	if p.get("sat", "") != "" and seats.get(p.sat) == p.id: seats.erase(p.sat)
+	var k: String = p.get("sat", "")
 	p.sat = ""
+	if not seats.has(k): return
+	for i in seats[k].keys(): if seats[k][i] == p.id: seats[k].erase(i)
+	if seats[k].is_empty(): seats.erase(k)
 
 func left(p: Dictionary) -> void:
 	if p.get("sat", "") != "": p.pos[1] += 0.6 # never saved inside the chair
@@ -378,7 +397,7 @@ func slow(_dt: float) -> void:
 		var k: String = p.get("sat", "")
 		if k == "": continue
 		var q := k.split(":")
-		if p.b != int(q[0]) or p.veh != "" or Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - int(q[1]) - 0.5), p.pos[1] - int(q[2]), p.pos[2] - int(q[3]) - 0.5).length() > 3.0: _up(p)
+		if p.b != int(q[0]) or p.veh != "" or Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - int(q[1]) - 0.5), p.pos[1] - int(q[2]), p.pos[2] - int(q[3]) - 0.5).length() > 4.5: _up(p) # a large piece has places two blocks from its corner
 
 func _note(p: Dictionary, x: int, y: int, z: int, n: int) -> void:
 	var now := Time.get_ticks_msec()

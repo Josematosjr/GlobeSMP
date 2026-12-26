@@ -292,7 +292,7 @@ func step(dt: float) -> void:
 		elif p.target.has("id"):
 			var b: Dictionary = Data.blocks[p.target.id]
 			if b.has("use"):
-				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
+				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Lie down, and come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
 				a = b.name
 				if b.use == "loot" and not b.open: a += "  (yours to open)"
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"

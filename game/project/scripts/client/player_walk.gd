@@ -27,7 +27,7 @@ var _over_k := 0.0
 var _open_k := 0.0 ## 0 to 1: the camera makes room for a wing
 
 func anim() -> int:
-	if veh != "" or not sit.is_empty(): return Avatar.SIT
+	if veh != "" or not sit.is_empty(): return sit.get("pose", Avatar.SIT) if veh == "" else Avatar.SIT
 	if fly: return Avatar.FLY
 	if aloft != "" and (aloft != "jet" or push > 0.2): return {"glider": Avatar.GLIDE, "chute": Avatar.CHUTE, "jet": Avatar.JET, "hook": Avatar.HOOK}[aloft]
 	if falls and above > 3.0: return Avatar.FLIP if tumble > 0.0 else Avatar.FALL
