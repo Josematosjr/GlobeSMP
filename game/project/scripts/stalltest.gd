@@ -147,3 +147,64 @@ func two_ann() -> void:
 	ok("giving it up brings goods and money back", await wait(func(): return count("bread") == 15, 3) and await rich(had - 90), "%d %d" % [count("bread"), stats.credits - had])
 	ok("and it is free again", not (await look()).has("n"))
 	await rest(0.5)
+
+# ------------------------------------------------------------------ meals by the serving
+func eat_(x: int, y: int, z: int) -> void:
+	Net.act("meals_take", [at.x + x, at.y + y, at.z + z])
+	await rest(1.4)
+	Net.act("meals_eat", [at.x + x, at.y + y, at.z + z])
+	await rest(0.4)
+
+func meal_ann() -> void: # a table with a pizza next to her stall, a second one in stock
+	at.x += 60
+	for i in [-1, 0, 1]: for j in [-1, 0, 1]: W.ensure((at.x >> 5) + i, (at.z >> 5) + j)
+	cmd("fill %d %d %d %d %d %d stone" % [at.x - 6, at.y - 1, at.z - 6, at.x + 6, at.y - 1, at.z + 6])
+	await go(0, 0, 3)
+	await take("trade_counter", 1)
+	await take("oak_table", 1)
+	await take("pizza", 1)
+	await put("trade_counter", 0, 0, 0)
+	await put("oak_table", 3, 0, 0)
+	await look()
+	await put("pizza", 3, 1, 0)
+	await take("pizza", 1)
+	await look()
+	await ask("put", [slot_of("pizza"), 60])
+	await ask("menu", ["bread", 5])
+	ok("only dishes are sold by the serving", (await look()).get("m", {0: 0}).is_empty(), str(got.get("stall")))
+	await ask("menu", ["pizza", 9000])
+	ok("Ben finds that too dear", await wait(func(): return said.any(func(q): return "too dear" in q), 60))
+	await ask("menu", ["pizza", 6])
+	ok("a serving of pizza costs 6", got.stall.m == {"pizza": 6}, str(got.stall.get("m")))
+	ok("everybody near knows it", await wait(func(): return briefs.has(mine_key()) and briefs[mine_key()][5] == {"pizza": 6}, 3), str(briefs.get(mine_key())))
+	var had: int = stats.credits
+	ok("Ben eats and pays", await wait(func(): return stats.credits == had + 6, 40), str(stats.credits - had))
+	had = stats.credits
+	await eat_(3, 1, 0)
+	ok("Ann eats at her own table for nothing", see(3, 1, 0).begins_with("pizza~left6") and stats.credits == had, "%s %d" % [see(3, 1, 0), stats.credits - had])
+	await rest(2.5)
+
+func meal_ben() -> void:
+	at.x += 60
+	for i in [-1, 0, 1]: for j in [-1, 0, 1]: W.ensure((at.x >> 5) + i, (at.z >> 5) + j)
+	await go(3, 0, 3)
+	ok("Ben reads what a serving costs", await wait(func(): return briefs.has(mine_key()) and briefs[mine_key()][5].has("pizza"), 45), str(briefs))
+	var had: int = stats.credits
+	await eat_(3, 1, 0)
+	ok("who can't pay doesn't eat", see(3, 1, 0).begins_with("pizza") and not see(3, 1, 0).contains("left") and stats.credits == had, "%s %d" % [see(3, 1, 0), stats.credits - had])
+	Net.act("chat", ["That is too dear."])
+	await wait(func(): return briefs[mine_key()][5].pizza == 6, 10)
+	await smash(3, 1, 0)
+	await rest(0.4)
+	ok("nobody carries it away", see(3, 1, 0).begins_with("pizza") and count("pizza") == 0, see(3, 1, 0))
+	await eat_(3, 1, 0)
+	ok("a serving for 6", see(3, 1, 0).begins_with("pizza~left7") and await rich(had - 6), "%s %d" % [see(3, 1, 0), stats.credits - had])
+	await wait(func(): return see(3, 1, 0).begins_with("pizza~left6"), 15)
+	await rest(5) # Ann goes
+	for i in 6: await eat_(3, 1, 0)
+	ok("the next pizza comes from the stock while Ann is away", see(3, 1, 0).begins_with("pizza") and not see(3, 1, 0).contains("left") and await rich(had - 42), "%s %d" % [see(3, 1, 0), stats.credits - had])
+	ok("and the stock is empty", (await look()).get("g", [0]).is_empty(), str(got.get("stall")))
+	await rest(2.5)
+
+func paid_ann() -> void:
+	ok("Ann hears what her tables brought", await wait(func(): return said.any(func(t): return t.begins_with("Your stalls sold 6 things")), 3), str(said))

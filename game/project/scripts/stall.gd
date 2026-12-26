@@ -11,6 +11,7 @@ const RENT := 30 ## credits a day for a stall in a town
 const DAYS := 7 ## as far ahead as one can pay
 const IN_ALL := 2 ## rented stalls of one player, never two in the same town
 const TITLE := 28
+const TABLES := 10.0 ## dishes on tables this near may be sold by the serving
 const DAY := 86400.0
 
 static func is_one(id: int) -> bool: return id > 0 and Data.blocks[id].get("use", "") == "stall"
