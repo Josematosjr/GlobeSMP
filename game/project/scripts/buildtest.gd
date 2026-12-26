@@ -143,7 +143,7 @@ func one_ben() -> void:
 	Net.act("close", [])
 	Net.act("nation", ["claim"])
 	await rest(0.4)
-	ok("nobody can claim the place", not got.has("claim") and chat.any(func(t): return t.contains("belongs to everyone")), str(chat.slice(-1)))
+	ok("nobody can claim the place", not got.has("land") and chat.any(func(t): return t.contains("belongs to everyone")), str(chat.slice(-1)))
 	print("NOTE Ben done")
 	ok("Ben sees that Cat took his stone", await wait(func(): return block(g) == "air", 60))
 	await rest(3.0) # saved by now

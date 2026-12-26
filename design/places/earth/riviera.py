@@ -3,7 +3,7 @@ terraces with vines and cypresses, and an observatory at the top. Kept in good o
 from town import *
 
 p = Place("earth_riviera_town", "Riviera Harbour Town", "earth", lat=43.75, lon=7.4, shift=(0, 60), r=128, kind="settlement", loot="settlement", lights=60,
-          text="Every lamp is lit and every door is open. Whoever lived here meant to come back for supper.")
+          text="Every lamp is lit and every door is open. Supper is on the square, and there is always one more chair.")
 W, D, H, G = 240, 230, 110, 14
 a = p.piece("town", W, H, D, sit="sea", y=-G, base="stone")
 V = p.num

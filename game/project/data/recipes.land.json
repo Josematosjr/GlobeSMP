@@ -1,0 +1,19 @@
+{
+ "recipes": [
+  {
+   "id": "blank_key",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "blank_key",
+    "count": 2
+   },
+   "station": "crafting_table",
+   "time": 0
+  }
+ ]
+}
