@@ -1,0 +1,46 @@
+{
+"id": "survey",
+"name": "Meridian Survey",
+"title": "Surveyor",
+"icon": "map",
+"color": "#c79bff",
+"about": "Set up instruments at the most remarkable places there are, and bring back what they find.",
+"head": ["Survey job", "Maps and measurements"],
+"points": [["map", "Use a Meridian Scout (for the shift)"], ["m_nature", "Volcanoes, craters, falls, ruins"], ["hands", "Set up instruments on foot"], ["box", "Bring samples to the laboratories"], ["star", "Reputation as an explorer"]],
+"words": {"car": "scout", "one": "survey", "many": "surveys", "ask": "New survey", "title": "Survey complete", "go": "Fly to {from}", "ride": "Bring the samples to {who} in {to}", "off": "{who} takes the samples", "work": "{what}", "crew": "Asked by", "from": "Survey at", "to": "Samples to", "pay": "Survey", "tip": "Exact work", "fine": "Beautiful numbers. I will frame them.", "so_so": "Good. This is what we needed.", "bad": "We can use half of it. The upper half.", "lost": "The instruments are fetched, and somebody else goes.", "dropped": "Another surveyor goes there.", "waits": "The instruments keep running. Come back within {min} minutes and it goes on."},
+"load": "cargo",
+"board": 2.0,
+"off": 3.5,
+"rest": [6, 14],
+"first": 4,
+"pay": {"start": 14, "far": 36, "near": 36, "system": 58, "work": 8, "tip": 0.3, "bonus": 0.15, "rough": 0.15},
+"ranks": [
+	{"name": "Field assistant", "opens": "Sights on the world you are on", "at": 0, "scope": ["local"], "pay": 1.0},
+	{"name": "Surveyor", "opens": "Samples for laboratories, +5% pay", "at": 5, "scope": ["local"], "pay": 1.05},
+	{"name": "Cartographer", "opens": "The moons, and ruins, +12% pay", "at": 16, "scope": ["local", "near"], "pay": 1.12},
+	{"name": "Expedition leader", "opens": "The other system, +20% pay", "at": 42, "scope": ["local", "near", "far"], "pay": 1.2},
+	{"name": "Chief surveyor", "opens": "Your name on the maps, +30% pay", "at": 105, "scope": ["local", "near", "far"], "pay": 1.3}
+],
+"counts": {"local": 1, "near": 2, "far": 3},
+"vehicles": [
+	{"item": "survey_scout", "rank": 0, "seats": 3, "text": "A glass nose, a dish on the back, and it lands on a stamp."}
+],
+"people": {
+	"measure": {"name": "Measurement", "weight": 5, "from": ["#sights"], "radio": true, "pay": 1.0, "work": {"count": [3, 3], "set": [["quake", "A place for the seismometer", "Set up the seismometer", "course"], ["probe", "A place for the ground probe", "Push the probe in", "gauge"], ["dish", "A place for the weather station", "Point the dish", "leak"], ["sampler", "Something worth a sample", "Sort the samples", "sort"], ["camera", "A place for the camera", "Set the timer", "code"], ["beacon2", "A place for the survey mark", "Measure the way", "route"]]}, "text": ["{from} has moved. A hand's width, but nobody told it to. Please measure.", "Our map of {from} was drawn by somebody who had never been there. Could you?", "Three instruments around {from}, please. And tell us what it sounds like."]},
+	"sample": {"name": "Samples", "weight": 5, "from": ["#sights", "mine"], "to": ["science", "city", "town"], "rank": 1, "radio": true, "pay": 1.0, "work": {"at": "from", "count": [2, 3], "main": 1, "set": [["sampler", "Something worth a sample", "Sort the samples", "sort"], ["quake", "A place for the seismometer", "Set up the seismometer", "course"], ["probe", "A place for the ground probe", "Push the probe in", "gauge"], ["camera", "A place for the camera", "Set the timer", "code"]]}, "text": ["A few stones from {from} for {to}. The interesting ones, please.", "Take samples at {from} and bring them to {to}. Wear gloves. We didn't last time."]},
+	"ruin": {"name": "Old walls", "weight": 4, "from": ["ruin", "monument"], "to": ["science", "city"], "rank": 2, "radio": true, "pay": 1.15, "work": {"at": "from", "count": [3, 4], "main": 1, "set": [["rubbing", "Marks on a stone", "Copy the marks", "code"], ["beacon2", "A place for the survey mark", "Measure the way", "route"], ["camera", "A place for the camera", "Set the timer", "code"], ["sampler", "Something worth a sample", "Sort the samples", "sort"]]}, "text": ["There is writing at {from}. Copy it and bring it to {to}. Don't read it aloud, just in case.", "Somebody built {from} without leaving a name. Look for one, and bring {to} what you find."]},
+	"storm_watch": {"name": "Weather watch", "weight": 3, "from": ["#sights", "settlement"], "radio": true, "pay": 1.1, "hurry": 0.8, "bonus": 0.35, "work": {"main": 1, "count": [2, 3], "set": [["dish", "A place for the weather station", "Point the dish", "leak"], ["probe", "A place for the ground probe", "Push the probe in", "gauge"], ["camera", "A place for the camera", "Set the timer", "code"]]}, "text": ["Something is brewing near {from}. We want to be there before it does.", "The weather at {from} does what it wants. Let us at least write it down."]}
+},
+"events": [
+	{"id": "glow", "weight": 3, "title": "A sample glows", "text": ["One of the boxes has begun to glow. It is a friendly sort of glow."], "answers": [{"say": "Put the lid on", "tell": "It glows under the lid now. More cosily.", "comfort": 6}, {"say": "Take a closer look", "tell": "It is warm. You feel brave, and a bit silly.", "rep": ["naturalist", 2]}]},
+	{"id": "other_lab", "weight": 3, "title": "Another laboratory", "text": ["Meridian Survey here. {to} has the better microscope this week. Can you bring it there?"], "to": ["science", "city", "town"], "answers": [{"say": "Change course", "tell": "They have already put the kettle on.", "turn": true, "pay": 0.3}, {"say": "Keep the route", "tell": "Then we use the old one. It has character."}]},
+	{"id": "hurry_lab", "weight": 3, "title": "It melts", "text": ["Survey here. We looked it up: that sort of sample keeps for {clock}. After that it is soup."], "answers": [{"say": "I'll be there", "tell": "We hold the door open.", "hurry": 0.6, "pay": 0.25}, {"say": "Soup is fine", "tell": "It is not that kind of soup.", "comfort": -3}]},
+	{"id": "distress", "weight": 2, "title": "A distress signal", "text": ["There is a distress signal on your map now. It wasn't there before."], "answers": [{"say": "We go and help", "tell": "A good surveyor looks twice. Go.", "call": true, "comfort": 8}, {"say": "Others are closer", "tell": "We mark it for the others."}]},
+	{"id": "rocks", "weight": 4, "where": "space", "hazard": "rocks", "seconds": 26, "title": "Meteor shower", "text": ["Meridian Control to all scouts: small rocks on your way. Speed is limited until you are through. Fly around the big ones."], "pay": 0.15, "tell": "Clear. We have counted them. Of course we have."},
+	{"id": "storm", "weight": 6, "where": "weather", "hazard": "storm", "seconds": 30, "title": "Rough air", "text": ["Meridian Control: heavy weather on your route. Keep it level, the instruments are listening."], "pay": 0.15, "tell": "Through. That was the best measurement of the day."}
+],
+"regulars": [
+	{"id": "ysolde", "name": "Dr. Ysolde Kern", "species": 1, "gender": 1, "kind": "measure", "rides": [{"text": "Something hums under {from}. One note. I would like to know which.", "tell": "A deep C. Mountains are usually flat, you know."}, {"text": "It hums under {from} as well. The same note. Isn't that rude?", "tell": "Not the same after all. A third higher. It is a chord."}, {"text": "One more, at {from}. Then we know the whole song.", "tell": "I played it to my colleagues. Nobody spoke for a while. Then somebody hummed along.", "pay": 0.4}]},
+	{"id": "bodo", "name": "Bodo", "species": 4, "gender": 0, "kind": "measure", "rides": [{"text": "Bodo paints maps. Bodo has never seen {from}. Please describe it with numbers.", "tell": "Bodo painted it blue. Is it blue? Don't tell Bodo."}, {"text": "Now {from}. Bodo needs its height. And whether it is friendly.", "tell": "Very tall, quite friendly. Bodo has understood."}, {"text": "The last white spot on Bodo's map is {from}. Bodo is nervous.", "tell": "The map is finished. In the corner, very small, there is a ship. That is you.", "pay": 0.4}]}
+]
+}

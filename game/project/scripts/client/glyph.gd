@@ -45,6 +45,7 @@ const ART := {
 	"quest": [" GGGGGGG ", "GwwwwwwwG", " wwwwwww ", " wbbbbww ", " wwwwwww ", " wbbbbbw ", " wwwwwww ", " wbbbwrr ", "GwwwwwrrG", " GGGGGGG "],
 	"camera": ["   ggg   ", "ggggggggg", "gGGGGGGyg", "gGGcccGGg", "gGccCccGg", "gGccccnGg", "gGGcnnGGg", "ggggggggg", "         "],
 	"fish": ["         ", "   ccc  c", " cCCcccnc", "cCeCcccnn", "ccccccccn", " cccccnnc", "   nnn  c", "         ", "         "],
+	"music": ["   OOOOO ", "   OyyyO ", "   O   O ", "   O   O ", "   O   O ", " OOO OOO ", "OyyOOyyO ", "OyyOOyyO ", " OO  OO  "],
 	"check": ["        L", "       LL", "      LL ", "L    LL  ", "LL  LL   ", " LLLL    ", "  LL     ", "         ", "         "],
 	"taxi": ["   OOO   ", "  yyyyy  ", " yeeeeey ", "yyeeeeeyy", "yyyyyyyyy", "yOOyyyOOy", "yyyeeeyyy", "yyyyyyyyy", " e     e "],
 	"sos": ["y       y", " y  r  y ", "    r    ", "   rrr   ", "   rRr   ", "  rrRrr  ", "  ggggg  ", " ggggggg ", "         "],

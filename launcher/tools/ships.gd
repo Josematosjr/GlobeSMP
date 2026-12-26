@@ -5,7 +5,7 @@ extends Node
 func _ready() -> void:
 	var to: String = OS.get_cmdline_user_args()[0]
 	Hull.plates().get_image().save_png(to + "/plates.png")
-	for item in ["ship_wren", "ship_heron", "ship_pelican", "taxi_cab", "taxi_liner"]:
+	for item in ["ship_wren", "ship_heron", "ship_pelican", "taxi_cab", "taxi_liner", "post_courier", "post_freighter", "medic_ambulance", "repair_tug", "survey_scout"]:
 		var s := Vehicle._shape(item)
 		var m: ArrayMesh = s.body
 		var a := m.surface_get_arrays(0)

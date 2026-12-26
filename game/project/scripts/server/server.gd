@@ -211,7 +211,9 @@ func forget_body(b: int) -> void:
 	changes += 1
 	for u in unsaved.keys(): if u[0] == b: unsaved.erase(u)
 	for p in players.values(): for k in p.sent.keys(): if k[0] == b: p.sent.erase(k)
-	store.db.query("DELETE FROM chunks WHERE body=?", [Data.planets[b].id])
+	store.begin()
+	store.clear_land("body=?", [Data.planets[b].id])
+	store.commit()
 
 func mark(kind: String, id: String) -> void: dirty[kind + "|" + id] = true
 func new_id() -> String:
@@ -237,7 +239,7 @@ func save_all(everything := false) -> bool:
 		var body: String = Data.planets[u[0]].id
 		var k: Vector2i = u[1]
 		var e := w.get_edits(k.x, k.y, true)
-		if e.is_empty(): store.write("DELETE FROM chunks WHERE body=? AND cx=? AND cz=?", [body, k.x, k.y])
+		if e.is_empty(): store.clear_land("body=? AND cx=? AND cz=?", [body, k.x, k.y])
 		else:
 			store.write("INSERT INTO chunks VALUES(?,?,?,?) ON CONFLICT(body,cx,cz) DO UPDATE SET data=excluded.data", [body, k.x, k.y, e.to_byte_array()])
 			land.save_column(w, body, k)
@@ -407,7 +409,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.last = Time.get_ticks_msec()
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
-		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "land": nations.welcome(p), "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back, "sky": sky})
+		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "land": nations.welcome(p), "off": Data.places_off, "courses_off": Race.off, "seq": p.seq, "dev": dev, "back": p.back, "sky": sky})
 	send(p, "lights", lights.everything())
 	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
@@ -678,6 +680,7 @@ func _animals_for(who: PackedFloat64Array) -> Array:
 		var text := PackedByteArray()
 		text.resize(beasts[b].size() * Report.BEAST)
 		var n := 0
+		var npc = part("combat").npc
 		for id in beasts[b]:
 			var a: Dictionary = beasts[b][id]
 			if (a.still or a.wait > 0) and (ticks + id) % 3: continue
@@ -685,6 +688,11 @@ func _animals_for(who: PackedFloat64Array) -> Array:
 			at.append(a.x)
 			at.append(a.z)
 			n += 1
+			if a.has("held"): # a fighter, see server/fighter_brain.gd
+				Report.put_arms(text, n * Report.BEAST, a, npc.bits(a))
+				at.append(a.x)
+				at.append(a.z)
+				n += 1
 		var got := GlobeWorld.share_near(eyes, at, text, Report.BEAST, Data.planets[b].width, 90.0)
 		for i in here.size(): out[here[i]] = got[i]
 	return out
@@ -1200,6 +1208,10 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, fine := fa
 	var place := Places.at(b, x, z)
 	if not place.is_empty() and not fine and not nations.claimed(b, x, z): # land claimed before the place was added stays its owner's
 		if not quiet: tell(p, Places.KEEP % place.name, "#ffd27a")
+		return false
+	var road := Race.road(b, x, z)
+	if road != "" and not nations.claimed(b, x, z):
+		if not quiet: tell(p, "%s is raced here. Build a little further away." % road, "#ffd27a")
 		return false
 	if not nations.may_build(p, b, x, z):
 		if not quiet: tell(p, "This land belongs to %s." % nations.owner_name(b, x, z), "#ffd27a")

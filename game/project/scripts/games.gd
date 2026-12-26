@@ -28,12 +28,17 @@ static func info(id: String) -> Dictionary: return data().by_id.get(id, {})
 ## The options of a game with the usual choice for each.
 static func usual(g: Dictionary) -> Dictionary:
 	var out := {}
-	for o in g.get("options", []): out[o.id] = o.list[int(o.use)][0]
+	for o in g.get("options", []): out[o.id] = o.list[int(o.use)][0] if o.list[int(o.use)] in choices(o) else choices(o)[0][0]
 	return out
+
+## The choices of an option here: courses that are left out on this server are not offered.
+static func choices(o: Dictionary) -> Array:
+	var out: Array = o.list if o.id != "course" or Race.off.is_empty() else o.list.filter(func(q): return not Race.off.has(q[0]))
+	return out if out else o.list # racing changes no block, so this is only not nice
 
 ## Is this one of the choices that an option has?
 static func may(g: Dictionary, id: String, value: Variant) -> bool:
-	for o in g.get("options", []): if o.id == id: return o.list.any(func(c): return typeof(c[0]) in [TYPE_FLOAT, TYPE_INT] and (value is float or value is int) and is_equal_approx(float(c[0]), float(value)) or c[0] is String and value is String and c[0] == value)
+	for o in g.get("options", []): if o.id == id: return choices(o).any(func(c): return typeof(c[0]) in [TYPE_FLOAT, TYPE_INT] and (value is float or value is int) and is_equal_approx(float(c[0]), float(value)) or c[0] is String and value is String and c[0] == value)
 	return false
 
 static func label(g: Dictionary, id: String, value: Variant) -> String:

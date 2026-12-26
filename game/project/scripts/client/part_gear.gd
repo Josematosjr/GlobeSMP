@@ -62,7 +62,7 @@ func _draw() -> void:
 
 func _hum(a: AudioStreamPlayer, k: float, loud: float, pitch: float, dt: float) -> void:
 	a.volume_db = lerpf(a.volume_db, lerpf(-46.0, loud, sqrt(k)) if k > 0.01 else -80.0, 1.0 - exp(-14.0 * dt))
-	a.pitch_scale = lerpf(a.pitch_scale, pitch, 1.0 - exp(-8.0 * dt))
+	a.pitch_scale = maxf(0.05, lerpf(a.pitch_scale, pitch, 1.0 - exp(-8.0 * dt)))
 
 func step(dt: float) -> void:
 	var p: Player = c.player

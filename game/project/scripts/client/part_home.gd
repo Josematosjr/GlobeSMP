@@ -274,6 +274,7 @@ func _play(d: Array) -> void:
 	var at := AudioStreamPlayer3D.new()
 	at.stream = note
 	at.pitch_scale = pow(2.0, (d[4] - 12) / 12.0)
+	at.bus = Sfx.music()
 	at.unit_size = 6.0
 	at.max_distance = 30.0
 	at.volume_db = -4

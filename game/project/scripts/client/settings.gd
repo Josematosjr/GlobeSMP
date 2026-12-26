@@ -2,7 +2,7 @@ class_name SettingsPage
 extends VBoxContainer
 ## The settings, in plain words. Every change shows at once, and "Undo changes" goes back to how it was when the page opened.
 
-const TABS := [["graphics", "Graphics"], ["screen", "Screen"], ["play", "Controls and sound"]]
+const TABS := [["graphics", "Graphics"], ["screen", "Screen"], ["play", "Controls"], ["sound", "Sound"]]
 const WIDE := 600.0
 static var tab := "graphics" ## the one that was open last
 
@@ -80,7 +80,10 @@ func build() -> void:
 			check("Turn sticks up and down around", "Pushing a stick up looks down and points your ship down.", "pad_flip")
 			check("Controller vibration", "The controller shakes with hits, landings and explosions.", "rumble")
 			_looks()
+		"sound":
 			slide("Volume", "All sounds and music.", "vol", 0.0, 1.0, 0.05, percent)
+			slide("Music", "Radios, records and instruments. Only you hear the difference.", "music", 0.0, 1.0, 0.05, percent)
+			check("Music that others carry", "Off, you only hear your own instruments and radio, and those that stand somewhere.", "others")
 	_marks()
 
 func _graphics() -> void:

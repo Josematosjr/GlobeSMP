@@ -23,11 +23,11 @@ func shoot(b: int, from: Array, v: Vector3, what: String, by := {}, more := {}) 
 	if k.is_empty() or v.length() < 0.1 or air.size() >= Arms.MOST: return 0
 	if air.size() >= Arms.MOST_NEAR:
 		var near := 0
-		for o in air.values(): if o.b == b and gap(b, o.from, from).length() < 60: near += 1
+		for o in air.values(): if o.b == b and absf(o.from[2] - from[2]) < 60 and gap(b, o.from, from).length() < 60: near += 1
 		if near >= Arms.MOST_NEAR: return 0
 	var o := [floorf(from[0]), 0.0 if b >= 0 else floorf(from[1]), floorf(from[2])]
 	var sh := {"id": next, "b": b, "kind": what, "k": k, "by": by, "from": from, "o": o, "p0": Vector3(from[0] - o[0], from[1] - o[1], from[2] - o[2]), "v": v, "g": Arms.pull(k, b), "t": 0.0, "all": 0.0,
-		"hit": float(more.get("hit", by.get("hit", k.get("hit", 0)))), "item": more.get("item", k.get("item", "")), "near": [], "look": 0, "stop": INF, "wall": {}, "seen": []}
+		"hit": float(more.get("hit", by.get("hit", k.get("hit", 0)))), "item": more.get("item", k.get("item", "")), "near": [], "look": 0, "stop": INF, "wall": {}, "seen": [], "slow": float(more.get("slow", 0.0))}
 	if more.has("free"): sh.free = true
 	next += 1
 	_aim(sh)
@@ -133,7 +133,7 @@ func _meet(sh: Dictionary, e: Dictionary, at: Vector3, dir: Vector3) -> void:
 	var n: float = sh.hit * Arms.faded(sh.k, gap(sh.b, sh.from, here).length())
 	var head: bool = sh.k.get("head", false) and e.has("p") and here[1] - e.p.pos[1] > 1.42
 	if head: n *= 1.35
-	var how: String = c.strike(sh.b, e, n, "shot", sh.by, {"way": "shot", "what": sh.kind, "pos": place(sh, at - dir * 2.0), "push": dir * float(sh.k.get("push", 0)), "breaks": float(sh.k.get("breaks", 1)), "does": sh.k.get("does", []), "head": head})
+	var how: String = c.strike(sh.b, e, n, "shot", sh.by, {"way": "shot", "what": sh.kind, "pos": place(sh, at - dir * 2.0), "push": dir * float(sh.k.get("push", 0)), "breaks": float(sh.k.get("breaks", 1)), "does": sh.k.get("does", []), "head": head, "slow": sh.slow})
 	if how == "parried" and e.has("p") and not sh.has("back"): # back to where it came from, and now it is theirs
 		sh.back = true
 		sh.p0 = at - dir * 0.3

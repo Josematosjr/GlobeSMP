@@ -68,6 +68,14 @@ static func _crackle(t: float, r: float) -> float:
 		if h > 0.72: out += r * exp(-fposmod(n, 1.0) * lerpf(16.0, 5.0, h)) * (h - 0.6) * 2.2
 	return out
 
+## Everything that is music goes over a way of its own, so it has a volume of its own.
+static func music() -> StringName:
+	if AudioServer.get_bus_index("Music") < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Music")
+	return &"Music"
+static func music_volume(k: float) -> void: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(music()), linear_to_db(maxf(0.0001, k)))
+
 ## inside: 1 indoors. Rain and thunder lose their hiss and stay a soft drumming on the roof.
 func muffle(inside: float) -> void:
 	if _muffle: _muffle.cutoff_hz = 20000.0 * pow(0.045, inside)

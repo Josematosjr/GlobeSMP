@@ -5,6 +5,7 @@ render_mode cull_back, specular_disabled, shadows_disabled;
 // Instance: COLOR the clothes, INSTANCE_CUSTOM chance, skin, hair, how far round the arena they sit (0 to 1).
 global uniform float g_time;
 uniform float joy = 0.0; // 0 quiet to 1 beside themselves
+uniform float lit = 0.0; // light of their own, for a place without a sky
 uniform float wave = -1.0; // where the wave is, 0 to 1 round the arena
 varying vec3 paint;
 void vertex() {
@@ -20,4 +21,4 @@ void vertex() {
 	vec3 hair = mix(vec3(0.10, 0.07, 0.06), vec3(0.62, 0.44, 0.24), INSTANCE_CUSTOM.z);
 	paint = UV2.x < 0.5 ? COLOR.rgb : (UV2.x < 1.5 ? skin : hair);
 }
-void fragment() { ALBEDO = paint; }
+void fragment() { ALBEDO = paint; EMISSION = paint * lit; }

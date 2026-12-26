@@ -86,6 +86,10 @@ static func _shape(item: String) -> Array:
 		"ship_wren": k.merge(WARM.merged({"w": 0.6, "wings": false}), true)
 		"ship_heron": k.merge(WARM.merged({"w": 0.86}), true)
 		"ship_pelican": k.merge(WARM.merged({"w": 1.0, "sill": -0.24}), true) # the dash only, the bridge around it is there
+		"post_courier", "medic_ambulance", "repair_tug", "survey_scout":
+			var hue: Color = {"post_courier": Color("4a76b8"), "medic_ambulance": Color("3c9a74"), "repair_tug": Color("b98f34"), "survey_scout": Color("7d5bb0")}[item]
+			k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": hue.darkened(0.25), "strip": hue.lightened(0.3)}, true)
+		"post_freighter": k.merge({"w": 1.24, "top": 0.72, "sill": -0.25, "mid": 2, "edge": Color("385a8d"), "strip": Color("7fa8e0")}, true)
 		"taxi_cab": k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"taxi_liner": k.merge({"w": 1.24, "top": 0.72, "sill": -0.25, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"rover": k.merge({"w": 1.05, "top": 0.58, "sill": -0.3, "mid": 1, "shell": Color("56535c"), "edge": Color("8e8a94")}, true)

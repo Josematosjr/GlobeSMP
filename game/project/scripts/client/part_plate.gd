@@ -62,7 +62,7 @@ func step(dt: float) -> void:
 		p.label.visible = not (on.has(peer) and ready_)
 		if on.has(peer) and not painting and (not ready_ or plates[peer]["for"] != _key(p.card)): _paint(peer, p)
 
-func _key(k: Dictionary) -> String: return str([k.name, k.get("tag", ""), k.get("rep", []), _land(k).get("emblem", 0), _friend(k)])
+func _key(k: Dictionary) -> String: return str([k.name, k.get("tag", ""), k.get("rep", []), k.get("title", []), _land(k).get("emblem", 0), _friend(k)])
 func _land(k: Dictionary) -> Dictionary: return c.nations.get(k.get("nation", ""), {})
 func _friend(k: Dictionary) -> bool: return c.friends.any(func(f): return f[0] == k.id and f[2] == "friend")
 
@@ -82,7 +82,8 @@ func face(k: Dictionary) -> Control:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var under := []
 	if k.get("tag", ""): under.append(Kit.label(k.tag, 18, Kit.DIM))
-	if fame: under.append(Kit.label(Repute.title(fame[0], fame[1]), 19, Color(Repute.paths[fame[0]].color)))
+	if k.get("title", []): under.append(Kit.label(k.title[0], 19, Color(k.title[1]))) # instead of the badge
+	elif fame: under.append(Kit.label(Repute.title(fame[0], fame[1]), 19, Color(Repute.paths[fame[0]].color)))
 	if not under.is_empty(): words.add_child(Kit.row(under, 9))
 	var sign_: Texture2D = null
 	if _land(k): sign_ = Crest.tex_of(_land(k), 3)
@@ -149,6 +150,7 @@ func _profile() -> Control:
 	var me: bool = who.id == c.my_id
 	var card: Dictionary = c.ents.people.get(who.peer, {}).get("card", {}) if not me else {}
 	var top := {"id": who.id, "name": who.name, "tag": "", "rep": who.show if who.show[1] > 0 else []}
+	top.title = card.get("title", []) if not me else c.part("ways").title()
 	top.nation = card.get("nation", "") if not me else c.my_nation().get("id", "")
 	var left := Kit.col([Kit.sized(c.ui._portrait(card), 260, 290), face(top)], 10)
 	left.add_child(Kit.label("Citizen of %s" % who.nation if who.nation else "Belongs to no nation", 14, Kit.DIM))

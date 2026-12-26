@@ -39,6 +39,8 @@ var lock := {} ## whom the eyes follow: {"kind", "id", "lost"}
 var zoom := 1.0
 var others := false ## the right button does something else until it is let go
 var hunted := false ## somebody dangerous is close
+var riposte := -9.0 ## until when a Blademaster strikes heavily at once
+var calm := false ## a Marksman has aimed for long enough
 var look_t := 0.0
 var puff_t := 0.0
 
@@ -65,6 +67,7 @@ func reset() -> void:
 	lock = {}
 	air.clear()
 
+func way() -> String: return c.part("ways").d.way
 func kind() -> String: return Arms.kind(c.player.held())
 func off() -> Dictionary:
 	var i: int = Game.SLOT_OF.off
@@ -141,9 +144,15 @@ func _seen(at: Array) -> bool:
 func _may_lock() -> bool:
 	var it: Dictionary = c.player.held()
 	return c.player.veh == "" and Arms.melee(it) and (Game.is_weapon(it) or off().get("arm", "") == "shield")
+func _slips(id: int) -> bool:
+	var q: Dictionary = c.ents.people.get(id, {})
+	return q.get("card", {}).get("way", "") == "shade" and q.node.fight.move == Arms.DODGE and q.node.fight.t < 0.3
 func _locking(dt: float) -> void:
 	if lock.is_empty(): return
 	var at := _feet(lock)
+	if lock.kind == "player" and _slips(lock.id): # an Infiltrator is gone for the eyes too
+		lock = {}
+		return mark.no("Lost them")
 	if at.is_empty() or not _may_lock() or at[0].distance_to(c.player.l) > LOCK_FAR * 1.3:
 		lock = _pick_foe(lock) if at.is_empty() and _may_lock() else {} # the next one
 		return
@@ -244,13 +253,15 @@ func _heavy(it: Dictionary, down: bool) -> bool:
 	if hard.is_empty() or Arms.throws(it) or guard: return false
 	var p: Player = c.player
 	if draw <= 0.0:
-		if not down or pressed < with_at or c.now - pressed < 0.2 or move == 0 and c.now - p.struck > 3.0: return false
+		var at_once: bool = down and c.now < riposte
+		if not at_once and (not down or pressed < with_at or c.now - pressed < 0.2 or move == 0 and c.now - p.struck > 3.0): return false
 		if p.charge() < 1.0: return true
-		if vigor < float(hard.cost):
+		if vigor < float(hard.cost) * Ways.k(way(), "heavy"):
 			if mark.short <= 0.0: mark.short = 0.3
 			return false # light ones instead
-		draw = c.now
-		go = false
+		draw = c.now - (float(hard.draw) if at_once else 0.0)
+		riposte = -9.0
+		go = at_once
 		told_full = false
 		alert = c.now + STANCE
 		Net.act("combat_draw", [true])
@@ -316,10 +327,13 @@ func _blow(it: Dictionary, down: bool, click: bool) -> bool:
 	if foe.get("kind") == "animal": for q in c.parts: q.attack(foe, it)
 	return true
 
+func _vanish(at: Vector3) -> void:
+	for i in 9: c.ents.pops._add(at + Vector3(randf_range(-0.4, 0.4), randf_range(0.1, 1.7), randf_range(-0.4, 0.4)), Vector3(randf_range(-0.6, 0.6), 0.5, randf_range(-0.6, 0.6)), randf_range(0.45, 0.8), randf_range(0.3, 0.55), Color("#6b5a86").lerp(Color("#2f2a44"), randf()), Pops.PUFF, 0.4)
 func _dodge() -> bool:
 	var p: Player = c.player
 	if p.veh != "" or p.fly or p.falls or p.aloft != "" or not p.sit.is_empty() or p.view.body < 0 or (p.in_water and not p.ground) or fx.has("stun") or c.now - dodge_at < Arms.DODGE_TIME + Arms.DODGE_GAP: return false
-	if vigor < Arms.DODGE_COST:
+	var cost := Arms.DODGE_COST * Ways.k(way(), "dodge")
+	if vigor < cost:
 		mark.short = 0.5
 		return true
 	dodge_at = c.now
@@ -327,11 +341,12 @@ func _dodge() -> bool:
 	var go := Basis(Vector3.UP, p.yaw) * Vector3(p.down(KEY_D) - p.down(KEY_A), 0, p.down(KEY_S) - p.down(KEY_W))
 	if go.length() < 0.1: go = Basis(Vector3.UP, p.yaw) * Vector3.BACK
 	p.rush(go, Arms.DODGE_SPEED, 0.26)
-	vigor -= Arms.DODGE_COST
+	vigor -= cost
 	spent = c.now
 	make(Arms.DODGE)
 	c.sfx.play("swish", -9, 0.75)
 	if p.ground: p.call("_puff", p.world(), 4)
+	if way() == "shade": _vanish(p.l)
 	Net.act("combat_dodge")
 	return true
 
@@ -474,7 +489,7 @@ func msg(what: String, d: Variant) -> bool:
 		"struck": _struck(d)
 		"clash": _clash(d)
 		"beast_move": # [number, move, what it holds, bits]: a creature with a person's body
-			var who = c.ents.beasts.get(d[0], {}).get("node")
+			var who = Ents.person(c.ents.beasts.get(d[0], {}))
 			if who is Avatar:
 				who.hold(d[2])
 				who.bits = d[3]
@@ -489,7 +504,7 @@ func msg(what: String, d: Variant) -> bool:
 		"loading":
 			load = {} if d.is_empty() else {"id": d[0], "ammo": d[1], "from": c.now, "to": c.now + float(d[2]), "half": false}
 			if load:
-				make(Arms.RELOAD)
+				if move != Arms.DODGE or c.now - move_at > Arms.DODGE_TIME: make(Arms.RELOAD)
 				c.sfx.play("click", -3, 0.7)
 			elif move == Arms.RELOAD:
 				move = 0
@@ -514,7 +529,7 @@ func _struck(d: Array) -> void:
 ## Somebody's fight that everybody near sees: [peer, how, from where]
 func _clash(d: Array) -> void:
 	var own: bool = d[0] == c.me
-	var who = c.player.avatar if own else (c.ents.people.get(d[0], {}) if d[0] > 0 else c.ents.beasts.get(-d[0], {})).get("node")
+	var who = c.player.avatar if own else Ents.person(c.ents.people.get(d[0], {}) if d[0] > 0 else c.ents.beasts.get(-d[0], {}))
 	if who == null: return
 	var at: Vector3 = (c.player.l if own else who.position) + Vector3(0, 1.15, 0)
 	var way := Vector3.ZERO
@@ -531,12 +546,16 @@ func _clash(d: Array) -> void:
 	alert = c.now + STANCE
 	mark.from(way, d[1])
 	if d[1] == "broken": guard = false
+	if d[1] == "parried" and way() == "blade" and Arms.heavy(c.player.held()):
+		riposte = c.now + Ways.RIPOSTE
+		c.sfx.play("ting", -8, 1.6)
 
 # ------------------------------------------------------------------ every frame
 func step(dt: float) -> void:
 	var p: Player = c.player
 	for e in fx.keys(): if fx[e] < c.now: fx.erase(e)
-	if guard or c.now - spent > Arms.REST: vigor = Arms.wind_after(vigor, dt, guard)
+	if guard or c.now - spent > Arms.REST: vigor = Arms.wind_after(vigor, dt, guard, Ways.k(way(), "hold"))
+	_calm()
 	if move and c.now - move_at > FightMoves.long(kind(), move) and not (move == Arms.RELOAD and load): move = 0
 	kick = maxf(0.0, kick - dt * 7.0)
 	if load and c.now > load.to + 0.8: load = {}
@@ -547,7 +566,7 @@ func step(dt: float) -> void:
 	if not on_foot or not c.playing():
 		if steady(): rest()
 	var it := p.held()
-	p.pace = Arms.pace(it, off(), bits()) if on_foot and not p.fly else 1.0
+	p.pace = Arms.pace(it, off(), bits(), way()) if on_foot and not p.fly else 1.0
 	if steady() or fx.has("slow") or fx.has("stun"): p.sprinting = false
 	var far := 1.0
 	if Arms.bow(it): far = lerpf(1.0, float(it.get("zoom", 1.0)), drawn())
@@ -567,6 +586,13 @@ func step(dt: float) -> void:
 		look_t = 0.25
 		hunted = _hunted()
 	_ills(dt)
+
+## A ring says when a shot is a calm one.
+func _calm() -> void:
+	var it: Dictionary = c.player.held()
+	var was := calm
+	calm = way() == "mark" and (Arms.bow(it) and draw > 0.0 and c.now - draw > float(it.draw) + Ways.CALM or Arms.shoots(it) and aim > 0.0 and c.now - maxf(aim, shot_at) > Ways.CALM)
+	if calm and not was: c.sfx.play("ting", -14, 1.9)
 
 func _hunted() -> bool:
 	var at: Vector3 = c.player.l

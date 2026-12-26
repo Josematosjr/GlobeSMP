@@ -23,7 +23,7 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "beef",
      "count": 3,
      "chance": 1.0
     },
@@ -63,7 +63,7 @@
      "chance": 1.0
     },
     {
-     "item": "raw_meat",
+     "item": "mutton",
      "count": 1,
      "chance": 1.0
     }
@@ -93,7 +93,7 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "pork",
      "count": 2,
      "chance": 1.0
     }
@@ -123,7 +123,12 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "poultry",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "feather",
      "count": 1,
      "chance": 1.0
     }
@@ -155,7 +160,7 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "venison",
      "count": 2,
      "chance": 1.0
     },
@@ -163,6 +168,11 @@
      "item": "leather",
      "count": 1,
      "chance": 0.7
+    },
+    {
+     "item": "antler",
+     "count": 1,
+     "chance": 0.5
     }
    ],
    "flees": true,
@@ -191,7 +201,7 @@
    "drops": [
     {
      "item": "leather",
-     "count": 1,
+     "count": 2,
      "chance": 1.0
     }
    ],
@@ -224,6 +234,11 @@
      "item": "raw_meat",
      "count": 1,
      "chance": 1.0
+    },
+    {
+     "item": "pelt",
+     "count": 1,
+     "chance": 0.4
     }
    ],
    "flees": true,
@@ -250,7 +265,13 @@
    "speed": 3.4,
    "health": 6,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "pelt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -272,7 +293,18 @@
    "speed": 3.4,
    "health": 10,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "pelt",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "fang",
+     "count": 1,
+     "chance": 0.5
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -303,9 +335,9 @@
      "chance": 1.0
     },
     {
-     "item": "leather",
-     "count": 1,
-     "chance": 0.7
+     "item": "pelt",
+     "count": 2,
+     "chance": 1.0
     }
    ],
    "flees": false,
@@ -331,14 +363,14 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "frost_meat",
      "count": 3,
      "chance": 1.0
     },
     {
-     "item": "leather",
-     "count": 1,
-     "chance": 0.7
+     "item": "frost_pelt",
+     "count": 2,
+     "chance": 1.0
     }
    ],
    "flees": false,
@@ -363,7 +395,13 @@
    "speed": 1.2,
    "health": 5,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "feather",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 1
   },
@@ -387,14 +425,19 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "venison",
      "count": 2,
      "chance": 1.0
     },
     {
-     "item": "leather",
+     "item": "frost_pelt",
      "count": 1,
      "chance": 0.7
+    },
+    {
+     "item": "antler",
+     "count": 1,
+     "chance": 0.5
     }
    ],
    "flees": true,
@@ -453,7 +496,18 @@
    "speed": 1.8,
    "health": 50,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 6,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 4,
+     "chance": 1.0
+    }
+   ],
    "flees": false,
    "priority": 1
   },
@@ -475,7 +529,18 @@
    "speed": 2.8,
    "health": 22,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 4,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -497,7 +562,18 @@
    "speed": 3.4,
    "health": 18,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "pelt",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "fang",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
    "flees": false,
    "priority": 2
   },
@@ -520,7 +596,18 @@
    "speed": 3.4,
    "health": 16,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "pelt",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "fang",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -545,7 +632,13 @@
    "speed": 3.0,
    "health": 3,
    "habitat": "air",
-   "drops": [],
+   "drops": [
+    {
+     "item": "feather",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -568,7 +661,13 @@
    "speed": 1.6,
    "health": 3,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -594,7 +693,12 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "poultry",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "feather",
      "count": 1,
      "chance": 1.0
     }
@@ -625,9 +729,14 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "mutton",
      "count": 2,
      "chance": 1.0
+    },
+    {
+     "item": "horn",
+     "count": 1,
+     "chance": 0.5
     }
    ],
    "flees": true,
@@ -656,6 +765,11 @@
      "item": "raw_meat",
      "count": 2,
      "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
     }
    ],
    "flees": true,
@@ -679,7 +793,18 @@
    "speed": 1.2,
    "health": 3,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "crab_meat",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "shell_plate",
+     "count": 1,
+     "chance": 0.4
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -706,9 +831,14 @@
    "habitat": "water",
    "drops": [
     {
-     "item": "raw_fish",
+     "item": "salmon_fillet",
      "count": 1,
      "chance": 1.0
+    },
+    {
+     "item": "fish_scale",
+     "count": 1,
+     "chance": 0.6
     }
    ],
    "flees": true,
@@ -735,9 +865,14 @@
    "habitat": "water",
    "drops": [
     {
-     "item": "raw_fish",
+     "item": "tuna_steak",
      "count": 3,
      "chance": 1.0
+    },
+    {
+     "item": "fish_scale",
+     "count": 1,
+     "chance": 0.6
     }
    ],
    "flees": true,
@@ -767,6 +902,11 @@
      "item": "raw_fish",
      "count": 1,
      "chance": 1.0
+    },
+    {
+     "item": "fish_scale",
+     "count": 1,
+     "chance": 0.4
     }
    ],
    "flees": true,
@@ -791,7 +931,13 @@
    "speed": 4.2,
    "health": 14,
    "habitat": "water",
-   "drops": [],
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
    "flees": false,
    "priority": 2
   },
@@ -815,7 +961,13 @@
    "speed": 1.2,
    "health": 14,
    "habitat": "water",
-   "drops": [],
+   "drops": [
+    {
+     "item": "shell_plate",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -837,7 +989,18 @@
    "speed": 1.6,
    "health": 120,
    "habitat": "water",
-   "drops": [],
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 8,
+     "chance": 1.0
+    },
+    {
+     "item": "pearl",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
    "flees": false,
    "priority": 2
   },
@@ -865,7 +1028,7 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "venison",
      "count": 2,
      "chance": 1.0
     },
@@ -873,6 +1036,11 @@
      "item": "leather",
      "count": 1,
      "chance": 0.7
+    },
+    {
+     "item": "antler",
+     "count": 1,
+     "chance": 0.5
     }
    ],
    "flees": true,
@@ -907,7 +1075,7 @@
      "chance": 1.0
     },
     {
-     "item": "raw_meat",
+     "item": "mutton",
      "count": 1,
      "chance": 1.0
     }
@@ -939,9 +1107,14 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "pork",
      "count": 3,
      "chance": 1.0
+    },
+    {
+     "item": "tusk",
+     "count": 1,
+     "chance": 0.7
     }
    ],
    "flees": true,
@@ -971,7 +1144,12 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "poultry",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "feather",
      "count": 1,
      "chance": 1.0
     }
@@ -1001,7 +1179,18 @@
    "speed": 3.6,
    "health": 6,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "pelt",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "crystal_shard",
+     "count": 1,
+     "chance": 0.5
+    }
+   ],
    "flees": true,
    "priority": 2,
    "variant_of": "fox"
@@ -1031,9 +1220,14 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "mutton",
      "count": 2,
      "chance": 1.0
+    },
+    {
+     "item": "horn",
+     "count": 1,
+     "chance": 0.5
     }
    ],
    "flees": true,
@@ -1095,7 +1289,18 @@
    "speed": 1.2,
    "health": 4,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "crab_meat",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "crystal_shard",
+     "count": 1,
+     "chance": 0.4
+    }
+   ],
    "flees": true,
    "priority": 2,
    "variant_of": "crab"
@@ -1121,9 +1326,14 @@
    "habitat": "water",
    "drops": [
     {
-     "item": "raw_fish",
+     "item": "salmon_fillet",
      "count": 1,
      "chance": 1.0
+    },
+    {
+     "item": "fish_scale",
+     "count": 1,
+     "chance": 0.6
     }
    ],
    "flees": true,
@@ -1151,7 +1361,18 @@
    "speed": 2.0,
    "health": 14,
    "habitat": "water",
-   "drops": [],
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
    "flees": false,
    "priority": 2
   },
@@ -1180,6 +1401,11 @@
      "item": "raw_fish",
      "count": 2,
      "chance": 1.0
+    },
+    {
+     "item": "fang",
+     "count": 1,
+     "chance": 0.5
     }
    ],
    "flees": false,
@@ -1205,7 +1431,18 @@
    "speed": 2.0,
    "health": 14,
    "habitat": "water",
-   "drops": [],
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 2,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
    "flees": true,
    "priority": 2
   },
@@ -1233,6 +1470,11 @@
      "item": "raw_fish",
      "count": 1,
      "chance": 1.0
+    },
+    {
+     "item": "fish_scale",
+     "count": 1,
+     "chance": 0.4
     }
    ],
    "flees": true,
@@ -1258,7 +1500,13 @@
    "speed": 0.5,
    "health": 3,
    "habitat": "water",
-   "drops": [],
+   "drops": [
+    {
+     "item": "jelly",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 2,
    "glow": 0.25
@@ -1283,6 +1531,11 @@
    "health": 10,
    "habitat": "water",
    "drops": [
+    {
+     "item": "tentacle",
+     "count": 2,
+     "chance": 1.0
+    },
     {
      "item": "black_dye",
      "count": 2,
@@ -1313,9 +1566,14 @@
    "habitat": "water",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "frost_meat",
      "count": 2,
      "chance": 1.0
+    },
+    {
+     "item": "frost_pelt",
+     "count": 1,
+     "chance": 0.7
     }
    ],
    "flees": true,
@@ -1342,12 +1600,17 @@
    "habitat": "land",
    "drops": [
     {
-     "item": "raw_meat",
+     "item": "beef",
      "count": 4,
      "chance": 1.0
     },
     {
      "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    },
+    {
+     "item": "horn",
      "count": 1,
      "chance": 0.7
     }
@@ -1373,7 +1636,13 @@
    "speed": 1.2,
    "health": 18,
    "habitat": "land",
-   "drops": [],
+   "drops": [
+    {
+     "item": "pelt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 1
   },
@@ -1397,7 +1666,13 @@
    "speed": 0.5,
    "health": 5,
    "habitat": "water",
-   "drops": [],
+   "drops": [
+    {
+     "item": "jelly",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
    "flees": true,
    "priority": 1,
    "glow": 0.75
@@ -1426,6 +1701,11 @@
      "item": "raw_fish",
      "count": 1,
      "chance": 1.0
+    },
+    {
+     "item": "fish_scale",
+     "count": 1,
+     "chance": 0.4
     }
    ],
    "flees": true,
