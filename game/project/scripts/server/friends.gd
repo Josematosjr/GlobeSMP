@@ -57,7 +57,7 @@ func tell_places() -> void:
 		if not p.ready or not p.started: continue
 		var out := []
 		for q in s.players.values():
-			if q.peer == p.peer or not q.ready or not q.started: continue
+			if q.peer == p.peer or not q.ready or not q.started or q.get("lent", "") != "": continue
 			if ok(p.id, q.id) or (p.nation != "" and p.nation == q.nation): out.append([q.peer, q.b, q.pos[0], q.pos[1], q.pos[2]])
 		if out.is_empty() and p.get("mates", 0) == 0: continue
 		p.mates = out.size()

@@ -1342,7 +1342,7 @@ Vector3 GlobeWorld::current(int64_t x64, int y, int64_t z64) const {
 // Writes a block somebody else changed. Kept even when that column is not loaded yet, so nothing is lost.
 void GlobeWorld::remote_block(int64_t x64, int y, int64_t z64, int id) {
 	int x = wrapx(x64), z = int(z64);
-	if (y < 0 || y >= WH || z < 0 || z >= gen->D || id < 0 || id >= int(REG.d.size())) return;
+	if (y < 0 || y >= WH || (gen->kind != STATION && (z < 0 || z >= gen->D)) || id < 0 || id >= int(REG.d.size())) return;
 	const Column *c = col(x, z);
 	if (c && c->get(x & 31, y, z & 31) == id) {
 		auto e = edits.find(ck(x >> 5, z >> 5));

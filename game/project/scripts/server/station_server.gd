@@ -274,7 +274,7 @@ func tick(dt: float) -> void:
 					store(ship)
 		elif pad >= 0 or ship.get("stored", false): pad_freed(ship.id)
 	for p in s.players.values():
-		if p.ready and p.started and p.b == body and p.veh == "" and Station.lost(p.pos): rescue(p)
+		if p.ready and p.started and p.b == body and p.veh == "" and Station.lost(p.pos) and p.get("lent", "") == "": rescue(p)
 
 func act(p: Dictionary, a: Array) -> void: # what, detail
 	match str(a[0]):

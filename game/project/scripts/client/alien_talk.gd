@@ -74,6 +74,7 @@ func _ask() -> void:
 	match card.get("does", ""):
 		"trade": o.append(["Show me what you buy and sell.", _trade, true])
 		"clothes", "accessories": if _shop(): o.append(["Let me try something on.", func(): var s = _shop(); var kind: String = card.does; close(); s.shop(kind), true])
+		"bounty": if part.c.part("bounty"): o.append(["I want to put a price on somebody.", func(): var q = part.c.part("bounty"); close(); q.open(), true])
 		"shop": o.append(["What do you buy and sell?", _trade, true])
 		"way": o.append(["Which way is...", _places, true])
 		"around": o.append(["What is worth seeing around here?", _around, true])
