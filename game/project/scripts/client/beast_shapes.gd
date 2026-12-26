@@ -29,6 +29,7 @@ const QUAD := {
 	"lion": {"tall": 21.0, "leg": 6.6, "lw": 4.0, "body": [9, 9, 19], "front": [0.6, 0.6], "neck": [7, 7, 12, 8], "head": [9.6, 9.4, 7.4, 10.4, 10], "muz": [6, 4.2, 2.4, 0.2], "eye": ["f", 3.4, 6.0, 2.8, 2.4], "foot": 1.4},
 	"jaguar": {"tall": 18.0, "leg": 6.0, "lw": 3.6, "body": [8.6, 8, 18], "front": [0.6, 0.4], "neck": [6.4, 6.4, 10.5, 7], "head": [9, 8, 7, 9.6, 8.8], "muz": [5.6, 3.8, 3.0, 0.0], "eye": ["f", 3.1, 5.2, 2.6, 2.4], "foot": 1.6},
 	"bison": {"tall": 27.0, "leg": 7.4, "lw": 4.4, "body": [11, 11, 21], "front": [2.6, 5.4], "neck": [10, 10, 15, 8], "head": [11, 12.5, 7.6, 8, 11], "muz": [6.2, 3.8, 1.8, -0.4], "eye": ["f", 4.0, 6.8, 2.6, 2.0], "foot": 1.8},
+	"golem": {"tall": 27.0, "leg": 8.0, "lw": 6.6, "body": [15, 12, 19], "front": [3.4, 3.6], "neck": [9, 9, 17, 8], "head": [11, 9.6, 8.6, 13, 10.6], "muz": [0, 0, 0, 0], "eye": ["f", 3.0, 5.4, 3.4, 1.9], "foot": 2.4, "thigh": 0.8},
 	"panda": {"tall": 20.0, "leg": 5.0, "lw": 5.2, "body": [13, 12, 16], "front": [0.6, -0.6], "neck": [9, 8, 11, 6], "head": [13, 11, 8, 9, 7], "muz": [6, 4, 2.0, 0.9], "eye": ["f", 3.2, 5.9, 1.8, 1.8], "foot": 0.0, "thigh": 0.9},
 }
 ## Colours, one list per coat an animal can be born with. What each stands for is said where the plan uses it (p[0] is the main one).
@@ -83,7 +84,7 @@ func build(kind: Dictionary, bald := false, coat := 0) -> BeastShapes:
 	k = kind
 	shorn = bald
 	alien = k.get("planet", "") != "earth"
-	var look: Array = LOOK.get(k.id, [[k.color, k.get("color2", k.color)]])
+	var look: Array = LOOK.get(k.id, [k.get("colors", [k.color, k.get("color2", k.color)])])
 	for c in look[coat % look.size()]: p.append(Color(c) if c != "" else WHITE)
 	while p.size() < 4: p.append((p[1] if p.size() > 1 else p[0]).darkened(0.12))
 	var body: String = k.get("body", "quadruped")
@@ -175,7 +176,7 @@ func _quad() -> void:
 	pair(Vector3(fx, leg + H * 0.35, bz), HIPS)
 	pair(Vector3(fx, leg * 0.52, bz), B1, 1)
 	s.first_twin = EAR
-	info = {"leg": (leg + H * 0.3) * px, "hop": o.has("hop"), "eats": not like in ["fox", "wolf", "brown_bear", "polar_bear", "lion", "jaguar"], "nape": rest[HEAD], "chest": rest[NECK], "trunk": like == "elephant", "size": k.size[1]}
+	info = {"leg": (leg + H * 0.3) * px, "hop": o.has("hop"), "eats": not k.has("glare") and not like in ["fox", "wolf", "brown_bear", "polar_bear", "lion", "jaguar"], "nape": rest[HEAD], "chest": rest[NECK], "trunk": like == "elephant", "size": k.size[1]}
 
 	# what is painted on
 	var rear := coat(c); var fore := coat(c); var face := coat(c); var neck := coat(c)
@@ -279,6 +280,9 @@ func _quad() -> void:
 			for q in [fore, neck, arm]: q.merge({"grain": "wool", "tone": 0.08}, true)
 			face.c = p[1].lerp(c, 0.25)
 			snout = flat(p[3], {"fine": 2.0, "marks": [["e", 1.8, -2.0, -1.8, 0, DARK], ["e", 1.4, 0.6, -1.4, 1.4, p[3].darkened(0.3)]]})
+		"golem":
+			foot = p[1]
+			for q in [rear, fore, face, neck, thigh, arm, shin, hand]: q.merge({"grain": "rock", "tone": 0.08}, true)
 		"panda":
 			foot = p[1]
 			for q in [thigh, arm, shin, hand]: q.c = p[1]
@@ -309,6 +313,7 @@ func _quad() -> void:
 	if like == "polar_bear": es = {"white": 0.0}
 	if like == "camel": es = {"white": 0.25}
 	if like == "bison": es = {"eye": Color("#f7b24a")}
+	if k.has("glare"): es = {"eye": Color(k.glare), "white": 1.0, "shine": [0.0, 0.0, 0.95]} # eyes of enemies shine in the dark
 	if id == "shale_boar": es = {"eye": Color("#ffd24a"), "white": 0.45, "shine": [0.0, 0.0, 0.5]}
 	eyes(o.eye[0], hw * 0.5 + 0.12 if side else ex, ey, ex if side else hf + 0.12, o.eye[3], o.eye[4], EYES, es)
 
@@ -765,7 +770,12 @@ func _fish() -> void:
 	taper(skin, [[0, 7, -1.4, 5.6, 8.8, W_MID], [0, 7, 7.4, 5.6, 8.8, W_HEAD, W_MID, 0.4]], {"caps": "none"})
 	taper(skin, [[0, 7, 7.2, 5.6, 8.8, W_HEAD], [0, 7, 12.0, 5.0, 7.0, W_HEAD], [0, 6.8, 16.0, 3.4, 4.2, W_HEAD]], {"caps": "end"})
 	b(flat(DARK.lerp(Color("#a04848"), 0.7)), 0, 6.0, 14.6, 3.9, 0.7, 3.0, W_HEAD)
-	eyes("s", 2.72, 8.6, 11.4, 2.4, 2.4, W_EYES, {"eye": Color("#ffe06a") if glow_ else WHITE})
+	eyes("s", 2.72, 8.6, 11.4, 2.4, 2.4, W_EYES, {"eye": Color(k.get("glare", "#ffe06a" if glow_ else WHITE.to_html(false)))})
+	if k.has("glare"): # a mouth full of teeth, a little open, and a row of spikes
+		taper(flat(p[2].darkened(0.1)), [[0, 3.9, 8.0, 4.6, 2.0, W_HEAD], [0, 4.0, 17.6, 3.6, 1.6, W_HEAD]])
+		for i_ in 3:
+			b(flat(WHITE), 1.6 - i_ * 0.1, 4.7, 12.6 + i_ * 2.0, 0.7, 1.5, 0.9, W_HEAD, TW)
+			b(flat(p[1]), 0, 10.4 - i_ * 0.6, 5.0 - i_ * 5.4, 1.1, 3.6 - i_ * 0.6, 1.8, [W_HEAD, W_MID, W_BACK][i_], {"turn": Vector3(-0.6, 0, 0)})
 	var fc: Color = p[1] if not tuna else p[2]
 	var fin := flat(fc) if not glow_ else glow(c.darkened(0.08), 0.1, {"marks": [["rl", 0, -1.0, 0, 0, p[1]]], "tone": 0.0})
 	b(fin, 0, 10.6, 1.4, 1.2, 3.6, 5.4, W_MID, {"turn": Vector3(0.12, 0, 0)})
@@ -811,8 +821,14 @@ func _swimmer() -> void:
 	else:
 		taper(skin, [[0, 7.2, 7.8, 7.8, 8.8, W_HEAD], [0, 7.6, 14.6, 6.4, 6.8, W_HEAD], [0, 8.6, 20.6, 3.0, 2.8, W_HEAD]], {"caps": "end"})
 		b(flat(Color("#7c3440"), {"fine": 2.0, "marks": [["rl", 0, 1.0, 0, 0, WHITE], ["e", 0, 1.0, 0, 0, WHITE]]}), 0, 4.4, 14.4, 5.0, 1.6, 4.4, W_HEAD)
+		if k.has("glare"): # a hunter: an open mouth full of teeth
+			taper(flat(Color("#7c3440")), [[0, 4.2, 10.4, 6.0, 1.6, W_HEAD], [0, 5.6, 19.0, 4.0, 1.4, W_HEAD]])
+			taper(flat(p[1]), [[0, 2.8, 9.6, 6.6, 1.8, W_HEAD], [0, 3.4, 17.6, 4.4, 1.5, W_HEAD]])
+			for i in 4:
+				b(flat(WHITE), 2.9 - i * 0.35, 4.1 + i * 0.25, 11.8 + i * 1.9, 0.6, 1.3, 1.1, W_HEAD, TW)
+				b(flat(WHITE), 2.7 - i * 0.35, 3.4 + i * 0.1, 12.6 + i * 1.6, 0.6, 1.2, 1.0, W_HEAD, TW)
 		for i in 3: s.plate(flat(p[2].darkened(0.2)), v(3.98, 7.2, 5.4 - i * 1.5), Vector3.RIGHT, Vector3.UP, 0.6 * px, 3.6 * px, W_MID, 1)
-	eyes("s", 3.72, 8.8, 13.2 if not dolphin else 12.4, 2.2, 2.0, W_EYES)
+	eyes("s", 3.72, 8.8, 13.2 if not dolphin else 12.4, 2.2, 2.0, W_EYES, {"eye": Color(k.glare), "shine": [0, 0, 0.6], "white": 0.55} if k.has("glare") else {})
 	taper(fin, [[0, 11.0, 2.6, 1.6, 5.6, W_MID], [0, 15.6, -2.0, 1.1, 2.4, W_MID]], {"caps": "end", "up": Vector3.BACK})
 	taper(fin, [[3.2, 4.4, 6.6, 4.4, 1.6, W_FIN], [8.6, 1.8, 2.4, 2.4, 1.0, W_FIN]], {"twin": 1, "caps": "end"})
 	if dolphin: taper(fin, [[0.4, 7.4, -17.6, 4.0, 1.5, W_TAIL], [6.0, 7.4, -20.6, 2.2, 1.0, W_TAIL]], {"twin": 1, "caps": "end"})

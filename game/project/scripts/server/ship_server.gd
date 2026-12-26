@@ -264,6 +264,7 @@ func place(p: Dictionary, x: int, y: int, z: int) -> void:
 	cargo.resize(int(v.get("cargo", 9)))
 	var q := Quaternion(Vector3.UP, yaw)
 	s.ships[id] = {"id": id, "item": it[0], "owner": p.id, "owner_name": p.name, "b": p.b, "pos": pos, "q": [q.x, q.y, q.z, q.w], "cargo": cargo, "pilot": 0, "crew": []}
+	s.part("space").unpacked(p, s.ships[id])
 	p.ship = id
 	Game.take_slot(p.inv, p.slot, 1)
 	p.inv_dirty = true
@@ -331,6 +332,7 @@ func pack(p: Dictionary, a: Array) -> void:
 			s.tell(p, "Empty the hold first.", "#ffd27a")
 			return
 	if s.give(p, ship.item, 1) > 0: return
+	s.part("space").packed(p, ship)
 	s.ships.erase(ship.id)
 	s.mark("ship", ship.id)
 	if p.ship == ship.id: p.ship = ""

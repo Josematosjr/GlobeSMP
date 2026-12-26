@@ -1,7 +1,7 @@
 class_name Flight
 extends RefCounted
 ## Flying a ship from the keyboard. It goes straight up first, hovers, then W brings the speed; landing is the
-## same backwards. Moving the mouse turns the ship, more in space than over land; with a button held it looks around.
+## same backwards. Moving the mouse turns the ship, more in space than over land; with the right button held it looks around.
 ## autopilot.gd flies to a planet, a moon or the station when R is held.
 ##
 ## The station uses: dock(pad, done), undock(), landed, busy, station_land. See the notes at those names.

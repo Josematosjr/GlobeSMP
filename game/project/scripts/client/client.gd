@@ -28,7 +28,8 @@ var disc := {}
 var seen := {}
 var home := {} ## {b, pos}: where this player wakes up
 var nations := {}
-var claims := {}
+var land := Plots.new() ## whose land is where, as far as this player has seen it
+var homes := {} ## player id -> the settings of their own plot, for the owners in `land`
 var looted := {} ## body -> {column: {spot: opened block}}: loot chests that are open for this player only
 var friends: Array = [] ## [id, name, "friend" | "asked" | "wants"]
 var mates := {} ## peer -> {b, pos}: friends and nation members online
@@ -408,7 +409,7 @@ func _msg(k: String, d: Variant) -> void:
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
 			view.time = d.time
 			view.forced = d.get("sky", "")
-			disc = d.disc; seen = d.seen; nations = d.nations; claims = d.claims
+			disc = d.disc; seen = d.seen; nations = d.nations; land.news(-1, d.land); homes = d.land.homes
 			player.seq = d.seq
 			player.can_fly = d.mode == "creative"
 			player.avatar.set_skin(d.skin)
@@ -465,7 +466,7 @@ func _msg(k: String, d: Variant) -> void:
 			ui.flash.color.a = 0.32
 			player.shake = maxf(player.shake, 0.12)
 			sfx.play("hurt")
-		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back.", "lightning": "Lightning found you. Stormglass nearby would have taken it."}.get(d, "You woke up at your spawn point."))
+		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "You lost that fight. Your things are still with you.", "lightning": "Lightning found you. Stormglass nearby would have taken it."}.get(d, "You woke up at your spawn point."))
 		"box": ui.open_box(d[0], d[1], d.size() > 2)
 		"looted": _looted(d[0], d[1], d.size() > 2)
 		"loot_reset":
@@ -495,13 +496,18 @@ func _msg(k: String, d: Variant) -> void:
 			if d[1] == null: nations.erase(d[0])
 			else: nations[d[0]] = d[1]
 			if ui.name_ == "nation": ui.inv_changed()
-		"claim":
-			if d[1] == null: claims.erase(d[0])
-			else: claims[d[0]] = d[1]
+		"land":
+			if d[0] < 0: homes = d[1].homes
+			else: homes.merge(d[2], true)
+			land.news(d[0], d[1])
 			if ui.name_ == "nation": ui.inv_changed()
-		"invite":
-			ui.invites[d[0]] = [d[1], d[2]]
-			ui.tip("%s invited you to join %s. Press [key:N]." % [d[2], d[1]])
+		"land_odd":
+			land.set_shared(d[0], d[1], d[2])
+			homes.merge(d[3], true)
+		"plot":
+			if d[1] == null: homes.erase(d[0])
+			else: homes[d[0]] = d[1]
+			if ui.name_ == "nation": ui.inv_changed()
 		"friends":
 			friends = d
 			if ui.name_ == "players": ui.inv_changed()
@@ -588,14 +594,17 @@ func playing_hud() -> bool: return state == "play" and menu == null and not cine
 func my_nation() -> Dictionary:
 	for n in nations.values(): if n.members.has(my_id): return n
 	return {}
+func land_color(o: String) -> Color:
+	if o.begins_with("n:"): return Color(holder(o).get("color", "#8fa3c8")).lightened(0.15)
+	return Kit.GOOD if o.substr(2) == my_id else Kit.WARM
+## The nation or the plot settings behind an owner of land ("n:<id>" or "p:<id>").
+func holder(o: String) -> Dictionary: return nations.get(o.substr(2), {}) if o.begins_with("n:") else homes.get(o.substr(2), {})
 func land_name(p: Array) -> String:
 	if view.body < 0: return ""
 	var pl: Dictionary = Data.planets[view.body]
 	if pl.kind == "station": return "Neutral ground"
-	var k := "%d:%d:%d" % [view.body, posmod(int(floor(p[0])), pl.width) >> 5, int(floor(p[2])) >> 5]
-	var cl: Dictionary = claims.get(k, {})
-	if cl.has("nation") and nations.has(cl.nation): return nations[cl.nation].name
-	if cl.has("name"): return cl.name + "'s land"
+	var o := land.owner(view.body, int(floor(p[0])), int(floor(p[2])))
+	if o != "": return Access.label(o, holder(o))
 	return Places.at(view.body, int(floor(p[0])), int(floor(p[2]))).get("name", "")
 
 ## Says why this block can't be broken here, before the hand even starts.
@@ -608,7 +617,7 @@ func guarded(t: Dictionary) -> String:
 		if ui.tut == null: return "Crash sites are protected. Dig and build at least 24 blocks away."
 		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
-	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
+	if p.is_empty() or land.owner(view.body, int(t.x), int(t.z)) != "" or Places.may_take(view.here(), t.x, t.y, t.z): return ""
 	return Places.KEEP % p.name
 
 func markers() -> Array:
