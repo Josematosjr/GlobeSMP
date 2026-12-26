@@ -22,7 +22,7 @@ struct PieceData {
 struct PlaceData { std::vector<PieceData> pieces; size_t bytes = 0; };
 struct PlaceDef {
 	std::string id;
-	int index = 0, x = 0, z = 0, turn = 0;
+	int index = 0, x = 0, z = 0, turn = 0, fill = 0; // fill: palette entry used where nobody can see it
 	bool off = false;
 	std::vector<uint16_t> pal; // 0 keep, 1 air, then blocks
 	std::vector<Pad> pads;
@@ -57,7 +57,6 @@ struct PlaceBuilder : Builder {
 		int d = imod(b - a, W);
 		return d > W / 2 ? d - W : d;
 	}
-	// Ground height with the pads of this list already flattened.
 	void init(Generator &g) override {
 		W = g.W; D = g.D;
 		held.assign(places.size(), Held());
@@ -68,11 +67,11 @@ struct PlaceBuilder : Builder {
 				int ox, oz;
 				turned(p.turn, q.x, q.z, ox, oz);
 				q.x = p.x + ox; q.z = p.z + oz;
-				if (!q.y) { q.y = int(g.shape(imod(q.x, W), q.z).h); if (g.has_liquid && !(q.flags & PAD_SEABED)) q.y = std::max(q.y, SEA + 2); }
 				g.add_pad(q);
 			}
 		}
-		g.index_pads();
+	}
+	void ready(const Generator &g) override {
 		for (size_t i = 0; i < places.size(); i++) {
 			PlaceDef &p = places[i];
 			p.x0 = p.z0 = 1 << 20; p.x1 = p.z1 = -(1 << 20);
@@ -207,8 +206,9 @@ struct PlaceBuilder : Builder {
 				const PieceData &pd = d->pieces[k];
 				int y = q.y0, floor_y = -1, wet = -1;
 				uint16_t id = 0;
-				for (uint32_t r = pd.at[c]; r < pd.at[c + 1] && y <= int(h); r++) {
-					int v = pd.pal[r], top = std::min(y + pd.len[r] - 1, int(h));
+				const int lim = g.has_liquid ? std::max(int(h), SEA) : int(h);
+				for (uint32_t r = pd.at[c]; r < pd.at[c + 1] && y <= lim; r++) {
+					int v = pd.pal[r], top = std::min(y + pd.len[r] - 1, lim);
 					if (v > 1) {
 						const BlockDef &bd = REG[p.pal[v]];
 						if (bd.shape == SHAPE_LIQUID) wet = top;
@@ -252,7 +252,8 @@ struct PlaceBuilder : Builder {
 			const int cx0 = std::max(-1, cell(p.x0 - px)), cx1 = std::min(N, cell(p.x1 - px)), cz0 = std::max(-1, cell(p.z0 - pz)), cz1 = std::min(N, cell(p.z1 - pz));
 			const int wx = cx1 - cx0 + 1, wz = cz1 - cz0 + 1;
 			if (wx <= 0 || wz <= 0) return;
-			std::vector<uint16_t> cnt(size_t(wx) * wz * H, 0), who(cnt.size(), 0), lead(cnt.size(), 0);
+			std::vector<uint16_t> cnt(size_t(wx) * wz * H, 0), who(cnt.size(), 0);
+			std::vector<std::array<uint32_t, 4>> sum(cnt.size(), { 0, 0, 0, 0 }); // colour of what can be seen, and how much of it
 			for (size_t k = 0; k < p.pieces.size(); k++) {
 				const PieceDef &q = p.pieces[k];
 				const PieceData &pd = d->pieces[k];
@@ -272,20 +273,25 @@ struct PlaceBuilder : Builder {
 								int n = std::min(e, (a / s + 1) * s) - a;
 								size_t j = at + size_t(a / s - lo) * wx * wz;
 								cnt[j] = uint16_t(cnt[j] + n);
-								// the most common block wins, in one pass
-								if (who[j] == id) lead[j] = uint16_t(lead[j] + n);
-								else if (lead[j] >= n) lead[j] = uint16_t(lead[j] - n);
-								else { who[j] = id; lead[j] = uint16_t(n - lead[j]); }
+								const BlockDef &bd = REG[id];
+								const uint32_t much = v == p.fill ? 1 : uint32_t(n) * 64;
+								sum[j][0] += bd.r * much; sum[j][1] += bd.g * much; sum[j][2] += bd.b * much; sum[j][3] += much;
 								a += n;
 							}
 						}
 					}
 			}
 			const int need = std::max(1, s * s * s * 28 / 100);
+			// One flat colour per cell, 15 bits so that neighbours that look the same still join up.
+			for (size_t j = 0; j < cnt.size(); j++)
+				if (cnt[j] >= need) {
+					uint32_t t = std::max(1u, sum[j][3]);
+					who[j] = uint16_t(0x8000 | std::min(31u, (sum[j][0] / t + 4) / 8) << 10 | std::min(31u, (sum[j][1] / t + 4) / 8) << 5 | std::min(31u, (sum[j][2] / t + 4) / 8));
+				}
 			auto full = [&](int x, int y, int z) -> uint16_t {
 				if (x < 0 || z < 0 || y < 0 || x >= wx || z >= wz || y >= H) return 0;
 				size_t j = size_t(x) + size_t(z) * wx + size_t(y) * wx * wz;
-				return cnt[j] >= need ? who[j] : 0;
+				return who[j];
 			};
 			std::vector<uint16_t> mask;
 			const int dim[3] = { wx, H, wz };
@@ -325,14 +331,14 @@ struct PlaceBuilder : Builder {
 							float P[4][3];
 							uint8_t A[4][4];
 							const int off[3] = { cx0, lo, cz0 };
-							const BlockDef &bd = REG[id];
+							const uint8_t red = uint8_t(std::min(255, (id >> 10 & 31) * 8)), green = uint8_t(std::min(255, (id >> 5 & 31) * 8)), blue = uint8_t(std::min(255, (id & 31) * 8));
 							for (int c = 0; c < 4; c++) {
 								P[c][ax] = float((k + off[ax] + (f & 1 ? 0 : 1)) * s);
 								P[c][u] = float((a + off[u] + (c == 1 || c == 2 ? w : 0)) * s);
 								P[c][v] = float((b + off[v] + (c >= 2 ? h : 0)) * s);
 								P[c][1] += 0.45f;
 								ymax = std::max(ymax, P[c][1]);
-								A[c][0] = bd.r; A[c][1] = bd.g; A[c][2] = bd.b; A[c][3] = uint8_t(f * 30);
+								A[c][0] = red; A[c][1] = green; A[c][2] = blue; A[c][3] = uint8_t(f * 30);
 							}
 							if ((dir < 0) != (ax == 2)) out.quad(P, A, false);
 							else {

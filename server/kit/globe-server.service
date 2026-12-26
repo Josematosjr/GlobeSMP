@@ -1,0 +1,18 @@
+# Runs Globe Server all the time on a Linux computer. As the user that should own it:
+#   ./Globe-Server --no-run                      the first setup, puts the program in ~/.local/share/globe-server
+#   mkdir -p ~/.config/systemd/user && cp globe-server.service ~/.config/systemd/user/
+#   systemctl --user enable --now globe-server && loginctl enable-linger
+# Later updates: ~/.local/share/globe-server/Globe-Server update <downloaded kit>
+[Unit]
+Description=Globe Server
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/share/globe-server/Globe-Server run --service
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=120
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

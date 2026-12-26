@@ -7,7 +7,7 @@ A model is a grid of 16x16x16 coloured cells: x to the right, y up, z towards th
 drawing (one letter per cell) that gets a thickness; vehicles and some gear are put together from boxes."""
 import json, os, sys, zlib
 import numpy as np
-from make_textures import ROOT, Tile, face, rgb, rng, shade
+from make_textures import ROOT, face, rgb, rng, shade, town_blocks
 
 N = 16
 
@@ -555,7 +555,7 @@ def picture(m, size=64, flat=False, yaw=-0.62, pitch=0.42):
 
 
 def main():
-    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"]; items = json.load(open(f"{ROOT}/data/items.json"))["items"]
+    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks(); items = json.load(open(f"{ROOT}/data/items.json"))["items"]
     plants = {b["id"]: b for b in blocks if b["shape"] == "cross"}
     names, raw, pics, most = [], [], [], 0
     index = []

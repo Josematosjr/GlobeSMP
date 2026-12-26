@@ -3,10 +3,12 @@ extends Node
 
 const PROTOCOL := 1
 const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.1.1"
+const VERSION := "0.2.0"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
+const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
+const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
@@ -34,7 +36,7 @@ var intro: Array = []
 var WET := [] ## ids of plants that stand in water
 var wonders: Array = [] ## natural wonders and named regions
 var sites := {} ## planet -> PackedInt32Array x,z
-var places := {} ## planet -> [ruins, towns, landmarks, wonders], see places.gd
+var places := {} ## planet -> [built places and natural wonders], see design/places/README.md
 var places_off := {} ## place id -> true, for places this server leaves out because somebody had built there first
 var content_hash := ""
 var layers: Array = [] ## texture recipes: {pattern, color, ...}
@@ -98,6 +100,7 @@ func _load_blocks() -> void:
 		var side_c := Color(b.get("color_side", b.color))
 		var ex := {"id": b.id}
 		if b.has("ore_color"): ex.ore = Color(b.ore_color)
+		for q in ["line", "frame", "moss"]: if b.has(q): ex[q] = Color(b[q])
 		var side := 0
 		var top := 0
 		var bottom := 0
@@ -186,6 +189,7 @@ func _load_planets() -> void:
 		sites[p.id] = s
 
 func _load_places() -> void:
+	for p in planets: places[p.id] = []
 	var files: Array = PLACE_FILES.map(func(f): return "res://data/" + f)
 	var extra := OS.get_cmdline_user_args().find("--places") # one more file, for tests
 	if extra >= 0: files.append(OS.get_cmdline_user_args()[extra + 1])
@@ -193,8 +197,44 @@ func _load_places() -> void:
 		if not FileAccess.file_exists(f): continue
 		for p in JSON.parse_string(FileAccess.get_file_as_string(f)).places:
 			for k in ["x", "z", "r"]: p[k] = int(p[k])
-			if not places.has(p.planet): places[p.planet] = []
-			places[p.planet].append(p)
+			if places.has(p.planet): places[p.planet].append(p)
+
+## Tells the land which places this server leaves out. True if that is news, then land made before is out of date.
+func leave_out(off: Dictionary) -> bool:
+	if off.hash() == places_off.hash(): return false
+	places_off = off
+	Places.refresh()
+	Land.changed()
+	return true
+
+## The built places of one world, with block names turned into numbers.
+func _built(planet: String) -> Array:
+	var out := []
+	var raw := {} # several places may share one block file
+	for i in places[planet].size():
+		var p: Dictionary = places[planet][i]
+		if not p.has("pieces"): continue
+		var f: String = p.get("file", p.id)
+		if not raw.has(f): raw[f] = FileAccess.get_file_as_bytes("res://data/places/%s.place" % f)
+		var names := {}
+		var ps := []
+		for q in p.pieces:
+			var s: String = q.get("sit", "ground")
+			var o := {"sit": SITS.get(s, 4), "with": names.get(s, 0), "base": bid(q.get("base"))}
+			o.merge(q)
+			names[q.name] = ps.size()
+			ps.append(o)
+		var pads := []
+		for q in p.get("pads", []):
+			var o := {"flags": 0}
+			for n in str(q.get("flags", "")).split(" ", false): o.flags |= PAD_FLAGS.get(n, 0)
+			o.merge(q)
+			pads.append(o)
+		var pal := PackedInt32Array()
+		for n in p.palette: pal.append(bid(n))
+		out.append({"id": p.id, "index": i, "x": int(p.x), "z": int(p.z), "turn": int(p.get("turn", 0)), "off": places_off.has(p.id), "palette": pal, "fill": int(p.get("fill", 0)), "pads": pads, "pieces": ps,
+			"chests": p.get("chests", []).map(func(c): return {"x": int(c.x), "y": int(c.y), "z": int(c.z), "piece": names.get(c.get("piece"), 0)}), "data": raw[f]})
+	return out
 
 func bid(n) -> int:
 	return block_id.get(n, 0) if n != null else 0
@@ -274,6 +314,7 @@ func world_settings(planet: String) -> Dictionary:
 	cfg.wonders = wonders.filter(func(q): return q.planet == planet and WONDERS.has(q.kind)).map(func(q): return _wonder(q, bi))
 	cfg.planet = planet
 	cfg.blocks = block_id
+	cfg.places = _built(planet)
 	return cfg
 
 func _bids(l: Array) -> PackedInt32Array: return PackedInt32Array(l.map(func(n): return bid(n)))

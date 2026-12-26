@@ -87,8 +87,15 @@ inline void transpose32(uint32_t a[32]) { // bit x of row z becomes bit z of row
 		}
 }
 
+// One light level for a whole face, in steps of 3 (or 1 when exact). Only a face without any light becomes 0.
+inline int even_light(int four, bool exact) {
+	const int v = (four + 2) / 4;
+	return four == 0 ? 0 : exact ? std::max(1, v) : (v >= 14 ? 15 : std::max(2, (v + 1) / 3 * 3));
+}
+
 // cols: 3x3 columns, index (dx+1)+(dz+1)*3
-inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
+// rough: for land further away. Every face has one light level and there are no small plants, so far fewer, larger faces are needed.
+inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough = false) {
 	{
 		const Section &me = *cols[4]->sec[sy];
 		if (me.is_uniform()) {
@@ -264,6 +271,7 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 						const int i = ridx(p[0], p[1], p[2]), n = i + nI;
 						const BlockDef &d = REG.d[Rp[i]];
 						uint64_t key = 0;
+						int all_sk = 0, all_bl = 0;
 						for (int c = 0; c < 4; c++) {
 							int su = (c == 1 || c == 2) ? uI : -uI, sv = c >= 2 ? vI : -vI;
 							int i1 = n + su, i2 = n + sv, i3 = n + su + sv;
@@ -275,8 +283,10 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 							if (!o3 && !(o1 && o2)) { sk += sky[i3]; bl += blk[i3]; cnt++; }
 							sk = (sk * 2 + cnt) / (cnt * 2);
 							bl = (bl * 2 + cnt) / (cnt * 2);
+							if (rough) { all_sk += sk; all_bl += std::max(bl, int(d.light)); continue; }
 							key |= uint64_t(ao) << (12 + c * 2) | uint64_t(sk) << (20 + c * 4) | uint64_t(std::max(bl, int(d.light))) << (36 + c * 4);
 						}
+						if (rough) key = 255ull << 12 | uint64_t(even_light(all_sk, watery(REG.d[Rp[n]])) * 0x1111) << 20 | uint64_t(even_light(all_bl, false) * 0x1111) << 36;
 						mask[a + b * CS] = key | (f == 2 ? d.top : (f == 3 ? d.bottom : d.side));
 					}
 				for (int b = 0; b < CS; b++)
@@ -336,7 +346,7 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 				const int x = low_bit(bits), i = ridx(x, y, z);
 				const uint16_t id = Rp[i];
 				const BlockDef &d = REG.d[id];
-				if (d.shape == SHAPE_CROSS) {
+				if (d.shape == SHAPE_CROSS && !rough) {
 					uint32_t r = hash3(x, y0 + y, z, 5);
 					float ox = d.light ? 0 : (h01(r) - 0.5f) * 0.3f, oz = d.light ? 0 : (h01(mix32(r)) - 0.5f) * 0.3f;
 					for (int k = 0; k < 2; k++) {
@@ -352,7 +362,7 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 						out.g[1].quad(P, A, false);
 					}
 				}
-				if (d.shape == SHAPE_FLAT) { // petals, pads and fallen leaves, at a slightly different height on every block
+				if (d.shape == SHAPE_FLAT && !rough) { // petals, pads and fallen leaves, at a slightly different height on every block
 					float Y = y + 0.03f + 0.04f * h01(hash3(x, y0 + y, z, 6));
 					float P[4][3] = { { float(x), Y, float(z) }, { float(x), Y, z + 1.0f }, { x + 1.0f, Y, z + 1.0f }, { x + 1.0f, Y, float(z) } };
 					uint8_t A[4][4];

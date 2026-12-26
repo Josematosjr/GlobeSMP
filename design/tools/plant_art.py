@@ -350,7 +350,7 @@ PLANTS = {
     "reeds": lambda T, c, b: reeds(T, c), "cattail": lambda T, c, b: reeds(T, "#7a9a4a", c), "agave": lambda T, c, b: art(T, "agave", c),
     "red_mushroom": lambda T, c, b: mushrooms(T, c, ((1, 5, 8), (9, 9, 6))), "brown_mushroom": lambda T, c, b: mushrooms(T, c, ((5, 5, 9), (1, 10, 6)), dots=False),
     "glow_shroom": lambda T, c, b: mushrooms(T, c, ((0, 6, 7), (7, 2, 8), (5, 10, 5)), "#a8d8e8", 0.9),
-    "vines": lambda T, c, b: art(T, "vines", c), "glow_vine": lambda T, c, b: (art(T, "vines", "#5a8a4a", 0, 0.0), [box(T, x, y, 2, 3, c, 0.3, 1.0) for x, y in ((2, 3), (12, 6), (6, 10), (10, 13))]), "roots": rootsf,
+    "vines": lambda T, c, b: art(T, "vines", c), "hanging_vines": lambda T, c, b: art(T, "vines", c), "glow_vine": lambda T, c, b: (art(T, "vines", "#5a8a4a", 0, 0.0), [box(T, x, y, 2, 3, c, 0.3, 1.0) for x, y in ((2, 3), (12, 6), (6, 10), (10, 13))]), "roots": rootsf,
     "stalagmite": lambda T, c, b: rockspike(T, c, False), "stalactite": lambda T, c, b: rockspike(T, c, True), "icicle": icicle, "crystal_cluster": lambda T, c, b: shards(T, c, ((0, 9, 4), (4, 2, 6), (11, 6, 4)), 0.6),
     "cherry_petals": lambda T, c, b: flat(T, c, 16, ((2, 1), (1, 2), (2, 2))), "fallen_leaves": lambda T, c, b: flat(T, c, 17, ((2, 2), (3, 2), (2, 1)), (-0.9, 0, 0.8)), "lily_pad": lily,
     "pebbles": lambda T, c, b: flat(T, c, 9, ((2, 2), (3, 2), (1, 1)), (-0.8, 0, 0.5)), "clover": lambda T, c, b: flat(T, c, 26, ((2, 2), (1, 2), (2, 1))), "glow_moss": lambda T, c, b: flat(T, c, 24, ((2, 2), (3, 2), (1, 1)), g=0.6),

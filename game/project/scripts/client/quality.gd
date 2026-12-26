@@ -11,12 +11,12 @@ const PRESETS := {
 	"ultra": {"view": 18, "scale": 1.0, "shadows": true, "simple": false, "clouds": true, "bloom": true, "lowtex": false},
 }
 ## Not on the settings screen: how soon distant land gets finer, how near dark caves are drawn from outside,
-## shadow picture size, how far shadows reach, how far simplified land reaches.
+## within how many columns land has soft shading and small plants, shadow picture size, how far shadows reach, how far simplified land reaches.
 const DETAIL := [
-	{"lod": 0.55, "deep": 3, "shadow_size": 1024, "shadow_far": 48.0, "far": 4500.0},
-	{"lod": 0.75, "deep": 3, "shadow_size": 1024, "shadow_far": 64.0, "far": 6000.0},
-	{"lod": 1.0, "deep": 4, "shadow_size": 2048, "shadow_far": 110.0, "far": 7000.0},
-	{"lod": 1.3, "deep": 5, "shadow_size": 4096, "shadow_far": 160.0, "far": 9000.0},
+	{"lod": 0.45, "deep": 3, "fine": 2, "shadow_size": 1024, "shadow_far": 48.0, "far": 4500.0},
+	{"lod": 0.75, "deep": 3, "fine": 4, "shadow_size": 1024, "shadow_far": 64.0, "far": 6000.0},
+	{"lod": 1.0, "deep": 4, "fine": 5, "shadow_size": 2048, "shadow_far": 110.0, "far": 7000.0},
+	{"lod": 1.3, "deep": 5, "fine": 9, "shadow_size": 4096, "shadow_far": 160.0, "far": 9000.0},
 ]
 static var level := 2 ## 0 low, 1 medium, 2 high, 3 ultra
 

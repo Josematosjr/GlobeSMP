@@ -33,5 +33,5 @@ await send('POST', `/v1/server/players/${player}/discoveries`, { world: 'luna', 
 await send('POST', `/v1/server/players/${player}/discoveries`, { world: 'earth', places: [
   { id: 'crash', name: 'Crash site 31', kind: 'crash', x: 1172 * 64, z: 891 * 64 }, { id: 'harbor', name: 'Old Harbor', kind: 'structure', x: (cx - 6) * 64, z: (cz - 1) * 64 }] });
 await send('PUT', `/v1/server/players/${player}/summary`, { world: 'earth', x: cx * 64, z: cz * 64, credits: 1250, nation: 'Atlantis', playtime_s: 9420 });
-await send('POST', '/v1/server/heartbeat', { players: 3, max_players: 40 });
+await send('POST', '/v1/server/heartbeat', { players: 3, max_players: 40, time: 4000 });
 console.log(list.length, 'cells');

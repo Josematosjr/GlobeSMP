@@ -72,18 +72,26 @@ func version() -> int:
 
 func _open_checked(existed: bool) -> bool:
 	if not db.open(file()):
-		if existed: return _stop("damaged", "The world file can't be read (%s)." % db.error())
+		if existed: return _unreadable(db.error())
 		return _stop("no_access", "The world file can't be created in %s (%s)." % [dir, db.error()])
 	if not existed: return true
 	var r := db.query("PRAGMA quick_check(5)")
-	if r.is_empty() or str(r[0].values()[0]) != "ok":
-		var what: String = db.error() if r.is_empty() else str(r[0].values()[0])
+	if r.is_empty():
+		var why: String = db.error()
 		db.close()
-		return _stop("damaged", "The world file is damaged (%s)." % what.left(200))
+		return _unreadable(why)
+	if str(r[0].values()[0]) != "ok":
+		db.close()
+		return _stop("damaged", "The world file is damaged (%s)." % str(r[0].values()[0]).left(200))
 	if version() == 0 and not _backups().is_empty():
 		db.close()
 		return _stop("damaged", "The world file is empty.")
 	return true
+
+## A full disk or a file in use must not look like damage, because damage is answered with an older backup.
+func _unreadable(why: String) -> bool:
+	if "malformed" in why or "not a database" in why: return _stop("damaged", "The world file is damaged (%s)." % why)
+	return _stop("no_access", "The world file can't be read right now (%s). Is the disk full?" % why)
 
 # ------------------------------------------------------------------ bringing an older save up to date
 ## Runs inside one transaction. Returns "" or the reason why it can't be done.
@@ -101,8 +109,10 @@ func _bring_up_to_date(v: int) -> String:
 	else:
 		var why := _block_ids()
 		if why != "": return why
+	var bad := PlaceGuard.prepare(self)
+	if bad != "": return bad
 	land = Land.new(self)
-	var bad := land.prepare()
+	bad = land.prepare()
 	if bad != "": return bad
 	set_meta_value("land", Land.current())
 	set_meta_value("content", Data.content_hash)

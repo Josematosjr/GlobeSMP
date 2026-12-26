@@ -281,8 +281,7 @@ func _reset() -> void:
 	player.crack.visible = false
 	player.target = {}
 	cine.reset()
-	for id in view.cores: view.cores[id].clear_render()
-	view.cores.clear()
+	_forget_land()
 	view.active = ""
 	inv = []
 	stats = {}
@@ -336,9 +335,14 @@ func _looted(b: int, d: PackedInt32Array, just_now: bool) -> void:
 		sfx.play("chime", -10, 1.25)
 		sfx.play("wood", -4, 0.6)
 
+func _forget_land() -> void:
+	for id in view.cores: view.cores[id].clear_render()
+	view.cores.clear()
+
 func _msg(k: String, d: Variant) -> void:
 	match k:
 		"welcome":
+			if Data.leave_out(d.off): _forget_land()
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
 			view.time = d.time
 			disc = d.disc; seen = d.seen; nations = d.nations; claims = d.claims
@@ -349,6 +353,11 @@ func _msg(k: String, d: Variant) -> void:
 			if d.started:
 				player.place_at(d.b, d.pos)
 				player.yaw = d.yaw
+				var b: Dictionary = d.get("back", {}) # they left in a craft
+				if b.has("id"):
+					boarded = now
+					player.board(b.id, b.pilot, b.air)
+				elif b.has("why"): ui.tip(b.why)
 				show_menu(null)
 				state = "play"
 			else: # a new player: the film, then who they are, then the road ahead and the choice of a world

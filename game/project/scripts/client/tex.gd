@@ -23,14 +23,10 @@ static func soft(x: int, y: int, s: int, n: int) -> float: # tiling value noise,
 static func draw(l: Dictionary, s: int) -> Image:
 	if l.pattern.begins_with("st_") or l.id in ["exchange_terminal", "station_window"]: return StationArt.draw(l, s)
 	if l.pattern == "loot": return TexLoot.draw(l, s)
-	# a block that has no painted face yet: soft patches of its colour
+	# a block that has no painted face yet
 	var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	for y in 16:
-		for x in 16:
-			var k := 0.9 + 0.2 * snappedf(soft(x, y, s, 4), 0.25)
-			if y == 0: k += 0.1
-			if y == 15: k -= 0.12
-			im.set_pixel(x, y, sh(l.color, k))
+	if l.pattern == "plant": TexPlaces.vines(im, l.color, s)
+	else: for y in 16: for x in 16: im.set_pixel(x, y, TexPlaces.px(l, x, y, s, soft(x, y, s, 4), h(x, y, s)))
 	return im
 
 ## The painted faces from design/tools/make_textures.py: "block.face" -> all its sizes from 16 to 1, one after the other.

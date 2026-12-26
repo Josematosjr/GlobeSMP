@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { Account } from '../src/account.js';
+import { Account, testAddress } from '../src/account.js';
 
 const be = process.env.BACKEND, url = 'http://127.0.0.1:8798';
 test('session survives restarts, parallel calls and lost connections', { skip: !be }, async () => {
@@ -29,4 +29,15 @@ test('session survives restarts, parallel calls and lost connections', { skip: !
   await assert.rejects(a.call('GET', '/v1/me'));
   assert.ok(!a.signedIn && out);
   await assert.rejects(fs.stat(file));
+});
+
+test('only builds for testing can be pointed at another address, and only nearby', () => {
+  const local = 'http://127.0.0.1:8787', real = 'https://play.globe.example';
+  assert.equal(testAddress('http://127.0.0.1:9000', local, true), 'http://127.0.0.1:9000');
+  assert.equal(testAddress('http://192.168.1.20:8787', local, true), 'http://192.168.1.20:8787');
+  assert.equal(testAddress('https://evil.example', local, true), null);
+  assert.equal(testAddress('http://127.0.0.1:9000', real, true), null);
+  assert.equal(testAddress('http://127.0.0.1:9000', real, false), 'http://127.0.0.1:9000'); // running from source
+  assert.equal(testAddress('nonsense', local, true), null);
+  assert.equal(testAddress(undefined, local, true), null);
 });

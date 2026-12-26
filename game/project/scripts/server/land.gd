@@ -20,6 +20,7 @@ var fresh := [] ## [planet id, Vector2i, bytes] made, waiting for the next save
 func _init(s: Store) -> void: store = s
 
 static var _current := ""
+static func changed() -> void: _current = ""
 
 ## Changes with every change that could move ground. Changes that turn out to make the same ground cost nothing.
 static func current() -> String:

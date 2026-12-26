@@ -528,19 +528,19 @@ def s(id, title, text, typ, item=None, n=1, reward=(), secs=30):
     if item: g["item"] = item
     return dict(id=id, title=title, text=text, goal=g, reward=[dict(item=i, count=c) for i, c in reward], target_seconds=secs)
 TU = [
- s("wake", "You made it", "Climb out and look around.", "move", n=5, reward=[("pod_core", 1), ("travel_meal", 2), ("torch", 4)], secs=15),
- s("wood", "Gather wood", "Your pod's core still works. It needs a new ship. Start with a tree.", "collect", "#logs", 5, secs=40),
- s("bench", "Build a workbench", "Open your inventory and craft planks, then a workbench.", "craft", "crafting_table", 1, secs=30),
- s("pick", "Make a pickaxe", "Place the workbench. Craft sticks and a wooden pickaxe.", "craft", "wood_pickaxe", 1, secs=30),
- s("stone", "Break some stone", "Mine the rocks nearby.", "collect", "#cobble", 11, secs=45),
- s("furnace", "Better tools", "Craft a stone pickaxe, then a furnace, and place the furnace.", "place", "furnace", 1, secs=40),
+ s("wake", "You made it", "Climb out. [key:W][key:A][key:S][key:D] to walk, [key:Space] to jump, [key:Ctrl] to run.", "move", n=5, reward=[("pod_core", 1), ("travel_meal", 2), ("torch", 4)], secs=15),
+ s("wood", "Gather wood", "Your pod's core still works, but it needs a new ship. Hold [key:LMB] on a tree trunk.", "collect", "#logs", 5, secs=40),
+ s("bench", "Build a workbench", "Open your inventory with [key:E]. Make planks, then a workbench.", "craft", "crafting_table", 1, secs=30),
+ s("pick", "Make a pickaxe", "Choose the workbench with [key:Wheel] and place it with [key:RMB]. Then make sticks and a wooden pickaxe with [key:E].", "craft", "wood_pickaxe", 1, secs=30),
+ s("stone", "Break some stone", "Hold the pickaxe and mine the rocks nearby with [key:LMB].", "collect", "#cobble", 11, secs=45),
+ s("furnace", "Better tools", "Make a stone pickaxe, then a furnace, and place it with [key:RMB].", "place", "furnace", 1, secs=40),
  s("coal", "Find fuel", "Mine the dark or glowing ore near the crash.", "collect", "#coal", 4, secs=30),
- s("iron", "Smelt iron", "Mine iron ore and put it in the furnace with your fuel.", "collect", "iron_ingot", 6, secs=80),
+ s("iron", "Smelt iron", "Mine iron ore. Open the furnace with [key:RMB] and add ore and fuel.", "collect", "iron_ingot", 6, secs=80),
  s("copper", "Smelt copper", "Same again, with copper.", "collect", "copper_ingot", 3, secs=45),
  s("ship", "Build the Wren", "At the workbench, make 3 hull plates, wiring and a fuel cell. Add the pod core.", "craft", "ship_wren", 1, secs=45),
- s("board", "Climb in", "Place the Wren on open ground and get in.", "enter_ship", reward=[("space_helmet", 1)], secs=20),
- s("space", "Go up", "Point at the sky and hold thrust.", "reach_space", secs=60),
- s("station", "Dock at Meridian", "Follow the marker and use the Exchange Terminal.", "talk", "exchange_terminal", 1, secs=70)]
+ s("board", "Climb in", "Place the Wren on open ground with [key:RMB], then press [key:F] to get in.", "enter_ship", reward=[("space_helmet", 1)], secs=20),
+ s("space", "Go up", "[key:Space] to take off, then hold [key:W] and climb to the stars.", "reach_space", secs=60),
+ s("station", "Dock at Meridian", "Follow the marker. Close to the station press [key:F] to land, then use an Exchange Terminal with [key:RMB].", "talk", "exchange_terminal", 1, secs=70)]
 
 # ================= RULES =================
 SELL = dict(coal=1, emberstone=1, iron_ingot=4, copper_ingot=3, gold_ingot=12, aluminium_ingot=6, titanium_ingot=14, tungsten_ingot=30, lumite=16, helion=18, frostglass=18, rubber=6,
@@ -555,19 +555,10 @@ RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), 
  war_enabled=False, player_damage="only outside claims, and only if both players turned it on", no_claim_zones=["crash_sites", "meridian"], no_claim_distance_from_crash_site=96)
 
 # ================= INTRO =================
-L = [(0.0, 4.5, "Ilvane was our home for ten thousand years.", "Dusk city on a cracked, dry seabed. The sun is swollen and dim."),
-     (5.0, 4.5, "Then its sun began to go out.", "Lights go off across the city, one district at a time."),
-     (10.0, 5.0, "We had one old song about a yellow star, and two living worlds beside it.", "Crowds walk quietly toward rows of pods. A child looks up."),
-     (15.5, 4.0, "It was enough. We left.", "Hundreds of pods rise together. Ilvane goes dark below."),
-     (20.0, 5.0, "The song was true. Earth. Oruna. Not one light on either.", "The pod drops out of the dark. Both planets hang ahead, then the player's choice fills the window."),
-     (25.5, 4.0, "Meridian Station should have guided us down.", "The silent station slides past. Its beacon flickers and fails. The pods scatter."),
-     (30.0, 3.0, "Brace.", "First person inside the pod. Fire on the glass, ground coming up fast."),
-     (33.5, 3.5, "No one is coming to build this world for us.", "Impact, black screen. Slow breathing."),
-     (37.5, 2.5, "Good.", "The hatch opens on the real crash site. Player has control.")]
-IN = dict(lines=[dict(t=t0, dur=d, text=x, shot=sh) for t0, d, x, sh in L], total_seconds=40, skippable=True, choose_planet_before=True)
+# intro.json belongs to the opening film (game/project/scripts/client/intro) and is edited by hand.
 LORE = dict(homeworld="Ilvane", people="Ilvani", star="The Lantern", summary="You are one of the Ilvani, the last people of a dead world. An old song named two living worlds around a yellow star, and it was right. Both are empty. Someone named them, built Meridian Station and left, and nobody knows who or why. The pods scattered on the way down, so everyone starts alone and finds each other.",
  open_mysteries=["Who built Meridian Station?", "Who was on Earth before, and where did they go?", "What made the domes on Oruna?"])
 
 dump("blocks", dict(blocks=B)); dump("items", dict(items=I)); dump("recipes", dict(recipes=R)); dump("planets", dict(planets=PL)); dump("animals", dict(animals=A)); dump("places", dict(places=PLACES))
-dump("tutorial", dict(steps=TU)); dump("rules", RU); dump("intro", IN); dump("lore", LORE)
+dump("tutorial", dict(steps=TU)); dump("rules", RU); dump("lore", LORE)
 print(len(B), "blocks", len(I), "items", len(R), "recipes", len(A), "animals", sum(x["target_seconds"] for x in TU) / 60, "tutorial minutes")

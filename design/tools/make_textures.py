@@ -458,7 +458,13 @@ RING = {"birch_log": "#d8c48f", "marble_pillar": "#efece4", "petrified_log": "#8
 def face(b, pat):
     """One face as 16x16 colour and alpha, or None when the pattern belongs to someone else."""
     i, col = b["id"], b["color"]
-    T = Tile(col, i + "." + pat); r = None
+    T = Tile(col, i + "." + pat)
+    if b.get("town") and pat != "plant":
+        import town_art
+        if pat in town_art.PAINT: town_art.PAINT[pat](T, b)
+        else: {"planks": planks, "brick": brick, "glass": glass, "leaves": leaves}[pat](T)
+        if "moss" in b: town_art.moss(T, b)
+        return T.out()
     if pat == "stone": (ROCK.get(i) or stone)(T)
     elif pat == "cobble": tiles(T) if i == "path_stones" else cobble(T); (mossy(T) if "mossy" in i else None)
     elif pat == "brick":
@@ -562,8 +568,14 @@ def mips(im):
         im = np.dstack([(q[..., :3] * w[..., None]).sum(2), np.where(n >= 2, a, 0.0)])
 
 
+def town_blocks():
+    """The blocks of ruins and towns: a list kept by the people who build those."""
+    p = os.path.join(os.path.dirname(ROOT), "game/project/data/blocks.places.json")
+    return [dict(b, town=True) for b in json.load(open(p))["blocks"]] if os.path.exists(p) else []
+
+
 def main():
-    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"]
+    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks()
     index, turn, raw, pics = [], [], [], []
     for b in blocks:
         for f in faces_of(b):
@@ -589,4 +601,4 @@ def sheet(path, index, pics, cols=20, z=5):
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, HERE); main()
+    sys.modules["make_textures"] = sys.modules["__main__"]; sys.path.insert(0, HERE); main()

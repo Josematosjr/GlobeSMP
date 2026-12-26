@@ -53,7 +53,7 @@ class GlobeWorld : public godot::RefCounted {
 		std::vector<LodResult> lods;
 	};
 	struct PartR { godot::RID mesh, inst; bool shown = false; int tris = 0; };
-	struct ChunkR { PartR lit, dark; uint32_t want = 0, have = 0; bool dirty = false, full = false; }; // full: the pitch-dark faces were asked for too
+	struct ChunkR { PartR lit, dark; uint32_t want = 0, have = 0; bool dirty = false, full = false, rough = false; }; // full: the pitch-dark faces were asked for too
 	struct ColR { int cx = 0, cz = 0; uint32_t born = 0; uint8_t see = 0, see_dark = 0; bool done = false; ChunkR sec[SECS]; };
 	struct LodR { godot::RID mesh, inst; bool ready = false, asked = false, shown = false; uint64_t used = 0; int tx = 0, tz = 0, step = 0; float lo = 0, hi = 0; godot::Vector3 at; int tris = 0; };
 	struct LodDraw { LodR *n; godot::Vector3 mid; float size; };
@@ -84,6 +84,7 @@ class GlobeWorld : public godot::RefCounted {
 	uint64_t frame = 0, away_since = 0;
 	int inflight = 0, lod_inflight = 0, gen_inflight = 0;
 	float near_r = 0;
+	int near_gap = 0; // every column nearer than this, in columns squared from the player's, is drawn for real
 	bool near_on = true, force_place = false, stale = true, busy = true, lod_stale = true;
 	int last_cx = 0, last_cz = 0, last_sy = 0;
 	godot::Vector3 lod_at;
@@ -91,6 +92,7 @@ class GlobeWorld : public godot::RefCounted {
 	// set by the view before each update
 	std::vector<godot::Plane> planes;
 	float lod_detail = 1.0f;
+	int fine = 5; // columns within which land has soft shading and plants
 	int deep = 5; // columns within which dark caves are drawn when looking from outside
 	godot::Vector4 bend_v;
 	godot::Vector3 bend_at;
@@ -116,7 +118,7 @@ class GlobeWorld : public godot::RefCounted {
 	static void upload(godot::RID mesh, const SurfaceData &s, const godot::AABB &frame, const godot::RID &mat);
 	static std::shared_ptr<Look> look_at(const Column &c);
 	void relook(uint64_t key, int sy, bool links);
-	bool submit_mesh(ColR &c, uint64_t key, int sy, bool front);
+	bool submit_mesh(ColR &c, uint64_t key, int sy, bool rough, bool front);
 	static void show(PartR &c, bool on);
 	void place(PartR &c, const ColR &rc, int sy, const SurfaceData *s, int n, bool on);
 	godot::Transform3D spot(const ColR &c, int sy) const;
@@ -176,8 +178,9 @@ public:
 
 	void set_render(const godot::RID &p_scenario, const godot::TypedArray<godot::RID> &materials);
 	void set_origin(int64_t x, int64_t z);
-	void set_camera(const godot::Array &frustum, float detail, int deep_columns);
+	void set_camera(const godot::Array &frustum, float detail, int deep_columns, int fine_columns);
 	void set_bend(const godot::Vector4 &bend, const godot::Vector3 &anchor, const godot::Transform3D &out);
+	int near_columns() const { return near_gap; }
 	double update_view(godot::Vector3 pos, int radius, float lod_radius, bool near, int budget_us);
 	void clear_render();
 	godot::Dictionary stats() const;
