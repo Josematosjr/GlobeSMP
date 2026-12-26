@@ -59,7 +59,8 @@ static func shape(k: String, hue := "") -> Shaper:
 			s.loft(_flat(orange), [Shaper.at(0, 0.13, 0.4, 0.03, 0.05), Shaper.at(0, 0.3, 1.0, 0.03, 0.2), Shaper.at(0, 0.36, 1.2, 0.03, 0.14)])
 			var own := k == "glider_own" # wider and thinner before the own eyes
 			s.box(_flat(GREY), Vector3(0, -1.16 if own else -1.06, -0.36), Vector3(1.6 if own else 0.86, 0.045 if own else 0.07, 0.045 if own else 0.07))
-		"chute": # seven cushions on an arc, and lines down to the shoulders
+		"chute", "chute_own": # seven cushions on an arc, and lines down to the shoulders, wider and thinner before the own eyes
+			var near := k == "chute_own"
 			for i in 7:
 				var a := (i - 3) * 0.33
 				var at := Vector3(sin(a) * 2.35, 2.55 + cos(a) * 1.05 - 1.05, 0)
@@ -67,10 +68,10 @@ static func shape(k: String, hue := "") -> Shaper:
 				s.box(_flat(orange if i % 2 else WHITE), at, Vector3(0.84, 0.24, 1.9 - 0.12 * absf(i - 3)), 0, Vector3(0, 0, tilt), {"bev": 0.35})
 			for w in [-1.0, 1.0]: for f in [-0.7, 0.7]: for reach in [2.0, 1.0]:
 				var top := Vector3(reach * w, 2.42 - (0.36 if reach > 1.5 else 0.08), f)
-				var low := Vector3(0.26 * w, 0.42, 0.06 * signf(f))
+				var low := Vector3(0.72 * w, 0.3, 0.3 * signf(f)) if near else Vector3(0.26 * w, 0.42, 0.06 * signf(f))
 				var d := top - low
 				var b := Basis(Quaternion(Vector3.UP, d.normalized()))
-				s.box(_flat(GREY), (top + low) * 0.5, Vector3(0.035, d.length(), 0.035), 0, b.get_euler())
+				s.box(_flat(GREY), (top + low) * 0.5, Vector3(0.024 if near else 0.035, d.length(), 0.024 if near else 0.035), 0, b.get_euler())
 		"claw": # the end of a grappling hook, pointing up
 			s.box(_flat(GREY), Vector3(0, -0.06, 0), Vector3(0.07, 0.2, 0.07))
 			for i in 3:
@@ -85,7 +86,7 @@ static func get_shape(k: String, hue := "") -> Array:
 		var s := shape(k, hue)
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/cloth.gdshader")
-		mat.set_shader_parameter("canopy", 1.0 if k == "chute" else 0.0)
+		mat.set_shader_parameter("canopy", 1.0 if k.begins_with("chute") else 0.0)
 		mat.set_shader_parameter("coat", ImageTexture.create_from_image(Coat.new().paint(s)))
 		_made[id] = [Shaper.mesh(s.arrays(false)), mat]
 	return _made[id]
@@ -121,7 +122,7 @@ func _show(k: String) -> void:
 			haze = _part(m, _haze)
 			haze.position = Vector3(0, -1.15, 0.33)
 	elif k != "":
-		var made := get_shape("glider_own" if eyes and k == "glider" else k, hue) # the back bars would hang right before the eyes
+		var made := get_shape(k + "_own" if eyes else k, hue) # the back bars would hang right before the eyes
 		big = _part(made[0], made[1])
 		big.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		big.visibility_range_end = 160.0 # somebody is flying with it
