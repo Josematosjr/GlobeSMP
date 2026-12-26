@@ -118,7 +118,7 @@ func face(mood: String) -> void:
 	_mood = mood
 	_paint()
 
-func _look_key() -> String: return Look.bytes(look).hex_encode() + _mood
+func _look_key() -> String: return Look.bytes(look).hex_encode() + _mood + str(look.get("trim", ""))
 
 func _paint() -> void:
 	var key := _look_key()
@@ -142,7 +142,7 @@ func set_gear(head: String, body: String, back: String) -> void:
 
 ## Has a picture and a mesh made in another thread. People who look the same share one order.
 func _order(png: PackedByteArray) -> void:
-	_job = "%s|%s" % [hash(png) if png else Look.bytes(look).hex_encode() + str(layers), ",".join(gear)]
+	_job = "%s|%s" % [hash(png) if png else _look_key() + str(layers), ",".join(gear)]
 	if _jobs.has(_job): return
 	var j := {"png": png, "look": look, "layers": layers, "gear": gear.duplicate()}
 	if _png.is_empty() and layers and not _pictures.has(_look_key()): j.paint = _look_key(); j.mood = _mood

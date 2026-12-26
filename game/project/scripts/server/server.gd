@@ -30,6 +30,7 @@ var beasts := {} ## planet index -> {id: animal}
 var dirty := {} ## [kind, id] pairs to save, as "kind|id"
 var unsaved := {} ## [planet index, column] changed since the last save that worked
 var late := {} ## player id -> players who left and are not on the disk yet
+var unseen := {} ## peer -> true: only others in here see them, such as those who watch a game
 var ledger := [] ## payments since the last save that worked
 var save_fails := 0 ## in a row
 var save_again := 0 ## when to try again after a failed save
@@ -367,6 +368,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	var skin = a.get("skin")
 	if skin is PackedByteArray and skin.size() > 0 and parts.all(func(q): return q.dress(p, skin)): set_skin(p, skin)
 	by_id[p.id] = p
+	for q in parts: q.loaded(p)
 	settle(p)
 	p.ready = true
 	p.last = Time.get_ticks_msec()
@@ -599,7 +601,7 @@ func states() -> Array: # [player, what they are told]
 func _people_for(p: Dictionary, list: Array) -> Array:
 	var near := []
 	for e in list:
-		if e[0] == p.peer: continue
+		if e[0] == p.peer or (unseen.has(e[0]) and not unseen.has(p.peer)): continue
 		if e[1] == p.b and p.b >= 0:
 			var d := maxf(absf(Space.wrap_dx(Data.planets[p.b], e[2] - p.pos[0])), absf(e[4] - p.pos[2]))
 			if d > 4000 and turn % 15: continue # hardly a dot: once a second is enough
@@ -763,7 +765,7 @@ func _views() -> void:
 		_send_columns(p, b, w)
 		land.send_to(p, w)
 		loot.show(p)
-		_discover(p, pl, w)
+		if p.get("lent", "") == "": _discover(p, pl, w)
 	for b in worlds.size():
 		if worlds[b] == null: continue
 		var l: PackedInt32Array = worlds[b].loaded_columns()
@@ -1605,6 +1607,7 @@ func _on_act(peer: int, kind: String, a: Array) -> void:
 	for v in a: if (v is float or v is int) and not is_finite(v): return
 	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "fall": 1, "nation": 1, "station": 1, "friend": 2, "apply": 1}.get(kind, 0)
 	if a.size() < need: return
+	if parts.any(func(q): return q.stops(p, kind, a)): return
 	match kind:
 		"break": act_break(p, a)
 		"place": act_place(p, a)

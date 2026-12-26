@@ -31,13 +31,11 @@ func _ready() -> void:
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
 	elif m == "combat": await CombatSheet.run(ok, get_tree())
-	elif m == "gear": GearTest.run(ok)
-	elif m == "controls": ControlsTest.run(ok)
-	elif m == "trade": TradeTest.run(ok)
 	elif m == "aliens": await AliensTest.run(ok, get_tree())
 	elif m == "creatures": CreatureTest.run(self, ok)
 	elif m == "fighters": FightersTest.run(self, ok)
-	else: world()
+	elif m == "world": world()
+	else: await load("res://scripts/%s_test.gd" % m).run(ok) # any <name>_test.gd with "static func run(ok: Callable)" needs no line here
 	print("RESULT %s (%d failed)" % ["FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)
 

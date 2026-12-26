@@ -15,9 +15,11 @@ func _ready() -> void:
 		get_tree().quit()
 	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
 	elif "--combattest" in a: add_child(load("res://scripts/combattest.gd").new())
+	elif "--bountytest" in a: add_child(load("res://scripts/bountytest.gd").new())
 	elif "--bots" in a: add_child(load("res://scripts/botcrowd.gd").new())
 	elif "--farmtest" in a: add_child(load("res://scripts/farmtest.gd").new())
 	elif "--reel" in a: add_child(load("res://scripts/client/intro/render.gd").new())
+	elif "--questtest" in a: add_child(load("res://scripts/questtest.gd").new())
 	elif "--hometest" in a: add_child(load("res://scripts/hometest.gd").new())
 	elif "--wardrobetest" in a: add_child(load("res://scripts/wardrobetest.gd").new())
 	elif "--tradetest" in a: add_child(load("res://scripts/tradetest.gd").new())
@@ -25,6 +27,7 @@ func _ready() -> void:
 	elif "--camptest" in a: add_child(load("res://scripts/camptest.gd").new())
 	elif "--buildtest" in a: add_child(load("res://scripts/buildtest.gd").new())
 	elif "--seattest" in a: add_child(load("res://scripts/seattest.gd").new())
+	elif "--gamestest" in a: add_child(load("res://scripts/gamestest.gd").new())
 	elif "--coretest" in a: add_child(load("res://scripts/coretest.gd").new())
 	elif "--garagetest" in a: add_child(load("res://scripts/garagetest.gd").new())
 	elif "--selftest" in a:
@@ -39,10 +42,17 @@ func _ready() -> void:
 	elif "--bench-core" in a:
 		load("res://scripts/client/bench.gd").core_report()
 		get_tree().quit()
+	elif not "--join" in a and own_test(a) != "": add_child(load(own_test(a)).new()) # --gamestest is gamestest.gd: a new one needs no line here. With --join it runs inside the real game, see client.gd
 	else:
 		var c: Node = load("res://scripts/client/client.gd").new()
 		c.name = "Client"
 		add_child(c)
+
+static func own_test(a: PackedStringArray) -> String:
+	for x in a:
+		var path := "res://scripts/%s.gd" % x.trim_prefix("--")
+		if x.begins_with("--") and x.ends_with("test") and ResourceLoader.exists(path): return path
+	return ""
 
 static func arg(key: String, def := "") -> String:
 	var a := OS.get_cmdline_user_args()

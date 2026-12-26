@@ -15,6 +15,8 @@ var life: StationLife ## everything that moves
 var globe: MeshInstance3D
 var far_mats: Array = []
 var boards: Array = [] ## departure boards
+var cellar: Node3D ## the black market's furniture
+var upstairs: Array = [] ## and everybody else's: from one nobody sees the other, except on the stair
 var board_t := 0.0
 var holo_map: Texture2D
 
@@ -97,6 +99,11 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 		if here:
 			globe.rotate_y(dt * 0.12)
 			life.step(v, dt)
+			var eye := v.cam.position + Vector3(v.ox, 0, v.oz)
+			var way: Array = Station.data().black.way_in
+			var deep := dusk(eye)
+			cellar.visible = deep > 0.0 or eye.distance_to(Vector3(way[0], way[1], way[2])) < 26.0
+			for i in upstairs: i.visible = deep < 1.0
 			if holo_map == null:
 				var im := v.want_map("earth")
 				globe.visible = im != null
@@ -107,6 +114,12 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 			if board_t < 0.0:
 				board_t = 5.0
 				for b in boards: b.text = departures()
+
+## 0 in the station, 1 down in the black market. p: station coordinates.
+static func dusk(p: Vector3) -> float:
+	var h: Array = Station.data().black.hall
+	if p.x < h[0] or p.x > h[3] or p.z < h[2] or p.z > h[5] or p.y < h[1]: return 0.0
+	return smoothstep(105.0, 99.0, p.y)
 
 ## Sunlight comes in a little from above near the station, so decks and rings catch it.
 static func sunlight(dir: Vector3, up: Vector3, d: float) -> Vector3:
@@ -133,7 +146,9 @@ func _furnish(v: View) -> void:
 		arr[Mesh.ARRAY_INDEX] = raw.slice(at, at + ni * 4).to_int32_array(); at += ni * 4
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		_put(m, mat, 0.0 if p[0] == "out" else INSIDE)
+		var i := _put(m, mat, 0.0 if p[0] == "out" else INSIDE)
+		if p[0] == "black": cellar = i
+		elif p[0] != "out": upstairs.append(i)
 	_banners(info.banners)
 	_fields(info.fields)
 	for s in info.signs: _sign(s)

@@ -32,7 +32,7 @@ func setup(client) -> void:
 	ball.radial_segments = 9
 	ball.rings = 5
 	var fm := ShaderMaterial.new()
-	fm.shader = preload("res://shaders/smoke.gdshader")
+	fm.shader = preload("res://shaders/fog_bomb.gdshader")
 	ball.material = fm
 	for q in [[bolts, box, SEEN[-1] * 2], [fog, ball, PUFFS[-1] * CLOUDS]]:
 		var mm := MultiMesh.new()
