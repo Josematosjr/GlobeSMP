@@ -36,12 +36,12 @@ func msg(kind: String, d: Variant) -> bool:
 	return true
 
 func alert(d: Dictionary) -> void:
+	d.end = c.now + float(d.get("seconds", 7.0))
 	for i in waiting.size():
 		if waiting[i].id == d.id:
 			waiting[i] = d
 			if i == 0: _hide()
 			return
-	d.end = c.now + float(d.get("seconds", 7.0))
 	waiting.append(d)
 
 func drop(id: String) -> void:
