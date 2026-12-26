@@ -316,6 +316,13 @@ func downed(p: Dictionary, by: Dictionary, why: String) -> bool:
 	if r: r.downed(p, by, why)
 	return true
 
+## Somebody who fell asleep holds up the others: they are out like anybody who leaves, and their bet is gone.
+func midway(p: Dictionary) -> Dictionary:
+	var r := round_of(p)
+	if r == null or r.phase not in [Games.COUNT, Games.PLAY]: return {}
+	if r.seat(p.id).get("state", "out") == "out": return {"slow": true} # they watch
+	return {"text": ("Your place in %s is kept for %d seconds, then you are out" % [r.game.name, int(Games.AWAY)] if r.game.get("late", false) else "You are out of %s" % r.game.name) + (", and your bet stays in the pot." if r.stake > 0 else ".")}
+
 func tied(p: Dictionary) -> String:
 	var r := round_of(p)
 	return "Leave the game first." if inside(p) or (r and r.phase in [Games.COUNT, Games.PLAY] and not r.seat(p.id).is_empty()) else ""

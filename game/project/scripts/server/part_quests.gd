@@ -34,6 +34,11 @@ func joined(p: Dictionary) -> void:
 
 func left(p: Dictionary) -> void: for d in [waits, done, stood]: d.erase(p.id)
 
+func midway(p: Dictionary) -> Dictionary: # only those with a clock can be lost
+	var open: Dictionary = mine(p).open
+	var l := open.keys().filter(func(id): return open[id].has("until")).map(func(id): return "\"%s\"" % Quests.get_quest(id, open[id]).get("title", ""))
+	return {} if l.is_empty() else {"text": "The clock of %s keeps running." % l[0] if l.size() == 1 else "The clocks of %s keep running." % " and ".join(l)}
+
 ## A saved job may ask for things that an update renamed or removed.
 func _known(q: Dictionary) -> bool:
 	if not q.get("job", ""): return true

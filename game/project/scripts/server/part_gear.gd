@@ -8,6 +8,8 @@ const KEEP := 10.0 ## seconds after which what was used up is saved
 func acts() -> Dictionary: return {"gear_open": 0, "gear_fold": 0}
 func joined(p: Dictionary) -> void: p.gear = ""
 
+func midway(p: Dictionary) -> Dictionary: return {"stay": "You are in the air, so you stay in the world until you have landed."} if p.get("gear", "") != "" else {}
+
 func act(p: Dictionary, kind: String, _a: Array) -> void:
 	if kind == "gear_fold": return _fold(p)
 	var it = p.inv[38]

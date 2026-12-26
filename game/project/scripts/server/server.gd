@@ -309,7 +309,7 @@ func fresh_player() -> Dictionary:
 		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(), "seat": {}, "more": {},
 		# not saved
 		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "struck": 0, "hit": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0, "back": {},
-		"loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
+		"awake": 0, "loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
 
 # ------------------------------------------------------------------ joining
 func _on_join(peer: int) -> void:
@@ -1615,6 +1615,7 @@ func _on_act(peer: int, kind: String, a: Array) -> void:
 		if a.size() == 1 and a[0] is Dictionary: hello(p, a[0])
 		return
 	if not p.ready: return
+	if kind in ["idle_here", "chat", "command"]: p.awake = Time.get_ticks_msec() # somebody is there, see part_idle.gd
 	match kind:
 		"start": if a.size() == 1: start_on(p, str(a[0]))
 		"skin":
