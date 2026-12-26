@@ -255,6 +255,10 @@ func make_world(planet: String) -> GlobeWorld:
 	w.configure(world_settings(planet))
 	return w
 
+## Does this rock give something that stone tools and furnaces can be made of?
+func _is_cobble(id: String) -> bool:
+	return blocks[bid(id)].get("drops", []).any(func(d): return matches("#cobble", d.item))
+
 ## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
 func world_settings(planet: String) -> Dictionary:
 	var p: Dictionary = planets[planet_index[planet]]
@@ -277,7 +281,7 @@ func world_settings(planet: String) -> Dictionary:
 	for i in bs.size(): bi[bs[i].id] = i
 	var out := []
 	for b in bs:
-		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "trees": [], "patches": [], "plants": _plants(b.get("plants", []), 0.5),
+		var o := {"top": bid(b.top), "under": bid(b.under), "rock": bid(b.rock), "quarry": bid(b.rock if _is_cobble(b.rock) else p.biomes[0].rock), "trees": [], "patches": [], "plants": _plants(b.get("plants", []), 0.5),
 			"heads": _bids(b.get("heads", [])), "strata": _bids(b.get("strata", [])), "snow": bid(b.get("snow")), "crack_fill": bid(b.get("crack_fill")), "lava": bid(b.get("lava"))}
 		for k in ["isles", "arches", "rock_y", "snow_y", "sea", "floes"]: if b.has(k): o[k] = b[k]
 		var land := PackedFloat32Array()

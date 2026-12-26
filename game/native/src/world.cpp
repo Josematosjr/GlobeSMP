@@ -454,6 +454,52 @@ int GlobeWorld::pocket(double px, double py, double pz, int most) const {
 	return out ? 0 : int(seen.size());
 }
 
+// The blocks of these kinds that somebody can reach on foot from here, without digging, inside r blocks: [x, y, z, id, ...].
+// Steps up one block, drops at most four, and doesn't swim. For the check of the crash sites.
+PackedInt32Array GlobeWorld::forage(double px, double py, double pz, int r, const PackedInt32Array &ids) const {
+	std::unordered_set<int> want;
+	for (int i = 0; i < ids.size(); i++) want.insert(ids[i]);
+	const int64_t ox = int64_t(std::floor(px)), oz = int64_t(std::floor(pz));
+	auto id = [&](int64_t x, int y, int64_t z) { int b = y < 0 || y >= WH ? 0 : get_block(x, y, z); return b < 0 ? 0 : b; };
+	auto open = [&](int64_t x, int y, int64_t z) { const BlockDef &b = REG[id(x, y, z)]; return !b.solid && b.shape != SHAPE_LIQUID; };
+	auto room = [&](int64_t x, int y, int64_t z) { return y > 0 && open(x, y, z) && open(x, y + 1, z); };
+	auto stand = [&](int64_t x, int y, int64_t z) { return room(x, y, z) && REG[id(x, y - 1, z)].solid; };
+	std::unordered_set<uint32_t> seen, found;
+	std::vector<uint32_t> todo;
+	auto key = [&](int64_t x, int y, int64_t z) { return uint32_t(x - ox + 2048) << 20 | uint32_t(z - oz + 2048) << 8 | uint32_t(y); };
+	auto add = [&](int64_t x, int y, int64_t z) {
+		if ((x - ox) * (x - ox) + (z - oz) * (z - oz) > int64_t(r) * r) return;
+		if (seen.insert(key(x, y, z)).second) todo.push_back(key(x, y, z));
+	};
+	int y0 = std::clamp(int(std::floor(py + 0.05)), 1, WH - 2);
+	while (y0 > 1 && !stand(ox, y0, oz)) y0--;
+	add(ox, y0, oz);
+	PackedInt32Array out;
+	static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+	while (!todo.empty()) {
+		uint32_t k = todo.back(); todo.pop_back();
+		int64_t x = int64_t(k >> 20) - 2048 + ox, z = int64_t(k >> 8 & 4095) - 2048 + oz;
+		int y = int(k & 255);
+		for (int i = 0; i < 4; i++) {
+			int64_t a = x + DX[i], b = z + DZ[i];
+			if (room(a, y, b)) { for (int d = 0; d <= 4; d++) if (stand(a, y - d, b)) { add(a, y - d, b); break; } }
+			else if (open(x, y + 2, z) && stand(a, y + 1, b)) add(a, y + 1, b);
+		}
+		for (int dy = -1; dy <= 4; dy++) for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) {
+			if (dx * dx + dz * dz + (dy - 1) * (dy - 1) > 14) continue;
+			int64_t a = x + dx, b = z + dz;
+			int t = id(a, y + dy, b);
+			if (!want.count(t) || found.count(key(a, y + dy, b))) continue;
+			bool bare = false;
+			for (int i = 0; i < 6 && !bare; i++) bare = !REG[id(a + (i == 0) - (i == 1), y + dy + (i == 2) - (i == 3), b + (i == 4) - (i == 5))].opaque;
+			if (!bare) continue;
+			found.insert(key(a, y + dy, b));
+			out.push_back(wrapx(a)); out.push_back(y + dy); out.push_back(int(b)); out.push_back(t);
+		}
+	}
+	return out;
+}
+
 // ---------------------------------------------------------------- collision
 bool GlobeWorld::overlaps(int64_t bx, int64_t bz, Vector3 p, float half, float hgt) const {
 	for (int64_t z = bz + int64_t(std::floor(p.z - half)); z <= bz + int64_t(std::floor(p.z + half)); z++)
@@ -831,7 +877,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
