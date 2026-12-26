@@ -325,7 +325,7 @@ func _raiders() -> void:
 	ok.call("and shoots", not told("shot").is_empty() or not told("shots").is_empty(), str(s.sent.map(func(e): return e[1]).reduce(func(d, q): d[q] = 1; return d, {})))
 	ok.call("the screen hears what it holds", range(3).any(func(_i):
 		s.ticks += 1
-		return s._herds()[b].values().any(func(l): return l.any(func(e): return e[0] == id and e.size() == 12 and e[8] == beast(id).held))))
+		return Report.beasts(s._animals_for(PackedFloat64Array([1, b, beast(id).x, beast(id).z, Data.planets[b].width, 0]))[0]).any(func(e): return e[0] == id and e.size() == 12 and e[8] == beast(id).held)))
 	for z in range(4, 6): for x in range(-1, 2): for y in 3: w.set_block(X + x + 3, Y + 1 + y, Z + z, Data.bid("stone"))
 	beast(id).x = X + 5.5; beast(id).z = Z + 3.0
 	life.harm(b, id, 13.0, p)

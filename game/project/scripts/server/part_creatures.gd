@@ -651,7 +651,7 @@ func _add(b: int, kind: int, x: float, y: float, z: float, peer := 0) -> int:
 	return s.next_id
 
 ## Gives one with a person's body something to hold: an item for the hand and a shield or "" for the other. The screen hears
-## of it with its place (server.gd, _herds): held, off, what it is doing (like a player's state) and pitch.
+## of it with its place (report.gd, put_arms): held, off, what it is doing (like a player's state) and pitch.
 func arm(a: Dictionary, held: String, off := "") -> void: a.merge({"held": held, "off": "" if off and Arms.two_hands(Data.item(held)) else off, "pitch": 0.0, "main": held}, true)
 func _have(l: Array) -> Array:
 	var out := l.filter(func(i): return i == "" or not Data.item(i).is_empty())

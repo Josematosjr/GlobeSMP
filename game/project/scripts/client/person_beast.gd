@@ -3,7 +3,7 @@ extends Beast
 ## A creature with the body of a person: raiders and fighters. Everything a player's body can do works for them too, it is
 ## the same Avatar. Data: "body": "person", "look" (one Look or a list to pick from, only what differs from the standard),
 ## "wear" [head, body, back], "arms" (what they may carry). "pose" how they carry themselves.
-## What they hold comes with the herd rows (server.gd, _herds).
+## What they hold comes with the herd rows (report.gd, put_arms).
 
 var man := Avatar.new()
 var held := ""
