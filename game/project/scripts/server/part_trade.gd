@@ -79,7 +79,7 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 				_fill(p, stand(p))
 				if a[0] == "sell": _sell(p, a[1], clampi(a[2], 1, 99))
 				else: _buy(p, a[1], clampi(a[2], 1, 99))
-		"trade_serve": if a[0] is String and (a[0] in stand(p).card().get("does", []) or (a[0] == "orders" and stand(p).order().size())) and a[1] is Array: for q in s.parts: if q.serve(p, stand(p), a[0], a[1]): break
+		"trade_serve": if a[0] is String and a[0] in stand(p).does() and a[1] is Array: for q in s.parts: if q.serve(p, stand(p), a[0], a[1]): break
 	if stand(p): again(p)
 
 ## The Exchange on Meridian: fixed prices for what every world has, up to a limit each day. rules.json has the prices.

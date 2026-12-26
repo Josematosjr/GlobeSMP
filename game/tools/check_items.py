@@ -25,7 +25,7 @@ def lands(p):
 
 def main():
     blocks, items, recipes, animals = (read(k) for k in ("blocks", "items", "recipes", "animals"))
-    planets = json.load(open(f"{DATA}/planets.json"))["planets"]
+    planets = read("planets").values()
     found = {b for p in planets for b in lands(p) if b in blocks} | {"water", "sand", "ice"}
     have = {"pod_core"}
     for p in json.load(open(f"{DATA}/tutorial.json"))["steps"]: have |= {x["item"] for x in p.get("reward", [])}

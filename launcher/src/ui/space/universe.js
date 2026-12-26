@@ -8,13 +8,14 @@ export const DEFAULT = {
     { id: 'oruna', name: 'Oruna', kind: 'planet', parent: null, radius: 50196.2, pos: [-700000, 60000, 1250000], day_minutes: 28, air: '#58c4c0', tagline: 'Amber plains under two moons.' },
     { id: 'ashka', name: 'Ashka', kind: 'moon', parent: 'oruna', radius: 12549, pos: [-560000, 75000, 1120000], day_minutes: 14, tagline: 'The burning moon.' },
     { id: 'mirel', name: 'Mirel', kind: 'moon', parent: 'oruna', radius: 8474.7, pos: [-860000, 20000, 1090000], day_minutes: 32, tagline: 'The frozen moon.' },
+    { id: 'aeris', name: 'Aeris', kind: 'planet', parent: null, radius: 26076, pos: [620000, 140000, 760000], day_minutes: 24, air: '#a9b4ee', tagline: 'A land above the clouds, another below.' },
   ],
 };
 const TAGLINES = Object.fromEntries(DEFAULT.bodies.map((b) => [b.id, b.tagline]));
 /** How a world's ground is dressed when seen from space. */
 export const LOOKS = { luna: 1, ashka: 2, mirel: 3 };
 /** Worlds whose picture comes with the launcher. */
-export const BUNDLED = ['earth', 'oruna', 'luna', 'ashka', 'mirel'];
+export const BUNDLED = ['earth', 'oruna', 'luna', 'ashka', 'mirel', 'aeris'];
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 

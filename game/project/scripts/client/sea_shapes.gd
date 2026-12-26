@@ -9,6 +9,7 @@ static func whale(a: BeastShapes) -> void:
 	a.plan = "whale"
 	a.s.first_twin = FIN
 	a.info = {"leg": 0.5, "side": false, "fast": a.k.size[2], "size": a.k.size[1]}
+	if a.k.has("sky"): a.info.merge({"sky": true, "reach": 1.42}) # slow, with long wings, and a back one can stand on
 	a._scale(74.0, 2)
 	a.bones([[Vector3(0, 9.6, 2), -1], [Vector3(0, 9.6, 12), MID], [Vector3(0, 10.5, 18.6), HEAD], [Vector3(0, 7.0, 13.0), HEAD],
 		[Vector3(0, 9.6, -7), MID], [Vector3(0, 9.8, -16), B1], [Vector3(0, 10.2, -24), B2], [Vector3(0, 10.4, -31), STEM]])
@@ -66,18 +67,20 @@ static func whale(a: BeastShapes) -> void:
 		a.b(side, 6.9, 8.4, 18.5, 1.5, 0.9, 4.8, HEAD, {"twin": 1, "turn": Vector3(-0.08, 0.08, 0)})
 	)
 	a.b(a.flat(dark.darkened(0.2)), 6.95, 9.1, 18.7, 0.9, 2.8, 3.8, HEAD, BeastShapes.TW)
-	a.eyes("s", 7.46, 10.5, 18.9, 3.0, 2.3, EYES)
+	a.eyes("s", 7.46, 10.5, 18.9, 3.0, 2.3, EYES, {"eye": Color(a.k.sky), "shine": [0.0, 0.0, 0.9], "white": 0.6} if a.k.has("sky") else {})
+	if a.k.has("sky"): _lights(a, back, skull)
 	# back fin in two steps
 	a.taper(top, [[0, 13.0, -14.6, 1.8, 5.0, B1, B2, 0.5], [0, 16.6, -18.4, 1.2, 2.4, B1, B2, 0.5]], {"caps": "end", "up": Vector3.BACK})
 	# long arms with two joints, pale below
 	var arm := a.flat(c.lerp(light, 0.15))
+	var web := a.flat(light.lerp(c, 0.55) if a.k.has("sky") else light)
 	a.taper(arm, [[5.8, 6.0, 9.0, 8.4, 2.4, FIN], [15.0, 3.5, 3.8, 7.4, 1.8, FIN]], {"twin": 1, "wing": 1, "caps": "none"})
 	a.taper(arm, [[13.8, 3.8, 4.4, 7.4, 1.7, FIN2], [21.0, 1.9, -1.8, 6.0, 1.3, FIN2], [25.0, 1.0, -6.4, 2.8, 0.8, FIN2]], {"twin": 1, "wing": 1, "caps": "end"})
 	a.detail(func() -> void:
 		a.taper(top, [[7.0, 6.2, 12.2, 1.9, 2.9, FIN], [15.2, 4.0, 7.0, 1.7, 2.3, FIN]], {"twin": 1, "wing": 1})
 		a.taper(top, [[14.8, 4.0, 7.2, 1.7, 2.3, FIN2], [22.4, 2.2, 0.2, 1.5, 1.7, FIN2]], {"twin": 1, "wing": 1})
-		a.taper(a.flat(light), [[8.6, 6.6, 7.6, 3.8, 1.0, FIN], [13.4, 5.2, 4.8, 3.6, 0.8, FIN]], {"twin": 1, "wing": 1, "skip": [Shaper.BOTTOM]})
-		a.taper(a.flat(light), [[15.4, 4.3, 2.8, 3.6, 0.8, FIN2], [20.4, 2.8, -2.0, 2.8, 0.6, FIN2]], {"twin": 1, "wing": 1, "skip": [Shaper.BOTTOM]})
+		a.taper(web, [[8.6, 6.6, 7.6, 3.8, 1.0, FIN], [13.4, 5.2, 4.8, 3.6, 0.8, FIN]], {"twin": 1, "wing": 1, "skip": [Shaper.BOTTOM]})
+		a.taper(web, [[15.4, 4.3, 2.8, 3.6, 0.8, FIN2], [20.4, 2.8, -2.0, 2.8, 0.6, FIN2]], {"twin": 1, "wing": 1, "skip": [Shaper.BOTTOM]})
 		a.taper(fold, [[7.6, 4.5, 7.8, 6.2, 0.9, FIN], [13.6, 3.0, 4.2, 5.8, 0.7, FIN]], {"twin": 1, "wing": 1, "skip": [Shaper.TOP]})
 		a.taper(fold, [[15.4, 2.7, 2.8, 5.6, 0.7, FIN2], [21.4, 1.1, -2.6, 4.2, 0.6, FIN2]], {"twin": 1, "wing": 1, "skip": [Shaper.TOP]})
 	)
@@ -89,6 +92,16 @@ static func whale(a: BeastShapes) -> void:
 		a.taper(side, [[8.4, 11.7, -33.6, 2.4, 0.8, TIP], [12.6, 12.0, -36.6, 1.6, 0.7, TIP]], {"twin": 1, "wing": 1, "skip": [Shaper.BOTTOM]})
 		a.taper(fold, [[1.6, 9.3, -32.4, 4.0, 0.7, FLUKE], [6.4, 9.8, -34.4, 3.6, 0.6, FLUKE]], {"twin": 1, "wing": 1, "skip": [Shaper.TOP]})
 	)
+
+## What a whale of the sky has on top: lines of light along its sides, a comb of plates on the tail, whiskers under the chin.
+static func _lights(a: BeastShapes, back: Array, skull: Array) -> void:
+	var light := a.glow(Color(a.k.sky), 0.95, {"tone": 0.0})
+	var dark := a.coat((a.p[2] as Color).darkened(0.12), {"tone": 0.04})
+	for i in 7: a.plate(light, back, "r", 9.4 - i * 3.5, 7.8 - i * 3.5 + i * 0.1, -0.34 + (i % 2) * 0.1, -0.2 + (i % 2) * 0.1, 1.1, 0.95)
+	a.detail(func() -> void:
+		for i in 4: a.plate(light, skull, "r", 31.6 - i * 2.6, 30.4 - i * 2.6, 0.28, 0.46, 0.55, 0.5)
+		for i in 5: a.b(dark, 0, 14.0 - i * 0.55, -11.6 - i * 3.6, 1.5 - i * 0.12, 3.0 - i * 0.3, 2.8, B1 if i < 2 else B2, {"turn": Vector3(-0.55, 0, 0)}))
+	for i in 3: a.taper(a.flat(a.p[1]), [[3.4 - i * 0.9, 2.6, 24.0 + i * 3.0, 0.7, 0.7, JAW], [3.9 - i, -2.4 + i * 0.7, 21.8 + i * 3.0, 0.35, 0.35, JAW]], {"twin": 1, "up": Vector3.BACK})
 
 const PAIR := {"twin": 1, "wing": 1}
 const BROAD := {"twin": 1, "wing": 2}
@@ -233,9 +246,22 @@ static func ray(a: BeastShapes) -> void:
 		for i in 4: a.b(a.flat(a.p[1].darkened(0.35)), 2.5 + i * 0.12, y - 2.75, 5.4 - i * 1.7, 2.2, 0.5, 0.7, R_BODY, {"twin": 1, "turn": Vector3(0, 0.25, 0)})
 		a.b(top, 4.4, y + 1.75, 8.3, 1.0, 0.6, 3.0, R_BODY, {"twin": 1, "turn": Vector3(0.1, -0.12, 0)})
 	)
-	if a.alien: # a sail in two steps
+	if a.k.has("sky"): _sky_ray(a, rows, y)
+	elif a.alien: # a sail in two steps
 		a.taper(a.flat(a.p[2]), [[0, y + 2.4, -0.4, 1.4, 6.4, R_BODY], [0, y + 5.4, -3.0, 1.1, 4.4, R_BODY], [0, y + 7.6, -5.6, 0.8, 1.8, R_BODY]], {"up": Vector3.BACK})
-	a.eyes("s", 4.78, y + 1.1, 8.2, 2.2, 1.7, R_EYES)
+	a.eyes("s", 4.78, y + 1.1, 8.2, 2.2, 1.7, R_EYES, {"eye": Color(a.k.sky), "shine": [0.0, 0.0, 0.8]} if a.k.has("sky") else {})
 	a.taper(top, [[0, y, -8.0, 2.0, 1.6, R_TAIL], [0, y + 0.1, -15.0, 1.2, 1.1, R_TAIL]], {"up": Vector3.UP})
 	a.taper(top, [[0, y + 0.1, -14.4, 1.2, 1.1, R_TAIL2], [0, y + 0.3, -23.6, 0.6, 0.6, R_TAIL2]], {"up": Vector3.UP})
 	a.b(top, 0, y + 0.6, -8.6, 0.9, 1.7, 2.0, R_TAIL, {"turn": Vector3(-0.4, 0, 0)})
+
+## Rays of the clouds: lights on the wings, feathers of skysilk at their ends, and a long tail with a fan.
+static func _sky_ray(a: BeastShapes, rows: Array, y: float) -> void:
+	var light := a.glow(Color(a.k.sky), 0.9, {"tone": 0.0})
+	var silk := a.flat(a.p[1])
+	for q in [[6.0, 0.4, 1.62, R_WING], [8.6, -0.8, 1.42, R_WING], [12.4, -1.8, 1.2, R_MID], [15.2, -3.0, 1.0, R_MID]]: a.b(light, q[0], y + q[2] - 0.25, q[1], 1.3, 0.5, 1.9, q[3], {"twin": 1, "turn": Vector3(0, 0.5, 0)})
+	a.plate(light, rows, "t", 1.6, -1.8, -0.12, 0.12, 0.95, 0.9)
+	a.taper(silk, [[17.0, y, -6.6, 3.2, 0.5, R_TIP], [22.6, y + 0.5, -11.4, 1.4, 0.35, R_TIP]], BROAD)
+	a.taper(silk, [[11.2, y - 0.1, -6.6, 3.0, 0.5, R_MID], [14.4, y, -11.6, 1.2, 0.35, R_MID]], BROAD)
+	a.taper(a.flat(a.p[2]), [[0, y + 0.3, -23.0, 0.7, 0.7, R_TAIL2], [0, y + 0.6, -33.0, 0.5, 0.5, R_TAIL2]], {"up": Vector3.UP})
+	a.b(light, 0, y + 0.3, -34.0, 0.9, 0.9, 2.6, R_TAIL2)
+	a.taper(silk, [[0.2, y + 0.5, -31.0, 2.6, 0.4, R_TAIL2], [3.4, y + 0.7, -35.0, 1.0, 0.3, R_TAIL2]], {"twin": 0, "wing": 1})
