@@ -127,8 +127,8 @@ static func pelican() -> Dictionary:
 	h.plate(hull, -8.6, -7.0, -0.36, 0.36, O)
 	var glass := PELICAN_GLASS
 	canopy(h, glass, -3.55, [-6.1, -4.9])
-	h.box(Vector3(0.6, 5.1, -2.4), Vector3(0.06, 1.1, 0.06), Curved.STEEL, 0.0)
-	h.lamp(Vector3(0.6, 5.68, -2.4), Vector3(0.1, 0.1, 0.1), Color(1.0, 0.3, 0.2))
+	if not Hull.rough: h.box(Vector3(0.6, 5.1, -2.4), Vector3(0.06, 1.1, 0.06), Curved.STEEL, 0.0)
+	if not Hull.rough: h.lamp(Vector3(0.6, 5.68, -2.4), Vector3(0.1, 0.1, 0.1), Color(1.0, 0.3, 0.2))
 	# containers on the back, with rounded edges and ribs
 	for z in 3:
 		var tone: Color = [O, W, Color("4f7f8c")][z]
@@ -147,15 +147,15 @@ static func pelican() -> Dictionary:
 	h.plate(hull, -2.04, -1.12, 0.22, 0.73, W, 0.06)
 	h.plate(hull, -1.82, -1.34, 0.33, 0.43, Curved.PANE, 0.075, Hull.GLASS)
 	h.plate(hull, -2.04, -1.12, 0.6, 0.66, O, 0.07)
-	h.lamp(Curved.on(hull, -1.58, 0.17, 0.05), Vector3(0.06, 0.05, 0.5))
+	if not Hull.rough: h.lamp(Curved.on(hull, -1.58, 0.17, 0.05), Vector3(0.06, 0.05, 0.5))
 	h.pair(func() -> void:
 		h.lamp(Vector3(0.62, 2.3, -9.3), Vector3(0.36, 0.12, 0.1))
 		h.plate(hull, -6.4, -3.2, 0.3, 0.52, W, 0.06)
 		h.plate(hull, -6.2, -3.6, 0.55, 0.66, O, 0.04)
-		h.gun(Vector3(1.25, 1.55, -9.3), 2.2, 0.1)
+		if not Hull.rough: h.gun(Vector3(1.25, 1.55, -9.3), 2.2, 0.1)
 		# round tanks along the sides
 		for z in [2.35]:
-			h.turn(Vector3(2.62, 2.5, z), [[-1.35, 0.0, G], [-1.3, 0.45, G], [-1.05, 0.74, W], [-0.5, 0.8, W], [-0.35, 0.8, O], [0.35, 0.8, W], [1.05, 0.74, G], [1.3, 0.45, G], [1.35, 0.0, G]], 14)
+			h.turn(Vector3(2.62, 2.5, z), [[-1.35, 0.0, G], [-1.3, 0.45, G], [-1.05, 0.74, W], [-0.5, 0.8, W], [-0.35, 0.8, O], [0.35, 0.8, W], [1.05, 0.74, G], [1.3, 0.45, G], [1.35, 0.0, G]], 8 if Hull.rough else 14)
 			if not Hull.rough: for k in [-0.8, 0.8]: h.turn(Vector3(2.62, 2.5, z + k), [[-0.06, 0.86, N], [0.06, 0.86, N]], 14)
 		if not Hull.rough: h.pipe([Vector3(2.45, 3.4, 0.9), Vector3(2.45, 3.45, 4.4), Vector3(1.6, 3.9, 5.2)], 0.09, Curved.STEEL)
 		h.wing([[Vector3(1.78, 2.2, 0.8), 5.6, 0.75], [Vector3(4.0, 2.15, 1.7), 4.6, 0.6], [Vector3(6.2, 2.1, 2.4), 3.6, 0.5]], func(s: float, x: float, top: bool) -> Color:

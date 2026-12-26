@@ -519,8 +519,8 @@ func _lounge() -> void:
 		var r0 := 0.66 - i * 0.094
 		up(c0 + Vector3(0, i * 0.0012, 0), [[0.0, r0, [COVER, CREAM, COVER.lightened(0.0), COVER.darkened(0.1), SOFA, COVER, CREAM][i]], [0.0, maxf(0.0, r0 - 0.1), CREAM]], 30)
 	# the table with the picture of the ship
-	up(Vector3(0, F, 0.72), [[0.0, 0.24, DARKER], [0.05, 0.22, DARKER], [0.09, 0.1, PANEL2], [0.6, 0.1, PANEL2], [0.66, 0.29, RIB], [0.74, 0.32, RIB], [0.78, 0.31, DARKER], [0.78, 0.23, TEAL, GLOW], [0.782, 0.2, Color("16384a")], [0.782, 0.0, Color("16384a")]], 22)
-	for i in 6: soft(Vector3(cos(i * TAU / 6) * 0.27, F + 0.785, 0.72 + sin(i * TAU / 6) * 0.27), Vector3(0.03, 0.012, 0.03), 0.004, WARM if i % 2 else TEAL, GLOW)
+	up(Vector3(0, F, 0.3), [[0.0, 0.24, DARKER], [0.05, 0.22, DARKER], [0.09, 0.1, PANEL2], [0.6, 0.1, PANEL2], [0.66, 0.29, RIB], [0.74, 0.32, RIB], [0.78, 0.31, DARKER], [0.78, 0.23, TEAL, GLOW], [0.782, 0.2, Color("16384a")], [0.782, 0.0, Color("16384a")]], 22)
+	for i in 6: soft(Vector3(cos(i * TAU / 6) * 0.27, F + 0.785, 0.3 + sin(i * TAU / 6) * 0.27), Vector3(0.03, 0.012, 0.03), 0.004, WARM if i % 2 else TEAL, GLOW)
 	# the airlock: two leaves with a window each, a bright frame
 	soft(Vector3(1.72, F + 1.0, -1.58), Vector3(0.14, 2.06, 1.0), 0.05, RIB, BODY, 3)
 	for s in [-1.0, 1.0]:
@@ -568,10 +568,10 @@ func _back(hull: Array) -> void:
 	const F := Deck.LOW
 	# the arch between the rooms
 	for s in [-1.0, 1.0]:
-		soft(Vector3(s * 1.2, F + 1.12, 1.41), Vector3(1.12, 2.3, 0.16), 0.03, PANEL, BODY, 4)
-		soft(Vector3(s * 0.65, F + 1.05, 1.41), Vector3(0.12, 2.1, 0.24), 0.05, RIB, BODY, 3)
-		soft(Vector3(s * 0.585, F + 1.05, 1.41), Vector3(0.012, 1.7, 0.03), 0.004, WARM, GLOW)
-	soft(Vector3(0, F + 2.14, 1.41), Vector3(1.42, 0.2, 0.24), 0.06, RIB, BODY, 3)
+		soft(Vector3(s * 1.2, F + 1.12, 1.41), Vector3(0.94, 2.3, 0.16), 0.03, PANEL, BODY, 4)
+		soft(Vector3(s * 0.77, F + 1.05, 1.41), Vector3(0.12, 2.1, 0.24), 0.05, RIB, BODY, 3)
+		soft(Vector3(s * 0.705, F + 1.05, 1.41), Vector3(0.012, 1.7, 0.03), 0.004, WARM, GLOW)
+	soft(Vector3(0, F + 2.14, 1.41), Vector3(1.66, 0.2, 0.24), 0.06, RIB, BODY, 3)
 	# galley
 	soft(Vector3(-1.4, F + 0.42, 2.25), Vector3(0.58, 0.84, 1.44), 0.03, PANEL2, BODY, 3)
 	soft(Vector3(-1.39, F + 0.87, 2.25), Vector3(0.64, 0.06, 1.48), 0.025, WOOD, BODY, 4)

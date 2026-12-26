@@ -26,8 +26,8 @@ const PLANS := {
 			[Vector3(-2, 1, 0.42), Vector3(-1.34, 3.6, 1.3)], # shelf
 			[Vector3(1.02, 1, -0.85), Vector3(2, 1.85, 0.78)], # sofa
 			[Vector3(1.22, 1, 0.82), Vector3(2, 1.9, 1.3)], # side table
-			[Vector3(-2, 1, 1.32), Vector3(-0.64, 3.6, 1.5)], [Vector3(0.64, 1, 1.32), Vector3(2, 3.6, 1.5)], # the arch
-			[Vector3(-0.3, 1, 0.42), Vector3(0.3, 2.3, 1.02)], # the table
+			[Vector3(-2, 1, 1.32), Vector3(-0.76, 3.6, 1.5)], [Vector3(0.76, 1, 1.32), Vector3(2, 3.6, 1.5)], # the arch
+			[Vector3(-0.3, 1, 0.0), Vector3(0.3, 2.3, 0.6)], # the table
 			[Vector3(-2, 1, 1.5), Vector3(-1.08, 2.3, 3.0)], # galley
 			[Vector3(-2, 1, 3.0), Vector3(-1.08, 3.6, 4.4)], # lockers
 			[Vector3(0.98, 1, 1.5), Vector3(2, 3.2, 3.6)], # cargo
@@ -36,7 +36,7 @@ const PLANS := {
 		"spots": { # what can be done where: [place to look at, words, how near]
 			"helm": [Vector3(0, 3.0, -4.3), "Take the controls", 1.7],
 			"door": [Vector3(1.7, 2.3, -1.58), "Go outside", 1.7],
-			"table": [Vector3(0, 2.4, 0.72), "Ship's systems", 1.5],
+			"table": [Vector3(0, 2.4, 0.3), "Ship's systems", 1.5],
 			"bed": [Vector3(-1.2, 1.85, -1.2), "Rest", 1.7],
 			"hold": [Vector3(1.3, 2.1, 2.5), "Open the hold", 1.8],
 			"shelf": [Vector3(-1.5, 2.95, 0.86), "Shelf", 1.5],

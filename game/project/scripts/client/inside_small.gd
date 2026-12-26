@@ -42,6 +42,7 @@ func _shell(hull: Array, glass: Array, front: float, clear: float, back: float, 
 			var p := on(o[0], o[3], a, o[1])
 			var q := on(o[0], o[3], b, o[1])
 			var low: float = floor_ - 0.02 if o[0] == hull else float(at(hull, back)[4]) + 0.3
+			if maxf(p.y, q.y) <= low: continue
 			var f := [Vector3(p.x, maxf(p.y, low), o[3]), Vector3(q.x, maxf(q.y, low), o[3]), Vector3(q.x, low, o[3]), Vector3(p.x, low, o[3])]
 			quad(f, [way, way, way, way], f.map(func(e): return Vector2(e.x, e.y)), PANEL2)
 
@@ -126,7 +127,7 @@ func _heron() -> void:
 	flip = false
 	ground(Vector3(-1.75, F, -2.35), Vector3(1.75, F, END), 0.17, func(x: float, z: float) -> Color:
 		return Color(WOOD2.lerp(WOOD, 0.25 + 0.25 * sin(floorf(x / 0.17) * 12.9 + floorf((z + floorf(x / 0.17) * 0.61) / 1.1) * 4.1)), 0.9))
-	ground(Vector3(-1.4, F, -4.9), Vector3(1.4, F, -2.35), 0.25, func(x: float, z: float) -> Color: return FLOOR.darkened(0.12) if (floori(z / 0.7 + 50.0) + floori(x / 0.8 + 50.0)) % 2 else FLOOR)
+	ground(Vector3(-1.25, F, -4.9), Vector3(1.25, F, -2.35), 0.25, func(x: float, z: float) -> Color: return FLOOR.darkened(0.12) if (floori(z / 0.7 + 50.0) + floori(x / 0.8 + 50.0)) % 2 else FLOOR)
 	soft(Vector3(0, F + 0.01, -2.35), Vector3(3.2, 0.03, 0.06), 0.01, WARM, GLOW)
 	plain = true
 	soft(Vector3(0, F + 0.46, -2.96), Vector3(0.54, 0.15, 0.54), 0.065, SOFA)
