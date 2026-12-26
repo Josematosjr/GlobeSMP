@@ -128,10 +128,11 @@ func one_ben() -> void:
 	await rest(0.4)
 	ok("Ben can't build in the place", block(Vector3i(at.x - 1, 200, at.z)) == "air" and count("cobblestone") == 5)
 	await hold("torch")
+	var torches := count("torch") # the chest may have held some too
 	Net.act("place", [at.x - 1, 200, at.z])
 	ok("Ben may place a torch", await wait(func(): return block(Vector3i(at.x - 1, 200, at.z)) == "torch", 3))
 	Net.act("break", [at.x - 1, 200, at.z])
-	ok("and take it back", await wait(func(): return block(Vector3i(at.x - 1, 200, at.z)) == "air" and count("torch") == 5, 3), str(count("torch")))
+	ok("and take it back", await wait(func(): return block(Vector3i(at.x - 1, 200, at.z)) == "air" and count("torch") == torches, 3), str(count("torch")))
 	Net.act("nation", ["claim"])
 	await rest(0.4)
 	ok("Ben can't claim the place", chat.any(func(t): return t.contains("Test Ruin belongs to everyone")) and not got.has("claim"), str(chat.slice(-1)))
