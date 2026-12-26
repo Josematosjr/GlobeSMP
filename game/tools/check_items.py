@@ -31,6 +31,8 @@ def main():
     for p in json.load(open(f"{DATA}/tutorial.json"))["steps"]: have |= {x["item"] for x in p.get("reward", [])}
     for f in glob.glob(f"{DATA}/jobs/*.json"): have |= {v["item"] for v in json.load(open(f))["vehicles"]}  # lent for a shift
     for a in animals.values(): have |= {d["item"] for d in a.get("drops", [])}
+    peoples = {h.get("people") for p in planets for h in p.get("hidden", []) if h.get("box")}   # their keepsakes lie in the chests of their ruins
+    have |= {i for i, x in items.items() if x.get("relic") in peoples}
     every = {**blocks, **items}; groups = {}
     for i, x in every.items():
         for g in x.get("groups", []): groups.setdefault("#" + g, set()).add(i)
