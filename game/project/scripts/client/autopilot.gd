@@ -271,7 +271,8 @@ func way(here: Array, goal: Dictionary, spot := []) -> Vector3:
 			if along <= 0 or along > dist: continue # over the horizon already
 			var round_ := (-c).angle_to(Space.diff(spot, Space.POS[q.id]))
 			r = float(q.radius) + Space.TOP + 800.0 + float(q.radius) * 0.4 * smoothstep(0.1, 1.2, round_) # wide and fast first, then in a spiral down
-		elif not Space.flat(q): # wide around planets, where a ship is fast
+		elif q.kind == "belt": r = float(q.radius) * 1.15 # around the rocks
+		elif q.kind != "station": # wide around planets, where a ship is fast
 			r = minf(maxf(float(q.radius) * 1.45, float(q.radius) + Space.TOP + 1500.0), Space.dist(Space.POS[q.id], Space.POS[goal.id]) * 0.93)
 		if far >= r and (along <= 0 or along > dist): continue
 		if far < r: along = far - r

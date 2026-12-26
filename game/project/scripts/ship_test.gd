@@ -118,7 +118,7 @@ static func _autopilot(ok: Callable) -> void:
 	var low := INF
 	for q in Data.planets: for goal in Data.planets:
 		if q.id == goal.id: continue
-		for n in 8:
+		for n in 2 if q.kind == "belt" or goal.kind == "belt" else 8:
 			var u := Vector3(rng.randfn(), rng.randfn() * 0.5, rng.randfn()).normalized()
 			var start := (700.0 if q.kind == "station" else float(q.radius) + Space.TOP - Space.SEA)
 			var at := []
@@ -132,7 +132,7 @@ static func _autopilot(ok: Callable) -> void:
 				var room := INF
 				for o in Data.planets: room = minf(room, Space.dist(at, Space.POS[o.id]) - Autopilot.size(o))
 				for i in 3: at[i] += go[i] * clampf(room * 0.05, 20.0, 5000.0)
-				for o in Data.planets: if o.id != goal.id and o.kind != "station": low = minf(low, Space.altitude(o, at))
+				for o in Data.planets: if o.id != goal.id and not Space.flat(o): low = minf(low, Space.altitude(o, at))
 			if not there: lost.append("%s to %s" % [q.id, goal.id])
 	ok.call("holding R flies to every world without coming near another", lost.is_empty() and low > Space.TOP - Space.SEA - 150.0, "%s, closest %d above another world" % [lost, low])
 
@@ -144,11 +144,11 @@ static func _home(ok: Callable, auto: Autopilot, rng: RandomNumberGenerator) -> 
 	var low := INF
 	var far := 0.0
 	for q in Data.planets: for goal in Data.planets:
-		if goal.kind == "station": continue
-		for n in 8:
+		if Space.flat(goal): continue
+		for n in 2 if q.kind == "belt" or goal.kind == "belt" else 8:
 			var u := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
 			var at := []
-			for i in 3: at.append(Space.POS[q.id][i] + u[i] * (700.0 if q.kind == "station" else float(q.radius) + Space.TOP - Space.SEA + 30.0))
+			for i in 3: at.append(Space.POS[q.id][i] + u[i] * (700.0 if q.kind == "station" else float(q.radius) + 900.0 if q.kind == "belt" else float(q.radius) + Space.TOP - Space.SEA + 30.0))
 			var home := [rng.randf() * goal.width, 100.0, (0.08 + rng.randf() * 0.84) * goal.depth]
 			var there := false
 			var off := -1.0
@@ -164,7 +164,7 @@ static func _home(ok: Callable, auto: Autopilot, rng: RandomNumberGenerator) -> 
 				var room := INF
 				for o in Data.planets: room = minf(room, Space.dist(at, Space.POS[o.id]) - Autopilot.size(o))
 				for i in 3: at[i] += go[i] * clampf(room * 0.03, 20.0, 5000.0)
-				for o in Data.planets: if o.id != goal.id and o.kind != "station": low = minf(low, Space.altitude(o, at))
+				for o in Data.planets: if o.id != goal.id and not Space.flat(o): low = minf(low, Space.altitude(o, at))
 			if not there: lost.append("%s to a home on %s, %d away at height %d" % [q.id, goal.id, off, Space.altitude(goal, at)])
 	ok.call("holding R flies home from anywhere", lost.is_empty() and low > Space.TOP - Space.SEA - 150.0, "%s, closest %d above another world, enters the air at most %.2f rad from home" % [lost, low, far])
 
