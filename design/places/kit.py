@@ -460,7 +460,7 @@ class Place:
         return out
 
     def bake(self, folder=None):
-        if not self.pads:
+        if not self.pads and not self.more.pop("wild", False):  # wild=True: the land stays exactly as it is
             far = max(max(abs(q.dx), abs(q.dx + q.w), abs(q.dz), abs(q.dz + q.d)) for q in self.pieces)
             self.pad(far + 2, max(12, far // 3))
         head, body = b"GPL1", []
