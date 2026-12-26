@@ -1,0 +1,29 @@
+{"about": "Radio stations, records and instruments. scripts/tunes.gd explains and reads this, client/tune.gd makes the sound out of it. Chords are steps of a major scale (0 to 6), one a bar. A bar of a melody is eight half beats: a digit is a step above the root of the chord, - holds the note, . is silence. An id is in saves: never rename or remove one.",
+"stations": [
+{"id": "hearth", "name": "Hearth FM", "text": "Songs from the road", "color": "#f2a04a", "tunes": ["ember_road", "harvest_table", "lantern_hill"]},
+{"id": "nights", "name": "Meridian Nights", "text": "Soft keys after dark", "color": "#8fb8ff", "tunes": ["promenade", "second_moon", "rain_on_the_dome"]},
+{"id": "orbit", "name": "Low Orbit", "text": "Something to dance to", "color": "#ff6fa8", "tunes": ["zero_gravity", "solar_sail", "airlock_party"]},
+{"id": "deep", "name": "Deep Blue", "text": "Slow and wide", "color": "#5fd6c8", "tunes": ["kelp_forest", "night_ferry", "frostglass"]}
+],
+"tunes": {
+"ember_road": {"name": "Ember Road", "by": "The Lamplighters", "color": "#e0762c", "bpm": 92, "key": 0, "lead": "pluck", "back": "strum", "bass": "round", "drums": "brush", "chords": [0, 5, 3, 4, 0, 5, 3, 0], "chords_b": [5, 3, 0, 4, 5, 3, 4, 4], "a": ["4-2-0-2-", "4---2-0-", "2-4-5-4-", "2---1-0-"], "b": ["2-2-4---", "4-5-4-2-", "7-5-4---", "2-1-0---"]},
+"harvest_table": {"name": "Harvest Table", "by": "The Lamplighters", "color": "#d9b23c", "bpm": 112, "key": 7, "lead": "flute", "back": "strum", "bass": "round", "drums": "brush", "chords": [0, 3, 0, 4, 0, 3, 4, 0], "chords_b": [3, 0, 3, 4, 5, 3, 4, 0], "a": ["0-242-4-", "4-542-0-", "2-4-7-4-", "2-120---"], "b": ["4---4-54", "2---0-2-", "4-542-4-", "7---4---"]},
+"lantern_hill": {"name": "Lantern Hill", "by": "Oda Fenn", "color": "#c2553c", "bpm": 80, "key": 5, "lead": "pluck", "back": "pad", "bass": "round", "drums": "", "chords": [0, 2, 3, 0, 5, 2, 3, 4], "chords_b": [3, 4, 2, 5, 3, 4, 0, 0], "a": ["2---4---", "4-2-0---", "4---7-5-", "4-------"], "b": ["0-2-4-7-", "7---5-4-", "2-4-2-0-", "0-------"]},
+"promenade": {"name": "Promenade at Six", "by": "Meridian House Trio", "color": "#7f8fe0", "bpm": 88, "key": 3, "lead": "keys", "back": "keys", "bass": "round", "drums": "brush", "chords": [1, 4, 0, 5, 1, 4, 0, 0], "chords_b": [3, 4, 2, 5, 1, 4, 0, 0], "a": ["..246-4-", "2---..0-", "4-6-4-2-", "0---..2-"], "b": ["6-4-2---", "..0-2-4-", "6---4-2-", "2-0-----"]},
+"second_moon": {"name": "Second Moon", "by": "Ilo and the Quiet Hours", "color": "#a9a6d8", "bpm": 72, "key": 8, "lead": "keys", "back": "pad", "bass": "round", "drums": "brush", "chords": [5, 1, 4, 0, 5, 1, 4, 0], "chords_b": [3, 2, 1, 4, 3, 2, 4, 5], "a": ["4-----2-", "0---2-4-", "6---4---", "4-2-0---"], "b": ["2-4-6---", "4---2-0-", "2-4-2---", "0-------"]},
+"rain_on_the_dome": {"name": "Rain on the Dome", "by": "Meridian House Trio", "color": "#5a86b8", "bpm": 80, "key": 10, "lead": "bell", "back": "keys", "bass": "round", "drums": "brush", "chords": [0, 5, 1, 4, 0, 5, 3, 4], "chords_b": [5, 2, 3, 0, 5, 2, 1, 4], "a": ["4.2.0.2.", "4...2...", "0.2.4.6.", "4---...."], "b": ["7.4.2.4.", "7...4...", "6.4.2.0.", "2---...."]},
+"zero_gravity": {"name": "Zero Gravity", "by": "DJ Parallax", "color": "#f0509a", "bpm": 118, "key": 9, "lead": "synth", "back": "stab", "bass": "deep", "drums": "dance", "chords": [5, 3, 0, 4, 5, 3, 0, 4], "chords_b": [3, 3, 4, 4, 5, 5, 4, 4], "a": ["4.4.2.4.", "7.4.2.0.", "4.4.2.4.", "2.1.0..."], "b": ["7---4---", "5---4---", "7-7-4-2-", "4-------"]},
+"solar_sail": {"name": "Solar Sail", "by": "DJ Parallax", "color": "#f7c04a", "bpm": 112, "key": 2, "lead": "synth", "back": "stab", "bass": "deep", "drums": "dance", "chords": [0, 4, 5, 3, 0, 4, 5, 3], "chords_b": [3, 4, 5, 5, 3, 4, 0, 0], "a": ["0.2.4.7.", "4---2---", "0.2.4.2.", "4---...."], "b": ["7.7.5.4.", "2.4.2...", "7.7.5.4.", "7---...."]},
+"airlock_party": {"name": "Airlock Party", "by": "Tik Tik Vaa", "color": "#6fdc6a", "bpm": 124, "key": 4, "lead": "bell", "back": "stab", "bass": "deep", "drums": "dance", "chords": [5, 5, 3, 4, 5, 5, 3, 4], "chords_b": [0, 4, 1, 3, 0, 4, 3, 4], "a": ["0.0.2.4.", "..4.2.0.", "0.0.2.4.", "7.4.2..."], "b": ["4-2-4-7-", "..7.4.2.", "4-2-4-2-", "0---...."]},
+"kelp_forest": {"name": "Kelp Forest", "by": "Marrow Bay", "color": "#2f9c8c", "bpm": 66, "key": 0, "lead": "bell", "back": "pad", "bass": "deep", "drums": "", "chords": [3, 0, 3, 0, 1, 5, 3, 4], "chords_b": [5, 3, 0, 4, 5, 3, 1, 4], "a": ["0---4---", "7-----4-", "2---4---", "0-------"], "b": ["4---7---", "9---7---", "4---2---", "4-------"]},
+"night_ferry": {"name": "Night Ferry", "by": "Marrow Bay", "color": "#3f6fa8", "bpm": 72, "key": 7, "lead": "flute", "back": "pad", "bass": "deep", "drums": "tribal", "chords": [5, 4, 3, 3, 5, 4, 0, 0], "chords_b": [3, 4, 5, 5, 3, 4, 0, 4], "a": ["4-----2-", "0-------", "2---4-5-", "4-------"], "b": ["7---5-4-", "2-----4-", "4---2-0-", "0-------"]},
+"frostglass": {"name": "Frostglass", "by": "Oda Fenn", "color": "#a8e4f4", "bpm": 60, "key": 5, "lead": "bell", "back": "pad", "bass": "round", "drums": "", "chords": [0, 3, 5, 4, 0, 3, 1, 4], "chords_b": [2, 5, 3, 0, 2, 5, 3, 4], "a": ["4.7.9.7.", "4-------", "2.4.7.4.", "2-------"], "b": ["7.4.7.9.", "7---4---", "4.2.4.7.", "4-------"]}
+},
+"campfire": {"bpm": 92, "key": 0, "chords": [0, 5, 3, 4, 0, 5, 3, 4], "chords_b": [0, 4, 5, 3, 0, 4, 3, 4]},
+"instruments": {
+"guitar": {"name": "Guitar", "voice": "pluck", "loud": 0.8},
+"flute": {"name": "Flute", "voice": "flute", "loud": 0.62},
+"hand_drum": {"name": "Hand Drum", "voice": "drum", "loud": 0.9}
+},
+"tips": {"every": 20, "each": 3, "band": 2, "most_band": 3, "day": 150, "near": 14}
+}

@@ -6,6 +6,8 @@ extends AudioStreamPlayer
 const BEAT := 0.6
 const RATE := 22050
 const HEAR := 46.0 ## blocks
+func _ready() -> void: bus = Sfx.music()
+
 const LEAD := [0, -1, 7, 9, -1, 7, 4, -1, 2, -1, 4, 7, -1, 4, 2, -1, 0, -1, 7, 9, 12, -1, 9, 7, 4, 7, -1, 4, 2, -1, 0, -1] ## half beats, in steps above C
 const BASS := [0, 0, -3, -3, -7, -7, -5, -5] ## one for each two beats
 var _task := -1

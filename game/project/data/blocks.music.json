@@ -1,0 +1,4 @@
+{"blocks": [
+{"id":"radio","name":"Radio","shape":"model","solid":false,"transparent":true,"light":0,"color":"#c8553d","hardness":0.6,"tool":"axe","tier":0,"drops":[{"item":"radio","count":1,"chance":1.0}],"piece":true,"model":"radio","boxes":[[2,0,5,14,9.6,11]],"turns":4,"use":"music","states":[{"name":"playing","model":"radio_on","light":4}],"hint":"Choose a station"},
+{"id":"record_player","name":"Record Player","shape":"model","solid":true,"transparent":true,"light":0,"color":"#7b5234","hardness":0.6,"tool":"axe","tier":0,"drops":[{"item":"record_player","count":1,"chance":1.0}],"piece":true,"model":"record_player","boxes":[[1,0,1,15,8,15]],"turns":4,"use":"music","states":[{"name":"loaded","model":"record_player_loaded"},{"name":"playing","model":"record_player_on"}],"hint":"Play a record"}
+]}
