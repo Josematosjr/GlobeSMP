@@ -2,10 +2,10 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 5 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.7.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "aeris", "arena", "games"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
@@ -52,8 +52,12 @@ func _ready() -> void:
 	_load_items()
 	_load_planets()
 	_load_places()
-	animals = read_json("animals").animals
-	for a in animals: animal_by_id[a.id] = a
+	for a in read_json("animals").animals: # one listed again changes the earlier one, like items
+		if animal_by_id.has(a.id): animal_by_id[a.id].merge(a, true)
+		else:
+			animal_by_id[a.id] = a
+			animals.append(a)
+	for a in animals: Creatures.ready(a)
 	tutorial = read_json("tutorial").steps
 	rules = read_json("rules")
 	intro = read_json("intro").lines
@@ -61,11 +65,11 @@ func _ready() -> void:
 ## Client and server only play together when they hold the same data and the same terrain code.
 func _hash() -> String:
 	var all := ""
-	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial"]:
+	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial", "trade", "towns"]:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
-	for f in ["earth.map", "oruna.map", "crash_sites.json"] + PLACE_FILES:
+	for f in ["earth.map", "oruna.map", "crash_sites.json", "combat.json"] + PLACE_FILES:
 		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 

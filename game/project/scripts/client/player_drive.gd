@@ -314,7 +314,7 @@ func _sub(v: Dictionary, dt: float) -> void:
 
 ## Mouse movement at the controls. Always used up here: with a button held it looks around, otherwise it turns the ship.
 func _drive_mouse(rel: Vector2, k: float) -> bool:
-	if chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
+	if Controls.pad or chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
 	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * float(c.opt.ship_sens) * (2.5 if view.body < 0 else 1.7)).limit_length(1.0)
 	return true
 

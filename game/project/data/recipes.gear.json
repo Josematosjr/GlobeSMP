@@ -1,0 +1,11 @@
+{"recipes": [
+{"id": "steel_hammer", "station": "crafting_table", "time": 0, "in": [{"item": "steel_block", "count": 2}, {"item": "steel_ingot", "count": 4}, {"item": "stick", "count": 2}], "out": {"item": "steel_hammer", "count": 1}},
+{"id": "tungsten_hammer", "station": "crafting_table", "time": 0, "in": [{"item": "tungsten_block", "count": 2}, {"item": "steel_ingot", "count": 6}, {"item": "stick", "count": 2}], "out": {"item": "tungsten_hammer", "count": 1}},
+{"id": "steel_spade", "station": "crafting_table", "time": 0, "in": [{"item": "steel_block", "count": 1}, {"item": "steel_ingot", "count": 4}, {"item": "stick", "count": 2}], "out": {"item": "steel_spade", "count": 1}},
+{"id": "tungsten_spade", "station": "crafting_table", "time": 0, "in": [{"item": "tungsten_block", "count": 1}, {"item": "steel_ingot", "count": 6}, {"item": "stick", "count": 2}], "out": {"item": "tungsten_spade", "count": 1}},
+{"id": "lumber_saw", "station": "crafting_table", "time": 0, "in": [{"item": "steel_block", "count": 1}, {"item": "steel_ingot", "count": 6}, {"item": "wiring", "count": 2}, {"item": "seal", "count": 2}, {"item": "fuel_cell", "count": 2}], "out": {"item": "lumber_saw", "count": 1}},
+{"id": "excavator_drill", "station": "crafting_table", "time": 0, "in": [{"item": "titanium_block", "count": 1}, {"item": "tungsten_ingot", "count": 6}, {"item": "circuit", "count": 2}, {"item": "seal", "count": 2}, {"item": "fuel_cell", "count": 4}], "out": {"item": "excavator_drill", "count": 1}},
+{"id": "parachute", "station": "crafting_table", "time": 0, "in": [{"item": "#wool", "count": 4}, {"item": "stick", "count": 2}], "out": {"item": "parachute", "count": 1}},
+{"id": "glider", "station": "crafting_table", "time": 0, "in": [{"item": "#wool", "count": 8}, {"item": "light_hull", "count": 3}, {"item": "seal", "count": 2}], "out": {"item": "glider", "count": 1}},
+{"id": "jetpack", "station": "crafting_table", "time": 0, "in": [{"item": "titanium_ingot", "count": 8}, {"item": "light_hull", "count": 2}, {"item": "circuit", "count": 2}, {"item": "seal", "count": 4}, {"item": "fuel_cell", "count": 4}], "out": {"item": "jetpack", "count": 1}}
+]}
