@@ -56,20 +56,21 @@ func _head_parts(like: String, id: String, c: Color, hw: float, hh: float, hl: f
 		"brute": # a wide brow and horns that sweep out, forward and up
 			var hair := coat(p[1].lerp(c, 0.35), {"grain": "wool", "tone": 0.09})
 			b(hair, 0, top - 4.6, hz + 3.2, hw + 1.2, 6.4, 7.6, HEAD)
-			b(flat(p[1]), x + 0.8, hy + 4.0, hz + 1.4, 2.6, 2.6, 1.6, EAR, TW)
+			detail(func() -> void: b(flat(p[1]), x + 0.8, hy + 4.0, hz + 1.4, 2.6, 2.6, 1.6, EAR, TW))
 			var horn := flat(p[2]); var end := flat(p[2].lightened(0.3))
 			b(coat(p[1], {"tone": 0.05}), x + 0.6, top - 6.4, hz + 4.2, 3.0, 5.0, 5.0, HEAD, TW)
 			b(horn, x + 3.2, top - 6.2, hz + 4.6, 6.0, 4.0, 4.0, HEAD, {"twin": 1, "turn": Vector3(0, -0.2, -0.2)})
 			taper(horn, [[x + 5.4, top - 5.0, hz + 3.8, 3.8, 3.8, HEAD], [x + 9.0, top - 2.4, hz + 8.6, 3.0, 3.0, HEAD]], TW.merged({"caps": "start"}))
 			taper(end, [[x + 9.0, top - 2.4, hz + 8.6, 3.0, 3.0, HEAD], [x + 9.4, top + 3.0, hz + 12.0, 1.8, 1.8, HEAD], [x + 7.4, top + 7.0, hz + 13.6, 0.4, 0.4, HEAD]], TW.merged({"caps": "end"}))
-			b(hair, 0, hy - 3.6, hz + 4.4, 5.6, 4.6, 4.4, HEAD)
-			b(flat(Color("#fbf3e4")), 2.6, hy - 1.0, hf + 0.9, 1.1, 2.0, 1.1, HEAD, TW)
+			detail(func() -> void:
+				b(hair, 0, hy - 3.6, hz + 4.4, 5.6, 4.6, 4.4, HEAD)
+				b(flat(Color("#fbf3e4")), 2.6, hy - 1.0, hf + 0.9, 1.1, 2.0, 1.1, HEAD, TW))
 		"panther": # smooth ears, fangs
 			taper(flat(c, {"tip": p[1], "tip0": 0.8}), [[x - 1.7, top - 0.6, hz + 2.2, 3.4, 1.8, EAR], [x - 1.0, top + 2.8, hz + 1.8, 1.4, 1.2, EAR]], {"twin": 1, "caps": "end", "up": Vector3.BACK})
 			b(flat(Color("#f6efe6")), 1.7, hy - 1.3, hf + 2.2, 0.9, 1.7, 0.9, HEAD, TW)
 		"hound": # what it is made of shows in the neck
 			super(like, id, c, hw, hh, hl, hy, hz, hf, ear)
-			b(flat(p[3]), 1.6, hy - 1.2, hf + 3.4, 0.9, 1.6, 0.9, HEAD, TW)
+			detail(func() -> void: b(flat(p[3]), 1.6, hy - 1.2, hf + 3.4, 0.9, 1.6, 0.9, HEAD, TW))
 			for q in [[0.0, 5.6], [2.4, 4.2]]: taper(gem(0.65), [[q[0], top - 1.0, hz + 1.4, 2.0, 2.4, HEAD], [q[0] * 1.5, top + q[1] * 0.7, hz - q[1], 0.4, 0.4, HEAD]], {"twin": 1 if q[0] else -1, "caps": "end", "up": Vector3.BACK})
 
 func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: float, L: float, fw: float, fh: float) -> void:
@@ -83,7 +84,11 @@ func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: fl
 			var hy := leg + fh
 			taper(hair, [[0, back - 3.0, -L * 0.26, W - 0.8, 7.6, HIPS], [0, back - 1.6, -L * 0.1, W + 0.8, 10.0, CHEST, HIPS, 0.5], [0, hy - 2.0, L * 0.12, fw - 0.6, 12.0, CHEST], [0, hy - 2.4, L * 0.32, fw - 1.6, 10.6, CHEST], [0, hy - 4.4, L * 0.52, fw - 3.0, 6.0, CHEST]])
 			b(hair, fw * 0.5 + 0.2, leg + 1.0, L * 0.26, 1.8, fh - 3.0, 8.0, CHEST, TW)
-			for q in [[-L * 0.02, 5.4], [L * 0.14, 7.4], [L * 0.32, 6.0]]: taper(coat(p[1], {"tone": 0.08}), [[0, (hy + 3.0 if q[0] > 0.0 else back + 2.0), q[0] + 1.0, 4.0, 5.0, CHEST], [0, (hy + 3.0 if q[0] > 0.0 else back + 2.0) + q[1], q[0] - q[1] * 0.8, 0.8, 0.8, CHEST]], {"caps": "end", "up": Vector3.BACK})
+			for q in [[-L * 0.02, 5.4], [L * 0.14, 7.4], [L * 0.32, 6.0]]:
+				s.only = 0 if q[1] > 7.0 else 1
+				var at_: float = hy + 3.0 if q[0] > 0.0 else back + 2.0
+				taper(coat(p[1], {"tone": 0.08}), [[0, at_, q[0] + 1.0, 4.0, 5.0, CHEST], [0, at_ + q[1], q[0] - q[1] * 0.8, 0.8, 0.8, CHEST]], {"caps": "end", "up": Vector3.BACK})
+			s.only = 0
 		"panther":
 			var z := -L * 0.5
 			_limb(coat(c), Vector3(0, back - 2.0, z + 1.0), Vector3(0, back - 3.4, z - 6.0), 2.0, 1.9, TAIL)
@@ -94,4 +99,4 @@ func _body_parts(like: String, id: String, c: Color, leg: float, W: float, H: fl
 		"hound":
 			super(like, id, c, leg, W, H, L, fw, fh)
 			for q in [[-6.0, 3.0, HIPS], [-2.0, 4.0, HIPS], [2.4, 5.0, CHEST], [6.4, 4.4, CHEST]]: taper(gem(0.65), [[0, leg + (H if q[2] == HIPS else fh) - 0.8, q[0] + 1.0, 2.2, 3.0, q[2]], [0, leg + (H if q[2] == HIPS else fh) + q[1] * 1.1, q[0] - q[1] * 0.9, 0.4, 0.4, q[2]]], {"caps": "end", "up": Vector3.BACK})
-			for q in [[0.0, HIPS], [-0.3, HIPS]]: b(gem(0.45), W * 0.5 + 0.05, leg + H * 0.4, L * q[0], 0.7, 1.5, 3.6, q[1], {"twin": 1, "turn": Vector3(0.4, 0, 0)})
+			for q in [[0.0, HIPS], [-0.3, HIPS]]: detail(func() -> void: b(gem(0.45), W * 0.5 + 0.05, leg + H * 0.4, L * q[0], 0.7, 1.5, 3.6, q[1], {"twin": 1, "turn": Vector3(0.4, 0, 0)}))

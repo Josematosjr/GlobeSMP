@@ -135,3 +135,4 @@ static func apply(opt: Dictionary, view: View) -> void:
 static func fit(opt: Dictionary, vp: Viewport) -> void:
 	if is_level(opt.quality): opt.scale = sharpness(opt.quality, screen(), opt.ease)
 	vp.scaling_3d_scale = opt.scale
+	vp.mesh_lod_threshold = 1.0 / clampf(opt.scale, 0.4, 1.0) # a less sharp picture changes to the plain far shapes sooner: one dot of what is really drawn

@@ -14,6 +14,13 @@ static func _armour(a: MonsterShapes, rows: Array, side: String, zs: Array, from
 		a.plate(styles[i % styles.size()], rows, side, zs[i], zs[i + 1] - 1.0, from, to, thick, thick * 0.35)
 		if i: a.plate(a.gem(0.75), rows, side, zs[i] + 0.9, zs[i] - 0.4, from * 0.94, to * 0.94, thick * 0.5, thick * 0.5)
 
+## A body with rounded edges from near and plain ones from far away.
+static func _round(a: MonsterShapes, st: Dictionary, rows: Array, bev: float, o := {}) -> void:
+	if Creatures.huge(a.k):
+		a.detail(func() -> void: a.taper(st, rows, o.merged({"bev": bev})))
+		a.afar(func() -> void: a.taper(st, rows, o))
+	else: a.taper(st, rows, o)
+
 ## A spine of three pieces that leans back, lit at the tip.
 static func _spine(a: MonsterShapes, st: Dictionary, x: float, y: float, z: float, h: float, bone: int) -> void:
 	var o := UP if x == 0.0 else UP.merged({"twin": 1})
@@ -43,14 +50,14 @@ static func leviathan(a: MonsterShapes) -> void:
 	# the body, tail first, and the skull: broad behind, long and flat in front
 	var body := [[0, y + 1.4, -66, 3.6, 6.4, MonsterShapes.L_B3], [0, y + 1.0, -50, 8.6, 10.6, MonsterShapes.L_B2, MonsterShapes.L_B3, 0.4], [0, y + 0.8, -32, 16.0, 16.0, MonsterShapes.L_B1, MonsterShapes.L_B2, 0.4], [0, y + 0.8, -12, 24.0, 21.0, MonsterShapes.L_MID, MonsterShapes.L_B1, 0.4], [0, y + 1.4, 6, 28.0, 24.0, MonsterShapes.L_MID], [0, y + 1.8, 22, 26.0, 21.6, MonsterShapes.L_HEAD, MonsterShapes.L_MID, 0.45]]
 	var skull := [[0, y + 1.8, 22, 26.0, 21.6, MonsterShapes.L_HEAD, MonsterShapes.L_MID, 0.45], [0, y + 4.4, 34, 27.0, 16.0, MonsterShapes.L_HEAD], [0, y + 5.0, 46, 22.0, 13.0, MonsterShapes.L_HEAD], [0, y + 3.8, 60, 15.4, 9.0, MonsterShapes.L_HEAD], [0, y + 2.8, 72, 10.4, 5.6, MonsterShapes.L_HEAD]]
-	a.taper(skin, body + skull.slice(1), {"bev": 0.45})
+	_round(a, skin, body + skull.slice(1), 0.45)
 	var belly := [[0, y - 5.6, -36, 9.4, 5.6, MonsterShapes.L_B1, MonsterShapes.L_B2, 0.5], [0, y - 7.6, -12, 18.0, 7.6, MonsterShapes.L_MID, MonsterShapes.L_B1, 0.4], [0, y - 8.0, 8, 23.0, 9.0, MonsterShapes.L_MID], [0, y - 7.4, 24, 22.6, 9.0, MonsterShapes.L_HEAD, MonsterShapes.L_MID, 0.4]]
 	a.taper(dim, belly, {"skip": [Shaper.TOP]})
 	# the mouth: light deep in the throat, gums, a jaw of its own with a chin
 	a.b(gum, 0, y - 3.4, 47, 18.0, 1.6, 28.0, MonsterShapes.L_HEAD)
 	a.b(a.gem(0.9), 0, y - 7.0, 32.0, 15.0, 6.6, 3.0, MonsterShapes.L_HEAD)
 	var jaw := [[0, y - 8.4, 27, 23.4, 8.4, MonsterShapes.L_JAW], [0, y - 8.6, 42, 22.4, 7.0, MonsterShapes.L_JAW], [0, y - 7.6, 58, 15.4, 5.6, MonsterShapes.L_JAW], [0, y - 6.4, 69, 10.6, 4.6, MonsterShapes.L_JAW]]
-	a.taper(a.coat(c.lerp(pale, 0.3), {"tone": 0.04}), jaw, {"bev": 0.35})
+	a.taper(a.coat(c.lerp(pale, 0.3), {"tone": 0.04}), jaw, {})
 	a.taper(gum, [[0, y - 5.2, 32, 17.0, 1.6, MonsterShapes.L_JAW], [0, y - 5.2, 48, 15.4, 1.6, MonsterShapes.L_JAW], [0, y - 4.6, 66, 8.0, 1.6, MonsterShapes.L_JAW]])
 	for i in 6: # long and short ones take turns, the outer ones lean out
 		var z := 37.0 + i * 5.6
@@ -59,7 +66,7 @@ static func leviathan(a: MonsterShapes) -> void:
 		var l: float = [3.6, 5.6, 4.2, 6.4, 4.6, 5.0][i]
 		a.taper(tooth, [[up[1] * 0.5 - 1.6, up[0] - up[2] * 0.5 + 0.8, z, 2.3, 2.8, MonsterShapes.L_HEAD], [up[1] * 0.5 - 1.0, up[0] - up[2] * 0.5 - l, z - 0.8, 0.6, 0.7, MonsterShapes.L_HEAD]], UP.merged({"twin": 1}))
 		if i < 5: a.taper(tooth, [[low[1] * 0.5 - 1.6, low[0] + low[2] * 0.5 - 0.6, z + 2.6, 2.1, 2.6, MonsterShapes.L_JAW], [low[1] * 0.5 - 1.2, low[0] + low[2] * 0.5 + l * 0.8, z + 2.0, 0.6, 0.7, MonsterShapes.L_JAW]], UP.merged({"twin": 1}))
-	for x in [1.6]: a.taper(tooth, [[x, y + 0.8, 71.4, 1.9, 2.0, MonsterShapes.L_HEAD], [x, y - 4.4, 71.0, 0.6, 0.7, MonsterShapes.L_HEAD]], UP.merged({"twin": 1}))
+	a.detail(func() -> void: for x in [1.6]: a.taper(tooth, [[x, y + 0.8, 71.4, 1.9, 2.0, MonsterShapes.L_HEAD], [x, y - 4.4, 71.0, 0.6, 0.7, MonsterShapes.L_HEAD]], UP.merged({"twin": 1})))
 	# eyes far back under a brow that ends in a horn
 	a.b(a.flat(c.darkened(0.55)), 12.0, y + 4.2, 38.4, 2.6, 5.4, 9.0, MonsterShapes.L_HEAD, {"twin": 1, "turn": Vector3(0, -0.16, 0)})
 	a.s.plate({"c": a.p[2], "fine": 1.0, "eye": a.p[2], "pupil": BeastShapes.DARK, "white": 0.72, "shine": [0, 0, 1.0]}, a.v(13.44, y + 6.8, 38.6), Vector3(1, 0, 0.16), Vector3(0, 1, 0.12), 6.4 * a.px, 3.4 * a.px, MonsterShapes.L_EYES, 0)
@@ -142,17 +149,19 @@ static func serpent(a: MonsterShapes) -> void:
 	var V := [MonsterShapes.V_B5, MonsterShapes.V_B4, MonsterShapes.V_B3, MonsterShapes.V_B2, MonsterShapes.V_B1, MonsterShapes.V_MID, MonsterShapes.V_N1, MonsterShapes.V_N2, MonsterShapes.V_N3, MonsterShapes.V_HEAD]
 	var body := [[0, y + 0.6, -79, 1.6, 3.0, V[0]], [0, y + 0.3, -63, 5.4, 7.0, V[1], V[0], 0.5], [0, y, -50, 8.6, 10.2, V[2], V[1], 0.5], [0, y, -36, 11.4, 12.8, V[3], V[2], 0.5], [0, y, -21, 13.6, 14.6, V[4], V[3], 0.5], [0, y, -6, 15.2, 16.0, V[5], V[4], 0.5],
 		[0, y, 8, 15.4, 16.2, V[5]], [0, y, 20, 14.4, 15.4, V[6], V[5], 0.5], [0, y, 33, 12.6, 13.6, V[7], V[6], 0.5], [0, y, 46, 11.0, 12.0, V[8], V[7], 0.5], [0, y + 0.6, 57, 11.6, 11.6, V[9], V[8], 0.5]]
-	a.taper(skin, body, {"bev": 0.4 if rich else 0.0, "caps": "start"})
+	_round(a, skin, body, 0.4, {"caps": "start"})
 	# skull: broad cheeks, a long snout that turns up at the end
 	var skull := [[0, y + 1.6, 55, 12.6, 11.4, V[9]], [0, y + 3.0, 63, 16.4, 11.6, V[9]], [0, y + 3.2, 70, 13.0, 8.4, V[9]], [0, y + 2.6, 79, 8.6, 5.6, V[9]], [0, y + 3.4, 86, 6.6, 4.8, V[9]]]
-	a.taper(a.coat(c, {"tone": 0.05}), skull, {"bev": 0.35 if rich else 0.0})
+	_round(a, a.coat(c, {"tone": 0.05}), skull, 0.35)
 	a.b(gum, 0, y - 3.0, 71, 8.0, 1.6, 24.0, V[9])
 	a.b(a.gem(0.9), 0, y - 4.6, 60.4, 7.6, 4.2, 2.0, V[9])
 	var jaw := [[0, y - 4.8, 56, 12.4, 5.4, MonsterShapes.V_JAW], [0, y - 5.0, 66, 11.4, 4.6, MonsterShapes.V_JAW], [0, y - 4.0, 77, 7.4, 3.4, MonsterShapes.V_JAW], [0, y - 3.0, 84, 5.0, 3.0, MonsterShapes.V_JAW]]
 	a.taper(lite, jaw)
 	a.taper(gum, [[0, y - 2.6, 60, 8.6, 1.2, MonsterShapes.V_JAW], [0, y - 2.2, 80, 4.6, 1.2, MonsterShapes.V_JAW]])
 	_teeth(a, bone, skull, 84.0, 68.0, 4 if rich else 3, 4.4, 1.0, V[9])
+	a.s.only = 1 if rich else 0
 	_teeth(a, bone, jaw, 82.0, 68.0, 4 if rich else 2, 3.4, -1.0, MonsterShapes.V_JAW)
+	a.s.only = 0
 	# eyes under a brow that runs out into long horns, swept back and up
 	for sg in [1.0, -1.0]: a.s.plate({"c": a.p[2], "fine": 1.0, "eye": a.p[2], "pupil": BeastShapes.DARK, "white": 0.7, "shine": [0, 0, 1.0]}, a.v(sg * 7.75, y + 4.4, 67.4), Vector3(sg, 0, 0.44), Vector3(0, 1, 0.1), 5.0 * a.px, 3.4 * a.px, MonsterShapes.V_EYES, 0)
 	a.taper(top, [[4.4, y + 7.8, 74, 2.4, 1.6, V[9]], [6.8, y + 8.6, 66, 4.4, 2.8, V[9]], [7.0, y + 9.4, 58, 3.6, 3.0, V[9]]], TW)
@@ -169,13 +178,15 @@ static func serpent(a: MonsterShapes) -> void:
 		var t: float = r[0] + r[2] * 0.5
 		var l: float = q[2] * (1.0 if rich else 1.7)
 		a.s.loft(web, [Shaper.at(0, (t - 1.0) * a.px, q[0] * a.px, a.px * 0.5, l * 0.62 * a.px, r[3], r[4], r[5]), Shaper.at(0, (t + q[1] * 0.62) * a.px, (q[0] - l * 0.5) * a.px, a.px * 0.4, l * 0.5 * a.px, r[3], r[4], r[5]), Shaper.at(0, (t + q[1]) * a.px, (q[0] - l * 0.95) * a.px, a.px * 0.2, l * 0.12 * a.px, r[3], r[4], r[5])], {"caps": "none", "up": Vector3.BACK})
-		if rich: a.s.loft(top, [Shaper.at(0, (t - 1.0) * a.px, (q[0] + l * 0.5) * a.px, a.px * 1.2, a.px * 1.3, r[3], r[4], r[5]), Shaper.at(0, (t + q[1] * 1.12) * a.px, (q[0] - l * 0.8) * a.px, a.px * 0.3, a.px * 0.4, r[3], r[4], r[5])], UP)
+		if rich: a.detail(func() -> void: a.s.loft(top, [Shaper.at(0, (t - 1.0) * a.px, (q[0] + l * 0.5) * a.px, a.px * 1.2, a.px * 1.3, r[3], r[4], r[5]), Shaper.at(0, (t + q[1] * 1.12) * a.px, (q[0] - l * 0.8) * a.px, a.px * 0.3, a.px * 0.4, r[3], r[4], r[5])], UP))
 	# a tail like a leaf, upright
 	for sg in [1.0, -1.0]:
 		a.taper(web, [[0, y + 0.6 + sg * 0.5, -70, 1.2, 7.0, V[0]], [0, y + 0.6 + sg * 8.0, -81, 0.9, 8.0, V[0]], [0, y + 0.6 + sg * 13.0, -92, 0.5, 1.6, V[0]]], UP)
 	for z in [46, 20, 2, -14, -29, -43] if rich else [44, 14, -10, -32]: # lamps along the side
 		var r := a.along(body, z)
+		a.s.only = 1 if rich and z in [20, -14, -43] else 0
 		a.taper(a.gem(0.8), [[r[1] * 0.5, r[0] - 0.4, z - 2.2, 1.0, 1.4, r[3], r[4], r[5]], [r[1] * 0.5 + 0.1, r[0] - 0.4, z + 2.2, 1.0, 3.0, r[3], r[4], r[5]]], TW)
+	a.s.only = 0
 	if not rich: return
 	a.detail(func() -> void:
 		_armour(a, body, "t", [55.0, 47.0, 39.0, 30.0, 21.0, 12.0, 3.0, -6.0, -15.0, -24.0, -33.0, -42.0, -51.0, -60.0], -0.66, 0.66, [top, step], 1.5)
@@ -219,9 +230,9 @@ static func kraken(a: MonsterShapes) -> void:
 	var spot := a.coat(c.lerp(pale, 0.35), {"grain": "plain"})
 	var HEAD := MonsterShapes.U_BODY
 	var BAG := MonsterShapes.U_TOP
-	a.taper(skin, [[0, 36, 1, 20, 20, HEAD], [0, 44, 2, 29, 28, HEAD], [0, 54, 2, 30, 29, HEAD], [0, 61, 0, 25, 24, HEAD]], {"up": Vector3.BACK, "bev": 0.4 if rich else 0.0})
+	_round(a, skin, [[0, 36, 1, 20, 20, HEAD], [0, 44, 2, 29, 28, HEAD], [0, 54, 2, 30, 29, HEAD], [0, 61, 0, 25, 24, HEAD]], 0.4, {"up": Vector3.BACK})
 	var bag := [[0, 55, 11, 20, 10, HEAD, BAG, 0.5], [0, 63, 5, 29, 22, HEAD, BAG, 0.7], [0, 71, -5, 36, 32, BAG], [0, 79, -18, 37, 35, BAG], [0, 87, -31, 29, 28, BAG], [0, 94, -42, 17, 16, BAG], [0, 99, -50, 6, 6, BAG]]
-	a.taper(a.coat(c, {"tone": 0.07, "tip": c.darkened(0.16), "tip0": 0.6}), bag, {"bev": 0.45 if rich else 0.0})
+	_round(a, a.coat(c, {"tone": 0.07, "tip": c.darkened(0.16), "tip0": 0.6}), bag, 0.45)
 	a.taper(step, [[14, 82, -26, 26, 4.0, BAG], [26, 84, -30, 23, 2.6, BAG], [36, 87, -38, 9, 1.2, BAG]], PAIR)
 	# eyes in rings that stand out to the sides, a heavy brow over them
 	for sg in [1.0, -1.0]:
@@ -236,7 +247,7 @@ static func kraken(a: MonsterShapes) -> void:
 		var first := MonsterShapes.U_FIRST + i * KNEES
 		var rows := [[0, 45, 3, 11, 11, HEAD]]
 		for j in way.size(): rows.append([0, way[j][1], way[j][0], way[j][2] * 1.12, way[j][2], first + mini(j, KNEES - 1)] + ([HEAD if j == 0 else first + j - 1, 0.5] if j < KNEES else []))
-		a.taper(tip, rows if rich else rows.slice(1), o.merged({"caps": "end", "bev": 0.3 if rich else 0.0}))
+		_round(a, tip, rows if rich else rows.slice(1), 0.3, o.merged({"caps": "end"}))
 		if not rich: continue
 		a.detail(func() -> void:
 			a.taper(top, rows.slice(1, 5).map(func(r): return [0, r[1] + r[4] * 0.42, r[2] + r[4] * 0.2, r[3] * 0.62, r[4] * 0.36] + r.slice(5)), o) # a ridge along the arm
