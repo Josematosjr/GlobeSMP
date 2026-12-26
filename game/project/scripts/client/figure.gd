@@ -23,7 +23,7 @@ const COVERS := {
 	"goggles": [],
 	"shawl": ["collar"],
 	"scarf": ["collar"],
-	"cape": [], "cloak": [], "backpack": ["hair_long"], "tech": ["hair_long"]}
+	"cape": [], "cloak": [], "backpack": ["hair_long"], "tech": ["hair_long"], "bow": ["collar"]}
 
 var far := false ## the light version for people 40 blocks away and more: no small pieces, no soft edges
 var bevel := 0.0
@@ -50,9 +50,11 @@ static func measure(look: Dictionary) -> Dictionary:
 	var s: Dictionary = Look.SPECIES[look.species]
 	# shoulders, waist, hips, depth, arm width, leg width
 	var q: Array = [[7.4, 6.7, 6.9, 4.0, 3.1, 3.35], [6.6, 5.7, 6.1, 3.6, 2.7, 2.95], [6.7, 5.4, 7.1, 3.9, 2.75, 3.4], [8.5, 6.6, 6.9, 4.4, 3.5, 3.4], [8.5, 8.3, 8.1, 5.2, 3.65, 3.9]][look.body]
+	if look.gender: q = [[6.5, 5.3, 6.9, 3.6, 2.6, 3.15], [6.0, 4.8, 6.2, 3.3, 2.4, 2.8], [6.7, 5.4, 7.6, 3.9, 2.75, 3.5], [7.1, 5.6, 6.9, 3.9, 2.95, 3.3], [7.5, 7.0, 8.0, 4.7, 3.2, 3.7]][look.body]
 	var w: float = s.w
 	var m := {"sh": q[0] * w * s.s, "wa": q[1] * w, "hp": q[2] * w, "td": q[3] * w, "aw": q[4] * w, "ad": q[4] * w * 1.1, "lw": q[5] * w, "ld": q[5] * w * 1.12, "head": 7.3 * s.head, "neck": 0.8 + s.neck, "th": 10.8, "al": 11.0 + s.leg * 0.4, "ll": 12.6 + s.leg}
 	m.tall = 0.95 + 0.01 * look.height
+	m.bust = [0.5, 0.4, 0.6, 0.45, 0.65][look.body] * w if look.gender else 0.0 ## how much further the chest comes forward
 	m.shoulder = m.ll + m.th
 	m.chin = m.shoulder + m.neck
 	return m
@@ -71,8 +73,8 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 		Vector3(0, d.chin + d.head * 0.45, d.head * 0.42), Vector3(0, d.chin - 1.5, d.head * 0.6)]
 	covered.clear()
 	if layers:
-		for z in COVERS.get({3: "", 4: "hood", 6: "cap"}.get(int(o.head), ""), []): covered[z] = true
-		for z in COVERS.get({1: "scarf", 2: "shawl"}.get(int(o.neck), ""), []): covered[z] = true
+		for z in COVERS.get({3: "", 4: "hood", 6: "cap", 11: "cap", 12: "cap"}.get(int(o.head), ""), []): covered[z] = true
+		for z in COVERS.get({1: "scarf", 2: "shawl", 7: "bow"}.get(int(o.neck), ""), []): covered[z] = true
 		for z in COVERS.get({3: "backpack", 4: "tech"}.get(int(o.back), ""), []): covered[z] = true
 	for i in 3:
 		for z in COVERS.get(gear_kind(gear[i]), []): covered[z] = true
@@ -307,12 +309,13 @@ func ty(k: float) -> float: return d.ll + d.th * k
 func shell(k0: float, k1: float, grow: float, patch: String, wide0 := 0.0, wide1 := 0.0, faces := []) -> void:
 	var rings := []
 	var at := [k1]
-	for k in [0.83, 0.38, 0.2]: if k < k1 - 0.04 and k > k0 + 0.04: at.append(k)
+	for k in ([0.83, 0.64, 0.46, 0.38, 0.2] if d.bust > 0 and not far else [0.83, 0.38, 0.2]): if k < k1 - 0.04 and k > k0 + 0.04: at.append(k)
 	at.append(k0)
 	for k in at:
 		var e: float = grow + lerpf(wide0, wide1, (k - k0) / maxf(0.01, k1 - k0))
 		var dz: float = d.td * 0.5 * (1.0 if k > 0.3 else 0.97)
-		rings.append([ty(k), girth(k) + e, dz + e, 0.0, 0.0, TORSO, HIPS, 0.0 if k > 0.3 else (0.5 if k > 0.15 else 1.0)])
+		var b: float = d.bust * {0.83: 0.55, 0.64: 1.0}.get(k, 0.0) * 0.5
+		rings.append([ty(k), girth(k) + e, dz + e + b, 0.0, -b, TORSO, HIPS, 0.0 if k > 0.3 else (0.5 if k > 0.15 else 1.0)])
 	tube(rings, faces if not faces.is_empty() else _spots(patch, d.sh, d.th * (k1 - k0), d.td), shine(patch) if patch else Color(0, 0, 0, 0))
 
 func _sides(part: String) -> Array: return ["front", "left", "back", "right", "top", "bottom"].map(func(s): return SkinArt.side(part, s))
@@ -370,6 +373,33 @@ func _lock(root: Vector3, out: Vector3, length: float, w := 1.4, bead := false) 
 	if side.length() < 0.1: side = Vector3.RIGHT
 	hs(pts, w, w * 0.72, w * 0.9, [HEAD, HAIR, HAIR, HAIR2], side.normalized(), "tips")
 	if bead: hb(pts[3], Vector3(w, 0.7, w) * 1.12, "gold", Vector3.ZERO, HAIR)
+
+## Thin strands in front of the ears, for hair that is tied back. only: 1 the right, -1 the left, 0 both.
+func _wisps(only := 0) -> void:
+	for k in [-1, 1]: if only in [0, k]: hs([Vector3(3.9 * k, 7.9, -4.3), Vector3(4.6 * k, 5.4, -4.5), Vector3(4.5 * k, 1.8, -4.3)], 1.3, 0.8, 0.8, [HEAD], Vector3(1, 0.5 * k, 0.2), "tips")
+
+## Hair with a parting in the middle that frames the face.
+func _parted() -> void:
+	_cap(9.0, 3.4, 1.0, 1.0)
+	_swept(0.0, 8.7, 5.0, 4)
+	for k in [-1, 1]: hs([Vector3(0.8 * k, 9.3, -3.6), Vector3(3.1 * k, 8.5, -4.8), Vector3(4.7 * k, 5.6, -4.6), Vector3(5.2 * k, 2.0, -4.0)], 2.4, 2.0, 1.1, [HEAD], Vector3(1, 0.5 * k, 0.2))
+
+## A strand that swings out and in on its way down.
+func _wave(root: Vector3, out: Vector3, length: float, w: float, odd: int, side: Vector3) -> void:
+	var pts := []
+	for i in 6: pts.append(root + Vector3(0, -length * i / 5.0, 0) + out * (0.45 + (0.55 if (i + odd) % 2 else -0.15)) + side * (0.35 if (i + odd) % 2 else -0.35))
+	hs(pts, w, w * 0.75, w * 0.55, [HEAD, HEAD, HAIR, HAIR, HAIR2], side, "tips")
+
+## Knots one under the other, tied at the end. bones: from the top to the bottom.
+func _braid(a: Vector3, b: Vector3, count: int, w: float, bones: Array) -> void:
+	for i in count:
+		if far and i % 2: continue
+		var t := float(i) / (count - 1)
+		var s := w * (1.0 - 0.35 * t)
+		hb(a.lerp(b, t), Vector3(s, absf(a.y - b.y) / count * (1.25 if not far else 2.4), s * 0.85), "tips" if i % 3 == 2 else "hair", Vector3(0, 0, 0.5 if i % 2 else -0.5), bones[mini(int(t * bones.size()), bones.size() - 1)], 0.75)
+	var end := b + (b - a).normalized() * 1.3
+	hb(end, Vector3(w * 0.75, 0.9, w * 0.75), "c3", Vector3.ZERO, bones[-1])
+	hb(end + (b - a).normalized() * 1.2, Vector3(w * 0.7, 1.8, w * 0.7), "tips", Vector3.ZERO, bones[-1], 0.6)
 
 func _hair() -> void:
 	zone = "ears"
@@ -470,6 +500,90 @@ func _hair() -> void:
 			for i in 7:
 				var a := -0.75 + i * 0.42
 				hb(Vector3(0, 7.4 + cos(a) * 2.2, -0.4 + sin(a) * 5.0 + 0.3), Vector3(1.9, 3.6 + sin(i * 0.52) * 1.5, 2.1), "tips" if i % 2 else "hair", Vector3(a * 0.9, 0, 0), HEAD, 1.0)
+		16: # pixie: short and close, a long fringe to one side
+			_cap(7.6, 4.6, 1.6, 0.7)
+			_swept(-0.9, 6.9, 4.2, 5)
+			for q in [[2.6, 5.6, 0.35], [0.6, 5.9, 0.3], [-1.6, 6.3, 0.2]]: hb(Vector3(q[0], q[1] + 1.2, -4.75), Vector3(2.4, 3.0, 0.9), "tips" if q[0] > 2 else "hair", Vector3(0.08, 0, q[2]))
+			for k in [-1, 1]: hs([Vector3(4.6 * k, 6.4, -3.2), Vector3(4.75 * k, 4.2, -3.4), Vector3(4.3 * k, 2.2, -3.7)], 1.5, 0.8, 0.8, [HEAD], Vector3(0, 0, 1), "tips")
+			for i in 4: hs([Vector3((i - 1.5) * 2.0, 5.2, 4.7), Vector3((i - 1.5) * 1.7, 1.2, 4.7)], 2.0, 1.2, 0.9, [HEAD], Vector3.RIGHT, "tips" if i % 2 else "")
+		17: # high ponytail
+			_cap(7.4, 4.6, 2.4, 0.8)
+			_swept(0.0, 7.2, 6.6, 5)
+			_wisps()
+			hb(Vector3(0, 9.4, 4.0), Vector3(2.8, 2.2, 2.2), "c3", Vector3(-0.6, 0, 0))
+			zone = "hair_long"
+			for i in 3: hs([Vector3((i - 1) * 1.0, 9.8, 4.6), Vector3((i - 1) * 1.7, 9.8, 7.0), Vector3((i - 1) * 1.9, 6.4, 8.4), Vector3((i - 1) * 1.8, 1.4, 8.0), Vector3((i - 1) * 1.2, -3.8 + absf(i - 1), 7.0)], 2.2, 1.6, 1.8, [HEAD, HEAD, HAIR, HAIR2], Vector3.RIGHT, "tips")
+		18: # one thick braid over the shoulder
+			_cap(7.4, 2.2, 0.8, 0.9)
+			_swept(0.8, 7.0, 3.6, 5)
+			_wisps(-1)
+			zone = "hair_hang"
+			hs([Vector3(-2.0, 2.4, 4.9), Vector3(2.4, 1.2, 4.9), Vector3(4.9, 0.2, 2.6), Vector3(5.0, -0.2, -1.4), Vector3(4.2, -0.9, -4.3)], 2.5, 2.3, 2.0, [HEAD])
+			_braid(Vector3(3.9, -2.0, -4.4), Vector3(3.5, -9.6, -4.5), 6, 2.5, [TORSO])
+		19: # twin tails
+			_cap(7.2, 4.2, 2.0, 0.9)
+			_swept(0.0, 6.6, 4.6, 5)
+			_wisps()
+			for k in [-1, 1]:
+				zone = "hair_top"
+				hb(Vector3(4.9 * k, 7.4, 1.4), Vector3(1.4, 2.0, 2.0), "c3", Vector3(0, 0, 0.3 * k))
+				zone = "hair_hang"
+				for j in 2: hs([Vector3(5.2 * k, 7.6, 0.8 + j * 1.3), Vector3(7.2 * k, 6.6, 1.0 + j * 1.5), Vector3(7.6 * k, 2.2, 1.0 + j * 1.6), Vector3(6.8 * k, -4.2 - j, 1.2 + j * 1.3)], 2.0, 1.5, 1.9, [HEAD, HAIR, HAIR2], Vector3(0, 0, 1), "tips")
+		20: # a bun low at the back
+			_cap(7.4, 3.6, 1.6, 0.8)
+			_swept(0.6, 7.2, 4.0, 5)
+			_wisps()
+			zone = "hair_hang"
+			hb(Vector3(0, 3.6, 6.0), Vector3(4.6, 4.2, 3.0), "hair", Vector3.ZERO, HEAD, 1.0, 1.0)
+			hb(Vector3(0, 3.6, 6.7), Vector3(2.8, 2.6, 2.6), "tips", Vector3(0, 0, 0.785), HEAD, 1.0, 0.6)
+			hb(Vector3(0, 3.6, 5.0), Vector3(5.0, 1.0, 1.4), "c3")
+		21: # two buns on top
+			_cap(6.4, 4.2, 2.0, 1.0)
+			_swept(0.0, 6.4, 4.4, 5)
+			_wisps()
+			for k in [-1, 1]:
+				hb(Vector3(3.5 * k, 10.7, 1.2), Vector3(3.5, 3.3, 3.5), "hair", Vector3(0.1, 0.3 * k, -0.25 * k), HEAD, 1.0, 1.0)
+				hb(Vector3(3.7 * k, 12.0, 1.2), Vector3(1.9, 1.1, 1.9), "tips", Vector3(0.1, 0.7, -0.25 * k), HEAD, 1.0, 0.4)
+				hb(Vector3(3.2 * k, 9.5, 1.2), Vector3(3.0, 0.8, 3.0), "c3", Vector3(0.1, 0.3 * k, -0.25 * k))
+		22: # long waves
+			_parted()
+			zone = "hair_long"
+			for i in 5: _wave(Vector3((i - 2) * 1.95, 6.4, 4.8), Vector3(0, 0, 1), 13.6 - absf(i - 2) * 1.0, 2.3, i % 2, Vector3.RIGHT)
+			zone = "hair_hang"
+			for k in [-1, 1]: for j in 3: _wave(Vector3(4.7 * k, 7.4, -2.8 + j * 2.4), Vector3(k, 0, 0), 9.4 + j * 1.6, 2.4, j % 2, Vector3(0, 0, 1))
+		23: # half up: tied at the crown, the rest falls straight
+			_cap(7.4, 3.2, 1.0, 0.8)
+			_swept(0.0, 7.2, 6.8, 5)
+			_wisps()
+			hb(Vector3(0, 8.0, 5.2), Vector3(3.0, 1.8, 1.6), "gold")
+			zone = "hair_long"
+			for i in 5: hs([Vector3((i - 2) * 1.95, 5.8, 4.8), Vector3((i - 2) * 2.0, 0.4, 5.2), Vector3((i - 2) * 2.0, -4.6, 5.3), Vector3((i - 2) * 1.9, -9.6 + absf(i - 2) * 0.8, 5.0)], 2.2, 1.8, 1.1, [HEAD, HAIR, HAIR2], Vector3.RIGHT, "tips")
+			for i in 2: _lock(Vector3((i - 0.5) * 1.5, 8.0, 5.6), Vector3((i - 0.5) * 0.3, 0.2, 1), 9.0, 1.9)
+			zone = "hair_hang"
+			for k in [-1, 1]: for j in 2: hs([Vector3(4.6 * k, 5.6, 0.8 + j * 2.0), Vector3(4.9 * k, 0.6, 1.0 + j * 2.0), Vector3(4.7 * k, -4.4, 1.6 + j * 1.8)], 2.1, 1.7, 0.9, [HEAD, HAIR], Vector3(0, 0, 1), "tips")
+		24: # one long braid down the back
+			_cap(7.4, 4.2, 1.8, 0.9)
+			_swept(0.0, 7.2, 4.4, 5)
+			_wisps()
+			zone = "hair_long"
+			hb(Vector3(0, 4.4, 5.3), Vector3(4.4, 3.4, 2.0), "hair", Vector3.ZERO, HEAD, 0.7)
+			_braid(Vector3(0, 2.0, 5.9), Vector3(0, -11.6, 6.0), 8, 2.9, [HEAD, HAIR, HAIR2])
+		25: # a round head of curls
+			_cap(7.4, 2.0, 0.6, 1.0)
+			for j in 5: for i in 5: # rows from the forehead to the back
+				if far and (i + j) % 2: continue
+				var r: float = h.call(i, j)
+				var x := (i - 2) * 2.15 + (0.5 if j % 2 else -0.5)
+				hb(Vector3(x, 9.7 - absf(x) * absf(x) * 0.075 + r * 0.5 - (0.9 if j in [0, 4] else 0.0), -4.0 + j * 2.2), Vector3.ONE * (2.5 + r * 0.5), "tips" if r > 0.75 else "hair", Vector3((r - 0.5) * 0.5, r * 0.5, (r - 0.5) * 0.5), HEAD, 1.0, 0.7)
+			zone = "hair_hang"
+			for k in [-1, 1]: for y in 4: for j in 4 if y < 3 else 3:
+				if far and (y + j) % 2: continue
+				var r: float = h.call(j + y * 5, 40 + k)
+				hb(Vector3((5.0 + r * 0.5 + (0.5 if y in [1, 2] else 0.0)) * k, 7.3 - y * 2.25, -3.0 + j * 2.3 + (0.9 if y % 2 else 0.0)), Vector3.ONE * (2.4 + r * 0.5), "tips" if r > 0.75 else "hair", Vector3((r - 0.5) * 0.5, r * 0.5, (r - 0.5) * 0.4), HEAD, 1.0, 0.7)
+			for y in 4: for i in 4:
+				if far and (y + i) % 2: continue
+				var r: float = h.call(i + y * 5, 47)
+				hb(Vector3((i - 1.5) * 2.3 + (0.5 if y % 2 else -0.5), 7.3 - y * 2.25, 5.3 + r * 0.5 + (0.4 if y in [1, 2] else 0.0)), Vector3.ONE * (2.5 + r * 0.5), "tips" if r > 0.75 else "hair", Vector3((r - 0.5) * 0.5, r * 0.5, (r - 0.5) * 0.4), HEAD, 1.0, 0.7)
 	zone = ""
 
 func _face_gear() -> void:
@@ -483,6 +597,15 @@ func _face_gear() -> void:
 		3: for k in [-1, 1]:
 			hb(Vector3(4.75 * k, 2.7, 0.3), Vector3(0.5, 0.9, 0.5), "gold")
 			hb(Vector3(4.8 * k, 1.9, 0.3), Vector3(0.7, 0.9, 0.7), "c3")
+		4: for k in [-1, 1]: # hoops
+			for q in [[0, 2.9, 1.5, 0.35], [0, 0.9, 1.5, 0.35], [-0.75, 1.9, 0.35, 2.0], [0.75, 1.9, 0.35, 2.0]]: hb(Vector3(4.85 * k, q[1], 0.3 + q[0]), Vector3(0.35, q[3], q[2]), "gold", Vector3.ZERO, HEAD, 1.0, 0.0)
+		5: for k in [-1, 1]:
+			hb(Vector3(4.8 * k, 2.8, 0.3), Vector3(0.4, 0.8, 0.4), "gold")
+			hb(Vector3(4.8 * k, 1.6, 0.3), Vector3(0.3, 1.8, 0.3), "gold")
+			hb(Vector3(4.8 * k, 0.2, 0.3), Vector3(0.8, 1.3, 0.8), "white", Vector3(0, 0.785, 0), HEAD, 1.0, 0.3)
+		6: for k in [-1, 1]:
+			hb(Vector3(4.8 * k, 2.7, 0.3), Vector3(0.5, 0.6, 0.6), "metal")
+			hb(Vector3(4.85 * k, 1.6, 0.3), Vector3(0.6, 1.7, 0.7), "blue", Vector3(0.785, 0, 0), HEAD, 1.0, 0.1)
 	zone = "face"
 	match int(o.head):
 		1, 2:
@@ -500,6 +623,13 @@ func _face_gear() -> void:
 		5:
 			for q in [[0, -4.35, 8.8, 0.6], [0, 4.35, 8.8, 0.6]]: hb(Vector3(q[0], 6.5, q[1]), Vector3(q[2], 1.3, q[3]), "c3")
 			for k in [-1, 1]: hb(Vector3(4.35 * k, 6.5, 0), Vector3(0.6, 1.3, 9.0), "c3")
+		9, 10: # glasses, dark or clear
+			for k in [-1, 1]:
+				if o.head == 10: hb(Vector3(2.1 * k, 4.0, -4.6), Vector3(3.2, 2.1, 0.4), "glass", Vector3.ZERO, HEAD, 1.0, 0.1)
+				else: for q in [[0, 1.2, 3.4, 0.45], [0, -1.2, 3.4, 0.45], [-1.5, 0, 0.45, 2.0], [1.5, 0, 0.45, 2.0]]: hb(Vector3(2.1 * k + q[0], 4.0 + q[1], -4.6), Vector3(q[2], q[3], 0.45), "hat", Vector3.ZERO, HEAD, 1.0, 0.0)
+				if o.head == 10: hb(Vector3(2.1 * k, 5.15, -4.65), Vector3(3.6, 0.5, 0.5), "hat", Vector3.ZERO, HEAD, 1.0, 0.0)
+				hb(Vector3(4.35 * k, 4.7, -1.9), Vector3(0.35, 0.5, 5.4), "hat", Vector3.ZERO, HEAD, 1.0, 0.0)
+			hb(Vector3(0, 4.4, -4.65), Vector3(1.0, 0.45, 0.4), "hat", Vector3.ZERO, HEAD, 1.0, 0.0)
 	zone = "hat"
 	match int(o.head):
 		4: # hood, open at the face
@@ -515,6 +645,40 @@ func _face_gear() -> void:
 			hb(Vector3(0, 8.3, 0.2), Vector3(9.2, 2.4, 9.2), "c1")
 			hb(Vector3(0, 7.4, -5.8), Vector3(7.4, 0.6, 3.2), "c3", Vector3(-0.12, 0, 0))
 			hb(Vector3(0, 7.5, 0.2), Vector3(9.4, 0.8, 9.4), "c2")
+		7: # a flower over the ear
+			var at := Vector3(5.9, 7.0, -2.4)
+			for i in 5:
+				var a := i * TAU / 5
+				hb(at + Vector3(0.25, cos(a) * 1.5, sin(a) * 1.5), Vector3(0.9, 1.9, 1.9), "hat" if i % 2 else "hat2", Vector3(a, 0, 0), HEAD, 1.0, 0.3)
+			hb(at + Vector3(0.6, 0, 0), Vector3(0.9, 1.3, 1.3), "gold", Vector3(0.785, 0, 0), HEAD, 1.0, 0.2)
+			hb(at + Vector3(0.1, -1.4, 1.9), Vector3(0.4, 1.0, 2.0), "leather", Vector3(0.5, 0, 0))
+		8: # a bow on top
+			for k in [-1, 1]:
+				hb(Vector3(1.9 * k, 10.9, 1.0), Vector3(3.0, 2.8, 1.3), "hat", Vector3(0, 0, 0.22 * k), HEAD, 0.75, 0.4)
+				hb(Vector3(2.1 * k, 10.9, 0.5), Vector3(1.6, 1.4, 0.9), "hat2", Vector3(0, 0, 0.22 * k), HEAD, 0.75, 0.2)
+			hb(Vector3(0, 10.7, 0.9), Vector3(1.2, 1.4, 1.7), "hat2")
+		11: # beret, pulled to one side
+			hb(Vector3(0, 7.9, 0.2), Vector3(9.3, 1.0, 9.3), "hat")
+			hb(Vector3(-0.7, 9.1, 0.4), Vector3(10.6, 2.0, 10.4), "hat", Vector3(0, 0, 0.13), HEAD, 0.92, 0.9)
+			hb(Vector3(-0.9, 10.4, 0.4), Vector3(7.6, 1.2, 7.4), "hat", Vector3(0, 0, 0.13), HEAD, 1.2, 0.5)
+			hb(Vector3(-1.0, 11.3, 0.4), Vector3(0.8, 1.0, 0.8), "hat2")
+		12: # wide hat with a ribbon
+			hb(Vector3(0, 8.0, 0.2), Vector3(15.2, 0.7, 15.2), "hat", Vector3(0.05, 0, 0.03), HEAD, 1.0, 0.3)
+			hb(Vector3(0, 9.7, 0.2), Vector3(8.8, 3.0, 8.8), "hat", Vector3.ZERO, HEAD, 1.1, 0.6)
+			hb(Vector3(0, 8.9, 0.2), Vector3(9.9, 1.0, 9.9), "hat2")
+			hb(Vector3(4.6, 9.2, 2.6), Vector3(1.0, 2.2, 2.2), "hat2", Vector3(0.785, 0, 0))
+		13: # tiara
+			for i in 5:
+				var a := (i - 2) * 0.42
+				hb(Vector3(sin(a) * 5.0, 8.2 + (1.3 - absf(i - 2) * 0.45), -cos(a) * 4.9), Vector3(1.0, 2.6 - absf(i - 2) * 0.6, 0.5), "gold", Vector3(0, -a, 0), HEAD, 1.3, 0.1)
+			for q in [[0, 7.6, -4.9, 9.6, 0.7, 0.6]]: hb(Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]), "gold")
+			for k in [-1, 1]: hb(Vector3(4.8 * k, 7.6, -2.6), Vector3(0.6, 0.7, 5.0), "gold")
+			hb(Vector3(0, 8.8, -5.2), Vector3(1.0, 1.0, 0.5), "hat2", Vector3(0, 0, 0.785), HEAD, 1.0, 0.15)
+		14: # crown
+			for q in [[0, -4.9, 10.4, 0.8], [0, 5.1, 10.4, 0.8], [-4.9, 0.1, 0.8, 9.6], [4.9, 0.1, 0.8, 9.6]]: hb(Vector3(q[0], 9.9, q[1]), Vector3(q[2], 1.6, q[3]), "gold")
+			for x in [-1, 0, 1]: for z in [-1, 0, 1]: if x or z:
+				hb(Vector3(4.7 * x, 11.5, 0.1 + 4.8 * z), Vector3(1.6, 1.8, 1.6), "gold", Vector3(0, 0.785, 0), HEAD, 1.2, 0.2)
+				if x == 0 or z == 0: hb(Vector3(5.35 * x, 9.9, 0.1 + 5.4 * z), Vector3(1.1, 1.1, 1.1), "hat2", Vector3(0, 0, 0.0), HEAD, 1.0, 0.3)
 	zone = ""
 
 # ------------------------------------------------------------------ clothes
@@ -537,7 +701,7 @@ func _collar(patch: String, high := 1.4, lining := "") -> void:
 ## An open jacket or coat. long is how far it hangs below the hips, 0 for a jacket.
 func _coat(patch: String, trim: String, long: float, gap := 2.6, low := 0.14) -> void:
 	zone = "coat"
-	var f: float = -d.td * 0.5 - 0.32
+	var f: float = -d.td * 0.5 - 0.32 - d.bust * 0.5
 	var y0 := ty(low)
 	var h: float = d.shoulder + 0.25 - y0
 	var ym := y0 + h * 0.5
@@ -572,9 +736,24 @@ func _robe(patch: String, middle: String, long: float) -> void:
 		tube([[top, hw * 0.5, f * 0.5, hw * 0.5 * k, f * 0.5, COAT_B, COAT_B, 0.0], [top - long, hw * 0.66, f * 0.62, hw * 0.64 * k, f * 0.78, COAT_B, COAT_B, 0.0]], _spots(patch, hw, long, f), shine(patch))
 	if middle: tube([[top + 0.2, 1.3, 0.3, 0.0, -f - 0.1, COAT_L, COAT_R, 0.5], [top - long + 0.8, 1.7, 0.3, 0.0, -f * 1.4 - 0.2, COAT_L, COAT_R, 0.5]], _spots(middle, 3, long, 1), shine(middle))
 
+## A skirt that follows the legs. wide is how far it stands out at the hem.
+func _skirt(patch: String, trim: String, long: float, wide: float) -> void:
+	zone = "coat"
+	var top: float = d.ll + 2.2
+	var hw: float = d.hp * 0.5 + 0.45
+	var f: float = d.td * 0.5 + 0.4
+	for k in [-1, 1]:
+		for s in [-1, 1]: # front, then back
+			var b := COAT_B if s > 0 else (COAT_R if k > 0 else COAT_L)
+			var ring := func(t: float, more := 0.0) -> Array:
+				var e: float = wide * t
+				return [top - long * t, (hw + e) * 0.5 + 0.05 + more, (f + e * 0.8) * 0.5 + 0.05 + more, (hw + e) * 0.5 * k, (f + e * 0.8) * 0.5 * s, HIPS, b, minf(1.0, t * 2.5)]
+			tube([ring.call(0.0), ring.call(0.4), ring.call(1.0)], _spots(patch, hw, long, f), shine(patch))
+			if trim: tube([ring.call(0.9, 0.12), ring.call(1.03, 0.14)], _spots(trim, hw, 1.2, f), shine(trim))
+
 func _straps(patch: String, buckle := "gold") -> void:
 	zone = "chest"
-	var f: float = d.td * 0.5 + 0.2
+	var f: float = d.td * 0.5 + 0.2 + d.bust * 0.7
 	for k in [-1, 1]:
 		for s in [-1, 1]: box(Vector3(d.sh * 0.29 * k, ty(0.6), f * s), Vector3(1.3, d.th * 0.82, 0.55), patch, TORSO, Vector3.ZERO, 1.0, 0.15)
 		box(Vector3(d.sh * 0.29 * k, d.shoulder + 0.1, 0), Vector3(1.35, 0.5, d.td + 0.9), patch, TORSO, Vector3.ZERO, 1.0, 0.15)
@@ -676,7 +855,7 @@ func _clothes() -> void:
 		9:
 			zone = "chest"
 			shell(0.24, 0.98, 0.45, "c2")
-			for k in [-1, 1]: box(Vector3(d.sh * 0.24 * k, ty(0.7), -d.td * 0.5 - 0.6), Vector3(d.sh * 0.4, d.th * 0.3, 0.6), "dark", TORSO)
+			for k in [-1, 1]: box(Vector3(d.sh * 0.24 * k, ty(0.7), -d.td * 0.5 - 0.6 - d.bust), Vector3(d.sh * 0.4, d.th * 0.3, 0.6), "dark", TORSO)
 			_collar("dark", 1.0)
 			zone = "arms"
 			sleeve(ARM_R, -0.04, 0.27, 0.8, "c1", 0.0, 0.25)
@@ -695,6 +874,76 @@ func _clothes() -> void:
 			sleeves(0.76, 0.82, 0.5, "c3")
 			_belt("c2", "gold")
 			_boots("c2")
+		11: # summer dress
+			_skirt("c1", "c3", 7.6, 2.2)
+			zone = "waist"
+			shell(0.2, 0.3, 0.35, "c3")
+			zone = "arms"
+			sleeves(-0.03, 0.2, 0.5, "c1", 0.0, 0.35)
+			_boots("c2", 0.9, 0.2)
+		12: # skirt, blouse and a short jacket
+			_skirt("c1", "", 6.4, 1.2)
+			_coat("c1", "c3", 0.0, 3.0, 0.24)
+			_collar("c1", 0.9, "c3")
+			zone = "arms"
+			sleeves(-0.03, 0.72, 0.35, "c1")
+			sleeves(0.7, 0.76, 0.5, "c3")
+			_boots("dark", 0.72, 0.3)
+		13: # tunic over leggings
+			_skirt("c1", "c3", 5.6, 1.1)
+			_belt("leather", "gold")
+			_collar("c1", 0.7, "c3")
+			zone = "arms"
+			sleeves(-0.03, 0.5, 0.35, "c1", 0.0, 0.3)
+			sleeves(0.46, 0.53, 0.75, "c3")
+			_boots("leather", 0.66, 0.32)
+		14: # overalls
+			_straps("c1")
+			zone = "chest"
+			shell(0.02, 0.44, 0.3, "c1")
+			box(Vector3(0, ty(0.52), -d.td * 0.5 - 0.35 - d.bust * 0.8), Vector3(d.sh * 0.62, d.th * 0.36, 0.6), "c1", TORSO)
+			box(Vector3(0, ty(0.5), -d.td * 0.5 - 0.65 - d.bust * 0.8), Vector3(2.4, 1.9, 0.4), "c3", TORSO, Vector3.ZERO, 1.0, 0.1)
+			zone = "legs"
+			legs(0.0, 0.72, 0.4, "c1", 0.0, 0.1)
+			legs(0.68, 0.74, 0.55, "c1")
+			_boots("leather", 0.78, 0.35)
+		15: # sportswear
+			zone = "chest"
+			shell(0.0, 0.12, 0.25, "c2")
+			_collar("c2", 0.7)
+			zone = "arms"
+			sleeves(0.7, 0.8, 0.22, "c2")
+			_boots("c3", 0.86, 0.35)
+			zone = "legs"
+			legs(0.94, 1.0, 0.5, "white")
+		16: # evening gown
+			_skirt("c1", "c3", 12.6, 2.6)
+			zone = "waist"
+			shell(0.22, 0.34, 0.35, "c3")
+			box(Vector3(d.hp * 0.3, ty(0.26), -d.td * 0.5 - 0.7), Vector3(1.6, 1.6, 0.6), "gold", TORSO, Vector3(0, 0, 0.785), 1.0, 0.2)
+			zone = "shoulder"
+			tube([[d.shoulder - 0.5, d.sh * 0.5 + 0.55, d.td * 0.5 + 0.5, 0.0, 0.0, TORSO, TORSO, 0.0], [d.shoulder - 2.2, d.sh * 0.5 + 0.8, d.td * 0.5 + 0.7 + d.bust, 0.0, 0.0, TORSO, TORSO, 0.0]], _spots("c1", 8, 2, 5), shine("c1"))
+		17: # wrap robe with wide sleeves and a broad sash
+			_skirt("c1", "c3", 10.6, 0.9)
+			zone = "waist"
+			shell(0.1, 0.36, 0.5, "c2")
+			shell(0.2, 0.26, 0.65, "c3")
+			box(Vector3(0, ty(0.26), d.td * 0.5 + 1.1), Vector3(4.6, 3.6, 1.6), "c2", TORSO)
+			_collar("c1", 0.8, "c3")
+			zone = "arms"
+			sleeves(-0.03, 0.45, 0.4, "c1")
+			sleeves(0.42, 0.82, 0.6, "c1", 0.0, 1.3)
+			sleeves(0.79, 0.85, 1.95, "c3")
+		18: # royal robe
+			_skirt("c1", "c3", 11.6, 1.6)
+			_coat("c1", "c3", 0.0, 3.4, 0.12)
+			_collar("c1", 2.4, "c3")
+			_belt("c3", "gold", "blue")
+			_pads("c1", "gold")
+			zone = "arms"
+			sleeves(0.28, 0.6, 0.35, "c1")
+			sleeves(0.56, 0.84, 0.55, "c2", 0.0, 0.6)
+			sleeves(0.8, 0.87, 1.2, "gold")
 	zone = ""
 
 # ------------------------------------------------------------------ accessories
@@ -722,6 +971,21 @@ func _accessories() -> void:
 		4:
 			zone = "chain"
 			box(Vector3(0, ty(0.62), -d.td * 0.5 - 0.5), Vector3(1.3, 1.5, 0.45), "gold", TORSO, Vector3(0, 0, 0.785))
+		5:
+			zone = "chain"
+			tube([[y + d.neck * 0.5 + 0.35, d.head * 0.3, d.head * 0.3, 0.0, 0.0, TORSO, TORSO, 0.0], [y + d.neck * 0.5 - 0.45, d.head * 0.3, d.head * 0.3, 0.0, 0.0, TORSO, TORSO, 0.0]], _spots("neck", 4, 1, 4), shine("neck"))
+			box(Vector3(0, y + 0.1, -d.head * 0.3 - 0.1), Vector3(0.9, 0.9, 0.4), "gold", TORSO, Vector3(0, 0, 0.785), 1.0, 0.1)
+		6:
+			zone = "chain"
+			for k in [-1, 1]: box(Vector3(d.sh * 0.13 * k, ty(0.86), -d.td * 0.5 - 0.2 - d.bust * 0.5), Vector3(0.4, d.th * 0.3, 0.4), "gold", TORSO, Vector3(-0.08 if d.bust else 0.0, 0, -0.5 * k), 1.0, 0.0)
+			box(Vector3(0, ty(0.7), -d.td * 0.5 - 0.45 - d.bust), Vector3(1.4, 1.4, 0.5), "gold", TORSO, Vector3(0, 0, 0.785), 1.0, 0.2)
+			box(Vector3(0, ty(0.7), -d.td * 0.5 - 0.7 - d.bust), Vector3(0.8, 0.8, 0.3), "blue", TORSO, Vector3(0, 0, 0.785), 1.0, 0.1)
+		7:
+			var at := Vector3(0, y - 0.5, -d.td * 0.5 - 0.7 - d.bust * 0.3)
+			for k in [-1, 1]:
+				box(at + Vector3(1.4 * k, 0, 0), Vector3(2.2, 2.1, 0.8), "neck", TORSO, Vector3(0, 0, 0.18 * k), 1.0, 0.3)
+				box(at + Vector3(0.8 * k, -1.9, 0.05), Vector3(1.0, 2.6, 0.5), "neck", TORSO, Vector3(0, 0, 0.25 * k))
+			box(at + Vector3(0, 0, -0.25), Vector3(1.0, 1.1, 0.8), "neck", TORSO)
 	zone = "shoulder"
 	if o.shoulder == 1:
 		for k in [[ARM_R, 1], [ARM_L, -1]]:
@@ -743,6 +1007,10 @@ func _accessories() -> void:
 	elif o.waist == 2:
 		shell(0.05, 0.24, 0.55, "c3")
 		box(Vector3(-d.hp * 0.36, d.ll - 2.6, -d.td * 0.5 - 0.8), Vector3(2.0, 6.0, 0.6), "c3", COAT_L, Vector3(0.04, 0, -0.06))
+	elif o.waist == 3:
+		shell(0.14, 0.42, 0.55, "leather")
+		shell(0.24, 0.3, 0.7, "gold")
+		box(Vector3(0, ty(0.27), -d.td * 0.5 - 0.9), Vector3(2.4, 2.4, 0.6), "gold", TORSO, Vector3.ZERO, 1.0, 0.2)
 	zone = "back"
 	var z: float = d.td * 0.5 + 0.9
 	match int(o.back):
@@ -769,6 +1037,13 @@ func _accessories() -> void:
 			for k in [-1, 1]:
 				box(Vector3(3.3 * k, y - 4.6, z + 1.4), Vector3(1.6, 5.4, 2.0), "back", TORSO)
 				box(Vector3(d.sh * 0.32 * k, ty(0.62), -d.td * 0.5 - 0.65), Vector3(1.1, d.th * 0.8, 0.5), "dark", TORSO)
+		5: # a bag at the side, its strap across the chest
+			box(Vector3(d.hp * 0.5 + 1.5, d.ll - 0.6, 0.4), Vector3(2.0, 4.6, 5.0), "back", HIPS, Vector3.ZERO, 1.05)
+			box(Vector3(d.hp * 0.5 + 1.7, d.ll + 0.8, 0.4), Vector3(2.0, 2.4, 5.3), "leather", HIPS)
+			box(Vector3(d.hp * 0.5 + 2.8, d.ll - 0.4, 0.4), Vector3(0.4, 1.0, 1.1), "gold", HIPS, Vector3.ZERO, 1.0, 0.1)
+			var a := atan2(d.sh * 0.95 + 1.0, d.th * 1.0)
+			for s in [-1, 1]: box(Vector3(0, ty(0.53), (d.td * 0.5 + 0.75 + (d.bust * 0.8 if s < 0 else 0.0)) * s), Vector3(1.1, d.th * 1.42, 0.5), "leather", TORSO, Vector3(0, 0, a * s * -1.0))
+			box(Vector3(-d.sh * 0.4, y + 0.35, 0), Vector3(1.3, 0.6, d.td + 2.0), "leather", TORSO)
 	zone = ""
 
 func _cape(w: float, l: float, flare: float) -> void:

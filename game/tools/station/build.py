@@ -909,7 +909,7 @@ def main():
         x, y, z = b[0] + math.sin(b[3]) * 1.2, b[1] - b[5] * 0.4, b[2] + math.cos(b[3]) * 1.2
         b += [round(float(L[int(y), int(z), int(x)]) / 15, 2) for L in (sky, lamp)]
     js = {"width": N, "floor": FLOOR, "palette": PALETTE, "spawn": places()["concourse"], "places": places(), "pads": pads(), "gates": d.gates, "parts": groups,
-          "banners": d.banners, "signs": d.signs, "fields": d.fields, "hologram": [C, 121.5, C, 8.5]}
+          "banners": d.banners, "signs": d.signs, "shops": d.shops, "spots": d.spots, "fields": d.fields, "hologram": [C, 121.5, C, 8.5]}
     with open(data + "station.json", "w") as f: json.dump(js, f, separators=(",", ":"))
     np.savez("/tmp/station_debug.npz", V=V, s=sky, l=lamp)
     print("done in %.0f s" % (time.time() - t))
