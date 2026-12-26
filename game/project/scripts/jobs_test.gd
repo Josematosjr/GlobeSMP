@@ -1,0 +1,66 @@
+class_name JobsTest
+## The rules and data of professions: `-- --selftest jobs`.
+
+static func run(ok: Callable) -> void:
+	Jobs.start()
+	var bad := []
+	for o in Jobs.book.offices:
+		if not o.has("at") and Quests.place(o.place).is_empty(): bad.append(o.id)
+		if Jobs.offers(o).is_empty(): bad.append(o.id + " offers nothing")
+	ok.call("every office has a place and work", bad.is_empty(), str(bad))
+	var worlds := {}
+	for o in Jobs.book.offices: worlds[Jobs.world(o)] = true
+	ok.call("there is an office on every world with people", worlds.size() == 6, str(worlds.keys()))
+	ok.call("close and far", Jobs.scope("earth", "earth") == "local" and Jobs.scope("meridian", "earth") == "local" and Jobs.scope("earth", "luna") == "near" and Jobs.scope("oruna", "mirel") == "near" and Jobs.scope("luna", "ashka") == "far")
+	for j in Jobs.all.values(): _job(ok, j)
+
+static func _job(ok: Callable, j: Dictionary) -> void:
+	var bad := []
+	var up := -1.0
+	for r in j.ranks:
+		if float(r.at) <= up or r.scope.any(func(v): return not j.counts.has(v)): bad.append(r.name)
+		up = float(r.at)
+	for v in j.vehicles:
+		var it := Data.item(v.item)
+		if it.is_empty() or not Ships.is_ship(v.item) or not Ships.SPEC.has(v.item) or int(it.vehicle.cargo) != 0 or int(it.vehicle.seats) != int(v.seats) or not it.get("bound", false): bad.append(v.item)
+	for e in j.events:
+		if e.text.is_empty() or (not e.has("hazard") and (e.answers.size() < 2 or e.answers.size() > 3 or e.answers.any(func(a): return a.say.length() > 28 or not a.has("tell")))): bad.append(e.id)
+		for a in e.get("answers", []):
+			if a.has("item") and not Data.items.has(a.item[0]): bad.append(a.item[0])
+			if a.has("rep") and not JSON.parse_string(FileAccess.get_file_as_string("res://data/reputation.json")).paths.any(func(q): return q.id == a.rep[0]): bad.append(a.rep[0])
+	for r in j.regulars: if not j.people.has(r.kind) or r.rides.is_empty(): bad.append(r.id)
+	ok.call(j.name + ": ranks, vehicles, moments and regulars fit together", bad.is_empty(), str(bad))
+
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var pays := {"local": [], "near": [], "far": []}
+	var kinds := {}
+	bad = []
+	for w in Jobs.HOME: for i in 260:
+		var pts := float(j.ranks[i % j.ranks.size()].at)
+		var pl := Space.planet(w)
+		var d := {"points": pts, "seats": Jobs.vehicles(j, pts)[-1].seats, "b": pl.index, "x": dice.randf() * pl.width, "z": pl.depth * dice.randf_range(0.2, 0.8), "first": "", "regs": {}, "rides": i % 6}
+		var t := Jobs.request(j, d, dice)
+		if t.from.is_empty() or t.to.is_empty() or (t.from.place == t.to.place): bad.append([w, i, "goes nowhere"])
+		else:
+			var sc := Jobs.scope(Jobs.world_of(t.from), Jobs.world_of(t.to))
+			if sc not in j.ranks[i % j.ranks.size()].scope: bad.append([w, sc, "not for this rank"])
+			if t.from.b != pl.index and w != "meridian": bad.append([w, "waits on another world"])
+			if int(j.people[t.who.kind].get("seats", 1)) >= int(d.seats): bad.append("too many for the seats")
+			if "{" in t.text or t.who.name == "": bad.append(t.text)
+			var b := Jobs.bill(j, t)
+			pays[sc].append([b.pay, b.pay + b.bonus + b.tip, t.limit])
+			kinds[t.who.kind] = kinds.get(t.who.kind, 0) + 1
+	ok.call("every request can be driven by who gets it", bad.is_empty(), str(bad.slice(0, 5)))
+	ok.call("all kinds of people ask", kinds.size() == j.people.size(), str(kinds))
+	for sc in pays:
+		pays[sc].sort_custom(func(a, b): return a[1] < b[1])
+		var l: Array = pays[sc]
+		var most: float = {"local": 170.0, "near": 210.0, "far": 330.0}[sc]
+		ok.call("%s pays little enough and enough" % sc, l.size() > 20 and l[0][0] >= 20 and l[-1][1] <= most, "%d rides, %d / %d / %d credits, %d to %d s" % [l.size(), l[0][1], l[l.size() / 2][1], l[-1][1], l.map(func(q): return q[2]).min(), l.map(func(q): return q[2]).max()])
+	ok.call("a day pays in full up to a limit, then half", Jobs.today(0, 100) == 100 and Jobs.today(float(Jobs.book.day) - 50, 100) == 75 and Jobs.today(5000, 100) == 50)
+	var n := 0
+	for w in Jobs.HOME: n += Jobs.served(w).size()
+	ok.call("there are many places to go", n > 250, str(n))
+	var same := Jobs.stop(Quests.place("earth_riviera_town"))
+	ok.call("a place always has the same stop", same == Jobs.stop(Quests.place("earth_riviera_town")), str(same))

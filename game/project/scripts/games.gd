@@ -13,6 +13,8 @@ const AWAY := 90.0 ## a place is kept this long for somebody who lost the connec
 static var haste := 6.0 if "--quick" in OS.get_cmdline_user_args() else 1.0 ## only for tests: waiting and thinking take a sixth of the time
 const CREW := ["Tamsin", "Orrel", "Vesk", "Ilo", "Marrow", "Pim", "Sable", "Quill", "Hodge", "Nerys", "Bram", "Zuri"] ## names of players run by the server
 
+const EMOTES := [["wave", "Hello!"], ["laugh", "Ha ha!"], ["think", "Hmm..."], ["clap", "Well played!"]] ## at a table: a movement and what stands over the head
+
 static var _data := {}
 static func data() -> Dictionary:
 	if _data.is_empty():

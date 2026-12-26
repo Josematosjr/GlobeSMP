@@ -13,7 +13,8 @@ const HELP := {
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
-	"event": ["[name]", "Something happens near you now"], "call": ["[name] [how it ends]", "Hear a distress call now"],
+	"idle": ["[minutes|off|usual]", "How long somebody may do nothing before they are let go"],
+	"event": ["[name] [which way it goes]", "Something happens near you now"], "treasure": ["", "A treasure map for you"], "fish": ["<kind>", "What bites next"], "call": ["[name] [how it ends]", "Hear a distress call now"],
 	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
@@ -224,6 +225,12 @@ func run(p: Dictionary, line: String) -> String:
 					out.append("%s: %d columns, %.1f MB, %d animals, %d water updates" % [Data.planets[b].name, st.columns, st.block_mb, s.beasts[b].size(), st.fluid])
 			return "\n".join(out)
 		"cost": return Meter.text()
+		"idle":
+			var i: ServerPart = s.part("idle")
+			if a.size() > 0:
+				if a[0] not in ["off", "usual"] and (not a[0].is_valid_float() or float(a[0]) < 2.0 or float(a[0]) > 1440.0): return "Use /idle <2 to 1440 minutes>, /idle off or /idle usual"
+				i.set_minutes({"off": 0.0, "usual": -1.0}.get(a[0], float(a[0])))
+			return "Whoever does nothing is let go after %s minutes." % snappedf(i.minutes(), 0.1) if i.minutes() > 0 else "Nobody is let go for doing nothing."
 		"enemies":
 			var c: ServerPart = s.part("creatures")
 			if a.is_empty(): return "Enemies are set to %s." % c.mode
@@ -232,9 +239,17 @@ func run(p: Dictionary, line: String) -> String:
 			if p.is_empty() or p.b < 0: return "Only on a world."
 			if a.is_empty() or not Data.animal_by_id.has(a[0]): return "Use /summon <creature> [count]. Names look like %s." % ", ".join(Data.animals.filter(func(k): return k.temper != "shy").slice(-8).map(func(k): return k.id))
 			return "Here: %d of %s." % [s.part("creatures").summon(p, a[0], clampi(int(a[1]) if a.size() > 1 else 1, 1, 12)), Data.animal_by_id[a[0]].name]
+		"fish":
+			if a.is_empty() or not Fishes.by_id.has(a[0]): return "One of: " + ", ".join(Fishes.by_id.keys())
+			s.part("fish").wish = a[0]
+			for l in s.part("fish").lines.values(): if not l.told: l.at = s.time + 1.0
+			return ""
+		"treasure":
+			if p.is_empty(): return "Only in the game."
+			return "" if s.part("treasure").draw(p) else "No room for another map, or no land near here."
 		"event":
 			if p.is_empty(): return "Only in the game."
-			return "" if s.part("events").happen(p, a[0] if a else "") else "Nothing can happen here."
+			return "" if s.part("events").happen(p, a[0] if a else "", int(a[1]) if a.size() > 1 else -1) else "Nothing can happen here."
 		"call":
 			if p.is_empty(): return "Only in the game."
 			return "" if s.part("calls").call_for(p, a[0] if a else "", int(a[1]) if a.size() > 1 else -1) else "Nobody calls from around here."

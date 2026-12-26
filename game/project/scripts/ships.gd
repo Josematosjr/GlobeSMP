@@ -6,6 +6,8 @@ const SPEC := {
 	"ship_wren": {"half": 4.7, "long": 5.2, "high": 3.3, "eye": Vector3(0, 2.12, -1.25), "cam": 13.5, "class": "Interceptor"},
 	"ship_heron": {"half": 6.6, "long": 7.2, "high": 4.9, "eye": Vector3(0, 2.6, -3.1), "cam": 19.0, "class": "Explorer"},
 	"ship_pelican": {"half": 7.6, "long": 9.6, "high": 6.4, "eye": Vector3(0, 3.75, -4.3), "cam": 25.0, "class": "Hauler"},
+	"taxi_cab": {"half": 4.4, "long": 6.0, "high": 4.3, "eye": Vector3(0, 2.3, -2.7), "cam": 16.0, "class": "Taxi"},
+	"taxi_liner": {"half": 5.6, "long": 8.6, "high": 5.2, "eye": Vector3(0, 2.8, -5.0), "cam": 22.0, "class": "Taxi"},
 	"rover": {"half": 1.75, "long": 2.7, "high": 3.4, "eye": Vector3(0, 2.02, -0.55), "cam": 8.5, "class": "Rover"},
 	"hovercraft": {"half": 1.6, "long": 2.6, "high": 2.1, "eye": Vector3(0, 1.5, -0.35), "cam": 8.0, "class": "Hovercraft"},
 	"otter": {"half": 1.9, "long": 3.7, "high": 3.0, "eye": Vector3(0, 1.62, -1.75), "cam": 9.5, "class": "Submarine"},

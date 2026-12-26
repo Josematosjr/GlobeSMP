@@ -272,7 +272,7 @@ func place(p: Dictionary, x: int, y: int, z: int) -> void:
 	s.broadcast("ship", s.ships[id])
 
 func may_fly(p: Dictionary, ship: Dictionary) -> bool:
-	return ship.owner == p.id or p.role == "admin" or (p.nation != "" and s.nations.nation_of_id(ship.owner) == p.nation)
+	return ship.owner == p.id or p.role == "admin" or (p.nation != "" and s.nations.nation_of_id(ship.owner) == p.nation) or s.part("jobs").rides(p, ship)
 
 func board(p: Dictionary, a: Array) -> void:
 	var ship: Dictionary = s.ships.get(str(a[0]), {})

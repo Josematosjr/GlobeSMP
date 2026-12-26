@@ -12,7 +12,7 @@ const PARTS := { # picture layout: size in 1/16 blocks (w, h, d) and uv corner
 	"leg_l": [Vector3(4, 12, 4), Vector2(16, 48)],
 }
 const S := Figure.S
-enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY, GLIDE, CHUTE, JET} ## the numbers sent over the network
+enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY, GLIDE, CHUTE, JET, FALL, HOOK, FLIP} ## the numbers sent over the network
 const NEAR := 40.0 ## blocks; further away the light mesh is drawn
 const PIVOT := Vector3(0, 0.95, 0) ## the body tips around this point when swimming and flying
 
@@ -360,8 +360,16 @@ var _sit := 0.0
 var _crouch := 0.0
 var _fly := 0.0
 var _aloft := 0.0
-var _with := GLIDE ## what they fly with, see gear.gd
-var _bend := 0.0
+var _with := 0 ## how they are in the air: GLIDE to FLIP, see air_moves.gd
+var _bend := 0.0 ## leaning to the side in the air
+var _nod := 0.0 ## and swinging forwards and backwards
+var _dives := 0.0
+var _turned := 0.0 ## how much of a tumble is done
+var _over := Vector2.ZERO ## which way it goes
+var _air_pose := {} ## the pose above, smoothed, so one way of flying goes over into the next
+var _air_tip := 0.0
+var hue := "" ## the colour of their nation, for wings and canopies
+var _sway := AirMoves.Sway.new()
 var _gear_view: GearView ## the open wing, canopy or flames
 var _prone := 0.0
 var _tilt := 0.0
@@ -379,6 +387,12 @@ var _skip := 0
 var eating := false ## holds what is in the hand to the mouth, see meal.gd
 var _eat := Vector2.ZERO ## how close the hand is to the mouth, and its speed
 var _meal := 0.0
+var playing := false ## sits at a table and plays, see orbit_board.gd: cards in the left hand, playing_act with the right one
+var has_cards := false
+var playing_act := ""
+var playing_t := 0.0
+var _cards := 0.0
+var _act := 0.0
 var on_bite := Callable() ## told where the mouth is with every bite
 var on_step := Callable() ## told how hard a foot came down, at a run or after a fall
 
@@ -395,7 +409,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	dt = minf(_owed, 0.1)
 	_owed = 0.0
 	_time += dt
-	var v: Vector3 = more.get("vel", [Vector3.ZERO, Vector3(0, 0, -4.4), Vector3(0, 0, -6), Vector3(0, 0, -2.6), Vector3.ZERO, Vector3.ZERO, Vector3(0, -2, 0), Vector3(0, 0, -3), Vector3.ZERO, Vector3(0, -2, -13), Vector3(0, -4, -2), Vector3(0, 3, -3)][clampi(anim, 0, 11)])
+	var v: Vector3 = more.get("vel", [Vector3.ZERO, Vector3(0, 0, -4.4), Vector3(0, 0, -6), Vector3(0, 0, -2.6), Vector3.ZERO, Vector3.ZERO, Vector3(0, -2, 0), Vector3(0, 0, -3), Vector3.ZERO, Vector3(0, -2, -13), Vector3(0, -4, -2), Vector3(0, 3, -3), Vector3(0, -36, 0), Vector3(0, 8, -6), Vector3(0, -36, -3)][clampi(anim, 0, FLIP)])
 	var fell := _vel.y
 	_vel = _vel.lerp(v, 1.0 - exp(-14.0 * dt))
 	var flat := Vector2(_vel.x, _vel.z)
@@ -413,17 +427,30 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_sit = near(_sit, 1.0 if anim == SIT else 0.0, 14, dt)
 	_crouch = near(_crouch, 1.0 if anim == CROUCH else 0.0, 13, dt)
 	_fly = near(_fly, 1.0 if anim == FLY else 0.0, 7, dt)
-	var up_there := anim in [GLIDE, CHUTE, JET]
-	if up_there: _with = anim
+	var up_there := anim >= GLIDE and anim <= FLIP
+	if up_there and _with != anim or not up_there and _with != 0:
+		if anim == CHUTE: _sway.reset(_vel)
+		if anim == FLIP: # over the side they drift to, or head over heels
+			_over = Vector2(0, signf(_vel.x)) if absf(_vel.x) > maxf(2.0, absf(_vel.z)) else Vector2(1.0 if _vel.z > 1.0 else -1.0, 0)
+			_turned = 0.0
+		if up_there: _with = anim
+		elif _aloft < 0.01: _with = 0
 	_aloft = near(_aloft, 1.0 if up_there else 0.0, 9, dt)
-	_bend = near(_bend, more.get("lean", clampf(_turn * 0.42, -0.8, 0.8) if anim == GLIDE else 0.0), 6, dt)
-	if up_there or _gear_view:
+	_dives = near(_dives, smoothstep(0.5, 1.2, -pitch) * smoothstep(37.0, 47.0, -_vel.y) if anim == FALL else 0.0, 5, dt)
+	if _with == FLIP: _turned = minf(1.0, _turned + dt / AirMoves.TUMBLE)
+	var hangs := _with == CHUTE and up_there
+	if hangs: _sway.step(dt, _vel)
+	_bend = near(_bend, _sway.a.x if hangs else more.get("lean", clampf(_turn * 0.42, -0.8, 0.8) if anim == GLIDE else (clampf(-_vel.x * 0.06, -0.6, 0.6) if anim == FALL else 0.0)), 14.0 if hangs else 6.0, dt)
+	_nod = near(_nod, _sway.a.y if hangs else 0.0, 14.0 if hangs else 6.0, dt)
+	if anim in [GLIDE, CHUTE, JET] or _gear_view:
 		if _gear_view == null:
 			_gear_view = GearView.new()
 			_gear_view.position = PIVOT
 			add_child(_gear_view)
-		_gear_view.step(dt, GearView.KINDS[anim - GLIDE] if up_there else "", _vel, _bend, more.get("push", 1.0))
-	hand.visible = not (up_there and anim != JET)
+		_gear_view.far = distance
+		_gear_view.hue = hue
+		_gear_view.step(dt, GearView.KINDS[anim - GLIDE] if anim in [GLIDE, CHUTE, JET] else "", _vel, Vector2(_bend, _nod), more.get("push", 1.0))
+	hand.visible = not (anim in [GLIDE, CHUTE])
 	_hold = near(_hold, 0.0 if hand_id in ["", "-"] else 1.0, 12, dt)
 	_turn = near(_turn, more.get("turn", 0.0), 12, dt)
 	_head = Vector2(near(_head.x, clampf(pitch, -1.35, 1.35), 22, dt), near(_head.y, clampf(more.get("head", 0.0), -1.35, 1.35), 22, dt))
@@ -488,19 +515,18 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _fly)
 	# ---- with something on the back: under a wing with the hands on its bar, on the lines of a canopy, or upright on two flames
 	if _aloft > 0.001:
-		var k := sin(_time * 1.6)
-		var pose := {Figure.ARM_R: Vector3(1.3, 0, 0.1), Figure.FORE_R: Vector3(0.55, 0, 0), Figure.ARM_L: Vector3(1.3, 0, -0.1), Figure.FORE_L: Vector3(0.55, 0, 0), Figure.TORSO: Vector3(0.1, 0, 0), Figure.HIPS: Vector3.ZERO,
-			Figure.LEG_R: Vector3(0.12 + k * 0.05, 0, 0.05), Figure.SHIN_R: Vector3(-0.3 - k * 0.06, 0, 0), Figure.LEG_L: Vector3(0.04 - k * 0.05, 0, -0.05), Figure.SHIN_L: Vector3(-0.18 + k * 0.06, 0, 0)}
-		if _with == CHUTE: pose = {Figure.ARM_R: Vector3(2.75, 0, 0.12), Figure.FORE_R: Vector3(0.25, 0, 0), Figure.ARM_L: Vector3(2.75, 0, -0.12), Figure.FORE_L: Vector3(0.25, 0, 0), Figure.TORSO: Vector3.ZERO, Figure.HIPS: Vector3.ZERO,
-			Figure.LEG_R: Vector3(0.35 + k * 0.1, 0, 0.07), Figure.SHIN_R: Vector3(-0.55, 0, 0), Figure.LEG_L: Vector3(0.12 - k * 0.1, 0, -0.07), Figure.SHIN_L: Vector3(-0.35, 0, 0)}
-		elif _with == JET: pose = {Figure.ARM_R: Vector3(-0.15, 0, 0.42 + k * 0.03), Figure.FORE_R: Vector3(0.45, 0, 0), Figure.ARM_L: Vector3(-0.15, 0, -0.42 - k * 0.03), Figure.FORE_L: Vector3(0.45, 0, 0), Figure.TORSO: Vector3(-0.06, 0, 0), Figure.HIPS: Vector3.ZERO,
-			Figure.LEG_R: Vector3(0.25 + k * 0.04, 0, 0.08), Figure.SHIN_R: Vector3(-0.7, 0, 0), Figure.LEG_L: Vector3(-0.12, 0, -0.08), Figure.SHIN_L: Vector3(-0.3, 0, 0)}
-		for b in pose: _p[b] = _p[b].lerp(pose[b], _aloft)
+		var pose := AirMoves.pose(_with, _time, _vel, _dives, _turned)
+		var k := 1.0 - exp(-14.0 * dt) if _aloft > 0.15 and not _air_pose.is_empty() else 1.0
+		for b in pose:
+			_air_pose[b] = _air_pose.get(b, Vector3.ZERO).lerp(pose[b], k)
+			_p[b] = _p[b].lerp(_air_pose[b], _aloft)
+		_air_tip = lerpf(_air_tip, AirMoves.tip(_with, _vel, _dives), 1.0 - exp(-8.0 * dt) if _aloft > 0.15 else 1.0)
 	# ---- sitting
 	if _sit > 0.001:
 		var pose := {Figure.LEG_R: Vector3(1.5, 0, 0.08), Figure.SHIN_R: Vector3(-1.4, 0, 0), Figure.LEG_L: Vector3(1.5, 0, -0.08), Figure.SHIN_L: Vector3(-1.4, 0, 0), Figure.ARM_R: Vector3(0.6, 0, 0.1), Figure.FORE_R: Vector3(0.85, 0, 0),
 			Figure.ARM_L: Vector3(0.6, 0, -0.1), Figure.FORE_L: Vector3(0.85, 0, 0), Figure.TORSO: Vector3(0.04 + sin(_time * 1.7) * 0.012, 0, 0), Figure.HIPS: Vector3.ZERO}
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _sit)
+		if playing or _cards > 0.01: _play(dt)
 	# ---- a fight
 	var weapon := -INF
 	var turned := 0.0
@@ -543,10 +569,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 
 	# ---- swimming
 	var tip := -clampf(speed / 30.0, 0, 1) * 1.1 * _fly * dirf
-	match _with:
-		GLIDE: tip -= (1.0 - clampf(atan2(_vel.y + 1.5, maxf(speed, 4.0)), -0.7, 0.6) * 0.7) * _aloft
-		CHUTE: tip -= clampf(_vel.z / 30.0, -0.2, 0.2) * -1.0 * _aloft
-		JET: tip -= (0.06 + clampf(speed / 20.0, 0, 0.4) * dirf) * _aloft
+	tip += (_air_tip + _nod) * _aloft
 	var rollz := 0.0
 	if _swim > 0.001:
 		var go := _vel.length()
@@ -572,6 +595,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	# ---- whatever hangs loose lags behind
 	var hang := clampf(0.05 + speed * 0.13 * maxf(0.0, dirf) - _vel.y * 0.07 * (_air + _swim * 0.6), -0.05, 2.1) + sin(_time * 1.3) * 0.02
 	hang = lerpf(hang, 0.35 + sin(_time * 1.9) * 0.14, _swim)
+	if _with >= FALL: hang = lerpf(hang, AirMoves.hang(_with, _time, _vel, _dives), _aloft)
 	if _sit > 0.5: hang = 0.0
 	var n := ceili(dt / 0.02)
 	for i in n:
@@ -626,6 +650,12 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
 	var tb := Basis(Vector3.BACK, _bend * _aloft) * Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz + turned)
 	var bob := Vector3(0, sin(_time * 2.1) * 0.05 * (1.0 - _prone) * _swim + sin(_time * 1.4) * 0.06 * _fly, 0)
+	if _with == FLIP and _turned < 1.0: tb = Basis(Vector3.RIGHT if _over.x else Vector3.BACK, smoothstep(0.0, 1.0, _turned) * TAU * (_over.x if _over.x else -_over.y)) * tb
+	if _with == CHUTE: # body and canopy swing around the middle of the cloth
+		var swing_ := Basis(Vector3.BACK, _bend * _aloft) * Basis(Vector3.RIGHT, _nod * _aloft)
+		bob += AirMoves.TOP - swing_ * AirMoves.TOP
+		if _gear_view: _gear_view.position = PIVOT + AirMoves.TOP - swing_ * AirMoves.TOP
+	elif _gear_view: _gear_view.position = PIVOT
 	skel.transform = Transform3D(tb.scaled(Vector3.ONE * fig.d.tall), PIVOT - tb * PIVOT + bob + Vector3(0, 0.12 * _swim * _prone * (1.0 - _dive), 0))
 
 	# ---- eyes
@@ -665,6 +695,33 @@ func _fight(dt: float, anim: int, _pitch: float) -> bool:
 	return blow or f.ready > 0.01 or f.guard > 0.01 or f.aim > 0.01 or f.kick > 0.01
 
 ## How high the arm is while hitting: quickly up, faster down and a little too far, then it settles.
+## Hands of somebody at a table.
+func _play(dt: float) -> void:
+	_cards = near(_cards, 1.0 if playing else 0.0, 9, dt)
+	_act = near(_act, 1.0 if playing_act != "" else 0.0, 13, dt)
+	var beat := sin(playing_t * 13.0)
+	var l := [Vector3(0.95, 0, 0.12), Vector3(1.05, 0, 0.35)] if has_cards else [Vector3(0.8, 0, 0.1), Vector3(0.6, 0, 0.4)]
+	var rest := [Vector3(0.8, 0, -0.05), Vector3(0.6, 0, -0.45)]
+	var r := rest
+	var body := 0.0
+	match playing_act:
+		"play": r = [Vector3(lerpf(0.9, 1.35, sin(minf(playing_t * 4.0, PI))), 0, -0.1), Vector3(0.25, 0, -0.1)]
+		"draw": r = [Vector3(1.25, 0, 0.25), Vector3(0.3, 0, 0)]
+		"call", "wave": r = [Vector3(2.75, 0, 0.35), Vector3(0.35, 0, 0.45 * beat)]
+		"think": r = [Vector3(1.0, 0, -0.2), Vector3(1.9, 0, -0.5)]
+		"laugh":
+			body = 0.16 + 0.07 * beat
+			_head.x = maxf(_head.x, 0.25)
+		"clap":
+			r = [Vector3(1.15, 0, -0.18 + 0.16 * beat), Vector3(0.6, 0, -0.3)]
+			if not has_cards: l = [Vector3(1.15, 0, 0.18 - 0.16 * beat), Vector3(0.6, 0, 0.3)]
+	var k := _cards * _sit
+	_p[Figure.ARM_L] = _p[Figure.ARM_L].lerp(l[0], k)
+	_p[Figure.FORE_L] = _p[Figure.FORE_L].lerp(l[1], k)
+	_p[Figure.ARM_R] = _p[Figure.ARM_R].lerp(rest[0].lerp(r[0], _act), k)
+	_p[Figure.FORE_R] = _p[Figure.FORE_R].lerp(rest[1].lerp(r[1], _act), k)
+	_p[Figure.TORSO].x += body * _act
+
 static func _chop(k: float) -> float:
 	if k < 0.34: return 1.0 - pow(1.0 - k / 0.34, 2.0)
 	if k < 0.54: return lerpf(1.0, -0.22, pow((k - 0.34) / 0.2, 1.6))

@@ -12,7 +12,7 @@ lost() {
 	bot Ann drops $p; bot Ann returns $p & local b=$!
 	for i in $(seq 400); do grep -q "is taken again" $D/returns.log 2>/dev/null && break; sleep 0.2; done
 	kill -9 $S; wait $S 2>/dev/null; wait $b
-	serve 3 $p; bot Ann refund $p; kill $S; wait $S 2>/dev/null
+	serve 3 $p; bot Ann refund $p; bot Ann tables $p; kill $S; wait $S 2>/dev/null
 }
 lent() {
 	local p=$((PORT + 2)); serve 4 $p
@@ -22,7 +22,7 @@ lent() {
 	serve 5 $p; bot Ann ashore $p; kill $S; wait $S 2>/dev/null
 }
 whole & A=$!; lost & B=$!; lent & C=$!; wait $A $B $C
-P="guest host drops returns refund aboard aboard2 ashore"
+P="guest host drops returns refund tables aboard aboard2 ashore"
 for p in $P; do grep -h "^ok\|^FAIL\|^RESULT\|SCRIPT ERROR" $D/$p.log | cut -c1-330 | uniq; done
 grep -h -A2 "ERROR" $D/*.log | head -20
 ! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = $(echo $P | wc -w) ] && echo "GAMES PASSED" || { echo "GAMES FAILED ($D)"; exit 1; }

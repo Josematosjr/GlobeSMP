@@ -103,9 +103,43 @@ static func _air(ok: Callable) -> void:
 		if h > start: worst = 99.0
 	ok.call("nobody gains height for nothing", worst < 0.0, "best second: %.2f blocks" % worst)
 	ok.call("and it stays below what the server allows", fastest < Gear.AIR_SPEED - 1.0, "%.1f blocks a second at most" % fastest)
+	_body_and_heat(ok)
 	var earth := Space.planet("earth")
 	var moon := Space.planet("luna")
 	ok.call("wings need air, a jetpack doesn't", Gear.ready(["glider", 1, 900], earth) and not Gear.ready(["glider", 1, 900], moon) and not Gear.ready(["parachute", 1, 0], moon) and Gear.ready(["jetpack", 1, 10], moon) and not Gear.ready(["jetpack", 1, 0], earth) and not Gear.ready(["oxygen_tank", 1, 0], earth))
+
+## Free fall, the heat of a jetpack, warm air and what a hook holds on to.
+static func _body_and_heat(ok: Callable) -> void:
+	var dt := 0.02
+	var ends := {}
+	for how in [["wide", 0.0, true], ["spread", 0.0, false], ["dive", 1.0, false]]:
+		var v := Vector3(0, -14, 0)
+		for i in 500: v = Gear.fall(v, Vector3(1, 0, 0), how[1], how[2], 1.0, 27.0, dt)
+		ends[how[0]] = v
+	ok.call("lying wide, spread out and head first fall at three speeds", absf(ends.wide.y + Gear.BRAKE) < 1.0 and absf(ends.spread.y + Gear.SPREAD) < 1.0 and absf(ends.dive.y + Gear.DIVE) < 1.5, str(ends))
+	ok.call("and drift slower than the server allows", ends.spread.x > 8.0 and ends.spread.x < 11.0 and ends.dive.x < ends.spread.x)
+	var from_dive := Vector3(0, -58, 0)
+	for i in 100: from_dive = Gear.fall(from_dive, Vector3.ZERO, 0.0, false, 1.0, 27.0, dt)
+	ok.call("spreading the arms brakes a dive", from_dive.y > -40.0 and from_dive.y < -Gear.SPREAD + 0.1, str(from_dive.y))
+	var early := Vector3(0, -14, 0)
+	var late := early
+	for i in 25:
+		early = Gear.fall(early, Vector3(1, 0, 0), 0.0, false, 0.0, 27.0, dt)
+		late = Gear.fall(late, Vector3(1, 0, 0), 0.0, false, 1.0, 27.0, dt)
+	ok.call("control comes with time", late.x > early.x * 2.0, "%.1f and %.1f" % [early.x, late.x])
+	var h := [0.0, false]
+	var up := 0.0
+	var pushes := 0.0
+	for i in 1500: # half a minute with the button held down
+		h = Gear.heat(h[0], h[1], true, dt)
+		up += (Gear.HOVER if h[1] else Gear.CLIMB) * dt
+		pushes += 0.0 if h[1] else dt
+	ok.call("a jetpack works in bursts", pushes > 12.0 and pushes < 24.0, "%.0f of 30 seconds, %.1f blocks a second on the way up" % [pushes, up / 30.0])
+	ok.call("a kick and a push stay below what the server allows", Gear.CLIMB + 2.0 < 16.0 and Gear.PULL_UP < 16.0)
+	ok.call("warm air carries a glider, but not for ever", Gear.rising(0.0, 20.0) > Gear.sink(Vector3(0, 0, -11), 1.0) + 1.0 and Gear.rising(Gear.WARM.x, 20.0) == 0.0 and Gear.rising(0.0, Gear.WARM.y) == 0.0)
+	var a := Gear.warm_spot(0, 5, 9)
+	ok.call("and rises at the same place for everybody", a == Gear.warm_spot(0, 5, 9) and a.x >= 5 * Gear.EVERY and a.x < 6 * Gear.EVERY and a != Gear.warm_spot(1, 5, 9))
+	ok.call("a hook holds on to blocks, not to air, water and grass", Gear.holds(Data.bid("stone")) and Gear.holds(Data.bid("oak_log")) and not Gear.holds(0) and not Gear.holds(Data.bid("water")) and not Gear.holds(Data.bid("tall_grass")))
 
 class Quiet: ## a server that only counts what it would send
 	var players := {}

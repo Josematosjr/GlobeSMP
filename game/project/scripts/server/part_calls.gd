@@ -154,10 +154,7 @@ func spot(p: Dictionary, k: Dictionary) -> void:
 func _pack(here: Array, o: Dictionary) -> void:
 	var life: ServerPart = s.part("creatures")
 	var sea: bool = o.c.where == "sea"
-	var world: String = Data.planets[o.b].id
-	var kinds := Data.animals.filter(func(a): return a.get("temper", "") == "hunter" and not a.get("huge", false) and (a.get("habitat", "") == "water") == sea and world in a.get("planets", [a.get("planet", world)]))
-	if kinds.is_empty(): kinds = Data.animals.filter(func(a): return a.id == ("reef_shark" if sea else "wolf"))
-	var kind: String = kinds[dice.randi() % kinds.size()].id
+	var kind: String = s.part("events").hunter(o.b, ["*"], sea)
 	for i in mini(2 + here.size(), 5):
 		var a := TAU * i / 5.0 + dice.randf()
 		var x: float = o.at[0] + cos(a) * 9.0

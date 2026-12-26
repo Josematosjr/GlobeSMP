@@ -12,6 +12,7 @@ var first := 0
 var last := {} ## how the round before ended: {seat, points, hands}
 
 func begin() -> void:
+	o = Orbit.new()
 	points = seats.map(func(_q): return 0)
 	first = rng.randi_range(0, seats.size() - 1)
 	_deal()
@@ -69,6 +70,7 @@ func _news(ev: Array, moved := true) -> void:
 	if moved and last.is_empty(): _turn()
 	var d := _table()
 	d.ev = ev
+	hub.tables.tell(self, "now", {"d": d})
 	for p in here(): say(p, "now", d.merged(_own(p)))
 
 func _own(p: Dictionary) -> Dictionary:
@@ -77,6 +79,9 @@ func _own(p: Dictionary) -> Dictionary:
 
 func _table() -> Dictionary:
 	return {"counts": o.hands.map(func(h): return h.size()), "top": o.top(), "world": o.world, "turn": o.turn, "dir": o.dir, "due": o.due, "bare": o.bare, "safe": o.safe, "deck": o.deck.size(), "ends": ends, "points": points, "last": last}
+
+func board() -> Dictionary: return _table() if phase in [Games.PLAY, Games.RESULTS] and not o.hands.is_empty() else {}
+func back(q: Dictionary) -> void: hub.tables.sit(self, who(q))
 
 func facts(p: Dictionary) -> Dictionary: return {"me": seats.find(seat(p.id)), "stack": o.stack} if o.hands.is_empty() else _table().merged(_own(p)).merged({"me": seats.find(seat(p.id)), "stack": o.stack})
 

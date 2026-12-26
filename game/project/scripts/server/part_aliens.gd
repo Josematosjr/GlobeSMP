@@ -142,7 +142,9 @@ func _present(p: Dictionary, q: AlienRound) -> void:
 
 # ---------------------------------------------------------------- the watch
 const WATCH := 48.0 ## blocks from which a guard sees danger and shoots
+const SCARE := 20.0 ## seconds people stay down because of something that neither hunts nor gets hit
 var _loaded := {} ## guard -> when they can shoot again
+var _danger := {} ## creature -> [when it last hunted, was hit or came, its health then, when it was last seen]
 var _watch := 0.0
 
 ## Guards of a town shoot at what hunts people there. Nothing is looked at where no player is.
@@ -160,28 +162,41 @@ func _guard(dt: float) -> void:
 			if seen.has(q[0]) or not Creatures.enemy(Data.animals[q[1].kind]): continue
 			seen[q[0]] = true
 			var a: Dictionary = q[1]
+			var aim := [a.x, a.y + Creatures.tall(Data.animals[a.kind]) * 0.6, a.z]
 			var best: AlienRound = null
 			var far := WATCH
 			for o in crowd(w):
-				if o.job != "patrol" or _loaded.get(w + str(o.i), 0.0) > now: continue
+				if o.job != "patrol": continue
 				o.go(s.time)
+				if o.doing() == "home": continue
 				var at := spot(o)
 				var d := Vector3(Space.wrap_dx(Data.planets[p.b], a.x - at[1]), a.y - at[2], a.z - at[3]).length()
-				if o.doing() != "home" and d < far:
+				if _loaded.get(w + str(o.i), 0.0) > now: d += WATCH * 0.5 # somebody who is ready goes first
+				if d < far or (best == null and d < WATCH * 1.5):
 					far = d
 					best = o
+			var shot := false
+			if best and _loaded.get(w + str(best.i), 0.0) <= now: shot = _fire(p.b, spot(best), aim)
+			if shot: _loaded[w + str(best.i)] = now + 1.4
+			# people only stay down as long as something is going on
+			var h: Array = _danger.get(q[0], [])
+			if h.is_empty() or a.hp < h[1] or a.mood not in ["roam", "leave"]: h = [now, a.hp, now]
+			h[2] = now
+			_danger[q[0]] = h
+			if now - h[0] > SCARE: continue
 			for r in s.players.values(): if r.ready and r.b == p.b: s.send(r, "aliens_alarm", [w, best.i if best else -1, a.x, a.y, a.z])
-			if best == null: continue
-			_loaded[w + str(best.i)] = now + 1.4
-			var at := spot(best)
-			var from := [at[1], at[2] + 1.45, at[3]]
-			var aim := [a.x, a.y + Creatures.tall(Data.animals[a.kind]) * 0.6, a.z]
-			if not _open_line(p.b, from, aim): # behind a wall or on a roof: over the top instead, or not at all
-				var side := Vector3(Space.wrap_dx(Data.planets[p.b], from[0] - aim[0]), 0, from[2] - aim[2]).limit_length(4.0)
-				from = [aim[0] + side.x, aim[1] + 8.0, aim[2] + side.z]
-				if not _open_line(p.b, from, aim): continue
-			var to := Vector3(Space.wrap_dx(Data.planets[p.b], aim[0] - from[0]), aim[1] - from[1], aim[2] - from[2]).normalized()
-			s.part("combat").shoot(p.b, from, to * 95.0, "bolt", {"foe": func(_q): return false, "name": "the town guard"})
+	for id in _danger.keys(): if now - _danger[id][2] > 60.0: _danger.erase(id)
+
+## A guard shoots. Behind a wall or on a roof: over the top instead. False when there is no way at all.
+func _fire(b: int, at: Array, aim: Array) -> bool:
+	var from := [at[1], at[2] + 1.45, at[3]]
+	if not _open_line(b, from, aim):
+		var side := Vector3(Space.wrap_dx(Data.planets[b], from[0] - aim[0]), 0, from[2] - aim[2]).limit_length(4.0)
+		from = [aim[0] + side.x, aim[1] + 8.0, aim[2] + side.z]
+		if not _open_line(b, from, aim): return false
+	var to := Vector3(Space.wrap_dx(Data.planets[b], aim[0] - from[0]), aim[1] - from[1], aim[2] - from[2]).normalized()
+	s.part("combat").shoot(b, from, to * 95.0, "bolt", {"foe": func(_q): return false, "name": "the town guard"})
+	return true
 
 ## Nothing solid between two places?
 func _open_line(b: int, from: Array, to: Array) -> bool:

@@ -25,6 +25,8 @@ static func files() -> Array:
 
 static func start() -> void:
 	if not all.is_empty(): return
+	Fishes.start()
+	Museum.start()
 	for f in files():
 		var d = JSON.parse_string(FileAccess.get_file_as_string(f))
 		assert(d is Dictionary, "bad data file " + f)
@@ -95,6 +97,7 @@ static func things(what: Variant, n: int) -> String:
 	if what == null or what == "": return "%d" % n
 	if what.begins_with("place:"): return place(what.substr(6)).get("name", "?")
 	if Data.animal_by_id.has(what): name = Data.animal_by_id[what].name.to_lower()
+	elif Fishes.by_id.has(what): name = Fishes.by_id[what].name.to_lower()
 	elif Data.planet_index.has(what): return Data.planets[Data.planet_index[what]].name
 	else: name = Data.item_name(what).to_lower()
 	return "%d x %s" % [n, name] if n > 1 else name

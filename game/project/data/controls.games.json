@@ -1,4 +1,5 @@
 {"controls": [
-{"when": "foot", "key": "1", "pad": "right", "name": "Put out the lights as the Stowaway", "asked": true},
-{"when": "foot", "key": "2", "pad": "down", "name": "Spring a leak as the Stowaway", "asked": true}
+{"when": "foot", "key": "1", "pad": "right", "name": "Say hello at a table, or lights out as the Stowaway", "asked": true},
+{"when": "foot", "key": "2", "pad": "down", "name": "Laugh at a table, or a leak as the Stowaway", "asked": true},
+{"when": "foot", "key": "C", "pad": "down", "name": "Call Last Light at a table", "asked": true}
 ]}

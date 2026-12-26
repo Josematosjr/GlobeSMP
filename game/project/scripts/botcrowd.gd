@@ -119,11 +119,13 @@ func _ready() -> void:
 				for s in busy: s.busy(b, n)
 	var all := 0.0
 	var most := 0.0
+	var foes := {}
+	for b in bots: for e in b.near(60.0): if Data.animals[e[1]].group != "herd": foes[e[0]] = true
 	for b in bots:
 		var kb: float = b.net.peer.host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA) / 1024.0 / t
 		all += kb
 		most = maxf(most, kb)
-	print("NET ", JSON.stringify({"average": snappedf(all / count, 0.1), "most": snappedf(most, 0.1)}))
+	print("NET ", JSON.stringify({"average": snappedf(all / count, 0.1), "most": snappedf(most, 0.1), "foes": foes.size()}))
 	print("lost ", bots.filter(func(b): return not b.net.online()).size())
 	end("")
 

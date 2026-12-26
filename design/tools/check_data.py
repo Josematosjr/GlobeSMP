@@ -25,7 +25,7 @@ def blk(x, w):
     if x not in bi: bad(f"{w}: unknown block {x}")
 pats = set("plain noise stone cobble brick planks log grass leaves sand ore glass metal panel crystal ice snow wool lamp crate furnace table".split())
 icons = set("pickaxe axe shovel sword hoe ingot lump gem stick food seed plate gear cell tank helmet suit part generic".split())
-kinds = set("oak birch spruce palm acacia cactus mushroom crystal spire dead jungle redwood cherry maple bamboo mangrove cypress bush log puff flat boulder hoodoo coral tubes vent berg icespike shards fanpile".split())
+kinds = set("oak birch spruce palm acacia cactus mushroom crystal spire dead jungle redwood cherry maple bamboo mangrove cypress bush log puff flat boulder hoodoo coral tubes vent berg icespike shards fanpile willow pine baobab coil".split())
 lands = set("rough river mesa canyon dune alp karst spire hex crack step volcano".split())
 wonder_kinds = set("region peak volcano crater table falls springs arch lake rift spires cavern".split())
 PLACES = L("places")["places"]
@@ -70,6 +70,13 @@ for p in P:
         if c["kind"] not in wonder_kinds: bad(f"{p['id']}: wonder kind {c['kind']}")
         [blk(c[k], str(c.get("id", c["kind"]))) for k in "abc" if c.get(k)]
         if set(c.get("biomes") or []) - names or c.get("biome", next(iter(names), "")) not in names: bad(f"{p['id']}: wonder biome {c}")
+    for c in p.get("hidden", []):
+        w = f"{p['id']}: hidden {c['kind']}"
+        if c["kind"] not in "giant sink garden heart bones star ring".split(): bad(w)
+        [blk(c[k], w) for k in "abc" if c.get(k)]
+        if set(c["biomes"] or []) - names or ("biome" in c and c["biome"] not in names): bad(f"{w}: landscape")
+        if "grows" in c: blk(c["grows"]["log"], w); c["grows"]["kind"] in kinds or bad(w)
+        if not c["say"] or any(n.count("%s") > 1 for n in c["names"]): bad(f"{w}: name")
     for k, v in p.get("ground", {}).items():
         if isinstance(v, str): blk(v, p["id"])
     for o in p["ores"]:

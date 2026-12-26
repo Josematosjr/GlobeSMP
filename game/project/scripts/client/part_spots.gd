@@ -21,6 +21,16 @@ func msg(kind: String, d: Variant) -> bool:
 				var up := _smoke()
 				up.scale = Vector3.ONE / d.node.scale.x
 				d.node.add_child(up)
+			if d.has("sign"):
+				var t := Label3D.new()
+				t.text = d.name
+				t.font_size = 48
+				t.pixel_size = 0.0027
+				t.outline_size = 0
+				t.modulate = Color("#1b2140")
+				t.position = Vector3(0, d.sign[0], d.sign[1]) / 16.0
+				t.visibility_range_end = 40.0
+				d.node.add_child(t)
 			add_child(d.node)
 			there[d.id] = d
 		"spot_gone":
@@ -32,6 +42,11 @@ func msg(kind: String, d: Variant) -> bool:
 			c.ui.tip("Found: " + (str(d[1]) if d[1] else "something"))
 		_: return false
 	return true
+
+## One of this shape that is there now, or {}. For films and parts that want to point at something.
+func one(kind: String) -> Dictionary:
+	for d in there.values(): if d.kind == kind: return d
+	return {}
 
 func step(dt: float) -> void:
 	if there.is_empty(): return
@@ -51,6 +66,12 @@ func step(dt: float) -> void:
 		if d.kind in FAR and far > FAR[d.kind]: d.node.visible = false
 		d.node.position = at
 		d.node.rotation.y = d.get("yaw", 0.0)
+		if d.has("solid") and far < 4.0 and c.player.veh == "" and absf(at.y - c.player.l.y) < 2.0:
+			var out := Vector2(c.player.l.x - at.x, c.player.l.z - at.z)
+			var gap: float = float(d.solid) - out.length()
+			if gap > 0.0 and out.length() > 0.01:
+				c.player.l.x += out.normalized().x * gap
+				c.player.l.z += out.normalized().y * gap
 		if look_at <= 0 and d.has("hint") and far < minf(best, float(d.get("reach", 3.6))):
 			best = far
 			near = d

@@ -318,7 +318,7 @@ func _blow(it: Dictionary, down: bool, click: bool) -> bool:
 
 func _dodge() -> bool:
 	var p: Player = c.player
-	if p.veh != "" or p.fly or not p.sit.is_empty() or p.view.body < 0 or (p.in_water and not p.ground) or fx.has("stun") or c.now - dodge_at < Arms.DODGE_TIME + Arms.DODGE_GAP: return false
+	if p.veh != "" or p.fly or p.falls or p.aloft != "" or not p.sit.is_empty() or p.view.body < 0 or (p.in_water and not p.ground) or fx.has("stun") or c.now - dodge_at < Arms.DODGE_TIME + Arms.DODGE_GAP: return false
 	if vigor < Arms.DODGE_COST:
 		mark.short = 0.5
 		return true
@@ -552,8 +552,10 @@ func step(dt: float) -> void:
 	var far := 1.0
 	if Arms.bow(it): far = lerpf(1.0, float(it.get("zoom", 1.0)), drawn())
 	elif aim > 0.0: far = float(it.get("zoom", 1.0))
+	var was := zoom
 	zoom = lerpf(zoom, far, 1.0 - exp(-13.0 * dt))
-	p.zoom = zoom
+	if absf(zoom - 1.0) < 0.002 and far == 1.0: zoom = 1.0
+	if zoom != was: p.zoom = zoom # the camera for photos uses it too
 	var a: Avatar = p.avatar
 	a.bits = bits()
 	a.set_off(off().get("id", ""))

@@ -26,9 +26,10 @@ static func add(name: String, from: int) -> void:
 		e[1] += 1
 		if n > e[2]: e[2] = n
 
-static func weigh(kind: String, data: Variant, to := 1) -> void:
+static func weigh(kind: String, data: Variant) -> void: if bytes: count(kind, var_to_bytes(data).size())
+static func count(kind: String, n: int, to := 1) -> void: ## n: bytes of one message
 	if not bytes: return
-	var n := var_to_bytes(data).size() * to
+	n *= to
 	if not sent.has(kind): sent[kind] = [0, 0]
 	sent[kind][0] += n
 	sent[kind][1] += to

@@ -1,0 +1,902 @@
+{
+"about": "What bites where. rare 1 to 4, cm shortest and longest, fight 0 to 3 how hard it pulls, when day or night. A new fish is one entry.",
+"fish": [
+{
+"id": "herring",
+"name": "Herring",
+"world": "earth",
+"biomes": [
+"ocean",
+"sea_shelf",
+"beach",
+"basalt_coast",
+"deep_ocean",
+"kelp_forest"
+],
+"rare": 1,
+"cm": [
+18,
+34
+],
+"fight": 0,
+"color": "#b9c7d6",
+"text": "Never seen alone. Does not know what alone means."
+},
+{
+"id": "mackerel",
+"name": "Mackerel",
+"world": "earth",
+"biomes": [
+"ocean",
+"sea_shelf",
+"beach",
+"basalt_coast",
+"deep_ocean",
+"kelp_forest"
+],
+"rare": 1,
+"cm": [
+25,
+48
+],
+"fight": 1,
+"color": "#5f8fa8",
+"text": "Striped, quick, and always a little late."
+},
+{
+"id": "sea_bass",
+"name": "Sea Bass",
+"world": "earth",
+"biomes": [
+"ocean",
+"sea_shelf",
+"beach",
+"basalt_coast",
+"deep_ocean",
+"kelp_forest"
+],
+"rare": 1,
+"cm": [
+30,
+80
+],
+"fight": 1,
+"color": "#93a0a8",
+"text": "The one that everybody says was bigger."
+},
+{
+"id": "cod",
+"name": "Cod",
+"world": "earth",
+"biomes": [
+"ocean",
+"sea_shelf",
+"frozen_sea",
+"deep_ocean"
+],
+"rare": 1,
+"cm": [
+40,
+110
+],
+"fight": 1,
+"color": "#a39a72",
+"text": "Has a beard and an opinion on boats."
+},
+{
+"id": "flounder",
+"name": "Flounder",
+"world": "earth",
+"biomes": [
+"ocean",
+"sea_shelf",
+"beach"
+],
+"rare": 1,
+"cm": [
+20,
+55
+],
+"fight": 0,
+"color": "#b39a6a",
+"text": "Both eyes on one side, so it only ever hears half the story."
+},
+{
+"id": "tuna_giant",
+"name": "Bluefin Tuna",
+"world": "earth",
+"biomes": [
+"ocean",
+"deep_ocean"
+],
+"rare": 3,
+"cm": [
+150,
+290
+],
+"fight": 3,
+"color": "#35557f",
+"text": "It does not get tired. You do."
+},
+{
+"id": "swordfish",
+"name": "Swordfish",
+"world": "earth",
+"biomes": [
+"deep_ocean",
+"ocean"
+],
+"rare": 3,
+"cm": [
+170,
+330
+],
+"fight": 3,
+"color": "#4a5f8c",
+"text": "Please hold the end without the sword."
+},
+{
+"id": "anglerfish",
+"name": "Anglerfish",
+"world": "earth",
+"biomes": [
+"deep_ocean"
+],
+"rare": 3,
+"cm": [
+25,
+90
+],
+"fight": 1,
+"color": "#4b3f4a",
+"text": "Brings its own lamp. Fishes for people who fish.",
+"when": "night"
+},
+{
+"id": "oarfish",
+"name": "Oarfish",
+"world": "earth",
+"biomes": [
+"deep_ocean"
+],
+"rare": 4,
+"cm": [
+400,
+900
+],
+"fight": 3,
+"color": "#d8dbe6",
+"text": "The reason why old maps have monsters on them.",
+"when": "night"
+},
+{
+"id": "kelp_perch",
+"name": "Kelp Perch",
+"world": "earth",
+"biomes": [
+"kelp_forest"
+],
+"rare": 1,
+"cm": [
+15,
+38
+],
+"fight": 0,
+"color": "#8a9c4a",
+"text": "Convinced that it is a leaf."
+},
+{
+"id": "leafy_dragon",
+"name": "Leafy Dragon",
+"world": "earth",
+"biomes": [
+"kelp_forest"
+],
+"rare": 3,
+"cm": [
+18,
+42
+],
+"fight": 0,
+"color": "#c9b44a",
+"text": "A leaf convinced that it is a fish."
+},
+{
+"id": "clown_wrasse",
+"name": "Clown Wrasse",
+"world": "earth",
+"biomes": [
+"coral_reef"
+],
+"rare": 1,
+"cm": [
+9,
+20
+],
+"fight": 0,
+"color": "#ff8a3c",
+"text": "Laughs at nothing. Nobody has asked why."
+},
+{
+"id": "parrotfish",
+"name": "Parrotfish",
+"world": "earth",
+"biomes": [
+"coral_reef"
+],
+"rare": 2,
+"cm": [
+30,
+70
+],
+"fight": 1,
+"color": "#3cc0b0",
+"text": "Eats stones and leaves beaches behind."
+},
+{
+"id": "moray",
+"name": "Moray",
+"world": "earth",
+"biomes": [
+"coral_reef",
+"basalt_coast"
+],
+"rare": 2,
+"cm": [
+80,
+200
+],
+"fight": 2,
+"color": "#9c8a3a",
+"text": "All smile, no shoulders."
+},
+{
+"id": "sunfish",
+"name": "Sunfish",
+"world": "earth",
+"biomes": [
+"ocean",
+"coral_reef"
+],
+"rare": 4,
+"cm": [
+120,
+320
+],
+"fight": 2,
+"color": "#c3ccd2",
+"text": "Somebody forgot to finish it. It does not mind.",
+"when": "day"
+},
+{
+"id": "arctic_char",
+"name": "Arctic Char",
+"world": "earth",
+"biomes": [
+"frozen_sea",
+"ice_cap",
+"tundra",
+"taiga"
+],
+"rare": 1,
+"cm": [
+30,
+75
+],
+"fight": 1,
+"color": "#d86a4a",
+"text": "Likes the water one degree warmer than ice."
+},
+{
+"id": "lantern_shark",
+"name": "Greenland Shark",
+"world": "earth",
+"biomes": [
+"frozen_sea",
+"ice_cap"
+],
+"rare": 4,
+"cm": [
+250,
+480
+],
+"fight": 3,
+"color": "#6b6f78",
+"text": "Older than the port that you sailed from.",
+"when": "night"
+},
+{
+"id": "brown_trout",
+"name": "Brown Trout",
+"world": "earth",
+"biomes": [
+"grassland",
+"temperate_forest",
+"taiga",
+"tundra",
+"desert",
+"savanna",
+"rainforest",
+"wetland",
+"mountains",
+"red_outback",
+"cherry_grove",
+"autumn_forest",
+"redwood_forest",
+"karst_forest",
+"canyonlands",
+"mangrove",
+"flower_meadow",
+"volcanic",
+"steppe",
+"scrubland",
+"oasis",
+"salt_flat"
+],
+"rare": 1,
+"cm": [
+20,
+60
+],
+"fight": 1,
+"color": "#a8783c",
+"text": "Will look at every fly you own before it says no."
+},
+{
+"id": "perch",
+"name": "Perch",
+"world": "earth",
+"biomes": [
+"grassland",
+"temperate_forest",
+"taiga",
+"tundra",
+"desert",
+"savanna",
+"rainforest",
+"wetland",
+"mountains",
+"red_outback",
+"cherry_grove",
+"autumn_forest",
+"redwood_forest",
+"karst_forest",
+"canyonlands",
+"mangrove",
+"flower_meadow",
+"volcanic",
+"steppe",
+"scrubland",
+"oasis",
+"salt_flat"
+],
+"rare": 1,
+"cm": [
+12,
+36
+],
+"fight": 0,
+"color": "#8fa03c",
+"text": "The first fish that most people catch, and it knows."
+},
+{
+"id": "carp",
+"name": "Carp",
+"world": "earth",
+"biomes": [
+"grassland",
+"temperate_forest",
+"taiga",
+"tundra",
+"desert",
+"savanna",
+"rainforest",
+"wetland",
+"mountains",
+"red_outback",
+"cherry_grove",
+"autumn_forest",
+"redwood_forest",
+"karst_forest",
+"canyonlands",
+"mangrove",
+"flower_meadow",
+"volcanic",
+"steppe",
+"scrubland",
+"oasis",
+"salt_flat"
+],
+"rare": 1,
+"cm": [
+35,
+100
+],
+"fight": 1,
+"color": "#b8924a",
+"text": "Lives longer than it needs to."
+},
+{
+"id": "pike",
+"name": "Pike",
+"world": "earth",
+"biomes": [
+"grassland",
+"temperate_forest",
+"taiga",
+"tundra",
+"desert",
+"savanna",
+"rainforest",
+"wetland",
+"mountains",
+"red_outback",
+"cherry_grove",
+"autumn_forest",
+"redwood_forest",
+"karst_forest",
+"canyonlands",
+"mangrove",
+"flower_meadow",
+"volcanic",
+"steppe",
+"scrubland",
+"oasis",
+"salt_flat"
+],
+"rare": 2,
+"cm": [
+50,
+135
+],
+"fight": 2,
+"color": "#6f8a3c",
+"text": "A log with teeth."
+},
+{
+"id": "catfish",
+"name": "Catfish",
+"world": "earth",
+"biomes": [
+"wetland",
+"mangrove",
+"rainforest",
+"savanna",
+"grassland"
+],
+"rare": 2,
+"cm": [
+60,
+230
+],
+"fight": 2,
+"color": "#6a5a4a",
+"text": "Tastes the river with its whole face.",
+"when": "night"
+},
+{
+"id": "sturgeon",
+"name": "Sturgeon",
+"world": "earth",
+"biomes": [
+"steppe",
+"grassland",
+"taiga",
+"temperate_forest"
+],
+"rare": 3,
+"cm": [
+140,
+400
+],
+"fight": 3,
+"color": "#7f7a72",
+"text": "Was here before the river was."
+},
+{
+"id": "salmon_king",
+"name": "King Salmon",
+"world": "earth",
+"biomes": [
+"taiga",
+"redwood_forest",
+"mountains",
+"tundra"
+],
+"rare": 2,
+"cm": [
+70,
+150
+],
+"fight": 2,
+"color": "#e0705a",
+"text": "Swims up waterfalls for fun. Also for other reasons.",
+"when": "day"
+},
+{
+"id": "piranha",
+"name": "Piranha",
+"world": "earth",
+"biomes": [
+"rainforest"
+],
+"rare": 2,
+"cm": [
+14,
+36
+],
+"fight": 1,
+"color": "#c0503c",
+"text": "Good at sharing, as long as it is you."
+},
+{
+"id": "arapaima",
+"name": "Arapaima",
+"world": "earth",
+"biomes": [
+"rainforest"
+],
+"rare": 4,
+"cm": [
+180,
+420
+],
+"fight": 3,
+"color": "#a04a3c",
+"text": "Breathes air, so it has all evening."
+},
+{
+"id": "koi",
+"name": "Koi",
+"world": "earth",
+"biomes": [
+"cherry_grove",
+"karst_forest"
+],
+"rare": 3,
+"cm": [
+40,
+90
+],
+"fight": 1,
+"color": "#ff9a5a",
+"text": "Looks expensive. Knows."
+},
+{
+"id": "mudskipper",
+"name": "Mudskipper",
+"world": "earth",
+"biomes": [
+"mangrove",
+"wetland"
+],
+"rare": 1,
+"cm": [
+8,
+25
+],
+"fight": 0,
+"color": "#8a7a5a",
+"text": "Has left the water and has regrets."
+},
+{
+"id": "ghost_carp",
+"name": "Desert Ghost",
+"world": "earth",
+"biomes": [
+"oasis",
+"desert",
+"salt_flat",
+"canyonlands",
+"red_outback"
+],
+"rare": 3,
+"cm": [
+12,
+40
+],
+"fight": 1,
+"color": "#f0ead6",
+"text": "Nobody can say how it got there, least of all the fish."
+},
+{
+"id": "glimmer_dart",
+"name": "Glimmer Dart",
+"world": "oruna",
+"biomes": [
+"shallow_sea",
+"teal_deep",
+"salt_shore",
+"glow_reef"
+],
+"rare": 1,
+"cm": [
+12,
+30
+],
+"fight": 0,
+"color": "#6fe0d8",
+"text": "Only visible while it is turning."
+},
+{
+"id": "teal_ribbon",
+"name": "Teal Ribbon",
+"world": "oruna",
+"biomes": [
+"shallow_sea",
+"teal_deep",
+"salt_shore",
+"glow_reef"
+],
+"rare": 1,
+"cm": [
+40,
+120
+],
+"fight": 1,
+"color": "#2fa6a0",
+"text": "Ties itself in knots when it is bored."
+},
+{
+"id": "sailback",
+"name": "Sailback",
+"world": "oruna",
+"biomes": [
+"teal_deep",
+"shallow_sea"
+],
+"rare": 2,
+"cm": [
+60,
+170
+],
+"fight": 2,
+"color": "#e09a4a",
+"text": "Goes faster when there is wind. There is no wind down there."
+},
+{
+"id": "void_koi",
+"name": "Void Koi",
+"world": "oruna",
+"biomes": [
+"teal_deep"
+],
+"rare": 3,
+"cm": [
+50,
+130
+],
+"fight": 2,
+"color": "#2b2f5a",
+"text": "Has stars on its back. They are not our stars.",
+"when": "night"
+},
+{
+"id": "crown_ray",
+"name": "Crown Ray",
+"world": "oruna",
+"biomes": [
+"glow_reef",
+"shallow_sea"
+],
+"rare": 3,
+"cm": [
+90,
+240
+],
+"fight": 2,
+"color": "#c88aff",
+"text": "Bows to nobody, mainly because it has no neck."
+},
+{
+"id": "deep_choir",
+"name": "Deep Choir",
+"world": "oruna",
+"biomes": [
+"teal_deep"
+],
+"rare": 4,
+"cm": [
+200,
+520
+],
+"fight": 3,
+"color": "#4fd0ff",
+"text": "Seven fish that agreed to be one. It hums.",
+"when": "night"
+},
+{
+"id": "glow_minnow",
+"name": "Glow Minnow",
+"world": "oruna",
+"biomes": [
+"glow_reef",
+"glow_marsh",
+"lantern_meadow"
+],
+"rare": 1,
+"cm": [
+5,
+14
+],
+"fight": 0,
+"color": "#b8ff8a",
+"text": "Put three in a jar and read a book. Then let them go."
+},
+{
+"id": "marsh_lung",
+"name": "Marsh Lung",
+"world": "oruna",
+"biomes": [
+"glow_marsh",
+"purple_swamp"
+],
+"rare": 2,
+"cm": [
+30,
+85
+],
+"fight": 1,
+"color": "#7a5a8a",
+"text": "Sighs when it is lifted out. Sighs when it is put back."
+},
+{
+"id": "amber_fin",
+"name": "Amber Fin",
+"world": "oruna",
+"biomes": [
+"amber_plains",
+"goldleaf_forest",
+"violet_highlands",
+"crystal_fields",
+"rust_desert",
+"domelands",
+"pale_cap",
+"mesa_lands",
+"bloom_thicket",
+"glow_marsh",
+"sky_isles",
+"hex_barrens",
+"crimson_grove",
+"obsidian_highlands",
+"glass_desert",
+"sulfur_basin",
+"redstone_mountains",
+"copper_highlands",
+"pale_forest",
+"ember_fields",
+"mushroom_forest",
+"glassleaf_wood",
+"purple_swamp",
+"lantern_meadow",
+"blue_moss",
+"blackwood",
+"petrified_forest"
+],
+"rare": 1,
+"cm": [
+18,
+52
+],
+"fight": 0,
+"color": "#f0b04a",
+"text": "The colour of the grass, so that the grass will like it."
+},
+{
+"id": "glass_pike",
+"name": "Glass Pike",
+"world": "oruna",
+"biomes": [
+"amber_plains",
+"goldleaf_forest",
+"violet_highlands",
+"crystal_fields",
+"rust_desert",
+"domelands",
+"pale_cap",
+"mesa_lands",
+"bloom_thicket",
+"glow_marsh",
+"sky_isles",
+"hex_barrens",
+"crimson_grove",
+"obsidian_highlands",
+"glass_desert",
+"sulfur_basin",
+"redstone_mountains",
+"copper_highlands",
+"pale_forest",
+"ember_fields",
+"mushroom_forest",
+"glassleaf_wood",
+"purple_swamp",
+"lantern_meadow",
+"blue_moss",
+"blackwood",
+"petrified_forest"
+],
+"rare": 2,
+"cm": [
+45,
+120
+],
+"fight": 2,
+"color": "#bfe8f0",
+"text": "You can see what it had for breakfast."
+},
+{
+"id": "petal_loach",
+"name": "Petal Loach",
+"world": "oruna",
+"biomes": [
+"bloom_thicket",
+"crimson_grove",
+"goldleaf_forest"
+],
+"rare": 2,
+"cm": [
+10,
+28
+],
+"fight": 0,
+"color": "#ff8ab8",
+"text": "Falls from trees in spring. No, really."
+},
+{
+"id": "rust_gulper",
+"name": "Rust Gulper",
+"world": "oruna",
+"biomes": [
+"rust_desert",
+"copper_highlands",
+"redstone_mountains",
+"ember_fields"
+],
+"rare": 2,
+"cm": [
+35,
+95
+],
+"fight": 2,
+"color": "#b0522e",
+"text": "Rattles. Best not to ask what it ate."
+},
+{
+"id": "crystal_eel",
+"name": "Crystal Eel",
+"world": "oruna",
+"biomes": [
+"crystal_fields",
+"hex_barrens",
+"glass_desert"
+],
+"rare": 3,
+"cm": [
+70,
+210
+],
+"fight": 2,
+"color": "#a0b8ff",
+"text": "Rings like a bell when it hits the boat."
+},
+{
+"id": "sky_trout",
+"name": "Sky Trout",
+"world": "oruna",
+"biomes": [
+"sky_isles",
+"pale_cap",
+"violet_highlands"
+],
+"rare": 4,
+"cm": [
+40,
+110
+],
+"fight": 2,
+"color": "#d8f0ff",
+"text": "Falls off the edge now and then and does not make a fuss.",
+"when": "day"
+}
+]
+}

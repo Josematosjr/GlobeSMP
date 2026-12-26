@@ -36,6 +36,7 @@ func msg(kind: String, d: Variant) -> bool:
 	return true
 
 func alert(d: Dictionary) -> void:
+	if c.part("games").view and d.get("answers", []) and not str(d.id).begins_with("game:"): return # nobody can go there in the middle of a game
 	d.end = c.now + float(d.get("seconds", 7.0))
 	for i in waiting.size():
 		if waiting[i].id == d.id:

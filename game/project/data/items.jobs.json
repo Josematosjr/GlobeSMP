@@ -1,0 +1,6 @@
+{
+"items": [
+	{"id": "taxi_cab", "name": "Meridian Taxi", "color": "#f4f1ea", "icon": "generic", "stack": 1, "info": "Belongs to Meridian and goes back when the shift ends. Two seats for passengers, no blaster, very good brakes.", "bound": true, "vehicle": {"kind": "ship", "seats": 3, "cargo": 0, "speed_low": 105, "speed_high": 2100, "needs_fuel": false, "boost": true, "high_altitude": 1000}},
+	{"id": "taxi_liner", "name": "Meridian Liner", "color": "#f4f1ea", "icon": "generic", "stack": 1, "info": "Belongs to Meridian and goes back when the shift ends. Four seats for passengers and a table that folds down, sometimes.", "bound": true, "vehicle": {"kind": "ship", "seats": 5, "cargo": 0, "speed_low": 95, "speed_high": 1900, "needs_fuel": false, "boost": true, "high_altitude": 1000}}
+]
+}

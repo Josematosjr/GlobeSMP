@@ -7,5 +7,6 @@
 {"id": "excavator_drill", "station": "crafting_table", "time": 0, "in": [{"item": "titanium_block", "count": 1}, {"item": "tungsten_ingot", "count": 6}, {"item": "circuit", "count": 2}, {"item": "seal", "count": 2}, {"item": "fuel_cell", "count": 4}], "out": {"item": "excavator_drill", "count": 1}},
 {"id": "parachute", "station": "crafting_table", "time": 0, "in": [{"item": "#wool", "count": 4}, {"item": "stick", "count": 2}], "out": {"item": "parachute", "count": 1}},
 {"id": "glider", "station": "crafting_table", "time": 0, "in": [{"item": "#wool", "count": 8}, {"item": "light_hull", "count": 3}, {"item": "seal", "count": 2}], "out": {"item": "glider", "count": 1}},
-{"id": "jetpack", "station": "crafting_table", "time": 0, "in": [{"item": "titanium_ingot", "count": 8}, {"item": "light_hull", "count": 2}, {"item": "circuit", "count": 2}, {"item": "seal", "count": 4}, {"item": "fuel_cell", "count": 4}], "out": {"item": "jetpack", "count": 1}}
+{"id": "jetpack", "station": "crafting_table", "time": 0, "in": [{"item": "titanium_ingot", "count": 8}, {"item": "light_hull", "count": 2}, {"item": "circuit", "count": 2}, {"item": "seal", "count": 4}, {"item": "fuel_cell", "count": 4}], "out": {"item": "jetpack", "count": 1}},
+{"id": "grappling_hook", "station": "crafting_table", "time": 0, "in": [{"item": "steel_ingot", "count": 5}, {"item": "#wool", "count": 3}, {"item": "seal", "count": 1}], "out": {"item": "grappling_hook", "count": 1}}
 ]}

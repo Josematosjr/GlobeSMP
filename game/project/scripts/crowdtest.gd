@@ -48,7 +48,7 @@ func core(b: int) -> GlobeWorld:
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
 	match k:
-		"who": peers[d.name] = d
+		"who": peers.get_or_add(d.name, {}).merge(d, true)
 		"friends": friends = d
 		"mates": mates = d
 		"fly": pass

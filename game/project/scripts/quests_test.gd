@@ -82,6 +82,9 @@ static func wrong(q: Dictionary) -> Array:
 			var fine: bool = true
 			match g.do:
 				"bring", "craft", "place", "sell", "buy", "eat", "mine": fine = Data.items.has(w) or Data.groups.has(w)
+				"photo": fine = Data.animal_by_id.has(w) or w.begins_with("place:") and not Quests.place(w.substr(6)).is_empty()
+				"catch": fine = Fishes.by_id.has(w)
+				"museum": fine = Museum.pieces.has(w)
 				"slay": fine = Data.animal_by_id.has(w)
 				"visit": fine = not Quests.place(w.trim_prefix("place:")).is_empty()
 				"discover": fine = w.begins_with("biome:") and w.count(":") == 2 or w.begins_with("planet:") or not Quests.place(w.trim_prefix("place:")).is_empty()

@@ -1,0 +1,214 @@
+class_name Jobs
+extends RefCounted
+## Professions: the rules both sides share. A player signs on at an office of Meridian, borrows a vehicle, does one job
+## after the other and brings the vehicle back. Offices are in data/jobs.json, each profession is a file in data/jobs/,
+## found by itself; a new one of the same kind (bring somebody or something from here to there) needs no code.
+## Who decides: server/part_jobs.gd. The screens: client/part_jobs.gd. How to add one: CONTRACTS.md, "Professions".
+
+const LENT := "jobs" ## ship.lent of every vehicle that belongs to an office
+const HOME := {"earth": "a", "meridian": "a", "luna": "a", "oruna": "b", "ashka": "b", "mirel": "b"} ## which worlds are close together
+const STOPS := ["town", "settlement", "city", "industrial", "science", "landmark", "mine", "monument"] ## kinds of places where people wait
+const AWAY := ["cavern", "underground", "underwater", "region"] ## nobody can be set down there
+const WIDE := 300.0 ## natural wonders larger than this are reached in their middle
+
+static var book := {} ## data/jobs.json
+static var all := {} ## id -> profession
+static var height := Callable() ## height(body, x, z) of the land, set by the server, so that stops are not in the sea or on a cliff
+static var _served := {} ## world -> places people go to
+
+static func files() -> Array:
+	var out := Array(DirAccess.get_files_at("res://data/jobs")).filter(func(f): return f.ends_with(".json"))
+	out.sort()
+	return out.map(func(f): return "res://data/jobs/" + f)
+
+static func start() -> void:
+	if not book.is_empty(): return
+	book = JSON.parse_string(FileAccess.get_file_as_string("res://data/jobs.json"))
+	for f in files():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(f))
+		assert(d is Dictionary and d.has("id"), "bad data file " + f)
+		all[d.id] = d
+
+static func of(id: String) -> Dictionary: return all.get(id, {})
+static func office(id: String) -> Dictionary:
+	for o in book.offices: if o.id == id: return o
+	return {}
+static func world(o: Dictionary) -> String: return o.world if o.has("world") else Quests.place(o.place).get("planet", "")
+static func offers(o: Dictionary) -> Array: return all.values().filter(func(j): return j.id in o.get("jobs", [j.id]))
+
+# ------------------------------------------------------------------ ranks
+static func rank(j: Dictionary, points: float) -> int:
+	var n := 0
+	for i in j.ranks.size(): if points >= float(j.ranks[i].at): n = i
+	return n
+static func vehicles(j: Dictionary, points: float) -> Array: return j.vehicles.filter(func(v): return rank(j, points) >= int(v.rank))
+static func vehicle(j: Dictionary, item: String) -> Dictionary:
+	for v in j.vehicles: if v.item == item: return v
+	return {}
+
+# ------------------------------------------------------------------ places
+## Everywhere somebody can be set down on a world.
+static func served(w: String) -> Array:
+	if not _served.has(w): _served[w] = Data.places.get(w, []).filter(func(p): return p.get("kind", "") not in AWAY and not (p.get("natural", false) and p.r > 2500))
+	return _served[w].filter(func(p): return not Data.places_off.has(p.id))
+
+## "local" on one world, "near" between worlds that are close together, "far" to the others. The station counts as Earth's.
+static func scope(a: String, b: String) -> String:
+	if a == b or (a in ["earth", "meridian"] and b in ["earth", "meridian"]): return "local"
+	return "near" if HOME.get(a, "") == HOME.get(b, "?") else "far"
+
+## A place as a stop: where a taxi goes. The server finds level ground there when somebody comes near.
+static func stop(p: Dictionary) -> Dictionary:
+	var a: float = hash("stand:" + p.id) % 628 / 100.0
+	var r: float = p.r + 12.0 if p.r <= WIDE else 0.0
+	var b: int = Data.planet_index[p.planet]
+	var pl: Dictionary = Data.planets[b]
+	var best := {}
+	var least := INF
+	for i in (12 if height.is_valid() else 1): # the flattest side of the place, starting anywhere
+		var far := r if r > 0.0 else i * 25.0
+		var s := {"place": p.id, "name": p.name, "b": b, "x": fposmod(p.x + cos(a + i * TAU / 12.0) * far, pl.width), "z": clampf(p.z + sin(a + i * TAU / 12.0) * far, 40.0, pl.depth - 40.0)}
+		if not height.is_valid(): return s
+		var lo := INF
+		var hi := -INF
+		for q in [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]]:
+			var h: float = height.call(b, s.x + q[0], s.z + q[1])
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+		var bad := hi - lo + (100.0 if pl.get("liquid") and lo < Space.SEA + 1.0 else 0.0)
+		if bad < least:
+			least = bad
+			best = s
+		if bad < 4.0: break
+	return best
+static func station() -> Dictionary: return {"place": "station", "name": "Meridian Station", "b": Station.body(), "x": 256.0, "z": 256.0}
+static func world_of(s: Dictionary) -> String: return Data.planets[int(s.b)].id
+static func away(a: Dictionary, b: Dictionary) -> float: ## blocks between two stops of one world
+	return Vector2(Space.wrap_dx(Data.planets[int(a.b)], b.x - a.x), b.z - a.z).length() if a.b == b.b else 0.0
+
+## Does this place belong to one of the kinds in the list? "#sights" are the profession's own.
+static func fits(j: Dictionary, p: Dictionary, kinds: Array) -> bool:
+	return p.kind in kinds or ("#sights" in kinds and p.kind in j.sights)
+
+## Somewhere to go: of these kinds, on this world, about `far` blocks from a stop.
+static func goal(j: Dictionary, kinds: Array, w: String, from: Dictionary, far: float, dice: RandomNumberGenerator, but := "") -> Dictionary:
+	if w == "meridian": return station()
+	var l := served(w).filter(func(p): return fits(j, p, kinds) and p.id != from.get("place", "") and p.id != but)
+	if l.is_empty(): l = served(w).filter(func(p): return p.id != from.get("place", "") and p.id != but)
+	if l.is_empty(): return {}
+	var best := {}
+	var off := INF
+	for i in 7:
+		var q := stop(l[dice.randi() % l.size()])
+		if int(q.b) != int(from.b): return q
+		var d := away(from, q)
+		if absf(d - far) < off and d > 1500.0:
+			off = absf(d - far)
+			best = q
+	return best if not best.is_empty() else stop(l[dice.randi() % l.size()])
+
+# ------------------------------------------------------------------ time and money
+## About how long an unhurried flight takes, with starting and landing.
+static func seconds(a: Dictionary, b: Dictionary) -> float:
+	match scope(world_of(a), world_of(b)):
+		"near": return 170.0
+		"far": return 270.0
+	return 80.0 + away(a, b) / 1300.0 if a.b == b.b else 130.0
+
+## What a ride costs before the driver's rank and the passenger's kind.
+static func fare(j: Dictionary, a: Dictionary, b: Dictionary) -> float:
+	match scope(world_of(a), world_of(b)):
+		"near": return j.pay.start + j.pay.near
+		"far": return j.pay.start + j.pay.system
+	return j.pay.start + (j.pay.far * pow(minf(1.0, away(a, b) / 150000.0), 0.7) if a.b == b.b else j.pay.near * 0.6)
+
+## What is left of today's pay: in full up to a limit, after that a part. Players who pay a player always pay in full.
+static func today(earned: float, n: float) -> int:
+	var full := clampf(float(book.day) - earned, 0.0, n)
+	return int(round(full + (n - full) * float(book.after)))
+
+static func clock(sec: float) -> String:
+	return "%d seconds" % (ceili(sec / 5.0) * 5) if sec < 90 else "%d minutes" % roundi(sec / 60.0)
+
+# ------------------------------------------------------------------ the next passenger
+## Somebody who wants to be brought somewhere. d: {"points", "seats", "b", "x", "z", "first": the office's place, "regs": {id: rides}, "rides"}
+static func request(j: Dictionary, d: Dictionary, dice: RandomNumberGenerator) -> Dictionary:
+	var here: String = Data.planets[int(d.b)].id
+	var me := {"b": int(d.b), "x": float(d.x), "z": float(d.z)}
+	var from := {}
+	if d.get("first", "") != "": from = station() if d.first == "station" else stop(Quests.place(d.first))
+	elif here == "meridian" and dice.randf() < 0.6: from = station()
+	else:
+		var w := "earth" if here == "meridian" else here
+		var l := served(w).filter(func(p): return p.kind in STOPS)
+		if l.is_empty(): l = served(w)
+		if w == here:
+			var far := {}
+			for p in l: far[p.id] = Vector2(Space.wrap_dx(Data.planets[me.b], p.x - me.x), p.z - me.z).length()
+			l.sort_custom(func(a, b): return far[a.id] < far[b.id])
+			l = l.slice(0, 7)
+		from = stop(l[dice.randi() % l.size()])
+	var rank_ := rank(j, d.points)
+	var may: Array = j.ranks[rank_].scope
+	var kinds: Array = j.people.keys().filter(func(k):
+		var q: Dictionary = j.people[k]
+		return int(q.get("seats", 1)) < int(d.seats) and q.get("scope", may).any(func(v): return v in may))
+	var kind: String = _pick(kinds, func(k): return float(j.people[k].weight), dice)
+	var reg := {}
+	if int(d.rides) >= 3 and dice.randf() < 0.14: # somebody they know, or will know
+		var l2: Array = j.regulars.filter(func(r): return int(d.regs.get(r.id, 0)) < r.rides.size())
+		if not l2.is_empty(): reg = l2[dice.randi() % l2.size()]
+	if not reg.is_empty(): kind = reg.kind
+	var q: Dictionary = j.people[kind]
+	var scopes: Array = q.get("scope", may).filter(func(v): return v in may)
+	var sc: String = _pick(scopes, func(v): return {"local": 6.0, "near": 3.0, "far": 2.0}[v], dice)
+	var to := _to(j, q, sc, from, dice)
+	var who := {"kind": kind, "seed": dice.randi() % 100000}
+	if reg.is_empty():
+		var folk: Array = j.folk.get(world_of(from), [1, 1, 1, 1, 1, 1])
+		who.species = _pick(range(folk.size()), func(i): return float(folk[i]), dice)
+		who.gender = dice.randi() % 2
+		var names: Array = j.names[who.species]
+		who.name = names[dice.randi() % names.size()]
+	else: who.merge({"species": int(reg.species), "gender": int(reg.gender), "name": reg.name, "reg": reg.id, "seed": hash(reg.id) % 100000})
+	var lines: Array = q.text if reg.is_empty() else [reg.rides[int(d.regs.get(reg.id, 0))].text]
+	var trip := {"who": who, "from": from, "to": to, "state": "go", "comfort": 100.0, "load": q.get("load", j.get("load", "person")), "text": str(lines[dice.randi() % lines.size()]).format({"to": to.name})}
+	if not reg.is_empty(): trip.extra = float(reg.rides[int(d.regs.get(reg.id, 0))].get("pay", 0.0))
+	price(j, trip, rank_)
+	return trip
+
+## Fills in what it pays and how long there is for the bonus.
+static func price(j: Dictionary, t: Dictionary, rank_: int) -> void:
+	var q: Dictionary = j.people.get(t.who.kind, {})
+	t.pay = roundf(fare(j, t.from, t.to) * float(q.get("pay", 1.0)) * float(j.ranks[rank_].pay))
+	t.limit = roundf(seconds(t.from, t.to) * 2.0 * float(q.get("hurry", 1.0)) / 15.0) * 15.0
+	t.left = t.limit
+	t.bonus = float(q.get("bonus", j.pay.bonus))
+
+static func _to(j: Dictionary, q: Dictionary, sc: String, from: Dictionary, dice: RandomNumberGenerator) -> Dictionary:
+	var w := world_of(from)
+	var l: Array = HOME.keys().filter(func(v): return scope(w, v) == sc and (v != w or v != "meridian"))
+	var to_world: String = w
+	if sc == "local" and w != "meridian" and dice.randf() > 0.15: to_world = w
+	elif not l.is_empty(): to_world = l[dice.randi() % l.size()]
+	return goal(j, q.to, to_world, from, dice.randf_range(5000, 45000), dice)
+
+static func _pick(l: Array, weight: Callable, dice: RandomNumberGenerator) -> Variant:
+	var sum := 0.0
+	for v in l: sum += weight.call(v)
+	var k := dice.randf() * sum
+	for v in l:
+		k -= weight.call(v)
+		if k < 0.0: return v
+	return l[-1]
+
+# ------------------------------------------------------------------ what is paid
+## {"pay", "bonus", "tip", "extra"} at the end of a ride, in credits.
+static func bill(j: Dictionary, t: Dictionary) -> Dictionary:
+	return {"pay": t.pay, "bonus": roundf(t.pay * t.bonus) if t.left > 0.0 else 0.0, "tip": roundf(t.pay * float(j.pay.tip) * clampf(t.comfort, 0.0, 120.0) / 100.0), "extra": roundf(t.pay * t.get("extra", 0.0))}
+
+## Can this happen on this ride? Those with a "where" are chosen by where the taxi is, see part_jobs.gd.
+static func event_fits(e: Dictionary, t: Dictionary, heard: Array) -> bool:
+	if e.has("where") or e.id in heard: return false
+	if e.has("kinds") and t.who.kind not in e.kinds: return false
+	return not (t.who.kind == "urgent" and e.answers.any(func(a): return a.has("hurry") or a.has("clock")))

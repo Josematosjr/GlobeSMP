@@ -47,6 +47,10 @@ CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
 
+AWAY FROM THE KEYBOARD
+  After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,
+  and a minute later you leave the server. Everything is saved and you come back to the same place, also in your ship.
+
 ADMIN
   Open the console with F10. Creative on/off, teleport, time, give items and more are buttons there.
   Type help for all commands.
