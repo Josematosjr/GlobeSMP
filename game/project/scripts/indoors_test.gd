@@ -57,6 +57,18 @@ static func run(ok: Callable) -> void:
 	w.set_block(x - 2, y, z + 2, Data.bid("oak_table"))
 	f = feel.call(1.0)
 	ok.call("a floor of planks and furniture make a home down there", f[1] > 0.6, words.call(f))
+	var cosy := 0
+	for q in w.places(): # houses to find, all with a way in, some without a door
+		if q.id not in ["earth_fern_hollow_cabin", "earth_osprey_cabin", "earth_bearpaw_lodge", "earth_the_late_snow_hut"]: continue
+		var ch: Vector3 = q.chests[0]
+		for a in range(-1, 2): for b in range(-1, 2): w.ensure((int(ch.x) >> 5) + a, (int(ch.z) >> 5) + b)
+		for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			if w.get_block(ch.x + d.x, ch.y + 1, ch.z + d.z) != 0: continue
+			f = Indoors.judge(w.room(ch.x + d.x, ch.y + 1, ch.z + d.z), 0.0)
+			if f[1] > 0.8:
+				cosy += 1
+				break
+	ok.call("found cabins are homes beside their chests", cosy == 4, "%d of 4" % cosy)
 	clean.call()
 	fill.call(0, 0, -1, 0, 6, -1, "oak_log")
 	fill.call(-3, 5, -3, 3, 7, 3, "oak_leaves")

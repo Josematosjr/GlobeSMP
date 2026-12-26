@@ -690,7 +690,8 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		rs.global_shader_parameter_set("g_sun_dir", dir)
 		var lit := sun.light_color.srgb_to_linear() * sun.light_energy
 		rs.global_shader_parameter_set("g_sun_light", Vector3(lit.r, lit.g, lit.b))
-	env.ambient_light_color = Color(amb.x, amb.y, amb.z).linear_to_srgb()
+	var soft := indoors.soft(amb)
+	env.ambient_light_color = Color(soft.x, soft.y, soft.z).linear_to_srgb()
 	env.ambient_light_energy = 1.0
 	# the engine's own haze is only for things that don't use air.gdshaderinc: people, animals, ships
 	env.fog_enabled = underwater or (not outer and vac < 0.9)

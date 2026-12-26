@@ -33,6 +33,7 @@ const LIFE := {
 	"plankton": {"box": Vector3(20, 12, 20), "drift": Vector3(0.12, 0.05, 0.08), "size": Vector2(0.05, 0.05), "sway": 0.4, "shapes": [CORE, DOT, CORE, PLUS], "a": Color(0.8, 1, 0.95, 0.8), "b": Color(0.6, 0.92, 1, 0.7), "n": 0.5},
 }
 const COUNT := [320, 900, 2000, 3800] ## per graphics level, the most that is ever drawn
+const BEHIND := 3.0 ## so many times more of the weather while indoors, where most of it is hidden by the roof and the rest is seen through windows
 const TIGHT := [0.62, 0.8, 1.0, 1.15] ## fewer of them stay closer to the eye
 var fall := MultiMeshInstance3D.new()
 var life := MultiMeshInstance3D.new()
@@ -52,7 +53,7 @@ func _ready() -> void:
 	apply_quality()
 
 func apply_quality() -> void:
-	for n in [[fall, 0.7], [life, 0.3]]:
+	for n in [[fall, 0.7 * BEHIND], [life, 0.3]]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -87,7 +88,7 @@ func _use(n: MultiMeshInstance3D, kind: String, d: Dictionary, amount: float, li
 		m.set_shader_parameter("shapes", Vector4i(pics[0], pics[1], pics[2], pics[3]))
 		m.set_shader_parameter("colour", d.a)
 		m.set_shader_parameter("colour2", d.b)
-	n.multimesh.visible_instance_count = ceili(minf(amount, 1.0) * n.multimesh.instance_count)
+	n.multimesh.visible_instance_count = ceili(minf(amount, 1.0) * n.multimesh.instance_count / (BEHIND if n == fall and wide <= 1.0 else 1.0))
 	if kind == "snow": light = light.lerp(Vector3(0.96, 1.0, 1.08) * light[light.max_axis_index()], 0.7) * 1.25 # white, whatever the sun does
 	m.set_shader_parameter("light", light)
 

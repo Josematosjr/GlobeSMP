@@ -601,7 +601,8 @@ PackedByteArray GlobeWorld::roofs(int64_t x, int64_t z, int n) const {
 }
 // The room around one spot, or nothing when there is only sky or leaves above it. It walks through the air from there, as far
 // as there is a roof overhead: [sides closed by a block, sides open to the outside, closed sides somebody made, pieces of
-// furniture, cells]. A room is one when hardly any of its sides are open, see scripts/client/indoors.gd.
+// furniture, cells]. A room is one when hardly any of its sides are open, see scripts/client/indoors.gd. What is close counts
+// most, a side right here 64 times: the porch behind an open door does not make a cabin any less of a room.
 PackedInt32Array GlobeWorld::room(int64_t x0, int y0, int64_t z0) const {
 	constexpr int R = 16, W = R * 2 + 1, MOST = 5000;
 	PackedInt32Array out;
@@ -630,7 +631,11 @@ PackedInt32Array GlobeWorld::room(int64_t x0, int y0, int64_t z0) const {
 	int closed = 0, open = 0, made = 0, things = 0;
 	todo.push_back(key(0, 0, 0));
 	seen[todo[0]] = 1;
-	for (size_t h = 0; h < todo.size() && h < size_t(MOST); h++) {
+	size_t ring = 1; // where the cells one step further away begin
+	float near = 64.0f;
+	for (size_t h = 0; h < todo.size() && h < size_t(MOST) && near >= 1.0f; h++) {
+		if (h == ring) { ring = todo.size(); near *= 0.87f; }
+		const int each = int(near);
 		const int at = todo[h], x = at % W - R, z = at / W % W - R, y = at / (W * W) - R;
 		for (auto &d : D) {
 			const int a = x + d[0], b = y + d[1], e = z + d[2];
@@ -642,8 +647,8 @@ PackedInt32Array GlobeWorld::room(int64_t x0, int y0, int64_t z0) const {
 			if (!c) continue;
 			const BlockDef &q = REG[c->get(int((x0 + a) & 31), y0 + b, int((z0 + e) & 31))];
 			if (!s && q.shape == SHAPE_MODEL && q.made && !q.dim && !q.weak && !q.cut) { things++; s = 2; }
-			if (q.shut || q.shape == SHAPE_LIQUID) { closed++; made += q.made; continue; }
-			if (!in) { open++; continue; }
+			if (q.shut || q.shape == SHAPE_LIQUID) { closed += each; made += q.made ? each : 0; continue; }
+			if (!in) { open += each; continue; }
 			s = 1;
 			todo.push_back(key(a, b, e));
 		}

@@ -12,6 +12,8 @@ const WARM := Color("#c98a4b") ## what the panels of the HUD lean towards at hom
 var inside := 0.0 ## 1 in a closed room or a cave, 0 under the open sky
 var home := 0.0 ## 1 in a room that people made
 var fire := 0.0 ## how close the nearest fire is, 1 right beside it. Set by part_nature.gd
+var _light := Vector2(1, 0) ## daylight and lamplight where the player is, 0 to 1
+var _lit := Vector2(1, 0)
 var _to := [0.0, 0.0]
 var _at := Vector3i(0, -999, 0)
 var _old := 0.0
@@ -24,7 +26,7 @@ var _body := -9
 ## deep: 1 far below the ground, where bare rock is a cave and no hut.
 static func judge(r: PackedInt32Array, deep: float) -> Array:
 	if r.is_empty(): return [0.0, 0.0]
-	var closed := 1.0 - smoothstep(0.12, 0.3, float(r[1]) / maxf(1.0, r[0] + r[1])) # an open door or a hole in the roof is fine, a porch is no room
+	var closed := 1.0 - smoothstep(0.14, 0.29, float(r[1]) / maxf(1.0, r[0] + r[1])) # an open door or a hole in the roof is fine, a porch is no room
 	var built := smoothstep(0.1, 0.35, float(r[2]) / maxf(1.0, r[0])) + 0.1 * minf(r[3], 5.0)
 	return [closed, closed * clampf(maxf(built, 0.5 * (1.0 - deep)), 0.0, 1.0)]
 
@@ -37,6 +39,7 @@ func look(v: View, eye: Vector3, outer: bool, deep: float, dt: float) -> void:
 		_old = 1.5
 		_at = at
 		_to = judge(v.here().room(at.x, at.y, at.z), deep)
+		if _to[1] > 0.0: _light = v.here().light_near(at.x, at.y, at.z)
 	if v.body != _body: # another world: nothing of the last one is left
 		_body = v.body
 		inside = _to[0]
@@ -45,9 +48,15 @@ func look(v: View, eye: Vector3, outer: bool, deep: float, dt: float) -> void:
 	var step := 1.0 if v.wish else minf(1.0, dt * 2.2)
 	inside = lerpf(inside, _to[0], step)
 	home = lerpf(home, _to[1], step)
+	_lit = _lit.lerp(_light, step)
 	_roofs(v, eye, outer, dt)
 	var flicker := 1.0 + 0.035 * fire * (sin(v.clock * 9.0) + sin(v.clock * 5.3 + 1.0)) # lamplight breathes a little near a fire
 	RenderingServer.global_shader_parameter_set("g_home", home * flicker)
+
+## The soft light on people, animals and the player's own hands, who don't have the light of the blocks around them.
+## outdoors: what they get under the sky. The lamps are those of shaders/held.gdshaderinc.
+func soft(outdoors: Vector3) -> Vector3:
+	return outdoors.lerp(outdoors * _lit.x * _lit.x + Vector3(1.0, 0.76, 0.48) * pow(_lit.y, 1.35) * 0.95 + Vector3(0.13, 0.105, 0.095), home)
 
 ## The highest cover of every column around the player. Looked up again after a few steps, and every two seconds for what
 ## somebody built or broke.
