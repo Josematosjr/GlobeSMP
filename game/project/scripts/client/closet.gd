@@ -6,7 +6,8 @@ extends Creator
 signal wear(pieces: Array)
 signal buy(piece: Array)
 signal storage
-var goods := "" ## "": a wardrobe, otherwise the kind of shop
+var goods := "" ## "": a wardrobe, otherwise the kind of shop, or "stand"
+var stand: Trade.Stand ## a tailor or another shop with clothes of its own
 var own: Array = []
 var base: Image ## the picture painted by hand, if there is one, and who is in it
 var base_look := {}
@@ -15,9 +16,10 @@ var trying := [] ## the piece on trial in a shop
 var foot: VBoxContainer
 var heads := {} ## slot by title
 
-func open(client, kind: String, state: Dictionary, has_storage: bool) -> void:
+func open(client, kind: String, state: Dictionary, has_storage: bool, at_stand: Trade.Stand = null) -> void:
 	c = client
 	goods = kind
+	stand = at_stand
 	dot = 20
 	own = state.own
 	theme = Kit.theme()
@@ -29,7 +31,9 @@ func open(client, kind: String, state: Dictionary, has_storage: bool) -> void:
 		base_look = r[0]
 		if c.player.avatar.picture() == state.base: look = base_look.duplicate()
 	before = look.duplicate()
-	pages = (Wear.SLOTS if goods == "" else Wear.sells(goods)).map(func(s): return Wear.TITLES[s])
+	var slots: Array = Wear.SLOTS if goods == "" else Wear.sells(goods)
+	if stand: slots = Wear.SLOTS.filter(func(s): return stand.wear().any(func(q): return q[0] == s))
+	pages = slots.map(func(s): return Wear.TITLES[s])
 	for s in Wear.SLOTS: heads[Wear.TITLES[s]] = s
 	page = pages[0]
 	thumbs = Thumbs.new()
@@ -38,13 +42,13 @@ func open(client, kind: String, state: Dictionary, has_storage: bool) -> void:
 	menu = Kit.col([], 4)
 	var left := Kit.panel(12)
 	left.size_flags_vertical = SIZE_SHRINK_BEGIN
-	left.add_child(Kit.sized(Kit.col([Kit.head("WARDROBE" if goods == "" else (str(Wear.shop().kinds[goods].name) + " shop").to_upper(), 15), menu, KeyText.make("[pad:rs] Turn and zoom" if Controls.pad else "Drag to turn, scroll to zoom", 12, Kit.DIM)], 14), 190))
+	left.add_child(Kit.sized(Kit.col([Kit.head("WARDROBE" if goods == "" else stand.name.to_upper() if stand else (str(Wear.shop().kinds[goods].name) + " shop").to_upper(), 15), menu, KeyText.make("[pad:rs] Turn and zoom" if Controls.pad else "Drag to turn, scroll to zoom", 12, Kit.DIM)], 14), 190))
 	if has_storage: left.get_child(0).add_child(Kit.button("Open storage", func(): storage.emit()))
 	head = Kit.head("", 17)
 	side = Kit.col([], 14)
 	foot = Kit.col([], 10)
 	var right := Kit.panel(16)
-	right.add_child(Kit.col([Kit.row([head, Kit.space(), Kit.keys("[key:Esc] Close", 14, Kit.DIM)]), Kit.grow(Kit.scroll(side, 372, 200), true), foot], 14))
+	right.add_child(Kit.col([Kit.row([head, Kit.space(), Kit.keys("[key:Esc] Back" if stand else "[key:Esc] Close", 14, Kit.DIM)]), Kit.grow(Kit.scroll(side, 372, 200), true), foot], 14))
 	var frame := MarginContainer.new()
 	frame.set_anchors_preset(PRESET_FULL_RECT)
 	for k in ["left", "right", "top", "bottom"]: frame.add_theme_constant_override("margin_" + k, 40)
@@ -115,18 +119,21 @@ func _mine(slot: String) -> void:
 	worn.disabled = look == before
 	foot.add_child(Kit.row([Kit.button("Undo", func(): look = before.duplicate(); _redo()), Kit.space(), worn]))
 
+func _cost(slot: String, v: int) -> int: return stand.wear_price(slot, v) if stand else Wear.price(slot, v)
+
 func _sale(slot: String) -> void:
-	var list := range(Wear.names(slot).size()).filter(func(i): return Wear.price(slot, i) > 0)
+	var list := range(Wear.names(slot).size()).filter(func(i): return _cost(slot, i) > 0)
+	var today: Array = stand.wear().filter(func(q): return q[3] and q[0] == slot).map(func(q): return q[1]) if stand else []
 	var fresh := func(i: int) -> Array: # in the colours it hangs there
 		var o := before.duplicate()
 		if slot == "outfit": Look.dress(o, list[i])
 		return [slot, list[i]] + Wear.dyes(slot, list[i]).map(func(k): return o[k])
 	var now: int = list.find(trying[1]) if trying else -1
-	_cards("", list.map(func(v): return "%s\n%s" % [Wear.names(slot)[v], Kit.money(Wear.price(slot, v))]), now, func(i): return _with(trying if i == now else fresh.call(i)), func(i): _choose(fresh.call(i)), 112, not _close_up(), slot == "back")
+	_cards("", list.map(func(v): return "%s\n%s%s" % [Wear.names(slot)[v], Kit.money(_cost(slot, v)), "  today" if v in today else ""]), now, func(i): return _with(trying if i == now else fresh.call(i)), func(i): _choose(fresh.call(i)), 112, not _close_up(), slot == "back")
 	if trying.is_empty():
 		foot.add_child(Kit.row([Kit.label("Choose something to try it on.", 14, Kit.DIM), Kit.space(), Kit.label(Kit.money(c.stats.credits), 17, Kit.WARM)]))
 		return
-	var cost := Wear.price(trying[0], trying[1])
+	var cost := _cost(trying[0], trying[1])
 	for k in Wear.dyes(trying[0], trying[1]):
 		_dots(Wear.DYE_TITLES[k], k, Look.DYES)
 		foot.add_child(_moved(side.get_child(-1)))
@@ -134,7 +141,8 @@ func _sale(slot: String) -> void:
 	var can: bool = c.creative() or c.stats.credits >= cost
 	var b := Kit.sized(Kit.button("YOURS" if have else "BUY  %s" % Kit.money(cost), func(): buy.emit(trying), true), 170, 42)
 	b.disabled = have or not can
-	foot.add_child(Kit.label("Yours! Put it on at the wardrobe beside the counter, or at your own." if have else ("" if can else "You need %s more." % Kit.money(cost - c.stats.credits)), 13, Kit.DIM, true))
+	if have and stand: b = Kit.sized(Kit.button("PUT IT ON", func(): wear.emit(Wear.pieces(look)), true), 170, 42)
+	foot.add_child(Kit.label(("Yours, in every wardrobe from now on." if stand else "Yours! Put it on at the wardrobe beside the counter, or at your own.") if have else ("" if can else "You need %s more." % Kit.money(cost - c.stats.credits)), 13, Kit.DIM, true))
 	foot.add_child(Kit.row([Kit.label("You have %s" % Kit.money(c.stats.credits), 15, Kit.WARM), Kit.space(), b]))
 
 func _moved(n: Node) -> Node: # colours stay in view below the goods

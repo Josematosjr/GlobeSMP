@@ -21,11 +21,13 @@ func open(client, p) -> void:
 func _phase() -> int: return int(part.round_.get("phase", -1))
 
 func fresh() -> void:
-	var on_table: bool = part.view != null and _phase() in [Games.COUNT, Games.PLAY] and Games.info(part.round_.game).get("where", "") == "table"
+	var on_table: bool = part.view != null and _phase() in [Games.COUNT, Games.PLAY] and part.view.on_screen()
 	if on_table:
 		if table: return
 		_clear()
 		table = part.view.table()
+		table.c = c
+		table.view = part.view
 		c.ui.screen.add_child(table)
 		return
 	if table or body == null:

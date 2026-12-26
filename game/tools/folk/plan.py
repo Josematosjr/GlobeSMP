@@ -21,6 +21,15 @@ OPEN = {"baker": (0.18, 0.80), "cook": (0.24, 0.88), "tavern": (0.32, 1.03), "ou
 SEATS = ("chair", "stool", "bench", "sofa")
 
 
+SHE = set("Ada Cleo Edda Gita Ines Kaya Mira Noor Rosa Ceru Eloa Iluen Luma Neri Uela Drava Kiva Mezza Sorva Vorra Yezza Drumma Hulda Oda Rugga Thumma Linn Wisp Dunya Emra Raka Sirra Tamar Akka".split())
+HE = set("Bram Davi Finn Hugo Jonas Leon Otis Aluin Sael Vael Azzo Ravik Tavik Zavi Bodd Gorr Korrin Mottar Stenn Reed Bashir Kesh Naru Zahn".split())
+
+
+def gender(name, other):
+    """1 for a she. Names that fit everybody leave it to chance."""
+    return 1 if name in SHE else 0 if name in HE else other
+
+
 class Unit: ## a place for one or a few people
     def __init__(self, kind, spots, node):
         self.kind, self.spots, self.node, self.book = kind, spots, node, []
@@ -231,7 +240,7 @@ class Town:
             sp = self.t["folk"][self.r.integers(len(self.t["folk"]))]
             free = [n for n in names[sp] if n not in used] or names[sp]
             n = free[self.r.integers(len(free))]; used.add(n)
-            cast.append({"id": p["id"], "name": n, "species": sp, "gender": int(self.r.integers(2)), "job": p["job"]})
+            cast.append({"id": p["id"], "name": n, "species": sp, "gender": gender(n, int(self.r.integers(2))), "job": p["job"]})
         rec = next(p for w in ("earth", "worlds") for p in json.load(open(os.path.join(DATA, f"places.{w}.json")))["places"] if p["id"] == self.id)
         out = {"id": self.id, "name": rec["name"], "world": L["planet"], "x": L["x"], "z": L["z"], "r": L["r"], "shops": list(self.keep), "folk": sorted(set(self.t["folk"])), "people": cast}
         if self.t.get("suits"): out["suits"] = 1

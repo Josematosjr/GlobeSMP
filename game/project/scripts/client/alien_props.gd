@@ -8,7 +8,7 @@ const D := 0.031
 const HOLD := {
 	"tablet": ["hand", Vector3(-0.05, -0.02, -0.1), Vector3(-0.75, 0, 0)], "box": ["chest", Vector3(0, 0.12, -0.46), Vector3.ZERO], "broom": ["hand", Vector3(0, 0, 0), Vector3(-0.75, 0, 0)], "bag": ["hand", Vector3(0, -0.02, 0), Vector3.ZERO],
 	"cup": ["hand", Vector3(0, -0.03, -0.05), Vector3(-1.5, 0, 0)], "bread": ["hand", Vector3(0, -0.06, -0.03), Vector3(-1.3, 0, 0)], "gem": ["hand", Vector3(0, -0.09, -0.02), Vector3(-1.4, 0, 0)], "can": ["hand", Vector3(0, -0.03, 0), Vector3(-1.4, 0, 0)],
-	"torch": ["hand", Vector3(0, -0.02, 0), Vector3(-1.2, 0, 0)], "hammer": ["hand", Vector3(0, -0.01, 0), Vector3(-1.3, 0, 0)], "sticks": ["both", Vector3(0, -0.02, 0), Vector3(-2.6, 0, 0)], "sticks_wood": ["both", Vector3(0, -0.02, 0), Vector3(-2.3, 0, 0)],
+	"blaster": ["hand", Vector3(0, -0.1, -0.03), Vector3.ZERO], "torch": ["hand", Vector3(0, -0.02, 0), Vector3(-1.2, 0, 0)], "hammer": ["hand", Vector3(0, -0.01, 0), Vector3(-1.3, 0, 0)], "sticks": ["both", Vector3(0, -0.02, 0), Vector3(-2.6, 0, 0)], "sticks_wood": ["both", Vector3(0, -0.02, 0), Vector3(-2.3, 0, 0)],
 	"mic": ["hand", Vector3(0, -0.02, 0), Vector3(-1.0, 0, 0)], "lute": ["chest", Vector3(0.02, -0.12, -0.27), Vector3(0, 0, 0.42)], "step": ["feet", Vector3(0, -0.155, 0), Vector3.ZERO], "drums": ["feet", Vector3.ZERO, Vector3.ZERO], "keys": ["chest", Vector3(0, -0.3, -0.62), Vector3.ZERO],
 }
 static var _made := {}
@@ -44,6 +44,11 @@ static func _shape(s: Shaper, id: String) -> void:
 			_b(s, _c("#7a4f2e"), 0, 5, 0, 16.6, 1.6, 12.6)
 			_b(s, _c("#7a4f2e"), 0, -5, 0, 16.6, 1.6, 12.6)
 			_b(s, _c("#4fa8ff", 0.5), 5, 0, -6.2, 2.4, 2.4, 0.5)
+		"blaster": # the barrel follows the arm
+			_b(s, _c("#3d4260"), 0, -4, -1.5, 3.2, 12, 4)
+			_b(s, _c("#6d7392"), 0, -12, -2, 2, 7, 2)
+			_b(s, _c("#5ce1ff", 0.9), 0, -5, -3.8, 1.4, 6, 0.6)
+			_b(s, _c("#2b2f45"), 0, 1, 2, 2.4, 3, 5)
 		"broom":
 			_b(s, _c("#c4772f"), 0, 2, 0, 1.5, 50, 1.5)
 			_b(s, _c("#7a4f2e"), 0, -23, 0, 9, 2.4, 3.2)

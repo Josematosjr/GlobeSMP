@@ -113,6 +113,46 @@ static func paint(look: Dictionary, base: Image = null, was := {}) -> Image:
 	for r in boxes: im.blit_rect(base, r, r.position)
 	return im
 
+# ------------------------------------------------------------------ hair: only a barber changes it
+const STYLES := ["hair", "hair_c", "beard", "brows", "lips"]
+static func style_price(key: String) -> int: return int(Trade.data().services.hair.prices.get(key, 0))
+static func style_cost(was: Dictionary, now: Dictionary) -> int:
+	var sum := 0
+	for k in STYLES: if was[k] != now[k]: sum += style_price(k)
+	return sum
+## The same person after a visit to the barber. list: a number for each of STYLES. {} when this is no such list.
+static func styled(look: Dictionary, list: Variant) -> Dictionary:
+	if not list is Array or list.size() != STYLES.size(): return {}
+	var o := look.duplicate()
+	for i in STYLES.size():
+		if not list[i] is int or list[i] < 0 or list[i] >= Look.options(STYLES[i]): return {}
+		o[STYLES[i]] = list[i]
+	return o
+## Another cut for a picture that was painted by hand: what the painter left alone changes, their own pixels stay.
+## was and now: who is in it before and after. Gives [picture, now].
+static func restyle(im: Image, was: Dictionary, now: Dictionary) -> Array:
+	var a := SkinArt.paint(was)
+	var b := SkinArt.paint(now)
+	var out: Image = im.duplicate()
+	var boxes := _boxes(["head"])
+	for p in ["hair", "tips"]:
+		var r: Rect2 = SkinArt.PATCH[p]
+		boxes.append(Rect2i(Vector2i(r.position * 2) + Vector2i(SkinArt.H, SkinArt.H), Vector2i(r.size * 2)))
+	for r in boxes:
+		var x := im.get_region(r).get_data().to_int32_array()
+		var old := a.get_region(r).get_data().to_int32_array()
+		var new := b.get_region(r).get_data().to_int32_array()
+		for i in x.size(): if x[i] == old[i]: x[i] = new[i]
+		out.blit_rect(Image.create_from_data(r.size.x, r.size.y, false, Image.FORMAT_RGBA8, x.to_byte_array()), Rect2i(Vector2i.ZERO, r.size), r.position)
+	out.blit_rect(b, Rect2i(SkinArt.H, SkinArt.W - 1, SkinArt.H, 1), Vector2i(SkinArt.H, SkinArt.W - 1)) # the Look itself
+	return [out, now]
+## Who is in a picture, quickly: open() without looking at how it was painted.
+static func who(png: PackedByteArray) -> Dictionary:
+	var r := SkinArt.open(png)
+	var o: Dictionary = r[1].duplicate()
+	if not r[2]: o.merge({"hair": 0, "ears": 2, "outfit": 0, "emblem": 0}, true)
+	return o
+
 # ------------------------------------------------------------------ shops
 static var _shop := {}
 static func shop() -> Dictionary: ## data/wardrobe.json

@@ -25,6 +25,13 @@ function route(L, w0, w1) {
   return { S, at: (t) => [w0 / (p2 * L) * (c * Math.tanh(p * t * S + r0) - Math.sinh(r0)), w0 * c / Math.cosh(p * t * S + r0)] };
 }
 
+/** A nation's emblem from its rows of colours. */
+function emblem(rows) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = rows.length;
+  rows.forEach((row, y) => { for (let x = 0; x < rows.length; x++) { const v = row.slice(x * 6, x * 6 + 6); if (v[0] !== '-') { g.fillStyle = `#${v}`; g.fillRect(x, y, 1, 1); } } });
+  return c;
+}
+
 export class Scene {
   /** on: { focus(id), pick(id), label(node, item) } */
   constructor(canvas, labels, on) {
@@ -97,6 +104,7 @@ export class Scene {
 
   /** Everything the player has discovered, by world. */
   setData(map) { this.data = map; }
+  setHomes(homes) { this.homes = homes; }
 
   // ---- places to look from ----
   body(id = this.focus) { return this.u.byId.get(id); }
@@ -205,11 +213,13 @@ export class Scene {
         return { ...o, az: Math.atan2(-off[2], off[0]) + 0.12, el: clamp(Math.asin(off[1] / d) + 0.1, -MAX_EL, MAX_EL), d: Math.max(o.d, d * 1.3) };
       });
     }
-    for (const b of this.u.bodies) if (this.data.get(b.id)?.you) {
-      this.#setFocus(b.id);
-      const s = () => { const at = this.#lonLat(b, this.data.get(b.id)?.you), o = this.#overState(b); return at ? { ...o, el: clamp(at[1], -MAX_EL, MAX_EL), d: b.radius + 2800, oy: 0 } : o; };
-      return this.#fly(s);
-    }
+    for (const b of this.u.bodies) if (this.data.get(b.id)?.you) return this.goOver(b.id, () => this.data.get(b.id)?.you);
+  }
+  /** Down to a spot on a world, given as a function because it can move on the way. */
+  goOver(id, at) {
+    const b = this.body(id); if (!b) return;
+    this.#setFocus(b.id);
+    this.#fly(() => { const p = this.#lonLat(b, at()), o = this.#overState(b); return p ? { ...o, az: p[0] + this.spin(b), el: clamp(p[1], -MAX_EL, MAX_EL), d: b.radius + 2800, oy: 0 } : o; });
   }
   /** Back out one level. False when there is nowhere further out. */
   back() {
@@ -425,12 +435,14 @@ export class Scene {
     if (ship && map && !ship.hidden && ship.z > 0 && ship.size < 60) items.push({ id: 'you', x: ship.x, y: ship.y, kind: 'you', name: 'Your ship', rank: 9 });
     const w = this.data.get(focus.id);
     if (map && w && wide < 0.4 && focus.kind !== 'station') {
-      const S = this.spin(focus), add = (p, kind, name, rank, id) => {
+      const S = this.spin(focus), add = (p, kind, name, rank, id, art) => {
         const [lon, lat] = this.#lonLat(focus, p), n = toward(lon + S, lat), q = n.map((v, i) => focus.pos[i] + v * focus.radius - eye[i]), s = px(q);
-        if (s && dot(q, n) < -0.04 * len(q)) items.push({ id, x: s.x, y: s.y, kind, name, rank });
+        if (s && dot(q, n) < -0.04 * len(q)) items.push({ id, x: s.x, y: s.y, kind, name, rank, art });
       };
       if (w.you && !ship) add(w.you, 'you', 'You', 9, 'you');
       const r = (focus.radius * f) / Math.max(1, alt); // pixels per radius on the ground
+      if (this.homes?.bed?.world === focus.id) add(this.homes.bed, 'bed', 'Home', 8, 'bed');
+      if (r > H * 0.3) for (const h of w.land) if (h.own || r > H * 3) add(h.at, h.emblem ? 'nation' : h.own ? 'plot mine' : 'plot', h.own === 'me' ? 'Your plot' : h.name, h.own ? 7 : h.emblem ? 6 : 4, `l:${h.id}`, h.emblem);
       if (r > H * 0.3) for (const p of w.places) if (p.kind !== 'planet') add(p, 'place', p.name, 5, `p:${p.id}`);
     }
     items.sort((a, b) => b.rank - a.rank);
@@ -440,11 +452,11 @@ export class Scene {
       const wide_ = it.name.length * 7.5 + 22, box = it.kind === 'body' ? [it.x - wide_ / 2, it.y, wide_, 20] : [it.x - 8, it.y - 10, wide_ + 8, 20];
       const hits = () => taken.some((t) => box[0] < t[0] + t[2] && t[0] < box[0] + box[2] && box[1] < t[1] + t[3] && t[1] < box[1] + box[3]);
       it.bare = hits(); it.left = false;
-      if (it.bare && it.kind === 'place') { box[0] = it.x - wide_; it.left = !(it.bare = hits()); } // no room on the right: write it on the left
+      if (it.bare && it.kind !== 'body' && it.kind !== 'you') { box[0] = it.x - wide_; it.left = !(it.bare = hits()); } // no room on the right: write it on the left
       if (it.bare && it.kind === 'body') continue;
       if (!it.bare) taken.push(box);
       let n = this.nodes.get(it.id);
-      if (!n) { n = document.createElement(it.kind === 'body' && map ? 'button' : 'div'); n.className = `tag ${it.kind}`; n.append(document.createElement('i'), document.createElement('span')); if (it.kind === 'body') { n.tabIndex = -1; n.addEventListener('click', () => this.on.pick?.(it.b)); } this.nodes.set(it.id, n); this.labels.append(n); }
+      if (!n) { n = document.createElement(it.kind === 'body' && map ? 'button' : 'div'); n.className = `tag ${it.kind}`; n.append(document.createElement('i'), document.createElement('span')); if (it.art) n.firstChild.append(emblem(it.art)); if (it.kind === 'body') { n.tabIndex = -1; n.addEventListener('click', () => this.on.pick?.(it.b)); } this.nodes.set(it.id, n); this.labels.append(n); }
       if (n.lastChild.textContent !== it.name) n.lastChild.textContent = it.name;
       n.classList.toggle('bare', !!it.bare); n.classList.toggle('left', !!it.left); n.classList.toggle('here', !!it.here);
       n.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`; seen.add(it.id);

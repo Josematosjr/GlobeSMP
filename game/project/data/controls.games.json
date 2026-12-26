@@ -1,0 +1,4 @@
+{"controls": [
+{"when": "foot", "key": "1", "pad": "right", "name": "Put out the lights as the Stowaway", "asked": true},
+{"when": "foot", "key": "2", "pad": "down", "name": "Spring a leak as the Stowaway", "asked": true}
+]}

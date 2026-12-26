@@ -43,6 +43,30 @@ n = d["counts"]
 good = d["ok"] and n["land"] == 12 and n["things"].get("claim", 0) == 0 and n["things"].get("land", 0) == 2
 print("ok the save holds the land: 5 old quarters are 3 whole plots" if good else "FAIL the save after the upgrade: %s" % json.dumps(n))
 PY
+# the same save beside a pretend launcher backend, which writes down what it hears about land
+cat > $D/hear.py <<'PY'
+import http.server, sys
+class H(http.server.BaseHTTPRequestHandler):
+	def do_PUT(self):
+		body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+		if self.path.startswith("/v1/server/land"): print(self.path, body.decode(), flush=True)
+		self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+	do_POST = do_PUT
+	def log_message(self, *a): pass
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+PY
+python3 $D/hear.py $((PORT + 3)) > $D/heard.txt & HEAR=$!
+export GLOBE_BACKEND_URL=http://127.0.0.1:$((PORT + 3)) GLOBE_SERVER_KEY=test; serve old $((PORT + 1)) 6; unset GLOBE_BACKEND_URL GLOBE_SERVER_KEY
+for i in $(seq 60); do [ $(wc -l < $D/heard.txt) -ge 3 ] && break; sleep 0.2; done
+kill $S $HEAR; wait $S $HEAR 2>/dev/null
+python3 - $D/heard.txt <<'PY' | tee $D/heard.log
+import json, sys, urllib.parse
+said = {urllib.parse.unquote(l.split(" ", 1)[0]).split("/land")[1]: json.loads(l.split(" ", 1)[1]) for l in open(sys.argv[1])}
+cells = lambda k: sorted(c[2] for v in said[k]["land"].values() for c in v)
+who = sorted(said.pop("")["holders"])
+good = who == sorted(k[1:] for k in said) and sum(bin(c).count("1") for k in said for c in cells(k)) == 12 and len(said["/n:77"]["emblem"]) == 16 and all(len(r) == 96 for r in said["/n:77"]["emblem"])
+print("ok the launcher hears whose land is where" if good else "FAIL what the launcher heard: %s" % json.dumps(said)[:600])
+PY
 wait $LOCKS
 grep -h "^ok\|^FAIL\|^RESULT\|SCRIPT ERROR" $D/*.log | cut -c1-260
 grep -h -A2 "ERROR" $D/server*.log | head -20

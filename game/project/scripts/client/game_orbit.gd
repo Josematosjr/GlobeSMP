@@ -23,12 +23,10 @@ func _far() -> void: # the screen is closed
 		c.part("news").alert({"id": "orbit", "title": "Orbit", "text": "It is your turn.", "color": "#8B5CF6", "icon": "games", "seconds": left(now.ends), "answers": ["Play"], "then": func(_n): c.ui.open("games")})
 		c.sfx.play("chime", -12, 1.5)
 
-func table() -> Control:
+func table() -> GameTable:
 	board = OrbitTable.new()
-	board.view = self
-	board.c = c
 	c.part("news").drop("orbit")
-	return c.ui.full(board)
+	return board
 
 func done() -> void: if c.part("news"): c.part("news").drop("orbit")
 

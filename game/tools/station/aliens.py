@@ -72,6 +72,11 @@ class Notes(decor.Decor):
         self.note("shop", 0, -0.35, 0, (0, -0.35), 500 + look)
         for x in (-2.7, 0, 2.7): self.note("browse", x, 2.75, math.pi, (x, 3.4), 500 + look)
 
+    def salon(self):
+        super().salon()
+        self.note("shop", 0, 0.5, 0, (0, 1.2), 504)
+        for x in (-2.7, 0, 2.7): self.note("browse", x, 2.75, math.pi, (x, 3.4), 504)
+
     def gate(self, name, part):
         super().gate(name, part)
         self.note("gate", 0, 0, 0, (0, 1.3))

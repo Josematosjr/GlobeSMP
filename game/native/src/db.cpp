@@ -1,14 +1,44 @@
 #include "world.h"
 #include "../sqlite/sqlite3.h"
+#include <chrono>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 using namespace godot;
 namespace globe {
 GlobeDB::~GlobeDB() { close(); }
-void GlobeDB::close() { if (db) sqlite3_close_v2(db); db = nullptr; }
+void GlobeDB::close() {
+	if (tidier.joinable()) {
+		{ std::lock_guard<std::mutex> l(tidy_lock); tidy_stop = true; }
+		tidy_wake.notify_all();
+		tidier.join();
+	}
+	if (db) sqlite3_close_v2(db); // the last one to close moves the rest of the log into the file
+	db = nullptr;
+}
+// Saves go into a log next to the file. Moving them into the file has to wait for the disk, a tenth of a second or more on
+// a hard disk, so a second connection does it here while the game goes on. It never blocks a save, and a sudden stop in
+// the middle of it loses nothing: the log stays until everything in it has arrived.
+void GlobeDB::tidy_loop(std::string path) {
+	sqlite3 *side = nullptr;
+	const bool open = sqlite3_open(path.c_str(), &side) == SQLITE_OK;
+	if (open) sqlite3_exec(side, "PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=0;", nullptr, nullptr, nullptr);
+	std::unique_lock<std::mutex> l(tidy_lock);
+	while (!tidy_stop) {
+		tidy_wake.wait_for(l, std::chrono::seconds(6), [this] { return tidy_stop; });
+		if (tidy_stop || !tidy_due) continue;
+		tidy_due = false;
+		l.unlock();
+		if (open) sqlite3_wal_checkpoint_v2(side, nullptr, SQLITE_CHECKPOINT_PASSIVE, nullptr, nullptr);
+		l.lock();
+	}
+	l.unlock();
+	sqlite3_close_v2(side);
+}
 bool GlobeDB::open(const String &path) {
 	close();
 	if (sqlite3_open(path.utf8().get_data(), &db) != SQLITE_OK) { err = sqlite3_errmsg(db); close(); return false; }
+	where = path.utf8().get_data();
+	tidy_stop = false;
 	return exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;");
 }
 bool GlobeDB::in_transaction() const { return db && !sqlite3_get_autocommit(db); }
@@ -20,6 +50,14 @@ bool GlobeDB::exec(const String &sql) {
 		err = e ? e : "error"; sqlite3_free(e);
 		UtilityFunctions::push_error("db: ", err);
 		return false;
+	}
+	if (sql == "COMMIT") {
+		std::lock_guard<std::mutex> l(tidy_lock);
+		tidy_due = true;
+		if (!tidier.joinable()) { // from the first save of a running server on
+			sqlite3_wal_autocheckpoint(db, 20000); // only if the thread could not keep up for 80 MB
+			tidier = std::thread(&GlobeDB::tidy_loop, this, where);
+		}
 	}
 	return true;
 }

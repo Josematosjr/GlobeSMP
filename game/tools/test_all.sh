@@ -15,6 +15,7 @@ wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1
 t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
+t report timeout 60 $G --headless --path ../project -- --selftest report || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
 t towns timeout 90 $G --headless --path ../project -- --selftest towns || bad=1

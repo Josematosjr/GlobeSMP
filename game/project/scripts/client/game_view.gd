@@ -17,9 +17,13 @@ func step(_dt: float) -> void: pass ## every frame
 func key(_k: Key) -> bool: return false ## a key while no screen is open. True: it was used.
 func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## a hint for the right button or a key
 func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right click. True: done.
-func table() -> Control: return null ## the screen of a game that is played on one, new every time it is opened
+func table() -> GameTable: return null ## the screen of a game that is played on one, new every time it is opened
+func on_screen() -> bool: return Games.info(round_.get("game", "")).get("where", "") == "table" ## is there something to show in table() now? A game in the world can have screens too: c.ui.open("games")
 func done() -> void: pass ## the game is over or this player left: take away what stands in the world
 func marks() -> Array: return [] ## signs in the world, as in ClientPart
+
+func bag() -> bool: return true ## are the hotbar, health and food of any use in this game?
+func place() -> Array: return [] ## what stands in the corner instead of the world and the land: up to four lines
 
 func do(what: String, a := []) -> void: Net.act("game", ["do", what] + a)
 func seat(i: int) -> Dictionary: return round_.seats[i] if i >= 0 and i < round_.get("seats", []).size() else {}
@@ -43,7 +47,10 @@ static func face(client, q: Dictionary) -> Texture2D:
 		var im := Image.new()
 		if im.load_png_from_buffer(png) == OK: return _cut(k, im)
 	var bot := "bot:" + str(q.get("name", ""))
-	return _faces[bot] if _faces.has(bot) else _cut(bot, SkinArt.paint(Look.random(hash(bot))))
+	return _faces[bot] if _faces.has(bot) else _cut(bot, SkinArt.paint(look_of(q)))
+
+## How somebody looks who is run by the server: always the same for the same name.
+static func look_of(q: Dictionary) -> Dictionary: return Look.random(hash("bot:" + str(q.get("name", ""))))
 
 static func _cut(k: String, im: Image) -> Texture2D:
 	if _faces.has(k): return _faces[k]

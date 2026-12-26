@@ -1380,6 +1380,8 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("sky_pixels", "sky", "placed", "kind"), &GlobeWorld::sky_pixels);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("process_memory"), &GlobeWorld::process_memory);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("tidy_memory"), &GlobeWorld::tidy_memory);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("share_out", "who", "text", "ends", "turn"), &GlobeWorld::share_out);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("share_near", "eyes", "at", "text", "size", "width", "r"), &GlobeWorld::share_near);
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);

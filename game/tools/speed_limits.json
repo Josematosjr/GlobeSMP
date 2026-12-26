@@ -6,6 +6,7 @@
 	"KB sent": 45,
 	"memory": 600,
 	"any part": 10,
+	"not weighed": 15,
 	"any request": 15,
 	"parts": {"animals": 90, "who sees what": 100, "sending positions": 60, "> positions": 60, "part creatures": 90, "part combat": 50, "> command": 25, "part land": 10, "part space": 15, "saving": 40, "land around players": 40}
 }

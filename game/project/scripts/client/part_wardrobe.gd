@@ -44,6 +44,12 @@ func key(k: Key) -> bool:
 	shop("wardrobe" if fitting else stand.kind)
 	return true
 
+## The clothes of the shop the player deals with, see part_trade.gd.
+func service(_stand: Trade.Stand, what: String) -> bool:
+	if what != "fitting": return false
+	shop("stand")
+	return true
+
 ## Opens a shop, "clothes" or "accessories". Also for the sellers of the aliens part.
 func shop(kind: String) -> void:
 	want = kind
@@ -55,7 +61,7 @@ func msg(kind: String, d: Variant) -> bool:
 	if closet and is_instance_valid(closet) and c.menu == closet:
 		if closet.goods != "" and closet.trying in state.own and closet.trying not in closet.own: c.sfx.play("craft", -4)
 		closet.owned(state.own)
-	elif c.state != "play" or c.menu != null: pass
+	elif c.state != "play" or (c.menu != null and want != "stand"): pass
 	elif want != "":
 		_show("" if want == "wardrobe" else want, false)
 		want = ""
@@ -64,17 +70,19 @@ func msg(kind: String, d: Variant) -> bool:
 
 func _show(kind: String, storage: bool) -> void:
 	closet = Closet.new()
-	closet.open(c, kind, state, storage)
+	closet.open(c, kind, state, storage, c.part("trade").stand if kind == "stand" else null)
 	c.show_menu(closet)
 	closet.wear.connect(func(list): Net.act("wardrobe_wear", [list]); c.sfx.play("soft", -4, 0.9); _close())
-	closet.buy.connect(func(q): Net.act("wardrobe_buy", [kind, q]))
+	closet.buy.connect(func(q): Net.act("trade_serve", ["fitting", [q]]) if kind == "stand" else Net.act("wardrobe_buy", [kind, q]))
 	closet.storage.connect(func():
 		var t := spot
 		_close()
 		Net.act("use", [t.x, t.y, t.z]))
 
 func _close() -> void:
+	var back := closet != null and closet.stand != null
 	if closet and c.menu == closet: c.show_menu(null)
+	if back: c.part("trade").show_shop()
 	closet = null
 	spot = {}
 

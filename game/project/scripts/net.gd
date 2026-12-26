@@ -67,7 +67,7 @@ func _c_state(s: Array) -> void:
 @rpc("authority", "call_remote", "reliable", 0)
 func _s_msg(kind: String, data: Variant) -> void: message.emit(kind, data)
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
-func _s_states(d: Array) -> void: states.emit(d)
+func _s_states(d: Array) -> void: states.emit([d[0], Report.people(d[1]), Report.beasts(d[2])])
 @rpc("authority", "call_remote", "reliable", 0)
 func _s_blocks(body: int, d: PackedInt32Array) -> void: blocks.emit(body, d)
 @rpc("authority", "call_remote", "reliable", 0)
