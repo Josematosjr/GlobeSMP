@@ -271,6 +271,12 @@ One system for everybody who sells, buys or does something for money: station pe
 - A stall with things on it can't be broken by others; goods of a stall that ends come back through the kind `stall_held`.
 - Words for quests, `s.did`: `stall_buy`, `stall_sell`, `stall_rent`.
 
+#### Orders of towns
+- Every shop in a town orders one thing a day, `Stand.order()` = `[item, how many, credits for each]`. It follows from the day and the shop, so both sides know it without a message. The lists are `orders` in `data/trade.json`: ore, dishes, furniture and what is made of them.
+- All players fill an order together. Act `trade_serve` `["orders", [n]]` brings n, 0 only asks. The answer is `orders`: `{"shops": [[shop, how many are there]], "stalls": [[title, item, price]]}`, the last is what stalls of players in that town look for. How much of it is there is `had` of a stand, kept in the kind `order`, server: `server/part_orders.gd`.
+- Paid at once, 10% more for everybody who helped when it is full, 400 credits a day for one player at most. `--selftest trade` makes sure that nobody earns by buying the goods in that town.
+- Words for quests, `s.did`: `order` (item, how many), `order_full` (town).
+
 #### Landing yards
 - `towns.json`: `"yard": [x, y, z, yaw]` at mechanics with room for a ship: the Foundry, Maple Court, Tranquility Base, First Landing. 25 x 25 level blocks, y is the ground, open sky above, things only in the outer 2 blocks, yaw is where the nose points. A mechanic without a yard does small repairs only.
 - `"ship"` on a shop card is what a mechanic can do: 1 a workshop in a town, 2 a shipyard, 3 the station.

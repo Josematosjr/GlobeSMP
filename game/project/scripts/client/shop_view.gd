@@ -5,7 +5,7 @@ extends Control
 
 const WIDE := 432.0
 const HIGH := 372.0
-const HERE := ["", "repair", "meal", "round", "room"] ## pages of this screen, other services open their own
+const HERE := ["", "repair", "meal", "round", "room", "orders"] ## pages of this screen, other services open their own
 var c
 var stand: Trade.Stand
 var page := "" ## "" the goods, or a service of HERE
@@ -57,6 +57,7 @@ func _tabs() -> void:
 	Kit.clear(tabs)
 	var does: Array = stand.card().get("does", [])
 	if stand.card().has("wear") and "fitting" not in does: does = does + ["fitting"]
+	if stand.order().size(): does = does + ["orders"]
 	does = does.filter(func(w): return Trade.data().services.has(w))
 	tabs.visible = not does.is_empty()
 	var list := [["", "Buy and sell", ""]] if stand.goods().size() + stand.card().get("buys", []).size() else []
@@ -81,7 +82,8 @@ func show_page(what: String) -> void:
 	sell = Kit.col([], 5)
 	buy = Kit.col([], 5)
 	var inner: Control
-	if page in ["meal", "round", "room"]: inner = _tall(sell, WIDE * 2 + 18)
+	if page == "orders": Net.act("trade_serve", ["orders", []])
+	if page in ["meal", "round", "room", "orders"]: inner = _tall(sell, WIDE * 2 + 18)
 	elif page == "repair":
 		inner = Kit.col([Kit.label("Worn tools you carry. They come back as good as new.", 14, Kit.DIM), _tall(sell, WIDE * 2 + 18)], 10)
 	else:
@@ -110,6 +112,7 @@ func fill() -> void:
 		"repair": return _worn(cr)
 		"meal": return _menu_card(cr)
 		"round", "room": return _offer(cr)
+		"orders": return _orders()
 	for q in stand.goods():
 		var price := stand.ask(q[0])
 		var most := stand.limit(q[0])
@@ -196,6 +199,40 @@ func _menu_card(cr: int) -> void:
 		r.get_child(1).get_child(0).text = q[0]
 		r.remove_meta("item")
 		sell.add_child(r)
+
+## What the shop ordered, what the other shops of the town did, and what stalls of players here look for.
+var board := {} ## from the server: {"shops": [[shop, how much is there]], "stalls": [[title, item, price]]}
+func _orders() -> void:
+	var o := stand.order()
+	if o.is_empty(): return
+	var n := Game.count_of(c.inv, o[0])
+	var left := maxi(0, o[1] - stand.had[0])
+	var r := _row(o[0], "%d of %d are here%s" % [mini(stand.had[0], o[1]), o[1], ", %d from you" % stand.had[1] if stand.had[1] else ""], "Full" if left == 0 else "Bring %d" % mini(n, left) if n else "You have none", left > 0 and n > 0, func(): Net.act("trade_serve", ["orders", [mini(n, left)]]), [])
+	r.get_child(1).get_child(0).text = "%d x %s, %s each" % [o[1], Data.item_name(o[0]), Kit.money(o[2])]
+	sell.add_child(r)
+	var full := ProgressBar.new()
+	full.show_percentage = false
+	full.custom_minimum_size.y = 6
+	full.modulate = Kit.WARM
+	full.max_value = o[1]
+	full.value = stand.had[0]
+	sell.add_child(full)
+	sell.add_child(Kit.label("Full for today. Everybody who helped got %d%% on top." % roundi(Trade.data().orders.bonus * 100.0) if left == 0 else "Bring as much or as little as you like. When it is full, everybody who helped gets %d%% on top, wherever they are." % roundi(Trade.data().orders.bonus * 100.0), 13, Kit.DIM, true))
+	var others := []
+	for q in board.get("shops", []):
+		if q[0] == stand.id: continue
+		var d := Trade.Stand.from({"id": q[0], "place": stand.place, "world": stand.world, "day": stand.day})
+		var w := d.order()
+		if w.size(): others.append(_need(w[0], "%s, %d of %d there" % [d.card().name, mini(q[1], w[1]), w[1]], w[2]))
+	if others.size(): sell.add_child(Kit.head("Elsewhere in town", 14, Kit.ACCENT))
+	for q in others: sell.add_child(q)
+	if board.get("stalls", []).size(): sell.add_child(Kit.head("Stalls of players here buy", 14, Kit.ACCENT))
+	for q in board.get("stalls", []): if Data.items.has(q[1]): sell.add_child(_need(q[1], str(q[0]), int(q[2])))
+
+func _need(id: String, note: String, price: int) -> Control:
+	var r := Kit.row([Kit.icon(Tex.icon(id), 28), Kit.col([Kit.label(Data.item_name(id), 15), Kit.label(note, 12, Kit.DIM)], 0), Kit.space(), Kit.label("%s each" % Kit.money(price), 15, Kit.WARM), Control.new()], 10)
+	r.set_meta("item", id)
+	return r
 
 func _offer(cr: int) -> void:
 	var d: Dictionary = Trade.data().services[page]

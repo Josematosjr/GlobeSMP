@@ -36,6 +36,13 @@ func town(k: String) -> String: ## a counter in a town is for rent
 	var a := at(k)
 	return Towns.at(a[0], a[1] + 0.5, a[3] + 0.5)
 
+## What stalls in a town look for: [[title, item, price]], the best price first.
+func wishes(place: String) -> Array:
+	var out := []
+	for k in stalls: if stalls[k].w.size() and town(k) == place: for w in stalls[k].w: out.append([stalls[k].t, w.i[0], int(w.p)])
+	out.sort_custom(func(a, b): return a[2] > b[2])
+	return out.slice(0, 12)
+
 # ------------------------------------------------------------------ beginning and end
 func placed(p: Dictionary, x: int, y: int, z: int, id: int) -> void: if Stall.is_one(id): _new(p, key(p.b, x, y, z), 0)
 

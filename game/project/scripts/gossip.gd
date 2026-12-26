@@ -69,7 +69,9 @@ static func news(id: String, b: int, at: Vector2, day: int) -> Array:
 	for q in Towns.of(town).get("people", []): # what the neighbours are short of
 		if q.id == id: continue
 		var d := Trade.Stand.from({"id": q.job, "place": town, "world": p.id, "day": day})
-		if not d.card().is_empty() and d.wish() != "": out.append(["%s, the %s, is short of %s today and pays well for it." % [q.name, job(q), Data.item_name(d.wish()).to_lower()]])
+		var o := d.order()
+		if o.size() and hash("%s order news %d" % [q.id, day]) % 2 == 0: out.append(["%s, the %s, ordered %d x %s. Everybody can bring some of it." % [q.name, job(q), o[1], Data.item_name(o[0])]])
+		elif not d.card().is_empty() and d.wish() != "": out.append(["%s, the %s, is short of %s today and pays well for it." % [q.name, job(q), Data.item_name(d.wish()).to_lower()]])
 	var near := []
 	for q in Data.places.get(p.id, []):
 		if q.id == town or Data.places_off.has(q.id): continue
