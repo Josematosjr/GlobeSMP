@@ -230,5 +230,5 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 static func repair_cost(slot: Variant) -> int:
 	if slot == null: return 0
 	var full := int(Data.item(slot[0]).get("durability", 0))
-	if full <= 0 or slot[2] >= full or worth(slot[0]) <= 0.0: return 0
+	if full <= 0 or slot[2] >= full or worth(slot[0]) <= 0.0 or Data.item(slot[0]).has("serving"): return 0
 	return maxi(2, ceili(worth(slot[0]) * 0.45 * (1.0 - float(slot[2]) / full)))

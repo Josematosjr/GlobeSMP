@@ -6,10 +6,16 @@ const EACH := 5 ## places of every entry
 
 static func run(ok: Callable) -> void:
 	var only: String = preload("res://scripts/main.gd").arg("--planet")
+	var loot := Loot.new(null)
+	var lost := 0
+	for i in 200: if loot.roll("earth", "wild", "vault", "ship_bell").filter(func(q): return q != null and q[0] == "ship_bell").size() != 1: lost += 1
+	ok.call("a keepsake lies in every first opened chest", lost == 0, "%d of 200 without" % lost)
 	for pl in Data.planets:
 		if only != "" and pl.id != only: continue
 		var kinds: Array = pl.get("hidden", [])
 		if kinds.is_empty(): continue
+		var left := kinds.map(func(k): return k.get("people", "")).filter(func(q): return q != "" and not Hidden.relics().has(q))
+		ok.call("%s: every people left a keepsake" % pl.id, left.is_empty(), str(left))
 		var w: GlobeWorld = Data.make_world(pl.id)
 		var b: int = Data.planet_index[pl.id]
 		var by := {}
@@ -36,13 +42,14 @@ static func run(ok: Callable) -> void:
 				var at := []
 				for z in range(h.z - 40, h.z + 41):
 					for x in range(h.x - 40, h.x + 41):
-						for y in range(6, 250):
+						for y in range(maxi(6, h.y - 70), mini(250, h.y + 70)):
 							if w.get_block(x, y, z) == box: at.append(Vector3i(x, y, z))
 				if at.size() != 1:
 					bad.append("%s %s: %d chests" % [h.kind, h.key, at.size()])
 					continue
 				var c: Vector3i = at[0]
 				if not Data.blocks[w.get_block(c.x, c.y - 1, c.z)].solid: bad.append("%s %s: the chest hangs in the air" % [h.kind, h.key])
+				if Hidden.relic(Hidden.around(b, w, c.x, c.z)) != Hidden.relics().get(kinds[n].get("people", ""), ""): bad.append("%s %s: not what these people left" % [h.kind, h.key])
 				var free := 0
 				var out := false
 				for d in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:

@@ -54,6 +54,7 @@ static var _glass: StandardMaterial3D
 ## Before the graphics are shut down.
 static func clear() -> void:
 	for d in [_figures, _pictures, _things]: d.clear()
+	Dining.clear()
 	_glass = null
 	GearView.clear()
 
@@ -240,10 +241,13 @@ func hold(id: String) -> void:
 	if bow:
 		bow.queue_free()
 		bow = null
+	if plate: plate.get_parent().queue_free()
+	plate = null
 	var it: Dictionary = Data.item(id) if id else {}
 	fight.kind = Arms.kind(it) if id == "" or Game.is_weapon(it) or it.get("arm", "") == "bomb" else ""
-	fight.off = off_id != "" and not Arms.two_hands(it)
+	fight.off = off_id != "" and not Arms.two_hands(it) and not Dining.is_dish(id)
 	arm_l.visible = fight.off
+	if Dining.is_dish(id): return _dine(Dining.of(id))
 	if fight.kind == "bow":
 		draw_time = float(it.draw)
 		bow = BowRig.new()
@@ -276,6 +280,20 @@ func make(move: int) -> void:
 	fight.move = move
 	fight.t = 0.0
 	if move == Arms.SHOOT: fight.kick = 1.0
+
+## A fork in the right hand and a plate in the left, see dining.gd.
+func _dine(dish: String) -> void:
+	var f := Dining.fork(dish)
+	f.rotation = Vector3(-0.4, 0, 0.5) # the prongs lean to the mouth
+	f.scale = Vector3.ONE * 0.8
+	f.position = Vector3(0, 0.02, -0.02)
+	hand.add_child(f)
+	var at := BoneAttachment3D.new()
+	skel.add_child(at)
+	at.bone_name = "fore_l"
+	plate = Dining.Plate.new(dish)
+	plate.position = hand.position + Vector3(0.05, -0.03, -0.06)
+	at.add_child(plate)
 
 ## Anything that can be held or lie on the ground. size: edge of a block; tools keep their own proportions.
 ## Meshes and materials are shared by everybody who holds the same thing.
@@ -387,6 +405,7 @@ var _skip := 0
 var eating := false ## holds what is in the hand to the mouth, see meal.gd
 var _eat := Vector2.ZERO ## how close the hand is to the mouth, and its speed
 var _meal := 0.0
+var plate: Dining.Plate ## in the left hand of somebody who eats from a dish
 var playing := false ## sits at a table and plays, see orbit_board.gd: cards in the left hand, playing_act with the right one
 var has_cards := false
 var playing_act := ""
@@ -621,7 +640,10 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_meal = fposmod(_meal + dt, Game.MEAL) if eating else 0.0
 	_eat = Beast.spring(_eat, 1.0 if eating and _meal < Game.MEAL - 0.1 else 0.0, 16.0, 0.6, dt)
 	var push := Meal.push(_meal) if eating else 0.0
-	if hand.get_child_count(): hand.scale = Vector3.ONE * (1.25 * Meal.left(_meal) if eating else 1.0)
+	if hand.get_child_count(): hand.scale = Vector3.ONE * (1.25 * Meal.left(_meal) if eating and not plate else 1.0)
+	var fork := Meal.fork(_meal) if plate else 1.0
+	if plate and hand.get_child_count(): hand.get_child(-1).get_child(0).visible = eating and Meal.loaded(_meal)
+	if plate: plate.left(Meal.left(_meal) if eating else 0.001 if _eat.x < 0.3 else 0.58)
 	if _eat.x > 0.001: _p[Figure.HEAD].x -= (0.05 + 0.16 * push) * _eat.x
 	# ---- write it to the skeleton
 	for b in Figure.BONES:
@@ -629,16 +651,19 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		if _swim > 0.001: q = q.slerp(Quaternion.from_euler(_s[b]), _swim)
 		if not extra.is_empty() and extra.has(Figure.NAMES[b]): q *= Quaternion.from_euler(extra[Figure.NAMES[b]])
 		if _eat.x > 0.001:
-			if b == Figure.ARM_R: q = q.slerp(Quaternion.from_euler(Vector3(0.5 + push * 0.1 + hx * 0.5, 0.95, 0)), minf(_eat.x, 1.15))
-			elif b == Figure.FORE_R: q = q.slerp(Quaternion.from_euler(Vector3(1.42 + push * 0.12, 0, 0)), minf(_eat.x, 1.15))
+			if b == Figure.ARM_R: q = q.slerp(Quaternion.from_euler(Vector3(lerpf(0.35, 0.5, fork) + push * 0.1 + hx * 0.5, lerpf(0.6, 0.95, fork), 0)), minf(_eat.x, 1.15))
+			elif b == Figure.FORE_R: q = q.slerp(Quaternion.from_euler(Vector3(lerpf(1.0, 1.42, fork) + push * 0.12, 0, 0)), minf(_eat.x, 1.15))
+			elif plate and b == Figure.ARM_L: q = q.slerp(Quaternion.from_euler(Vector3(0.3, -0.45, 0)), minf(_eat.x, 1.0))
+			elif plate and b == Figure.FORE_L: q = q.slerp(Quaternion.from_euler(Vector3(1.2, 0, 0)), minf(_eat.x, 1.0))
 		if swing > 0.0 and not eating:
 			var hit := _chop(1.0 - swing)
 			if b == Figure.ARM_R: q = Quaternion.from_euler(Vector3(hit * 1.6, 0, -hit * 0.25)) * q
 			elif b == Figure.FORE_R: q *= Quaternion(Vector3.RIGHT, hit * 0.3)
 			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, hit * 0.2)
 		skel.set_bone_pose_rotation(b, q)
-	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), hand_id)
+	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), Dining.of(hand_id))
 	if not fighting or eating: hand.rotation.x = -1.0 * _eat.x # what is eaten stands on the fist
+	if plate: plate.basis = (skel.get_bone_global_pose(Figure.FORE_L).basis.orthonormalized().inverse()).scaled(Vector3.ONE * Dining.SCALE) # stays level
 	if _hangs: hand.rotation.x = -skel.get_bone_pose_rotation(Figure.ARM_R).get_euler().x - skel.get_bone_pose_rotation(Figure.FORE_R).get_euler().x
 	if fight.off: # flat against the arm, or up in front of the body with its face ahead
 		var raised: float = maxf(fight.guard, fight.ready * 0.35)
