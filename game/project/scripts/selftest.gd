@@ -1,5 +1,5 @@
 extends Node
-## Automatic checks, run with `-- --selftest [world|ships|play]`. `play` needs a server on 127.0.0.1.
+## Automatic checks, run with `-- --selftest [world|ships|station|play]`. `play` needs a server on 127.0.0.1.
 
 var fails := 0
 var got := {}
@@ -20,6 +20,7 @@ func ok(name_: String, v: bool, note := "") -> void:
 func _ready() -> void:
 	var m := preload("res://scripts/main.gd").arg("--selftest", "world")
 	if m == "play": await play()
+	elif m == "station": StationTest.run(ok)
 	elif m == "ships": ShipTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	else: world()
 	print("RESULT %s (%d failed)" % ["FAILED" if fails else "PASSED", fails])
