@@ -12,6 +12,7 @@ void vertex() {
 	unpack_block(VERTEX, CUSTOM0, n, f, la, u, sh);
 	layer = la; uvc = u; shade = sh;
 	NORMAL = n;
+	HELD((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, f >= 6 ? vec3(0.0) : n)
 #ifdef SIMPLE
 	lit = all_light(n, 0.35);
 #else
@@ -32,11 +33,11 @@ void fragment() {
 	if (c.a < 0.4) discard;
 	float glow = shine(c.a);
 #ifdef SIMPLE
-	ALBEDO = c.rgb * lit + c.rgb * glow;
+	ALBEDO = c.rgb * (lit + held_light(shade.z, shade.x)) + c.rgb * glow;
 }
 #else
 	ALBEDO = c.rgb;
-	EMISSION = c.rgb * indirect() + c.rgb * glow * 1.35;
+	EMISSION = c.rgb * (indirect() + held_light(shade.z, shade.x)) + c.rgb * glow * 1.35;
 	NORMAL = plant > 0.5 ? normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz) : NORMAL;
 }
 void light() {

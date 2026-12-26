@@ -16,6 +16,7 @@ void vertex() {
 	NORMAL = n;
 	is_top = f == 2 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	HELD(wpos, vec3(0.0))
 #ifdef SIMPLE
 	lit = all_light(n, 0.0);
 #endif
@@ -23,7 +24,7 @@ void vertex() {
 #ifdef SIMPLE
 void fragment() {
 	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 4.0);
-	ALBEDO = water_color.rgb * lit + g_ambient * fres * 0.8 * shade.y;
+	ALBEDO = water_color.rgb * (lit + held_light(shade.z, shade.x)) + g_ambient * fres * 0.8 * shade.y;
 	ALPHA = mix(0.62, 0.93, fres);
 }
 #else
@@ -42,7 +43,7 @@ void fragment() {
 	vec3 c = water_color.rgb * (0.86 + 0.28 * patch_ * is_top);
 	ALBEDO = c;
 	ROUGHNESS = 0.12;
-	EMISSION = c * indirect() * 0.8 + g_ambient * fres * 0.8 * shade.y;
+	EMISSION = c * (indirect() + held_light(shade.z, shade.x)) * 0.8 + g_ambient * fres * 0.8 * shade.y;
 	ALPHA = mix(0.68, 0.94, fres);
 }
 void light() {
