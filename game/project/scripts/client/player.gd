@@ -52,7 +52,6 @@ func step(dt: float) -> void:
 		for i in n: _walk(dt / n)
 	var s := view.recentre(l)
 	l -= s
-	if s != Vector3.ZERO: c.ents.shift(s)
 	if view.body >= 0 and planet().kind != "station" and veh == "":
 		var z := view.oz + l.z
 		if z < 0.31 or z > planet().depth - 0.31: l.z = clampf(z, 0.31, planet().depth - 0.31) - view.oz

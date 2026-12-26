@@ -351,7 +351,11 @@ func _notification(what: int) -> void:
 func _blocks(b: int, d: PackedInt32Array) -> void:
 	var w := view.core(Data.planets[b].id)
 	for i in range(0, d.size(), 4):
+		var was := w.get_block(d[i], d[i + 1], d[i + 2])
 		w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+		if was > 0 and b == view.body and i < 24 and not Data.blocks[d[i + 3]].solid and Data.blocks[was].solid: # somebody else broke it
+			var at := view.loc([d[i] + 0.5, d[i + 1] + 0.5, d[i + 2] + 0.5])
+			if at.distance_squared_to(view.cam.position) < 900.0: ents.burst(at, Data.color_of(was), 5)
 		if Data.blocks[d[i + 3]].get("use") == "loot" and looted.has(b): _loot_look(w, looted[b].get(Vector2i(d[i] >> 5, d[i + 2] >> 5), {}))
 
 func _column(b: int, x: int, z: int, d: PackedInt32Array) -> void:

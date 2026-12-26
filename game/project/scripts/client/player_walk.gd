@@ -46,7 +46,10 @@ func _walk(dt: float) -> void:
 	var feet := liquid(l + Vector3(0, 0.1, 0))
 	var mid := liquid(l + Vector3(0, 0.9, 0))
 	if mid and not in_water and vel.y < -4: c.sfx.play("splash", -6)
+	var wet := in_water
 	in_water = mid or (feet and not ground)
+	if in_water and not wet and vel.y < -2.5: # a splash, larger from higher up
+		view.bits.pop(l + Vector3(0, 0.7, 0), Color(0.82, 0.94, 1.0), clampi(int(-vel.y * 1.1), 5, 16), "splash", l.y)
 	head_wet = liquid(eye())
 	var f := down(KEY_W) - down(KEY_S)
 	var r := down(KEY_D) - down(KEY_A)
@@ -123,6 +126,7 @@ func _walk(dt: float) -> void:
 			c.sfx.play("soft", 2)
 			shake = minf(0.35, (peak - l.y) * 0.03)
 			if peak - l.y > 4 and not can_fly: Net.act("fall", [peak - l.y])
+		if not was and peak - l.y > 0.8: _puff(w, clampi(int((peak - l.y) * 3.0), 3, 12))
 		peak = l.y
 		var moved := Vector2(l.x - before.x, l.z - before.z).length()
 		stepped += moved
@@ -131,6 +135,12 @@ func _walk(dt: float) -> void:
 			stepped = 0.0
 			var u := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y - 0.1)), view.oz + int(floor(l.z)))
 			if u > 0: c.sfx.play(Sfx.block_sound(Data.blocks[u]), -18, 0.8)
+			if sprinting: _puff(w, 2)
+
+## Dust from the feet in the colour of the ground.
+func _puff(w: GlobeWorld, n: int) -> void:
+	var u := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y - 0.1)), view.oz + int(floor(l.z)))
+	if u > 0: view.bits.pop(l + Vector3(0, 0.1, 0), Data.color_of(u).lightened(0.3), n, "puff")
 
 func _ladder(w: GlobeWorld) -> bool:
 	for h in [0.05, 0.9]:

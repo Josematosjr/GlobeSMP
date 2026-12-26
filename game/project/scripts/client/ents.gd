@@ -8,15 +8,12 @@ var people := {} ## peer -> {node, card, b, pos, yaw, ...}
 var ships := {} ## id -> server record plus node
 var beasts := {}
 var pods := {}
-var bits: Array = []
-var bit_mesh := BoxMesh.new()
 var pod_wait := 0.0
 
 func setup(client) -> void:
 	add_child(blobs)
 	c = client
 	view = c.view
-	bit_mesh.size = Vector3.ONE * 0.11
 
 func clear() -> void:
 	for d in [people, ships, beasts, pods]:
@@ -129,15 +126,6 @@ func states(d: Array) -> void: # time, players, animals
 		x.seen = c.now
 
 # ------------------------------------------------------------------ small coloured blocks for things that burst
-static var beast_mats := {}
-static func bmat(col: Color) -> StandardMaterial3D:
-	if not beast_mats.has(col):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = col
-		m.roughness = 1.0
-		beast_mats[col] = m
-	return beast_mats[col]
-
 # ------------------------------------------------------------------ every frame
 var frame := 0
 var blobs := Blobs.new()
@@ -161,16 +149,6 @@ func step(dt: float) -> void:
 		p.node.hold(p.hand)
 	for id in ships: _craft(ships[id], dt, k)
 	for id in beasts.keys(): _beast(id, beasts[id], dt, eye)
-	for i in range(bits.size() - 1, -1, -1):
-		var b: Array = bits[i]
-		b[2] -= dt
-		if b[2] <= 0:
-			b[0].queue_free()
-			bits.remove_at(i)
-			continue
-		b[1].y -= 16 * dt
-		b[0].position += b[1] * dt
-		b[0].scale = Vector3.ONE * minf(1, b[2] * 3)
 	if not view.shadows: # Low has no sun shadows
 		var who_ := [[c.player.avatar, 1.5]] if c.player.avatar.visible else []
 		for id in people: if people[id].node.visible: who_.append([people[id].node, 1.5])
@@ -267,8 +245,6 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		var d := Vector3(Space.wrap_dx(Data.planets[s.b], s.show[0] - was[0]), 0, s.show[2] - was[2])
 		n.roll(dt, -(Basis(s.turn).z.dot(d)), 0.0)
 
-func shift(s: Vector3) -> void: for b in bits: b[0].position -= s
-
 func mixp(b: int, a: Array, t: Array, k: float) -> Array:
 	var dx: float = t[0] - a[0]
 	if b >= 0: dx = Space.wrap_dx(Data.planets[b], dx)
@@ -303,16 +279,8 @@ func _pods() -> void:
 			pods[k].node.queue_free()
 			pods.erase(k)
 
-func burst(at: Vector3, col: Color, n := 9) -> void:
-	for i in n:
-		var m := MeshInstance3D.new()
-		m.mesh = bit_mesh
-		m.material_override = bmat(col.darkened(randf() * 0.25).clamp())
-		m.position = at + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.7
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
-		bits.append([m, Vector3(randf() - 0.5, randf() * 0.9 + 0.2, randf() - 0.5) * 4.0, 0.5 + randf() * 0.3])
-	if beast_mats.size() > 900: beast_mats.clear()
+## Pieces of something that breaks. They bounce on the ground below, see Bits.
+func burst(at: Vector3, col: Color, n := 7) -> void: view.bits.pop(at, col, n)
 
 # ------------------------------------------------------------------ picking
 static func ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:

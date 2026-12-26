@@ -33,24 +33,26 @@ void fragment() {
 #else
 	vec4 q = natural(-VERTEX.z);
 #endif
-	vec3 c = q.rgb;
+	vec3 c = ink(q.rgb);
 	float glow = shine(q.a);
 	vec3 home = vec3(0.0);
 	if (pane > 0.5) { vec4 l = window_here(uvc); home = l.rgb * l.a * 0.8; }
 #ifdef SIMPLE
-	ALBEDO = c * (lit + held_light(shade.z, shade.x)) + c * glow + home;
+	ALBEDO = shown(c * (lit + held_light(shade.z, shade.x)) + c * glow + home);
 	FOG = hz;
 }
 #else
-	vec3 wet = vec3(0.0);
-	if (g_cloud2.z > 0.001) rain_on(c, wet, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, normalize(wp - CAMERA_POSITION_WORLD));
-	ALBEDO = c * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
-	EMISSION = c * (indirect() + held_light(shade.z, shade.x)) + c * glow * 1.35 + wet + home;
-	if (g_under > 0.0) EMISSION += c * caustic(wp) * g_under * shade.y * 0.9;
+	if (g_cloud2.z > 0.001) c = rained_on(c);
+	vec3 own_sun = c * cloud_shade(wp); // only the sun reaches ALBEDO, soft light goes to EMISSION
+	vec3 own_light = c * (indirect() + held_light(shade.z, shade.x)) + c * glow * 1.35 + home;
+	if (g_under > 0.0) own_light += c * caustic(wp) * g_under * shade.y * 0.9;
+	to_screen(own_sun, own_light);
+	ALBEDO = own_sun;
+	EMISSION = own_light;
 	FOG = hz;
 }
 void light() {
 	float open = smoothstep(0.75, 1.0, shade.y);
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR * open * mix(0.7, 1.0, shade.x) / PI;
+	DIFFUSE_LIGHT += sun_step(dot(NORMAL, LIGHT)) * dim * ATTENUATION * LIGHT_COLOR * open * mix(0.8, 1.0, shade.x) / PI;
 }
 #endif

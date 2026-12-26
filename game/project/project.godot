@@ -66,6 +66,9 @@ g_under={
 "type": "float",
 "value": 0.0
 }
+g_screen={"type": "vec4", "value": Vector4(1, 1, 1, 0)}
+g_cave={"type": "vec4", "value": Vector4(0, 0, 0, 0)}
+g_deep={"type": "vec3", "value": Vector3(0.05, 0.055, 0.08)}
+g_white={"type": "vec3", "value": Vector3(1, 1, 1)}
 g_cloud2={"type": "vec4", "value": Vector4(0, 0, 0, 0.3)}
-g_ambient_side={"type": "float", "value": 1.0}
 g_held={"type": "mat4", "value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)}

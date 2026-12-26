@@ -63,6 +63,12 @@ func _one(a: PackedStringArray, out: String) -> void:
 	_draw(true)
 	if b >= 0: print("ready after %d ms %s" % [Time.get_ticks_msec() - t0, str(v.here().stats())])
 	v._shore_old = 0.0 # the coast is complete now
+	v._weather_old = 0.0 # and so is the cave
+	if opts.has("pop"): # what breaking, landing and splashing look like, side by side ahead of the camera
+		_turn(v, b, pos, a)
+		var ahead := -v.cam.basis.z
+		var right := v.cam.basis.x
+		for i in 5: v.bits.pop(l + ahead * 4.0 + right * (i - 2) * 1.5 - Vector3(0, 0.6, 0), [Color("#6fbf3c"), Color("#a8764a"), Color("#e8e0d0"), Color("#d2f0ff"), Color("#ffd24a")][i], [8, 6, 9, 12, 8][i], ["crumb", "chip", "puff", "splash", "spark"][i], l.y - 1.6)
 	for i in 12: # a few frames, so the sky's soft light and slow things settle
 		v.render(1.0 / 60.0, l)
 		_turn(v, b, pos, a)

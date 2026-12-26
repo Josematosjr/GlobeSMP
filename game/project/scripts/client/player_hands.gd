@@ -130,6 +130,8 @@ func _mine(dt: float) -> void:
 	if dig_sound <= 0:
 		dig_sound = 0.22
 		c.sfx.play(Sfx.block_sound(bl), -12, 0.75)
+		var face: Vector3 = target.normal
+		if dig > 0.06: view.bits.pop(target.at + Vector3.ONE * 0.5 + face * 0.55, Data.color_of(target.id), 3, "chip", target.at.y if face.y == 0 else INF)
 	if dig < 1.0:
 		crack.visible = true
 		crack.position = target.at + Vector3.ONE * 0.5
@@ -139,7 +141,7 @@ func _mine(dt: float) -> void:
 	dig = 0.0
 	wait = 0.2 if c.creative() else 0.06
 	c.sfx.play(Sfx.block_sound(bl), -3)
-	c.ents.burst(target.at + Vector3.ONE * 0.5, Color(bl.get("color_top", bl.color)))
+	c.ents.burst(target.at + Vector3.ONE * 0.5, Data.color_of(target.id))
 	world().set_block(target.x, target.y, target.z, Data.after(maxi(0, world().get_block(target.x, target.y, target.z))))
 	Net.act("break", [target.x, target.y, target.z])
 
@@ -197,6 +199,7 @@ func _use() -> void:
 	hand_swing = 1.0
 	avatar.swing = 1.0
 	c.sfx.play("place", -4, 0.9)
+	view.bits.pop(at + Vector3(0.5, 0.12, 0.5), Data.color_of(id).lightened(0.35), 6, "puff")
 	Net.act("place", [p.x, p.y, p.z, turn])
 
 func _use_entity() -> void:

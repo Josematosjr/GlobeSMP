@@ -4,50 +4,77 @@ extends RefCounted
 ## Each row is a height of the sun (sine of its angle): night, dusk, sunset, golden hour, day. In between it blends.
 
 const KEYS := [-0.32, -0.13, 0.02, 0.17, 0.5]
-const ROWS := ["zen", "hor", "side", "anti", "sun", "shade", "glow"]
-## Per world and row five colours, then numbers: haze (thickness in 1 / 10000 blocks), haze_top (blocks), mist, clouds.
+const ROWS := ["zen", "hor", "side", "anti", "sun", "shade", "glow", "white", "under"]
+## Clean, strong colours: this is a drawn world, not a photograph (see STYLE.md).
+## shade: what white looks like in the shade. sun: what the sun adds; at noon both together are white. white and under: the sunny
+## and the shady side of clouds. Then numbers: haze (thickness in 1 / 10000 blocks), haze_top (blocks), mist, clouds.
 const MOODS := {
 	"earth": {
-		"zen": ["#040818", "#141a4a", "#33468f", "#3c78c4", "#2c74cf"],
-		"hor": ["#122042", "#4b4384", "#d58a92", "#e6cdb4", "#a9d3f3"],
-		"side": ["#142446", "#c4607a", "#ff8f45", "#ffce86", "#cfe6f5"],
-		"anti": ["#0f1a38", "#2c2f68", "#96729f", "#b9b3cf", "#a3cdf0"],
-		"sun": ["#7f9ae0", "#7f9ae0", "#ff8442", "#ffbf78", "#fff0d2"],
-		"shade": ["#34467a", "#474d86", "#8a7492", "#9aa3bd", "#9dbde2"],
-		"glow": ["#000000", "#b0405a", "#ff7a38", "#ffb060", "#ffe9c4"],
-		"light": [0.2, 0.05, 0.95, 1.3, 1.38], "shine": [0.0, 0.35, 0.9, 0.7, 0.35], "shade_k": [0.62, 0.62, 0.6, 0.6, 0.62],
-		"haze": 1.35, "haze_top": 260.0, "mist": [0.3, 0.45, 0.4, 0.3, 0.0], "cover": 0.5, "cirrus": 0.75, "lit": "#ffffff"},
+		"zen": ["#141f5c", "#2b2c82", "#5a68cc", "#4a94ea", "#3a8cf2"],
+		"hor": ["#2f4c9c", "#9364b4", "#ffa59c", "#ffe2bc", "#a4e2fc"],
+		"side": ["#33509f", "#ff7c74", "#ffb350", "#ffe093", "#c8effc"],
+		"anti": ["#26408a", "#4e4aa0", "#b88cd4", "#c8ccf2", "#98dafa"],
+		"sun": ["#7f9ae0", "#7f9ae0", "#ff9a50", "#ffc27a", "#ffe6b0"],
+		"shade": ["#4a5aa6", "#5a5aa8", "#8a76b8", "#928fc6", "#939fd2"],
+		"glow": ["#000000", "#e0506a", "#ff8a3c", "#ffb860", "#fff0c8"],
+		"white": ["#4c62ac", "#b06cac", "#ffc8a8", "#fff0da", "#ffffff"], "under": ["#2c3d86", "#5c4c9c", "#c088b8", "#d8c4de", "#c4dcf8"],
+		"light": [0.2, 0.05, 0.95, 1.0, 0.9], "shine": [0.0, 0.4, 1.1, 0.8, 0.35],
+		"haze": 1.6, "haze_top": 260.0, "mist": [0.3, 0.45, 0.4, 0.3, 0.0], "cover": 0.36, "cirrus": 0.8},
 	"oruna": {
-		"zen": ["#0b0724", "#2a1a5c", "#5a4596", "#7a7fbe", "#5f92bd"],
-		"hor": ["#2c1b52", "#8a4088", "#ef7a86", "#f8b284", "#fbd2a0"],
-		"side": ["#301d56", "#e0566e", "#ffa040", "#ffcb68", "#ffe0ae"],
-		"anti": ["#241646", "#51306f", "#a763a8", "#cf95a8", "#eec4a6"],
-		"sun": ["#a48ae0", "#a48ae0", "#ff7a4a", "#ffb35c", "#ffe2ac"],
-		"shade": ["#38285e", "#543a72", "#a06c86", "#b89892", "#c0b4a4"],
-		"glow": ["#000000", "#d0406a", "#ff6a3a", "#ff9c40", "#ffd890"],
-		"light": [0.2, 0.05, 0.95, 1.25, 1.35], "shine": [0.0, 0.4, 0.95, 0.8, 0.5], "shade_k": [0.62, 0.62, 0.62, 0.6, 0.6],
-		"haze": 2.1, "haze_top": 240.0, "mist": [0.3, 0.5, 0.45, 0.35, 0.1], "cover": 0.42, "cirrus": 1.0, "lit": "#fff0dc"},
+		"zen": ["#1c1250", "#3f2a8c", "#7a5cc4", "#8c86dc", "#74a8e8"],
+		"hor": ["#45308c", "#b050a8", "#ff8a98", "#ffbc92", "#ffd8a4"],
+		"side": ["#4a3290", "#ff6a80", "#ffac48", "#ffd272", "#ffe6b0"],
+		"anti": ["#382878", "#683c98", "#c070c4", "#e4a4c0", "#f8cab4"],
+		"sun": ["#a48ae0", "#a48ae0", "#ff8a54", "#ffba68", "#ffe0a4"],
+		"shade": ["#5a4a9c", "#6a4e9c", "#946cb0", "#9c84c0", "#9c94c8"],
+		"glow": ["#000000", "#e0486c", "#ff7a40", "#ffa848", "#ffdc90"],
+		"white": ["#6a54b0", "#c060a8", "#ffbc98", "#ffe4bc", "#fff4dc"], "under": ["#40307c", "#6c3f94", "#c878ac", "#dca4bc", "#ecc4bc"],
+		"light": [0.2, 0.05, 0.95, 1.0, 0.9], "shine": [0.0, 0.4, 1.0, 0.8, 0.45],
+		"haze": 2.3, "haze_top": 240.0, "mist": [0.3, 0.5, 0.45, 0.35, 0.1], "cover": 0.37, "cirrus": 1.0},
 	"luna": {
 		"zen": ["#010104", "#010104", "#010104", "#010104", "#010104"], "hor": ["#010104", "#010104", "#010104", "#010104", "#010104"],
 		"side": ["#010104", "#010104", "#010104", "#010104", "#010104"], "anti": ["#010104", "#010104", "#010104", "#010104", "#010104"],
-		"sun": ["#8fa8e8", "#fff2dc", "#fff2dc", "#fff4e4", "#fff8ee"], "shade": ["#222a40", "#262c3e", "#2a2e3c", "#30333f", "#363943"],
+		"sun": ["#8fa8e8", "#fff2dc", "#fff2dc", "#fff4e4", "#fff8ee"], "shade": ["#3c4a78", "#42507c", "#4a5684", "#525c8a", "#565f8c"],
 		"glow": ["#000000", "#000000", "#fff0d8", "#fff0d8", "#fff0d8"],
-		"light": [0.1, 0.0, 1.5, 1.6, 1.65], "shine": [0.0, 0.0, 0.05, 0.05, 0.05], "shade_k": [0.6, 0.6, 0.6, 0.6, 0.6],
-		"haze": 0.0, "haze_top": 100.0, "mist": [0.0, 0.0, 0.0, 0.0, 0.0], "cover": 0.0, "cirrus": 0.0, "lit": "#ffffff"},
+		"white": ["#ffffff", "#ffffff", "#ffffff", "#ffffff", "#ffffff"], "under": ["#ffffff", "#ffffff", "#ffffff", "#ffffff", "#ffffff"],
+		"light": [0.12, 0.0, 0.9, 0.92, 0.94], "shine": [0.0, 0.0, 0.05, 0.05, 0.05],
+		"haze": 0.0, "haze_top": 100.0, "mist": [0.0, 0.0, 0.0, 0.0, 0.0], "cover": 0.0, "cirrus": 0.0},
 	"ashka": {
-		"zen": ["#0a0608", "#130a0c", "#251417", "#2f1b1b", "#33201e"], "hor": ["#28171a", "#3e2020", "#7c4c40", "#84584c", "#7a5650"],
-		"side": ["#2c1512", "#6a3322", "#dc8658", "#d29a70", "#ac7c64"], "anti": ["#1f1012", "#2e1615", "#4c2a29", "#603a34", "#664038"],
-		"sun": ["#c88470", "#c88470", "#ff7c40", "#ffb07a", "#ffc8a0"], "shade": ["#3a2a2e", "#443034", "#5c4444", "#6a5250", "#725a56"],
-		"glow": ["#000000", "#b03818", "#ff6a28", "#ff8840", "#ff9c58"],
-		"light": [0.14, 0.05, 0.7, 0.95, 1.05], "shine": [0.0, 0.4, 0.9, 0.7, 0.5], "shade_k": [0.62, 0.62, 0.6, 0.6, 0.6],
-		"haze": 4.5, "haze_top": 130.0, "mist": [1.0, 1.0, 1.0, 0.8, 0.6], "cover": 0.5, "cirrus": 0.6, "lit": "#94706a"},
+		"zen": ["#2a0c18", "#38101c", "#641a20", "#7c2422", "#8a2c26"], "hor": ["#702820", "#9c3420", "#f06a34", "#f4804a", "#f2844e"],
+		"side": ["#782a1c", "#c04420", "#ff9a48", "#ffa860", "#ffa468"], "anti": ["#5a1f1e", "#7c2820", "#c04c30", "#d86440", "#de6c46"],
+		"sun": ["#c88470", "#c88470", "#ff8c50", "#ffb078", "#ffc490"], "shade": ["#6c4a5c", "#744c5a", "#946068", "#a06c70", "#a87676"],
+		"glow": ["#000000", "#d04818", "#ff7a30", "#ff9848", "#ffb060"],
+		"white": ["#803830", "#a84430", "#f88c58", "#fca070", "#ffac7c"], "under": ["#481c20", "#5c2020", "#983c30", "#a84c3c", "#b05444"],
+		"light": [0.16, 0.05, 0.7, 0.75, 0.76], "shine": [0.0, 0.4, 0.9, 0.7, 0.5],
+		"haze": 5.0, "haze_top": 130.0, "mist": [1.0, 1.0, 1.0, 0.8, 0.6], "cover": 0.34, "cirrus": 0.6},
 	"mirel": {
-		"zen": ["#030818", "#071432", "#0e2450", "#143468", "#17407a"], "hor": ["#123058", "#1f4a7c", "#6a9cc4", "#7cb8d8", "#74bfe0"],
-		"side": ["#123058", "#4a70a0", "#ffd0c0", "#d8ecf4", "#b0e0f2"], "anti": ["#0e2448", "#183a68", "#4a78a8", "#5a98c0", "#66b0d6"],
-		"sun": ["#86a8f0", "#86a8f0", "#ffc8b0", "#eef4ff", "#f2f8ff"], "shade": ["#28406c", "#2e4a78", "#5478a0", "#6890b8", "#78a4cc"],
-		"glow": ["#000000", "#6080c0", "#ffb8a0", "#d0e8ff", "#c8ecff"],
-		"light": [0.22, 0.08, 0.8, 1.1, 1.15], "shine": [0.0, 0.2, 0.6, 0.5, 0.3], "shade_k": [0.62, 0.62, 0.6, 0.55, 0.52],
-		"haze": 2.4, "haze_top": 90.0, "mist": [0.9, 0.9, 0.9, 0.7, 0.5], "cover": 0.0, "cirrus": 0.35, "lit": "#ffffff"},
+		"zen": ["#0e1c54", "#16307c", "#2c5cb4", "#2f7cd0", "#3088dc"], "hor": ["#24569c", "#3c78c0", "#a4c8f4", "#a4e4fc", "#a0eeff"],
+		"side": ["#24569c", "#7c94d8", "#ffd4dc", "#dcf4ff", "#c4f6ff"], "anti": ["#1c4688", "#2c60ac", "#80a8e4", "#88ccf4", "#90e0fc"],
+		"sun": ["#86a8f0", "#86a8f0", "#ffc8b4", "#f0f0f4", "#fff4dc"], "shade": ["#465cac", "#4c68b4", "#7c94d0", "#8ca8dc", "#9cb4e4"],
+		"glow": ["#000000", "#6888d0", "#ffb8a8", "#d0f0ff", "#d0f4ff"],
+		"white": ["#4c6cb4", "#7890cc", "#fff0f4", "#ffffff", "#ffffff"], "under": ["#2c4890", "#4060a8", "#a0b4e0", "#b8d4f4", "#bce0fc"],
+		"light": [0.22, 0.08, 0.7, 0.7, 0.66], "shine": [0.0, 0.2, 0.6, 0.5, 0.3],
+		"haze": 2.6, "haze_top": 90.0, "mist": [0.9, 0.9, 0.9, 0.7, 0.5], "cover": 0.0, "cirrus": 0.8},
+}
+## Every kind of land has one colour in its air: horizon, sky overhead, how strong, how much thicker the haze is.
+const LANDS := {
+	"rainforest": ["#8ce8bc", "#48bcc4", 0.8, 2.6], "karst_forest": ["#9ce8c4", "#50b4d8", 0.6, 2.2],
+	"wetland": ["#b4e494", "#74c8b0", 0.7, 2.8], "mangrove": ["#a4e4a0", "#64c4b8", 0.7, 2.6],
+	"desert": ["#ffe8b0", "#58d0ee", 0.75, 1.8], "oasis": ["#ffeebc", "#58d4ec", 0.6, 1.4], "salt_flat": ["#fff0dc", "#7cd4f4", 0.6, 1.4],
+	"red_outback": ["#ffc48c", "#6cc0e8", 0.75, 1.8], "canyonlands": ["#ffcc94", "#64bcec", 0.7, 1.6],
+	"savanna": ["#ffe8a8", "#58bcf0", 0.65, 1.5], "steppe": ["#f8ecb8", "#54b0f0", 0.5, 1.3], "scrubland": ["#ffe6b4", "#5cb8ec", 0.55, 1.3],
+	"taiga": ["#c4dcfc", "#5c98e4", 0.6, 1.8], "tundra": ["#d4dcff", "#7ca8f0", 0.7, 1.9], "ice_cap": ["#d8e0ff", "#80acf4", 0.8, 2.2], "frozen_sea": ["#d0e0ff", "#78acf4", 0.75, 2.0],
+	"cherry_grove": ["#ffcce4", "#90b4fc", 0.8, 1.8], "autumn_forest": ["#ffd898", "#70b4ec", 0.65, 1.8], "redwood_forest": ["#c0ecc8", "#58acd8", 0.65, 2.6],
+	"mountains": ["#c0e0ff", "#3480f0", 0.4, 1.0], "flower_meadow": ["#c8f0ec", "#4c9cf8", 0.4, 1.1],
+	"volcanic": ["#f0b090", "#8c84a8", 0.7, 2.2], "basalt_coast": ["#c4ccd8", "#6c94c4", 0.5, 1.8],
+	"bloom_thicket": ["#ffa0dc", "#a078e8", 0.75, 2.0], "glow_marsh": ["#8ceedc", "#6890e0", 0.75, 2.4], "violet_highlands": ["#d8a8ff", "#8478ec", 0.7, 1.6],
+	"crystal_fields": ["#e0b8ff", "#84a0f4", 0.6, 1.3], "crimson_grove": ["#ff9c94", "#b070c4", 0.75, 2.0], "rust_desert": ["#ffb474", "#80a4e0", 0.7, 1.5],
+	"mesa_lands": ["#ffbc84", "#78a8e8", 0.6, 1.3], "blue_moss": ["#94c4ff", "#6c80ec", 0.7, 2.0], "mushroom_forest": ["#d098ff", "#7c74dc", 0.75, 2.2],
+	"sulfur_basin": ["#f8ec80", "#a4b478", 0.7, 2.0], "purple_swamp": ["#bc8cf0", "#7468c0", 0.75, 2.8], "blackwood": ["#9c8cd4", "#5c5cac", 0.7, 2.6],
+	"glass_desert": ["#ffe8cc", "#80c8ec", 0.6, 1.2], "ember_fields": ["#ff9c68", "#a06c98", 0.7, 1.8], "pale_cap": ["#ece4ff", "#94a8f4", 0.7, 1.8], "pale_forest": ["#e8e4fc", "#98a8ec", 0.7, 2.0],
+	"lantern_meadow": ["#ffd8a8", "#8c8ce4", 0.5, 1.5], "goldleaf_forest": ["#ffdc8c", "#80a4e4", 0.6, 1.8], "obsidian_highlands": ["#b89cd8", "#6460ac", 0.6, 1.6],
+	"glassleaf_wood": ["#b4f0ec", "#74a4ec", 0.65, 1.8], "petrified_forest": ["#f4d4b4", "#90a4d4", 0.6, 1.8],
+	"sulfur_plains": ["#f4c450", "#8c5824", 0.7, 1.1], "violet_veins": ["#d868b0", "#5c2058", 0.6, 1.0], "aurora_gardens": ["#a8f8e4", "#3c98d8", 0.6, 1.1],
 }
 static var _lin := {}
 
@@ -63,10 +90,26 @@ static func mood(id: String, up: float) -> Dictionary:
 	var t := smoothstep(KEYS[i], KEYS[i + 1], up)
 	var o := {}
 	for r in ROWS: o[r] = lin(m[r][i]).lerp(lin(m[r][i + 1]), t)
-	for r in ["light", "shine", "shade_k", "mist"]: o[r] = lerpf(m[r][i], m[r][i + 1], t)
+	for r in ["light", "shine", "mist"]: o[r] = lerpf(m[r][i], m[r][i + 1], t)
 	for r in ["haze", "haze_top", "cover", "cirrus"]: o[r] = m[r]
-	o.lit = lin(m.lit)
 	return o
+
+## What a kind of land does to the air: [horizon, overhead, strength, thickness]. Plain land changes nothing.
+static func land(id: String) -> Array:
+	var l: Array = LANDS.get(id, ["#ffffff", "#ffffff", 0.0, 1.0])
+	return [lin(l[0]), lin(l[1]), l[2], l[3]]
+
+## Gives a mood the colour of the land, fully by day and less in the evening.
+static func tint(m: Dictionary, l: Array, up: float) -> void:
+	var k: float = l[2] * lerpf(0.45, 1.0, smoothstep(0.02, 0.4, up))
+	if k <= 0.001: return
+	var bright := lerpf(0.13, 1.0, smoothstep(-0.2, 0.3, up))
+	for r in ["hor", "side", "anti"]: m[r] = (m[r] as Color).lerp(l[0] * bright, k * (0.6 if r == "side" else 1.0))
+	m.zen = (m.zen as Color).lerp(l[1] * bright, k)
+	var h: Color = l[0]
+	m.shade = (m.shade as Color).lerp(h * (m.shade as Color).get_luminance() / maxf(h.get_luminance(), 0.05), k * 0.3)
+	m.under = (m.under as Color).lerp(l[0] * bright, k * 0.3)
+	m.haze *= lerpf(1.0, l[3], k / l[2])
 
 ## The pictures of the sky: cloud pattern, cloud cover of whole planets, the milky way. Made by tools/bake_sky.gd.
 static func pictures() -> Dictionary:

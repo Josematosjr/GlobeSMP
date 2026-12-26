@@ -284,6 +284,9 @@ func _built(planet: String) -> Array:
 			"chests": p.get("chests", []).map(func(c): return {"x": int(c.x), "y": int(c.y), "z": int(c.z), "piece": names.get(c.get("piece"), 0)}), "data": raw[f]})
 	return out
 
+## The colour a block shows from above.
+func color_of(id: int) -> Color: return Color(blocks[id].get("color_top", blocks[id].color))
+
 func bid(n) -> int:
 	return block_id.get(n, 0) if n != null else 0
 

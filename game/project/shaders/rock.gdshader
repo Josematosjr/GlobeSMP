@@ -15,4 +15,4 @@ void vertex() {
 	vec3 n = normalize(mat3(MODEL_MATRIX) * (turn * NORMAL));
 	col = COLOR.rgb * (vec3(1.25, 1.2, 1.1) * max(dot(n, g_sun), 0.0) + vec3(0.035, 0.045, 0.075) + vec3(0.05, 0.08, 0.13) * max(-n.y, 0.0));
 }
-void fragment() { ALBEDO = col; }
+void fragment() { ALBEDO = shown(col); }
