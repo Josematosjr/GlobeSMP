@@ -1,6 +1,6 @@
 {
   "name": "globe-launcher",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Sign in, update and play Globe",
   "main": "src/main.js",
   "scripts": {

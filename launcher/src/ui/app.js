@@ -1,5 +1,6 @@
 import { Scene } from './space/scene.js';
 import { Discoveries } from './space/discoveries.js';
+import { height } from './space/ship.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, ...kids) => { const e = document.createElement(tag); if (text != null) e.textContent = text; e.append(...kids); return e; };
@@ -76,7 +77,7 @@ function enter() {
 }
 function leave(message) {
   Object.assign(S, { signedIn: false, username: null });
-  seen = new Map(); scene?.setData(seen); showWhere(null);
+  seen = new Map(); scene?.setData(seen); scene?.setShip(null); showWhere(null);
   go(null); setMode('in');
   $('auth-error').textContent = message ?? '';
 }
@@ -198,6 +199,7 @@ async function loadMap() {
     await Promise.all([...next.values()].map((w) => w.refresh()));
     if (S.username !== name || me !== visit) return;
     seen = next; scene?.setData(seen);
+    scene?.setShip(profile.ship);
     if (profile.globe && scene?.homeId !== profile.globe && page !== 'map') scene?.home(page && page !== 'home' ? 'aside' : 'home', profile.globe);
     showWhere(profile); $('map-note').textContent = '';
   } catch (x) { if (S.signedIn) $('map-note').textContent = x.message; }
@@ -206,6 +208,12 @@ async function loadMap() {
 const areas = (w) => `${num.format(w.cells)} ${w.cells === 1 ? 'area' : 'areas'}`;
 function showWhere(profile) {
   const b = body(profile?.globe ?? scene?.homeId), w = b && seen.get(b.id), at = profile?.world && profile.world !== b?.id ? body(profile.world) : null;
+  const s = profile?.ship, near = s && body(s.near);
+  if (near) {
+    $('w-name').textContent = near.name;
+    $('mapped').textContent = near.kind === 'station' ? `You're aboard the ${s.name}, ${num.format(height(s, near))} blocks from the station.` : `You're aboard the ${s.name}, ${num.format(height(s, near))} blocks up.`;
+    return;
+  }
   $('w-name').textContent = b?.name ?? 'Your map';
   $('mapped').textContent = at ? `You're docked at ${at.name}.` : w ? `You've uncovered ${areas(w)} here.` : "You haven't landed anywhere yet.";
 }
@@ -216,7 +224,7 @@ function showCard() {
   $('c-name').textContent = b ? b.name : 'All worlds';
   $('c-tag').textContent = b ? b.tagline : 'Pick a world to fly to it.';
   $('c-seen').textContent = !b ? '' : w ? `You've uncovered ${areas(w)}${spots ? ` and found ${spots} ${spots === 1 ? 'place' : 'places'}` : ''}.` : "You haven't been here yet.";
-  $('find-me').hidden = ![...seen.values()].some((x) => x.you);
+  $('find-me').hidden = !scene?.shipHere && ![...seen.values()].some((x) => x.you);
   for (const n of $('dock').querySelectorAll('[data-id]')) {
     n.setAttribute('aria-current', n.dataset.id === (current ?? '')); n.classList.toggle('you', !!seen.get(n.dataset.id)?.you);
   }
@@ -264,7 +272,7 @@ try {
     focus: (id) => { current = id; if (scene) showCard(); },
     pick: (id) => { if (page === 'map') scene.goTo(id); else if (page === 'home') { go('map'); if (id !== scene.focus) scene.goTo(id); } },
   });
-  buildDock(); showSpace(S.space); if (S.space.globe) scene.home('home', S.space.globe, true);
+  buildDock(); showSpace(S.space); if (S.signedIn) scene.setShip(S.space.ship, true); if (S.space.globe) scene.home('home', S.space.globe, true);
 } catch (e) { console.error(e); scene = null; document.body.classList.add('no-3d'); $('c-tag').textContent = "This computer can't draw the map. Updating your graphics driver may help."; $('dock').hidden = $('map-tools').hidden = true; }
 $('s-version').textContent = `Launcher ${S.version}.${S.remembers ? '' : " This computer has no secure key store, so you'll sign in each time you open the launcher."}`;
 $('s-test').textContent = S.testing ? `Testing with Globe at ${S.testing}` : ''; $('s-test').hidden = !S.testing;

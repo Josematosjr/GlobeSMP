@@ -115,5 +115,7 @@ func place(p: Dictionary, k: String, title: String, kind: String) -> void:
 	push(HTTPClient.METHOD_POST, "/v1/server/players/%s/discoveries" % p.id.uri_encode(), {"world": Data.planets[p.b].id, "cells": [], "places": [{"id": k.replace(":", "_"), "name": title, "kind": kind, "x": int(p.pos[0]), "z": int(p.pos[2])}]})
 
 func summary(p: Dictionary) -> void:
-	if not active or p.b < 0: return
-	push(HTTPClient.METHOD_PUT, "/v1/server/players/%s/summary" % p.id.uri_encode(), {"world": Data.planets[p.b].id, "x": int(p.pos[0]), "z": int(p.pos[2]), "credits": p.credits, "nation": server.nations.all[p.nation].name if server.nations.all.has(p.nation) else "", "playtime_s": int(p.played)})
+	if not active: return
+	var d := {"ship": server.yard.aloft.report(p), "credits": p.credits, "nation": server.nations.all[p.nation].name if server.nations.all.has(p.nation) else "", "playtime_s": int(p.played)}
+	if p.b >= 0: d.merge({"world": Data.planets[p.b].id, "x": int(p.pos[0]), "z": int(p.pos[2])})
+	push(HTTPClient.METHOD_PUT, "/v1/server/players/%s/summary" % p.id.uri_encode(), d)

@@ -403,7 +403,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		s.turn = (s.get("turn", q) as Quaternion).slerp(q, k)
 		if s.q.size() > 7 and s.pilot != 0 and c.now - s.get("moving", -9.0) < 1.5:
 			push = s.q[4]; boost = s.q[5]; up = s.q[6]; gear = s.q[7]
-	n.visible = near(s.b, s.show, 2400 if push + up > 0.05 else 1200)
+	n.visible = s.b >= -1 and near(s.b, s.show, 2400 if push + up > 0.05 else 1200) # below: it waits for its pilot
 	if s.get("stored", false) and int(s.get("bay", -1)) < 0: n.visible = false # the hangar shows eight
 	if not n.visible: return
 	n.transform = view.appear(s.b, s.show) * Transform3D(Basis(s.turn), Vector3.ZERO)

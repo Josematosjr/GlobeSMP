@@ -105,6 +105,9 @@ var steps = []func(*sql.Tx) error{
 			{"worlds", "glow", "TEXT"},
 		})
 	},
+	func(t *sql.Tx) error { // 0.3.0: the ship a player left the game in
+		return addColumns(t, [][3]string{{"players", "ship", "TEXT"}})
+	},
 }
 
 // addColumns skips the ones that are there, because unreleased builds added some without a number.
