@@ -13,7 +13,8 @@ const BARRIER := "energy_barrier"
 
 const RANGE := 24.0 ## of a turret
 const SENSES := 32.0 ## of a sensor
-const AT_ONCE := 3 ## turrets that shoot at the same one
+const HIT := 2.0 ## harm to a person; creatures get what turret_bolt has in combat.json
+const AT_ONCE := 2 ## turrets that shoot at the same one
 const PAUSE := 1.0 ## seconds between two shots
 const SPREAD := 0.022 ## how badly it aims, in radians
 const SPEED := 70.0

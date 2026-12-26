@@ -222,6 +222,7 @@ func _visit(o: String, id: String, now: int) -> Dictionary:
 	v.seen = now
 	return v
 
+func felled(p: Dictionary, _by: Dictionary, _why: String) -> void: s.part("news").drop(p, "defense")
 func left(p: Dictionary) -> void: for g in awake: _gone(g, p)
 func _gone(g: Guard, p: Dictionary) -> void:
 	g.near = g.near.filter(func(q): return q.peer != p.peer)
@@ -415,7 +416,7 @@ func _fire(g: Guard, q: Device, o: String, dir: Vector3, now: int) -> void:
 	var m := middle(q)
 	dir = (dir + Vector3(randfn(0, Defense.SPREAD), randfn(0, Defense.SPREAD), randfn(0, Defense.SPREAD))).normalized()
 	var from := [m[0] + dir.x * Defense.MUZZLE, m[1] + dir.y * Defense.MUZZLE, m[2] + dir.z * Defense.MUZZLE]
-	if s.part("combat").shoot(g.b, from, dir * Defense.SPEED, "turret_bolt", {"foe": func(p): return foe(o, p), "name": "turret", "way": "shot", "pos": from}) == 0: return
+	if s.part("combat").shoot(g.b, from, dir * Defense.SPEED, "turret_bolt", {"foe": func(p): return foe(o, p), "name": "turret", "way": "shot", "pos": from}, {"hit": Defense.HIT} if q.target > 0 else {}) == 0: return
 	q.ready = now + int(Defense.PAUSE * 1000) - 100
 	q.d.ammo -= 1
 	dusty[g] = true
