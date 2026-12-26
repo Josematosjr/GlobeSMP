@@ -1,0 +1,89 @@
+# Dan drives a rover and flies a ship.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 63000
+until abs(v.absolute(p.l)[2] - 63000) < 9 and c.playing()
+cmd fill -20 139 62980 20 139 63020 stone
+cmd fill -20 140 62980 20 149 63020 air
+cmd tp 0.5 140.3 63000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+look 0 0
+wait 0.2
+cmd give Dan rover
+until c.inv.find(['rover',1,0]) >= 0
+gd p.set('slot', c.inv.find(['rover',1,0]))
+look 0 -0.5
+wait 0.5
+pad lt
+until c.ents.ships.size() == 1
+wait 0.8
+at c.ents.ships.values()[0].node.position + Vector3(0, 0.6, 0)
+wait 0.2
+pad x
+until p.veh != ''
+wait 0.4
+gd print(['FAIL','ok  '][int(c.controls.at == 'drive')], ' the X button gets into a rover')
+gd p.set_meta('z', p.l)
+stick ls 0 -1 1.2
+gd print(['FAIL','ok  '][int((p.l - p.get_meta('z')).length() > 2.0)], ' the left stick drives it ', (p.l - p.get_meta('z')).length())
+wait 1
+gd p.set_meta('z', p.l)
+pad rt 1.2
+gd print(['FAIL','ok  '][int((p.l - p.get_meta('z')).length() > 2.0)], ' and so does the right trigger ', (p.l - p.get_meta('z')).length())
+wait 1.5
+pad x
+until p.veh == ''
+gd p.set_meta('rover', c.ents.ships.keys()[0])
+gd print(['FAIL','ok  '][int(p.veh == '')], ' X gets out again')
+cmd tp 0.5 140.3 63014.5
+wait 0.6
+gd p.set('fly', false)
+until p.ground
+cmd give Dan ship_wren
+until c.inv.find(['ship_wren',1,0]) >= 0
+gd p.set('slot', c.inv.find(['ship_wren',1,0]))
+look 0 -0.4
+wait 0.4
+pad lt
+until c.ents.ships.keys().size() == 2
+wait 0.8
+at c.ents.ships.values()[1].node.position + Vector3(0, 0.6, 0)
+wait 0.2
+pad x
+until p.veh != ''
+wait 0.4
+gd print(['FAIL','ok  '][int(c.controls.at == 'ship')], ' and into a ship')
+gd p.set_meta('y', p.l.y)
+pad a 2.5
+gd print(['FAIL','ok  '][int(p.l.y > p.get_meta('y') + 4.0)], ' A takes off ', p.l.y - p.get_meta('y'))
+pad rt down
+wait 2.5
+gd print(['FAIL','ok  '][int(p.speed > 10.0)], ' the right trigger flies ', p.speed)
+gd p.set_meta('yaw', p.yaw)
+stick ls 1 0 0.8
+gd print(['FAIL','ok  '][int(p.yaw < float(p.get_meta('yaw')) - 0.15)], ' the left stick turns right ', p.yaw - p.get_meta('yaw'))
+gd p.set_meta('y', p.l.y)
+stick ls 0 -1 1.2
+gd print(['FAIL','ok  '][int(p.l.y > float(p.get_meta('y')) + 1.0)], ' and pulls the nose up ', p.l.y - p.get_meta('y'))
+pad rt up
+pad y
+wait 0.3
+gd print(['FAIL','ok  '][int(p.cruise)], ' Y holds the speed')
+pad lt 0.4
+wait 0.2
+gd print(['FAIL','ok  '][int(not p.cruise)], ' and the brake takes over')
+gd p.set_meta('third', p.third)
+stick rs 1 0 0.5
+pad r3
+wait 0.2
+gd print(['FAIL','ok  '][int(p.third != p.get_meta('third'))], ' the right stick changes the camera')

@@ -297,8 +297,7 @@
      "Travel meals. They keep, they fill you up, and nobody has ever smiled while eating one."
     ]
    ],
-   "does": "shop",
-   "shop": "baker"
+   "does": "trade"
   },
   {
    "id": "maro",
@@ -413,9 +412,7 @@
      "What about the domes on Oruna?",
      "Same careful hands, perhaps. Or somebody who admired them. If you go there, look at the doors. They are too tall for any of us."
     ]
-   ],
-   "does": "shop",
-   "shop": "scholar"
+   ]
   },
   {
    "id": "brakka",
@@ -454,9 +451,7 @@
      "Can my ship get stolen?",
      "Not while I am here. Only you and those you allow can fly it."
     ]
-   ],
-   "does": "shop",
-   "shop": "mechanic"
+   ]
   },
   {
    "id": "juno",
@@ -489,9 +484,7 @@
      "Can I use these benches?",
      "Any of them. They are for everybody. Put your things in order before you leave, or I will."
     ]
-   ],
-   "does": "shop",
-   "shop": "smith"
+   ]
   },
   {
    "id": "eluu",

@@ -32,11 +32,7 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 				p.dirty = true
 				s.send(p, "aliens_met", mine(p).met)
 		"aliens_trade":
-			if not _near(p, i): return
-			var card: Dictionary = people[i].card
-			var at := people[i].pos
-			if card.get("does", "") == "shop": s.part("trade").open(p, card.shop, [p.b, at.x, at.y, at.z], card.name, "")
-			elif card.get("does", "") == "trade": s.send(p, "exchange", {"sold": p.sold if p.day == s.today() else 0})
+			if people[i].card.get("does", "") == "trade" and _near(p, i): s.send(p, "exchange", {"sold": p.sold if p.day == s.today() else 0})
 
 ## A person who was stopped by a talk is a little behind the plan: walkers are given more room than those who stay.
 func _near(p: Dictionary, i: int) -> bool:

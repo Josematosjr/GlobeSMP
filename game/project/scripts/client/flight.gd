@@ -37,9 +37,6 @@ var warned := 0.0 ## the ground is being avoided, 0..1
 var auto := Autopilot.new()
 var _limit := INF ## how fast the autopilot may go
 var _straight := false ## and whether the nose points where it wants to go
-var _off := 1.0 ## 1 when it does, 0 at a right angle
-var hold := INF ## with the cruise on: the speed to keep, INF for as fast as it goes
-var hold_boost := false
 var _t := 0.0
 var _goal := 0.0
 var _from := 0.0
@@ -132,7 +129,7 @@ func land() -> void:
 		p.c.ui.tip("Fly lower to land.")
 		return
 	var at: Array = p.pos()
-	var f := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD * clampf(p.speed * 1.1 - 6.0, 0.0, 80.0) # a slow ship goes straight down
+	var f := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD * clampf(p.speed * 1.1, 0.0, 80.0)
 	var taken := []
 	for s in p.c.ents.ships.values(): if s.b == p.view.body and s.id != p.veh: taken.append([s.pos[0], s.pos[2], Ships.radius(s.item)])
 	for q in p.c.ents.people.values(): if q.b == p.view.body and q.veh == "": taken.append([q.pos[0], q.pos[2], 1.5])
@@ -148,21 +145,18 @@ func land() -> void:
 	var d := Vector2(Space.wrap_dx(pl, to[0] - at[0]), to[2] - at[2])
 	var n := maxi(1, int(ceil(d.length() / 2.0)))
 	var side := d.orthogonal().normalized()
-	var hi: float = to[1]
+	var hi: float = to[1] + 7.0
 	for i in n + 1:
 		var c := Vector2(at[0], at[2]) + d * i / n
 		var k := -r
 		while k <= r:
 			hi = maxf(hi, _top(int(floor(c.x + side.x * k)), int(floor(c.y + side.y * k))))
 			k += 2.0
-	hi += 2.0
-	# down all the way: it only climbs when something on the way is higher than the ship
-	var down := {"to": to, "v": 24.0, "gear": 1.0, "down": true}
-	_legs = [{"to": [to[0], clampf(p.l.y, hi, hi + 4.0), to[2]], "v": maxf(24.0, p.speed), "over": hi}, down]
-	if pad.is_empty() and d.length() < 1.5 and p.speed < 8.0: _legs.pop_front()
+	hi += 5.0
+	_legs = [{"to": [to[0], hi, to[2]], "v": maxf(24.0, p.speed), "over": hi}, {"to": to, "v": 7.5, "gear": 1.0, "down": true}]
 	if not pad.is_empty(): # in line with the pad
 		_legs[0].yaw = pad.yaw + roundf(wrapf(p.yaw - pad.yaw, -PI, PI) / (PI / 2)) * PI / 2
-		down.yaw = _legs[0].yaw
+		_legs[1].yaw = _legs[0].yaw
 	_go(Callable())
 
 # ------------------------------------------------------------------ every frame
@@ -170,7 +164,6 @@ func step(v: Dictionary, dt: float) -> void:
 	stick *= exp(-4.0 * dt)
 	_measure()
 	if mode == FLY: auto.step(dt)
-	else: auto.let_go()
 	match mode:
 		GROUND: _ground(dt)
 		LIFT: _lift(dt)
@@ -241,9 +234,8 @@ func _land(dt: float) -> void:
 		brake = maxf(brake, p.vel.length_squared() / (2.0 * maxf(dist, 1.0)) * 1.1)
 		p.vel = p.vel.move_toward(d.normalized() * (leg.v if leg.get("pass", 0.0) > 0 else minf(leg.v, sqrt(2.0 * brake * dist * 0.75))), brake * 1.6 * dt)
 		if leg.has("over"):
-			if p.vel.length() > 25.0 and Vector2(p.vel.x, p.vel.z).normalized().dot(Vector2(d.x, d.z).normalized()) < 0.9: _guard(dt, false) # not on the way that land() looked at yet
+			_guard(dt, false)
 			if p.l.y < leg.over: p.vel.y = maxf(p.vel.y, minf(CLIMB, (leg.over - p.l.y) * 2.0))
-			elif p.vel.y > 0: p.vel.y = minf(p.vel.y, maxf(0.0, leg.to[1] - p.l.y)) # no higher than needed
 	p.l += p.vel * dt
 	p.speed = Vector2(p.vel.x, p.vel.z).length()
 	var far := smoothstep(6.0, 30.0, p.speed)
@@ -293,44 +285,17 @@ func _turned() -> void:
 func _fwd() -> Vector3: return Basis(Vector3.UP, p.yaw) * Basis(Vector3.RIGHT, p.pitch) * Vector3.FORWARD
 
 # ------------------------------------------------------------------ speed
-## The cruise on: the ship keeps the speed it has now, boost included. W and S change it.
-func keep_speed() -> void:
-	p.cruise = true
-	hold_boost = boost > 0.5
-	hold = p.speed if p.speed > 3.0 and p.speed < top * 0.9 and _key(KEY_W) == 0 else INF
-
 func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	top = most
-	var can: bool = v.get("boost", false)
-	var fast: bool = can and _key(KEY_SHIFT) > 0
-	var f := _key(KEY_W) - _key(KEY_S)
-	var share := 1.0
-	if auto.on:
-		auto.pace = clampf(auto.pace + f * 0.5 * dt, 0.1, 1.0)
-		fast = can and _straight and not auto.stopping and auto.pace > 0.6
-		f = 1.0
-	elif p.cruise:
-		fast = fast or can and hold_boost
-		var all := most * (1.7 if fast else 1.0)
-		if f > 0:
-			hold = minf(hold, all) + all * 0.45 * dt
-			if hold >= all: hold = INF
-			hold_boost = hold_boost or fast
-		elif f < 0:
-			hold = minf(minf(hold, all), p.speed + all * 0.1) - all * 0.6 * dt
-			hold_boost = hold_boost and hold > most
-			if hold < 3.0: p.cruise = false
-		if p.cruise:
-			f = 1.0
-			share = minf(1.0, hold / all)
-	elif fast and f == 0: f = 1.0
+	var fast: bool = (_key(KEY_SHIFT) > 0 or auto.on and _straight and not auto.stopping) and v.get("boost", false)
 	if fast: top *= 1.7
+	var f := _key(KEY_W) - _key(KEY_S)
 	if auto.on:
-		top *= auto.pace
-		if not _straight: top = minf(top, maxf(top * 0.3, absf(p.speed) if _off > 0 else 0.0)) # turns without losing its speed
-		top = minf(top, _limit)
-		if auto.inside and not _straight: top = minf(top, 3.0) # among towers it turns on the spot
-	var want := top * share * f if f >= 0 else -minf(9.0, top * 0.1)
+		f = 1.0
+		top = minf(top if _straight else top * 0.3, _limit)
+	if f < 0: p.cruise = false
+	if p.cruise or (fast and f == 0): f = 1.0
+	var want := top * f if f >= 0 else -minf(9.0, top * 0.1)
 	var strong := 0.9
 	if f == 0: strong = 0.35 # coasts down gently to a hover
 	elif f < 0: strong = 1.5
@@ -340,7 +305,7 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	p.speed += acc * dt
 	if f == 0 and absf(p.speed) < 0.15: p.speed = 0.0
 	push = lerpf(push, clampf(0.28 + 0.72 * f, 0.0, 1.0) if f > 0 else 0.16 * float(p.speed > 4), 1.0 - exp(-5 * dt))
-	boost = lerpf(boost, 1.0 if fast and f > 0 and want > most * 0.9 else 0.0, 1.0 - exp(-4 * dt))
+	boost = lerpf(boost, 1.0 if fast and f > 0 else 0.0, 1.0 - exp(-4 * dt))
 	p.c.ents.ships[p.veh].top = top
 
 ## How hard the speed is felt, about -1 to 1.
@@ -399,8 +364,7 @@ func _air(v: Dictionary, dt: float) -> void:
 		_idle += dt
 		p.vel.y += cos(_idle * 1.4) * 0.12
 	var m: Vector3 = p.vel * dt
-	if (p.l.y < 262 or station) and _solid(p.l) and _solid(p.l + m):
-		if p.world().overlaps(p.view.ox, p.view.oz, p.l, 1.9, Ships.spec(item()).high * 0.8): p.l.y += 12.0 * dt # inside something that has just appeared: out of the top
+	if p.l.y < 262 or station:
 		var o: PackedFloat32Array = p.world().move(p.view.ox, p.view.oz, p.l, 1.9, Ships.spec(item()).high * 0.8, m)
 		if o[3] != 0 or o[5] != 0 or (o[4] != 0 and absf(p.vel.y) > 12):
 			if p.speed > 20:
@@ -410,16 +374,6 @@ func _air(v: Dictionary, dt: float) -> void:
 		p.l = Vector3(o[0], o[1], o[2])
 	else: p.l += m
 	p._borders()
-
-## False over land that is still being loaded. The game takes such land for solid; for a fast ship that would be a wall
-## in the open air that holds it at a few blocks per second. _guard keeps it high enough there.
-func _solid(at: Vector3) -> bool:
-	var w: GlobeWorld = p.world()
-	if p.planet().kind == "station": # its blocks repeat every 512 like the land of a planet, but only the first copy is there
-		var x: float = p.view.ox + at.x
-		if x < 2.0 or x > p.planet().width - 2.0: return false
-	for x in [-1.9, 1.9]: for z in [-1.9, 1.9]: if not w.is_loaded(p.view.ox + int(floor(at.x + x)), p.view.oz + int(floor(at.z + z))): return false
-	return true
 
 ## 0..1: how thick the edge of the air feels. Strongest about halfway between the ground and space.
 static func drag(alt: float) -> float: return smoothstep(1500.0, 2600.0, alt) * (1.0 - smoothstep(4600.0, 5800.0, alt))
@@ -504,14 +458,7 @@ func _follow(dt: float) -> Vector3:
 	if not auto.on: return Vector3.ZERO
 	var o := auto.steer(dt)
 	_limit = o.most
-	if p.view.body >= 0: # over a world the nose can't go straight up or down
-		var flat := Vector2(o.dir.x, o.dir.z)
-		var tilt := clampf(asin(clampf(o.dir.y, -1, 1)), NOSE_DOWN + 0.05, NOSE_UP - 0.05)
-		if flat.length() < 0.01: flat = Vector2(-sin(p.yaw), -cos(p.yaw))
-		flat = flat.normalized() * cos(tilt)
-		o.dir = Vector3(flat.x, sin(tilt), flat.y)
-	_off = (Basis(aim) * Vector3.FORWARD).dot(o.dir)
-	_straight = _off > 0.97 or p.view.body >= 0 and p.planet().kind != "station" and p.pitch > 0.5
+	_straight = (Basis(aim) * Vector3.FORWARD).dot(o.dir) > 0.97 or p.view.body >= 0 and p.planet().kind != "station" and p.pitch > 0.5
 	return o.dir
 
 ## Flying almost straight at a place: hold the course to it, so nobody has to correct by hand.

@@ -108,7 +108,7 @@ func key(k: Key) -> bool:
 func _input(e: InputEvent) -> void: # Q over an item in the open bag
 	if not e is InputEventKey or not e.pressed or e.echo or c.ui.name_ != "bag" or (e.physical_keycode if e.physical_keycode else e.keycode) != KEY_Q: return
 	if get_viewport().gui_get_focus_owner() is LineEdit: return
-	var q := get_viewport().gui_get_hovered_control()
+	var q := Controls.pointed(get_viewport())
 	if not q is Slot: return
 	c.ui.carry = {}
 	_drop(q.index, e.ctrl_pressed)

@@ -46,7 +46,7 @@ func _status() -> String:
 		Flight.LIFT: return "LIFTING OFF"
 		Flight.LAND: return "LANDING"
 	if f.auto.on: return ("ARRIVING AT " if f.auto.stopping else "FLYING " if f.auto.to == Autopilot.HOME else "FLYING TO ") + Autopilot.title(f.auto.to).to_upper()
-	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON, THE STATION OR HOME TO FLY THERE"
+	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON, THE STATION OR HOME"
 	if f.warned > 0.4: return "TERRAIN"
 	if p.fx.warp > 0.35: return "WARP"
 	if p.fx.heat > 0.3: return "ENTERING THE ATMOSPHERE" if p.vel.y < 0 else "LEAVING THE ATMOSPHERE"
@@ -65,7 +65,7 @@ func _keys() -> Array:
 		Flight.GROUND: return [["Space", "Lift off"], ["V", "View"], ["F", "Get out"]]
 		Flight.LIFT: return []
 		Flight.LAND: return [["W", "Stop landing"]] if p.planet().get("kind", "") != "station" else []
-	if p.flight.auto.on: return [["W S", "Speed"], ["A D", "Take over"], ["V", "View"]]
+	if p.flight.auto.on: return [["S", "Take over"], ["V", "View"]]
 	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["R", "Hold speed, or fly there"], ["V", "View"]]
 	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["R", "Hold speed, or fly there"], ["V", "View"], ["F", "Land"]]
 
