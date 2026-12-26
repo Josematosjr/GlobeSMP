@@ -4,7 +4,7 @@ extends Node
 ## Each line: name body x z height hour yaw pitch fov [set=value ...]
 ##   height: above the ground (or the sea), with = in front an exact height. hour: 0 to 24, sun position there.
 ##   yaw: degrees, 0 north and 90 west, or `sun` plus an offset such as sun+20. body `space`: x z height are space coordinates (x, z, y), yaw looks at a planet by name.
-##   set: rain=1, wind=1, aurora=1, strike=300 and so on go to View.vista_set when it exists; under=1 means the camera is in water; people=1 puts someone in front.
+##   set: rain=1, wind=1, aurora=1, strike=300 and so on go to View.vista_set when it exists; under=1 means the camera is in water; torch=1 carries one.
 var c
 
 func _ready() -> void:
@@ -47,6 +47,8 @@ func _one(a: PackedStringArray, out: String) -> void:
 	v.cam.fov = float(a[8])
 	v.cam.position = l
 	if v.has_method("vista_set"): v.vista_set(opts)
+	var none := Vector4()
+	RS.global_shader_parameter_set("g_held", Projection(Vector4(l.x, l.y - 0.4, l.z, 0.93) if opts.has("torch") else none, none, none, none))
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 60000:
 		v.cam.position = l

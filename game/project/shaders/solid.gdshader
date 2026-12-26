@@ -16,6 +16,7 @@ void vertex() {
 	NORMAL = n;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	SURROUND(w, n)
+	HELD(w, n)
 #ifdef SIMPLE
 	lit = all_light_at(n, 0.0, w);
 #else
@@ -31,14 +32,14 @@ void fragment() {
 	vec3 c = q.rgb;
 	float glow = shine(q.a);
 #ifdef SIMPLE
-	ALBEDO = c * lit + c * glow;
+	ALBEDO = c * (lit + held_light(shade.z, shade.x)) + c * glow;
 	FOG = hz;
 }
 #else
 	vec3 wet = vec3(0.0);
 	if (g_cloud2.z > 0.001) rain_on(c, wet, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, normalize(wp - CAMERA_POSITION_WORLD));
 	ALBEDO = c * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
-	EMISSION = c * indirect() + c * glow * 1.35 + wet;
+	EMISSION = c * (indirect() + held_light(shade.z, shade.x)) + c * glow * 1.35 + wet;
 	if (g_under > 0.0) EMISSION += c * caustic(wp) * g_under * shade.y * 0.9;
 	FOG = hz;
 }

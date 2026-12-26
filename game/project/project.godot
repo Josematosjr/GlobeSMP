@@ -68,3 +68,4 @@ g_under={
 }
 g_cloud2={"type": "vec4", "value": Vector4(0, 0, 0, 0.3)}
 g_ambient_side={"type": "float", "value": 1.0}
+g_held={"type": "mat4", "value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)}

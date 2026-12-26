@@ -29,6 +29,7 @@ func _ready() -> void:
 	get_tree().quit(1 if fails else 0)
 
 func world() -> void:
+	ok("a carried torch gives light, a stone does not", HeldLight.glow("torch") > 0.9 and HeldLight.glow("lantern") == 1.0 and HeldLight.glow("stone") == 0.0 and HeldLight.glow("") == 0.0)
 	ok("blocks fit the texture table", Data.layers.size() < 1024, "%d blocks, %d textures" % [Data.blocks.size(), Data.layers.size()])
 	WeatherTest.run(ok)
 	for r in Data.recipes:

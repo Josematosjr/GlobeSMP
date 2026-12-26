@@ -5,6 +5,7 @@ global uniform float g_sun_vis;
 global uniform float g_ambient_side;
 global uniform float g_time;
 #include "res://shaders/air.gdshaderinc"
+#include "res://shaders/held.gdshaderinc"
 #ifdef SIMPLE // all light is worked out at the corners
 global uniform vec3 g_sun_dir;
 global uniform vec3 g_sun_light;
@@ -69,8 +70,7 @@ vec4 natural(float far) {
 #endif
 vec3 indirect() {
 	float s = shade.y * shade.y;
-	vec3 lamp = vec3(1.0, 0.76, 0.48) * pow(shade.z, 1.65) * 1.1;
-	return (amb * s + lamp + vec3(0.031, 0.035, 0.050)) * mix(0.42, 1.0, shade.x);
+	return (amb * s + lamp_light(shade.z) + vec3(0.031, 0.035, 0.050)) * mix(0.42, 1.0, shade.x);
 }
 #ifdef SIMPLE
 vec3 sunshine(vec3 n, float soft, float sunny) {
