@@ -11,6 +11,8 @@ var friends: Friends
 var commands: Commands
 var loot: Loot
 var backend: Backend
+var yard: ShipServer ## ships: placing, calling, boarding
+var station: StationServer ## landing pads, storage hangar, transit
 var worlds: Array = [] ## by planet index, made on first visit
 var versions := [] ## by planet index: {column: how often it changed}. Players hold the version they were last sent.
 var changes := 0 ## all changes so far
@@ -80,6 +82,8 @@ func _ready() -> void:
 	nations = Nations.new(self)
 	friends = Friends.new(self)
 	commands = Commands.new(self)
+	yard = ShipServer.new(self)
+	station = StationServer.new(self)
 	loot = Loot.new(self)
 	backend = Backend.new()
 	backend.server = self
@@ -239,7 +243,7 @@ func _alarm(text: String) -> void:
 	for p in players.values(): if p.ready and p.role == "admin": tell(p, text, "#ffb4a8")
 
 const MOVED_EVERY := 15000 ## where somebody walked is worth less than what they own, and costs as much to save
-const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship", "ground"]
+const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship", "ground", "recall"]
 func save_player(p: Dictionary) -> void:
 	var d := {}
 	for k in KEEP: d[k] = p[k]
@@ -330,6 +334,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 		if q.ready and q.peer != p.peer:
 			send(p, "who", card(q))
 			send(q, "who", card(p))
+	for id in yard.ferries: send(p, "ferry", yard.ferries[id])
 	send(p, "friends", friends.list(p))
 	tut_push(p)
 	announce("%s joined" % p.name, "#8fd3ff")
@@ -339,16 +344,10 @@ func settle(p: Dictionary) -> void:
 	if not p.started: return
 	if p.b < 0: # the server stopped suddenly while they were in space
 		p.b = Data.planet_index["meridian"]
-		p.pos = STATION_ARRIVAL.duplicate()
+		p.pos = Station.spawn()
 	elif p.b >= Data.planets.size(): return
 	elif Data.planets[p.b].kind == "station":
-		var w := world(p.b)
-		var x := int(floor(p.pos[0]))
-		var z := int(floor(p.pos[2]))
-		w.ensure(x >> 5, z >> 5)
-		var stands := false
-		for y in range(int(p.pos[1]) - 6, int(p.pos[1]) + 1): if w.get_block(x, y, z) > 0 and Data.blocks[w.get_block(x, y, z)].solid: stands = true
-		if not stands or _stuck(w, p): p.pos = STATION_ARRIVAL.duplicate()
+		station.check_player(p)
 	elif p.ground != Land.current():
 		var w := world(p.b)
 		var k := Vector2i(int(floor(p.pos[0])) >> 5, int(floor(p.pos[2])) >> 5)
@@ -359,7 +358,6 @@ func settle(p: Dictionary) -> void:
 		mark("ship", s.id)
 	p.ground = Land.current()
 
-const STATION_ARRIVAL := [128.5, 101.0, 140.5]
 func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
 	for dz in [-1, 0, 1]: for dx in [-1, 0, 1]: w.ensure((int(floor(p.pos[0])) + dx) >> 5, clampi(int(floor(p.pos[2])) + dz, 0, Data.planets[p.b].depth - 1) >> 5)
 	var ox := int(floor(p.pos[0]))
@@ -505,6 +503,7 @@ func _tick(dt: float) -> void:
 		if worlds[b] == null: continue
 		send_blocks(b, worlds[b].tick_fluids(1500))
 		_animals(b, dt)
+	yard.tick()
 
 ## Tells everyone who is near about changed blocks. Whoever is far away or on another planet is sent the
 ## whole column when they come close: their version of it is out of date. The one who made the change hears it
@@ -563,6 +562,7 @@ func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
+	yard.changed(b, x, y, z, id)
 	var key := "%d:%d:%d:%d" % [b, x, y, z]
 	if crops.has(key):
 		crops.erase(key)
@@ -653,7 +653,11 @@ func _regrow() -> void:
 		if worlds[b] == null: continue
 		var s: PackedInt32Array = Data.sites[pid]
 		for i in range(0, s.size(), 2):
-			if worlds[b].is_loaded(s[i], s[i + 1]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
+			if worlds[b].is_loaded(s[i], s[i + 1]): _regrown(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
+
+func _regrown(b: int, ch: PackedInt32Array) -> void:
+	send_blocks(b, ch)
+	for i in range(0, ch.size(), 4): yard.changed(b, ch[i], ch[i + 1], ch[i + 2], ch[i + 3])
 
 # ------------------------------------------------------------------ survival
 func hurt(p: Dictionary, n: float, why: String) -> void:
@@ -671,7 +675,8 @@ func hurt(p: Dictionary, n: float, why: String) -> void:
 	announce("%s %s" % [p.name, {"fall": "fell too far", "air": "ran out of air", "void": "drifted away", "animal": "lost to wildlife"}.get(why, "died")], "#ffb4a8")
 	var sp: Dictionary = p.spawn
 	var pos: Array = sp.pos.duplicate()
-	pos[1] = ground(sp.b, pos[0], pos[2]) if Data.planets[sp.b].kind != "station" else 101.0
+	if Data.planets[sp.b].kind == "station": pos = Station.spawn()
+	else: pos[1] = ground(sp.b, pos[0], pos[2])
 	teleport(p, sp.b, pos)
 	send(p, "died", why)
 
@@ -681,6 +686,7 @@ func breath_seconds(p: Dictionary) -> float:
 	return s if p.inv[36] and s > 0 else 15.0
 
 func _slow(dt: float) -> void:
+	station.tick(dt)
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		p.played += dt
@@ -704,7 +710,6 @@ func _slow(dt: float) -> void:
 				p.stat_dirty = true
 			elif p.food <= 0 and p.hp > 8: hurt(p, 0.5 * dt, "hunger")
 			if Engine.get_process_frames() % 300 < 31: p.stat_dirty = true
-		if p.b >= 0 and Data.planets[p.b].kind == "station" and p.pos[1] < 50 and p.veh == "": teleport(p, p.b, STATION_ARRIVAL)
 	for k in boxes:
 		if boxes[k].type == "furnace": _furnace(k, boxes[k], dt)
 
@@ -1083,7 +1088,7 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 		return
 	var it: Dictionary = Data.item(s[0])
 	if it.has("vehicle"):
-		place_ship(p, x, y, z)
+		yard.place(p, x, y, z)
 		return
 	var w := near_world(p, x, y, z)
 	var old := w.get_block(x, y, z)
@@ -1100,6 +1105,10 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 		if g <= 0 or not Data.blocks[g].solid or (bl.has("grows_to") and Data.blocks[g].get("tool") != "shovel"):
 			undo(p, x, y, z)
 			return
+	if bl.solid and yard.in_way(p.b, x, y, z):
+		undo(p, x, y, z)
+		tell(p, "A ship is coming through here. Wait until it has landed.", "#ffd27a")
+		return
 	if bl.solid:
 		for q in players.values():
 			if q.ready and q.b == p.b and q.veh == "" and absf(Space.wrap_dx(Data.planets[p.b], q.pos[0] - x - 0.5)) < 0.75 and absf(q.pos[2] - z - 0.5) < 0.75 and q.pos[1] < y + 0.95 and q.pos[1] + 1.75 > y:
@@ -1198,66 +1207,14 @@ func pay(src: String, dst: String, amount: int, why: String) -> bool:
 	return true
 
 # ------------------------------------------------------------------ vehicles
-func place_ship(p: Dictionary, x: int, y: int, z: int) -> void:
-	var s: Array = p.inv[p.slot]
-	var v: Dictionary = Data.item(s[0]).vehicle
-	if not reach_ok(p, x, y, z): return
-	var ahead := Vector3(sin(p.yaw), 0, cos(p.yaw)) * -4.0
-	var pos := [p.pos[0] + ahead.x, 0.0, p.pos[2] + ahead.z]
-	pos[1] = ground(p.b, pos[0], pos[2]) + 0.1 if Data.planets[p.b].kind != "station" else p.pos[1] + 0.1
-	var id := new_id()
-	var cargo := []
-	cargo.resize(int(v.get("cargo", 9)))
-	var q := Quaternion(Vector3.UP, p.yaw)
-	ships[id] = {"id": id, "item": s[0], "owner": p.id, "owner_name": p.name, "b": p.b, "pos": pos, "q": [q.x, q.y, q.z, q.w], "cargo": cargo, "pilot": 0, "crew": []}
-	p.ship = id
-	Game.take_slot(p.inv, p.slot, 1)
-	p.inv_dirty = true
-	mark("ship", id)
-	broadcast("ship", ships[id])
-
-func may_fly(p: Dictionary, s: Dictionary) -> bool:
-	return s.owner == p.id or p.role == "admin" or (p.nation != "" and nations.nation_of_id(s.owner) == p.nation)
-
-func act_board(p: Dictionary, a: Array) -> void:
-	var s: Dictionary = ships.get(str(a[0]), {})
-	if s.is_empty() or p.veh != "" or s.b != p.b or p.b < 0: return
-	if Vector3(Space.wrap_dx(Data.planets[p.b], s.pos[0] - p.pos[0]), s.pos[1] - p.pos[1], s.pos[2] - p.pos[2]).length() > 9: return
-	if not may_fly(p, s):
-		tell(p, "This belongs to %s. Join their nation to fly together." % s.owner_name, "#ffd27a")
-		return
-	var seats := int(Data.item(s.item).vehicle.seats)
-	if s.pilot != 0 and s.crew.size() + 1 >= seats:
-		tell(p, "No free seat.", "#ffd27a")
-		return
-	if s.pilot == 0: s.pilot = p.peer
-	else: s.crew.append(p.peer)
-	p.veh = s.id
-	p.pos = s.pos.duplicate()
-	p.q = s.q.duplicate()
-	broadcast("ship", s)
-	send(p, "aboard", {"id": s.id, "pilot": s.pilot == p.peer})
-	if Data.item(s.item).vehicle.kind == "ship": tut(p, "enter_ship", "", 1)
-
-func leave_ship(p: Dictionary) -> void:
-	if p.veh == "": return
-	var s: Dictionary = ships.get(p.veh, {})
-	p.veh = ""
-	if s.is_empty(): return
-	s.crew.erase(p.peer)
-	if s.pilot == p.peer:
-		s.pilot = s.crew.pop_front() if not s.crew.is_empty() else 0
-		if s.pilot != 0 and players.has(s.pilot): send(players[s.pilot], "aboard", {"id": s.id, "pilot": true})
-		if s.pilot == 0 and s.b < 0:
-			# left in open space: the autopilot brings it to the owner's last safe place
-			var near: Dictionary = Space.nearest(s.pos)
-			s.b = Data.planet_index["meridian"]
-			s.pos = [128.0 + 92.0, 101.2, 128.0]
-			p.b = s.b
-			p.pos = [128.0 + 84.0, 101.0, 128.5]
-			if near.id != "meridian": p.pos = STATION_ARRIVAL.duplicate()
-	mark("ship", s.id)
-	broadcast("ship", s)
+## The rules live in ship_server.gd.
+func act_board(p: Dictionary, a: Array) -> void: yard.board(p, a)
+func leave_ship(p: Dictionary) -> void: yard.leave(p)
+func act_pack(p: Dictionary, a: Array) -> void: yard.pack(p, a)
+func act_recall(p: Dictionary, _a: Array) -> void: yard.recall(p)
+func station_recall(p: Dictionary) -> void: station.recall(p)
+func station_place(p: Dictionary) -> void: station.place(p)
+func pad_freed(id: String) -> void: station.pad_freed(id)
 
 func act_exit(p: Dictionary, a: Array) -> void:
 	if p.veh == "": return
@@ -1265,46 +1222,15 @@ func act_exit(p: Dictionary, a: Array) -> void:
 		tell(p, "Not in open space. Land first.", "#ffd27a")
 		return
 	leave_ship(p)
-	if a.size() == 3 and Vector3(a[0] - p.pos[0], a[1] - p.pos[1], a[2] - p.pos[2]).length() < 12: p.pos = [float(a[0]), float(a[1]), float(a[2])]
+	if a.size() == 3 and Vector3(a[0] - p.pos[0], a[1] - p.pos[1], a[2] - p.pos[2]).length() < 16: p.pos = [float(a[0]), float(a[1]), float(a[2])]
 	p.seq += 1
 	send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
 
-func act_pack(p: Dictionary, a: Array) -> void:
-	var s: Dictionary = ships.get(str(a[0]), {})
-	if s.is_empty() or s.pilot != 0 or s.b != p.b or s.owner != p.id: return
-	for c in s.cargo:
-		if c:
-			tell(p, "Empty the hold first.", "#ffd27a")
-			return
-	if give(p, s.item, 1) > 0: return
-	ships.erase(s.id)
-	mark("ship", s.id)
-	if p.ship == s.id: p.ship = ""
-	broadcast("ship_gone", s.id)
-
 func act_hold(p: Dictionary, a: Array) -> void:
 	var s: Dictionary = ships.get(str(a[0]), {})
-	if s.is_empty() or not may_fly(p, s) or (p.veh != s.id and (s.b != p.b or p.b < 0 or Vector3(s.pos[0] - p.pos[0], s.pos[1] - p.pos[1], s.pos[2] - p.pos[2]).length() > 9)): return
+	if s.is_empty() or yard.busy(s.id) or not yard.may_fly(p, s) or (p.veh != s.id and (s.b != p.b or p.b < 0 or Vector3(s.pos[0] - p.pos[0], s.pos[1] - p.pos[1], s.pos[2] - p.pos[2]).length() > 6.0 + Ships.radius(s.item))): return
 	p.box = "ship:" + s.id
 	send(p, "box", [p.box, {"type": "ship", "slots": s.cargo}, true])
-
-func act_recall(p: Dictionary, _a: Array) -> void:
-	var s: Dictionary = ships.get(p.ship, {})
-	if s.is_empty() or p.b < 0 or p.veh != "": return
-	if s.pilot != 0:
-		tell(p, "Someone is flying it.", "#ffd27a")
-		return
-	if Time.get_ticks_msec() < p.recall:
-		tell(p, "Your ship needs %d more seconds." % ((p.recall - Time.get_ticks_msec()) / 1000), "#ffd27a")
-		return
-	p.recall = Time.get_ticks_msec() + 60000
-	var d := Vector3(sin(p.yaw), 0, cos(p.yaw)) * -7.0
-	s.b = p.b
-	s.pos = [p.pos[0] + d.x, p.pos[1] + 0.2, p.pos[2] + d.z]
-	if Data.planets[p.b].kind != "station": s.pos[1] = ground(p.b, s.pos[0], s.pos[2]) + 0.1
-	mark("ship", s.id)
-	broadcast("ship", s)
-	tell(p, "Your ship is here.", "#9ff0b0")
 
 # ------------------------------------------------------------------ tutorial
 func tut(p: Dictionary, type: String, id: String, n: int) -> void:
@@ -1362,11 +1288,12 @@ func on_state(peer: int, s: Array) -> void:
 			send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq, "soft": true})
 			return
 	elif ship.get("pilot", 0) == peer:
-		if s.size() < 10 or not (s[9] is Array) or s[9].size() != 4: return
-		p.q = s[9]
+		if s.size() < 10 or not (s[9] is Array) or s[9].size() < 4 or s[9].size() > 8: return
+		for v in s[9]: if not (v is float or v is int) or not is_finite(v): return
+		p.q = s[9] # turn x, y, z, w, then how hard the engines work: main, boost, lift, gear
 		ship.b = b
 		ship.pos = pos
-		ship.q = p.q
+		ship.q = p.q.slice(0, 4)
 		mark("ship", ship.id)
 		if b < 0: tut(p, "reach_space", "", 1)
 	else:
@@ -1412,7 +1339,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 				if p.console: send(p, "log", "\n".join(log_lines.slice(-120)))
 	if not p.started: return
 	for v in a: if (v is float or v is int) and not is_finite(v): return
-	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1, "friend": 2}.get(kind, 0)
+	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1, "station": 1, "friend": 2}.get(kind, 0)
 	if a.size() < need: return
 	match kind:
 		"break": act_break(p, a)
@@ -1433,6 +1360,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 		"hold": act_hold(p, a)
 		"recall": act_recall(p, a)
 		"trade": act_trade(p, a)
+		"station": station.act(p, a)
 		"fall":
 			var g := float(Data.planets[p.b].gravity) if p.b >= 0 else 1.0
 			hurt(p, maxf(0.0, (float(a[0]) - 4.0) * g), "fall")

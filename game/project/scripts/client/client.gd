@@ -57,6 +57,7 @@ func _ready() -> void:
 	player.setup(self)
 	ui.setup(self)
 	cine.setup(self)
+	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
@@ -171,12 +172,14 @@ func edit_character() -> void:
 	var r := Creator.new()
 	var back := state
 	r.theme = Kit.theme()
-	r.setup(self, "Continue" if back == "choose" else "Done")
+	r.setup(self, "Continue" if back == "story" else "Done")
 	show_menu(r)
 	r.finished.connect(func():
 		menu = null
 		if back == "menu": main_menu()
-		elif back == "choose": choose_world()
+		elif back == "story":
+			mouse_free(false)
+			cine.road(choose_world)
 		else: mouse_free(false))
 
 func notice(t: String) -> void:
@@ -273,12 +276,7 @@ func _reset() -> void:
 	player.hand.visible = false
 	player.crack.visible = false
 	player.target = {}
-	cine.mode = ""
-	if is_instance_valid(cine.stage): cine.stage.queue_free()
-	cine.queue.clear()
-	cine.titles.clear()
-	cine.black.color.a = 0
-	cine.fire.visible = false
+	cine.reset()
 	for id in view.cores: view.cores[id].clear_render()
 	view.cores.clear()
 	view.active = ""
@@ -349,10 +347,10 @@ func _msg(k: String, d: Variant) -> void:
 				player.yaw = d.yaw
 				show_menu(null)
 				state = "play"
-			elif opt.has("look") and launched: choose_world()
-			else:
-				state = "choose"
-				edit_character()
+			else: # a new player: the film, then who they are, then the road ahead and the choice of a world
+				state = "story"
+				show_menu(null)
+				cine.story(edit_character)
 		"arrive":
 			arrive = d
 			player.seq = d.seq
@@ -409,13 +407,13 @@ func _msg(k: String, d: Variant) -> void:
 		"discover":
 			seen[d.key] = 1
 			var early: bool = ui.tut != null and ui.tut.n < 2
-			cine.discover(d, opt.cine and not early)
+			cine.discover(d, opt.cine and not early and player.veh == "")
 		"ship": ents.ship(d)
+		"ferry": ents.ferry(d)
 		"ship_gone": ents.ship_gone(d)
 		"aboard":
 			boarded = now
-			player.third = 1
-			player.board(d.id, d.pilot)
+			player.board(d.id, d.pilot, d.get("air", false))
 		"nation":
 			if d[1] == null: nations.erase(d[0])
 			else: nations[d[0]] = d[1]
@@ -490,7 +488,7 @@ func markers() -> Array:
 		var o: Array = Space.POS[p.id]
 		var rel := Space.diff(o, v.eye_space)
 		var d := rel.length()
-		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - (60.0 if p.kind == "station" else p.radius)), "main": main, "color": Kit.WARM if main else Color.WHITE})
+		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - (240.0 if p.kind == "station" else p.radius)), "main": main, "color": Kit.WARM if main else Color.WHITE})
 	if v.body >= 0 and player.veh == "":
 		for s in ents.ships.values():
 			if s.owner == my_id and s.b == v.body:
@@ -529,11 +527,7 @@ func _process(dt: float) -> void:
 				flows.step(dt)
 	cine.step(dt)
 	ui.step(dt)
-	var fast := clampf(absf(player.speed) / 90.0, 0, 1) if player.veh != "" and state == "play" else 0.0
-	sfx.engine.volume_db = linear_to_db(maxf(0.0001, 0.05 + fast * 0.16)) if player.veh != "" and state == "play" else -80.0
-	sfx.engine.pitch_scale = 0.7 + fast * 0.9
-	var air: float = clampf(player.vel.length() / 45.0, 0, 1) if state == "play" and view.body >= 0 else 0.0
-	sfx.wind.volume_db = linear_to_db(maxf(0.0001, air * 0.3))
+	player.fx.sound(dt, state == "play")
 
 var orbit := 0.0
 var look_id := "earth"
