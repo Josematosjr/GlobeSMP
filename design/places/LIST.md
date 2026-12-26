@@ -68,11 +68,17 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | The Listening Bowl: radio dish in a sinkhole, hanging platform with a catwalk up to it, a torn mirror with a garden underneath | 98 | earth_listening_bowl | 4 |
 | The Long Quiet: nine dishes on rails in a three-armed star, dish barn, control building with a machine cellar | 94 | earth_long_quiet | 4 |
 | The Star Dig: tent camp in the meteor crater, benches down to a stone that glows, a second pit with only its shape | 99 | earth_star_dig | 4 |
+| Steppe Star: space center, white ship under a fallen hangar roof, pool with a station on its floor, spinning arm, dome of screens | 82 | earth_steppe_star | 5 |
+| Ten Thousand Suns: rings of mirrors round a glowing tower, with a face laid out in them | 83 | earth_ten_thousand_suns | 4 |
+| Blue Hour Station: nuclear station in the marshes, one cooling tower up and one down, the pool still glowing, a wood that stays autumn | 86 | earth_blue_hour | 5 |
+| Radar Ridge: three radomes, two walls of wire, a map room inside the mountain | 87 | earth_radar_ridge | 4 |
+| The Golden Well: tank lined with golden eyes inside a mountain, old mine beside it | 91 | earth_golden_well | 4 |
+| The Ring: particle laboratory, tunnel all the way round under a valley, open detector, a room where it worked | 93 | earth_the_ring | 5 |
 
 ## Done: varied small sites
 146 sites, one or two within 1,000 blocks of 99 of the 100 crash sites, in 26 families (`earth/wayside.py`): towers, cabins, camps, standing stones, chapels, windmills, radio masts, crashed aircraft, water towers, filling stations, mines, shipwrecks, lighthouses, piers, small temples, tree houses, mud homesteads, aqueducts, shelters, farms, trains, walled gardens, observatories, things that fell from orbit, stone giants, shrines. Every one has its own plan, name and line of text. About half have something to loot. Where they stand: `earth/_wayside.json`.
 
 ## Next: own drawings
-- Industry and science: 82 space research center, 83 solar megafarm, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 93 particle laboratory, 96 deep-sea mine, 97 sunken city, 100 transport terminal
+- Industry and science: 88 underground railway, 96 deep-sea mine, 97 sunken city, 100 transport terminal
 
 41 to 60 are natural wonders and live in `places.json`.
