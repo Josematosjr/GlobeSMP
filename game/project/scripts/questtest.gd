@@ -44,7 +44,7 @@ func build() -> void:
 	await give("oak_log", 5)
 	Net.act("quests_give", ["kiti_fire"])
 	ok("a part can be handed in", await wait(func(): return state.open.has("kiti_fire") and state.open.kiti_fire.n[0] == 5, 3), str(state.open.get("kiti_fire")))
-	ok("it leaves the bag", count("oak_log") == 0)
+	ok("it leaves the bag", await wait(func(): return count("oak_log") == 0, 3))
 	await give("birch_log", 9)
 	var had := credits()
 	Net.act("quests_give", ["kiti_fire"])
