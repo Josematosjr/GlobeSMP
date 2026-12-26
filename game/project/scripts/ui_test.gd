@@ -30,9 +30,6 @@ static func _items(ok: Callable) -> void:
 		for s in ItemInfo.stats(id): if not Glyph.ART.has(s[0]) or str(s[1]) == "": bad.append("%s %s" % [id, s])
 		if it.has("damage") and not ItemInfo.stats(id).any(func(s): return s[0] == "damage"): bad.append(id + " damage")
 	ok.call("every item has a kind and its values have icons", bad.is_empty(), str(bad.slice(0, 6)))
-	var kinds := {}
-	for q in Data.recipes: kinds[ItemInfo.family(q.out.item)] = true
-	ok.call("things that only differ in colour or material share a button", kinds.size() * 2 < Data.recipes.size(), "%d recipes, %d buttons" % [Data.recipes.size(), kinds.size()])
 	ok.call("every item says something about itself", silent.is_empty(), "%d items%s" % [Data.items.size(), "" if silent.is_empty() else ", nothing about " + str(silent)])
 
 ## A place on the ground and its point on the screen have to match at every step from ball to flat map.

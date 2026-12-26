@@ -25,14 +25,6 @@ static func kind(id: String) -> String:
 		return "Block"
 	return KINDS.get(it.get("icon", ""), "Item")
 
-## Things that only differ in colour or material have the same family, and share a button where things are made.
-const ALIKE := ["concrete", "wool", "dye", "planks", "bricks"]
-static func family(id: String) -> String:
-	var f: String = Data.item(id).get("family", "")
-	if f != "": return f
-	for a in ALIKE: if id.ends_with("_" + a): return a
-	return "polished" if id.begins_with("polished_") else id
-
 static func about(id: String) -> String:
 	var it := Data.item(id)
 	return it.info if it.get("info", "") != "" else used_for(id)

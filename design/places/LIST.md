@@ -39,17 +39,6 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Seoul: painted palace, tiled yard houses, tower with locks on a wooded hill, dug-out stream, alley of signs and tents, silver building | 18 | earth_seoul | 7 |
 | Los Angeles: white letters on a hill, observatory, tangle of motorways, film studio with house fronts, tar pit with a mammoth, pier | 3 | earth_los_angeles | 7 |
 | Orlando: theme park with castle, stopped coaster, silver ball, crooked house, jungle river, pirate ship, tunnels underneath | 7 | earth_orlando | 7 |
-| Laurel Hollow: autumn hollow with covered bridge, watermill, church, coal train on a timber trestle, a still behind the falls | 61 | earth_laurel_hollow | 5 |
-| Anse Colibri: painted harbour town, sugar mill, fort on the point, jetty, lookout | 64 | earth_anse_colibri | 5 |
-| Valle Florido: flower and coffee valley, park with bandstand, baseball field, waterfall with a cave | 65 | earth_valle_florido | 5 |
-| Mbuyuni: savanna market town, painted round houses, hollow baobab, bush plane, rock lookout | 69 | earth_mbuyuni | 5 |
-| Boca do Sol: river town on stilts, floating market and chapel, steamer aground, opera house in the forest | 70 | earth_boca_do_sol | 5 |
-| Last Chance: silver town, headframe and mill, tunnels to a crystal cave, open pit with a parked truck | 73 | earth_last_chance | 6 |
-| Maple Court: abandoned suburb, every house with its own end, water tower, empty pool, bunker | 79 | earth_maple_court | 5 |
-| Little Harrow: restored farm village, thatched cottages round a green, church, windmill, long barn, maize maze | 80 | earth_little_harrow | 5 |
-| Qorimarka: terrace town in the Andes, sunken ring fields, round house of the sun, storehouses, rope bridge over a gorge with a door at the bottom | 75 | earth_qorimarka | 5 |
-| Nine Mouths: delta town of rice and water, seven-roofed pagoda in a lotus pond, bamboo bridges, beehive kilns, red-sailed junk, fish farm | 78 | earth_nine_mouths | 5 |
-| Canopy Station: research camp in five giant trees, rope bridges, yellow raft on the crowns, moored airship, domes, a hole that glows | 77 | earth_canopy_station | 5 |
 | Taj Mahal: tomb, four towers, water garden, half of it gone wild | 30 | earth_taj_mahal | 3 |
 | Chichen Itza: pyramid with an older temple inside, ball court, columns, sacred well | 27 | earth_chichen_itza | 3 |
 | Great Wall: seven towers over the hills, a fallen stretch | 29 | earth_great_wall | 4 |
@@ -65,14 +54,12 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Kaltenhorn: ski town, grand hotel, cable car to the ridge | 68 | earth_ski_town | 4 |
 | Ksar Zarif: mud houses up a hillside, market, caravan inn, granary fort | 71 | earth_caravan_town | 4 |
 | The Cold Library: arctic outpost and a seed vault under a hill | 72, 92 | earth_arctic_outpost | 4 |
-| The Listening Bowl: radio dish in a sinkhole, hanging platform with a catwalk up to it, a torn mirror with a garden underneath | 98 | earth_listening_bowl | 4 |
-| The Long Quiet: nine dishes on rails in a three-armed star, dish barn, control building with a machine cellar | 94 | earth_long_quiet | 4 |
-| The Star Dig: tent camp in the meteor crater, benches down to a stone that glows, a second pit with only its shape | 99 | earth_star_dig | 4 |
 
 ## Done: varied small sites
 146 sites, one or two within 1,000 blocks of 99 of the 100 crash sites, in 26 families (`earth/wayside.py`): towers, cabins, camps, standing stones, chapels, windmills, radio masts, crashed aircraft, water towers, filling stations, mines, shipwrecks, lighthouses, piers, small temples, tree houses, mud homesteads, aqueducts, shelters, farms, trains, walled gardens, observatories, things that fell from orbit, stone giants, shrines. Every one has its own plan, name and line of text. About half have something to loot. Where they stand: `earth/_wayside.json`.
 
 ## Next: own drawings
-- Industry and science: 82 space research center, 83 solar megafarm, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 93 particle laboratory, 96 deep-sea mine, 97 sunken city, 100 transport terminal
+- Towns: 61 mountain village (Appalachians), 64 Caribbean island, 65 Dominican mountain village, 69 savanna trading village, 70 Amazon river settlement, 73 mining town, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
+- Industry and science: 82 space research center, 83 solar megafarm, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
 
 41 to 60 are natural wonders and live in `places.json`.

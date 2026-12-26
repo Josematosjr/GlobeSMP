@@ -42,9 +42,6 @@ var invites := {}
 var search := ""
 var only_can := false
 var picked := "" ## recipe shown in detail
-var _kin_at := 0 ## how far its colours were scrolled
-var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
-var _painting := false
 var bag_tab := "craft"
 var hold_name := 0.0
 
@@ -665,12 +662,6 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		if only_can and not have: continue
 		rows.append([0 if ok else (1 if have else 2), r, nm, ok])
 	rows.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[2] < b[2])
-	# things that only differ in colour or material share one button, which shows the one that can be made first
-	var kinds := {}
-	for q in rows:
-		var f := ItemInfo.family(q[1].out.item)
-		if not kinds.has(f): kinds[f] = []
-		kinds[f].append(q)
 	if rows.is_empty():
 		list.add_child(Kit.label("Nothing to make yet. Gather some wood first." if search == "" else "Nothing by that name.", 14, Kit.DIM, true))
 		return
@@ -680,18 +671,9 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 	g.columns = 9
 	g.add_theme_constant_override("h_separation", 4)
 	g.add_theme_constant_override("v_separation", 4)
-	var kin: Array = kinds[ItemInfo.family(chosen[1].out.item)]
-	for f in kinds:
-		var q: Array = chosen if kinds[f] == kin else kinds[f][0]
+	for q in rows:
 		var r: Dictionary = q[1]
 		var b := _item_button(r.out.item, 50)
-		if kinds[f].size() > 1:
-			var many := Kit.label(str(kinds[f].size()), 11, Kit.TEXT)
-			many.add_theme_constant_override("outline_size", 5)
-			many.add_theme_color_override("font_outline_color", Color(0.02, 0.035, 0.09))
-			many.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(many)
-			many.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 3)
 		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.38)
 		if q[1].id == chosen[1].id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 6, Kit.GLOW))
 		b.pressed.connect(func():
@@ -701,8 +683,6 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 				_fill_recipes(list, detail))
 		g.add_child(b)
 	list.add_child(g)
-	var area: Control = list.get_parent()
-	area.custom_minimum_size.y = 236.0 if kin.size() < 2 else (196.0 if kin.size() < 16 else 162.0)
 	var r: Dictionary = chosen[1]
 	var parts := Kit.row([], 8)
 	for i in r["in"]:
@@ -721,59 +701,18 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 	ten.disabled = not chosen[3]
 	var note: Control = Kit.label(where, 13, Kit.WARM) if where else ItemInfo.row(r.out.item, 12, Kit.DIM)
 	if where == "" and note.get_child_count() == 0: note = Kit.label(ItemInfo.about(r.out.item), 13, Kit.DIM, true)
-	var about := Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14)
-	if kin.size() < 2:
-		detail.add_child(about)
-		return
-	var flow := HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 3)
-	flow.add_theme_constant_override("v_separation", 3)
-	var by_name := kin.duplicate()
-	by_name.sort_custom(func(a, b): return a[2] < b[2]) # they keep their places when one is picked or runs out
-	var later := _unpainted
-	_unpainted = [] # these come first, they are what the player looks at
-	for q in by_name:
-		var b := _item_button(q[1].out.item, 30)
-		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.45)
-		if q[1].id == r.id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 3, Kit.GLOW))
-		b.pressed.connect(func():
-			picked = q[1].id
-			_kin_at = (flow.get_parent() as ScrollContainer).scroll_vertical if flow.get_parent() is ScrollContainer else 0
-			_fill_recipes(list, detail))
-		flow.add_child(b)
-	_unpainted.append_array(later)
-	var some := Kit.scroll(flow, 476, 30.0 if kin.size() < 15 else 64.0)
-	detail.add_child(Kit.col([some, about], 10))
-	if _kin_at > 0: some.set_deferred.call_deferred("scroll_vertical", _kin_at)
-	_kin_at = 0
+	detail.add_child(Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14))
 
 func _make(r: Dictionary, n: int) -> void:
 	Net.act("craft", [r.id, n])
 	c.sfx.play("place", -6, 1.3)
-
-## Pictures of a long list are drawn a few in each frame, from the top, so opening the bag never stalls.
-func _paint() -> void:
-	_painting = true
-	await get_tree().process_frame
-	while _unpainted.size():
-		var t := Time.get_ticks_usec()
-		while _unpainted.size() and Time.get_ticks_usec() - t < 4000:
-			var q: Array = _unpainted[0]
-			if is_instance_valid(q[0]): q[0].icon = Tex.icon(q[1])
-			_unpainted.pop_front()
-		if _unpainted.size(): await get_tree().process_frame
-	_painting = false
 
 func _item_button(id: String, side: float) -> Button:
 	var b := Button.new()
 	b.set_meta("item", id)
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(side, side)
-	if Tex.icons.has(id): b.icon = Tex.icon(id)
-	else:
-		_unpainted.append([b, id])
-		if not _painting: _paint()
+	b.icon = Tex.icon(id)
 	b.expand_icon = true
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	b.add_theme_stylebox_override("normal", Kit.box(Color(0.02, 0.035, 0.09, 0.6), 4, 6, Color(Kit.LINE, 0.5)))

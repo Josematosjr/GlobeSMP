@@ -103,7 +103,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 			if (joined.empty() || !joined[i]) out.quad(P, A, false);
 			for (int k = 0; k < 4; k++) {
 				float lo = h[i + N4[k]] + sink;
-				if (lo < y) { col(y - lo > S * 0.7f ? &cliff[i * 3] : &c[i * 3], F[k]); wall(F[k], lo, y); }
+				if (lo < y) { col(y - lo > S * 1.2f ? &cliff[i * 3] : &c[i * 3], F[k]); wall(F[k], lo, y); }
 				if (edge[k]) { // skirts take the light of the ground, so seams stay unseen
 					lo = std::min(lo, y);
 					col(&c[i * 3], 2);
