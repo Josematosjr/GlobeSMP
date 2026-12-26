@@ -8,6 +8,7 @@ const call = async (name, ...args) => { const r = await window.globe.call(name, 
 const num = new Intl.NumberFormat();
 const day = (s, year) => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) });
 
+let homes = {}; // where the bed, the own plot and the nation are
 let S, page = null, seen = new Map(), running = false, visit = 0, scene = null;
 
 // ---- pages ----
@@ -73,13 +74,13 @@ $('code-dialog').addEventListener('cancel', (e) => e.preventDefault()); // it is
 function enter() {
   $('who').textContent = S.username;
   $('hello').textContent = `Welcome, ${S.username}`;
-  seen = new Map(); scene?.setData(seen);
+  seen = new Map(); homes = {}; scene?.setData(seen); scene?.setHomes(homes);
   go('home');
 }
 function leave(message) {
   Object.assign(S, { signedIn: false, username: null });
   $('split-dialog').close();
-  seen = new Map(); scene?.setData(seen); scene?.setShip(null); showWhere(null);
+  seen = new Map(); homes = {}; scene?.setData(seen); scene?.setHomes(homes); scene?.setShip(null); showWhere(null);
   go(null); setMode('in');
   $('auth-error').textContent = message ?? '';
 }
@@ -238,7 +239,7 @@ async function loadMap() {
     await Promise.all([...next.values()].map((w) => w.refresh()));
     if (S.username !== name || me !== visit) return;
     seen = next; scene?.setData(seen);
-    scene?.setShip(profile.ship);
+    scene?.setShip(profile.ship); homes = profile.homes ?? {}; scene?.setHomes(homes);
     if (profile.globe && scene?.homeId !== profile.globe && page !== 'map') scene?.home(page && page !== 'home' ? 'aside' : 'home', profile.globe);
     showWhere(profile); $('map-note').textContent = '';
   } catch (x) { if (S.signedIn) $('map-note').textContent = x.message; }
@@ -263,6 +264,7 @@ function showCard() {
   $('c-name').textContent = b ? b.name : 'All worlds';
   $('c-tag').textContent = b ? b.tagline : 'Pick a world to fly to it.';
   $('c-seen').textContent = !b ? '' : w ? `You've uncovered ${areas(w)}${spots ? ` and found ${spots} ${spots === 1 ? 'place' : 'places'}` : ''}.` : "You haven't been here yet.";
+  for (const k of ['bed', 'plot', 'nation']) $(`to-${k}`).hidden = !scene || !homes[k] || !body(homes[k].world);
   $('find-me').hidden = !scene?.shipHere && ![...seen.values()].some((x) => x.you);
   for (const n of $('dock').querySelectorAll('[data-id]')) {
     n.setAttribute('aria-current', n.dataset.id === (current ?? '')); n.classList.toggle('you', !!seen.get(n.dataset.id)?.you);
@@ -288,6 +290,7 @@ function buildDock() {
 $('zoom-in').onclick = () => scene?.zoom(0.55);
 $('zoom-out').onclick = () => scene?.zoom(1 / 0.55);
 $('find-me').onclick = () => scene?.findMe();
+for (const k of ['bed', 'plot', 'nation']) $(`to-${k}`).onclick = () => scene?.goOver(homes[k].world, () => homes[k]);
 $('open-map').onclick = () => go('map');
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && page === 'map' && !scene?.back()) go('home'); });
 
@@ -295,9 +298,10 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && page === 'map' &&
 async function loadProfile() {
   $('p-name').textContent = S.username; $('p-error').textContent = '';
   try {
+    const on = (p) => (p && body(p.world) ? `On ${body(p.world).name}` : null);
     const m = await call('me'), h = Math.floor(m.playtime_s / 3600), min = Math.floor(m.playtime_s / 60) % 60;
     const facts = [['Joined', day(m.created_at * 1000, true)], ['Time played', m.playtime_s ? (h ? `${h} h ${min} min` : `${min} min`) : 'Not played yet'],
-      ['Last seen on', m.world_name], ['Nation', m.nation || null], ['Credits', m.credits == null ? null : num.format(m.credits)],
+      ['Last seen on', m.world_name], ['Nation', m.nation || null], ['Home', on(m.homes?.bed)], ['Own plot', on(m.homes?.plot)], ['Credits', m.credits == null ? null : num.format(m.credits)],
       ['Areas uncovered', num.format(m.cells)], ['Places found', num.format(m.places)], ['Role', m.role === 'admin' ? 'Admin' : null]];
     $('p-facts').replaceChildren(...facts.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
   } catch (x) { $('p-error').textContent = x.message; }

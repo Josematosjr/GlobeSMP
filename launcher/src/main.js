@@ -241,7 +241,7 @@ const api = {
   me: async () => { const m = await account.call('GET', '/v1/me'); await keepSpace({ globe: m.globe ?? null, ship: m.ship ?? null }); return m; },
   space: fetchSpace,
   worlds: () => account.call('GET', '/v1/me/map'),
-  map: (world, since) => account.call('GET', `/v1/me/map/${encodeURIComponent(text(world))}?since=${Number(since) || 0}`),
+  map: (world, since, stamp) => account.call('GET', `/v1/me/map/${encodeURIComponent(text(world))}?since=${Number(since) || 0}&stamp=${encodeURIComponent(text(stamp))}`),
   checkForUpdate: () => checkForUpdate(),
   install: () => install(),
   repair: () => install(true),

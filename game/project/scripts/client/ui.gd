@@ -236,7 +236,8 @@ static func dist_text(d: float) -> String:
 func step(dt: float) -> void:
 	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
 	var p: Player = c.player
-	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"]
+	var game: GameView = c.part("games").view # a group game may need neither the hotbar nor the name of the land
+	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
@@ -271,7 +272,7 @@ func step(dt: float) -> void:
 		if p.aim_ent.get("kind") == "ship":
 			a = "%s of %s" % [p.aim_ent.name, p.aim_ent.owner]
 			h = "[key:F] Get in    [key:H] Hold    [key:P] Pack up"
-		elif p.aim_ent.get("kind") == "animal":
+		elif p.aim_ent.get("kind") in ["animal", "player"]:
 			a = p.aim_ent.name
 			h = "[key:LMB] Hit"
 		elif p.target.has("id"):
@@ -289,11 +290,12 @@ func step(dt: float) -> void:
 				h = own
 				break
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
-	aim_label.text = a
+	aim_label.text = a if game == null or game.bag() else ""
 	hint.text = h
 	flight.text = _flight(p)
 	var v: View = c.view
-	if v.body >= 0:
+	if game and game.place(): _info(game.place())
+	elif v.body >= 0:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()
 		var tod := Space.local_time(pl, q[0], v.time) * 24.0
@@ -540,7 +542,7 @@ func grid(from: int, n: int, cols: int, all: Array) -> GridContainer:
 func _bag() -> void:
 	var slots := []
 	var equip := Kit.col([], 5)
-	for q in [["space_helmet", 36], ["space_suit", 37], ["oxygen_tank", 38]]:
+	for q in [["space_helmet", 36], ["space_suit", 37], ["oxygen_tank", 38], ["iron_shield", 39]]:
 		var s := Slot.new(self, q[1])
 		s.ghost = q[0]
 		slots.append(s)
@@ -673,10 +675,11 @@ func _portrait() -> Control:
 	sv.add_child(we)
 	vp.draw.connect(func(): vp.draw_style_box(Kit.box(Color(0.02, 0.035, 0.09, 0.6), 4, 0, Color(Kit.LINE, 0.5)), Rect2(Vector2.ZERO, vp.size)))
 	var tick := func():
-		var now: Array = [id.call(36), id.call(37), id.call(38)]
+		var now: Array = [id.call(36), id.call(37), id.call(38), id.call(39)]
 		if str(now) != worn[0]:
 			worn[0] = str(now)
 			a.set_gear(now[0], now[1], now[2])
+			a.set_off(now[3])
 		a.rotation.y = sin(c.now * 0.5) * 0.6
 		a.animate(sv.get_process_delta_time(), 0, 0)
 	var t := Timer.new()
@@ -955,6 +958,7 @@ func _players() -> void:
 				if m.b == c.view.body and m.b >= 0: where += ", " + dist_text(Space.dist([Space.wrap_dx(Data.planets[m.b], m.pos[0] - c.player.pos()[0]), m.pos[1], m.pos[2]], [0.0, c.player.pos()[1], c.player.pos()[2]])) + " away"
 			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _friend_buttons(id, state)))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
+		body.add_child(c.part("combat").switch())
 		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet.", 13, Kit.DIM, true))
 	refresh.call()
 
