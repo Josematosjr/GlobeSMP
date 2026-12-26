@@ -79,6 +79,7 @@ func _news(k: String, d: Dictionary) -> void:
 		if Games.info(d.game).get("where", "") == "table": c.ui.open("games")
 		else:
 			if c.ui.name_ == "games": c.ui.close()
+			for q in c.part("news").waiting.duplicate(): c.part("news").drop(q.id) # nobody can go there now
 			c.cine.queue.clear() # the names of lands come another time
 			c.cine.titles.clear()
 			c.cine.title_t = maxf(c.cine.title_t, 5.0)
