@@ -27,6 +27,7 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Moscow: fortress with star towers, sweet-coloured cathedral, glass-roofed shop, underground station, stone giant | 15 | earth_moscow | 6 |
 | Washington: long lawn, needle, dome, man in the chair, museums, white house with a bunker | 2 | earth_washington | 6 |
 | Las Vegas: pyramid, ball of light, dancing lake, castle, needle, wheel, volcano, sign yard | 8 | earth_las_vegas | 6 |
+| Beijing: palace city behind a moat, garden hill, round blue hall, courtyard lanes | 19 | earth_beijing | 6 |
 | Taj Mahal: tomb, four towers, water garden, half of it gone wild | 30 | earth_taj_mahal | 3 |
 | Chichen Itza: pyramid with an older temple inside, ball court, columns, sacred well | 27 | earth_chichen_itza | 3 |
 | Great Wall: seven towers over the hills, a fallen stretch | 29 | earth_great_wall | 4 |
@@ -49,6 +50,6 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 ## Next: own drawings
 - Towns: 61 mountain village (Appalachians), 64 Caribbean island, 65 Dominican mountain village, 69 savanna trading village, 70 Amazon river settlement, 73 mining town, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
 - Industry and science: 82 space research center, 83 solar megafarm, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
-- Cities: 3 Los Angeles, 4 San Francisco, 5 Chicago, 6 Miami, 7 Orlando, 9 Seattle, 10 Boston, 14 Berlin, 17 Osaka, 18 Seoul, 19 Beijing, 20 Shanghai
+- Cities: 3 Los Angeles, 4 San Francisco, 5 Chicago, 6 Miami, 7 Orlando, 9 Seattle, 10 Boston, 14 Berlin, 17 Osaka, 18 Seoul, 20 Shanghai
 
 41 to 60 are natural wonders and live in `places.json`.
