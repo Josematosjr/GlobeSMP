@@ -24,6 +24,7 @@ static var rows: Array = [] ## the table
 static var sides := {} ## situation and direction of the left stick -> its rows, they are asked every frame
 static var force := {} ## key -> how far it is pressed on the controller, 0 to 1
 static var only := -1 ## split screen: the one controller this game listens to
+static var waiting := false ## split screen: nobody has taken this half yet
 static var alone := true ## no other game on this computer
 static var gate := Callable() ## split screen: gets every controller event first, true uses it up
 
@@ -104,6 +105,9 @@ static func rumble(strong: float, seconds := 0.18) -> void:
 
 ## Called instead of setting Input.mouse_mode: the pointer of the mouse is hidden while a controller is used.
 static func mouse_free(free: bool) -> void:
+	if waiting:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
 	if not free: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if alone or not pad else Input.MOUSE_MODE_HIDDEN
 	else: Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if pad else Input.MOUSE_MODE_VISIBLE
 
@@ -213,6 +217,12 @@ static func brand(name_: String, guid: String, info := {}) -> String:
 	for q in ["nintendo", "switch", "joy-con", "joycon", "wii", "pro controller"]: if n.contains(q): return "nintendo"
 	return "xbox"
 
+## Split screen: this controller and no other from now on.
+func hold(d: int) -> void:
+	axes.clear()
+	_look_at(d)
+	_use(true)
+
 func _use(v: bool) -> void:
 	if pad == v: return
 	pad = v
@@ -230,7 +240,7 @@ func _plugged(d: int, there: bool) -> void:
 	if there:
 		if d == device or Input.get_connected_joypads().size() == 1: _look_at(d)
 		return
-	if d != device or not pad: return
+	if d != device or not pad or not alone: return
 	let_go()
 	axes.clear()
 	if c.state == "play" and c.ui.name_ == "" and c.menu == null: c.ui.open("pause")

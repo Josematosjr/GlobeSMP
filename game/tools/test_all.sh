@@ -39,8 +39,9 @@ t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 t eat ./test_eat.sh & a=$!
 t pad ./test_pad.sh & d=$!
+t split ./test_split.sh & f=$!
 t wardrobe ./test_wardrobe.sh & b=$!
 t trade ./test_trade.sh & c=$!
 t combat ./test_combat.sh & e=$!
-wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1; wait $f || bad=1
 exit $bad

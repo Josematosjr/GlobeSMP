@@ -18,7 +18,7 @@ await fs.writeFile(path.join(data, 'news/2026-12-25-hello.md'), '# The prototype
 const game = path.join(tmp, 'game'), out = path.join(tmp, 'ran.txt'), crash = path.join(tmp, 'crash');
 await fs.mkdir(game);
 const release = async (v) => {
-  await fs.writeFile(path.join(game, 'Globe.x86_64'), `#!/bin/sh\n# ${v}\nenv | grep GLOBE_ > "${out}.tmp"; pwd >> "${out}.tmp"; echo "args:$*" >> "${out}.tmp"; mv "${out}.tmp" "${out}"; [ -e "${crash}" ] && kill -SEGV $$; sleep 1\n`);
+  await fs.writeFile(path.join(game, 'Globe.x86_64'), `#!/bin/sh\n# ${v}\nenv | grep GLOBE_ > "${out}.tmp"; pwd >> "${out}.tmp"; echo "args:$*" >> "${out}.tmp"; mv "${out}.tmp" "${out}"; case "$*" in *--split*) cp "${out}" "${out}.$4";; esac; [ -e "${crash}" ] && kill -SEGV $$; sleep 1\n`);
   cli('release', '--platform', 'linux', '--version', v, '--exe', 'Globe.x86_64', '--dir', game, '--notes', 'Swimming is in.');
 };
 await fs.writeFile(path.join(game, 'Globe.pck'), Buffer.alloc(300e6, 'voxels'));
@@ -49,10 +49,10 @@ const shot = async (w, n) => { if (shots) await w.screenshot({ path: path.join(s
 let [app, w] = await start();
 try {
   await w.getByRole('heading', { name: 'Sign in' }).waitFor(); await shot(w, '1-signin');
-  await w.getByLabel('Username').fill('Jose'); await w.getByLabel('Password').fill('wrong password'); await w.keyboard.press('Enter');
+  await w.locator('#auth').getByLabel('Username').fill('Jose'); await w.locator('#auth').getByLabel('Password').fill('wrong password'); await w.keyboard.press('Enter');
   await w.getByText("don't match").waitFor();
   await w.getByRole('button', { name: 'Create an account' }).click();
-  await w.getByLabel(/Password/).fill('voxel planet 9'); await w.getByRole('button', { name: 'Create account' }).click();
+  await w.locator('#auth').getByLabel(/Password/).fill('voxel planet 9'); await w.getByRole('button', { name: 'Create account' }).click();
   await w.getByText('Save your recovery code').waitFor(); await shot(w, '2-code');
   const code = await w.locator('#code').textContent();
   await w.keyboard.press('Escape'); assert.ok(await w.locator('#code-dialog').isVisible());
@@ -114,7 +114,7 @@ try {
   [app, w] = await start();
   const stays = await w.evaluate(async () => (await window.globe.call('start')).ok.signedIn);
   console.log('stays signed in on this machine:', stays);
-  if (!stays) { await w.getByLabel('Username').fill('jose'); await w.getByLabel('Password').fill('voxel planet 9'); await w.keyboard.press('Enter'); }
+  if (!stays) { await w.locator('#auth').getByLabel('Username').fill('jose'); await w.locator('#auth').getByLabel('Password').fill('voxel planet 9'); await w.keyboard.press('Enter'); }
   await w.locator('#status', { hasText: 'Version 0.1.1' }).waitFor({ timeout: 20000 });
   await fs.appendFile(path.join(tmp, 'profile/game/versions/2/Globe.x86_64'), 'echo evil');
   await fs.rm(out);
@@ -134,6 +134,38 @@ try {
   assert.equal(await runs('Try repairing'), '--rendering-method gl_compatibility'); await fs.rm(crash);
   assert.equal(await runs('Version 0.1.1'), '');
 
+  // Split screen: hidden for a game that is too old for it, then two games start, each with its own player's pass.
+  assert.ok(await w.locator('#split').isHidden());
+  await release('0.8.0'); await app.close(); [app, w] = await start();
+  const again = async () => { if (!stays) { await w.locator('#auth').getByLabel('Username').fill('jose'); await w.locator('#auth').getByLabel('Password').fill('voxel planet 9'); await w.keyboard.press('Enter'); } };
+  await again(); await w.locator('#status', { hasText: 'Version 0.8.0' }).waitFor({ timeout: 20000 });
+  const both = w.locator('#split-dialog'), open = () => w.getByRole('button', { name: 'Split screen' }).click();
+  await open(); await pause(300); await shot(w, '12g-split-new'); assert.ok(await both.getByRole('button', { name: 'Play together' }).isDisabled());
+  await both.getByLabel('Username').fill('JOSE'); await both.getByLabel('Password').fill('voxel planet 9'); await w.keyboard.press('Enter');
+  await both.getByText('needs their own account').waitFor();
+  await both.getByRole('button', { name: 'Create an account' }).click();
+  await both.getByLabel('Username').fill('Robin'); await both.getByLabel(/Password/).fill('second planet 8'); await w.keyboard.press('Enter');
+  await w.getByText('Save your recovery code').waitFor(); await w.getByRole('button', { name: 'I saved it' }).click();
+  await both.locator('#d-two', { hasText: 'Robin' }).waitFor(); await shot(w, '12h-split-ready');
+  for (const how of ['both', 'one']) { // the second time the games crash, and the player is told once
+    for (const n of [1, 2]) await fs.rm(`${out}.${n}`, { force: true });
+    if (how === 'one') { await fs.writeFile(crash, ''); await open(); }
+    await both.getByRole('button', { name: 'Play together' }).click();
+    const envs = [];
+    for (const n of [1, 2]) { for (let i = 0; i < 80 && !(await fs.stat(`${out}.${n}`).catch(() => null)); i++) await pause(100); await pause(50); envs.push(await fs.readFile(`${out}.${n}`, 'utf8')); }
+    const get = (k) => envs.map((e) => e.match(new RegExp(`${k}=(\\S+)`))[1]), names = [];
+    assert.deepEqual(get('GLOBE_PLAYER_NAME'), ['Jose', 'Robin']);
+    for (const t of get('GLOBE_PLAY_TOKEN')) names.push((await (await fetch(`${url}/v1/server/redeem`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify({ token: t }) })).json()).username);
+    assert.deepEqual(names, ['Jose', 'Robin']);
+    const args = envs.map((e) => e.match(/args:(.*)\n/)[1]);
+    args.forEach((a, i) => assert.match(a, new RegExp(`^--windowed -- --split ${i + 1} --split-link \\d+,\\d+ --share 2$`)));
+    assert.equal(args[0].split(' ')[5], args[1].split(' ')[5]); assert.doesNotMatch(args.join(), /gp_|gr_|ga_/);
+    await playButton.waitFor(); await w.locator('#status', { hasText: how === 'one' ? 'Globe closed while starting' : 'Version 0.8.0' }).waitFor();
+  }
+  await fs.rm(crash); await fs.rm(path.join(tmp, 'profile/simple-graphics.json'), { force: true });
+  assert.ok(!(await fs.readFile(path.join(tmp, 'profile/session-2.json'), 'utf8').catch(() => '')).match(/gr_|ga_/));
+  await open(); await both.getByRole('button', { name: 'Use another account' }).click(); await both.getByLabel('Username').waitFor(); await both.getByRole('button', { name: 'Close' }).click();
+
   // The game server describes its worlds itself: a new name, a new picture, and a player docked at the station.
   const put = async (p, body, method = 'PUT') => { const r = await fetch(url + p, { method, headers: { Authorization: `Bearer ${key}` }, body: Buffer.isBuffer(body) ? body : JSON.stringify(body) }); assert.equal(r.status, 200, await r.text()); };
   const { DEFAULT } = await import('../src/ui/space/universe.js');
@@ -143,7 +175,7 @@ try {
   await put('/v1/server/worlds/meridian', { name: 'Meridian Station', width: 256, depth: 256, wraps_x: false, order: 9 });
   await put(`/v1/server/players/${id}/summary`, { world: 'luna', x: 5000, z: 9000 }); await put(`/v1/server/players/${id}/summary`, { world: 'meridian', x: 1, z: 1 });
   await app.close(); [app, w] = await start();
-  if (!stays) { await w.getByLabel('Username').fill('jose'); await w.getByLabel('Password').fill('voxel planet 9'); await w.keyboard.press('Enter'); }
+  if (!stays) { await w.locator('#auth').getByLabel('Username').fill('jose'); await w.locator('#auth').getByLabel('Password').fill('voxel planet 9'); await w.keyboard.press('Enter'); }
   await w.locator('#w-name', { hasText: 'Luna' }).waitFor(); await w.getByText("You're docked at Meridian Station.").waitFor();
   await w.locator('#dock button', { hasText: 'New Oruna' }).waitFor({ state: 'attached' }); await pause(3500); await shot(w, '12b-server-worlds');
 
