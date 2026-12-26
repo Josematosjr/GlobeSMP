@@ -1,0 +1,44 @@
+class_name ServerPart
+extends RefCounted
+## One feature of the server in its own file: server/part_<name>.gd, "extends ServerPart". It is found by its
+## name in NAMES and needs no line in server.gd. Every function here may be left out; the comments say when
+## each is called. CONTRACTS.md section 6 has the rules.
+
+const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat"]
+
+var s ## the server
+var name := ""
+
+static func all(server) -> Array:
+	var out := []
+	for n in NAMES:
+		var path := "res://scripts/server/part_%s.gd" % n
+		if not ResourceLoader.exists(path): continue
+		var p: ServerPart = load(path).new()
+		p.s = server
+		p.name = n
+		out.append(p)
+	return out
+
+func start() -> void: pass ## the save is open and the other parts of the server are there
+func fresh() -> Dictionary: return {} ## what a new player starts with. It is in mine(p) and is saved with the player.
+func mine(p: Dictionary) -> Dictionary: ## this part's own saved values of a player. Set p.dirty after a change.
+	if not p.more.has(name): p.more[name] = fresh()
+	return p.more[name]
+func kinds() -> Dictionary: return {} ## {kind: {id: dictionary}} saved in the world. Load with s.store.things(kind) in start(), call s.mark(kind, id) after a change.
+func acts() -> Dictionary: return {} ## {request: how many values it needs}
+func act(_p: Dictionary, _kind: String, _a: Array) -> void: pass
+func joined(_p: Dictionary) -> void: pass ## after "welcome"
+func left(_p: Dictionary) -> void: pass ## before the player is saved
+func step(_dt: float) -> void: pass ## five times a second
+func slow(_dt: float) -> void: pass ## twice a second
+
+## True allows what the rules forbid. what: "break" or "place", id: the block that is broken or placed. Say nothing to the player here.
+func allow(_p: Dictionary, _what: String, _x: int, _y: int, _z: int, _id: int) -> bool: return false
+func use(_p: Dictionary, _x: int, _y: int, _z: int, _id: int) -> bool: return false ## right click on a block with a "use". True: done.
+func apply(_p: Dictionary, _x: int, _y: int, _z: int, _id: int, _item: Dictionary) -> bool: return false ## right click on a block with an item that has "apply". Within reach, but land rights are for you to check. True: done.
+func apply_animal(_p: Dictionary, _animal: Dictionary, _item: Dictionary) -> bool: return false ## the same on an animal
+func drops(_p: Dictionary, _id: int, _held: Dictionary, list: Array) -> Array: return list ## [[item, count]] that breaking this block gives
+func broken(_p: Dictionary, _x: int, _y: int, _z: int, _id: int, _held: Dictionary) -> void: pass ## a player broke it. It is gone already.
+func placed(_p: Dictionary, _x: int, _y: int, _z: int, _id: int) -> void: pass
+func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.

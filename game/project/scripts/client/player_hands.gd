@@ -176,6 +176,15 @@ func _use() -> void:
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or use_wait > 0: return
 	use_wait = 0.22
 	var it := held()
+	for q in c.parts: if q.use(target, it): return
+	if it.has("apply") and not (target.has("x") and Data.blocks[target.id].has("use") and not crouching()):
+		var t := target if it.apply != "liquid" else world().raycast(view.ox, view.oz, eye(), look(), Game.REACH - 1.0, true)
+		if it.apply != "animal" and t.has("x"):
+			hand_swing = 1.0
+			avatar.swing = 1.0
+			Net.act("apply", [t.x, t.y, t.z])
+			if not it.has("places"): return
+		elif not it.has("places"): return
 	if target.has("x") and not crouching():
 		var u: String = Data.blocks[target.id].get("use", "")
 		if u == "crafting_table":
@@ -199,7 +208,7 @@ func _use() -> void:
 	if not target.has("x"): return
 	var n: Vector3 = target.normal
 	var p := Vector3i(target.x, target.y, target.z)
-	if Data.blocks[target.id].shape == "cube": p += Vector3i(n)
+	if Data.fills(target.id): p += Vector3i(n)
 	if it.has("vehicle"):
 		use_wait = 0.6
 		Net.act("place", [p.x, p.y, p.z])
@@ -210,12 +219,14 @@ func _use() -> void:
 	var at := Vector3(Space.wrap_dx(planet(), float(p.x) - view.ox), p.y, float(p.z) - view.oz)
 	if bl.solid and at.x < l.x + 0.3 and at.x + 1 > l.x - 0.3 and at.z < l.z + 0.3 and at.z + 1 > l.z - 0.3 and at.y < l.y + 1.8 and at.y + 1 > l.y + 0.001: return
 	var old := world().get_block(p.x, p.y, p.z)
-	if old < 0 or Data.blocks[old].shape == "cube": return
+	if old < 0 or Data.fills(old): return
+	var turn := posmod(roundi(yaw / (PI / 2)), 4) # turn 0 faces a player who looks north
+	id = Data.turned(id, turn)
 	world().set_block(p.x, p.y, p.z, id)
 	hand_swing = 1.0
 	avatar.swing = 1.0
 	c.sfx.play("place", -4, 0.9)
-	Net.act("place", [p.x, p.y, p.z])
+	Net.act("place", [p.x, p.y, p.z, turn])
 
 func _use_entity() -> void:
 	var ready := charge()
@@ -227,6 +238,12 @@ func _use_entity() -> void:
 		c.sfx.play("swish", lerpf(-22, -9, ready), lerpf(1.5, 1.0, ready))
 		Net.act("hit", [aim_ent.id])
 		struck = c.now
+		for q in c.parts: q.attack(aim_ent, held())
+	if aim_ent.kind == "animal" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0 and held().has("apply"):
+		use_wait = 0.3
+		hand_swing = 1.0
+		avatar.swing = 1.0
+		Net.act("apply", [aim_ent.id])
 	if aim_ent.kind == "ship" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0:
 		use_wait = 0.6
 		Net.act("board", [aim_ent.id])

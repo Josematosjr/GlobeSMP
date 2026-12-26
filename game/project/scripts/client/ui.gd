@@ -14,7 +14,6 @@ var ex := {}
 var hot: Control
 var bars: Control
 var cross: Control
-var fight: FightMark
 var card: ItemCard
 var chat_box: VBoxContainer
 var chat_log: Array = []
@@ -83,9 +82,6 @@ func _hud() -> void:
 		var m := cross.size / 2
 		for r in [Rect2(m - Vector2(8, 1), Vector2(16, 2)), Rect2(m - Vector2(1, 8), Vector2(2, 16))]: cross.draw_rect(r, Color(1, 1, 1, 0.75)))
 	hud.add_child(cross)
-	fight = full(FightMark.new())
-	fight.c = c
-	hud.add_child(fight)
 	hot = _spot(Control.new(), Control.PRESET_CENTER_BOTTOM, Rect2(-250, -70, 500, 56))
 	hot.draw.connect(_draw_hot)
 	bars = _spot(Control.new(), Control.PRESET_CENTER_BOTTOM, Rect2(-250, -120, 500, 46))
@@ -233,7 +229,6 @@ func step(dt: float) -> void:
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
 	cross.visible = p.veh == "" and p.third == 0 and screen == null
-	fight.step(dt)
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()

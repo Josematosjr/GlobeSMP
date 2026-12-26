@@ -97,3 +97,15 @@ Player data has to survive every update without anyone touching files.
 - `--managed` is for the server program: it makes the backups, and closing the input saves and stops. If a save can't be opened, the server prints `GLOBE-ERROR {json}` and ends with code 3.
 - `game/tools/test_saves.py` tries the bad cases (stop in the middle, full disk, damaged file, vanished block, new terrain) with a world made by the real 0.1.0.
 - `server/` runs both programs and does the updates. It relies on: `--check`, `--managed`, the line `ready on port`, `GLOBE-ERROR` with exit code 3, the line `[time] NAME joined`, and on every printed line arriving at once (`run/flush_stdout_on_print`). The backend has the same `check` and `serve --managed`, and its tables change only through `steps` in `launcher/backend/db.go`.
+
+## 6. Features in their own files
+A new feature doesn't edit `server.gd`, `client.gd` or `player_hands.gd`. It is one file on each side, found by its name (`ServerPart.NAMES`): `server/part_<name>.gd` (`extends ServerPart`, see `server/part.gd`) and `client/part_<name>.gd` (`extends ClientPart`, see `client/part.gd`). Both list every hook with a comment.
+- **Data** goes in `data/{blocks,items,recipes,animals}.<name>.json`, same shape as the main file, only your additions (names in `Data.PARTS`). An item listed again adds to or changes the earlier one. A recipe id must be new.
+- **Requests**: name them in `acts()`, send with `Net.act("<name>_...", [...])`. The server checks everything again: reach, land rights (`s.can_build`), what the player holds, how many.
+- **Saved per player**: `mine(p)`, a dictionary that `fresh()` starts; set `p.dirty`. Don't add to `KEEP`.
+- **Saved in the world**: `kinds()`, one dictionary per kind of thing; `s.store.things(kind)` in `start()`, `s.mark(kind, id)` after a change. Items inside are always `[id, count, wear]`, then renaming and checking work by themselves. Keys of blocks are `"body:x:y:z"` with `x` wrapped, like chests. Never read or write a save in any other way.
+- What was saved once must be readable by every later version: a missing value gets a default (`d.get("x", 0)`), a value never changes its meaning.
+- **Blocks that turn or change**: `"turns": 4` and `"states": [{"name": "open", "solid": false}]`. The game makes one block for each way (`door`, `door~1`, `door~open~2`), so they are saved and shown to everybody like any block. `Data.turned(id, turn, state)` gives another way, `Data.base(id)` the name in the data (use it to compare), `Data.fills(id)` says whether the space is taken. `turn` 0 was placed by a player looking north. Drops, recipes and the bag only know the first one.
+- **Blocks that are not cubes**: `"shape": "model"`. They count for walking, aiming and light, but the land does not draw them.
+- **Items used on something**: `"apply": "block" | "liquid" | "animal"` on the item, then `apply()` or `apply_animal()` on the server.
+- **Protected land**: `allow()` lets a feature permit what the rules forbid, such as breaking an ore at a crash site during the tutorial.
