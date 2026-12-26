@@ -42,7 +42,7 @@ func _begin(b: int, id: int, a: Dictionary, sec: float) -> Dictionary:
 	if f.up > 0: _lower(a)
 	return f
 func _show(b: int, id: int, a: Dictionary, move: int) -> void: c.near(b, [a.x, a.y, a.z], 64.0, "beast_move", [id, move, a.get("held", ""), bits(a)])
-func _later(sec: float, b: int, id: int, a: Dictionary, what: Callable) -> void: due.append([s.time + sec, b, id, duel(a).begun, what])
+func later(sec: float, b: int, id: int, a: Dictionary, what: Callable) -> void: due.append([s.time + sec, b, id, duel(a).begun, what])
 
 # ------------------------------------------------------------------ blows
 ## A blow with the weapon in its hand, the way it looks (a.yaw). move: 0 goes on with the row of three; LUNGE, SLAM and
@@ -64,7 +64,7 @@ func strike(b: int, id: int, move := 0) -> float:
 	var all := maxf(1.0 / Game.pace(it), wind + 0.3) + 0.25
 	_begin(b, id, a, all)
 	_show(b, id, a, move)
-	_later(wind, b, id, a, _land.bind(it, move))
+	later(wind, b, id, a, _land.bind(it, move))
 	return all
 
 func _heavy(b: int, id: int, a: Dictionary, it: Dictionary) -> float:
@@ -74,10 +74,10 @@ func _heavy(b: int, id: int, a: Dictionary, it: Dictionary) -> float:
 	f.row = 0
 	f.draw = true
 	_show(b, id, a, 0)
-	_later(back, b, id, a, func(b_, id_, a_):
+	later(back, b, id, a, func(b_, id_, a_):
 		duel(a_).draw = false
 		_show(b_, id_, a_, Arms.HEAVY)
-		_later(wind, b_, id_, a_, _land.bind(it, Arms.HEAVY)))
+		later(wind, b_, id_, a_, _land.bind(it, Arms.HEAVY)))
 	return back + wind + 0.7
 
 func _land(b: int, id: int, a: Dictionary, it: Dictionary, move: int) -> void:
@@ -132,7 +132,7 @@ func shoot(b: int, id: int, to: Array, go := Vector3.ZERO, skill := 0.6) -> floa
 		_begin(b, id, a, sec + 0.45)
 		f.draw = true
 		_show(b, id, a, 0)
-		_later(sec, b, id, a, func(b_, id_, a_): duel(a_).draw = false; _loose(b_, id_, a_, it, to, go * 1.0, skill, float(it.get("fast", 1.0)), float(it.damage) / 7.0))
+		later(sec, b, id, a, func(b_, id_, a_): duel(a_).draw = false; _loose(b_, id_, a_, it, to, go * 1.0, skill, float(it.get("fast", 1.0)), float(it.damage) / 7.0))
 		return sec + 0.45
 	if f.of != it.id:
 		f.of = it.id
@@ -168,7 +168,7 @@ func throw(b: int, id: int, to: Array, item: String) -> float:
 	if not _can(a) or not Arms.throws(it): return 0.0
 	_begin(b, id, a, 0.9)
 	c.near(b, [a.x, a.y, a.z], 64.0, "beast_move", [id, 0, item, bits(a) | Arms.AIM])
-	_later(0.4, b, id, a, func(b_, id_, a_):
+	later(0.4, b, id, a, func(b_, id_, a_):
 		var k := Arms.shot(it.shot)
 		var from := _eye(a_)
 		duel(a_).n += 1

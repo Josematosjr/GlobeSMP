@@ -84,9 +84,30 @@ func _one(a: PackedStringArray, out: String) -> void:
 	await RS.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(a[0] + ".png"))
 	if opts.has("film"): await _film(v, b, pos, a, opts, l, out)
+	if opts.has("who"): _who(v)
 	var vp := get_viewport().get_viewport_rid()
 	var st: Dictionary = v.here().stats() if v.here() else {"lit_tris": 0, "dark_tris": 0, "lod_tris": 0, "lods": 0}
 	print("vista %s  %.1f s  draws %d  tris %d  (blocks %d, caves %d, far land %d in %d tiles)" % [a[0], (Time.get_ticks_msec() - t0) / 1000.0, RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RS.viewport_get_render_info(vp, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), st.lit_tris, st.dark_tris, st.lod_tris, st.lods])
+
+## who=1: which kinds of things the triangles belong to. Counts whole nodes that touch the picture; the ground is drawn without nodes.
+func _who(v: View) -> void:
+	var RS := RenderingServer
+	var sum := {}
+	for n: Node in v.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not g.is_visible_in_tree(): continue
+		var mesh: Mesh = g.mesh if g is MeshInstance3D else (g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null)
+		if mesh == null: continue
+		var k := 0
+		for i in mesh.get_surface_count():
+			var ix: int = RS.mesh_get_surface(mesh.get_rid(), i).get("index_count", 0)
+			k += (ix if ix > 0 else int(RS.mesh_get_surface(mesh.get_rid(), i).vertex_count)) / 3
+		if g is MultiMeshInstance3D: k *= g.multimesh.instance_count if g.multimesh.visible_instance_count < 0 else g.multimesh.visible_instance_count
+		var id: String = str(v.get_path_to(g)).get_slice("/", 0) + ":" + (str(g.get_script().resource_path).get_file() if g.get_script() else g.get_class())
+		sum[id] = sum.get(id, 0) + k
+	var keys := sum.keys()
+	keys.sort_custom(func(a, b): return sum[a] > sum[b])
+	for k in keys.slice(0, 14): print("vista who  %s %d" % [k, sum[k]])
 
 ## film=5 go=3,0,-4 turn=10: five seconds at 24 pictures a second, while the camera slides (right, up, back) and turns that far.
 func _film(v: View, b: int, pos: Array, a: PackedStringArray, opts: Dictionary, l: Vector3, out: String) -> void:
@@ -121,7 +142,7 @@ func _cast(v: View, a: PackedStringArray, pos: Array, list: String) -> void:
 		v.add_child(n)
 		n.dress(int(q[6]) if q.size() > 6 else 0, true)
 		var at := Basis(Vector3.UP, yaw) * Vector3(float(q[1]), 0.0, -float(q[3]))
-		var y: float = v.here().top_y(int(floor(pos[0] + at.x)), int(floor(pos[2] + at.z))) + 1.0 if q[2] == "g" else float(pos[1]) + float(q[2])
+		var y: float = v.here().height_at(int(floor(pos[0] + at.x)), int(floor(pos[2] + at.z)), pos[1]) + 1.0 if q[2] == "u" else v.here().top_y(int(floor(pos[0] + at.x)), int(floor(pos[2] + at.z))) + 1.0 if q[2] == "g" else float(pos[1]) + float(q[2])
 		n.position = v.loc([pos[0] + at.x, y, pos[2] + at.z])
 		n.rotation.y = yaw + PI + deg_to_rad(float(q[4]))
 		n.set_meta("moves", PackedFloat32Array([float(q[5]) if q.size() > 5 else 0.0, float(q[7]) if q.size() > 7 else 0.0]))

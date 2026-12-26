@@ -55,5 +55,8 @@ func _ground(v: View, at: Vector3) -> float:
 	var y := floori(at.y + 0.4)
 	for i in 9:
 		var id := w.get_block(x, y - i, z)
-		if id > 0 and Data.blocks[id].get("solid", true) and not Data.watery(id): return float(y - i + 1)
+		if id > 0 and Data.blocks[id].get("solid", true) and not Data.watery(id):
+			var top := y - i + Pieces.top(id)
+			if top > at.y + 0.1 and Data.blocks[id].shape == "model": continue # they sit in it: the shade is below
+			return top
 	return -99.0

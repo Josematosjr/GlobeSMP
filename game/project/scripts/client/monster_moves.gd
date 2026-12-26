@@ -6,12 +6,15 @@ static func move(n: Beast, dt: float, see: Variant, climb: float) -> void:
 	match n.plan:
 		"shade": _shade(n, dt, see)
 		"undead": _undead(n, dt, see)
+		"dummy": _dummy(n, dt)
 		"bug": _bug(n, dt)
 		"croc": _croc(n, dt, climb)
 		"bat": _bat(n, dt, see, climb)
 		"leviathan": _leviathan(n, dt, climb)
 		"kraken": _kraken(n, dt)
 		"serpent": _serpent(n, dt, climb)
+		"wyrm": SkyMoves.wyrm(n, dt, see)
+		"drake": SkyMoves.drake(n, dt, see, climb)
 
 ## On top of any plan: it draws back and gets flat before an attack, and shoots forward after it.
 static func pose(n: Beast) -> void:
@@ -19,8 +22,8 @@ static func pose(n: Beast) -> void:
 		n.skel.position = Vector3.ZERO
 		n.skel.rotation = Vector3.ZERO
 		return
-	var long: float = Data.animals[n.kind].size[2]
-	var tall: float = Data.animals[n.kind].size[1]
+	var long: float = Beast.about(n.kind).size[2]
+	var tall: float = Beast.about(n.kind).size[1]
 	var w := smoothstep(0.0, 1.0, n.wind)
 	var shiver := sin(n.time * 55.0) * 0.012 * w * tall
 	var rear := 0.0 ## the front goes up
@@ -33,7 +36,7 @@ static func pose(n: Beast) -> void:
 		_: rear = 0.1 * w - 0.16 * n.blow; back = 0.1 * w - 0.22 * n.blow
 	var low: float = {"lunge": 0.2, "charge": 0.1, "slam": 0.0}.get(n.act, 0.06) * w
 	n.skel.scale *= Vector3(1.0 + low * 0.3, 1.0 - low, 1.0 + low * 0.2)
-	if n.plan in ["leviathan", "serpent", "kraken"]:
+	if n.plan in ["leviathan", "serpent", "kraken", "drake", "wyrm"]:
 		rear *= 0.35
 		back *= 0.5
 	n.skel.rotation = Vector3(-rear, sin(n.blow * TAU) * 1.2 if n.act == "sweep" and n.plan != "kraken" else 0.0, sin(n.time * 7.0) * 0.12 * clampf(n.daze, 0.0, 1.0))
@@ -234,3 +237,14 @@ static func _serpent(n: Beast, dt: float, climb: float) -> void:
 	_r(n, MonsterShapes.V_JAW, 0.62 * n.jaw + 0.04, 0)
 	for i in 5: _r(n, MonsterShapes.V_B1 + i, sin(p * 0.5 - i) * 0.05, g.call(0.75 * (i + 1)) * (0.24 + 0.04 * i) - bend)
 	n._blink_side(MonsterShapes.V_EYES)
+
+## Targets of a training ground: they jump up out of the floor and shake when they are hit. n.phase is their age here.
+static func _dummy(n: Beast, dt: float) -> void:
+	n.phase += dt
+	var k := clampf(n.phase / 0.28, 0.0, 1.0)
+	n.skel.scale.y *= maxf(0.03, 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0)) # a little too high first
+	if n.flash > 0.0 and absf(n._gaze.x) < 0.05: n._pull.x = -5.0
+	var q := Beast.spring(Vector2(n._gaze.x, n._pull.x), 0.0, 17.0, 0.14, dt)
+	n._gaze.x = q.x
+	n._pull.x = q.y
+	_r(n, DummyShapes.BODY, q.x + (0.12 * n.wind if n.sh.info.wear == "turret" else 0.0), 0.0, q.x * 0.35)
