@@ -32,6 +32,9 @@ class Guard: ## what stands on one plot
 	var knows := {} ## peers that were told about its turrets
 	var open := {} ## barriers that are open -> ms until they close
 	var rev := 0
+	var box_at := -1 ## the rev that the two boxes are for
+	var guns: AABB ## around all turrets
+	var wall: AABB ## around all barriers
 	var spots := {} ## peer -> [cell, rev, barriers around it]
 
 var saved := {} ## "body:px:pz" -> what is saved
@@ -150,7 +153,7 @@ func placed(p: Dictionary, x: int, y: int, z: int, id: int) -> void:
 	if ids[id] == 1: s.send(p, "tip", "Load the turret with fuel cells: hold one and press [key:RMB].")
 
 func broken(p: Dictionary, x: int, _y: int, z: int, id: int, _held: Dictionary) -> void:
-	if ids[id] in [1, 2]: _note(s.nations.plots.owner(p.b, x, z), "less", "%s took down a %s." % [p.name, Data.blocks[id].name.to_lower()])
+	if ids[id] in [1, 2]: note(s.nations.plots.owner(p.b, x, z), "less", "%s took down a %s." % [p.name, Data.blocks[id].name.to_lower()])
 	if spare >= Defense.CELLS.fuel_cell and p.mode != "creative": s.give(p, "fuel_cell", spare / int(Defense.CELLS.fuel_cell)) # the cells that are still whole
 	spare = 0
 
@@ -199,7 +202,7 @@ func _page(p: Dictionary, o: String, open: bool) -> void:
 	s.send(p, "defense", {"of": o, "list": list, "walls": walls, "book": books.get(o, {}).get("list", []), "open": open})
 
 # ------------------------------------------------------------------ the book and the alarm
-func _note(o: String, kind: String, text: String) -> void:
+func note(o: String, kind: String, text: String) -> void:
 	if o == "": return
 	var l: Array = books.get_or_add(o, {"list": []}).list
 	var now := int(Time.get_unix_time_from_system())
@@ -243,7 +246,7 @@ func slow(dt: float) -> void:
 		if not before.has(g): _wake(g, now)
 		g.near = next[g].values()
 		for peer in g.knows.keys(): if not next[g].has(peer): g.knows.erase(peer)
-		if not g.d.is_empty(): _watch(g, now, dt)
+		_watch(g, now, dt)
 	dust += dt
 	if dust >= 10.0:
 		dust = 0.0
@@ -274,13 +277,14 @@ func _sleep(g: Guard) -> void:
 
 func _watch(g: Guard, now: int, dt: float) -> void:
 	var by_target := {}
+	var beasts := _beasts(g)
 	for q in g.d.values():
 		_mend(g, q, now, dt)
 		var o: String = s.nations.plots.owner(g.b, q.at.x, q.at.z)
 		var was: int = q.target
 		if o == "" or q.state(now) != Defense.READY: q.target = 0
 		elif q.kind == Defense.SENSOR: _sense(g, q, o, now)
-		else: _hunt(g, q, o, now, by_target)
+		else: _hunt(g, q, o, now, by_target, beasts)
 		if q.target != was: _show(g, q)
 		if q.alarm and q.alarm < now:
 			q.alarm = 0
@@ -324,7 +328,7 @@ func _sense(g: Guard, q: Device, o: String, now: int) -> void:
 		if now - v.told < TOLD: continue
 		v.told = now
 		var where := "%s, %d, %d" % [Data.planets[p.b].name, x, z]
-		_note(o, "seen", "%s came in without leave at %s." % [p.name, where] if t else "%s passed through at %s." % [p.name, where])
+		note(o, "seen", "%s came in without leave at %s." % [p.name, where] if t else "%s passed through at %s." % [p.name, where])
 		for m in _people(o): s.part("news").alert(m, {"id": "watch:" + p.id, "title": "%s is on %s" % [p.name, "your land" if o[0] == "p" else "our land"], "text": "%s. %s" % [where, "They have no leave to be there." if t else "They may walk there."], "icon": "sos" if t else "people", "color": "#ff8a6a" if t else "#9fd4ff"})
 		if t: for m in g.near: s.send(m, "siren", [g.b, q.at])
 
@@ -348,10 +352,31 @@ func _warn(o: String, p: Dictionary, now: int) -> void:
 	var v := _visit(o, p.id, now)
 	if v.warned: return
 	v.warned = now
-	s.part("news").alert(p, {"id": "defense", "title": "Turrets are watching you", "text": "You are not welcome on %s. Leave within %d seconds." % [s.access.title(o), Defense.WARNING], "icon": "sos", "color": "#ff6b5e", "seconds": Defense.WARNING})
-	_note(o, "warn", "The turrets warned %s." % p.name)
+	s.part("news").alert(p, {"id": "defense", "title": "Turrets are watching you", "text": "You are not welcome on %s. Leave within %d seconds." % [s.access.title(o), Defense.WARNING], "icon": "sos", "color": "#ff6b5e", "seconds": Defense.WARNING, "first": true})
+	note(o, "warn", "The turrets warned %s." % p.name)
 
-func _hunt(g: Guard, q: Device, o: String, now: int, busy: Dictionary) -> void:
+## Hostile creatures a turret of this plot could reach, looked up once for all of them: [[number, creature, where to aim]].
+func _beasts(g: Guard) -> Array:
+	if g.box_at != g.rev:
+		g.box_at = g.rev
+		g.guns = AABB()
+		g.wall = AABB()
+		for q in g.d.values(): if q.kind == Defense.TURRET: g.guns = AABB(q.at, Vector3.ONE) if g.guns.size == Vector3.ZERO else g.guns.merge(AABB(q.at, Vector3.ONE))
+		for at in g.w: g.wall = AABB(at, Vector3.ONE) if g.wall.size == Vector3.ZERO else g.wall.merge(AABB(at, Vector3.ONE))
+	if g.guns.size == Vector3.ZERO: return []
+	var mid := g.guns.get_center()
+	var at := [mid.x, mid.y, mid.z]
+	var out := []
+	for id in s.nearby.beasts(g.b, at, Defense.RANGE + g.guns.size.length() * 0.5):
+		var a: Dictionary = s.beasts[g.b][id]
+		var k: Dictionary = Data.animals[a.kind]
+		if k.group != "herd" and k.group != "sea" and k.group != "deep": out.append([id, a, Creatures.tall(k) * 0.55])
+	return out
+
+func _hunt(g: Guard, q: Device, o: String, now: int, busy: Dictionary, beasts: Array) -> void:
+	if q.target != 0 and q.ready > now + 250 and _there(g, q.target): # between two shots it only follows
+		busy[q.target] = busy.get(q.target, 0) + 1
+		return
 	var from := middle(q)
 	var list := [] # [distance, target, where, height]
 	for p in g.near:
@@ -360,15 +385,15 @@ func _hunt(g: Guard, q: Device, o: String, now: int, busy: Dictionary) -> void:
 		_warn(o, p, now)
 		if d < Defense.RANGE and foe(o, p): list.append([d, p.peer, p.pos, 1.0])
 	if list.is_empty():
-		for e in s.part("creatures").near(g.b, from, Defense.RANGE):
-			var k: Dictionary = Data.animals[e[1].kind]
-			if k.group in ["herd", "sea", "deep"] or k.get("group", "") == "": continue
+		for e in beasts:
 			var at := [e[1].x, e[1].y, e[1].z]
-			list.append([_gap(g.b, from, at).length(), -int(e[0]), at, Creatures.tall(k) * 0.55])
-	list.sort_custom(func(a, z): return a[0] < z[0])
+			var d := _gap(g.b, from, at).length()
+			if d < Defense.RANGE: list.append([d, -int(e[0]), at, e[2]])
 	var was: int = q.target
 	q.target = 0
-	for t in list.slice(0, 4):
+	if list.is_empty(): return
+	list.sort_custom(func(a, z): return a[0] < z[0])
+	for t in list.slice(0, 3):
 		if busy.get(t[1], 0) >= Defense.AT_ONCE: continue
 		var to := [t[2][0], t[2][1] + t[3], t[2][2]]
 		var way := _gap(g.b, from, to)
@@ -384,6 +409,8 @@ func _hunt(g: Guard, q: Device, o: String, now: int, busy: Dictionary) -> void:
 		elif q.ready <= now: _fire(g, q, o, dir, now)
 		return
 
+func _there(g: Guard, t: int) -> bool: return s.players.has(t) if t > 0 else s.beasts.get(g.b, {}).has(-t)
+
 func _fire(g: Guard, q: Device, o: String, dir: Vector3, now: int) -> void:
 	var m := middle(q)
 	dir = (dir + Vector3(randfn(0, Defense.SPREAD), randfn(0, Defense.SPREAD), randfn(0, Defense.SPREAD))).normalized()
@@ -393,10 +420,10 @@ func _fire(g: Guard, q: Device, o: String, dir: Vector3, now: int) -> void:
 	q.d.ammo -= 1
 	dusty[g] = true
 	_show(g, q)
-	if q.target > 0: _note(o, "shot", "A turret shot at %s." % s.players[q.target].name if s.players.has(q.target) else "somebody")
+	if q.target > 0: note(o, "shot", "A turret shot at %s." % s.players[q.target].name if s.players.has(q.target) else "somebody")
 	if q.d.ammo == 0:
 		q.target = 0
-		_note(o, "empty", "A turret at %d, %d has no shots left." % [q.at.x, q.at.z])
+		note(o, "empty", "A turret at %d, %d has no shots left." % [q.at.x, q.at.z])
 		for p in _people(o): s.send(p, "tip", "One of your turrets has no shots left.")
 
 # ------------------------------------------------------------------ harm
@@ -455,7 +482,7 @@ func _harm(g: Guard, at: Vector3i, n: float, by: Dictionary) -> void:
 		var hole: Array = g.w.keys().filter(func(q): return (q - at).length_squared() <= 6)
 		for q in hole: g.w[q] = 0.0
 		_open(g, hole, now + int(Defense.DOWN * 1000), "down")
-		_note(o, "down", "%s broke through a barrier at %d, %d." % [who, at.x, at.z])
+		note(o, "down", "%s broke through a barrier at %d, %d." % [who, at.x, at.z])
 		return
 	var q: Device = g.d.get(at)
 	if q == null or q.out > now: return
@@ -468,8 +495,8 @@ func _harm(g: Guard, at: Vector3i, n: float, by: Dictionary) -> void:
 		if q.alarm:
 			q.alarm = 0
 			_light(g, q, 0)
-		_note(o, "down", "%s shot down a %s at %d, %d." % [who, "turret" if q.kind == Defense.TURRET else "sensor", at.x, at.z])
-		for p in _people(o): s.part("news").alert(p, {"id": "down", "title": "Your defenses are under attack", "text": "%s shot down a %s at %d, %d." % [who, "turret" if q.kind == Defense.TURRET else "sensor", at.x, at.z], "icon": "sos", "color": "#ff6b5e"})
+		note(o, "down", "%s shot down a %s at %d, %d." % [who, "turret" if q.kind == Defense.TURRET else "sensor", at.x, at.z])
+		for p in _people(o): s.part("news").alert(p, {"id": "down", "title": "Your defenses are under attack", "text": "%s shot down a %s at %d, %d." % [who, "turret" if q.kind == Defense.TURRET else "sensor", at.x, at.z], "icon": "sos", "color": "#ff6b5e", "first": true})
 	_show(g, q)
 
 # ------------------------------------------------------------------ barriers
@@ -481,6 +508,7 @@ func step(_dt: float) -> void:
 		if g.w.is_empty(): continue
 		for p in g.near:
 			if p.veh != "" or p.b != g.b: continue
+			if g.box_at == g.rev and (p.pos[1] < g.wall.position.y - 4 or p.pos[1] > g.wall.end.y + 2 or absf(Space.wrap_dx(Data.planets[g.b], p.pos[0] - g.wall.get_center().x)) > g.wall.size.x * 0.5 + 3 or p.pos[2] < g.wall.position.z - 3 or p.pos[2] > g.wall.end.z + 3): continue
 			var cell := Vector3i(int(floor(p.pos[0])), int(floor(p.pos[1])), int(floor(p.pos[2])))
 			var had: Array = g.spots.get(p.peer, [])
 			if had.is_empty() or had[0] != cell or had[1] != g.rev:
