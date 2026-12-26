@@ -250,3 +250,13 @@ Hooks in `server/part.gd` that came with it: `loaded(p)` (a player was read from
 Fighting inside a game: `versus`, `soften` and `downed` of the hub ask the round, so arenas set their own rules there and people in different games can never hurt each other.
 
 Speed: nothing runs while nobody plays. A game sends events and plans, not places: whatever moves on a path is worked out from the server's clock on both sides.
+
+## 11. Worlds of floating islands (Aeris)
+A planet with `"floating": true` has land in the sky (y 110 to 240), a closed sea of clouds (y 72 to 86) and a storm ground under it (up to y 66). `game/native/src/sky.h` lays the land, `sky_lod.h` draws it from afar. All of Aeris (landscapes, blocks, items, recipes, animals) is written by `design/tools/aeris.py`; run `game/tools/aeris.sh` after a change there.
+- **Two grounds in one column.** `w.height(x, z)` is the top island, or 0 to 86 where there is none. Whoever may be under the clouds asks with their own height: `w.height_at(x, z, y)`, `w.top_at(x, z, y)`, `w.biome_at(x, z, y)`. On every other world these give the same as `height`, `top_y` and `biome`. `Space.sunk(planet, y)` says whether a height is under the clouds.
+- **Landscapes**: above `blossom_isles`, `windmeadow`, `rootwild`, `stormglass_crags`, `liftstone_reach`; below (`"below": true`) `understorm`, `glowfen`, `shatterfields`. Below the clouds it counts as night for enemies at every hour, and half as many more of them come.
+- **Weather** depends on the height too: `Weather.at(planet, biome, x, y, z, ...)`. Storms belong to the crags and to the ground below.
+- **Falling**: the clouds slow everybody to 9 blocks a second, which hurts nobody. **Rising wind** (`w.sky_vents`, and the block `wind_vent`, 40 blocks high) carries people up; gear on the back asks `wind(at)`.
+- **Lightning** (`server/part_aeris.gd`): in a storm it looks for `stormglass` under the open sky within 40 blocks of a player and turns it into `stormglass_charged` (`s.did(p, "charge", "stormglass", n)`). Below the clouds it strikes near people, 1.7 seconds after a ring on the ground.
+- **Sky whales and cloud rays** (`client/sky_life.gd`) are not creatures: where they are follows from the server's clock, so everybody sees the same and nothing is sent. A whale can be ridden: `deck(p)` of a client part returns `{"y", "move", "turn"}` for something that moves under a player's feet, and `air(p, dt)` may change `p.vel` before a player on foot moves.
+- **Tests**: `--selftest aeris` (land, ores, life), `tools/test_aeris.sh` (four short games: falling and rising, a storm, a ride on a whale, enemies). `--selftest aeris --orbit <file.png>` makes the picture the launcher comes with.
