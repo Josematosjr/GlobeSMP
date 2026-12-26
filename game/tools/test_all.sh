@@ -5,12 +5,17 @@ t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
 	if [ $r = 0 ] && ! grep -q "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log; then echo "ok   $n ($((SECONDS-s)) s)"; else echo "FAIL $n ($L/$n.log)"; grep "^FAIL\|FAILED\|SCRIPT ERROR\|^BAD" $L/$n.log | head -5; return 1; fi; }
 t lint ./lint.sh || exit 1
 t shaders ./test_shaders.sh || bad=1
-t traffic timeout 100 $G --headless --path ../project -- --selftest traffic || bad=1
+t traffic timeout 100 $G --headless --path ../project -- --selftest traffic & a=$!
+t flight-r timeout 150 $G --headless --path ../project -- --selftest flight --part autopilot & b=$!
+t flight-f timeout 150 $G --headless --path ../project -- --selftest flight --part landing & c=$!
+t flight-hold timeout 100 $G --headless --path ../project -- --selftest flight --part hold & d=$!
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1
 t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t games-rules timeout 60 $G --headless --path ../project -- --selftest games || bad=1
+t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
 t creatures timeout 100 $G --headless --path ../project -- --selftest creatures --port 24621 --data $(mktemp -d) || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
@@ -34,6 +39,8 @@ t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 t eat ./test_eat.sh & a=$!
 t wardrobe ./test_wardrobe.sh & b=$!
-t games ./test_games.sh & d=$!
-wait $a || bad=1; wait $b || bad=1; wait $d || bad=1
+t games ./test_games.sh & e=$!
+t trade ./test_trade.sh & c=$!
+t combat ./test_combat.sh & d=$!
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 exit $bad
