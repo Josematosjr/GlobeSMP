@@ -189,7 +189,8 @@ func step(dt: float) -> void:
 ## Somebody took a bite.
 func _crumbs(at: Vector3, id: String) -> void: if id != "": view.bits.pop(at, Meal.color(id), 6, "bite")
 
-const FAR := 40.0 ## animals beyond this many blocks throw no shadow and move in fewer steps
+const FAR := 40.0 ## animals beyond this many blocks have a plain shape, throw no shadow and move in fewer steps
+const FAR_LOW := 22.0 ## the same on Low. Nothing is ever left out: whoever strikes must be seen
 func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	var n: Beast = a.node
 	if a.has("fall"): # just killed: it tips over
@@ -213,7 +214,8 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	n.transform = view.appear(a.b, a.pos) * Transform3D(Basis(Vector3.UP, a.yaw), Vector3.ZERO)
 	if n is PersonBeast: n.step_v = n.step_v.lerp(go.rotated(Vector3.UP, -a.yaw) * Vector3(-1, 1, -1), 1.0 - exp(-10.0 * dt)) # they also walk sideways
 	var off := n.position.distance_squared_to(eye)
-	if n.far != (off > FAR * FAR): n.set_far(not n.far)
+	var most := FAR if view.shadows else FAR_LOW
+	if n.far != (off > most * most): n.set_far(not n.far)
 	a.wait += dt
 	if (off > 400.0 and (frame + id) % 2) or (n.far and (frame + id) % 4): return
 	var see: Variant = null # animals close by look at us now and then
