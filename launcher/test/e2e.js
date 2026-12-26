@@ -15,10 +15,10 @@ await fs.copyFile(path.join(root, 'package.json'), path.join(tmp, 'app/package.j
 await fs.writeFile(path.join(tmp, 'app/src/config.json'), JSON.stringify({ backendUrl: url, publicKeys: [cli('public-key')] }));
 await fs.mkdir(path.join(data, 'news'), { recursive: true });
 await fs.writeFile(path.join(data, 'news/2026-12-25-hello.md'), '# The prototype is on its way\n\nGlobe is now **its own game**. <img src=x onerror=alert(1)>\n\n- Two planets\n- One server\n\n[Read more](https://example.com) or [not this](javascript:alert(1))');
-const game = path.join(tmp, 'game'), out = path.join(tmp, 'ran.txt');
+const game = path.join(tmp, 'game'), out = path.join(tmp, 'ran.txt'), crash = path.join(tmp, 'crash');
 await fs.mkdir(game);
 const release = async (v) => {
-  await fs.writeFile(path.join(game, 'Globe.x86_64'), `#!/bin/sh\n# ${v}\nenv | grep GLOBE_ > "${out}.tmp"; pwd >> "${out}.tmp"; mv "${out}.tmp" "${out}"; sleep 1\n`);
+  await fs.writeFile(path.join(game, 'Globe.x86_64'), `#!/bin/sh\n# ${v}\nenv | grep GLOBE_ > "${out}.tmp"; pwd >> "${out}.tmp"; echo "args:$*" >> "${out}.tmp"; mv "${out}.tmp" "${out}"; [ -e "${crash}" ] && kill -SEGV $$; sleep 1\n`);
   cli('release', '--platform', 'linux', '--version', v, '--exe', 'Globe.x86_64', '--dir', game, '--notes', 'Swimming is in.');
 };
 await fs.writeFile(path.join(game, 'Globe.pck'), Buffer.alloc(300e6, 'voxels'));
@@ -72,7 +72,7 @@ try {
   let env;
   for (let i = 0; i < 80 && !env; i++) { env = await fs.readFile(out, 'utf8').catch(() => null); await new Promise((r) => setTimeout(r, 100)); }
   const token = env.match(/GLOBE_PLAY_TOKEN=(\S+)/)[1];
-  assert.match(env, /GLOBE_SERVER=127\.0\.0\.1:24565/); assert.match(env, /versions\/1\n$/); assert.doesNotMatch(env, /gr_|ga_/);
+  assert.match(env, /GLOBE_SERVER=127\.0\.0\.1:24565/); assert.match(env, /versions\/1\nargs:\n$/); assert.doesNotMatch(env, /gr_|ga_/);
   const red = await (await fetch(`${url}/v1/server/redeem`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify({ token }) })).json();
   assert.deepEqual(red, { player_id: id, username: 'Jose', role: 'player' });
   await w.getByRole('button', { name: 'Play', exact: true }).waitFor();
@@ -122,6 +122,17 @@ try {
   await w.getByRole('button', { name: 'Repair', exact: true }).click();
   await w.getByRole('button', { name: 'Play', exact: true }).waitFor({ timeout: 20000 });
   await assert.rejects(fs.stat(out));
+
+  // The game crashes before its own code runs: the player is told, and the next start is in the simpler graphics mode until that doesn't help.
+  const playButton = w.getByRole('button', { name: 'Play', exact: true }), runs = async (says) => {
+    await fs.rm(out, { force: true }); await playButton.click(); for (let i = 0; i < 80 && !(await fs.stat(out).catch(() => null)); i++) await pause(100);
+    await pause(1800); await playButton.waitFor(); await w.locator('#status', { hasText: says }).waitFor(); return (await fs.readFile(out, 'utf8')).match(/args:(.*)\n/)[1];
+  };
+  await fs.writeFile(crash, '');
+  assert.equal(await runs('Press Play to try again with simpler graphics.'), ''); await shot(w, '12a-crashed'); await fs.rm(crash);
+  assert.equal(await runs('Version 0.1.1'), '--rendering-method gl_compatibility'); await fs.writeFile(crash, '');
+  assert.equal(await runs('Try repairing'), '--rendering-method gl_compatibility'); await fs.rm(crash);
+  assert.equal(await runs('Version 0.1.1'), '');
 
   // The game server describes its worlds itself: a new name, a new picture, and a player docked at the station.
   const put = async (p, body, method = 'PUT') => { const r = await fetch(url + p, { method, headers: { Authorization: `Bearer ${key}` }, body: Buffer.isBuffer(body) ? body : JSON.stringify(body) }); assert.equal(r.status, 200, await r.text()); };
