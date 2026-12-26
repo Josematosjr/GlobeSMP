@@ -149,6 +149,98 @@
    "stack": 99
   },
   {
+   "id": "crystal_shard",
+   "name": "Crystal Shard",
+   "color": "#b78cff",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "sulfur",
+   "name": "Sulfur",
+   "color": "#e6d23a",
+   "icon": "lump",
+   "stack": 99,
+   "fuel": 2
+  },
+  {
+   "id": "alloy_ingot",
+   "name": "Alloy Ingot",
+   "color": "#aeb6c0",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "paper",
+   "name": "Paper",
+   "color": "#f2ead6",
+   "icon": "generic",
+   "stack": 99
+  },
+  {
+   "id": "book",
+   "name": "Book",
+   "color": "#8a3a34",
+   "icon": "generic",
+   "stack": 99
+  },
+  {
+   "id": "red_dye",
+   "name": "Red Dye",
+   "color": "#c8352f",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "orange_dye",
+   "name": "Orange Dye",
+   "color": "#e8802f",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "yellow_dye",
+   "name": "Yellow Dye",
+   "color": "#f2cc3a",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "green_dye",
+   "name": "Green Dye",
+   "color": "#4f9a3f",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "blue_dye",
+   "name": "Blue Dye",
+   "color": "#2f5fc8",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "purple_dye",
+   "name": "Purple Dye",
+   "color": "#8b4fd0",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "pink_dye",
+   "name": "Pink Dye",
+   "color": "#f09ac0",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "black_dye",
+   "name": "Black Dye",
+   "color": "#2a2a30",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
    "id": "raw_rubber",
    "name": "Raw Rubber",
    "color": "#efe8d2",
@@ -285,6 +377,86 @@
    "icon": "food",
    "stack": 99,
    "food": 12
+  },
+  {
+   "id": "cherries",
+   "name": "Cherries",
+   "color": "#d02a48",
+   "icon": "food",
+   "stack": 99,
+   "food": 3
+  },
+  {
+   "id": "coconut",
+   "name": "Coconut",
+   "color": "#8a5f3a",
+   "icon": "food",
+   "stack": 99,
+   "food": 4
+  },
+  {
+   "id": "star_fruit",
+   "name": "Star Fruit",
+   "color": "#ffd84a",
+   "icon": "food",
+   "stack": 99,
+   "food": 5
+  },
+  {
+   "id": "maple_syrup",
+   "name": "Maple Syrup",
+   "color": "#c8691f",
+   "icon": "food",
+   "stack": 99,
+   "food": 5
+  },
+  {
+   "id": "dried_kelp",
+   "name": "Dried Kelp",
+   "color": "#4a5a2a",
+   "icon": "food",
+   "stack": 99,
+   "food": 2
+  },
+  {
+   "id": "mushroom_stew",
+   "name": "Mushroom Stew",
+   "color": "#b9805a",
+   "icon": "food",
+   "stack": 99,
+   "food": 8
+  },
+  {
+   "id": "fish_stew",
+   "name": "Fish Stew",
+   "color": "#d8945a",
+   "icon": "food",
+   "stack": 99,
+   "food": 10
+  },
+  {
+   "id": "fruit_salad",
+   "name": "Fruit Salad",
+   "color": "#f0a04a",
+   "icon": "food",
+   "stack": 99,
+   "food": 9
+  },
+  {
+   "id": "glow_broth",
+   "name": "Glow Broth",
+   "color": "#5ce1d0",
+   "icon": "food",
+   "stack": 99,
+   "food": 9
+  },
+  {
+   "id": "berry_pie",
+   "name": "Berry Pie",
+   "color": "#b0486a",
+   "icon": "food",
+   "stack": 99,
+   "food": 9
   },
   {
    "id": "wood_pickaxe",

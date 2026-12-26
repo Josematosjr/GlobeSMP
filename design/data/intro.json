@@ -1,87 +1,62 @@
 {
- "version": 2,
- "about": "Text of the opening film. t and dur are seconds on the film's clock; entries with a title show top left, the others bottom left. part crash counts from the moment the pod hits the air.",
- "skippable": true,
+ "version": 1,
  "lines": [
   {
-   "t": 3.0,
-   "dur": 6.0,
-   "title": "Ilvane",
-   "text": "Homeworld"
+   "t": 0.0,
+   "dur": 4.5,
+   "text": "Ilvane was our home for ten thousand years.",
+   "shot": "Dusk city on a cracked, dry seabed. The sun is swollen and dim."
   },
   {
-   "t": 9.6,
-   "dur": 6.4,
-   "text": "A civilization on the brink..."
+   "t": 5.0,
+   "dur": 4.5,
+   "text": "Then its sun began to go out.",
+   "shot": "Lights go off across the city, one district at a time."
   },
   {
-   "t": 18.6,
-   "dur": 4.6,
-   "title": "Collapse",
-   "text": "Planetary integrity failing"
-  },
-  {
-   "t": 38.0,
-   "dur": 4.6,
-   "title": "The escape",
-   "text": "Reach the evacuation zone"
-  },
-  {
-   "t": 55.0,
-   "dur": 5.4,
-   "title": "The last pod",
-   "text": "Evacuation Bay 7"
-  },
-  {
-   "t": 78.4,
-   "dur": 4.2,
-   "text": "There is only room for one."
-  },
-  {
-   "t": 87.6,
-   "dur": 4.2,
-   "text": "\"Come with me.\""
-  },
-  {
-   "t": 94.0,
-   "dur": 4.2,
-   "text": "\"Live. That is all we ask.\""
-  },
-  {
-   "t": 109.8,
-   "dur": 4.6,
-   "title": "Launch",
-   "text": "Escape pod departure"
-  },
-  {
-   "t": 142.0,
+   "t": 10.0,
    "dur": 5.0,
-   "title": "Alone",
-   "text": "Drifting in the void"
+   "text": "We had one old song about a yellow star, and two living worlds beside it.",
+   "shot": "Crowds walk quietly toward rows of pods. A child looks up."
   },
   {
-   "t": 186.6,
-   "dur": 5.4,
-   "title": "The road ahead",
-   "text": "A universe to explore"
+   "t": 15.5,
+   "dur": 4.0,
+   "text": "It was enough. We left.",
+   "shot": "Hundreds of pods rise together. Ilvane goes dark below."
   },
   {
-   "part": "crash",
-   "t": 0.6,
-   "dur": 2.8,
-   "text": "Brace."
+   "t": 20.0,
+   "dur": 5.0,
+   "text": "The song was true. Earth. Oruna. Not one light on either.",
+   "shot": "The pod drops out of the dark. Both planets hang ahead, then the player's choice fills the window."
   },
   {
-   "part": "crash",
-   "t": 9.6,
-   "dur": 3.4,
-   "text": "No one is coming to build this world for you."
+   "t": 25.5,
+   "dur": 4.0,
+   "text": "Meridian Station should have guided us down.",
+   "shot": "The silent station slides past. Its beacon flickers and fails. The pods scatter."
   },
   {
-   "part": "crash",
-   "t": 13.6,
-   "dur": 2.4,
-   "text": "Good."
+   "t": 30.0,
+   "dur": 3.0,
+   "text": "Brace.",
+   "shot": "First person inside the pod. Fire on the glass, ground coming up fast."
+  },
+  {
+   "t": 33.5,
+   "dur": 3.5,
+   "text": "No one is coming to build this world for us.",
+   "shot": "Impact, black screen. Slow breathing."
+  },
+  {
+   "t": 37.5,
+   "dur": 2.5,
+   "text": "Good.",
+   "shot": "The hatch opens on the real crash site. Player has control."
   }
- ]
+ ],
+ "total_seconds": 40,
+ "skippable": true,
+ "choose_planet_before": true
 }

@@ -8,7 +8,7 @@ from PIL import Image
 src, dst = sys.argv[1], os.path.join(sys.argv[2], "data")
 os.makedirs(dst, exist_ok=True)
 h = hashlib.sha256()
-for f in ["blocks", "items", "recipes", "planets", "animals", "tutorial", "rules", "intro", "crash_sites"]:
+for f in ["blocks", "items", "recipes", "planets", "animals", "tutorial", "rules", "intro", "crash_sites", "places"]:
     d = json.load(open(f"{src}/data/{f}.json"))
     raw = json.dumps(d, separators=(",", ":"), sort_keys=True).encode()
     h.update(raw)
@@ -30,5 +30,4 @@ for p in planets:
     h.update(raw)
     open(f"{dst}/{p['id']}.map", "wb").write(gzip.compress(raw, 6, mtime=0))
     print(p["id"], hm.shape, len(raw))
-open(f"{dst}/content_hash.txt", "w").write(h.hexdigest()[:16])
 print("content", h.hexdigest()[:16])

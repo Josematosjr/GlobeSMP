@@ -30,6 +30,7 @@ var anchor := Vector3.ZERO
 var active := "" ## planet whose terrain is drawn
 var shadows := true
 var clouds_on := true
+var low_tex := false
 var simple := false
 var detail: Dictionary = Quality.DETAIL[2]
 
@@ -98,6 +99,8 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	for i in GROUND.size():
 		mats[i].shader = ground_shader(GROUND[i], simple)
 		if i < 3: mats[i].set_shader_parameter("tex", Tex.blocks(opt.lowtex))
+	low_tex = opt.lowtex
+	StationView.apply(simple, low_tex)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if d.shadow_far > 80.0 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = d.shadow_far
 	RenderingServer.directional_shadow_atlas_set_size(d.shadow_size, true)
@@ -106,6 +109,7 @@ func core(id: String) -> GlobeWorld:
 	if not cores.has(id):
 		var w := Data.make_world(id)
 		var own := StationView.materials(mats) if Data.planets[Data.planet_index[id]].kind == "station" else mats
+		StationView.apply(simple, low_tex)
 		w.set_render(get_world_3d().scenario, own.map(func(m): return m.get_rid()))
 		cores[id] = w
 	return cores[id]

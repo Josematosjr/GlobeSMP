@@ -30,21 +30,65 @@
      "top": "sand",
      "under": "sand",
      "rock": "stone",
-     "roughness": 0.2,
-     "trees": [],
+     "land": {
+      "rough": 0.3
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "mossy_stone",
+       "density": 0.03
+      },
+      {
+       "kind": "coral",
+       "log": "coral_block",
+       "leaves": "purple_coral",
+       "density": 0.02
+      }
+     ],
      "plants": [
       {
        "block": "seaweed",
-       "density": 0.15
+       "density": 0.12
+      },
+      {
+       "block": "sea_grass",
+       "density": 0.35
+      },
+      {
+       "block": "kelp",
+       "density": 0.05,
+       "tall": 9,
+       "tip": "kelp_tip",
+       "clump": true
+      },
+      {
+       "block": "pink_fan",
+       "density": 0.01
       }
      ],
      "animals": [
       "salmon",
+      "tuna",
       "dolphin",
-      "sea_turtle"
+      "sea_turtle",
+      "reef_shark",
+      "jellyfish"
      ],
      "discover_text": "Blue all the way to the edge of the sky.",
+     "sea": true,
      "patches": [
+      {
+       "biome": "sea_shelf",
+       "share": 0.12,
+       "size_blocks": 500
+      },
+      {
+       "biome": "kelp_forest",
+       "share": 0.08,
+       "size_blocks": 400
+      },
       {
        "biome": "coral_reef",
        "share": 0.02,
@@ -58,38 +102,142 @@
      "map_color": "#1d4a80",
      "top": "gravel",
      "under": "gravel",
-     "rock": "stone",
-     "roughness": 0.4,
-     "trees": [],
-     "plants": [],
+     "rock": "basalt",
+     "land": {
+      "rough": 0.6,
+      "crack": 0.7
+     },
+     "trees": [
+      {
+       "kind": "vent",
+       "log": "basalt",
+       "leaves": "magma_rock",
+       "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": null,
+       "density": 0.02
+      },
+      {
+       "kind": "fanpile",
+       "log": "pale_coral",
+       "leaves": null,
+       "density": 0.008
+      }
+     ],
+     "plants": [
+      {
+       "block": "anemone",
+       "density": 0.02
+      },
+      {
+       "block": "gold_fan",
+       "density": 0.01
+      }
+     ],
      "animals": [
       "tuna",
-      "blue_whale"
+      "blue_whale",
+      "manta_ray",
+      "jellyfish",
+      "squid"
      ],
      "discover_text": "Something very large is breathing down there.",
+     "sea": true,
+     "crack_fill": "magma_rock",
      "patches": []
     },
     {
      "id": "coral_reef",
      "name": "Coral Reef",
      "map_color": "#3fb7c0",
-     "top": "coral_block",
+     "top": "sand",
      "under": "sand",
-     "rock": "stone",
-     "roughness": 0.3,
-     "trees": [],
+     "rock": "limestone",
+     "land": {
+      "rough": 0.3,
+      "step": 0.4
+     },
+     "trees": [
+      {
+       "kind": "coral",
+       "log": "coral_block",
+       "leaves": "orange_coral",
+       "density": 0.1
+      },
+      {
+       "kind": "coral",
+       "log": "purple_coral",
+       "leaves": "blue_coral",
+       "density": 0.08
+      },
+      {
+       "kind": "tubes",
+       "log": "yellow_coral",
+       "leaves": "purple_coral",
+       "density": 0.07
+      },
+      {
+       "kind": "fanpile",
+       "log": "red_coral",
+       "leaves": null,
+       "density": 0.05
+      },
+      {
+       "kind": "tubes",
+       "log": "sponge",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
      "plants": [
       {
-       "block": "seaweed",
-       "density": 0.3
+       "block": "sea_grass",
+       "density": 0.12
+      },
+      {
+       "block": "pink_fan",
+       "density": 0.12
+      },
+      {
+       "block": "blue_fan",
+       "density": 0.1
+      },
+      {
+       "block": "gold_fan",
+       "density": 0.08
+      },
+      {
+       "block": "anemone",
+       "density": 0.07
       }
      ],
      "animals": [
       "clownfish",
-      "sea_turtle"
+      "sea_turtle",
+      "reef_shark",
+      "manta_ray",
+      "angelfish"
      ],
      "discover_text": "A city, built by no one.",
-     "patches": []
+     "sea": true,
+     "heads": [
+      "coral_block",
+      "blue_coral",
+      "yellow_coral",
+      "purple_coral",
+      "red_coral",
+      "orange_coral"
+     ],
+     "patches": [
+      {
+       "biome": "sea_shelf",
+       "share": 0.15,
+       "size_blocks": 128
+      }
+     ]
     },
     {
      "id": "beach",
@@ -97,17 +245,38 @@
      "map_color": "#ead9a0",
      "top": "sand",
      "under": "sand",
-     "rock": "stone",
-     "roughness": 0.05,
+     "rock": "sandstone",
+     "land": {
+      "rough": 0.05
+     },
      "trees": [
       {
        "kind": "palm",
        "log": "palm_log",
        "leaves": "palm_leaves",
-       "density": 0.03
+       "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": null,
+       "density": 0.01
       }
      ],
-     "plants": [],
+     "plants": [
+      {
+       "block": "agave",
+       "density": 0.01
+      },
+      {
+       "block": "dry_grass",
+       "density": 0.03
+      },
+      {
+       "block": "pebbles",
+       "density": 0.02
+      }
+     ],
      "animals": [
       "crab"
      ],
@@ -121,23 +290,34 @@
      "top": "grass_block",
      "under": "dirt",
      "rock": "stone",
-     "roughness": 0.15,
+     "land": {
+      "rough": 0.2,
+      "river": 0.9
+     },
      "trees": [
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
        "density": 0.04
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "mossy_stone",
+       "density": 0.006
+      },
+      {
+       "kind": "bush",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.02
       }
      ],
      "plants": [
       {
        "block": "tall_grass",
-       "density": 0.35
-      },
-      {
-       "block": "wildflower",
-       "density": 0.06
+       "density": 0.3
       },
       {
        "block": "wild_wheat",
@@ -146,24 +326,55 @@
       {
        "block": "berry_bush",
        "density": 0.01
+      },
+      {
+       "block": "daisy",
+       "density": 0.02
+      },
+      {
+       "block": "poppy",
+       "density": 0.03,
+       "clump": true
+      },
+      {
+       "block": "bluebell",
+       "density": 0.03,
+       "clump": true
+      },
+      {
+       "block": "clover",
+       "density": 0.06,
+       "clump": true
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.05,
+       "floats": true
       }
      ],
      "animals": [
       "cow",
-      "horse",
       "sheep",
-      "rabbit"
+      "horse",
+      "rabbit",
+      "bison"
      ],
      "discover_text": "Good ground for a town.",
+     "falls": 1,
      "patches": [
       {
        "biome": "temperate_forest",
-       "share": 0.22,
+       "share": 0.2,
        "size_blocks": 500
       },
       {
+       "biome": "flower_meadow",
+       "share": 0.12,
+       "size_blocks": 300
+      },
+      {
        "biome": "wetland",
-       "share": 0.05,
+       "share": 0.04,
        "size_blocks": 250
       }
      ]
@@ -175,51 +386,101 @@
      "top": "grass_block",
      "under": "dirt",
      "rock": "stone",
-     "roughness": 0.3,
+     "land": {
+      "rough": 0.4,
+      "river": 0.9
+     },
      "trees": [
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.4
+       "density": 0.36
       },
       {
        "kind": "birch",
        "log": "birch_log",
        "leaves": "birch_leaves",
-       "density": 0.15
+       "density": 0.14
+      },
+      {
+       "kind": "log",
+       "log": "oak_log",
+       "leaves": "moss_block",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "mossy_stone",
+       "leaves": "stone",
+       "density": 0.02
+      },
+      {
+       "kind": "bush",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.06
       }
      ],
      "plants": [
       {
        "block": "tall_grass",
-       "density": 0.15
+       "density": 0.12
       },
       {
        "block": "fern",
-       "density": 0.08
+       "density": 0.1
       },
       {
        "block": "berry_bush",
        "density": 0.03
+      },
+      {
+       "block": "brown_mushroom",
+       "density": 0.012
+      },
+      {
+       "block": "bluebell",
+       "density": 0.06,
+       "clump": true
+      },
+      {
+       "block": "lavender",
+       "density": 0.03,
+       "clump": true
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.08,
+       "floats": true
       }
      ],
      "animals": [
-      "deer",
       "pig",
       "chicken",
+      "deer",
       "fox"
      ],
      "discover_text": "Every tree here planted itself.",
      "patches": [
       {
        "biome": "grassland",
-       "share": 0.25,
+       "share": 0.15,
        "size_blocks": 350
       },
       {
+       "biome": "flower_meadow",
+       "share": 0.06,
+       "size_blocks": 250
+      },
+      {
+       "biome": "autumn_forest",
+       "share": 0.06,
+       "size_blocks": 400
+      },
+      {
        "biome": "wetland",
-       "share": 0.05,
+       "share": 0.04,
        "size_blocks": 250
       }
      ]
@@ -228,16 +489,31 @@
      "id": "taiga",
      "name": "Taiga",
      "map_color": "#2f6650",
-     "top": "grass_block",
+     "top": "cold_grass",
      "under": "dirt",
-     "rock": "stone",
-     "roughness": 0.35,
+     "rock": "granite",
+     "land": {
+      "rough": 0.5,
+      "river": 0.8
+     },
      "trees": [
       {
        "kind": "spruce",
        "log": "spruce_log",
        "leaves": "spruce_leaves",
-       "density": 0.45
+       "density": 0.42
+      },
+      {
+       "kind": "log",
+       "log": "spruce_log",
+       "leaves": "moss_block",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "mossy_stone",
+       "density": 0.03
       }
      ],
      "plants": [
@@ -247,19 +523,38 @@
       },
       {
        "block": "berry_bush",
-       "density": 0.03
+       "density": 0.04
+      },
+      {
+       "block": "red_mushroom",
+       "density": 0.012
+      },
+      {
+       "block": "brown_mushroom",
+       "density": 0.01
+      },
+      {
+       "block": "tall_grass",
+       "density": 0.05
+      },
+      {
+       "block": "clover",
+       "density": 0.03,
+       "clump": true
       }
      ],
      "animals": [
+      "deer",
       "wolf",
-      "brown_bear",
-      "deer"
+      "brown_bear"
      ],
      "discover_text": "Quiet enough to hear snow land.",
+     "snow_y": 150,
+     "snow": "snow_block",
      "patches": [
       {
        "biome": "grassland",
-       "share": 0.12,
+       "share": 0.08,
        "size_blocks": 300
       },
       {
@@ -275,18 +570,42 @@
      "map_color": "#b7c4b0",
      "top": "snow_block",
      "under": "dirt",
-     "rock": "stone",
-     "roughness": 0.15,
-     "trees": [],
+     "rock": "slate",
+     "land": {
+      "rough": 0.25,
+      "river": 0.6
+     },
+     "trees": [
+      {
+       "kind": "spruce",
+       "log": "spruce_log",
+       "leaves": "spruce_leaves",
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "snow_block",
+       "density": 0.012
+      }
+     ],
      "plants": [
       {
        "block": "dead_bush",
        "density": 0.02
+      },
+      {
+       "block": "snow_grass",
+       "density": 0.16
+      },
+      {
+       "block": "pebbles",
+       "density": 0.02
       }
      ],
      "animals": [
-      "reindeer",
-      "fox"
+      "fox",
+      "reindeer"
      ],
      "discover_text": "Flat, white and honest.",
      "patches": [
@@ -302,16 +621,29 @@
      "name": "Ice Cap",
      "map_color": "#f2f7fb",
      "top": "snow_block",
-     "under": "ice",
-     "rock": "stone",
-     "roughness": 0.2,
-     "trees": [],
+     "under": "packed_snow",
+     "rock": "ice",
+     "land": {
+      "rough": 0.35,
+      "crack": 0.6,
+      "spire": 0.1
+     },
+     "trees": [
+      {
+       "kind": "icespike",
+       "log": "blue_ice",
+       "leaves": "packed_snow",
+       "density": 0.003
+      }
+     ],
      "plants": [],
      "animals": [
+      "polar_bear",
       "penguin",
-      "polar_bear"
+      "seal"
      ],
      "discover_text": "The top of the world. Or the bottom.",
+     "crack_fill": "blue_ice",
      "patches": []
     },
     {
@@ -320,36 +652,73 @@
      "map_color": "#ecd08a",
      "top": "sand",
      "under": "sand",
-     "rock": "stone",
-     "roughness": 0.3,
+     "rock": "sandstone",
+     "land": {
+      "rough": 0.15,
+      "dune": 1
+     },
      "trees": [
       {
        "kind": "cactus",
        "log": "cactus",
-       "leaves": "cactus",
-       "density": 0.03
+       "leaves": null,
+       "density": 0.025
+      },
+      {
+       "kind": "dead",
+       "log": "acacia_log",
+       "leaves": null,
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": null,
+       "density": 0.004
       }
      ],
      "plants": [
       {
        "block": "dead_bush",
-       "density": 0.03
+       "density": 0.02
+      },
+      {
+       "block": "dry_grass",
+       "density": 0.02
+      },
+      {
+       "block": "agave",
+       "density": 0.006
       }
      ],
      "animals": [
       "camel"
      ],
      "discover_text": "The sand keeps nothing it is given.",
+     "strata": [
+      "sandstone",
+      "sandstone",
+      "limestone",
+      "sandstone",
+      "orange_claystone",
+      "sandstone"
+     ],
+     "arches": 0.02,
      "patches": [
       {
-       "biome": "red_outback",
-       "share": 0.08,
-       "size_blocks": 500
+       "biome": "oasis",
+       "share": 0.012,
+       "size_blocks": 128
       },
       {
-       "biome": "savanna",
-       "share": 0.05,
-       "size_blocks": 200
+       "biome": "salt_flat",
+       "share": 0.03,
+       "size_blocks": 300
+      },
+      {
+       "biome": "red_outback",
+       "share": 0.06,
+       "size_blocks": 500
       }
      ]
     },
@@ -357,22 +726,42 @@
      "id": "savanna",
      "name": "Savanna",
      "map_color": "#c3b256",
-     "top": "grass_block",
+     "top": "savanna_grass",
      "under": "dirt",
-     "rock": "stone",
-     "roughness": 0.15,
+     "rock": "red_sandstone",
+     "land": {
+      "rough": 0.2,
+      "river": 0.5,
+      "mesa": 0.12
+     },
      "trees": [
       {
        "kind": "acacia",
        "log": "acacia_log",
        "leaves": "acacia_leaves",
-       "density": 0.08
+       "density": 0.07
+      },
+      {
+       "kind": "bush",
+       "log": "acacia_log",
+       "leaves": "acacia_leaves",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": null,
+       "density": 0.01
       }
      ],
      "plants": [
       {
+       "block": "dry_grass",
+       "density": 0.4
+      },
+      {
        "block": "tall_grass",
-       "density": 0.5
+       "density": 0.05
       },
       {
        "block": "wild_wheat",
@@ -384,15 +773,16 @@
       }
      ],
      "animals": [
+      "horse",
       "elephant",
-      "lion",
-      "giraffe"
+      "giraffe",
+      "lion"
      ],
      "discover_text": "Everything here can see everything else.",
      "patches": [
       {
        "biome": "grassland",
-       "share": 0.15,
+       "share": 0.12,
        "size_blocks": 500
       },
       {
@@ -406,59 +796,97 @@
      "id": "rainforest",
      "name": "Rainforest",
      "map_color": "#1f6e2c",
-     "top": "grass_block",
+     "top": "jungle_grass",
      "under": "dirt",
-     "rock": "stone",
-     "roughness": 0.4,
+     "rock": "limestone",
+     "land": {
+      "rough": 0.55,
+      "river": 1
+     },
      "trees": [
+      {
+       "kind": "jungle",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.16
+      },
       {
        "kind": "palm",
        "log": "palm_log",
        "leaves": "palm_leaves",
-       "density": 0.25
+       "density": 0.12
       },
       {
        "kind": "oak",
        "log": "rubber_log",
        "leaves": "palm_leaves",
-       "density": 0.15
+       "density": 0.13
       },
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.25
+       "density": 0.12
+      },
+      {
+       "kind": "bush",
+       "log": "palm_log",
+       "leaves": "palm_leaves",
+       "density": 0.15
+      },
+      {
+       "kind": "log",
+       "log": "rubber_log",
+       "leaves": "moss_block",
+       "density": 0.02
       }
      ],
      "plants": [
       {
        "block": "fern",
-       "density": 0.35
+       "density": 0.12
+      },
+      {
+       "block": "big_fern",
+       "density": 0.12
       },
       {
        "block": "tall_grass",
-       "density": 0.3
+       "density": 0.1
       },
       {
        "block": "berry_bush",
+       "density": 0.02
+      },
+      {
+       "block": "orchid",
        "density": 0.03
+      },
+      {
+       "block": "brown_mushroom",
+       "density": 0.01
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.3,
+       "floats": true
       }
      ],
      "animals": [
-      "parrot",
-      "jaguar"
+      "jaguar",
+      "parrot"
      ],
      "discover_text": "Green above, green below, and very loud.",
      "patches": [
       {
        "biome": "wetland",
-       "share": 0.1,
+       "share": 0.06,
        "size_blocks": 300
       },
       {
-       "biome": "grassland",
-       "share": 0.05,
-       "size_blocks": 200
+       "biome": "karst_forest",
+       "share": 0.06,
+       "size_blocks": 500
       }
      ]
     },
@@ -469,23 +897,54 @@
      "top": "mud",
      "under": "clay",
      "rock": "stone",
-     "roughness": 0.05,
+     "land": {
+      "rough": 0.04,
+      "river": 1.6
+     },
      "trees": [
+      {
+       "kind": "cypress",
+       "log": "cypress_log",
+       "leaves": "cypress_leaves",
+       "density": 0.05
+      },
       {
        "kind": "oak",
        "log": "oak_log",
        "leaves": "oak_leaves",
-       "density": 0.12
+       "density": 0.08
+      },
+      {
+       "kind": "log",
+       "log": "oak_log",
+       "leaves": "moss_block",
+       "density": 0.02
       }
      ],
      "plants": [
       {
+       "block": "reeds",
+       "density": 0.16,
+       "tall": 2,
+       "clump": true
+      },
+      {
+       "block": "cattail",
+       "density": 0.08,
+       "clump": true
+      },
+      {
        "block": "tall_grass",
-       "density": 0.4
+       "density": 0.2
       },
       {
        "block": "fern",
-       "density": 0.1
+       "density": 0.06
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.5,
+       "floats": true
       }
      ],
      "animals": [
@@ -496,7 +955,12 @@
      "patches": [
       {
        "biome": "grassland",
-       "share": 0.2,
+       "share": 0.15,
+       "size_blocks": 250
+      },
+      {
+       "biome": "mangrove",
+       "share": 0.08,
        "size_blocks": 250
       }
      ]
@@ -505,27 +969,59 @@
      "id": "mountains",
      "name": "Mountains",
      "map_color": "#8d8a86",
-     "top": "stone",
-     "under": "stone",
+     "top": "grass_block",
+     "under": "dirt",
      "rock": "stone",
-     "roughness": 0.9,
+     "land": {
+      "rough": 0.8,
+      "alp": 1
+     },
      "trees": [
       {
        "kind": "spruce",
        "log": "spruce_log",
        "leaves": "spruce_leaves",
-       "density": 0.05
+       "density": 0.12
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": null,
+       "density": 0.02
       }
      ],
-     "plants": [],
+     "plants": [
+      {
+       "block": "tall_grass",
+       "density": 0.12
+      },
+      {
+       "block": "daisy",
+       "density": 0.03
+      },
+      {
+       "block": "lavender",
+       "density": 0.04,
+       "clump": true
+      }
+     ],
      "animals": [
+      "sheep",
       "goat"
      ],
      "discover_text": "Up here you can almost see the station.",
+     "rock_y": 146,
+     "snow_y": 172,
+     "snow": "snow_block",
      "patches": [
       {
+       "biome": "flower_meadow",
+       "share": 0.12,
+       "size_blocks": 250
+      },
+      {
        "biome": "taiga",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 400
       }
      ]
@@ -535,12 +1031,28 @@
      "name": "Red Outback",
      "map_color": "#c8622f",
      "top": "red_sand",
-     "under": "red_rock",
+     "under": "red_sand",
      "rock": "red_rock",
-     "roughness": 0.35,
+     "land": {
+      "rough": 0.25,
+      "mesa": 0.3,
+      "dune": 0.3
+     },
      "trees": [
       {
        "kind": "acacia",
+       "log": "acacia_log",
+       "leaves": "acacia_leaves",
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": null,
+       "density": 0.008
+      },
+      {
+       "kind": "bush",
        "log": "acacia_log",
        "leaves": "acacia_leaves",
        "density": 0.02
@@ -549,7 +1061,11 @@
      "plants": [
       {
        "block": "dead_bush",
-       "density": 0.05
+       "density": 0.04
+      },
+      {
+       "block": "dry_grass",
+       "density": 0.14
       }
      ],
      "animals": [
@@ -561,6 +1077,976 @@
        "biome": "savanna",
        "share": 0.12,
        "size_blocks": 400
+      },
+      {
+       "biome": "canyonlands",
+       "share": 0.06,
+       "size_blocks": 500
+      }
+     ]
+    },
+    {
+     "id": "cherry_grove",
+     "name": "Cherry Grove",
+     "map_color": "#e39ab8",
+     "top": "grass_block",
+     "under": "dirt",
+     "rock": "granite",
+     "land": {
+      "rough": 0.6,
+      "river": 0.9,
+      "step": 0.3
+     },
+     "trees": [
+      {
+       "kind": "cherry",
+       "log": "cherry_log",
+       "leaves": "cherry_leaves",
+       "density": 0.24
+      },
+      {
+       "kind": "oak",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.03
+      },
+      {
+       "kind": "bush",
+       "log": "cherry_log",
+       "leaves": "cherry_leaves",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "mossy_stone",
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "cherry_petals",
+       "density": 0.35
+      },
+      {
+       "block": "tall_grass",
+       "density": 0.1
+      },
+      {
+       "block": "tulip",
+       "density": 0.03
+      },
+      {
+       "block": "daisy",
+       "density": 0.02
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.2,
+       "floats": true
+      }
+     ],
+     "animals": [
+      "chicken",
+      "deer",
+      "duck"
+     ],
+     "discover_text": "Spring decided to stay.",
+     "patches": [
+      {
+       "biome": "grassland",
+       "share": 0.1,
+       "size_blocks": 300
+      },
+      {
+       "biome": "flower_meadow",
+       "share": 0.12,
+       "size_blocks": 250
+      }
+     ]
+    },
+    {
+     "id": "autumn_forest",
+     "name": "Autumn Forest",
+     "map_color": "#c9772e",
+     "top": "autumn_grass",
+     "under": "dirt",
+     "rock": "slate",
+     "land": {
+      "rough": 0.45,
+      "river": 0.9
+     },
+     "trees": [
+      {
+       "kind": "maple",
+       "log": "maple_log",
+       "leaves": "maple_leaves",
+       "density": 0.34
+      },
+      {
+       "kind": "birch",
+       "log": "birch_log",
+       "leaves": "birch_leaves",
+       "density": 0.06
+      },
+      {
+       "kind": "oak",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.05
+      },
+      {
+       "kind": "log",
+       "log": "maple_log",
+       "leaves": "moss_block",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "mossy_stone",
+       "density": 0.015
+      }
+     ],
+     "plants": [
+      {
+       "block": "fallen_leaves",
+       "density": 0.35
+      },
+      {
+       "block": "fern",
+       "density": 0.05
+      },
+      {
+       "block": "red_mushroom",
+       "density": 0.012
+      },
+      {
+       "block": "brown_mushroom",
+       "density": 0.015
+      },
+      {
+       "block": "berry_bush",
+       "density": 0.03
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.05,
+       "floats": true
+      }
+     ],
+     "animals": [
+      "pig",
+      "deer",
+      "fox",
+      "brown_bear"
+     ],
+     "discover_text": "The whole hill is on fire, and nothing burns.",
+     "patches": [
+      {
+       "biome": "temperate_forest",
+       "share": 0.12,
+       "size_blocks": 400
+      }
+     ]
+    },
+    {
+     "id": "redwood_forest",
+     "name": "Redwood Forest",
+     "map_color": "#2c5a38",
+     "top": "forest_floor",
+     "under": "dirt",
+     "rock": "granite",
+     "land": {
+      "rough": 0.6,
+      "river": 0.8
+     },
+     "trees": [
+      {
+       "kind": "redwood",
+       "log": "redwood_log",
+       "leaves": "redwood_leaves",
+       "density": 0.17
+      },
+      {
+       "kind": "spruce",
+       "log": "spruce_log",
+       "leaves": "spruce_leaves",
+       "density": 0.05
+      },
+      {
+       "kind": "log",
+       "log": "redwood_log",
+       "leaves": "moss_block",
+       "density": 0.04
+      },
+      {
+       "kind": "boulder",
+       "log": "mossy_stone",
+       "leaves": null,
+       "density": 0.03
+      }
+     ],
+     "plants": [
+      {
+       "block": "big_fern",
+       "density": 0.18
+      },
+      {
+       "block": "fern",
+       "density": 0.16
+      },
+      {
+       "block": "brown_mushroom",
+       "density": 0.02
+      }
+     ],
+     "animals": [
+      "deer",
+      "fox",
+      "brown_bear"
+     ],
+     "discover_text": "They were tall before anyone could count.",
+     "patches": [
+      {
+       "biome": "flower_meadow",
+       "share": 0.05,
+       "size_blocks": 200
+      }
+     ]
+    },
+    {
+     "id": "karst_forest",
+     "name": "Karst Forest",
+     "map_color": "#3c7f4e",
+     "top": "jungle_grass",
+     "under": "dirt",
+     "rock": "limestone",
+     "land": {
+      "rough": 0.3,
+      "river": 1,
+      "karst": 1
+     },
+     "trees": [
+      {
+       "kind": "bamboo",
+       "log": "bamboo_log",
+       "leaves": "bamboo_leaves",
+       "density": 0.16
+      },
+      {
+       "kind": "oak",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.1
+      },
+      {
+       "kind": "cherry",
+       "log": "cherry_log",
+       "leaves": "cherry_leaves",
+       "density": 0.02
+      },
+      {
+       "kind": "bush",
+       "log": "bamboo_log",
+       "leaves": "bamboo_leaves",
+       "density": 0.05
+      }
+     ],
+     "plants": [
+      {
+       "block": "fern",
+       "density": 0.14
+      },
+      {
+       "block": "tall_grass",
+       "density": 0.12
+      },
+      {
+       "block": "orchid",
+       "density": 0.03
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.35,
+       "floats": true
+      }
+     ],
+     "animals": [
+      "chicken",
+      "jaguar",
+      "parrot",
+      "panda"
+     ],
+     "discover_text": "Someone stood the mountains on end.",
+     "patches": [
+      {
+       "biome": "cherry_grove",
+       "share": 0.06,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "canyonlands",
+     "name": "Canyonlands",
+     "map_color": "#b5603a",
+     "top": "red_sand",
+     "under": "orange_claystone",
+     "rock": "red_claystone",
+     "land": {
+      "rough": 0.25,
+      "mesa": 0.8,
+      "canyon": 1
+     },
+     "trees": [
+      {
+       "kind": "hoodoo",
+       "log": "red_claystone",
+       "leaves": "cream_claystone",
+       "density": 0.02
+      },
+      {
+       "kind": "cactus",
+       "log": "cactus",
+       "leaves": null,
+       "density": 0.012
+      },
+      {
+       "kind": "bush",
+       "log": "cypress_log",
+       "leaves": "cypress_leaves",
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "dead_bush",
+       "density": 0.03
+      },
+      {
+       "block": "dry_grass",
+       "density": 0.06
+      },
+      {
+       "block": "agave",
+       "density": 0.01
+      }
+     ],
+     "animals": [
+      "goat"
+     ],
+     "discover_text": "A river had a very long time and nothing else to do.",
+     "strata": [
+      "orange_claystone",
+      "red_claystone",
+      "red_claystone",
+      "cream_claystone",
+      "orange_claystone",
+      "umber_claystone",
+      "red_claystone",
+      "orange_claystone",
+      "cream_claystone",
+      "umber_claystone"
+     ],
+     "arches": 0.16,
+     "patches": []
+    },
+    {
+     "id": "mangrove",
+     "name": "Mangrove",
+     "map_color": "#4a6b3c",
+     "top": "mud",
+     "under": "mud",
+     "rock": "stone",
+     "land": {
+      "rough": 0.03,
+      "river": 1.8
+     },
+     "trees": [
+      {
+       "kind": "mangrove",
+       "log": "mangrove_log",
+       "leaves": "mangrove_leaves",
+       "density": 0.3
+      }
+     ],
+     "plants": [
+      {
+       "block": "fern",
+       "density": 0.08
+      },
+      {
+       "block": "reeds",
+       "density": 0.08,
+       "tall": 2,
+       "clump": true
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.2,
+       "floats": true
+      }
+     ],
+     "animals": [
+      "parrot",
+      "frog"
+     ],
+     "discover_text": "The trees went for a walk and stopped halfway.",
+     "patches": []
+    },
+    {
+     "id": "flower_meadow",
+     "name": "Flower Meadow",
+     "map_color": "#a6cf6a",
+     "top": "grass_block",
+     "under": "dirt",
+     "rock": "stone",
+     "land": {
+      "rough": 0.25,
+      "river": 0.7
+     },
+     "trees": [
+      {
+       "kind": "oak",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.01
+      },
+      {
+       "kind": "bush",
+       "log": "cherry_log",
+       "leaves": "cherry_leaves",
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "lavender",
+       "density": 0.16,
+       "clump": true
+      },
+      {
+       "block": "poppy",
+       "density": 0.12,
+       "clump": true
+      },
+      {
+       "block": "tulip",
+       "density": 0.12,
+       "clump": true
+      },
+      {
+       "block": "bluebell",
+       "density": 0.12,
+       "clump": true
+      },
+      {
+       "block": "sunflower",
+       "density": 0.03,
+       "clump": true
+      },
+      {
+       "block": "daisy",
+       "density": 0.08
+      },
+      {
+       "block": "tall_grass",
+       "density": 0.14
+      }
+     ],
+     "animals": [
+      "cow",
+      "sheep",
+      "rabbit"
+     ],
+     "discover_text": "Somebody spilled every colour at once.",
+     "patches": []
+    },
+    {
+     "id": "basalt_coast",
+     "name": "Basalt Coast",
+     "map_color": "#46505a",
+     "top": "basalt",
+     "under": "basalt",
+     "rock": "basalt",
+     "land": {
+      "rough": 0.15,
+      "hex": 1
+     },
+     "trees": [
+      {
+       "kind": "bush",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "fern",
+       "density": 0.04
+      },
+      {
+       "block": "tall_grass",
+       "density": 0.03
+      }
+     ],
+     "animals": [],
+     "discover_text": "Somebody very large was paving a road.",
+     "patches": []
+    },
+    {
+     "id": "volcanic",
+     "name": "Volcanic Land",
+     "map_color": "#3d3a40",
+     "top": "black_sand",
+     "under": "basalt",
+     "rock": "basalt",
+     "land": {
+      "rough": 0.4,
+      "volcano": 1,
+      "hex": 0.4,
+      "crack": 0.35
+     },
+     "trees": [
+      {
+       "kind": "dead",
+       "log": "spruce_log",
+       "leaves": null,
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "obsidian",
+       "density": 0.03
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.01
+      },
+      {
+       "block": "dead_bush",
+       "density": 0.02
+      },
+      {
+       "block": "fern",
+       "density": 0.03
+      }
+     ],
+     "animals": [
+      "goat"
+     ],
+     "discover_text": "The ground is still making up its mind.",
+     "lava": "magma_rock",
+     "crack_fill": "magma_rock",
+     "patches": [
+      {
+       "biome": "grassland",
+       "share": 0.08,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "kelp_forest",
+     "name": "Kelp Forest",
+     "map_color": "#2c6f78",
+     "top": "gravel",
+     "under": "sand",
+     "rock": "stone",
+     "land": {
+      "rough": 0.5,
+      "step": 0.3
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "mossy_stone",
+       "leaves": null,
+       "density": 0.05
+      },
+      {
+       "kind": "fanpile",
+       "log": "orange_coral",
+       "leaves": null,
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "kelp",
+       "density": 0.28,
+       "tall": 24,
+       "tip": "kelp_tip",
+       "clump": true
+      },
+      {
+       "block": "sea_grass",
+       "density": 0.12
+      },
+      {
+       "block": "seaweed",
+       "density": 0.06
+      },
+      {
+       "block": "anemone",
+       "density": 0.02
+      }
+     ],
+     "animals": [
+      "salmon",
+      "angelfish",
+      "jellyfish"
+     ],
+     "discover_text": "A forest that sways to somebody else's wind.",
+     "sea": true,
+     "patches": [
+      {
+       "biome": "ocean",
+       "share": 0.15,
+       "size_blocks": 200
+      }
+     ]
+    },
+    {
+     "id": "steppe",
+     "name": "Steppe",
+     "map_color": "#c9b872",
+     "top": "steppe_grass",
+     "under": "dirt",
+     "rock": "stone",
+     "land": {
+      "rough": 0.22,
+      "river": 0.4
+     },
+     "trees": [
+      {
+       "kind": "bush",
+       "log": "acacia_log",
+       "leaves": "acacia_leaves",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": null,
+       "density": 0.005
+      }
+     ],
+     "plants": [
+      {
+       "block": "dry_grass",
+       "density": 0.42
+      },
+      {
+       "block": "lavender",
+       "density": 0.02
+      },
+      {
+       "block": "wild_wheat",
+       "density": 0.02
+      }
+     ],
+     "animals": [
+      "cow",
+      "horse",
+      "rabbit",
+      "bison"
+     ],
+     "discover_text": "Wind, grass, and more wind.",
+     "patches": [
+      {
+       "biome": "grassland",
+       "share": 0.1,
+       "size_blocks": 400
+      },
+      {
+       "biome": "flower_meadow",
+       "share": 0.05,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "scrubland",
+     "name": "Scrubland",
+     "map_color": "#9aa35c",
+     "top": "coarse_dirt",
+     "under": "dirt",
+     "rock": "limestone",
+     "land": {
+      "rough": 0.45,
+      "river": 0.6
+     },
+     "trees": [
+      {
+       "kind": "cypress",
+       "log": "cypress_log",
+       "leaves": "cypress_leaves",
+       "density": 0.05
+      },
+      {
+       "kind": "bush",
+       "log": "cypress_log",
+       "leaves": "cypress_leaves",
+       "density": 0.1
+      },
+      {
+       "kind": "oak",
+       "log": "oak_log",
+       "leaves": "oak_leaves",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": null,
+       "density": 0.03
+      }
+     ],
+     "plants": [
+      {
+       "block": "dry_grass",
+       "density": 0.14
+      },
+      {
+       "block": "lavender",
+       "density": 0.05
+      },
+      {
+       "block": "agave",
+       "density": 0.02
+      },
+      {
+       "block": "poppy",
+       "density": 0.02
+      },
+      {
+       "block": "tall_grass",
+       "density": 0.05
+      }
+     ],
+     "animals": [
+      "pig",
+      "rabbit",
+      "goat"
+     ],
+     "discover_text": "It smells of thyme and warm stone.",
+     "patches": [
+      {
+       "biome": "grassland",
+       "share": 0.12,
+       "size_blocks": 300
+      },
+      {
+       "biome": "temperate_forest",
+       "share": 0.06,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "frozen_sea",
+     "name": "Frozen Sea",
+     "map_color": "#cfe6f2",
+     "top": "gravel",
+     "under": "gravel",
+     "rock": "stone",
+     "land": {
+      "rough": 0.3
+     },
+     "trees": [
+      {
+       "kind": "berg",
+       "log": "blue_ice",
+       "leaves": "packed_snow",
+       "density": 0.008
+      }
+     ],
+     "plants": [
+      {
+       "block": "seaweed",
+       "density": 0.04
+      },
+      {
+       "block": "anemone",
+       "density": 0.02
+      }
+     ],
+     "animals": [
+      "penguin",
+      "salmon",
+      "squid",
+      "seal"
+     ],
+     "discover_text": "The sea here creaks like an old house.",
+     "sea": true,
+     "floes": true,
+     "patches": []
+    },
+    {
+     "id": "oasis",
+     "name": "Oasis",
+     "map_color": "#6fae4a",
+     "top": "jungle_grass",
+     "under": "sand",
+     "rock": "sandstone",
+     "land": {
+      "rough": 0.05,
+      "river": 2
+     },
+     "trees": [
+      {
+       "kind": "palm",
+       "log": "palm_log",
+       "leaves": "palm_leaves",
+       "density": 0.22
+      },
+      {
+       "kind": "bush",
+       "log": "palm_log",
+       "leaves": "palm_leaves",
+       "density": 0.06
+      }
+     ],
+     "plants": [
+      {
+       "block": "tall_grass",
+       "density": 0.16
+      },
+      {
+       "block": "fern",
+       "density": 0.08
+      },
+      {
+       "block": "orchid",
+       "density": 0.02
+      },
+      {
+       "block": "reeds",
+       "density": 0.1,
+       "tall": 2,
+       "clump": true
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.3,
+       "floats": true
+      }
+     ],
+     "animals": [
+      "camel",
+      "parrot",
+      "duck"
+     ],
+     "discover_text": "Proof that the desert is hiding something.",
+     "patches": []
+    },
+    {
+     "id": "salt_flat",
+     "name": "Salt Flat",
+     "map_color": "#f3efe6",
+     "top": "salt_block",
+     "under": "salt_block",
+     "rock": "limestone",
+     "land": {
+      "rough": 0.02
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "salt_block",
+       "leaves": null,
+       "density": 0.002
+      }
+     ],
+     "plants": [],
+     "animals": [
+      "camel"
+     ],
+     "discover_text": "The sky, twice.",
+     "patches": []
+    },
+    {
+     "id": "sea_shelf",
+     "name": "Sea Shelf",
+     "map_color": "#3a80bd",
+     "top": "sand",
+     "under": "sand",
+     "rock": "limestone",
+     "land": {
+      "rough": 0.4,
+      "step": 0.3
+     },
+     "trees": [
+      {
+       "kind": "coral",
+       "log": "orange_coral",
+       "leaves": "coral_block",
+       "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "mossy_stone",
+       "density": 0.03
+      },
+      {
+       "kind": "tubes",
+       "log": "purple_coral",
+       "leaves": "coral_block",
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "sea_grass",
+       "density": 0.42
+      },
+      {
+       "block": "pink_fan",
+       "density": 0.03
+      },
+      {
+       "block": "gold_fan",
+       "density": 0.03
+      },
+      {
+       "block": "anemone",
+       "density": 0.015
+      },
+      {
+       "block": "kelp",
+       "density": 0.04,
+       "tall": 10,
+       "tip": "kelp_tip",
+       "clump": true
+      }
+     ],
+     "animals": [
+      "salmon",
+      "clownfish",
+      "dolphin",
+      "sea_turtle",
+      "reef_shark",
+      "manta_ray"
+     ],
+     "discover_text": "Sunlight all the way to the floor.",
+     "sea": true,
+     "patches": [
+      {
+       "biome": "coral_reef",
+       "share": 0.12,
+       "size_blocks": 250
+      },
+      {
+       "biome": "kelp_forest",
+       "share": 0.12,
+       "size_blocks": 300
       }
      ]
     }
@@ -617,6 +2103,52 @@
      "vein": 12,
      "per_chunk": 1,
      "biomes": null
+    },
+    {
+     "block": "granite",
+     "min_y": 20,
+     "max_y": 170,
+     "vein": 40,
+     "per_chunk": 2,
+     "biomes": null
+    },
+    {
+     "block": "limestone",
+     "min_y": 40,
+     "max_y": 150,
+     "vein": 40,
+     "per_chunk": 1.5,
+     "biomes": null
+    },
+    {
+     "block": "marble",
+     "min_y": 30,
+     "max_y": 120,
+     "vein": 34,
+     "per_chunk": 0.8,
+     "biomes": null
+    },
+    {
+     "block": "gravel",
+     "min_y": 10,
+     "max_y": 120,
+     "vein": 24,
+     "per_chunk": 1,
+     "biomes": null
+    },
+    {
+     "block": "mossy_stone",
+     "min_y": 80,
+     "max_y": 150,
+     "vein": 16,
+     "per_chunk": 1,
+     "biomes": [
+      "temperate_forest",
+      "rainforest",
+      "redwood_forest",
+      "wetland",
+      "karst_forest"
+     ]
     }
    ],
    "tagline": "Green, generous and familiar.",
@@ -630,7 +2162,318 @@
     "No titanium or lumite",
     "Full gravity: slower climbing, harder falls"
    ],
-   "discover_text": "Earth. The old songs were right."
+   "discover_text": "Earth. The old songs were right.",
+   "scatter": [
+    {
+     "kind": "falls",
+     "chance": 0.05,
+     "r": [
+      80,
+      150
+     ],
+     "h": [
+      26,
+      62
+     ],
+     "biomes": [
+      "grassland",
+      "temperate_forest",
+      "taiga",
+      "rainforest",
+      "cherry_grove",
+      "autumn_forest",
+      "redwood_forest",
+      "mountains",
+      "karst_forest",
+      "flower_meadow",
+      "scrubland"
+     ]
+    },
+    {
+     "kind": "springs",
+     "chance": 0.1,
+     "r": [
+      60,
+      120
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "volcanic"
+     ],
+     "a": "sulfur_block",
+     "b": "orange_claystone",
+     "c": "magma_rock"
+    },
+    {
+     "kind": "springs",
+     "chance": 0.008,
+     "r": [
+      50,
+      90
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "taiga",
+      "mountains",
+      "tundra"
+     ],
+     "a": "limestone",
+     "b": "sulfur_block",
+     "c": "limestone"
+    },
+    {
+     "kind": "lake",
+     "chance": 0.05,
+     "r": [
+      50,
+      170
+     ],
+     "h": [
+      8,
+      20
+     ],
+     "biomes": [
+      "taiga",
+      "tundra",
+      "temperate_forest",
+      "autumn_forest",
+      "mountains",
+      "grassland",
+      "steppe"
+     ],
+     "a": "gravel",
+     "b": "sand"
+    },
+    {
+     "kind": "table",
+     "chance": 0.04,
+     "r": [
+      50,
+      120
+     ],
+     "h": [
+      26,
+      60
+     ],
+     "biomes": [
+      "savanna",
+      "red_outback",
+      "canyonlands"
+     ]
+    },
+    {
+     "kind": "arch",
+     "chance": 0.04,
+     "r": [
+      18,
+      40
+     ],
+     "h": [
+      24,
+      56
+     ],
+     "biomes": [
+      "canyonlands",
+      "desert",
+      "red_outback"
+     ]
+    },
+    {
+     "kind": "crater",
+     "chance": 0.006,
+     "r": [
+      60,
+      130
+     ],
+     "h": [
+      18,
+      36
+     ],
+     "biomes": [
+      "desert",
+      "tundra",
+      "steppe",
+      "red_outback"
+     ]
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.02,
+     "r": [
+      30,
+      52
+     ],
+     "h": [
+      14,
+      22
+     ],
+     "biomes": null,
+     "y": [
+      38,
+      54
+     ],
+     "a": "moss_block",
+     "b": "water"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.016,
+     "r": [
+      28,
+      46
+     ],
+     "h": [
+      14,
+      22
+     ],
+     "biomes": null,
+     "y": [
+      36,
+      52
+     ],
+     "a": "limestone",
+     "b": "water",
+     "c": "amethyst_crystal"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.012,
+     "r": [
+      30,
+      50
+     ],
+     "h": [
+      12,
+      20
+     ],
+     "biomes": null,
+     "y": [
+      26,
+      36
+     ],
+     "a": "basalt",
+     "b": "magma_rock"
+    }
+   ],
+   "caves": [
+    {
+     "share": 0.14,
+     "floor": "moss_block",
+     "ceil": "moss_block",
+     "grows": [
+      {
+       "block": "big_fern",
+       "density": 0.12
+      },
+      {
+       "block": "fern",
+       "density": 0.14
+      },
+      {
+       "block": "glow_moss",
+       "density": 0.08
+      },
+      {
+       "block": "brown_mushroom",
+       "density": 0.04
+      }
+     ],
+     "hangs": [
+      {
+       "block": "vines",
+       "density": 0.25,
+       "tall": 5
+      },
+      {
+       "block": "roots",
+       "density": 0.06
+      }
+     ],
+     "min_y": 40,
+     "max_y": 255
+    },
+    {
+     "share": 0.22,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "stalagmite",
+       "density": 0.1
+      },
+      {
+       "block": "pebbles",
+       "density": 0.05
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.16
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.12,
+     "floor": "forest_floor",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "glow_shroom",
+       "density": 0.14
+      },
+      {
+       "block": "brown_mushroom",
+       "density": 0.1
+      },
+      {
+       "block": "red_mushroom",
+       "density": 0.08
+      }
+     ],
+     "hangs": [
+      {
+       "block": "roots",
+       "density": 0.12
+      }
+     ],
+     "min_y": 0,
+     "max_y": 90
+    },
+    {
+     "share": 0.1,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.12
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.04
+      }
+     ],
+     "min_y": 0,
+     "max_y": 70
+    }
+   ],
+   "ground": {
+    "deep": "slate",
+    "gravel": "gravel",
+    "clay": "clay",
+    "cave_pool": "magma_rock"
+   }
   },
   {
    "id": "oruna",
@@ -661,24 +2504,57 @@
      "top": "salt_block",
      "under": "salt_block",
      "rock": "violet_stone",
-     "roughness": 0.2,
-     "trees": [],
+     "land": {
+      "rough": 0.3,
+      "step": 0.3
+     },
+     "trees": [
+      {
+       "kind": "coral",
+       "log": "glow_coral",
+       "leaves": "purple_coral",
+       "density": 0.03
+      },
+      {
+       "kind": "fanpile",
+       "log": "ember_coral",
+       "leaves": null,
+       "density": 0.015
+      }
+     ],
      "plants": [
       {
        "block": "sea_lantern_weed",
-       "density": 0.15
+       "density": 0.1
+      },
+      {
+       "block": "violet_fan",
+       "density": 0.06
+      },
+      {
+       "block": "sea_grass",
+       "density": 0.1
+      },
+      {
+       "block": "glow_kelp",
+       "density": 0.04,
+       "tall": 8,
+       "tip": "glow_kelp_tip",
+       "clump": true
       }
      ],
      "animals": [
       "lantern_salmon",
-      "sail_ray"
+      "sail_ray",
+      "glow_jelly"
      ],
      "discover_text": "Warm, teal and glowing from below.",
+     "sea": true,
      "patches": [
       {
-       "biome": "salt_shore",
-       "share": 0.02,
-       "size_blocks": 120
+       "biome": "glow_reef",
+       "share": 0.14,
+       "size_blocks": 300
       }
      ]
     },
@@ -688,20 +2564,58 @@
      "map_color": "#1c6f78",
      "top": "oruna_soil",
      "under": "oruna_soil",
-     "rock": "violet_stone",
-     "roughness": 0.4,
-     "trees": [],
+     "rock": "deep_violet",
+     "land": {
+      "rough": 0.7,
+      "crack": 0.6,
+      "hex": 0.3
+     },
+     "trees": [
+      {
+       "kind": "vent",
+       "log": "hexstone",
+       "leaves": "magma_rock",
+       "density": 0.006
+      },
+      {
+       "kind": "shards",
+       "log": "azure_crystal",
+       "leaves": "amethyst_crystal",
+       "density": 0.008
+      }
+     ],
      "plants": [
       {
        "block": "sea_lantern_weed",
-       "density": 0.04
+       "density": 0.03
+      },
+      {
+       "block": "violet_fan",
+       "density": 0.03
+      },
+      {
+       "block": "glow_kelp",
+       "density": 0.03,
+       "tall": 14,
+       "tip": "glow_kelp_tip",
+       "clump": true
       }
      ],
      "animals": [
-      "sail_ray"
+      "sail_ray",
+      "glow_jelly",
+      "ember_eel"
      ],
      "discover_text": "The light goes further down than it should.",
-     "patches": []
+     "sea": true,
+     "crack_fill": "azure_crystal",
+     "patches": [
+      {
+       "biome": "glow_reef",
+       "share": 0.02,
+       "size_blocks": 200
+      }
+     ]
     },
     {
      "id": "salt_shore",
@@ -709,10 +2623,26 @@
      "map_color": "#f0dcc8",
      "top": "salt_block",
      "under": "salt_block",
-     "rock": "violet_stone",
-     "roughness": 0.05,
-     "trees": [],
-     "plants": [],
+     "rock": "pale_rock",
+     "land": {
+      "rough": 0.08
+     },
+     "trees": [
+      {
+       "kind": "hoodoo",
+       "log": "pale_rock",
+       "leaves": "salt_block",
+       "density": 0.005
+      }
+     ],
+     "plants": [
+      {
+       "block": "glass_reed",
+       "density": 0.06,
+       "tall": 2,
+       "clump": true
+      }
+     ],
      "animals": [
       "glass_crab"
      ],
@@ -725,14 +2655,30 @@
      "map_color": "#e08a3c",
      "top": "amber_turf",
      "under": "oruna_soil",
-     "rock": "violet_stone",
-     "roughness": 0.15,
+     "rock": "ochre_rock",
+     "land": {
+      "rough": 0.25,
+      "river": 0.6,
+      "mesa": 0.35
+     },
      "trees": [
       {
-       "kind": "oak",
+       "kind": "maple",
        "log": "goldleaf_log",
        "leaves": "goldleaf_leaves",
-       "density": 0.04
+       "density": 0.03
+      },
+      {
+       "kind": "puff",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_rock",
+       "density": 0.01
       }
      ],
      "plants": [
@@ -746,7 +2692,17 @@
       },
       {
        "block": "lantern_flower",
-       "density": 0.02
+       "density": 0.015
+      },
+      {
+       "block": "star_bloom",
+       "density": 0.03,
+       "clump": true
+      },
+      {
+       "block": "ember_moss",
+       "density": 0.04,
+       "clump": true
       }
      ],
      "animals": [
@@ -754,27 +2710,37 @@
       "lilac_sheep"
      ],
      "discover_text": "The grass is the colour of a sunset, all day.",
+     "arches": 0.05,
+     "strata": [
+      "rust_rock",
+      "rust_rock",
+      "ochre_rock",
+      "rust_rock",
+      "pale_rock",
+      "ochre_rock",
+      "plum_rock",
+      "rust_rock"
+     ],
      "patches": [
       {
        "biome": "goldleaf_forest",
-       "share": 0.22,
+       "share": 0.12,
        "size_blocks": 500
       },
       {
-       "biome": "crystal_fields",
-       "share": 0.03,
-       "size_blocks": 180
-      }
-     ],
-     "features": [
+       "biome": "bloom_thicket",
+       "share": 0.1,
+       "size_blocks": 400
+      },
       {
-       "kind": "dome",
-       "block": "dome_shell",
-       "radius": [
-        15,
-        35
-       ],
-       "spacing_blocks": 3000
+       "biome": "lantern_meadow",
+       "share": 0.04,
+       "size_blocks": 250
+      },
+      {
+       "biome": "crystal_fields",
+       "share": 0.02,
+       "size_blocks": 180
       }
      ]
     },
@@ -784,26 +2750,41 @@
      "map_color": "#e8b93a",
      "top": "goldleaf_turf",
      "under": "oruna_soil",
-     "rock": "violet_stone",
-     "roughness": 0.3,
+     "rock": "ochre_rock",
+     "land": {
+      "rough": 0.45,
+      "river": 0.7
+     },
      "trees": [
       {
-       "kind": "oak",
+       "kind": "maple",
        "log": "goldleaf_log",
        "leaves": "goldleaf_leaves",
-       "density": 0.45
+       "density": 0.36
       },
       {
-       "kind": "spire",
+       "kind": "oak",
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
-       "density": 0.06
+       "density": 0.05
+      },
+      {
+       "kind": "log",
+       "log": "goldleaf_log",
+       "leaves": "sky_turf",
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": null,
+       "density": 0.02
       }
      ],
      "plants": [
       {
        "block": "amber_grass",
-       "density": 0.15
+       "density": 0.16
       },
       {
        "block": "ember_bush",
@@ -811,25 +2792,34 @@
       },
       {
        "block": "lantern_flower",
+       "density": 0.03
+      },
+      {
+       "block": "coil_fern",
        "density": 0.05
       }
      ],
      "animals": [
       "amber_deer",
-      "crest_hen",
-      "shale_boar"
+      "shale_boar",
+      "crest_hen"
      ],
      "discover_text": "It never stops being autumn.",
      "patches": [
       {
        "biome": "amber_plains",
-       "share": 0.25,
+       "share": 0.15,
        "size_blocks": 350
       },
       {
-       "biome": "crystal_fields",
-       "share": 0.03,
-       "size_blocks": 180
+       "biome": "glassleaf_wood",
+       "share": 0.06,
+       "size_blocks": 300
+      },
+      {
+       "biome": "crimson_grove",
+       "share": 0.06,
+       "size_blocks": 300
       }
      ]
     },
@@ -840,35 +2830,55 @@
      "top": "violet_stone",
      "under": "violet_stone",
      "rock": "violet_stone",
-     "roughness": 0.9,
+     "land": {
+      "rough": 0.8,
+      "alp": 1,
+      "spire": 0.15
+     },
      "trees": [
       {
-       "kind": "spire",
+       "kind": "oak",
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
-       "density": 0.06
+       "density": 0.05
+      },
+      {
+       "kind": "shards",
+       "log": "amethyst_crystal",
+       "leaves": null,
+       "density": 0.006
       }
      ],
      "plants": [
       {
+       "block": "ribbon_grass",
+       "density": 0.12
+      },
+      {
        "block": "lantern_flower",
-       "density": 0.03
+       "density": 0.02
+      },
+      {
+       "block": "crystal_cluster",
+       "density": 0.01
       }
      ],
      "animals": [
       "shale_goat"
      ],
      "discover_text": "Two moons, and nothing between you and them.",
+     "snow_y": 196,
+     "snow": "salt_block",
      "patches": [
       {
-       "biome": "goldleaf_forest",
-       "share": 0.12,
-       "size_blocks": 400
+       "biome": "crystal_fields",
+       "share": 0.1,
+       "size_blocks": 250
       },
       {
-       "biome": "crystal_fields",
+       "biome": "goldleaf_forest",
        "share": 0.08,
-       "size_blocks": 250
+       "size_blocks": 400
       }
      ]
     },
@@ -876,22 +2886,40 @@
      "id": "crystal_fields",
      "name": "Crystal Fields",
      "map_color": "#b04be8",
-     "top": "violet_stone",
+     "top": "deep_violet",
      "under": "violet_stone",
      "rock": "violet_stone",
-     "roughness": 0.5,
+     "land": {
+      "rough": 0.45,
+      "spire": 0.3,
+      "canyon": 0.3
+     },
      "trees": [
       {
        "kind": "crystal",
        "log": "lumite_crystal",
-       "leaves": "lumite_crystal",
-       "density": 0.08
+       "leaves": "amethyst_crystal",
+       "density": 0.05
+      },
+      {
+       "kind": "shards",
+       "log": "amethyst_crystal",
+       "leaves": "azure_crystal",
+       "density": 0.1
       }
      ],
      "plants": [
       {
        "block": "lantern_flower",
-       "density": 0.06
+       "density": 0.03
+      },
+      {
+       "block": "crystal_cluster",
+       "density": 0.1
+      },
+      {
+       "block": "ribbon_grass",
+       "density": 0.08
       }
      ],
      "animals": [
@@ -901,7 +2929,7 @@
      "patches": [
       {
        "biome": "violet_highlands",
-       "share": 0.15,
+       "share": 0.12,
        "size_blocks": 400
       }
      ]
@@ -911,37 +2939,67 @@
      "name": "Rust Desert",
      "map_color": "#c4502a",
      "top": "red_sand",
-     "under": "red_rock",
-     "rock": "red_rock",
-     "roughness": 0.35,
+     "under": "red_sand",
+     "rock": "rust_rock",
+     "land": {
+      "rough": 0.2,
+      "dune": 1,
+      "mesa": 0.25
+     },
      "trees": [
       {
        "kind": "dead",
        "log": "duskwood_log",
-       "leaves": "duskwood_leaves",
-       "density": 0.01
+       "leaves": null,
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "plum_rock",
+       "density": 0.006
       }
      ],
      "plants": [
       {
        "block": "dead_bush",
-       "density": 0.03
+       "density": 0.02
+      },
+      {
+       "block": "ember_vent",
+       "density": 0.003
       }
      ],
      "animals": [
       "dune_camel"
      ],
      "discover_text": "Dry since before anyone could be thirsty.",
+     "strata": [
+      "rust_rock",
+      "rust_rock",
+      "ochre_rock",
+      "rust_rock",
+      "pale_rock",
+      "ochre_rock",
+      "plum_rock",
+      "rust_rock"
+     ],
+     "arches": 0.1,
      "patches": [
       {
-       "biome": "amber_plains",
-       "share": 0.08,
-       "size_blocks": 300
+       "biome": "glass_desert",
+       "share": 0.06,
+       "size_blocks": 400
       },
       {
-       "biome": "domelands",
-       "share": 0.06,
+       "biome": "mesa_lands",
+       "share": 0.08,
        "size_blocks": 500
+      },
+      {
+       "biome": "petrified_forest",
+       "share": 0.04,
+       "size_blocks": 250
       }
      ]
     },
@@ -949,28 +3007,38 @@
      "id": "domelands",
      "name": "Domelands",
      "map_color": "#9c2f45",
-     "top": "dome_shell",
-     "under": "dome_shell",
-     "rock": "violet_stone",
-     "roughness": 0.1,
-     "trees": [],
+     "top": "amber_turf",
+     "under": "oruna_soil",
+     "rock": "plum_rock",
+     "land": {
+      "rough": 0.15
+     },
+     "trees": [
+      {
+       "kind": "puff",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.015
+      }
+     ],
      "plants": [
       {
        "block": "ember_bush",
        "density": 0.01
+      },
+      {
+       "block": "coil_fern",
+       "density": 0.1
+      },
+      {
+       "block": "amber_grass",
+       "density": 0.1
       }
      ],
      "animals": [
       "crest_hen"
      ],
      "discover_text": "Perfectly round. Nobody knows why.",
-     "patches": [
-      {
-       "biome": "amber_plains",
-       "share": 0.15,
-       "size_blocks": 400
-      }
-     ],
      "features": [
       {
        "kind": "dome",
@@ -978,8 +3046,17 @@
        "radius": [
         25,
         70
-       ],
-       "spacing_blocks": 400
+       ]
+      }
+     ],
+     "strata": [
+      "plum_rock"
+     ],
+     "patches": [
+      {
+       "biome": "amber_plains",
+       "share": 0.15,
+       "size_blocks": 400
       }
      ]
     },
@@ -987,16 +3064,1141 @@
      "id": "pale_cap",
      "name": "Pale Cap",
      "map_color": "#efe6f5",
-     "top": "snow_block",
+     "top": "packed_snow",
      "under": "ice",
-     "rock": "violet_stone",
-     "roughness": 0.2,
-     "trees": [],
-     "plants": [],
+     "rock": "rime_rock",
+     "land": {
+      "rough": 0.4,
+      "spire": 0.25,
+      "crack": 0.4
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "frost_crystal",
+       "leaves": "azure_crystal",
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.02
+      }
+     ],
      "animals": [
       "glass_fox"
      ],
      "discover_text": "Cold air, lilac light.",
+     "crack_fill": "blue_ice",
+     "patches": []
+    },
+    {
+     "id": "mesa_lands",
+     "name": "Mesa Lands",
+     "map_color": "#a4553a",
+     "top": "red_sand",
+     "under": "rust_rock",
+     "rock": "rust_rock",
+     "land": {
+      "rough": 0.2,
+      "mesa": 1,
+      "canyon": 0.5
+     },
+     "trees": [
+      {
+       "kind": "hoodoo",
+       "log": "rust_rock",
+       "leaves": "pale_rock",
+       "density": 0.015
+      },
+      {
+       "kind": "puff",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.012
+      },
+      {
+       "kind": "dead",
+       "log": "duskwood_log",
+       "leaves": null,
+       "density": 0.003
+      }
+     ],
+     "plants": [
+      {
+       "block": "dead_bush",
+       "density": 0.03
+      },
+      {
+       "block": "ember_moss",
+       "density": 0.05
+      },
+      {
+       "block": "coil_fern",
+       "density": 0.02
+      }
+     ],
+     "animals": [
+      "shale_goat",
+      "dune_camel"
+     ],
+     "discover_text": "Whole countries, one shelf above the next.",
+     "strata": [
+      "rust_rock",
+      "rust_rock",
+      "ochre_rock",
+      "rust_rock",
+      "pale_rock",
+      "ochre_rock",
+      "plum_rock",
+      "rust_rock"
+     ],
+     "arches": 0.22,
+     "patches": [
+      {
+       "biome": "rust_desert",
+       "share": 0.12,
+       "size_blocks": 500
+      },
+      {
+       "biome": "bloom_thicket",
+       "share": 0.05,
+       "size_blocks": 250
+      },
+      {
+       "biome": "sulfur_basin",
+       "share": 0.02,
+       "size_blocks": 200
+      }
+     ]
+    },
+    {
+     "id": "bloom_thicket",
+     "name": "Bloom Thicket",
+     "map_color": "#7b4ba0",
+     "top": "bloom_turf",
+     "under": "oruna_soil",
+     "rock": "plum_rock",
+     "land": {
+      "rough": 0.4,
+      "river": 0.8,
+      "mesa": 0.2
+     },
+     "trees": [
+      {
+       "kind": "puff",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.22
+      },
+      {
+       "kind": "oak",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.05
+      },
+      {
+       "kind": "bush",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.05
+      }
+     ],
+     "plants": [
+      {
+       "block": "ribbon_grass",
+       "density": 0.2
+      },
+      {
+       "block": "dusk_petals",
+       "density": 0.22
+      },
+      {
+       "block": "lantern_flower",
+       "density": 0.03
+      },
+      {
+       "block": "star_bloom",
+       "density": 0.02
+      }
+     ],
+     "animals": [
+      "lilac_sheep"
+     ],
+     "discover_text": "Purple, box-shaped and very pleased with itself.",
+     "patches": [
+      {
+       "biome": "amber_plains",
+       "share": 0.12,
+       "size_blocks": 300
+      },
+      {
+       "biome": "purple_swamp",
+       "share": 0.05,
+       "size_blocks": 250
+      }
+     ]
+    },
+    {
+     "id": "glow_marsh",
+     "name": "Glow Marsh",
+     "map_color": "#3a7f7a",
+     "top": "marsh_turf",
+     "under": "oruna_soil",
+     "rock": "hexstone",
+     "land": {
+      "rough": 0.06,
+      "river": 2
+     },
+     "trees": [
+      {
+       "kind": "mushroom",
+       "log": "glowcap_log",
+       "leaves": "glowcap_leaves",
+       "density": 0.1
+      },
+      {
+       "kind": "mushroom",
+       "log": "glowcap_log",
+       "leaves": "glowcap_leaves",
+       "density": 0.05
+      },
+      {
+       "kind": "bush",
+       "log": "glowcap_log",
+       "leaves": "glowcap_leaves",
+       "density": 0.03
+      }
+     ],
+     "plants": [
+      {
+       "block": "glow_moss",
+       "density": 0.12
+      },
+      {
+       "block": "glow_shroom",
+       "density": 0.08
+      },
+      {
+       "block": "glass_reed",
+       "density": 0.1,
+       "tall": 2,
+       "clump": true
+      },
+      {
+       "block": "bulb_stem",
+       "density": 0.05,
+       "tall": 3,
+       "tip": "bulb_flower",
+       "clump": true
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.25,
+       "floats": true
+      }
+     ],
+     "animals": [],
+     "discover_text": "Nobody here needs a torch.",
+     "patches": [
+      {
+       "biome": "mushroom_forest",
+       "share": 0.15,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "sky_isles",
+     "name": "Sky Isles",
+     "map_color": "#9a7fd0",
+     "top": "sky_turf",
+     "under": "oruna_soil",
+     "rock": "pale_rock",
+     "land": {
+      "rough": 0.4,
+      "karst": 0.35
+     },
+     "trees": [
+      {
+       "kind": "maple",
+       "log": "goldleaf_log",
+       "leaves": "goldleaf_leaves",
+       "density": 0.06
+      },
+      {
+       "kind": "puff",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": null,
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "sky_grass",
+       "density": 0.35
+      },
+      {
+       "block": "star_bloom",
+       "density": 0.03
+      },
+      {
+       "block": "lantern_flower",
+       "density": 0.03
+      }
+     ],
+     "animals": [
+      "crest_hen"
+     ],
+     "discover_text": "The ground forgot to come down.",
+     "isles": 0.62,
+     "arches": 0.1,
+     "patches": [
+      {
+       "biome": "blue_moss",
+       "share": 0.1,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "hex_barrens",
+     "name": "Hex Barrens",
+     "map_color": "#4a4358",
+     "top": "hexstone",
+     "under": "hexstone",
+     "rock": "hexstone",
+     "land": {
+      "rough": 0.3,
+      "hex": 1,
+      "crack": 0.5
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "amber_crystal",
+       "leaves": null,
+       "density": 0.008
+      },
+      {
+       "kind": "spire",
+       "log": "hexstone",
+       "leaves": null,
+       "density": 0.003
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.01
+      },
+      {
+       "block": "crystal_cluster",
+       "density": 0.01
+      }
+     ],
+     "animals": [
+      "shale_goat"
+     ],
+     "discover_text": "Every stone has six sides. All of them.",
+     "crack_fill": "amber_crystal",
+     "patches": [
+      {
+       "biome": "ember_fields",
+       "share": 0.1,
+       "size_blocks": 300
+      },
+      {
+       "biome": "obsidian_highlands",
+       "share": 0.06,
+       "size_blocks": 400
+      }
+     ]
+    },
+    {
+     "id": "crimson_grove",
+     "name": "Crimson Grove",
+     "map_color": "#b8323e",
+     "top": "crimson_turf",
+     "under": "oruna_soil",
+     "rock": "rust_rock",
+     "land": {
+      "rough": 0.35,
+      "river": 0.9,
+      "step": 0.5
+     },
+     "trees": [
+      {
+       "kind": "flat",
+       "log": "crimson_log",
+       "leaves": "crimson_leaves",
+       "density": 0.16
+      },
+      {
+       "kind": "log",
+       "log": "crimson_log",
+       "leaves": null,
+       "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "plum_rock",
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "coil_fern",
+       "density": 0.22
+      },
+      {
+       "block": "ember_bush",
+       "density": 0.03
+      },
+      {
+       "block": "amber_grass",
+       "density": 0.1
+      },
+      {
+       "block": "ember_moss",
+       "density": 0.1
+      }
+     ],
+     "animals": [
+      "shale_boar",
+      "crest_hen"
+     ],
+     "discover_text": "Red roofs with nobody under them.",
+     "patches": [
+      {
+       "biome": "goldleaf_forest",
+       "share": 0.1,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "glow_reef",
+     "name": "Glow Reef",
+     "map_color": "#4fd0c0",
+     "top": "salt_block",
+     "under": "salt_block",
+     "rock": "hexstone",
+     "land": {
+      "rough": 0.4,
+      "step": 0.5
+     },
+     "trees": [
+      {
+       "kind": "coral",
+       "log": "glow_coral",
+       "leaves": "purple_coral",
+       "density": 0.12
+      },
+      {
+       "kind": "coral",
+       "log": "ember_coral",
+       "leaves": "coral_block",
+       "density": 0.07
+      },
+      {
+       "kind": "tubes",
+       "log": "purple_coral",
+       "leaves": "glow_coral",
+       "density": 0.08
+      },
+      {
+       "kind": "fanpile",
+       "log": "glow_coral",
+       "leaves": null,
+       "density": 0.04
+      }
+     ],
+     "plants": [
+      {
+       "block": "violet_fan",
+       "density": 0.2
+      },
+      {
+       "block": "sea_lantern_weed",
+       "density": 0.1
+      },
+      {
+       "block": "anemone",
+       "density": 0.06
+      },
+      {
+       "block": "glow_kelp",
+       "density": 0.06,
+       "tall": 10,
+       "tip": "glow_kelp_tip",
+       "clump": true
+      }
+     ],
+     "animals": [
+      "lantern_salmon",
+      "sail_ray",
+      "glow_jelly",
+      "ember_eel"
+     ],
+     "discover_text": "At night it is brighter than the moons.",
+     "sea": true,
+     "heads": [
+      "glow_coral",
+      "purple_coral",
+      "ember_coral",
+      "blue_coral"
+     ],
+     "patches": []
+    },
+    {
+     "id": "obsidian_highlands",
+     "name": "Obsidian Highlands",
+     "map_color": "#2c2733",
+     "top": "basalt",
+     "under": "basalt",
+     "rock": "basalt",
+     "land": {
+      "rough": 0.7,
+      "mesa": 0.8,
+      "hex": 0.4
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "obsidian",
+       "leaves": "basalt",
+       "density": 0.03
+      },
+      {
+       "kind": "shards",
+       "log": "amethyst_crystal",
+       "leaves": null,
+       "density": 0.006
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.006
+      },
+      {
+       "block": "coil_fern",
+       "density": 0.02
+      }
+     ],
+     "animals": [
+      "shale_goat"
+     ],
+     "discover_text": "Black glass, all the way up.",
+     "strata": [
+      "basalt",
+      "basalt",
+      "obsidian",
+      "basalt",
+      "hexstone"
+     ],
+     "patches": []
+    },
+    {
+     "id": "glass_desert",
+     "name": "Glass Desert",
+     "map_color": "#e6b878",
+     "top": "fused_sand",
+     "under": "sand",
+     "rock": "ochre_rock",
+     "land": {
+      "rough": 0.15,
+      "dune": 0.6,
+      "spire": 0.12
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "fused_sand",
+       "leaves": "amber_crystal",
+       "density": 0.015
+      }
+     ],
+     "plants": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.01
+      }
+     ],
+     "animals": [
+      "glass_fox",
+      "dune_camel"
+     ],
+     "discover_text": "Something very hot happened here, once.",
+     "patches": []
+    },
+    {
+     "id": "sulfur_basin",
+     "name": "Sulfur Basin",
+     "map_color": "#cfb648",
+     "top": "sulfur_block",
+     "under": "ochre_rock",
+     "rock": "ochre_rock",
+     "land": {
+      "rough": 0.2,
+      "crack": 0.3,
+      "step": 0.5
+     },
+     "trees": [
+      {
+       "kind": "hoodoo",
+       "log": "ochre_rock",
+       "leaves": "sulfur_block",
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.03
+      },
+      {
+       "block": "ember_moss",
+       "density": 0.05
+      }
+     ],
+     "animals": [
+      "glass_crab"
+     ],
+     "discover_text": "Yellow, steaming and proud of the smell.",
+     "crack_fill": "magma_rock",
+     "patches": []
+    },
+    {
+     "id": "redstone_mountains",
+     "name": "Redstone Mountains",
+     "map_color": "#8f3f2a",
+     "top": "rust_rock",
+     "under": "rust_rock",
+     "rock": "rust_rock",
+     "land": {
+      "rough": 0.8,
+      "alp": 0.9,
+      "step": 0.4
+     },
+     "trees": [
+      {
+       "kind": "puff",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "coil_fern",
+       "density": 0.06
+      },
+      {
+       "block": "ember_moss",
+       "density": 0.05
+      }
+     ],
+     "animals": [
+      "shale_goat"
+     ],
+     "discover_text": "Rust, piled up to the clouds.",
+     "strata": [
+      "rust_rock",
+      "rust_rock",
+      "ochre_rock",
+      "rust_rock",
+      "pale_rock",
+      "ochre_rock",
+      "plum_rock",
+      "rust_rock"
+     ],
+     "patches": []
+    },
+    {
+     "id": "copper_highlands",
+     "name": "Copper Highlands",
+     "map_color": "#8fa07a",
+     "top": "verdigris",
+     "under": "copper_rock",
+     "rock": "copper_rock",
+     "land": {
+      "rough": 0.7,
+      "alp": 0.4,
+      "step": 0.8
+     },
+     "trees": [
+      {
+       "kind": "spire",
+       "log": "copper_rock",
+       "leaves": "verdigris",
+       "density": 0.004
+      },
+      {
+       "kind": "maple",
+       "log": "goldleaf_log",
+       "leaves": "goldleaf_leaves",
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "sky_grass",
+       "density": 0.1
+      },
+      {
+       "block": "amber_grass",
+       "density": 0.06
+      }
+     ],
+     "animals": [
+      "shale_goat"
+     ],
+     "discover_text": "The hills have gone green at the edges.",
+     "strata": [
+      "copper_rock",
+      "copper_rock",
+      "verdigris",
+      "rust_rock",
+      "copper_rock"
+     ],
+     "patches": []
+    },
+    {
+     "id": "pale_forest",
+     "name": "Pale Forest",
+     "map_color": "#e9dff0",
+     "top": "salt_block",
+     "under": "oruna_soil",
+     "rock": "pale_rock",
+     "land": {
+      "rough": 0.35,
+      "river": 0.8
+     },
+     "trees": [
+      {
+       "kind": "birch",
+       "log": "glowcap_log",
+       "leaves": "pale_leaves",
+       "density": 0.32
+      },
+      {
+       "kind": "maple",
+       "log": "glowcap_log",
+       "leaves": "pale_leaves",
+       "density": 0.1
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.02
+      },
+      {
+       "block": "sky_grass",
+       "density": 0.05
+      },
+      {
+       "block": "lantern_flower",
+       "density": 0.03
+      }
+     ],
+     "animals": [
+      "amber_deer"
+     ],
+     "discover_text": "White trunks, and somebody whispering.",
+     "patches": []
+    },
+    {
+     "id": "ember_fields",
+     "name": "Ember Fields",
+     "map_color": "#8a3a22",
+     "top": "lava_crust",
+     "under": "hexstone",
+     "rock": "hexstone",
+     "land": {
+      "rough": 0.25,
+      "crack": 1,
+      "volcano": 0.7
+     },
+     "trees": [
+      {
+       "kind": "dead",
+       "log": "duskwood_log",
+       "leaves": null,
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.05
+      },
+      {
+       "block": "ember_moss",
+       "density": 0.12
+      },
+      {
+       "block": "ember_bush",
+       "density": 0.02
+      }
+     ],
+     "animals": [],
+     "discover_text": "Warm underfoot. Then warmer.",
+     "crack_fill": "magma_rock",
+     "lava": "magma_rock",
+     "patches": []
+    },
+    {
+     "id": "mushroom_forest",
+     "name": "Mushroom Forest",
+     "map_color": "#2f7fa0",
+     "top": "blue_moss_turf",
+     "under": "oruna_soil",
+     "rock": "hexstone",
+     "land": {
+      "rough": 0.4,
+      "river": 1.2
+     },
+     "trees": [
+      {
+       "kind": "mushroom",
+       "log": "glowcap_log",
+       "leaves": "glowcap_leaves",
+       "density": 0.12
+      },
+      {
+       "kind": "mushroom",
+       "log": "duskwood_log",
+       "leaves": "glowcap_leaves",
+       "density": 0.08
+      },
+      {
+       "kind": "bush",
+       "log": "glowcap_log",
+       "leaves": "glowcap_leaves",
+       "density": 0.03
+      }
+     ],
+     "plants": [
+      {
+       "block": "glow_shroom",
+       "density": 0.12
+      },
+      {
+       "block": "glow_moss",
+       "density": 0.1
+      },
+      {
+       "block": "lantern_flower",
+       "density": 0.04
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.2,
+       "floats": true
+      }
+     ],
+     "animals": [],
+     "discover_text": "You are the small thing here.",
+     "patches": []
+    },
+    {
+     "id": "glassleaf_wood",
+     "name": "Glassleaf Wood",
+     "map_color": "#9fe8f0",
+     "top": "goldleaf_turf",
+     "under": "oruna_soil",
+     "rock": "pale_rock",
+     "land": {
+      "rough": 0.4,
+      "river": 0.8
+     },
+     "trees": [
+      {
+       "kind": "maple",
+       "log": "glowcap_log",
+       "leaves": "glassleaf_leaves",
+       "density": 0.2
+      },
+      {
+       "kind": "birch",
+       "log": "glowcap_log",
+       "leaves": "glassleaf_leaves",
+       "density": 0.1
+      }
+     ],
+     "plants": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.03
+      },
+      {
+       "block": "amber_grass",
+       "density": 0.12
+      }
+     ],
+     "animals": [
+      "amber_deer",
+      "glass_fox"
+     ],
+     "discover_text": "The wind sounds like somebody washing up.",
+     "patches": []
+    },
+    {
+     "id": "purple_swamp",
+     "name": "Purple Swamp",
+     "map_color": "#5a3f78",
+     "top": "marsh_turf",
+     "under": "mud",
+     "rock": "plum_rock",
+     "land": {
+      "rough": 0.04,
+      "river": 2
+     },
+     "trees": [
+      {
+       "kind": "mangrove",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.22
+      }
+     ],
+     "plants": [
+      {
+       "block": "ribbon_grass",
+       "density": 0.1
+      },
+      {
+       "block": "glow_shroom",
+       "density": 0.02
+      },
+      {
+       "block": "glass_reed",
+       "density": 0.1,
+       "tall": 2,
+       "clump": true
+      },
+      {
+       "block": "lily_pad",
+       "density": 0.35,
+       "floats": true
+      }
+     ],
+     "animals": [],
+     "discover_text": "Roots like fingers, water like wine.",
+     "patches": []
+    },
+    {
+     "id": "lantern_meadow",
+     "name": "Lantern Meadow",
+     "map_color": "#ffd87a",
+     "top": "amber_turf",
+     "under": "oruna_soil",
+     "rock": "ochre_rock",
+     "land": {
+      "rough": 0.2,
+      "river": 0.6
+     },
+     "trees": [
+      {
+       "kind": "puff",
+       "log": "duskwood_log",
+       "leaves": "duskwood_leaves",
+       "density": 0.006
+      }
+     ],
+     "plants": [
+      {
+       "block": "lantern_flower",
+       "density": 0.16
+      },
+      {
+       "block": "star_bloom",
+       "density": 0.14
+      },
+      {
+       "block": "amber_grass",
+       "density": 0.14
+      },
+      {
+       "block": "bulb_stem",
+       "density": 0.05,
+       "tall": 3,
+       "tip": "bulb_flower",
+       "clump": true
+      }
+     ],
+     "animals": [
+      "amber_deer",
+      "lilac_sheep"
+     ],
+     "discover_text": "Someone left all the lights on.",
+     "patches": []
+    },
+    {
+     "id": "blue_moss",
+     "name": "Blue Moss",
+     "map_color": "#3f6fa8",
+     "top": "blue_moss_turf",
+     "under": "oruna_soil",
+     "rock": "hexstone",
+     "land": {
+      "rough": 0.5,
+      "karst": 0.25,
+      "river": 0.7
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "blue_moss_turf",
+       "density": 0.03
+      },
+      {
+       "kind": "oak",
+       "log": "glowcap_log",
+       "leaves": "glassleaf_leaves",
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "sky_grass",
+       "density": 0.2
+      },
+      {
+       "block": "glow_moss",
+       "density": 0.05
+      }
+     ],
+     "animals": [
+      "lilac_sheep"
+     ],
+     "discover_text": "Soft, blue and a little too quiet.",
+     "patches": []
+    },
+    {
+     "id": "blackwood",
+     "name": "Blackwood",
+     "map_color": "#2f2646",
+     "top": "bloom_turf",
+     "under": "oruna_soil",
+     "rock": "plum_rock",
+     "land": {
+      "rough": 0.45,
+      "river": 0.6
+     },
+     "trees": [
+      {
+       "kind": "jungle",
+       "log": "duskwood_log",
+       "leaves": "black_leaves",
+       "density": 0.16
+      },
+      {
+       "kind": "oak",
+       "log": "duskwood_log",
+       "leaves": "black_leaves",
+       "density": 0.16
+      }
+     ],
+     "plants": [
+      {
+       "block": "glow_shroom",
+       "density": 0.04
+      },
+      {
+       "block": "coil_fern",
+       "density": 0.08
+      },
+      {
+       "block": "dusk_petals",
+       "density": 0.06
+      }
+     ],
+     "animals": [
+      "shale_boar"
+     ],
+     "discover_text": "Dark at noon.",
+     "patches": []
+    },
+    {
+     "id": "petrified_forest",
+     "name": "Petrified Forest",
+     "map_color": "#a08a78",
+     "top": "red_sand",
+     "under": "ochre_rock",
+     "rock": "ochre_rock",
+     "land": {
+      "rough": 0.25,
+      "mesa": 0.3
+     },
+     "trees": [
+      {
+       "kind": "dead",
+       "log": "petrified_log",
+       "leaves": null,
+       "density": 0.09
+      },
+      {
+       "kind": "log",
+       "log": "petrified_log",
+       "leaves": null,
+       "density": 0.05
+      },
+      {
+       "kind": "hoodoo",
+       "log": "pale_rock",
+       "leaves": "ochre_rock",
+       "density": 0.006
+      }
+     ],
+     "plants": [
+      {
+       "block": "dead_bush",
+       "density": 0.03
+      },
+      {
+       "block": "crystal_cluster",
+       "density": 0.01
+      }
+     ],
+     "animals": [
+      "shale_boar"
+     ],
+     "discover_text": "It was a forest. It is still standing.",
+     "strata": [
+      "rust_rock",
+      "rust_rock",
+      "ochre_rock",
+      "rust_rock",
+      "pale_rock",
+      "ochre_rock",
+      "plum_rock",
+      "rust_rock"
+     ],
      "patches": []
     }
    ],
@@ -1050,6 +4252,38 @@
      "biomes": [
       "crystal_fields"
      ]
+    },
+    {
+     "block": "ochre_rock",
+     "min_y": 40,
+     "max_y": 170,
+     "vein": 40,
+     "per_chunk": 2,
+     "biomes": null
+    },
+    {
+     "block": "plum_rock",
+     "min_y": 20,
+     "max_y": 120,
+     "vein": 40,
+     "per_chunk": 2,
+     "biomes": null
+    },
+    {
+     "block": "hexstone",
+     "min_y": 10,
+     "max_y": 80,
+     "vein": 40,
+     "per_chunk": 1.5,
+     "biomes": null
+    },
+    {
+     "block": "amethyst_crystal",
+     "min_y": 20,
+     "max_y": 90,
+     "vein": 6,
+     "per_chunk": 0.6,
+     "biomes": null
     }
    ],
    "tagline": "Amber plains under two moons.",
@@ -1064,7 +4298,314 @@
     "Less water",
     "No rubber, aluminium or gold"
    ],
-   "discover_text": "Oruna. Two moons, and room for everyone."
+   "discover_text": "Oruna. Two moons, and room for everyone.",
+   "scatter": [
+    {
+     "kind": "falls",
+     "chance": 0.06,
+     "r": [
+      80,
+      160
+     ],
+     "h": [
+      30,
+      76
+     ],
+     "biomes": [
+      "goldleaf_forest",
+      "bloom_thicket",
+      "crimson_grove",
+      "violet_highlands",
+      "sky_isles",
+      "glassleaf_wood",
+      "blue_moss",
+      "pale_forest",
+      "blackwood"
+     ]
+    },
+    {
+     "kind": "springs",
+     "chance": 0.06,
+     "r": [
+      60,
+      130
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "hex_barrens",
+      "rust_desert",
+      "ember_fields",
+      "sulfur_basin"
+     ],
+     "a": "sulfur_block",
+     "b": "ochre_rock",
+     "c": "magma_rock"
+    },
+    {
+     "kind": "lake",
+     "chance": 0.05,
+     "r": [
+      60,
+      180
+     ],
+     "h": [
+      8,
+      20
+     ],
+     "biomes": [
+      "amber_plains",
+      "goldleaf_forest",
+      "bloom_thicket",
+      "lantern_meadow",
+      "crimson_grove"
+     ],
+     "a": "pale_rock",
+     "b": "salt_block"
+    },
+    {
+     "kind": "arch",
+     "chance": 0.1,
+     "r": [
+      22,
+      48
+     ],
+     "h": [
+      30,
+      74
+     ],
+     "biomes": [
+      "mesa_lands",
+      "rust_desert",
+      "amber_plains",
+      "hex_barrens"
+     ],
+     "y": [
+      0,
+      5
+     ]
+    },
+    {
+     "kind": "table",
+     "chance": 0.06,
+     "r": [
+      60,
+      160
+     ],
+     "h": [
+      34,
+      80
+     ],
+     "biomes": [
+      "mesa_lands",
+      "amber_plains",
+      "rust_desert",
+      "crimson_grove"
+     ]
+    },
+    {
+     "kind": "crater",
+     "chance": 0.02,
+     "r": [
+      70,
+      180
+     ],
+     "h": [
+      24,
+      50
+     ],
+     "biomes": [
+      "rust_desert",
+      "hex_barrens",
+      "amber_plains",
+      "glass_desert"
+     ],
+     "sharp": true
+    },
+    {
+     "kind": "spires",
+     "chance": 0.05,
+     "r": [
+      90,
+      200
+     ],
+     "h": [
+      40,
+      86
+     ],
+     "biomes": [
+      "violet_highlands",
+      "crystal_fields",
+      "hex_barrens"
+     ],
+     "sharp": true
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.03,
+     "r": [
+      32,
+      58
+     ],
+     "h": [
+      16,
+      26
+     ],
+     "biomes": null,
+     "y": [
+      38,
+      56
+     ],
+     "a": "deep_violet",
+     "c": "azure_crystal"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.02,
+     "r": [
+      30,
+      54
+     ],
+     "h": [
+      14,
+      24
+     ],
+     "biomes": null,
+     "y": [
+      36,
+      50
+     ],
+     "a": "glow_coral",
+     "b": "water",
+     "c": "amethyst_crystal"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.02,
+     "r": [
+      30,
+      50
+     ],
+     "h": [
+      14,
+      22
+     ],
+     "biomes": null,
+     "y": [
+      28,
+      40
+     ],
+     "a": "hexstone",
+     "b": "magma_rock",
+     "c": "amber_crystal"
+    }
+   ],
+   "caves": [
+    {
+     "share": 0.24,
+     "floor": "blue_moss_turf",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "glow_shroom",
+       "density": 0.12
+      },
+      {
+       "block": "star_bloom",
+       "density": 0.06
+      },
+      {
+       "block": "sky_grass",
+       "density": 0.14
+      }
+     ],
+     "hangs": [
+      {
+       "block": "glow_vine",
+       "density": 0.16,
+       "tall": 6
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.18,
+     "floor": "deep_violet",
+     "ceil": "deep_violet",
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.18
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.03
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.14,
+     "floor": "hexstone",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "ember_moss",
+       "density": 0.18
+      },
+      {
+       "block": "ember_vent",
+       "density": 0.03
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.08
+      }
+     ],
+     "min_y": 0,
+     "max_y": 70
+    },
+    {
+     "share": 0.14,
+     "floor": "marsh_turf",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "bulb_stem",
+       "density": 0.08,
+       "tall": 3,
+       "tip": "bulb_flower"
+      },
+      {
+       "block": "glow_moss",
+       "density": 0.12
+      }
+     ],
+     "hangs": [
+      {
+       "block": "glow_vine",
+       "density": 0.08,
+       "tall": 3
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    }
+   ],
+   "ground": {
+    "deep": "deep_violet",
+    "gravel": "salt_block",
+    "clay": "oruna_soil",
+    "cave_pool": "magma_rock"
+   }
   },
   {
    "id": "luna",
@@ -1089,37 +4630,283 @@
    "biome_map": null,
    "biomes": [
     {
+     "id": "helion_basin",
+     "name": "Helion Basin",
+     "map_color": "#cfe8e4",
+     "top": "silver_dust",
+     "under": "regolith",
+     "rock": "moonstone",
+     "land": {
+      "rough": 0.2,
+      "crack": 0.3
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "helion_crystal",
+       "leaves": null,
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": null,
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.01
+      }
+     ],
+     "animals": [],
+     "discover_text": "The dust glitters back at you.",
+     "crack_fill": "helion_crystal",
+     "patches": [
+      {
+       "biome": "glass_fields",
+       "share": 0.05,
+       "size_blocks": 250
+      }
+     ]
+    },
+    {
      "id": "moon_highlands",
      "name": "Moon Highlands",
      "map_color": "#b9bbc0",
      "top": "regolith",
-     "under": "moonstone",
+     "under": "regolith",
      "rock": "moonstone",
-     "roughness": 0.6,
-     "trees": [],
-     "plants": [],
+     "land": {
+      "rough": 0.8,
+      "alp": 0.25
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "pebbles",
+       "density": 0.02
+      }
+     ],
      "animals": [],
      "discover_text": "One small step. Then a very long jump.",
      "patches": [
       {
+       "biome": "silver_fields",
+       "share": 0.06,
+       "size_blocks": 500
+      },
+      {
+       "biome": "silent_mountains",
+       "share": 0.06,
+       "size_blocks": 900
+      }
+     ]
+    },
+    {
+     "id": "rille_lands",
+     "name": "Rille Lands",
+     "map_color": "#9698a0",
+     "top": "regolith",
+     "under": "moonstone",
+     "rock": "moon_basalt",
+     "land": {
+      "rough": 0.35,
+      "crack": 1
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": null,
+       "density": 0.015
+      }
+     ],
+     "plants": [
+      {
+       "block": "pebbles",
+       "density": 0.03
+      }
+     ],
+     "animals": [],
+     "discover_text": "Rivers ran here. Not water.",
+     "patches": [
+      {
        "biome": "moon_seas",
-       "share": 0.2,
-       "size_blocks": 700
+       "share": 0.1,
+       "size_blocks": 500
       }
      ]
     },
     {
      "id": "moon_seas",
      "name": "Quiet Seas",
-     "map_color": "#7f828a",
+     "map_color": "#6f727a",
+     "top": "dark_dust",
+     "under": "moon_basalt",
+     "rock": "moon_basalt",
+     "land": {
+      "rough": 0.1
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": null,
+       "density": 0.006
+      }
+     ],
+     "plants": [
+      {
+       "block": "pebbles",
+       "density": 0.02
+      }
+     ],
+     "animals": [],
+     "discover_text": "A sea with no water and no sound.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "silver_fields",
+     "name": "Silver Fields",
+     "map_color": "#e2e4ea",
+     "top": "silver_dust",
+     "under": "silver_dust",
+     "rock": "moonstone",
+     "land": {
+      "rough": 0.5
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "silver_dust",
+       "density": 0.02
+      }
+     ],
+     "plants": [],
+     "animals": [],
+     "discover_text": "Bright enough to need sunglasses.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "silent_mountains",
+     "name": "Silent Mountains",
+     "map_color": "#8d9098",
+     "top": "moonstone",
+     "under": "moonstone",
+     "rock": "moonstone",
+     "land": {
+      "rough": 0.9,
+      "alp": 1
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [],
+     "animals": [],
+     "discover_text": "Mountains with no snow and no sound.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "dust_sea",
+     "name": "Dust Sea",
+     "map_color": "#a9abb0",
      "top": "regolith",
      "under": "regolith",
      "rock": "moonstone",
-     "roughness": 0.15,
+     "land": {
+      "rough": 0.1,
+      "dune": 1
+     },
      "trees": [],
      "plants": [],
      "animals": [],
-     "discover_text": "A sea with no water and no sound.",
+     "discover_text": "It has waves. They have never moved.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "glass_fields",
+     "name": "Blue Glass Fields",
+     "map_color": "#7fb8e8",
+     "top": "dark_dust",
+     "under": "moon_basalt",
+     "rock": "moon_basalt",
+     "land": {
+      "rough": 0.2,
+      "spire": 0.15
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "azure_crystal",
+       "leaves": "clear_ice",
+       "density": 0.05
+      }
+     ],
+     "plants": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.03
+      }
+     ],
+     "animals": [],
+     "discover_text": "A sea of glass, made in one second.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "shadow_ice",
+     "name": "Eternal Shadow",
+     "map_color": "#4f6078",
+     "top": "dark_dust",
+     "under": "blue_ice",
+     "rock": "rime_rock",
+     "land": {
+      "rough": 0.4,
+      "crack": 0.4
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "frost_crystal",
+       "leaves": null,
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.01
+      }
+     ],
+     "animals": [],
+     "discover_text": "Colder than the space between planets.",
+     "only": true,
+     "crack_fill": "blue_ice",
      "patches": []
     }
    ],
@@ -1139,6 +4926,14 @@
      "vein": 4,
      "per_chunk": 3,
      "biomes": null
+    },
+    {
+     "block": "moon_basalt",
+     "min_y": 20,
+     "max_y": 120,
+     "vein": 40,
+     "per_chunk": 2,
+     "biomes": null
     }
    ],
    "tagline": "Silent, grey, full of fuel.",
@@ -1148,7 +4943,133 @@
    "challenges": [
     "No air"
    ],
-   "discover_text": "Luna. Earth's quiet neighbour."
+   "discover_text": "Luna. Earth's quiet neighbour.",
+   "scatter": [
+    {
+     "kind": "arch",
+     "chance": 0.015,
+     "r": [
+      24,
+      46
+     ],
+     "h": [
+      34,
+      70
+     ],
+     "biomes": null,
+     "y": [
+      0,
+      5
+     ]
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.05,
+     "r": [
+      32,
+      60
+     ],
+     "h": [
+      16,
+      26
+     ],
+     "biomes": null,
+     "y": [
+      40,
+      56
+     ],
+     "a": "moon_basalt",
+     "c": "helion_crystal"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.03,
+     "r": [
+      30,
+      50
+     ],
+     "h": [
+      14,
+      22
+     ],
+     "biomes": null,
+     "y": [
+      30,
+      44
+     ],
+     "a": "blue_ice",
+     "b": "clear_ice"
+    },
+    {
+     "kind": "crater",
+     "chance": 0.08,
+     "r": [
+      110,
+      260
+     ],
+     "h": [
+      30,
+      62
+     ],
+     "biomes": null,
+     "sharp": true
+    },
+    {
+     "kind": "table",
+     "chance": 0.02,
+     "r": [
+      80,
+      200
+     ],
+     "h": [
+      26,
+      60
+     ],
+     "biomes": null
+    }
+   ],
+   "caves": [
+    {
+     "share": 0.14,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.08
+      },
+      {
+       "block": "pebbles",
+       "density": 0.08
+      }
+     ],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.12,
+     "floor": "blue_ice",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "frost_bloom",
+       "density": 0.03
+      }
+     ],
+     "hangs": [
+      {
+       "block": "icicle",
+       "density": 0.12
+      }
+     ],
+     "min_y": 0,
+     "max_y": 48
+    }
+   ],
+   "ground": {
+    "deep": "moon_basalt"
+   }
   },
   {
    "id": "ashka",
@@ -1173,37 +5094,354 @@
    "biome_map": null,
    "biomes": [
     {
+     "id": "obsidian_flats",
+     "name": "Obsidian Flats",
+     "map_color": "#2a2036",
+     "top": "obsidian",
+     "under": "basalt",
+     "rock": "basalt",
+     "land": {
+      "rough": 0.12,
+      "crack": 0.4
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "amethyst_crystal",
+       "leaves": null,
+       "density": 0.008
+      },
+      {
+       "kind": "spire",
+       "log": "obsidian",
+       "leaves": null,
+       "density": 0.002
+      }
+     ],
+     "plants": [],
+     "animals": [],
+     "discover_text": "Every step crunches.",
+     "crack_fill": "magma_rock",
+     "patches": [
+      {
+       "biome": "red_glass_plains",
+       "share": 0.08,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
      "id": "ash_plains",
      "name": "Ash Plains",
      "map_color": "#4a4446",
      "top": "ash",
      "under": "ash_rock",
      "rock": "ash_rock",
-     "roughness": 0.3,
-     "trees": [],
-     "plants": [],
+     "land": {
+      "rough": 0.35,
+      "dune": 0.35,
+      "crack": 0.25
+     },
+     "trees": [
+      {
+       "kind": "dead",
+       "log": "petrified_log",
+       "leaves": null,
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": null,
+       "density": 0.015
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.006
+      }
+     ],
      "animals": [],
      "discover_text": "Everything here has already burned.",
+     "crack_fill": "magma_rock",
      "patches": [
       {
+       "biome": "sulfur_plains",
+       "share": 0.06,
+       "size_blocks": 300
+      },
+      {
        "biome": "ember_rifts",
-       "share": 0.15,
+       "share": 0.08,
        "size_blocks": 400
+      }
+     ]
+    },
+    {
+     "id": "basalt_columns",
+     "name": "Basalt Columns",
+     "map_color": "#35343c",
+     "top": "basalt",
+     "under": "basalt",
+     "rock": "basalt",
+     "land": {
+      "rough": 0.3,
+      "hex": 1,
+      "crack": 0.35
+     },
+     "trees": [
+      {
+       "kind": "spire",
+       "log": "basalt",
+       "leaves": null,
+       "density": 0.003
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.01
+      }
+     ],
+     "animals": [],
+     "discover_text": "Six-sided, and warm to the touch.",
+     "crack_fill": "magma_rock",
+     "patches": [
+      {
+       "biome": "violet_veins",
+       "share": 0.06,
+       "size_blocks": 300
       }
      ]
     },
     {
      "id": "ember_rifts",
      "name": "Ember Rifts",
-     "map_color": "#d9501e",
-     "top": "ash_rock",
-     "under": "magma_rock",
+     "map_color": "#a8401e",
+     "top": "lava_crust",
+     "under": "ash_rock",
      "rock": "ash_rock",
-     "roughness": 0.8,
-     "trees": [],
-     "plants": [],
+     "land": {
+      "rough": 0.6,
+      "crack": 1.3,
+      "volcano": 0.8
+     },
+     "trees": [
+      {
+       "kind": "hoodoo",
+       "log": "ash_rock",
+       "leaves": "lava_crust",
+       "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.04
+      }
+     ],
      "animals": [],
      "discover_text": "The ground is lit from the wrong side.",
+     "crack_fill": "magma_rock",
+     "lava": "magma_rock",
+     "arches": 0.08,
+     "patches": []
+    },
+    {
+     "id": "cinder_cones",
+     "name": "Cinder Cones",
+     "map_color": "#5a2c24",
+     "top": "cinder",
+     "under": "ash_rock",
+     "rock": "ash_rock",
+     "land": {
+      "rough": 0.5,
+      "volcano": 1,
+      "crack": 0.4
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "lava_crust",
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.02
+      }
+     ],
+     "animals": [],
+     "discover_text": "Every hill here is loaded.",
+     "crack_fill": "magma_rock",
+     "lava": "magma_rock",
+     "patches": []
+    },
+    {
+     "id": "ember_mountains",
+     "name": "Ember Mountains",
+     "map_color": "#7a2c18",
+     "top": "cinder",
+     "under": "ash_rock",
+     "rock": "lava_crust",
+     "land": {
+      "rough": 0.8,
+      "alp": 1,
+      "crack": 0.5
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "lava_crust",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.02
+      }
+     ],
+     "animals": [],
+     "discover_text": "They glow a little, from the inside.",
+     "only": true,
+     "crack_fill": "magma_rock",
+     "patches": []
+    },
+    {
+     "id": "ash_highlands",
+     "name": "Ash Highlands",
+     "map_color": "#6a6062",
+     "top": "ash",
+     "under": "ash",
+     "rock": "ash_rock",
+     "land": {
+      "rough": 1,
+      "alp": 0.5
+     },
+     "trees": [
+      {
+       "kind": "dead",
+       "log": "petrified_log",
+       "leaves": null,
+       "density": 0.02
+      }
+     ],
+     "plants": [],
+     "animals": [],
+     "discover_text": "Grey hills under a red sky.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "sulfur_plains",
+     "name": "Sulfur Plains",
+     "map_color": "#c8b53a",
+     "top": "sulfur_block",
+     "under": "ash_rock",
+     "rock": "ash_rock",
+     "land": {
+      "rough": 0.2,
+      "step": 0.6,
+      "crack": 0.4
+     },
+     "trees": [
+      {
+       "kind": "vent",
+       "log": "ash_rock",
+       "leaves": "sulfur_block",
+       "density": 0.012
+      }
+     ],
+     "plants": [
+      {
+       "block": "ember_vent",
+       "density": 0.03
+      }
+     ],
+     "animals": [],
+     "discover_text": "Yellow as a warning.",
+     "only": true,
+     "crack_fill": "magma_rock",
+     "patches": []
+    },
+    {
+     "id": "violet_veins",
+     "name": "Violet Mountains",
+     "map_color": "#6b3f9a",
+     "top": "ash_rock",
+     "under": "basalt",
+     "rock": "basalt",
+     "land": {
+      "rough": 0.7,
+      "alp": 0.8
+     },
+     "trees": [
+      {
+       "kind": "crystal",
+       "log": "amethyst_crystal",
+       "leaves": null,
+       "density": 0.02
+      },
+      {
+       "kind": "shards",
+       "log": "amethyst_crystal",
+       "leaves": null,
+       "density": 0.05
+      }
+     ],
+     "plants": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.08
+      }
+     ],
+     "animals": [],
+     "discover_text": "Violet, all the way through.",
+     "only": true,
+     "strata": [
+      "basalt",
+      "basalt",
+      "obsidian",
+      "basalt",
+      "amethyst_crystal",
+      "basalt"
+     ],
+     "patches": []
+    },
+    {
+     "id": "red_glass_plains",
+     "name": "Red Glass Plains",
+     "map_color": "#c8352f",
+     "top": "lava_crust",
+     "under": "obsidian",
+     "rock": "obsidian",
+     "land": {
+      "rough": 0.2,
+      "spire": 0.3
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "red_glass",
+       "leaves": "amber_crystal",
+       "density": 0.05
+      }
+     ],
+     "plants": [],
+     "animals": [],
+     "discover_text": "Red light, through red glass.",
+     "only": true,
      "patches": []
     }
    ],
@@ -1219,9 +5457,33 @@
     {
      "block": "magma_rock",
      "min_y": 8,
-     "max_y": 90,
+     "max_y": 70,
      "vein": 14,
-     "per_chunk": 6,
+     "per_chunk": 4,
+     "biomes": null
+    },
+    {
+     "block": "obsidian",
+     "min_y": 10,
+     "max_y": 90,
+     "vein": 24,
+     "per_chunk": 2,
+     "biomes": null
+    },
+    {
+     "block": "sulfur_block",
+     "min_y": 40,
+     "max_y": 120,
+     "vein": 14,
+     "per_chunk": 1.5,
+     "biomes": null
+    },
+    {
+     "block": "amethyst_crystal",
+     "min_y": 20,
+     "max_y": 110,
+     "vein": 6,
+     "per_chunk": 1,
      "biomes": null
     }
    ],
@@ -1233,7 +5495,213 @@
     "No air",
     "Tungsten needs a titanium pickaxe"
    ],
-   "discover_text": "Ashka. Oruna's bad-tempered moon."
+   "discover_text": "Ashka. Oruna's bad-tempered moon.",
+   "scatter": [
+    {
+     "kind": "volcano",
+     "chance": 0.07,
+     "r": [
+      140,
+      300
+     ],
+     "h": [
+      50,
+      100
+     ],
+     "biomes": [
+      "ash_plains",
+      "ember_rifts",
+      "cinder_cones",
+      "ember_mountains"
+     ]
+    },
+    {
+     "kind": "lake",
+     "chance": 0.09,
+     "r": [
+      50,
+      170
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "ember_rifts",
+      "ash_plains",
+      "cinder_cones"
+     ],
+     "c": "magma_rock",
+     "b": "lava_crust"
+    },
+    {
+     "kind": "arch",
+     "chance": 0.04,
+     "r": [
+      24,
+      50
+     ],
+     "h": [
+      34,
+      76
+     ],
+     "biomes": null
+    },
+    {
+     "kind": "falls",
+     "chance": 0.05,
+     "r": [
+      80,
+      150
+     ],
+     "h": [
+      34,
+      76
+     ],
+     "biomes": [
+      "ember_rifts",
+      "cinder_cones",
+      "ember_mountains",
+      "ash_highlands"
+     ],
+     "b": "magma_rock"
+    },
+    {
+     "kind": "spires",
+     "chance": 0.05,
+     "r": [
+      90,
+      200
+     ],
+     "h": [
+      40,
+      90
+     ],
+     "biomes": [
+      "obsidian_flats",
+      "basalt_columns"
+     ],
+     "a": "obsidian",
+     "sharp": true
+    },
+    {
+     "kind": "springs",
+     "chance": 0.05,
+     "r": [
+      60,
+      120
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "sulfur_plains",
+      "ash_plains"
+     ],
+     "a": "sulfur_block",
+     "b": "lava_crust",
+     "c": "magma_rock"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.05,
+     "r": [
+      32,
+      60
+     ],
+     "h": [
+      16,
+      26
+     ],
+     "biomes": null,
+     "y": [
+      30,
+      48
+     ],
+     "a": "basalt",
+     "b": "magma_rock",
+     "c": "amber_crystal"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.04,
+     "r": [
+      32,
+      56
+     ],
+     "h": [
+      16,
+      26
+     ],
+     "biomes": null,
+     "y": [
+      40,
+      56
+     ],
+     "a": "obsidian",
+     "c": "amethyst_crystal"
+    }
+   ],
+   "caves": [
+    {
+     "share": 0.25,
+     "floor": "lava_crust",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "ember_vent",
+       "density": 0.08
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.08
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.18,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.16
+      }
+     ],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.12,
+     "floor": "sulfur_block",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "ember_vent",
+       "density": 0.05
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.05
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    }
+   ],
+   "ground": {
+    "deep": "basalt",
+    "cave_pool": "magma_rock",
+    "pool_y": 30
+   }
   },
   {
    "id": "mirel",
@@ -1252,43 +5720,301 @@
     "night": "#040a16"
    },
    "fog": "#16304a",
-   "water_color": "#6fb2ea",
+   "water_color": "#78b0dc",
    "liquid": null,
    "height_map": null,
    "biome_map": null,
    "biomes": [
     {
-     "id": "ice_flats",
-     "name": "Ice Flats",
-     "map_color": "#dcefff",
+     "id": "snow_dunes",
+     "name": "Snow Dunes",
+     "map_color": "#f3f8fc",
      "top": "snow_block",
-     "under": "ice",
-     "rock": "blue_ice",
-     "roughness": 0.15,
-     "trees": [],
+     "under": "packed_snow",
+     "rock": "rime_rock",
+     "land": {
+      "rough": 0.15,
+      "dune": 1
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "packed_snow",
+       "density": 0.006
+      }
+     ],
      "plants": [],
      "animals": [],
-     "discover_text": "You can see your own reflection for miles.",
+     "discover_text": "Dunes, but they squeak.",
      "patches": [
       {
-       "biome": "frost_spires",
-       "share": 0.15,
+       "biome": "frozen_forest",
+       "share": 0.06,
        "size_blocks": 400
       }
      ]
     },
     {
+     "id": "ice_flats",
+     "name": "Ice Flats",
+     "map_color": "#dcefff",
+     "top": "packed_snow",
+     "under": "blue_ice",
+     "rock": "blue_ice",
+     "land": {
+      "rough": 0.12,
+      "crack": 0.4
+     },
+     "trees": [
+      {
+       "kind": "icespike",
+       "log": "blue_ice",
+       "leaves": null,
+       "density": 0.002
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.006
+      }
+     ],
+     "animals": [],
+     "discover_text": "You can see your own reflection for miles.",
+     "crack_fill": "clear_ice",
+     "patches": [
+      {
+       "biome": "aurora_gardens",
+       "share": 0.05,
+       "size_blocks": 300
+      },
+      {
+       "biome": "glacier",
+       "share": 0.1,
+       "size_blocks": 500
+      }
+     ]
+    },
+    {
+     "id": "crevasse_fields",
+     "name": "Crevasse Fields",
+     "map_color": "#b4d8f4",
+     "top": "packed_snow",
+     "under": "blue_ice",
+     "rock": "blue_ice",
+     "land": {
+      "rough": 0.4,
+      "crack": 1.4,
+      "canyon": 0.3
+     },
+     "trees": [
+      {
+       "kind": "icespike",
+       "log": "blue_ice",
+       "leaves": "packed_snow",
+       "density": 0.006
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.01
+      }
+     ],
+     "animals": [],
+     "discover_text": "Step where it is white. Not where it is blue.",
+     "crack_fill": "clear_ice",
+     "patches": []
+    },
+    {
      "id": "frost_spires",
      "name": "Frost Spires",
-     "map_color": "#6fb2ea",
+     "map_color": "#78b0dc",
+     "top": "blue_ice",
+     "under": "blue_ice",
+     "rock": "rime_rock",
+     "land": {
+      "rough": 0.6,
+      "spire": 1,
+      "alp": 0.3
+     },
+     "trees": [
+      {
+       "kind": "icespike",
+       "log": "blue_ice",
+       "leaves": "clear_ice",
+       "density": 0.02
+      },
+      {
+       "kind": "shards",
+       "log": "frost_crystal",
+       "leaves": null,
+       "density": 0.01
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.02
+      }
+     ],
+     "animals": [],
+     "discover_text": "Winter, stacked up to the stars.",
+     "patches": [
+      {
+       "biome": "glass_peaks",
+       "share": 0.08,
+       "size_blocks": 300
+      }
+     ]
+    },
+    {
+     "id": "glacier",
+     "name": "Glacier",
+     "map_color": "#8fc8f0",
      "top": "blue_ice",
      "under": "blue_ice",
      "rock": "blue_ice",
-     "roughness": 0.9,
+     "land": {
+      "rough": 0.3,
+      "crack": 0.7,
+      "step": 0.5
+     },
      "trees": [],
      "plants": [],
      "animals": [],
-     "discover_text": "Winter, stacked up to the stars.",
+     "discover_text": "It is moving. Give it a thousand years.",
+     "only": true,
+     "crack_fill": "clear_ice",
+     "patches": []
+    },
+    {
+     "id": "aurora_gardens",
+     "name": "Aurora Gardens",
+     "map_color": "#bff4ff",
+     "top": "snow_block",
+     "under": "packed_snow",
+     "rock": "rime_rock",
+     "land": {
+      "rough": 0.35,
+      "crack": 0.3
+     },
+     "trees": [
+      {
+       "kind": "crystal",
+       "log": "frost_crystal",
+       "leaves": "azure_crystal",
+       "density": 0.02
+      },
+      {
+       "kind": "shards",
+       "log": "amethyst_crystal",
+       "leaves": "frost_crystal",
+       "density": 0.05
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.14
+      },
+      {
+       "block": "crystal_cluster",
+       "density": 0.06
+      }
+     ],
+     "animals": [],
+     "discover_text": "The sky comes down here to grow.",
+     "only": true,
+     "crack_fill": "azure_crystal",
+     "patches": []
+    },
+    {
+     "id": "white_mountains",
+     "name": "White Mountains",
+     "map_color": "#e6eef8",
+     "top": "snow_block",
+     "under": "packed_snow",
+     "rock": "rime_rock",
+     "land": {
+      "rough": 0.9,
+      "alp": 1.1
+     },
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": null,
+       "density": 0.015
+      }
+     ],
+     "plants": [],
+     "animals": [],
+     "discover_text": "Nothing has ever climbed these.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "glass_peaks",
+     "name": "Glass Mountains",
+     "map_color": "#a8e0ff",
+     "top": "clear_ice",
+     "under": "blue_ice",
+     "rock": "blue_ice",
+     "land": {
+      "rough": 0.7,
+      "alp": 0.8,
+      "spire": 0.6
+     },
+     "trees": [
+      {
+       "kind": "shards",
+       "log": "clear_ice",
+       "leaves": "frost_crystal",
+       "density": 0.05
+      }
+     ],
+     "plants": [],
+     "animals": [],
+     "discover_text": "You can see the far side, through the near side.",
+     "only": true,
+     "patches": []
+    },
+    {
+     "id": "frozen_forest",
+     "name": "Frozen Forest",
+     "map_color": "#c8e4f8",
+     "top": "snow_block",
+     "under": "packed_snow",
+     "rock": "rime_rock",
+     "land": {
+      "rough": 0.4,
+      "river": 0
+     },
+     "trees": [
+      {
+       "kind": "spruce",
+       "log": "petrified_log",
+       "leaves": "frost_leaves",
+       "density": 0.22
+      },
+      {
+       "kind": "dead",
+       "log": "petrified_log",
+       "leaves": null,
+       "density": 0.03
+      }
+     ],
+     "plants": [
+      {
+       "block": "frost_bloom",
+       "density": 0.04
+      }
+     ],
+     "animals": [],
+     "discover_text": "Trees, or something that remembered trees.",
+     "only": true,
      "patches": []
     }
    ],
@@ -1308,6 +6034,30 @@
      "vein": 4,
      "per_chunk": 3,
      "biomes": null
+    },
+    {
+     "block": "rime_rock",
+     "min_y": 20,
+     "max_y": 150,
+     "vein": 40,
+     "per_chunk": 2,
+     "biomes": null
+    },
+    {
+     "block": "clear_ice",
+     "min_y": 30,
+     "max_y": 150,
+     "vein": 24,
+     "per_chunk": 1.5,
+     "biomes": null
+    },
+    {
+     "block": "frost_crystal",
+     "min_y": 20,
+     "max_y": 120,
+     "vein": 5,
+     "per_chunk": 0.8,
+     "biomes": null
     }
    ],
    "tagline": "The frozen moon.",
@@ -1317,7 +6067,205 @@
    "challenges": [
     "No air"
    ],
-   "discover_text": "Mirel. Small, bright and very cold."
+   "discover_text": "Mirel. Small, bright and very cold.",
+   "scatter": [
+    {
+     "kind": "lake",
+     "chance": 0.08,
+     "r": [
+      60,
+      200
+     ],
+     "h": [
+      0,
+      0
+     ],
+     "biomes": [
+      "ice_flats",
+      "snow_dunes",
+      "glacier"
+     ],
+     "c": "clear_ice",
+     "b": "packed_snow"
+    },
+    {
+     "kind": "spires",
+     "chance": 0.08,
+     "r": [
+      90,
+      200
+     ],
+     "h": [
+      40,
+      90
+     ],
+     "biomes": [
+      "ice_flats",
+      "crevasse_fields",
+      "glacier"
+     ],
+     "a": "blue_ice",
+     "sharp": true
+    },
+    {
+     "kind": "arch",
+     "chance": 0.05,
+     "r": [
+      24,
+      50
+     ],
+     "h": [
+      34,
+      76
+     ],
+     "biomes": null
+    },
+    {
+     "kind": "rift",
+     "chance": 0.05,
+     "r": [
+      50,
+      90
+     ],
+     "h": [
+      50,
+      90
+     ],
+     "biomes": [
+      "ice_flats",
+      "snow_dunes",
+      "glacier"
+     ],
+     "a": "clear_ice",
+     "len": 300
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.07,
+     "r": [
+      34,
+      64
+     ],
+     "h": [
+      18,
+      28
+     ],
+     "biomes": null,
+     "y": [
+      42,
+      58
+     ],
+     "a": "blue_ice",
+     "c": "frost_crystal"
+    },
+    {
+     "kind": "cavern",
+     "chance": 0.05,
+     "r": [
+      32,
+      56
+     ],
+     "h": [
+      16,
+      24
+     ],
+     "biomes": null,
+     "y": [
+      36,
+      48
+     ],
+     "a": "rime_rock",
+     "b": "water",
+     "c": "azure_crystal"
+    },
+    {
+     "kind": "crater",
+     "chance": 0.04,
+     "r": [
+      90,
+      200
+     ],
+     "h": [
+      26,
+      54
+     ],
+     "biomes": null,
+     "a": "blue_ice"
+    }
+   ],
+   "caves": [
+    {
+     "share": 0.32,
+     "floor": "packed_snow",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "frost_bloom",
+       "density": 0.06
+      }
+     ],
+     "hangs": [
+      {
+       "block": "icicle",
+       "density": 0.22,
+       "tall": 2
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.2,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.1
+      },
+      {
+       "block": "frost_bloom",
+       "density": 0.06
+      }
+     ],
+     "hangs": [
+      {
+       "block": "icicle",
+       "density": 0.1
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.14,
+     "floor": "blue_moss_turf",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "glow_shroom",
+       "density": 0.12
+      },
+      {
+       "block": "glow_moss",
+       "density": 0.12
+      }
+     ],
+     "hangs": [
+      {
+       "block": "icicle",
+       "density": 0.06
+      }
+     ],
+     "min_y": 0,
+     "max_y": 60
+    }
+   ],
+   "ground": {
+    "deep": "rime_rock",
+    "cave_pool": "clear_ice",
+    "pool_y": 24
+   }
   },
   {
    "id": "meridian",

@@ -1,5 +1,9 @@
 #include "world.h"
+#include "worldgen_config.h"
 #include "kept.h"
+#ifdef GLOBE_DEV
+#include "devview.h"
+#endif
 #include <array>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -48,7 +52,6 @@ void Pool::shutdown() {
 Pool::~Pool() { shutdown(); }
 
 // ---------------------------------------------------------------- configuration
-static uint16_t U(const Dictionary &d, const char *k) { return uint16_t(int(d.get(k, 0))); }
 
 void GlobeWorld::set_blocks(const Array &defs) {
 	REG.d.assign(defs.size(), BlockDef());
@@ -80,73 +83,9 @@ void GlobeWorld::set_save_ids(const PackedInt32Array &ids, const PackedInt32Arra
 	for (int i = 0; i + 1 < also.size(); i += 2) REG.from_save[also[i]] = uint16_t(also[i + 1]);
 }
 void GlobeWorld::configure(const Dictionary &c) {
-	auto g = std::make_shared<Generator>();
-	g->W = c.get("width", 4096); g->D = c.get("depth", 2048);
-	g->wrap = c.get("wrap", true);
-	g->kind = Kind(int(c.get("kind", 0)));
-	g->seed = uint32_t(int64_t(c.get("seed", 1)));
-	g->bedrock = U(c, "bedrock"); g->stone = U(c, "stone"); g->water = U(c, "water"); g->sand = U(c, "sand"); g->ice = U(c, "ice");
-	g->has_liquid = g->water != 0;
-	PackedByteArray lay = c.get("layout", PackedByteArray());
-	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
-	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
-	for (int i = 0; i < lay_ids.size(); i++) g->layout_ids.push_back(uint16_t(lay_ids[i]));
-	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
-	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);
-	if (g->mw) {
-		PackedByteArray h = c["height_map"], b = c["biome_map"];
-		g->hmap.assign(h.ptr(), h.ptr() + h.size());
-		g->bmap.assign(b.ptr(), b.ptr() + b.size());
-	}
-	Array bs = c.get("biomes", Array());
-	g->brough.assign(256, 0.2f);
-	static const float SH[10] = { 0, .02f, .05f, .08f, .1f, .12f, .15f, .2f, .3f, .5f }, ZV[10] = { 3, 2.05f, 1.645f, 1.405f, 1.28f, 1.175f, 1.036f, .842f, .524f, 0 };
-	for (int i = 0; i < bs.size(); i++) {
-		Dictionary d = bs[i];
-		BiomeDef b;
-		b.top = U(d, "top"); b.under = U(d, "under"); b.rock = U(d, "rock");
-		b.roughness = d.get("roughness", 0.3);
-		if (i < 256) g->brough[i] = b.roughness;
-		Array ts = d.get("trees", Array());
-		for (int k = 0; k < ts.size(); k++) {
-			Dictionary t = ts[k];
-			TreeDef td;
-			td.kind = uint8_t(int(t.get("kind", 0))); td.log = U(t, "log"); td.leaves = U(t, "leaves");
-			td.density = float(t.get("density", 0.1)) * 0.55f; // data gives crown cover, one candidate per 4x4 cell
-			b.trees.push_back(td);
-			b.tree_total += td.density;
-		}
-		Array ps = d.get("plants", Array());
-		for (int k = 0; k < ps.size(); k++) { Dictionary p = ps[k]; b.plants.push_back({ U(p, "block"), float(p.get("density", 0.1)) }); }
-		Array pt = d.get("patches", Array());
-		for (int k = 0; k < pt.size(); k++) {
-			Dictionary p = pt[k];
-			PatchDef q;
-			q.biome = p.get("biome", 0);
-			int size = p.get("size_blocks", 300);
-			q.cell = 32;
-			while (q.cell * 2 <= size && q.cell < 1024) q.cell *= 2;
-			float share = clampf(p.get("share", 0.1), 0.0f, 0.5f), z = 0;
-			for (int j = 1; j < 10; j++) if (share <= SH[j]) { z = lerpf(ZV[j - 1], ZV[j], (share - SH[j - 1]) / (SH[j] - SH[j - 1])); break; }
-			q.cut = z * 0.36f;
-			b.patches.push_back(q);
-		}
-		b.dome = U(d, "dome");
-		b.heads = U(d, "heads");
-		b.dome_min = d.get("dome_min", 25); b.dome_max = d.get("dome_max", 70);
-		if (b.dome) g->any_dome = true;
-		g->biomes.push_back(b);
-	}
-	Array os = c.get("ores", Array());
-	for (int i = 0; i < os.size(); i++) {
-		Dictionary d = os[i];
-		OreDef o;
-		o.block = U(d, "block"); o.min_y = d.get("min_y", 4); o.max_y = d.get("max_y", 64); o.vein = d.get("vein", 6); o.per_chunk = d.get("per_chunk", 4.0);
-		o.biomes = uint64_t(int64_t(d.get("biomes", int64_t(-1))));
-		g->ores.push_back(o);
-	}
-	PackedInt32Array s = c.get("sites", PackedInt32Array());
-	for (int i = 0; i + 1 < s.size(); i += 2) g->sites.push_back({ s[i], s[i + 1] });
+	auto g = make_generator(c);
+	built = nullptr;
+	for (auto &b : g->builders) if (auto p = std::dynamic_pointer_cast<PlaceBuilder>(b)) built = p;
 	gen = g;
 }
 
@@ -426,8 +365,35 @@ PackedInt32Array GlobeWorld::regrow(int64_t x, int64_t z, int rmin, int rmax, co
 double GlobeWorld::height(int64_t x, int64_t z) const {
 	int wx = wrapx(x);
 	float h = gen->height_f(wx, int(z));
-	if (gen->any_dome) { uint16_t b; float in; h = std::max(h, gen->dome(wx, int(z), b, in)); }
+	std::vector<Over> overs;
+	gen->gather(wx, int(z), wx, int(z), overs);
+	for (const Over &o : overs) {
+		int bot, top;
+		if (o.kind == O_DOME && gen->over_at(o, wx, int(z), int(h), bot, top)) h = std::max(h, float(top));
+	}
 	return std::floor(h);
+}
+// Built places that stand in this world: [{id, index, x, z, y, pieces: [height of each], chests: [Vector3i]}]
+Array GlobeWorld::places() const {
+	Array out;
+	if (!built) return out;
+	for (auto &p : built->places) {
+		if (p.off) continue;
+		Dictionary d;
+		PackedInt32Array ys;
+		for (auto &q : p.pieces) ys.push_back(q.y0);
+		Array ch;
+		for (auto &c : p.chests) {
+			const PieceDef &q = p.pieces[size_t(c[3])];
+			int ox, oz;
+			PlaceBuilder::turned(p.turn, q.dx + c[0], q.dz + c[2], ox, oz);
+			ch.push_back(Vector3i(wrapx(p.x + ox), q.y0 + c[1], p.z + oz));
+		}
+		d["id"] = String(p.id.c_str()); d["index"] = p.index; d["x"] = p.x; d["z"] = p.z; d["pieces"] = ys; d["chests"] = ch;
+		d["y"] = int(gen->height_f(p.x, p.z));
+		out.push_back(d);
+	}
+	return out;
 }
 int GlobeWorld::biome(int64_t x, int64_t z) const { return gen->kind == STATION ? 0 : gen->biome_at(wrapx(x), int(z)); }
 int GlobeWorld::top_y(int64_t x, int64_t z) const {
@@ -577,6 +543,15 @@ PackedInt32Array GlobeWorld::tick_fluids(int budget) {
 }
 
 // ---------------------------------------------------------------- maps
+#ifdef GLOBE_DEV
+PackedByteArray GlobeWorld::dev_view(double x, double y, double z, double yaw, double pitch, int w, int h, int near_) {
+	auto v = globe::dev_view(*gen, x, y, z, float(yaw), float(pitch), w, h, near_);
+	PackedByteArray out;
+	out.resize(v.size());
+	memcpy(out.ptrw(), v.data(), v.size());
+	return out;
+}
+#endif
 PackedByteArray GlobeWorld::map_image(int w, int h) const {
 	PackedByteArray out;
 	out.resize(int64_t(w) * h * 3);
@@ -740,6 +715,9 @@ void GlobeWorld::_bind_methods() {
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
-	B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
+	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
+#ifdef GLOBE_DEV
+	B(dev_view, "x", "y", "z", "yaw", "pitch", "w", "h", "near");
+#endif
 }
 } // namespace globe
