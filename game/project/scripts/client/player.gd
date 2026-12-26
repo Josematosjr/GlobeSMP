@@ -47,7 +47,7 @@ func step(dt: float) -> void:
 	tap_space -= dt
 	shake = maxf(0, shake - dt * 1.6)
 	if veh != "": _drive(dt)
-	else:
+	elif sit.is_empty():
 		var n := int(ceil(dt / 0.02))
 		for i in n: _walk(dt / n)
 	var s := view.recentre(l)

@@ -229,6 +229,11 @@ static func held_mesh(id: String, size: float) -> MeshInstance3D:
 		for y in 2: for x in 3: im.blit_rect(Tex.face(bl.layer_top if y == 1 and x < 2 else bl.layer_side), Rect2i(0, 0, 16, 16), Vector2i(x * 16, y * 16))
 		mt.albedo_texture = ImageTexture.create_from_image(im)
 		if bl.get("transparent", false): mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	elif it.has("block") and Data.blocks[it.block].shape == "model":
+		m.mesh = Models.held(it.block)
+		mt.vertex_color_use_as_albedo = true
+		mt.vertex_color_is_srgb = true
+		m.scale = Vector3.ONE * size * 1.5
 	elif Tex.model(id): # a small model, held by its lower left end with the head forward
 		m.mesh = Tex.model(id)
 		mt.vertex_color_use_as_albedo = true

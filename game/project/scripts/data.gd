@@ -10,7 +10,7 @@ const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] 
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
 const FORMS := {"bush": 6, "crop": 7} ## plants that fill their block: a leafy box with twigs, and rows like a hash sign
-const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is drawn by the client, not with the land
+const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is anything that is not a full block, see pieces.gd
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
 	"jungle": 10, "redwood": 11, "cherry": 12, "maple": 13, "bamboo": 14, "mangrove": 15, "cypress": 16, "bush": 17, "log": 18, "puff": 19, "flat": 20,
@@ -27,6 +27,7 @@ var items := {} ## id -> dictionary
 var groups := {} ## "#planks" -> [ids]
 var recipes: Array = []
 var recipe_by_id := {}
+var models := [""] ## names of the shapes in client/models_*.gd, by the number the C++ core has for them
 var planets: Array = []
 var planet_index := {}
 var animals: Array = []
@@ -82,7 +83,13 @@ func _layer(pattern: String, color: Color, extra := {}) -> int:
 	return layers.size() - 1
 
 func _load_blocks() -> void:
-	var raw: Array = read_json("blocks").blocks
+	var raw := []
+	var known := {}
+	for b in read_json("blocks").blocks: # a block listed again changes the earlier one, like items
+		if known.has(b.id): known[b.id].merge(b, true)
+		else:
+			known[b.id] = b
+			raw.append(b)
 	for b in raw: if b.id == "air": b.shape = "air"
 	for b in raw.duplicate():
 		if b.id == "water":
@@ -91,11 +98,13 @@ func _load_blocks() -> void:
 				w.id = "water_%d" % i
 				w.level = i
 				raw.append(w)
+		if b.shape == "model": b.merge({"pattern": ""})
+		Pieces.states(b)
 		_variants(b, raw)
 	var defs := []
 	for b in raw:
 		var c := Color(b.color)
-		var pat: String = b.pattern
+		var pat: String = b.get("pattern", "")
 		var cube: bool = b.shape == "cube" and b.id != "air"
 		var trans: bool = b.get("transparent", false)
 		var top_c := Color(b.get("color_top", b.color))
@@ -106,7 +115,7 @@ func _load_blocks() -> void:
 		var side := 0
 		var top := 0
 		var bottom := 0
-		if b.id != "air" and not b.has("level"):
+		if b.id != "air" and not b.has("level") and b.shape != "model":
 			match pat:
 				"grass":
 					ex.top = top_c
@@ -149,6 +158,10 @@ func _load_blocks() -> void:
 		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else FORMS.get(b.get("form"), SHAPES[b.shape])), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
 			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "wet": b.get("wet", false), "falls": b.id in FALLING, "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "color": top_c})
+		if b.shape == "model":
+			defs[num].merge(Pieces.core(b, block_id, defs, models), true)
+			top = defs[num].top
+			side = defs[num].side
 		b.layer_top = top
 		b.layer_side = side
 	GlobeWorld.set_blocks(defs)
