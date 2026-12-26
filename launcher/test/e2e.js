@@ -18,7 +18,7 @@ await fs.writeFile(path.join(data, 'news/2026-12-25-hello.md'), '# The prototype
 const game = path.join(tmp, 'game'), out = path.join(tmp, 'ran.txt'), crash = path.join(tmp, 'crash');
 await fs.mkdir(game);
 const release = async (v) => {
-  await fs.writeFile(path.join(game, 'Globe.x86_64'), `#!/bin/sh\n# ${v}\nenv | grep GLOBE_ > "${out}.tmp"; pwd >> "${out}.tmp"; echo "args:$*" >> "${out}.tmp"; mv "${out}.tmp" "${out}"; case "$*" in *--split*) cp "${out}" "${out}.$4";; esac; [ -e "${crash}" ] && kill -SEGV $$; sleep 1\n`);
+  await fs.writeFile(path.join(game, 'Globe.x86_64'), `#!/bin/sh\n# ${v}\nt="${out}.tmp$$"; env | grep GLOBE_ > "$t"; pwd >> "$t"; echo "args:$*" >> "$t"; case "$*" in *--split*) mv "$t" "${out}.$4";; *) mv "$t" "${out}";; esac; [ -e "${crash}" ] && kill -SEGV $$; sleep 1\n`);
   cli('release', '--platform', 'linux', '--version', v, '--exe', 'Globe.x86_64', '--dir', game, '--notes', 'Swimming is in.');
 };
 await fs.writeFile(path.join(game, 'Globe.pck'), Buffer.alloc(300e6, 'voxels'));
@@ -63,7 +63,8 @@ try {
   await w.getByRole('button', { name: 'Pause' }).click({ timeout: 4000 });
   await w.getByRole('button', { name: 'Resume download' }).waitFor(); await shot(w, '4-paused');
   await w.getByRole('button', { name: 'Resume download' }).click();
-  await w.locator('#bar-text', { hasText: ' of ' }).waitFor(); await shot(w, '5-download');
+  await w.locator('#bar-text', { hasText: ' of ' }).waitFor({ state: 'attached' }); // a fast disk is done before anybody sees it
+  await shot(w, '5-download');
   await w.getByRole('button', { name: 'Play', exact: true }).waitFor({ timeout: 30000 });
 
   const id = cli('user', 'list').split(/\s+/)[2], key = await fs.readFile(path.join(data, 'main-server.key'), 'utf8');
@@ -160,7 +161,7 @@ try {
     const args = envs.map((e) => e.match(/args:(.*)\n/)[1]);
     args.forEach((a, i) => assert.match(a, new RegExp(`^--windowed -- --split ${i + 1} --split-link \\d+,\\d+ --share 2$`)));
     assert.equal(args[0].split(' ')[5], args[1].split(' ')[5]); assert.doesNotMatch(args.join(), /gp_|gr_|ga_/);
-    await playButton.waitFor(); await w.locator('#status', { hasText: how === 'one' ? 'Globe closed while starting' : 'Version 0.8.0' }).waitFor();
+    await w.getByRole('button', { name: 'Play', exact: true }).waitFor(); await w.locator('#status', { hasText: how === 'one' ? 'Globe closed while starting' : 'Version 0.8.0' }).waitFor();
   }
   await fs.rm(crash); await fs.rm(path.join(tmp, 'profile/simple-graphics.json'), { force: true });
   assert.ok(!(await fs.readFile(path.join(tmp, 'profile/session-2.json'), 'utf8').catch(() => '')).match(/gr_|ga_/));
