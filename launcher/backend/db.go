@@ -90,6 +90,30 @@ CREATE TABLE IF NOT EXISTS places (
 ) STRICT, WITHOUT ROWID;
 `
 
+// Columns added after the first release, for databases that already exist.
+var added = []struct{ table, name, def string }{
+	{"players", "globe", "TEXT"},
+	{"servers", "universe", "TEXT"},
+	{"servers", "game_time", "REAL"},
+	{"servers", "game_time_ms", "INTEGER NOT NULL DEFAULT 0"},
+	{"worlds", "orbit", "TEXT"},
+}
+
+func addColumns(db *sql.DB) error {
+	for _, c := range added {
+		var n int
+		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name=?`, c.table, c.name).Scan(&n); err != nil {
+			return err
+		}
+		if n == 0 {
+			if _, err := db.Exec("ALTER TABLE " + c.table + " ADD COLUMN " + c.name + " " + c.def); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func now() int64 { return time.Now().Unix() }
 
 func openStore(dir string) (*Store, error) {
@@ -108,6 +132,9 @@ func openStore(dir string) (*Store, error) {
 	w.SetMaxOpenConns(1)
 	if _, err := w.Exec(schema); err != nil {
 		return nil, fmt.Errorf("prepare database: %w", err)
+	}
+	if err := addColumns(w); err != nil {
+		return nil, fmt.Errorf("update database: %w", err)
 	}
 	r, err := sql.Open("sqlite", "file:"+path+"?"+q.Encode())
 	if err != nil {
