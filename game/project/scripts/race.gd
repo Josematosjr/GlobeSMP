@@ -25,7 +25,19 @@ static func of(id: String) -> Dictionary:
 
 ## The ground of the courses stays free: nobody builds or claims there. The name of the course whose line touches this
 ## rectangle of blocks, or "". Kept in squares of 16 blocks, looked up in no time.
+## A course that came with an update and lies where somebody already lives is left out on that server for good, see
+## place_guard.gd: nobody races there and nothing on its ground is forbidden.
 static var _roads := {} ## body -> {square: name}
+static var off := {} ## id -> true
+static func leave_out(ids: Dictionary) -> void:
+	off = ids
+	_roads = {}
+static func squares(q: Dictionary) -> Dictionary: ## the ground of a course: {square: name}
+	var out := {}
+	var r: float = KIND[q.kind].reach + 5.0
+	for p in line(q): for i in [-1, 0, 1]: for k in [-1, 0, 1]:
+		out[Vector2i(floori((p.x + i * r) / 16.0), floori((p.y + k * r) / 16.0))] = q.name
+	return out
 static func road(b: int, x: int, z: int, w := 1, d := 1) -> String:
 	if _roads.is_empty(): _pave()
 	if not _roads.has(b): return ""
@@ -34,11 +46,8 @@ static func road(b: int, x: int, z: int, w := 1, d := 1) -> String:
 		if n != "": return n
 	return ""
 static func _pave() -> void:
-	for q in all():
-		var b: int = Data.planet_index[q.world]
-		var r: float = KIND[q.kind].reach + 5.0
-		for p in line(q): for i in [-1, 0, 1]: for k in [-1, 0, 1]:
-			_roads.get_or_add(b, {})[Vector2i(floori((p.x + i * r) / 16.0), floori((p.y + k * r) / 16.0))] = q.name
+	_roads[-1] = {} # so that it is done once, also when no course is left
+	for q in all(): if not off.has(q.id): _roads.get_or_add(Data.planet_index[q.world], {}).merge(squares(q))
 ## The line of a course, seen from above, one point every few blocks. first: is told which of them are gates.
 static func line(q: Dictionary, first := []) -> PackedVector2Array:
 	var out := PackedVector2Array()
