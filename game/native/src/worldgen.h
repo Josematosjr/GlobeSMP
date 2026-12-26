@@ -119,7 +119,7 @@ struct Builder {
 	virtual bool far(const Generator &, int, int, int, float &, uint8_t *, uint8_t *) const { return false; } // the distant view
 	virtual void mesh_far(const Generator &, int, int, int, int, struct Geo &, float &) const {} // shapes above the distant ground
 };
-inline uint16_t station_block(const Generator &g, int x, int y, int z); // station.h
+inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
 struct Generator {
 	int W = 4096, D = 2048;
 	bool wrap = true;
@@ -137,7 +137,8 @@ struct Generator {
 	uint16_t bedrock = 0, stone = 0, water = 0, sand = 0, ice = 0, deep = 0, gravel = 0, clay = 0;
 	uint16_t cave_pool = 0; // fills the lowest caves
 	int pool_y = 14;
-	uint16_t st_floor = 0, st_wall = 0, st_glass = 0, st_lamp = 0, st_accent = 0, st_terminal = 0;
+	std::vector<uint8_t> layout; // the station's blocks, see station.h
+	std::vector<uint16_t> layout_ids; // block for each number in the layout
 	bool has_liquid = true, any_over = false;
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
 
@@ -1303,9 +1304,7 @@ struct Generator {
 	ColPtr generate(int cx, int cz, const std::unordered_map<uint32_t, uint16_t> *edits) const {
 		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
 		if (kind == STATION) {
-			for (int y = 0; y < WH; y++)
-				for (int z = 0; z < CS; z++)
-					for (int x = 0; x < CS; x++) b[sidx(x, y, z)] = station_block(*this, cx * CS + x, y, cz * CS + z);
+			station_column(*this, cx, cz, b.data());
 		} else
 			land(b, cx * CS, cz * CS);
 		if (edits)

@@ -749,6 +749,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		int first_missing = -1;
 		for (auto &o : ring) {
 			int cx = pcx + o[1], cz = pcz + o[2];
+			if (!gen->wrap && (cx < 0 || cz < 0 || cx >= nc || cz >= nc)) continue; // open space around the station
 			uint64_t k = ck(cx, cz);
 			auto rc = rcols.find(k);
 			if (rc != rcols.end()) {

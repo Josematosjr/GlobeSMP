@@ -83,7 +83,7 @@ class GlobeWorld : public godot::RefCounted {
 	static ColPtr make_base(const Generator &g, int cx, int cz, const KeptPtr &kp); // safe on worker threads
 	ColPtr base_column(int cx, int cz) const { return make_base(*gen, wrap_col(cx), cz, find_kept(ck(cx, cz))); }
 	ColPtr with_edits(const ColPtr &c, const std::unordered_map<uint32_t, uint16_t> &e) const;
-	int wrap_col(int cx) const { return imod(cx, gen->W / CS); }
+	int wrap_col(int cx) const { return gen->wrap ? imod(cx, gen->W / CS) : cx; }
 	int wrapx(int64_t x) const { return int(((x % gen->W) + gen->W) % gen->W); }
 	int64_t near_x(int64_t x, int64_t ref) const;
 	void mark(int x, int y, int z, int rad);

@@ -7,7 +7,7 @@ const TOP := 6000.0 ## Above this height you are in space coordinates.
 const BEND_LO := 1300.0
 const BEND_HI := 4600.0
 const SUN := Vector3(-0.8, 0.0, 0.6)
-const STATION_RANGE := 420.0
+const STATION_RANGE := 700.0
 const POS := {
 	"earth": [0.0, 0.0, 0.0],
 	"meridian": [-18000.0, 9000.0, 66500.0],
@@ -61,7 +61,7 @@ static func diff(a: Array, b: Array) -> Vector3: return Vector3(a[0] - b[0], a[1
 
 ## Height above a body's surface for a point in space.
 static func altitude(p: Dictionary, s: Array) -> float:
-	return dist(s, POS[p.id]) - (60.0 if p.kind == "station" else float(p.radius))
+	return dist(s, POS[p.id]) - (240.0 if p.kind == "station" else float(p.radius))
 
 static func nearest(s: Array) -> Dictionary:
 	var best := {}

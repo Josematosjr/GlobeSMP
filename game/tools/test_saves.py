@@ -144,10 +144,15 @@ def case_new_terrain():
 
 def case_stop_in_the_middle():
     old = finished = broken = 0
+    t = time.time() # how long a start takes here and now, so the kills land before, in and after the upgrade
+    s = Server(world("kill-time"))
+    s.ready()
+    took = time.time() - t
+    s.kill()
     def one(i):
         d = world(f"kill{i}")
         s = Server(d)
-        time.sleep(0.25 + i * 0.045)
+        time.sleep(took * (0.2 + i * 0.09))
         s.kill()
         c = counts(d)
         again = check(d)

@@ -255,9 +255,10 @@ func step(dt: float) -> void:
 		elif p.target.has("id"):
 			var b: Dictionary = Data.blocks[p.target.id]
 			if b.has("use"):
-				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "bed": "Set your spawn point", "exchange": "Trade"}.get(b.use, "Use")
+				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Set your spawn point", "exchange": "Trade"}.get(b.use, "Use")
 				a = b.name
-			elif int(b.get("tier", 0)) > 0 and not Game.can_drop(b, p.held()): a = b.name + "  (needs a better pickaxe)"
+				if b.use == "loot" and not b.open: a += "  (yours to open)"
+			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
@@ -476,6 +477,7 @@ func ask_drop(i: int) -> void:
 		tip("Press [key:Q] again to throw away %d %s for good" % [c.inv[i][1], Data.item_name(c.inv[i][0])])
 
 func open_box(k: String, b: Dictionary, now: bool) -> void:
+	if not now: b.merge(box) # what doesn't change is only sent once
 	box = b
 	if now:
 		open("bag")
@@ -539,6 +541,17 @@ func _bag() -> void:
 			redraw_right = func():
 				prog.queue_redraw()
 				burn.text = "Heat left for %d items" % int(ceil(box.get("burn", 0.0)))
+		elif box.type == "loot":
+			var g := grid(100, box.slots.size(), 3, slots)
+			var all := Kit.button("Take all", func():
+				for i in box.slots.size(): if box.slots[i] != null: Net.act("quick", [100 + i]), true)
+			var note := Kit.label("", 13, Kit.DIM, true)
+			right = Kit.col([title(box.get("name", "Loot")), Kit.label(box.get("place", ""), 14, Kit.WARM), Kit.row([Kit.space(), g, Kit.space()]), all, note], 12)
+			right.custom_minimum_size.x = 270
+			redraw_right = func():
+				var more: bool = box.slots.any(func(q): return q != null)
+				all.disabled = not more
+				note.text = "Only you see this loot. Everyone finds their own. What you leave stays here for you." if more else "You emptied this chest. Other players still find their own loot in it."
 		else:
 			var g := grid(100, box.slots.size(), 9, slots)
 			right = Kit.col([title(t), Kit.scroll(g, 520, minf(420, ceil(box.slots.size() / 9.0) * 57 + 4))], 12)

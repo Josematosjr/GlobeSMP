@@ -13,7 +13,7 @@ const HALF := 0.3
 ## Seconds to break a block with an item in hand. INF means it can't be broken.
 static func break_time(block: Dictionary, item: Dictionary, creative := false) -> float:
 	var h := float(block.get("hardness", 1))
-	if h < 0: return INF
+	if h < 0: return 0.0 if creative and block.get("admin", false) else INF # admins only, checked by the server
 	if creative: return 0.0
 	if h == 0: return 0.05
 	var right: bool = block.get("tool") != null and item.get("tool", "") == block.tool

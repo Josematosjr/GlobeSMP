@@ -51,8 +51,10 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	g->deep = U(c, "deep"); g->gravel = U(c, "gravel"); g->clay = U(c, "clay"); g->cave_pool = U(c, "cave_pool");
 	g->pool_y = c.get("pool_y", 14);
 	g->has_liquid = g->water != 0;
-	g->st_floor = U(c, "st_floor"); g->st_wall = U(c, "st_wall"); g->st_glass = U(c, "st_glass"); g->st_lamp = U(c, "st_lamp"); g->st_accent = U(c, "st_accent");
-	g->st_terminal = U(c, "st_terminal");
+	PackedByteArray lay = c.get("layout", PackedByteArray());
+	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
+	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
+	for (int i = 0; i < lay_ids.size(); i++) g->layout_ids.push_back(uint16_t(lay_ids[i]));
 	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
 	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);
 	if (g->mw) {
