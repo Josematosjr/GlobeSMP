@@ -1,0 +1,548 @@
+extends Node
+## The game itself: connects to a server, keeps what the server tells us, and runs each frame in order.
+
+var view := View.new()
+var player := Player.new()
+var ents := Ents.new()
+var ui := Ui.new()
+var cine := Cine.new()
+var sfx := Sfx.new()
+var state := "menu" ## menu, connect, choose, intro, play
+var menu: Control
+var menu_layer := CanvasLayer.new()
+var now := 0.0
+var hide_ui := false
+var launched := false
+var me := 0
+var my_id := ""
+var my_name := ""
+var role := "player"
+var inv: Array = []
+var stats := {}
+var disc := {}
+var seen := {}
+var nations := {}
+var claims := {}
+var boarded := -99.0
+var focus := "earth"
+var arrive := {}
+var mouse_is_free := true
+var address := ""
+var own_server := false
+var retry := 0
+var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false}
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	var f := ConfigFile.new()
+	if f.load("user://settings.cfg") == OK:
+		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
+	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
+	add_child(sfx)
+	add_child(view)
+	view.add_child(ents)
+	view.add_child(player)
+	add_child(ui)
+	add_child(menu_layer)
+	add_child(cine)
+	menu_layer.layer = 6
+	ents.setup(self)
+	player.setup(self)
+	ui.setup(self)
+	cine.setup(self)
+	Net.message.connect(_msg)
+	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
+	Net.blocks.connect(func(b, d): _blocks(b, d))
+	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).apply_edits(x, z, d, false))
+	Net.connected.connect(_hello)
+	Net.failed.connect(_failed)
+	apply_options()
+	launched = OS.get_environment("GLOBE_LAUNCHED") != ""
+	var Main := preload("res://scripts/main.gd")
+	if launched: join(home_server())
+	elif Main.arg("--join") != "":
+		if Main.arg("--name") != "": opt.name = Main.arg("--name")
+		join(Main.arg("--join"))
+	else: main_menu()
+	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
+
+# ------------------------------------------------------------------ settings
+func save_options() -> void:
+	var f := ConfigFile.new()
+	for k in opt: f.set_value("game", k, opt[k])
+	f.save("user://settings.cfg")
+
+func apply_options() -> void:
+	opt.invert = -1.0 if opt.flip else 1.0
+	view.radius = int(opt.view)
+	view.shadows = opt.shadows
+	get_viewport().scaling_3d_scale = opt.scale
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, opt.vol)))
+	if DisplayServer.get_name() != "headless" and not "--windowed" in OS.get_cmdline_user_args():
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
+		var m := DisplayServer.WINDOW_MODE_FULLSCREEN if opt.full else DisplayServer.WINDOW_MODE_WINDOWED
+		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != opt.full: DisplayServer.window_set_mode(m)
+	save_options()
+
+func skin_image() -> Image:
+	var im := Image.new()
+	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == 128: return im
+	return SkinArt.paint(opt.get("look", SkinArt.DEFAULT))
+
+# ------------------------------------------------------------------ menus
+func show_menu(n: Control) -> void:
+	if menu: menu.queue_free()
+	menu = n
+	if n:
+		n.theme = Kit.theme()
+		menu_layer.add_child(n)
+	mouse_free(n != null)
+
+func page() -> Control:
+	var r := Control.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	return r
+
+func main_menu(problem := "") -> void:
+	state = "menu"
+	var r := page()
+	var name_box := Kit.field("Your name", opt.name, 300)
+	name_box.max_length = 20
+	name_box.text_changed.connect(func(t): opt.name = t)
+	var addr := Kit.field("Server address", opt.address, 206)
+	var v := Kit.col([Kit.outlined(Kit.label("GLOBE", 76)), Kit.outlined(Kit.label("Two worlds. One new start.", 18, Color(1, 1, 1, 0.75))), Kit.sized(Control.new(), 0, 18)], 10)
+	if problem != "":
+		var pp := Kit.panel(12, Color(0.25, 0.08, 0.07, 0.9))
+		pp.add_child(Kit.label(problem, 15, Kit.TEXT, true))
+		pp.custom_minimum_size.x = 340
+		v.add_child(pp)
+	if launched:
+		v.add_child(Kit.sized(Kit.button("Try again", func(): join(address), true), 300, 46))
+		v.add_child(Kit.sized(Kit.button("Play on this PC", func(): play_here()), 300, 44))
+	else:
+		v.add_child(name_box)
+		v.add_child(Kit.sized(Kit.button("Play on this PC", func(): if _named(): play_here(), true), 300, 46))
+		v.add_child(Kit.row([addr, Kit.sized(Kit.button("Join", func():
+			if _named() and addr.text.strip_edges() != "":
+				opt.address = addr.text.strip_edges()
+				save_options()
+				join(opt.address)), 86, 0)]))
+	v.add_child(Kit.sized(Kit.button("Character", func(): edit_character()), 300, 42))
+	v.add_child(Kit.sized(Kit.button("Settings", func(): _menu_settings()), 300, 42))
+	v.add_child(Kit.sized(Kit.button("Quit", func(): quit()), 300, 42))
+	r.add_child(v)
+	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
+	var ver := Kit.label("Prototype " + Data.VERSION, 13, Color(1, 1, 1, 0.45))
+	r.add_child(ver)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 18)
+	show_menu(r)
+
+func _named() -> bool:
+	if Game.clean_name(opt.name, 2, 20) != "":
+		save_options()
+		return true
+	main_menu("Choose a name with 2 to 20 letters first.")
+	return false
+
+func _menu_settings() -> void:
+	var r := page()
+	var p := Kit.panel(24)
+	p.add_child(Kit.col([Kit.row([Kit.label("Settings", 24), Kit.space(), Kit.button("Back", func(): main_menu())]), ui.settings_body()], 16))
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.add_child(p)
+	r.add_child(cc)
+	show_menu(r)
+
+func edit_character() -> void:
+	var r := Creator.new()
+	var back := state
+	r.theme = Kit.theme()
+	r.setup(self, "Continue" if back == "choose" else "Done")
+	show_menu(r)
+	r.finished.connect(func():
+		menu = null
+		if back == "menu": main_menu()
+		elif back == "choose": choose_world()
+		else: mouse_free(false))
+
+func notice(t: String) -> void:
+	var r := page()
+	var l := Kit.outlined(Kit.label(t, 20))
+	r.add_child(l)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	l.offset_left = -400; l.offset_right = 400; l.offset_top = -110; l.offset_bottom = -70
+	show_menu(r)
+
+func choose_world() -> void:
+	state = "choose"
+	var r := page()
+	var cards := Kit.row([], 16)
+	for id in ["earth", "oruna"]:
+		var p := Space.planet(id)
+		var v := Kit.col([Kit.label(p.name, 30, Color(p.sky.day).lightened(0.25)), Kit.label(p.tagline, 15, Kit.TEXT)], 6)
+		for s in p.strengths: v.add_child(Kit.label("+  " + s, 14, Kit.ACCENT, true))
+		for s in p.challenges: v.add_child(Kit.label("-  " + s, 14, Kit.WARM, true))
+		v.add_child(Kit.space())
+		v.add_child(Kit.sized(Kit.button("Send my pod to " + p.name, func(): Net.act("start", [id]); notice("Setting course..."), true), 0, 46))
+		var b := Kit.panel(20)
+		b.custom_minimum_size = Vector2(360, 300)
+		b.add_child(v)
+		b.mouse_entered.connect(func(): focus = id)
+		for ch in v.get_children(): if ch is Label: ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cards.add_child(b)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	var all := Kit.col([Kit.outlined(Kit.label("Where will you land?", 32)), Kit.outlined(Kit.label("You can fly to the other one later.", 16, Color(1, 1, 1, 0.8))), Kit.space(), cards], 8)
+	for i in 2: all.get_child(i).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var m := MarginContainer.new()
+	for k in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + k, 28)
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.add_child(all)
+	r.add_child(m)
+	show_menu(r)
+
+func mouse_free(v: bool) -> void:
+	mouse_is_free = v
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if v else Input.MOUSE_MODE_CAPTURED
+
+# ------------------------------------------------------------------ connecting
+func join(a: String) -> void:
+	address = a
+	state = "connect"
+	notice("Connecting...")
+	var h := a
+	var port: int = Net.PORT
+	if a.count(":") == 1:
+		h = a.get_slice(":", 0)
+		port = int(a.get_slice(":", 1))
+	if Net.join(h, port) != OK: _failed("Could not find the server %s." % a)
+
+func play_here() -> void:
+	own_server = true
+	retry = 40
+	var args := PackedStringArray(["--headless"])
+	if OS.has_feature("editor") or not OS.has_feature("template"): args.append_array(["--path", ProjectSettings.globalize_path("res://")])
+	args.append_array(["--", "--server", "--until-empty", "--data", OS.get_user_data_dir().path_join("my_world")])
+	for k in ["GLOBE_BACKEND_URL", "GLOBE_SERVER_KEY"]: OS.unset_environment(k)
+	OS.create_process(OS.get_executable_path(), args)
+	notice("Starting your world...")
+	state = "connect"
+	await get_tree().create_timer(1.2).timeout
+	join("127.0.0.1")
+
+## The server the launcher signed in for.
+func home_server() -> String: return OS.get_environment("GLOBE_SERVER") if OS.get_environment("GLOBE_SERVER") else "127.0.0.1"
+
+## The sign-in pass goes to that server and nowhere else: any other server could use it to pose as this player.
+func play_token() -> String: return OS.get_environment("GLOBE_PLAY_TOKEN") if launched and not own_server and address == home_server() else ""
+
+func _hello() -> void:
+	retry = 0
+	notice("Entering the world...")
+	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": opt.name if opt.name else "Player", "token": play_token(), "skin": skin_image().save_png_to_buffer()}])
+
+func _failed(why: String) -> void:
+	if state == "connect" and retry > 0:
+		retry -= 1
+		await get_tree().create_timer(0.7).timeout
+		if state == "connect": join(address)
+		return
+	_reset()
+	main_menu(why)
+
+func _reset() -> void:
+	Net.leave()
+	own_server = false
+	if ui.name_ != "": ui.close(false)
+	ents.clear()
+	player.leave()
+	player.hand.visible = false
+	player.crack.visible = false
+	player.target = {}
+	cine.mode = ""
+	if is_instance_valid(cine.stage): cine.stage.queue_free()
+	cine.queue.clear()
+	cine.titles.clear()
+	cine.black.color.a = 0
+	cine.fire.visible = false
+	for id in view.cores: view.cores[id].clear_render()
+	view.cores.clear()
+	view.active = ""
+	inv = []
+	stats = {}
+
+func quit_to_menu() -> void:
+	_reset()
+	if launched: quit()
+	else: main_menu()
+
+func quit() -> void:
+	save_options()
+	Net.leave()
+	await get_tree().create_timer(0.15).timeout
+	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: quit()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
+
+# ------------------------------------------------------------------ server messages
+func _blocks(b: int, d: PackedInt32Array) -> void:
+	var w := view.core(Data.planets[b].id)
+	for i in range(0, d.size(), 4): w.set_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+
+func _msg(k: String, d: Variant) -> void:
+	match k:
+		"welcome":
+			me = d.you; my_id = d.id; my_name = d.name; role = d.role
+			view.time = d.time
+			disc = d.disc; seen = d.seen; nations = d.nations; claims = d.claims
+			player.seq = d.seq
+			player.can_fly = d.mode == "creative"
+			player.avatar.set_skin(d.skin)
+			for id in d.ships: ents.ship(d.ships[id])
+			if d.started:
+				player.place_at(d.b, d.pos)
+				player.yaw = d.yaw
+				show_menu(null)
+				state = "play"
+			elif opt.has("look") and launched: choose_world()
+			else:
+				state = "choose"
+				edit_character()
+		"arrive":
+			arrive = d
+			player.seq = d.seq
+			player.place_at(d.b, d.pos)
+			show_menu(null)
+			state = "intro"
+			cine.intro(Data.planets[d.b].id, d)
+		"tp":
+			player.seq = d.seq
+			if player.veh != "": player.leave()
+			player.place_at(d.b, d.pos)
+		"who": ents.who(d)
+		"gone": ents.gone(d)
+		"chat":
+			ui.say(d[0], d[1], d[2])
+			if d[0] == "" and ui.name_ == "console": ui.console_line("   " + str(d[1]).replace("\n", "\n   "))
+		"inv":
+			inv = d
+			ui.inv_changed()
+		"stats":
+			var m0: String = stats.get("mode", "")
+			stats = d
+			if m0 != d.mode:
+				player.can_fly = d.mode == "creative"
+				if not player.can_fly: player.fly = false
+			if ui.name_ in ["bag", "exchange", "nation"]: ui.inv_changed()
+		"got":
+			ui.toast(d[0], d[1])
+			sfx.play("pop", -9)
+		"crafted": ui.toast(d[0], d[1])
+		"broke":
+			ui.tip("%s broke" % Data.item_name(d))
+			sfx.play("wood", 0, 0.7)
+		"ate": sfx.play("eat")
+		"hurt":
+			ui.flash.color.a = 0.32
+			player.shake = maxf(player.shake, 0.12)
+			sfx.play("hurt")
+		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back."}.get(d, "You woke up at your spawn point."))
+		"box": ui.open_box(d[0], d[1], d.size() > 2)
+		"exchange": ui.open_exchange(d)
+		"tut": ui.set_tut(d)
+		"tut_done":
+			ui.set_tut(null)
+			cine.titles.append({"title": "The worlds are yours", "text": "Tutorial complete. Explore, trade, build, or found a nation."})
+		"disc":
+			if not disc.has(d[0]): disc[d[0]] = {}
+			for q in d[1]: disc[d[0]][q] = 1
+		"discover":
+			seen[d.key] = 1
+			var early: bool = ui.tut != null and ui.tut.n < 2
+			cine.discover(d, opt.cine and not early)
+		"ship": ents.ship(d)
+		"ship_gone": ents.ship_gone(d)
+		"aboard":
+			boarded = now
+			player.third = 1
+			player.board(d.id, d.pilot)
+		"nation":
+			if d[1] == null: nations.erase(d[0])
+			else: nations[d[0]] = d[1]
+			if ui.name_ == "nation": ui.inv_changed()
+		"claim":
+			if d[1] == null: claims.erase(d[0])
+			else: claims[d[0]] = d[1]
+			if ui.name_ == "nation": ui.inv_changed()
+		"invite":
+			ui.invites[d[0]] = [d[1], d[2]]
+			ui.tip("%s invited you to join %s. Press N." % [d[2], d[1]])
+		"fly":
+			player.can_fly = d
+			player.fly = d
+		"role": role = d
+		"time": view.time = d
+		"log": ui.console_line(d)
+		"poof":
+			ents.burst(view.loc(d) + Vector3(0, 0.6, 0), Color(0.95, 0.9, 0.85), 16)
+			sfx.play("pop", 0, 0.6)
+		"kick":
+			_reset()
+			main_menu(d)
+
+func intro_done() -> void:
+	state = "play"
+	player.pitch = 0
+	mouse_free(false)
+
+# ------------------------------------------------------------------ facts for the screens
+func creative() -> bool: return stats.get("mode", "") == "creative"
+func playing() -> bool: return state == "play" and ui.name_ == "" and menu == null and not mouse_is_free
+func playing_hud() -> bool: return state == "play" and menu == null and not cine.holds_player()
+func my_nation() -> Dictionary:
+	for n in nations.values(): if n.members.has(my_id): return n
+	return {}
+func land_name(p: Array) -> String:
+	if view.body < 0: return ""
+	var pl: Dictionary = Data.planets[view.body]
+	if pl.kind == "station": return "Neutral ground"
+	var k := "%d:%d:%d" % [view.body, posmod(int(floor(p[0])), pl.width) >> 5, int(floor(p[2])) >> 5]
+	var cl: Dictionary = claims.get(k, {})
+	if cl.has("nation") and nations.has(cl.nation): return nations[cl.nation].name
+	return cl.name + "'s land" if cl.has("name") else ""
+
+func markers() -> Array:
+	var out := []
+	var v := view
+	var goal: bool = ui.tut != null and ui.tut.type == "talk"
+	var far: bool = v.body < 0 or (player.veh != "" and player.l.y > 400)
+	for p in Data.planets:
+		if p.index == v.body: continue
+		var main: bool = goal and p.id == "meridian"
+		if not far and not main: continue
+		var o: Array = Space.POS[p.id]
+		var rel := Space.diff(o, v.eye_space)
+		var d := rel.length()
+		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - (60.0 if p.kind == "station" else p.radius)), "main": main, "color": Kit.WARM if main else Color.WHITE})
+	if v.body >= 0 and player.veh == "":
+		for s in ents.ships.values():
+			if s.owner == my_id and s.b == v.body:
+				var at := v.loc(s.pos) + Vector3(0, 3, 0)
+				var d := at.distance_to(player.l)
+				if d > 25 and d < 6000: out.append({"name": Data.item(s.item).name, "at": at, "dist": d, "color": Kit.ACCENT})
+	for q in ents.people.values():
+		if q.has("card") and q.veh != "" and q.b == v.body:
+			var at := v.loc(q.pos) + Vector3(0, 3, 0)
+			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
+	return out
+
+# ------------------------------------------------------------------ frame
+func _process(dt: float) -> void:
+	now += dt
+	match state:
+		"menu", "connect", "choose": _backdrop(dt)
+		"play":
+			if player.pos_ok:
+				player.step(dt)
+				cine.camera()
+				view.render(dt, view.cam.position)
+				ents.step(dt)
+	cine.step(dt)
+	ui.step(dt)
+	var fast := clampf(absf(player.speed) / 90.0, 0, 1) if player.veh != "" and state == "play" else 0.0
+	sfx.engine.volume_db = linear_to_db(maxf(0.0001, 0.05 + fast * 0.16)) if player.veh != "" and state == "play" else -80.0
+	sfx.engine.pitch_scale = 0.7 + fast * 0.9
+	var air: float = clampf(player.vel.length() / 45.0, 0, 1) if state == "play" and view.body >= 0 else 0.0
+	sfx.wind.volume_db = linear_to_db(maxf(0.0001, air * 0.3))
+
+var orbit := 0.0
+var look_id := "earth"
+var glide := 1.0
+func _backdrop(dt: float) -> void:
+	orbit += dt * 0.012
+	var id := focus if state == "choose" else "earth"
+	if id != look_id:
+		look_id = id
+		glide = 0.0
+	glide = minf(1.0, glide + dt * 0.8)
+	var p := Space.planet(look_id)
+	var side := Space.SUN.cross(Vector3.UP).normalized()
+	var dir := (Space.SUN + Vector3.UP * 0.35 + side * (0.8 + sin(orbit) * 0.3)).normalized()
+	var r: float = p.radius * ((4.4 if state == "choose" else 2.9) + (1.0 - glide) * (1.0 - glide) * 0.8)
+	var o: Array = Space.POS[look_id]
+	view.set_frame(-1, [o[0] + dir.x * r, o[1] + dir.y * r, o[2] + dir.z * r])
+	var b := Basis.looking_at(-dir, Vector3.UP)
+	b = b * (Basis(Vector3.RIGHT, -0.2) if state == "choose" else Basis(Vector3.UP, 0.24))
+	view.cam.transform = Transform3D(b, Vector3.ZERO)
+	view.cam.fov = 55
+	view.underwater = false
+	view.render(dt, Vector3.ZERO)
+
+# ------------------------------------------------------------------ keys
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		if playing() and not cine.holds_player(): player.mouse(e.relative)
+		return
+	if e is InputEventMouseButton and e.pressed:
+		if cine.mode != "" and cine.holds_player(): cine.input()
+		elif state == "play" and ui.name_ == "" and menu == null:
+			if mouse_is_free: mouse_free(false)
+			elif player.veh == "" and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: pick(posmod(player.slot + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 9))
+			elif e.button_index == MOUSE_BUTTON_LEFT: player.use_wait = maxf(player.use_wait, 0)
+		return
+	if not e is InputEventKey: return
+	var k: Key = e.physical_keycode if e.physical_keycode else e.keycode
+	if not e.pressed:
+		if k == KEY_TAB and ui.name_ == "players": ui.close()
+		return
+	if e.echo: return
+	if cine.mode != "" and cine.holds_player():
+		if state == "intro":
+			if k in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER]: cine.input()
+			return
+		cine.input()
+	if k == KEY_F11:
+		opt.full = not opt.full
+		apply_options()
+	if k == KEY_F2: _picture()
+	if state != "play" or menu != null: return
+	var typing: bool = get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
+	if ui.name_ != "":
+		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation"))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
+			ui.close()
+			get_viewport().set_input_as_handled()
+		return
+	match k:
+		KEY_ESCAPE: ui.open("pause")
+		KEY_E: if player.veh == "": ui.open("bag")
+		KEY_M: ui.open("map")
+		KEY_N: ui.open("nation")
+		KEY_T, KEY_ENTER, KEY_SLASH:
+			ui.open("chat")
+			if k == KEY_SLASH: get_viewport().gui_get_focus_owner().set_deferred("text", "/"); get_viewport().gui_get_focus_owner().set_deferred("caret_column", 1)
+			get_viewport().set_input_as_handled()
+		KEY_QUOTELEFT, KEY_F10:
+			if role == "admin":
+				ui.open("console")
+				get_viewport().set_input_as_handled()
+		KEY_TAB: ui.open("players")
+		KEY_F1: hide_ui = not hide_ui
+		_:
+			if k >= KEY_1 and k <= KEY_9 and player.veh == "": pick(k - KEY_1)
+			else: player.key(k)
+
+func pick(i: int) -> void:
+	player.slot = i
+	player.dig = 0
+	ui.hold_name = 1.6
+	Net.act("slot", [i])
+
+func _picture() -> void:
+	var dir := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Globe")
+	DirAccess.make_dir_recursive_absolute(dir)
+	await RenderingServer.frame_post_draw
+	var path := dir.path_join("globe_%s.png" % Time.get_datetime_string_from_system().replace(":", "-"))
+	if get_viewport().get_texture().get_image().save_png(path) == OK: ui.tip("Picture saved in " + dir)

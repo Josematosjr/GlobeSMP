@@ -1,0 +1,64 @@
+extends Node
+## One small message layer over ENet. The server decides everything that is saved; clients send requests.
+
+signal connected
+signal failed(reason: String)
+signal message(kind: String, data: Variant)
+signal states(data: Array)
+signal blocks(body: int, data: PackedInt32Array)
+signal column(body: int, cx: int, cz: int, data: PackedInt32Array)
+
+const PORT := 24565
+var server: Node = null
+var peer: ENetMultiplayerPeer
+
+func _ready() -> void:
+	multiplayer.connected_to_server.connect(func(): connected.emit())
+	multiplayer.connection_failed.connect(func(): failed.emit("Could not reach the server."))
+	multiplayer.server_disconnected.connect(func(): failed.emit("The server closed the connection."))
+
+func host(port: int, max_players: int) -> int:
+	peer = ENetMultiplayerPeer.new()
+	var e := peer.create_server(port, max_players, 4)
+	if e == OK:
+		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
+		multiplayer.multiplayer_peer = peer
+	return e
+
+func join(host_name: String, port: int) -> int:
+	leave()
+	peer = ENetMultiplayerPeer.new()
+	var e := peer.create_client(host_name, port, 4)
+	if e == OK:
+		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
+		multiplayer.multiplayer_peer = peer
+	return e
+
+func leave() -> void:
+	if peer:
+		peer.close()
+		peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+
+func online() -> bool:
+	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+func act(kind: String, args: Array = []) -> void:
+	if online(): _c_act.rpc_id(1, kind, args)
+func send_state(s: Array) -> void:
+	if online(): _c_state.rpc_id(1, s)
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func _c_act(kind: String, args: Array) -> void:
+	if server: server.on_act(multiplayer.get_remote_sender_id(), kind, args)
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func _c_state(s: Array) -> void:
+	if server: server.on_state(multiplayer.get_remote_sender_id(), s)
+@rpc("authority", "call_remote", "reliable", 0)
+func _s_msg(kind: String, data: Variant) -> void: message.emit(kind, data)
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func _s_states(d: Array) -> void: states.emit(d)
+@rpc("authority", "call_remote", "reliable", 0)
+func _s_blocks(body: int, d: PackedInt32Array) -> void: blocks.emit(body, d)
+@rpc("authority", "call_remote", "reliable", 0)
+func _s_column(body: int, cx: int, cz: int, d: PackedInt32Array) -> void: column.emit(body, cx, cz, d)

@@ -1,0 +1,14 @@
+#!/usr/bin/env python
+env = SConscript("/home/claude/godotengine/godot-cpp/SConstruct") if not ARGUMENTS.get("godot_cpp") else SConscript(ARGUMENTS["godot_cpp"] + "/SConstruct")
+env.VariantDir("build/" + env["platform"], ".", duplicate=0)
+b = "build/" + env["platform"] + "/"
+# Same world on every machine: no fused multiply-add, no fast math.
+env.Append(CCFLAGS=["-ffp-contract=off", "-O3"])
+lite = env.Clone()
+lite.Append(CPPDEFINES=["SQLITE_THREADSAFE=2", "SQLITE_OMIT_LOAD_EXTENSION", "SQLITE_DQS=0"])
+lite.Append(CCFLAGS=["-w"])
+objs = [env.SharedObject(b + "src/" + f) for f in ["world.cpp", "db.cpp", "register.cpp"]] + [lite.SharedObject(b + "sqlite/sqlite3.c")]
+if env["platform"] == "windows":
+    env.Append(LINKFLAGS=["-static", "-static-libgcc", "-static-libstdc++"])
+lib = env.SharedLibrary("../project/bin/globe_core.%s.x86_64%s" % (env["platform"], env["SHLIBSUFFIX"]), objs)
+Default(lib)

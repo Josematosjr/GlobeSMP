@@ -1,0 +1,69 @@
+class_name Sfx
+extends Node
+## Small synthesised sounds, so the prototype has feedback without any audio files.
+
+var lib := {}
+var pool: Array[AudioStreamPlayer] = []
+var engine: AudioStreamPlayer
+var wind: AudioStreamPlayer
+var n := 0
+
+func _ready() -> void:
+	for i in 12:
+		var a := AudioStreamPlayer.new()
+		add_child(a)
+		pool.append(a)
+	lib.stone = make(0.11, func(t, r): return r * exp(-t * 42.0) * 0.7 + sin(t * 1400.0) * exp(-t * 70.0) * 0.3)
+	lib.soft = make(0.13, func(t, r): return r * exp(-t * 30.0) * 0.5, 0.25)
+	lib.wood = make(0.12, func(t, r): return sin(t * 1100.0 * (1.0 - t)) * exp(-t * 38.0) * 0.6 + r * exp(-t * 60.0) * 0.3)
+	lib.glass = make(0.3, func(t, r): return (sin(t * 14000.0) + sin(t * 19300.0) + r) * exp(-t * 16.0) * 0.25)
+	lib.place = make(0.09, func(t, r): return sin(t * 900.0) * exp(-t * 45.0) * 0.7 + r * exp(-t * 90.0) * 0.4)
+	lib.pop = make(0.09, func(t, _r): return sin(t * (2600.0 + t * 26000.0)) * exp(-t * 32.0) * 0.35)
+	lib.click = make(0.04, func(t, _r): return sin(t * 5200.0) * exp(-t * 90.0) * 0.4)
+	lib.splash = make(0.6, func(t, r): return r * exp(-t * 7.0) * 0.6, 0.35)
+	lib.hurt = make(0.22, func(t, r): return sin(t * 900.0 * exp(-t * 5.0)) * exp(-t * 12.0) * 0.7 + r * exp(-t * 30.0) * 0.2)
+	lib.eat = make(0.3, func(t, r): return r * absf(sin(t * 42.0)) * exp(-t * 6.0) * 0.45, 0.4)
+	lib.chime = make(1.6, func(t, _r): return (sin(t * 3290.0) * exp(-t * 3.0) + sin(t * 4930.0) * exp(-maxf(0, t - 0.12) * 3.2) * float(t > 0.12) + sin(t * 6580.0) * exp(-maxf(0, t - 0.24) * 3.0) * float(t > 0.24)) * 0.2)
+	lib.boom = make(2.2, func(t, r): return (r * exp(-t * 2.4) + sin(t * 260.0 * exp(-t)) * exp(-t * 2.0)) * 0.8, 0.12)
+	engine = loop(make(1.0, func(t, r): return sin(t * TAU * 55.0) * 0.35 + sin(t * TAU * 110.0) * 0.2 + sin(t * TAU * 83.0) * 0.12 + r * 0.12, 0.3))
+	wind = loop(make(2.0, func(t, r): return r * (0.5 + 0.2 * sin(t * TAU * 0.5)), 0.05))
+
+func make(sec: float, f: Callable, smooth := 1.0) -> AudioStreamWAV:
+	var rate := 22050
+	var b := PackedByteArray()
+	b.resize(int(sec * rate) * 2)
+	var last := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in b.size() / 2:
+		last = lerpf(last, rng.randf_range(-1, 1), smooth)
+		b.encode_s16(i * 2, int(clampf(f.call(float(i) / rate, last / maxf(0.35, sqrt(smooth))), -1, 1) * 30000))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.data = b
+	return w
+func loop(w: AudioStreamWAV) -> AudioStreamPlayer:
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = w.data.size() / 2
+	var a := AudioStreamPlayer.new()
+	a.stream = w
+	a.volume_db = -80
+	add_child(a)
+	a.play()
+	return a
+
+func play(k: String, vol := 0.0, pitch := 1.0) -> void:
+	if not lib.has(k): return
+	n = (n + 1) % pool.size()
+	pool[n].stream = lib[k]
+	pool[n].volume_db = vol
+	pool[n].pitch_scale = pitch * randf_range(0.93, 1.07)
+	pool[n].play()
+
+static func block_sound(b: Dictionary) -> String:
+	match b.get("pattern", ""):
+		"grass", "noise", "sand", "snow", "leaves", "wool", "plant": return "soft"
+		"log", "planks", "table", "crate": return "wood"
+		"glass", "ice", "crystal", "lamp": return "glass"
+	return "stone"
