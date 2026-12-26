@@ -37,7 +37,7 @@ class Land(Ground):
     def plot(self, x, z, w, d, m=1, at=None, y=None, wall=None, name=None):
         """Levels a plot and gives its ground layer. at: take the height of this spot, such as the road in front of the door. wall: what holds the sides."""
         s = (slice(max(0, x - m), x + w + m), slice(max(0, z - m), z + d + m)); free = self.town[s] & ~self.road[s]
-        h = int(round(float(self.F[at] if at else np.median(self.F[s])))) if y is None else y - self.S
+        mid = float(np.median(self.F[s])); h = int(round(float(np.clip(self.F[at], mid - 5, mid + 3)) if at else mid)) if y is None else y - self.S
         self.F[s] = np.where(free, h, self.F[s]); self.taken[s] = True; self.plots.append((s, h, wall, name)); return self.S + h
 
     def pond(self, mask, level, deep=3, bed="mud", banks=0.45):
