@@ -586,7 +586,7 @@ SELL = dict(tin_ingot=3, silver_ingot=8, bronze_ingot=4, quartz=2, ruby=14, sapp
             wheat=1, sungrain=2, bread=3, sunbread=6, cooked_meat=2, cooked_fish=2, wool=2, lilac_wool=3, leather=2, travel_meal=6)
 BUY = dict(oak_log=4, goldleaf_log=5, glass=5, iron_ingot=12, copper_ingot=9, coal=4, bread=10, travel_meal=20, wool=8, wheat_seeds=5, sungrain_seeds=8, bed=40, chest=20, fuel_cell=30, space_helmet=60, oxygen_tank=120, space_suit=120,
            rubber=30, aluminium_ingot=30, titanium_ingot=60, lumite=70)
-RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), starting_credits=100, tutorial_reward_credits=150, nation_create_cost=500, claim_cost=25, claim_size=32, claims_per_member=8, tax_max_percent=20,
+RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), starting_credits=100, tutorial_reward_credits=150, nation_create_cost=500, claim_cost=25, claim_size=32, claims_per_member=8, plot_size=64, personal_plots=1, nation_plots_per_member=61, nation_free_plots=4, plot_cost=25, tax_max_percent=20,
  sell_prices=SELL, buy_prices=BUY, sell_daily_limit_credits=600, player_trade_fee_percent=0,
  personal_claims_free=1, nation_free_claims=4, claims_must_touch=True, claim_upkeep_per_day=1, unpaid_days_before_claims_lapse=14, lapse_never_deletes_builds=True,
  nation_min_founders=1, nation_name_length=[3, 24], nation_tag_length=[2, 4], nations_per_player=1, roles=["leader", "officer", "citizen"], leader_inactive_days_before_succession=30,

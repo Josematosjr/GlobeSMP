@@ -8,6 +8,7 @@ const SEND_VIEW := 25 ## columns around a player whose edits they are sent
 var store := Store.new()
 var nations: Nations
 var friends: Friends
+var access: Access ## who may do what where: CONTRACTS.md section 8
 var commands: Commands
 var loot: Loot
 var lights: NightLights ## what players built, as seen from space at night
@@ -340,7 +341,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.last = Time.get_ticks_msec()
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
-		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back, "sky": sky})
+		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "land": nations.welcome(p), "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back, "sky": sky})
 	send(p, "lights", lights.everything())
 	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
@@ -714,6 +715,7 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 		p.dirty = true
 		send(p, "disc", [pl.id, fresh])
 		backend.discovered(p, pl.id, fresh)
+		nations.found(p, p.b, fresh)
 	if p.pos[1] < 330:
 		var q := Places.at(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
 		if not q.is_empty(): # its name comes first, the land around it can wait
@@ -1366,7 +1368,7 @@ func act_use(p: Dictionary, a: Array) -> void:
 	for q in parts: if q.use(p, x, y, z, id): return
 	match Data.blocks[id].get("use", ""):
 		"chest", "furnace":
-			if not nations.may_build(p, p.b, x, z) and p.role != "admin":
+			if not access.may_open(p, p.b, x, y, z) and p.role != "admin":
 				tell(p, "This belongs to %s." % nations.owner_name(p.b, x, z), "#ffd27a")
 				return
 			if not boxes.has(key):

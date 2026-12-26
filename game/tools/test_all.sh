@@ -29,7 +29,9 @@ t build ./test_build.sh & e=$!
 t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=$!
 t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
+t land-rules timeout 60 $G --headless --path ../project -- --selftest land & c=$!
+t land ./test_land.sh & d=$!
 t eat ./test_eat.sh & a=$!
 t wardrobe ./test_wardrobe.sh & b=$!
-wait $a || bad=1; wait $b || bad=1
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1
 exit $bad

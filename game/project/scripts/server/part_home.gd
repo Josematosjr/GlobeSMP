@@ -124,10 +124,10 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 	var at := Vector3i(x, y, z)
 	match d.use:
 		"door", "lamp":
-			if not _may(p, at): return true
+			if not _may(p, at, "use"): return true
 			_toggle(p, at, id)
 		"chest", "furnace":
-			if not _may(p, at): return true
+			if not _may(p, at, "open"): return true
 			if d.has("lid") and Pieces.covered(s.world(p.b), at):
 				s.tell(p, "The lid can't open. There is a block on top of it.", "#ffd27a")
 				return true
@@ -192,8 +192,8 @@ func _fall(p: Dictionary) -> void:
 		if p.is_empty(): s.part("drops").lay(q[0], at, Data.base(id), 1)
 		elif p.mode != "creative": for d in s.loot_of(p, id, {}): s.give(p, d[0], d[1])
 
-func _may(p: Dictionary, at: Vector3i) -> bool:
-	if p.role == "admin" or s.nations.may_build(p, p.b, at.x, at.z): return true
+func _may(p: Dictionary, at: Vector3i, what: String) -> bool:
+	if p.role == "admin" or (s.access.may_open(p, p.b, at.x, at.y, at.z) if what == "open" else s.access.may(p, what, p.b, at.x, at.z)): return true
 	s.tell(p, "This belongs to %s." % s.nations.owner_name(p.b, at.x, at.z), "#ffd27a")
 	return false
 

@@ -870,7 +870,7 @@ func _nation_body(v: VBoxContainer) -> void:
 		v.add_child(Kit.row([nm, tag, gov, col]))
 		v.add_child(Kit.row([Kit.label("You have %s. Sell goods at Meridian Station to earn more." % Kit.money(int(c.stats.get("credits", 0))), 14, Kit.DIM), Kit.space(), found]))
 		v.add_child(Kit.head("Your own land", 14, Kit.ACCENT))
-		v.add_child(Kit.row([Kit.label("One free 32 by 32 plot where only you can build.", 14, Kit.DIM), Kit.space(), Kit.button("Claim here", func(): act(["claim"])), Kit.button("Give up this plot", func(): act(["unclaim"]))]))
+		v.add_child(Kit.row([Kit.label("One free plot of 64 by 64 where only you can build.", 14, Kit.DIM), Kit.space(), Kit.button("Claim here", func(): act(["plot"])), Kit.button("Give up my plot", func(): act(["unplot"]))]))
 		if c.nations.size():
 			v.add_child(Kit.head("In the world", 14, Kit.ACCENT))
 			for o in c.nations.values(): v.add_child(Kit.label("%s [%s]  %s, %d citizens" % [o.name, o.tag, o.gov, o.members.size()], 15, Color(o.color).lightened(0.3)))
@@ -878,9 +878,7 @@ func _nation_body(v: VBoxContainer) -> void:
 	var me: String = n.members.get(c.my_id, {}).get("role", "citizen")
 	var lead := me == "leader"
 	v.add_child(title("%s  [%s]" % [n.name, n.tag]))
-	var plots := 0
-	for k in c.claims: if c.claims[k].get("nation") == n.id: plots += 1
-	v.add_child(Kit.label("%s led by %s.  Land %d of %d plots.  Treasury %s" % [n.gov, n.members[n.leader].name, plots, n.members.size() * int(R.claims_per_member), Kit.money(int(n.treasury))], 15, Kit.DIM))
+	v.add_child(Kit.label("%s led by %s.  Land %d of %d plots.  Treasury %s" % [n.gov, n.members[n.leader].name, c.land.held("n:" + n.id) / 4, n.members.size() * int(R.nation_plots_per_member), Kit.money(int(n.treasury))], 15, Kit.DIM))
 	var amount := Kit.field("Credits", "", 110)
 	var land := Kit.row([Kit.button("Claim this land", func(): act(["claim"]), true), Kit.button("Give up this land", func(): act(["unclaim"])), Kit.space(), amount, Kit.button("Deposit", func(): act(["deposit", int(amount.text)]))])
 	if lead: land.add_child(Kit.button("Withdraw", func(): act(["withdraw", int(amount.text)])))

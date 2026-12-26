@@ -11,6 +11,11 @@
  "claim_cost": 25,
  "claim_size": 32,
  "claims_per_member": 8,
+ "plot_size": 64,
+ "personal_plots": 1,
+ "nation_plots_per_member": 61,
+ "nation_free_plots": 4,
+ "plot_cost": 25,
  "tax_max_percent": 20,
  "sell_prices": {
   "tin_ingot": 3,

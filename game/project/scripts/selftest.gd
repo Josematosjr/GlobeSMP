@@ -29,6 +29,7 @@ func _ready() -> void:
 	elif m == "start": TunerTest.run(ok)
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
+	elif m == "land": LandCheck.run(ok)
 	elif m == "aliens": await AliensTest.run(ok, get_tree())
 	else: world()
 	print("RESULT %s (%d failed)" % ["FAILED" if fails else "PASSED", fails])
@@ -390,7 +391,7 @@ func play() -> void:
 	cmd("tp %d 130 %d" % [int(P.pos[0]) + 200, int(P.pos[2])])
 	await rest(0.6)
 	Net.act("nation", ["claim"])
-	ok("claimed land", await wait(func(): return got.has("claim"), 3), str(chat.slice(-1)))
+	ok("claimed land", await wait(func(): return got.has("land"), 3), str(chat.slice(-1)))
 	cmd("setblock ~0 ~5 ~0 water")
 	await rest(1.5)
 	ok("water flows", edits.size() > 40)
@@ -403,7 +404,7 @@ func play() -> void:
 	print(chat[-1])
 
 func second_visit() -> void:
-	ok("remembers me", got.welcome.nations.size() == 1 and got.welcome.claims.size() >= 1 and got.welcome.ships.size() == 1, "%d nations, %d claims, %d ships" % [got.welcome.nations.size(), got.welcome.claims.size(), got.welcome.ships.size()])
+	ok("remembers me", got.welcome.nations.size() == 1 and got.welcome.land.land.size() >= 1 and got.welcome.ships.size() == 1, "%d nations, %d worlds with land, %d ships" % [got.welcome.nations.size(), got.welcome.land.land.size(), got.welcome.ships.size()])
 	ok("bag is saved", await wait(func(): return count("iron_ingot") > 5, 3))
 	var glass := false
 	P.b = got.welcome.b; P.pos = got.welcome.pos; P.seq = got.welcome.seq

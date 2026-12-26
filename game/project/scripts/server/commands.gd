@@ -211,9 +211,7 @@ func run(p: Dictionary, line: String) -> String:
 			return "\n".join(out)
 		"unclaim":
 			if p.is_empty() or p.b < 0: return ""
-			var k: String = s.nations.ckey(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
-			s.nations.claims.erase(k)
-			s.nations.claim_saved(k)
+			s.nations.free_at(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
 			return "Land freed."
 		"history":
 			var out := []

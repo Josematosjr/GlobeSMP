@@ -550,16 +550,26 @@ func _draw_level(l: int, z: float, ask: bool) -> void:
 func _draw_claims(z: float) -> void:
 	if z < 0.04: return
 	var b: int = Data.planet_index[planet]
-	for k in c.claims:
-		var q: PackedStringArray = k.split(":")
-		if int(q[0]) != b: continue
-		var at := at_block(int(q[1]) * 32, int(q[2]) * 32)
-		var box := Rect2(at, Vector2.ONE * maxf(3, 32 * z))
+	var side := Vector2.ONE * maxf(3, Plots.SIZE * z)
+	var all: Dictionary = c.land.by[b]
+	for k in all:
+		var box := Rect2(at_block(Plots.px(k) * Plots.SIZE, Plots.pz(k) * Plots.SIZE), side)
 		if not Rect2(Vector2.ZERO, size).intersects(box): continue
-		var cl: Dictionary = c.claims[k]
-		var col := Color(c.nations[cl.nation].color) if cl.has("nation") and c.nations.has(cl.nation) else Kit.WARM
-		ground.draw_rect(box, Color(col, 0.28))
-		ground.draw_rect(box, Color(col, 0.8), false, 1.0)
+		var o: String = all[k]
+		var col := Color(c.holder(o).get("color", "#ffffff")) if o[0] == "n" else Kit.WARM
+		ground.draw_rect(box, Color(col, 0.22))
+		# a line only where the land ends, so a nation reads as one shape
+		for e in [[1, 0, Vector2(side.x, 0), Vector2(side.x, side.y)], [-1, 0, Vector2.ZERO, Vector2(0, side.y)], [0, 1, Vector2(0, side.y), Vector2(side.x, side.y)], [0, -1, Vector2.ZERO, Vector2(side.x, 0)]]:
+			var n := Plots.beside(b, k, e[0], e[1])
+			if n < 0 or all.get(n, "") != o: ground.draw_line(box.position + e[2], box.position + e[3], Color(col, 0.95), 2.0)
+	for k in c.land.odd[b]: # plots that two owners share since the days of 32 by 32
+		for i in 4:
+			var o: String = c.land.odd[b][k][i]
+			if o == "": continue
+			var box := Rect2(at_block(Plots.px(k) * Plots.SIZE + (i & 1) * 32, Plots.pz(k) * Plots.SIZE + (i >> 1) * 32), side / 2)
+			var col := Color(c.holder(o).get("color", "#ffffff")) if o[0] == "n" else Kit.WARM
+			ground.draw_rect(box, Color(col, 0.22))
+			ground.draw_rect(box, Color(col, 0.95), false, 1.0)
 
 # ------------------------------------------------------------------ marks
 func _spots() -> Array:
