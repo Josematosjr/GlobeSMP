@@ -7,15 +7,16 @@ marks = [l.split() for l in open(folder + "/marks")]
 bots = open(folder + "/bots.log").read()
 bad = 0
 if len(marks) < 2 or "\nBUSY" not in "\n" + bots: sys.exit("SPEED FAILED: the players never got busy (%s)" % folder)
-use, sent, n = {}, {}, 0
+use, sent, n, paces = {}, {}, 0, []
 for c in costs[int(marks[0][1]) + 1:int(marks[1][1])]: # only windows in which everybody was busy from start to end
 	n += 1
+	paces += c.get("paces", [])
 	for k, v in c["use"].items():
 		e = use.setdefault(k, [0.0, 0.0, 0.0])
 		e[0] += v[0]; e[1] += v[1]; e[2] = max(e[2], v[2])
 	for k, v in c["sent"].items(): sent[k] = sent.get(k, 0) + v
 if not n: sys.exit("SPEED FAILED: nothing was measured (%s)" % folder)
-pace = next((float(l.split()[1]) for l in log if l.startswith("PACE ")), 1.0)
+pace = sorted(paces)[len(paces) // 2] if paces else 1.0 # measured once a second, between the work
 slack = max(1.0, pace) # a slower or busier computer than the one the limits were written on
 share = players / 40.0
 whole = "= the whole frame"

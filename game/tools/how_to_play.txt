@@ -13,6 +13,7 @@ FRIENDS
 
 CONTROLLER
   Plug in an Xbox, PlayStation or Nintendo controller and use it: the hints change to its buttons by themselves.
+  Two people on one screen: press Split screen in the launcher. Each needs an account; each then presses a button on their controller.
   Everything works with it, also menus and writing. Start (Menu, Options, +), then Controls shows all buttons.
   D-pad up opens a ring with what has no button of its own: calling your ship, nation, chat, friends.
 
