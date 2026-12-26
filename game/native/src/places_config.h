@@ -21,6 +21,7 @@ inline std::shared_ptr<PlaceBuilder> add_places(Generator &g, const godot::Dicti
 		p.index = I(d, "index", i);
 		p.x = imod(I(d, "x", 0), g.W); p.z = I(d, "z", 0);
 		p.turn = I(d, "turn", 0) & 3;
+		p.fill = I(d, "fill", 0);
 		p.off = d.get("off", false);
 		PackedInt32Array pal = d.get("palette", PackedInt32Array());
 		for (int k = 0; k < pal.size(); k++) p.pal.push_back(uint16_t(pal[k]));
@@ -58,6 +59,7 @@ inline std::shared_ptr<PlaceBuilder> add_places(Generator &g, const godot::Dicti
 		};
 		out->places.push_back(std::move(p));
 	}
+	out->init(g);
 	g.builders.push_back(out);
 	return out;
 }

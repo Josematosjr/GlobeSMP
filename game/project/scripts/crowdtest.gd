@@ -25,6 +25,7 @@ func _ready() -> void:
 	ok("%s connects" % who, await wait(Net.online))
 	Net.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": who, "token": "", "skin": SkinArt.paint(SkinArt.DEFAULT).save_png_to_buffer()}])
 	await wait(func(): return got.has("welcome"))
+	Data.leave_out(got.welcome.off)
 	if not got.welcome.started:
 		Net.act("start", ["earth"])
 		await wait(func(): return got.has("arrive"))

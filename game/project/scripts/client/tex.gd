@@ -101,7 +101,7 @@ static func draw(l: Dictionary, s: int) -> Image:
 					k = 0.95 + 0.06 * r
 					if x % 5 == 0 or y % 5 == 0: k = 0.72
 				"plant": o = Color(0, 0, 0, 0)
-				_: k = 1.0
+				_: o = TexPlaces.px(l, x, y, s, m, r)
 			if l.pattern == "ore":
 				var g := soft(x, y, s + 5, 5)
 				if g > 0.64: o = l.ore; k = 0.9 + 0.25 * r
@@ -117,6 +117,7 @@ static func _plant(im: Image, l: Dictionary, s: int) -> void:
 	var c: Color = l.color
 	var id: String = l.id
 	var green := Color(0.36, 0.55, 0.26)
+	if id.contains("vines"): return TexPlaces.vines(im, c, s)
 	if id == "torch":
 		for y in range(6, 16): for x in [7, 8]: im.set_pixel(x, y, sh(Color(0.5, 0.35, 0.18), 0.9 + 0.2 * h(x, y, s)))
 		for y in range(3, 6): for x in range(6, 10): im.set_pixel(x, y, Color(1, 0.75 + 0.05 * y, 0.35))
