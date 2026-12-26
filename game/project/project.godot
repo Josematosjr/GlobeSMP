@@ -50,4 +50,4 @@ g_time={"type": "float", "value": 0.0}
 g_anchor={"type": "vec3", "value": Vector3(0, 0, 0)}
 g_bend={"type": "vec4", "value": Vector4(50000, 0, 0, 1)}
 g_to_render={"type": "mat4", "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)}
-g_near={"type": "float", "value": 0.0}
+g_near={"type": "vec3", "value": Vector3(0, 0, 0)}
