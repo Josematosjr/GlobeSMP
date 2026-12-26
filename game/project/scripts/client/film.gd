@@ -43,6 +43,11 @@ func _ready() -> void:
 				c.player.yaw = float(a[1])
 				c.player.pitch = float(a[2])
 				c.player.q = Quaternion(Basis(Vector3.UP, c.player.yaw) * Basis(Vector3.RIGHT, c.player.pitch))
+			"at": # at <expression>: look at this place on the screen's map, such as a ship's node.position
+				var to: Vector3 = _ev(rest) - c.view.cam.position
+				c.player.yaw = atan2(-to.x, -to.z)
+				c.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+				await get_tree().process_frame
 			"person": # person 2 1.5 -4 0.3 [helmet suit tank]: one of species 2 beside the player, right 1.5, back -4, turned 0.3
 				var n := Avatar.new()
 				c.view.add_child(n)

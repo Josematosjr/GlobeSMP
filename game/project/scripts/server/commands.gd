@@ -12,7 +12,7 @@ const HELP := {
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
-	"grow": ["[blocks]", "Everything planted around you grows one step"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -116,6 +116,10 @@ func run(p: Dictionary, line: String) -> String:
 			if p.is_empty() or p.b < 0: return "Only in the game."
 			for q in s.parts: if q.has_method("hurry"): return "%d plants grew." % q.hurry(p.b, p.pos[0], p.pos[2], clampf(float(a[0]) if a else 16.0, 1, 64))
 			return ""
+		"flyby":
+			if p.is_empty(): return "Only in the game."
+			var cast: String = s.part("traffic").send_by(p, a[0] if a else "")
+			return "Here they come: %s." % cast if cast else "No ship can pass by here."
 		"weather":
 			if a.is_empty() or (a[0] != "auto" and not Weather.KINDS.has(a[0])): return "Use /weather clear, rain, storm, snow, dust, fog or auto"
 			s.set_sky("" if a[0] == "auto" else a[0])
