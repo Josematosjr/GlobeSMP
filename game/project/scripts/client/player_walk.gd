@@ -102,6 +102,7 @@ func _walk(dt: float) -> void:
 			_off = 1.0
 	_space = up > 0
 	_jump -= dt
+	if not fly: for q in c.parts: q.air(self, dt)
 	var before := l
 	var m := (vel + current(dt, not fly) * (0.45 if ground else 1.0)) * dt # the current
 	if sneak and ground and m.y <= 0: # keep feet on the edge
@@ -115,10 +116,17 @@ func _walk(dt: float) -> void:
 	l = Vector3(o[0], o[1], o[2])
 	var was := ground
 	ground = o[4] < 0
+	if not ground and not fly and vel.y <= 0.0:
+		for q in c.parts:
+			var d: Dictionary = q.deck(self)
+			if d.is_empty() or l.y > d.y + (0.5 if was else 0.05) or before.y < d.y - 1.6: continue
+			l = Vector3(l.x, d.y, l.z) + d.move * Vector3(1, 0, 1)
+			yaw += d.turn
+			ground = true
 	_off = 0.0 if ground else _off + dt
 	if (o[3] != 0 or o[5] != 0) and in_water and up > 0 and not head_wet: vel.y = 7.4 # climb out onto the shore
 	if o[3] != 0: vel.x = 0
-	if o[4] != 0: vel.y = 0
+	if o[4] != 0 or ground: vel.y = 0
 	if o[5] != 0: vel.z = 0
 	if fly and ground and dn > 0 and not c.creative(): fly = false
 	if fly or in_water: peak = l.y

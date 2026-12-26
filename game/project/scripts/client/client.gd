@@ -451,7 +451,7 @@ func _msg(k: String, d: Variant) -> void:
 			ui.flash.color.a = 0.32
 			player.shake = maxf(player.shake, 0.12)
 			sfx.play("hurt")
-		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back."}.get(d, "You woke up at your spawn point."))
+		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back.", "lightning": "Lightning found you. Stormglass nearby would have taken it."}.get(d, "You woke up at your spawn point."))
 		"box": ui.open_box(d[0], d[1], d.size() > 2)
 		"looted": _looted(d[0], d[1], d.size() > 2)
 		"loot_reset":

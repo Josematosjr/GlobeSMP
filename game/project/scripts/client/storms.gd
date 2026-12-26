@@ -75,7 +75,7 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool, d
 	var slot := floori(v.time / Weather.SLOT)
 	if slot != _slot:
 		_slot = slot
-		_due = Weather.strikes(pl, x, z, v.time, v.forced) if pl.breathable else []
+		_due = Weather.strikes(pl, x, z, v.time, v.forced, v.weather.storm if pl.get("floating", false) else -1.0) if pl.breathable else []
 	for s in _due.duplicate():
 		if v.time < s[2]: continue
 		_due.erase(s)
@@ -96,29 +96,37 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool, d
 	var inside: float = maxf(v.weather.rain, maxf(v.weather.snow, v.weather.dust))
 	_ring.visible = _ring.get_meta("any", 0.0) > 0.02 and inside < 0.85 and eye.y < 290.0 and not v.underwater
 	if _ring.visible:
-		_ring.position = Vector3(eye.x, 0, eye.z)
+		var low := Space.sunk(pl, eye.y) # under a sea of clouds there is less room for it
+		_ring.position = Vector3(eye.x, -14.0 if low else 0.0, eye.z)
+		_ring.scale = Vector3(1.0, 0.28, 1.0) if low else Vector3.ONE
 		var c: Color = (m.shade as Color).lerp(m.hor, 0.45) * lerpf(0.62, 1.0, inside)
 		if v.weather.dust > 0.1: c = c.lerp(v.dust_colour(pl), 0.7)
 		_ring_mat.set_shader_parameter("colour", Vector3(c.r, c.g, c.b))
 
 ## A bolt made of blocks from the clouds to the ground, the same one for everybody. Thunder follows with the distance.
+## s: x, z, moment, and the height where it is known.
 func strike(v: View, s: Array, eye: Vector3) -> void:
 	var pl: Dictionary = Data.planets[v.body]
-	var foot := Vector3(Space.wrap_dx(pl, s[0] - (v.ox + eye.x)) + eye.x, maxf(v.here().height_at(int(floorf(s[0])), int(floorf(s[1])), eye.y), Space.SEA), s[1] - v.oz)
+	var foot := Vector3(Space.wrap_dx(pl, s[0] - (v.ox + eye.x)) + eye.x, 0.0, s[1] - v.oz)
+	if s.size() > 3: foot.y = s[3]
+	else: foot.y = maxf(v.here().height_at(int(floorf(s[0])), int(floorf(s[1])), eye.y), Space.SEA if not pl.get("floating", false) else 0.0)
+	var from := 80.0 if Space.sunk(pl, foot.y) else 305.0
+	var wild := clampf((from - foot.y) / 200.0, 0.3, 1.0) # a short one stays slim
 	var far := Vector2(foot.x - eye.x, foot.z - eye.z).length()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(s[2] * 10.0) * 31 + int(s[0])
-	var p := foot + Vector3(rng.randf_range(-40, 40), 305.0 - foot.y, rng.randf_range(-40, 40))
+	var p := foot + Vector3(rng.randf_range(-40, 40) * wild, from - foot.y, rng.randf_range(-40, 40) * wild)
 	var mm := _bolt.multimesh
 	var trunk := 15
 	var fork := Vector3.ZERO
 	for i in mm.instance_count:
 		if i == trunk: p = fork
 		var left := float(trunk - i) if i < trunk else 3.0
-		var to := p + (foot - p) / left + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9)) * float(i != trunk - 1)
-		if i >= trunk: to = p + Vector3(rng.randf_range(4, 13), -rng.randf_range(6, 12), rng.randf_range(-10, 10))
+		var to := p + (foot - p) / left + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9)) * wild * float(i != trunk - 1)
+		if i >= trunk: to = p + Vector3(rng.randf_range(4, 13), -rng.randf_range(6, 12), rng.randf_range(-10, 10)) * wild
 		if i == 6: fork = p
 		var thick := lerpf(1.7, 0.8, i / float(trunk)) if i < trunk else 0.5
+		thick *= lerpf(0.6, 1.0, wild)
 		var d := to - p
 		mm.set_instance_transform(i, Transform3D(Basis.looking_at(d, Vector3.RIGHT) * Basis.from_scale(Vector3(thick, thick, d.length() + thick * 0.5)), (p + to) * 0.5))
 		p = to

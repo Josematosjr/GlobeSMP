@@ -24,7 +24,7 @@ func _ready() -> void:
 			"wait": await get_tree().create_timer(float(a[1])).timeout
 			"until":
 				var t := Time.get_ticks_msec()
-				while not _ev(rest) and Time.get_ticks_msec() - t < 45000: await get_tree().process_frame
+				while not _ev(rest) and Time.get_ticks_msec() - t < float(Main.arg("--patience", "45")) * 1000: await get_tree().process_frame
 			"cmd": Net.act("command", [rest])
 			"act": Net.act(a[1], _ev(rest.substr(a[1].length() + 1)))
 			"fill": # put down this many ships, to see a busy station
@@ -36,6 +36,7 @@ func _ready() -> void:
 				var mine: String = c.ents.ships.keys().reduce(func(x, y): return x if int(x) > int(y) else y)
 				for id in c.ents.ships: if id != mine: c.ents.ships[id].owner = "" # on this screen only: other people's ships
 			"gd": _ev(rest)
+			"check": print("%s  %s" % ["ok  " if _ev(rest.get_slice(" :: ", 1)) else "FAIL", rest.get_slice(" :: ", 0)], "  ", _ev(rest.get_slice(" :: ", 2)) if rest.count(" :: ") > 1 else "") # check <what it says> :: <expression that has to be true> [:: <what to print>]
 			"set": (c.player if a[1] == "p" else c).set(a[2], _ev(rest.split(" ", true, 2)[2]))
 			"go": # body x y z, for a ship or a walker
 				c.player.place_at(Data.planet_index[a[1]] if a[1] != "space" else -1, [float(a[2]), float(a[3]), float(a[4])])
@@ -205,7 +206,7 @@ func _draw_on(v: bool) -> void:
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()
-	if e.parse(s, ["c", "p", "v", "ui"]) != OK:
+	if e.parse(s, ["c", "p", "v", "ui", "data"]) != OK:
 		print("film: ", e.get_error_text(), " in ", s)
 		return null
-	return e.execute([c, c.player, c.view, c.ui], self)
+	return e.execute([c, c.player, c.view, c.ui, Data], self)

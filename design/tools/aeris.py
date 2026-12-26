@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Aeris, the sky world: its planet, landscapes, blocks, items and recipes.
-Usage: aeris.py     writes game/project/data/{planets,blocks,items,recipes}.aeris.json. Then run make_textures.py, make_items.py
+Usage: aeris.py     writes game/project/data/{planets,blocks,items,recipes,animals}.aeris.json. Then run make_textures.py, make_items.py
 and import_design.py; the pictures of its plants are in aeris_art.py. How the land is shaped: game/native/src/sky.h.
 
 Landscapes above the clouds come first; "below" marks those of the storm ground under them. What "land" means here:
@@ -41,7 +41,7 @@ say("skyroot", "Roots like this one hold the islands together.")
 b("liftstone", "Liftstone", "#d884ff", "crystal", 2.2, "pickaxe", 3, light=8, transparent=True)
 say("liftstone", "Weighs less than nothing. Jetpacks, gliders and wind vents need it.")
 b("stormglass", "Stormglass", "#6f8fbe", "crystal", 2.4, "pickaxe", 3, light=2, transparent=True); b("stormglass_charged", "Charged Stormglass", "#8fe0ff", "crystal", 2.4, "pickaxe", 3, light=12, transparent=True)
-say("stormglass", "It drinks lightning. A strike within 24 blocks charges it."); say("stormglass_charged", "Full of lightning. Energy weapons and storm lamps run on it.")
+say("stormglass", "It drinks lightning. Set it under the open sky and wait for a storm."); say("stormglass_charged", "Full of lightning. Energy weapons and storm lamps run on it.")
 it("skysilk", "Skysilk", "#ffe6f6", "cloth", info="Lighter than a feather and very strong. For gliders and clothes.")
 plant("silkbloom", "Silkbloom", "#ffe0f2", D(("silkbloom", 1, 1.0), ("skysilk", 2, 1.0)), form="bush", use="pick", again="silkbloom_bare"); plant("silkbloom_bare", "Silkbloom", "#7fae7a", D(("silkbloom", 1, 1.0)), form="bush", grows_to="silkbloom", grow_minutes=12)
 say("silkbloom", "Glow moths spin their silk in it. Pick it, and it comes back.", places="silkbloom_bare")
@@ -110,6 +110,29 @@ PLANET = dict(id="aeris", name="Aeris", kind="planet", floating=True, parent=Non
   ground=dict(deep=SR, gravel=PA, clay=S, sky_root="skyroot", sky_moss="wildmoss", sky_vine="sky_tendril", sky_vent="wind_vent", sky_ring=SR),
   tagline="Islands over a sea of clouds.", strengths=["Liftstone, stormglass and skysilk grow nowhere else", "Low gravity, and wind that carries you", "Room to build where nobody walks by"], challenges=["One wrong step and you are under the clouds", "The storm ground below is the most dangerous place there is", "No gold or titanium up here"], discover_text="Aeris. Mind the edge.")
 
-for f, l in (("blocks", palette.blocks(B)), ("items", I), ("recipes", R), ("planets", [PLANET])):
+# ------------------------------------------------------------------ animals: gentle above the clouds, dangerous below (server/part_creatures.gd, CONTRACTS.md "Creatures")
+A = []
+def a(id, name, biomes, size, c, c2, body, sp, hp, drops, **k):
+    A.append({**dict(id=id, name=name, planet="aeris", biomes=biomes, size=size, color=c, color2=c2, body=body, speed=sp, health=hp, habitat="land", drops=drops, flees="temper" not in k, priority=2), **k})
+M = lambda n: D(("raw_meat", n, 1.0), ("leather", 1, .7))
+Q = "quadruped"; BLOSSOM, MEADOW, ROOT, CRAG, LIFT = UP; STORM, FEN, SHATTER = DOWN
+a("cloudling", "Cloudling", [BLOSSOM, MEADOW], [.8, 1.1, 1.3], "#fdfbff", "#f3bfe0", Q, 1.5, 8, D(("wool", 2, 1.0), ("raw_meat", 1, 1.0), ("skysilk", 1, .2)), priority=1)
+a("petal_deer", "Petal Deer", [BLOSSOM, ROOT], [.7, 1.7, 1.5], "#f0b4d2", "#fff3f8", Q, 2.6, 10, M(2))
+a("wind_hare", "Wind Hare", [MEADOW, LIFT, BLOSSOM], [.35, .5, .55], "#e6f2dc", "#ffb9cf", Q, 2.8, 3, D(("raw_meat", 1, 1.0)))
+a("crag_goat", "Crag Goat", [CRAG, LIFT], [.7, 1.2, 1.3], "#d9d2ea", "#8f86b4", Q, 2.0, 12, M(2))
+a("ribbonwing", "Ribbonwing", [BLOSSOM, ROOT, LIFT], [.35, .45, .6], "#ff8fc6", "#ffe08a", "bird", 3.0, 3, D(("raw_meat", 1, .6)), habitat="air")
+a("thunderhog", "Thunderhog", [STORM, SHATTER], [1.4, 1.5, 2.2], "#4a4560", "#8fe0ff", Q, 1.6, 30, D(("raw_meat", 3, 1.0), ("leather", 2, 1.0), ("stormglass", 1, .35)), temper="proud", group="night", weight=1.0, space=7, patience=2.4, sight=18, run=4.2,
+  attacks=[dict(do="charge", hit=6), dict(do="slam", hit=5, effect=["stun", .7])])
+a("stormfang", "Stormfang", [STORM, SHATTER], [.75, 1.1, 1.6], "#4d4870", "#9fe4ff", Q, 2.2, 16, D(("leather", 1, 1.0), ("stormglass", 1, .2)), temper="hunter", group="night", weight=1.6, pack=[2, 3], sight=22, run=5.0,
+  attacks=[dict(do="lunge", hit=4), dict(do="bite", hit=3)])
+a("glass_scuttler", "Glass Scuttler", [SHATTER], [1.6, 1.0, 1.4], "#4d6f9e", "#a8f0ff", "crab", 1.6, 26, D(("stormglass", 2, .8), ("quartz", 2, .5)), temper="hunter", group="night", weight=1.0, sight=15, run=3.4,
+  attacks=[dict(do="sweep", hit=5), dict(do="bite", hit=4)])
+a("fen_lurker", "Fen Lurker", [FEN], [1.3, 1.1, 1.4], "#1f6f70", "#9ff5d0", "frog", 1.4, 22, D(("raw_meat", 2, 1.0), ("glow_shroom", 2, .6)), temper="hunter", group="night", weight=1.0, sight=17, run=4.0,
+  attacks=[dict(do="lunge", hit=5, range=[3.0, 10.0]), dict(do="spit", shot="venom", hit=2)])
+a("storm_wisp", "Storm Wisp", [STORM, FEN, SHATTER], [.9, 1.3, .9], "#7a8cff", "#b8f2ff", "jelly", 1.8, 10, D(("skysilk", 1, .5), ("stormglass_charged", 1, .15)), habitat="air", temper="hunter", group="night", weight=.8, sight=20, run=3.4, ring=6,
+  attacks=[dict(do="spit", shot="bolt", hit=3, range=[5.0, 18.0], wind=1.1, rest=3.0), dict(do="touch", hit=2, effect=["stun", .5])])
+for q in BIOMES: q["animals"] = [x["id"] for x in A if q["id"] in x["biomes"]]
+
+for f, l in (("blocks", palette.blocks(B)), ("items", I), ("recipes", R), ("planets", [PLANET]), ("animals", A)):
     json.dump({f: l}, open(f"{OUT}/{f}.aeris.json", "w"), separators=(",", ":"), sort_keys=True)
 print(len(B), "blocks", len(I), "items", len(R), "recipes")

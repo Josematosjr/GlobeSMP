@@ -60,6 +60,7 @@ var plumes := Plumes.new()
 var gusts := Gusts.new()
 var bits := Bits.new()
 var sky_falls := SkyFalls.new()
+var sky_life := SkyLife.new()
 var flecks := Flecks.new() ## leaves, rings on water, bubbles, footprints, sparks
 var _shore: ImageTexture ## how near the land is, for foam
 var _shore_at := Vector2i(1 << 30, 0)
@@ -128,6 +129,7 @@ func _ready() -> void:
 	add_child(storms)
 	add_child(plumes)
 	add_child(sky_falls)
+	add_child(sky_life)
 	add_child(gusts)
 	bits.view = self
 	add_child(bits)
@@ -529,6 +531,7 @@ func vista_set(o: Dictionary) -> void:
 	wish.wind = 0.35
 	for k in o: if wish.has(k) or k == "aurora": wish[k] = float(o[k])
 	wet = wish.rain
+	sky_life.posed = o
 	if o.has("strike"): # lightning that many blocks ahead of a camera looking north
 		storms.strike(self, [ox + cam.position.x + 60.0, oz + cam.position.z - float(o.strike), time], cam.position)
 
@@ -609,7 +612,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	# clouds overhead take the colour out of the light and the sky, but not for somebody above them
 	var under: float = air * (1.0 - smoothstep(300.0, 430.0, eye.y))
 	if sea_of_clouds: vis = lerpf(vis, 1.0, sunk) # the clouds glow there, day and night
-	var gloom: float = clampf(weather.storm * 0.28 + weather.rain * 0.6 + weather.snow * 0.3 + weather.fog * 0.15, 0.0, 0.85) * under
+	var gloom: float = clampf(weather.storm * 0.28 + weather.rain * 0.6 + weather.snow * 0.3 + weather.fog * 0.15, 0.0, 0.85) * under * lerpf(1.0, 0.4, sunk) # it is dark enough below
 	var dusty: float = weather.dust * under
 	env.tonemap_exposure = EXPOSURE * (1.0 - (0.14 * weather.rain + 0.2 * weather.storm) * under)
 	if gloom > 0.0 or dusty > 0.0:
@@ -619,15 +622,15 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		for k in ["zen", "hor", "side", "anti", "white", "under"]: m[k] = (m[k] as Color).lerp(dull, gloom * (0.85 if k == "zen" else 0.7)).lerp(sand, dusty * 0.8)
 		power *= 1.0 - 0.75 * gloom - 0.45 * dusty
 	if storms.flash > 0.0:
-		for k in ["zen", "hor", "side", "anti"]: m[k] = m[k] + Color(0.55, 0.62, 0.8) * storms.flash * under
+		for k in ["zen", "hor", "side", "anti"]: m[k] = m[k] + Color(0.55, 0.62, 0.8) * storms.flash * under * lerpf(1.0, 0.45, sunk)
 	var v3 := func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
 	for k in ["zen", "hor", "side", "anti"]: rs.global_shader_parameter_set("g_" + k, v3.call(m[k]))
 	rs.global_shader_parameter_set("g_glow", Vector4(m.glow.r, m.glow.g, m.glow.b, m.shine * (1.0 - 0.8 * gloom) * (air if not underwater else 1.0)))
 	rs.global_shader_parameter_set("g_sun", sd)
 	rs.global_shader_parameter_set("g_under", (1.0 - 0.7 * gloom) * vis if underwater else 0.0)
-	var thick: float = m.haze * (1.0 + 7.0 * weather.rain + 14.0 * weather.snow + 60.0 * weather.dust + 26.0 * weather.fog + 2.0 * maxf(0.0, weather.ash - 0.45)) / 10000.0
+	var thick: float = m.haze * (1.0 + 7.0 * weather.rain * (1.0 - 0.8 * sunk) + 14.0 * weather.snow + 60.0 * weather.dust + 26.0 * weather.fog + 2.0 * maxf(0.0, weather.ash - 0.45)) / 10000.0
 	if sea_of_clouds: thick += 0.16 * smoothstep(0.0, 0.5, sunk) * smoothstep(1.0, 0.5, sunk) # inside the clouds nobody sees far
-	if sunk > 0.5: thick = maxf(thick, 3.2 / (near_radius() * 32.0)) # nothing is drawn beyond the last blocks there
+	if sunk > 0.5: thick = maxf(thick, 2.6 / (near_radius() * 32.0)) # nothing is drawn beyond the last blocks there
 	if underwater:
 		rs.global_shader_parameter_set("g_haze", Vector4(0.019, 0.0001, 96.0, 1.0))
 		rs.global_shader_parameter_set("g_mist", Vector4(0, 0.1, 96.0, 0))
@@ -760,6 +763,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var plain_light: Vector3 = amb * 1.1 + v3.call(m.sun) * (power * vis * 0.32)
 	plumes.follow(self, pl, eye, outer, plain_light, dt)
 	sky_falls.follow(self, pl, eye, sea_of_clouds and sunk < 0.5, plain_light)
+	sky_life.follow(self, pl if not outer else {}, dt)
 	if not simple: _foam(pl, eye, outer, dt)
 
 ## Foam where the sea meets land, piers and boats: a small picture of the coast around the player for the water shader.

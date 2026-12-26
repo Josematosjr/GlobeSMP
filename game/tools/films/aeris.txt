@@ -1,0 +1,30 @@
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tutorial skip
+cmd time 13
+# Falls through the clouds of Aeris in survival, finds the rising wind and rides it back up. Run by tools/test_aeris.sh.
+cmd tp aeris 42724 40034
+until v.body == 6 and c.playing()
+cmd weather clear
+cmd tp 42724.5 190 40034.5
+until p.l.y > 180 and c.part("aeris").vents.size() > 0
+cmd gamemode survival
+until c.stats.mode == "survival"
+gd p.set("fly", false)
+until p.l.y < 60
+check the clouds catch whoever falls :: c.part("aeris").caught and p.vel.y > -9.5 :: p.vel.y
+until p.ground
+wait 0.5
+check nobody is hurt below :: c.stats.hp > 19.5 and p.l.y < 78 :: [c.stats.hp, p.l.y]
+until c.part("aeris").marks().size() > 0
+check the way up is marked :: c.part("aeris").marks().size() > 0
+cmd tp 42712.5 34 40034.5
+until p.l.y > 155
+check the wind carries people above the clouds :: p.l.y > 150 :: p.l.y

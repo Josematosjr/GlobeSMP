@@ -554,8 +554,10 @@ func _move(a: Dictionary, k: Dictionary, w: GlobeWorld, yaw: float, speed: float
 		if not _may_enter(a, ix, iz): return i > 0
 		if k.habitat == "air":
 			a.x = nx; a.z = nz
-			var over := w.height(ix, iz) + 9.0 + sin(s.time + a.x) * 2.0
-			if a.mood in ["hunt", "rest", "wind"]: over = maxf(a.y + dy + 4.5, w.height(ix, iz) + 1.5)
+			var land := w.height_at(ix, iz, a.y)
+			var over := land + 9.0 + sin(s.time + a.x) * 2.0
+			if a.mood in ["hunt", "rest", "wind"]: over = maxf(a.y + dy + 4.5, land + 1.5)
+			if Space.sunk(Data.planets[a.b], a.y): over = minf(over, maxf(66.0, land + 1.5)) # stays below the clouds
 			a.y = lerpf(a.y, over, minf(1.0, dt / n * (1.0 if a.mood == "roam" else 2.5)))
 			continue
 		var y := _floor(w, ix, int(floor(a.y + 0.2)), iz, k, int(k.get("climb", 1)), 3)

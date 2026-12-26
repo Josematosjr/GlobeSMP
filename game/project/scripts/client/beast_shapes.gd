@@ -55,8 +55,12 @@ const LOOK := {
 	"salmon": [["#f58a80", "#6470b8", "#f9e9e8"]], "tuna": [["#5088da", "#f1f2f8", "#3c66b8"]], "clownfish": [["#fb8a2c", "#fdf6f1", "#3c2a34"]], "angelfish": [["#fccb34", "#2d3a74", "#62a8ea"]],
 	"lantern_salmon": [["#6d70cc", "#ff83a6", "#efe7f6"]], "dolphin": [["#7797d8", "#e4e8f6", "#5f7ec0"]], "blue_whale": [["#4678d6", "#ebedf8", "#365fb4"]], "reef_shark": [["#879dc8", "#f0f1f8", "#6b82b0"]],
 	"manta_ray": [["#44568c", "#eef0f8", "#344272"]], "sail_ray": [["#7284e2", "#efecfa", "#5868c4"]], "jellyfish": [["#d978f2", "#7f86ff", "#f0a6fa"]], "glow_jelly": [["#e06af0", "#7a74ff", "#ffa6f6"]],
-	"squid": [["#d0749f", "#f59abf", "#a9527e"]], "ember_eel": [["#544c62", "#ffa52e", "#ff7a22"]]}
-const SAME := {"shale_boar": "pig"}
+	"squid": [["#d0749f", "#f59abf", "#a9527e"]], "ember_eel": [["#544c62", "#ffa52e", "#ff7a22"]],
+	"cloudling": [["#fdfbff", "#f3bfe0", "#a98fd8"], ["#dbe8ff", "#f7d6e8", "#8f9be0"], ["#ffdff0", "#fff4fa", "#b98ac8"]], "petal_deer": [["#f0b4d2", "#fff3f8", "#ff7fc0", "#b56a94"], ["#c9b6f2", "#fbf6ff", "#b48aff", "#8673c0"]],
+	"wind_hare": [["#e6f2dc", "#ffb9cf"], ["#c4d8f4", "#ffd0dc"]], "crag_goat": [["#d9d2ea", "#8f86b4", "#6f6594", "#f0dcec"]], "ribbonwing": [["#ff8fc6", "#ffe08a", "#fdf6ff", "#9a7cf0"], ["#8fc4ff", "#ffe08a", "#fdf6ff", "#ff8fc6"]],
+	"thunderhog": [["#4a4560", "#8fe0ff", "#2e2a40"]], "stormfang": [["#4d4870", "#9fe4ff", "#2c2844"], ["#36405e", "#c0a8ff", "#222840"]], "glass_scuttler": [["#4d6f9e", "#a8f0ff", "#3a3654"]], "fen_lurker": [["#1f6f70", "#9ff5d0", "#134a50"]],
+	"storm_wisp": [["#7a8cff", "#b8f2ff", "#d9c8ff"]]}
+const SAME := {"shale_boar": "pig", "cloudling": "sheep", "petal_deer": "deer", "wind_hare": "rabbit", "crag_goat": "goat", "thunderhog": "pig", "stormfang": "wolf"}
 const WHITE := Color("#fdfbf8")
 const DARK := Color("#231d26")
 const TW := {"twin": 1} ## the same again on the other side

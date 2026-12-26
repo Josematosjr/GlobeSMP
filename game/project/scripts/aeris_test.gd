@@ -10,6 +10,8 @@ static func run(ok: Callable) -> void:
 	var Main := preload("res://scripts/main.gd")
 	var sheet: String = Main.arg("--sheet")
 	if sheet != "": draw(w, sheet)
+	var at: String = Main.arg("--whales")
+	if at != "": whales(w, float(at.get_slice(",", 0)), float(at.get_slice(",", 1)))
 
 static func draw(w: GlobeWorld, file: String) -> void:
 	var n := 1024
@@ -35,3 +37,15 @@ static func draw(w: GlobeWorld, file: String) -> void:
 	f = w.sky_vents(X + 2800, Z + 200, 900.0)
 	for i in range(0, f.size(), 4): print("vent  %d %d %d up to %d" % [f[i], f[i + 1], f[i + 2], f[i + 3]])
 	for k in found: print("spot  ", k, " ", found[k])
+
+## Whales near a place, for pictures: `--whales x,z`
+static func whales(w: GlobeWorld, x: float, z: float) -> void:
+	var l := SkyLife.new()
+	var pl := Space.planet("aeris")
+	var t0 := Time.get_ticks_usec()
+	l._look(w, pl, x, z, 999)
+	print("looked in %d us, %d whales, %d schools" % [Time.get_ticks_usec() - t0, l._near.size(), l._flocks.size()])
+	for t in l._near.slice(0, 9): print("whale ", SkyLife.place(t, 0.0).map(func(q): return snappedf(q, 0.1)), " round ", int(t.x), " ", int(t.z), " r ", int(t.r))
+	for t in l._flocks.slice(0, 9): print("rays  ", SkyLife.place(t, 0.0).map(func(q): return snappedf(q, 0.1)), " n ", t.n)
+	print("tris ", SkyLife._whale().get_faces().size() / 3, " ", SkyLife._ray().get_faces().size() / 3, " ", SkyLife._moth().get_faces().size() / 3)
+	l.free()

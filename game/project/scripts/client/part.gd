@@ -27,5 +27,7 @@ func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right 
 func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## on foot: what the right button or a key does now, such as "[key:F] Talk". Goes before every other hint; "": no opinion. Asked every frame, keep it fast.
 func allow(_target: Dictionary) -> bool: return false ## the hand may start to break this, although the place is protected. The server decides.
 func attack(_animal: Dictionary, _item: Dictionary) -> void: pass ## the player strikes at an animal
+func air(_p: Player, _dt: float) -> void: pass ## on foot, every frame just before the player moves: wind and the like change _p.vel. Set _p.peak = _p.l.y where a fall should not hurt.
+func deck(_p: Player) -> Dictionary: return {} ## on foot: something that moves and can be stood on, under these feet: {"y", "move": how far it went since the last frame, "turn"}
 func marks() -> Array: return [] ## signs in the world and on the compass: [{"name", "at": Vector3, "dist", "color", "main"}]. Asked every frame, keep it fast. What a player is busy with goes through part_news.gd instead.
 func screens() -> Dictionary: return {} ## screens of this part, opened with c.ui.open(name): {name: {"draw": Callable, "key": Key or 0, "tab": [glyph, title, letter] or left out}}. The key opens and closes it, a tab stands beside Inventory, Map and Nation. Draw into c.ui.center(panel), like Ui._nation().
