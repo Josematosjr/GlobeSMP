@@ -5,6 +5,7 @@ extends RefCounted
 static func run(ok: Callable) -> void:
 	_tools(ok)
 	_air(ok)
+	_cost(ok)
 
 static func _tools(ok: Callable) -> void:
 	var bad := []
@@ -105,3 +106,23 @@ static func _air(ok: Callable) -> void:
 	var earth := Space.planet("earth")
 	var moon := Space.planet("luna")
 	ok.call("wings need air, a jetpack doesn't", Gear.ready(["glider", 1, 900], earth) and not Gear.ready(["glider", 1, 900], moon) and not Gear.ready(["parachute", 1, 0], moon) and Gear.ready(["jetpack", 1, 10], moon) and not Gear.ready(["jetpack", 1, 0], earth) and not Gear.ready(["oxygen_tank", 1, 0], earth))
+
+class Quiet: ## a server that only counts what it would send
+	var players := {}
+	var sent := 0
+	func send(_p: Dictionary, _k: String, _d: Variant = null) -> void: sent += 1
+
+## Forty people in the air at once: half with gliders, half with jetpacks.
+static func _cost(ok: Callable) -> void:
+	var part = load("res://scripts/server/part_gear.gd").new()
+	part.s = Quiet.new()
+	for i in 40:
+		var id: String = ["glider", "jetpack"][i % 2]
+		var inv := []
+		inv.resize(Game.EQUIP)
+		inv[38] = [id, 1, 600]
+		part.s.players[i] = {"ready": true, "started": true, "gear": Gear.kind_of(inv[38]), "gear_at": 0, "gear_use": 0.0, "gear_told": 0.0, "gear_kept": 0.0, "anim": [Avatar.GLIDE, Avatar.JET][i % 2], "veh": "", "mode": "survival", "inv": inv, "slot": 0, "dirty": false, "inv_dirty": false}
+	var t := Time.get_ticks_usec()
+	for i in 50: part.step(0.2) # the server asks five times a second
+	var ms := (Time.get_ticks_usec() - t) / 1000.0 / 10.0
+	ok.call("forty flying players cost next to nothing", ms < 5.0 and part.s.players[1].inv[38][2] == 500 and part.s.players[0].inv[38][2] == 590, "%.2f ms a second, %.1f short messages a second each" % [ms, part.s.sent / 10.0 / 40.0])
