@@ -48,11 +48,18 @@ static func run(ok: Callable) -> void:
 	var at := PackedFloat64Array()
 	var wide_: float = Data.planets[0].width
 	for i in 300: beasts[i + 5] = {"kind": randi() % Data.animals.size(), "x": fposmod(randf_range(-300, 300), wide_), "y": randf() * 90, "z": randf_range(20000, 20600), "yaw": randf_range(-20, 20), "hurt": randf() * 6.0, "look": randi() % 8}
+	for id in beasts: if id % 7 == 0: beasts[id].merge({"held": things.pick_random(), "off": things.pick_random() if id % 2 else "", "bits": randi() & 0xffffffff, "pitch": randf_range(-1.5, 1.5)})
 	var bytes := PackedByteArray()
 	bytes.resize(300 * Report.BEAST)
+	var n := 0
 	for id in beasts:
-		Report.put_beast(bytes, (id - 5) * Report.BEAST, id, beasts[id])
+		Report.put_beast(bytes, n * Report.BEAST, id, beasts[id])
 		at.append_array([beasts[id].x, beasts[id].z])
+		n += 1
+		if not beasts[id].has("held"): continue
+		Report.put_arms(bytes, n * Report.BEAST, beasts[id], beasts[id].bits)
+		at.append_array([beasts[id].x, beasts[id].z])
+		n += 1
 	var eyes := PackedFloat64Array([10.0, 20100.0, wide_ - 40.0, 20300.0, 5000.0, 20300.0])
 	var lots := GlobeWorld.share_near(eyes, at, bytes, Report.BEAST, wide_, 90.0)
 	right = true
@@ -63,6 +70,8 @@ static func run(ok: Callable) -> void:
 		for e in have:
 			var a: Dictionary = beasts[e[0]]
 			if e[1] != a.kind or absf(e[2] - a.x) > 0.002 or absf(e[3] - a.y) > 0.002 or absf(e[4] - a.z) > 0.002 or absf(angle_difference(e[5], a.yaw)) > 0.001 or absf(e[6] - a.hurt) > 0.02 or e[7] != a.look: right = false
+			if e.size() != (12 if a.has("held") else 8): right = false
+			elif a.has("held") and (e[8] != a.held or e[9] != a.off or e[10] != a.bits or absf(e[11] - a.pitch) > 0.001): right = false
 	ok.call("creatures within 90 blocks arrive as they were, across the seam too", right and lots[0].size() > 0 and lots[1].size() > 0 and lots[2].is_empty(), "%d and %d" % [lots[0].size() / Report.BEAST, lots[1].size() / Report.BEAST])
 
 ## The rule in plain words: the unseen only for their like; the same world or space, those far away less often, other worlds once a second.

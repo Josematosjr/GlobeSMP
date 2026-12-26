@@ -678,6 +678,7 @@ func _animals_for(who: PackedFloat64Array) -> Array:
 		var text := PackedByteArray()
 		text.resize(beasts[b].size() * Report.BEAST)
 		var n := 0
+		var npc = part("combat").npc
 		for id in beasts[b]:
 			var a: Dictionary = beasts[b][id]
 			if (a.still or a.wait > 0) and (ticks + id) % 3: continue
@@ -685,6 +686,11 @@ func _animals_for(who: PackedFloat64Array) -> Array:
 			at.append(a.x)
 			at.append(a.z)
 			n += 1
+			if a.has("held"): # a fighter, see server/fighter_brain.gd
+				Report.put_arms(text, n * Report.BEAST, a, npc.bits(a))
+				at.append(a.x)
+				at.append(a.z)
+				n += 1
 		var got := GlobeWorld.share_near(eyes, at, text, Report.BEAST, Data.planets[b].width, 90.0)
 		for i in here.size(): out[here[i]] = got[i]
 	return out

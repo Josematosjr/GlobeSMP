@@ -987,7 +987,7 @@
      "count": 1
     },
     {
-     "item": "cooked_meat",
+     "item": "#cooked_meats",
      "count": 1
     }
    ],
@@ -3382,7 +3382,7 @@
    "station": "crafting_table",
    "in": [
     {
-     "item": "cooked_fish",
+     "item": "#cooked_fishes",
      "count": 1
     },
     {
@@ -3455,7 +3455,7 @@
      "count": 2
     },
     {
-     "item": "raw_fish",
+     "item": "#fishes",
      "count": 1
     }
    ],

@@ -1,11 +1,13 @@
 class_name CreatureSheet
 ## Pictures of creatures without starting a game: `-- --windowed --selftest creatures --sheet file.png [--only shade,kraken]`.
 ## Four pictures each: standing, on its way, getting ready to strike, striking. All enemies when --only is left out.
+## With `--afar` people-shaped ones stand front and back, first as they look close up, then in the light version for a distance.
 
 static func draw(path: String, tree: SceneTree) -> void:
 	await tree.process_frame
 	var only: String = preload("res://scripts/main.gd").arg("--only")
 	var list: Array = (Data.animals + SkyLife.GIANTS).filter(func(k): return k.id in only.split(",") if only else k.has("attacks") and k.attacks and k.has("name"))
+	var afar := "--afar" in OS.get_cmdline_user_args()
 	var cell := Vector2i(360, 270)
 	var im := Image.create(cell.x * 4, cell.y * list.size(), false, Image.FORMAT_RGBA8)
 	var v := SubViewport.new()
@@ -48,11 +50,16 @@ static func draw(path: String, tree: SceneTree) -> void:
 		floor_.visible = k.habitat != "water"
 		var tris := 0
 		for i in 4:
-			var b := Beast.new(Data.animals.find(k) if k in Data.animals else -1 - SkyLife.GIANTS.find(k), 0)
+			var b := Beast.make(Data.animals.find(k) if k in Data.animals else -1 - SkyLife.GIANTS.find(k), n if k.get("body") == "person" else 0)
 			v.add_child(b)
 			b.dress(0, true)
-			tris = b.sh.s.tris
+			tris = b.sh.s.tris if b.sh else (b as PersonBeast).man.near_mesh.mesh.surface_get_array_index_len(0) / 3
+			if b is PersonBeast and k.has("arms"): b.arms(k.arms[i % k.arms.size()], k.get("offs", [""])[i % k.get("offs", [""]).size()])
 			b.rotation.y = [0.65, 1.5, 0.75, 0.35][i]
+			if afar and b is PersonBeast:
+				b.rotation.y = [0.5, 0.5, 2.7, 2.7][i]
+				(b as PersonBeast).man.near_mesh.visible = i % 2 == 0
+				if i % 2: (b as PersonBeast).man.far_mesh.visibility_range_begin = 0.0
 			var a: Dictionary = k.attacks[0] if k.get("attacks") else {"do": "bite"}
 			if k.id == "sky_whale": b.get_child(0).add_sibling(_garden())
 			for f in 40: b.move(0.03, float(k.get("speed", 1.5)) if i == 1 else 0.0, 0.0)
@@ -64,7 +71,7 @@ static func draw(path: String, tree: SceneTree) -> void:
 				b.strike(a.do)
 				for f in 3: b.move(0.03, 0.0, 0.0)
 			cam.look_at_from_position(Vector3(0.0, float(k.size[1]) * 0.5 + big * 0.75, big * 2.9), Vector3(0, float(k.size[1]) * 0.45, 0))
-			tag.text = "%s  %d triangles, %d wide" % [k.id, tris, b.sh.s.width] if i == 0 else ["", k.habitat, a.do, "strikes"][i]
+			tag.text = "%s  %d triangles, %d wide" % [k.id, tris, b.sh.s.width if b.sh else 0] if i == 0 else ["", k.habitat, a.do, "strikes"][i]
 			for f in 3: await RenderingServer.frame_post_draw
 			var shot := v.get_texture().get_image()
 			shot.convert(im.get_format())
