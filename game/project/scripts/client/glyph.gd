@@ -22,6 +22,7 @@ const ART := {
 	"light": ["   yyy   ", "  yOOOy  ", " yOOOOOy ", " yOOGOOy ", " yOOOOOy ", "  yOOOy  ", "   ggg   ", "   ggg   ", "    g    "],
 	"water": ["    c    ", "   ccc   ", "   cCc   ", "  cCccc  ", " ccCcccc ", " cCccccn ", " cccccnn ", "  ccnnn  ", "   nnn   "],
 	"fuel": ["    r    ", "   rr    ", "   ryr   ", "  ryyrr  ", " rryyyr  ", " ryyOyyr ", " ryOOOyr ", "  rOOyr  ", "   rrr   "],
+	"skull": ["  GGGGG  ", " GGGGGGG ", "GGGGGGGGG", "GrrGGGrrG", "GrrGGGrrG", "GGGG#GGGG", " GGGGGGG ", "  G G G  ", "  G G G  "],
 	"seat": ["gg       ", "gG       ", "gG       ", "gG       ", "gGGGGGg  ", "gGGGGGg  ", " ggggggg ", " g    g  ", " g    g  "],
 	"box": ["bbbbbbbbb", "booobooob", "booobooob", "bbbbybbbb", "boooyooob", "booooooob", "booooooob", "booooooob", "bbbbbbbbb"],
 	"leaf": ["      ll ", "    llLl ", "   lLLll ", " llLLLl  ", " lLLlLl  ", " lLlLl   ", " llLl    ", " llll    ", "ll       "],

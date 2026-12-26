@@ -17,16 +17,16 @@ const DOES := {
 	"scope": ["scope", "scope", "point_up"], "wait": ["shift", "tap_foot", "check_wrist", "look_up", "crossed", "yawn", "tablet", "idle", "stretch"], "dance": ["dance_step", "dance_arms", "dance_twist", "dance_robot", "dance_spin", "dance_step", "clap"],
 	"sweep": ["sweep", "sweep", "sweep", "lean_broom"], "water": ["water", "water", "kneel_plants"], "stack": ["stack"], "lift": ["stack"], "deliver": ["deliver"], "weld": ["weld", "weld", "inspect", "wipe"], "hammer": ["hammer", "hammer", "inspect", "wipe"],
 	"guard": ["attention", "behind", "look_round", "attention", "shift"], "greet": ["welcome", "tablet", "idle", "wave", "look_round"], "sell": ["sell_call", "sell_sort", "sell_offer", "sell_count", "hips", "crossed", "sell_sort"],
-	"sing": ["sing", "sing", "sing_big"], "strum": ["strum"], "drum": ["drum"], "keys": ["keys"], "signal": ["signal_in", "signal_side", "signal_rest", "signal_in"], "play": ["jump", "tease", "puff", "laugh", "cheer"], "chat": ["idle", "look_round", "tablet"],
+	"sing": ["sing", "sing", "sing_big"], "strum": ["strum"], "drum": ["drum"], "keys": ["keys"], "signal": ["signal_in", "signal_side", "signal_rest", "signal_in"], "play": ["jump", "tease", "puff", "laugh", "cheer"], "chat": ["idle", "look_round", "tablet"], "lurk": ["crossed", "crossed", "look_round", "behind", "check_wrist", "shift", "tap_foot"],
 }
 const TELLS := ["talk", "explain", "tell_big", "talk", "whisper", "point"]
 const HEARS := ["listen", "nod", "laugh", "listen", "crossed", "hips", "shrug", "shake"]
 const TELLS_SAT := ["sit_talk", "sit_tell", "sit_talk"]
 const HEARS_SAT := ["sit_nod", "sit_laugh", "sit", "sit_nod", "sit_back"]
-const LONG := {"chat": 4.8, "sit": 9.0, "cafe": 6.0, "lotus": 18.0, "dance": 4.8, "sing": 9.6, "guard": 9.0, "type": 7.2, "sell": 6.4, "play": 2.6, "browse": 5.4} ## seconds of one move, else 7
+const LONG := {"lurk": 9.0, "chat": 4.8, "sit": 9.0, "cafe": 6.0, "lotus": 18.0, "dance": 4.8, "sing": 9.6, "guard": 9.0, "type": 7.2, "sell": 6.4, "play": 2.6, "browse": 5.4} ## seconds of one move, else 7
 const MUSIC := ["dance", "sing", "strum", "drum", "keys"] ## these keep the beat
 const ASLEEP := ["sit_nap", "lotus", "float", "scope", "weld"] ## and these don't look up
-const JOB_WALK := {"sweeper": "walk_broom", "porter": "walk_carry", "guard": "march", "patrol": "march", "gardener": "walk", "mechanic": "swagger"}
+const JOB_WALK := {"sweeper": "walk_broom", "porter": "walk_carry", "guard": "march", "patrol": "march", "shady": "stroll", "gardener": "walk", "mechanic": "swagger"}
 const JOB_LOOK := {"guard": {"outfit": 9, "c1": 14, "head": 3, "shoulder": 1}, "patrol": {"outfit": 9, "c1": 14, "head": 6, "head_c": 14, "shoulder": 2}, "docker": {"outfit": 14, "c1": 8, "head": 6, "head_c": 8, "ear_gear": 1}, "sweeper": {"outfit": 14, "c1": 17, "head": 6, "head_c": 17},
 	"gardener": {"outfit": 14, "c1": 19, "neck": 0}, "porter": {"outfit": 7, "waist": 1, "head": 0}, "mechanic": {"outfit": 3, "head": 2}, "seller": {"outfit": 4}, "kid": {"height": 4, "beard": 0, "back": 0, "waist": 0}}
 
@@ -263,6 +263,8 @@ func _body(a: AlienRound) -> Body:
 	b.yaw = a.yaw
 	add_child(b.node)
 	b.node.wear(look_of(a))
+	var glare: Array = AlienRound.texts().get("eyes", {}).get(a.job, []) # eyes that shine in the dark
+	if glare.size(): b.node.mat.set_shader_parameter("glare", Color(glare[a.i % glare.size()]).srgb_to_linear())
 	if a.doing() == "sell" and a.acts[0][9].is_empty(): b.node.stand_on("step")
 	if a.doing() == "drum": b.node.stand_on("drums")
 	if not a.card.is_empty(): b.label = _label(b.node, a.card.name)
@@ -272,7 +274,9 @@ static func look_of(a: AlienRound) -> Dictionary:
 	var sp := -1
 	for n in Look.SPECIES.size(): if Look.SPECIES[n].id == a.card.get("species", ""): sp = n
 	var o := Look.random(7100 + a.i * 13, sp, int(a.card.get("gender", -1)))
-	if a.card.is_empty() and JOB_LOOK.has(a.job): _put(o, JOB_LOOK[a.job])
+	var looks: Array = AlienRound.texts().get("looks", {}).get(a.job, []) # several for a job: everybody gets one of them
+	if a.card.is_empty() and looks.size(): _put(o, looks[a.i % looks.size()])
+	elif a.card.is_empty() and JOB_LOOK.has(a.job): _put(o, JOB_LOOK[a.job])
 	elif a.job == "kid": _put(o, JOB_LOOK.kid)
 	_put(o, a.card.get("look", {}))
 	return o
@@ -430,7 +434,7 @@ func _sounds(dt: float, eye: Vector3) -> void:
 		var list := order.filter(func(b): return b.node.visible and b.wants and b.far < 260.0 and b.said == null and not b.who.walks and lines.has(b.who.doing()) and not (talk and talk.who == b) and b.node.move not in ASLEEP)
 		if list.size():
 			var b: Body = list.pick_random()
-			var of: Array = lines[b.who.doing()]
+			var of: Array = lines.get(b.who.job + ":" + b.who.doing(), lines[b.who.doing()])
 			say(b, of.pick_random(), 2.8)
 	_spark -= dt
 	if _spark <= 0.0:
