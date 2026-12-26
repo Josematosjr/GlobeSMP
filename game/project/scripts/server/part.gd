@@ -53,3 +53,6 @@ func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any 
 func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
 func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
 func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd
+func loaded(_p: Dictionary) -> void: pass ## a player's save was read, before they are put into the world and told about it
+func stops(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a request of a player ("break", "drop", "trade", ...) before anybody deals with it. True: it doesn't happen. Call s.undo() for blocks.
+func tied(_p: Dictionary) -> String: return "" ## why this player can't be taken elsewhere now (a game, a fight, a hunt), as a sentence for them. "": nothing against it.

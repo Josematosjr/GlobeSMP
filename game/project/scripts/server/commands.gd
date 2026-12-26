@@ -49,6 +49,7 @@ func run(p: Dictionary, line: String) -> String:
 		"spawn":
 			if p.is_empty() or p.spawn.is_empty(): return ""
 			if p.tut >= 0 and not admin: return "Finish the tutorial first."
+			for q in s.parts: if q.tied(p) != "": return q.tied(p)
 			var bed: Dictionary = s.waking(p)
 			if bed.is_empty(): bed = p.spawn
 			s.teleport(p, bed.b, bed.pos)
@@ -75,6 +76,7 @@ func run(p: Dictionary, line: String) -> String:
 			return "Gave %d %s to %s." % [n, Data.item_name(a[1]), q.name]
 		"tp":
 			if p.is_empty(): return "Only in the game."
+			for q in s.parts: if q.tied(p) != "": return q.tied(p)
 			if a.size() == 1 and Data.planet_index.has(a[0]):
 				var b: int = Data.planet_index[a[0]]
 				if a[0] == "meridian": s.station.move(p, Station.spawn(), Station.data().spawn.yaw)
@@ -102,6 +104,7 @@ func run(p: Dictionary, line: String) -> String:
 		"bring":
 			var q: Dictionary = me.call(0) if a.size() == 1 else {}
 			if q.is_empty() or p.is_empty() or p.b < 0: return "Player not found."
+			for r in s.parts: if r.tied(q) != "": return "%s can't come now." % q.name
 			s.teleport(q, p.b, p.pos)
 			return "Brought %s here." % q.name
 		"time":
