@@ -152,16 +152,16 @@ struct Corners {
 		a = uint8_t(u * 17.0f + 0.5f); b = uint8_t(v * 17.0f + 0.5f);
 	}
 };
-inline void draw_model(const BlockDef &d, uint8_t links, int x, int y, int z, const Corners &lit, Geo &g) {
+inline void draw_model(const BlockDef &d, uint8_t links, int x, int y, int z, const Corners &lit, Geo &g, int turn) {
 	if (d.model >= REG.models.size() || !REG.models[d.model]) return;
-	const uint8_t own = turn_faces(links, (4 - d.turn) & 3);
+	const uint8_t own = turn_faces(links, (4 - turn) & 3);
 	for (const ModelDef::Part &p : REG.models[d.model]->parts) {
 		if (!shown(own, p.need, p.not_)) continue;
 		const int32_t at = int32_t(g.pos.size() / 3);
 		for (const ModelDef::Corner &c : p.v) {
 			float px = c.p[0], pz = c.p[2], n[3] = { float(c.n[0]), float(c.n[1]), float(c.n[2]) };
-			turn_point(px, pz, d.turn);
-			turn_point(n[0], n[2], d.turn, 0.0f);
+			turn_point(px, pz, turn);
+			turn_point(n[0], n[2], turn, 0.0f);
 			uint8_t k[4] = { c.rgb[0], c.rgb[1], c.rgb[2], c.kind };
 			if (c.tint) for (int j = 0; j < 3; j++) k[j] = uint8_t(int(k[j]) * int(d.tint[c.tint - 1] >> (16 - 8 * j) & 255) / 255);
 			uint8_t s, l;
@@ -603,8 +603,10 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 							}
 							c.s[k] = float(a) / n; c.l[k] = std::max(float(b) / n, float(d.light) * 0.8f);
 						}
-						draw_model(d, links, x, y, z, c, out.g[G_MODEL]);
-						if (const BlockDef *r = rug_under(i)) draw_model(*r, links_from(*r), x, y, z, c, out.g[G_MODEL]);
+						int turn = d.turn;
+						if (d.look) for (int t : { 0, 2, 1, 3 }) if (!opaque(i + DI[FACE_TURN[(d.turn + t) & 3][4]])) { turn = (d.turn + t) & 3; break; } // same in Pieces.facing
+						draw_model(d, links, x, y, z, c, out.g[G_MODEL], turn);
+						if (const BlockDef *r = rug_under(i)) draw_model(*r, links_from(*r), x, y, z, c, out.g[G_MODEL], r->turn);
 					}
 					continue;
 				}

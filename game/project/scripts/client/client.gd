@@ -371,6 +371,8 @@ func _loot_look(w: GlobeWorld, spots: Dictionary) -> void:
 		w.remote_block(at.x, at.y, at.z, spots[at])
 
 func _looted(b: int, d: PackedInt32Array, just_now: bool) -> void:
+	if just_now and b == view.body: # the lid opens before it stays open
+		for q in parts: if q.has_method("lid"): q.lid(Vector3i(d[0], d[1], d[2]), true, d[3])
 	if not looted.has(b): looted[b] = {}
 	for i in range(0, d.size(), 4):
 		var k := Vector2i(d[i] >> 5, d[i + 2] >> 5)

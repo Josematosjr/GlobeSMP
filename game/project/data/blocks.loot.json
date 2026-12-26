@@ -5,10 +5,9 @@
    "id": "loot_crate",
    "name": "Supply Crate",
    "color": "#8a6a45",
-   "pattern": "loot",
-   "shape": "cube",
+   "shape": "model",
    "solid": true,
-   "transparent": false,
+   "transparent": true,
    "light": 6,
    "hardness": -1,
    "tool": null,
@@ -18,16 +17,37 @@
    "admin": true,
    "grade": "crate",
    "open": false,
-   "trim": "#5a4630"
+   "trim": "#5a4630",
+   "look": true,
+   "boxes": [
+    [
+     1,
+     0,
+     1.4,
+     15,
+     13,
+     14.8
+    ]
+   ],
+   "model": "loot_crate",
+   "lid": "loot_crate_lid",
+   "pivot": [
+    8,
+    8.6,
+    1.6
+   ],
+   "on": {
+    "model": "loot_crate_box",
+    "light": 0
+   }
   },
   {
    "id": "loot_crate_open",
    "name": "Supply Crate (opened)",
    "color": "#8a6a45",
-   "pattern": "loot",
-   "shape": "cube",
+   "shape": "model",
    "solid": true,
-   "transparent": false,
+   "transparent": true,
    "light": 0,
    "hardness": -1,
    "tool": null,
@@ -37,16 +57,27 @@
    "admin": true,
    "grade": "crate",
    "open": true,
-   "trim": "#5a4630"
+   "trim": "#5a4630",
+   "look": true,
+   "boxes": [
+    [
+     1,
+     0,
+     1.4,
+     15,
+     13,
+     14.8
+    ]
+   ],
+   "model": "loot_crate_open"
   },
   {
    "id": "loot_chest",
    "name": "Old Chest",
    "color": "#7a4526",
-   "pattern": "loot",
-   "shape": "cube",
+   "shape": "model",
    "solid": true,
-   "transparent": false,
+   "transparent": true,
    "light": 8,
    "hardness": -1,
    "tool": null,
@@ -56,16 +87,37 @@
    "admin": true,
    "grade": "chest",
    "open": false,
-   "trim": "#d9a441"
+   "trim": "#d9a441",
+   "look": true,
+   "boxes": [
+    [
+     1,
+     0,
+     1.4,
+     15,
+     13,
+     14.8
+    ]
+   ],
+   "model": "loot_chest",
+   "lid": "loot_chest_lid",
+   "pivot": [
+    8,
+    8.6,
+    1.6
+   ],
+   "on": {
+    "model": "loot_chest_box",
+    "light": 0
+   }
   },
   {
    "id": "loot_chest_open",
    "name": "Old Chest (opened)",
    "color": "#7a4526",
-   "pattern": "loot",
-   "shape": "cube",
+   "shape": "model",
    "solid": true,
-   "transparent": false,
+   "transparent": true,
    "light": 0,
    "hardness": -1,
    "tool": null,
@@ -75,16 +127,27 @@
    "admin": true,
    "grade": "chest",
    "open": true,
-   "trim": "#d9a441"
+   "trim": "#d9a441",
+   "look": true,
+   "boxes": [
+    [
+     1,
+     0,
+     1.4,
+     15,
+     13,
+     14.8
+    ]
+   ],
+   "model": "loot_chest_open"
   },
   {
    "id": "loot_vault",
    "name": "Sealed Vault",
    "color": "#454a5e",
-   "pattern": "loot",
-   "shape": "cube",
+   "shape": "model",
    "solid": true,
-   "transparent": false,
+   "transparent": true,
    "light": 10,
    "hardness": -1,
    "tool": null,
@@ -94,16 +157,37 @@
    "admin": true,
    "grade": "vault",
    "open": false,
-   "trim": "#8b5cf6"
+   "trim": "#8b5cf6",
+   "look": true,
+   "boxes": [
+    [
+     0.6,
+     0,
+     1,
+     15.4,
+     14,
+     15
+    ]
+   ],
+   "model": "loot_vault",
+   "lid": "loot_vault_lid",
+   "pivot": [
+    8,
+    9.4,
+    1.4
+   ],
+   "on": {
+    "model": "loot_vault_box",
+    "light": 0
+   }
   },
   {
    "id": "loot_vault_open",
    "name": "Sealed Vault (opened)",
    "color": "#454a5e",
-   "pattern": "loot",
-   "shape": "cube",
+   "shape": "model",
    "solid": true,
-   "transparent": false,
+   "transparent": true,
    "light": 0,
    "hardness": -1,
    "tool": null,
@@ -113,7 +197,19 @@
    "admin": true,
    "grade": "vault",
    "open": true,
-   "trim": "#8b5cf6"
+   "trim": "#8b5cf6",
+   "look": true,
+   "boxes": [
+    [
+     0.6,
+     0,
+     1,
+     15.4,
+     14,
+     15
+    ]
+   ],
+   "model": "loot_vault_open"
   }
  ]
 }

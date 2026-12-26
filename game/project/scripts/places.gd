@@ -88,4 +88,4 @@ static func placed(w: GlobeWorld, x: int, y: int, z: int) -> int:
 
 ## May a visitor break this block of a protected place? Only the torches visitors brought.
 static func may_take(w: GlobeWorld, x: int, y: int, z: int) -> bool:
-	return Data.blocks[maxi(0, w.get_block(x, y, z))].id in HANDY and placed(w, x, y, z) >= 0
+	return Data.base(maxi(0, w.get_block(x, y, z))) in HANDY and placed(w, x, y, z) >= 0

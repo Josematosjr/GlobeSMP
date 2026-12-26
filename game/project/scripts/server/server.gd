@@ -789,7 +789,9 @@ func _slow(dt: float) -> void:
 			elif p.food <= 0 and p.hp > 8: hurt(p, 0.5 * dt, "hunger")
 			if Engine.get_process_frames() % 300 < 31: p.stat_dirty = true
 	for k in fires.keys():
-		if not boxes.has(k) or not _furnace(k, boxes[k], dt): fires.erase(k)
+		var hot: bool = boxes.has(k) and _furnace(k, boxes[k], dt)
+		part("home").glow(k, hot)
+		if not hot: fires.erase(k)
 
 ## Returns false when it has nothing to do until somebody changes what is in it.
 func _furnace(k: String, f: Dictionary, dt: float) -> bool:
@@ -1264,6 +1266,7 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 	if it.has("vehicle"):
 		yard.place(p, x, y, z)
 		return
+	if Data.blocks[Data.bid(it.get("places"))].get("piece", false): return part("home").act(p, "home_place", [x, y, z, int(a[3]) if a.size() > 3 else 0, 0])
 	var w := near_world(p, x, y, z)
 	var old := w.get_block(x, y, z)
 	var id := Data.turned(Data.bid(it.get("places")), int(a[3]) if a.size() > 3 else 0)

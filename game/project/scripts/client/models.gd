@@ -107,13 +107,14 @@ static func send() -> void: GlobeWorld.set_models(Data.models.map(func(n): retur
 static func triangles(name: String) -> int: return parts(name).reduce(func(k, d): return k + d.pos.size() / 3, 0)
 
 ## A block as a mesh of its own, such as a door that is swinging, for the same shader as the land. links: see Maker.LINKS.
-static func mesh(id: int, links := 0, light := Vector2.ONE) -> ArrayMesh:
+## shape: only this part of it, such as the lid of a chest.
+static func mesh(id: int, links := 0, light := Vector2.ONE, shape := "") -> ArrayMesh:
 	var b: Dictionary = Data.blocks[id]
 	var out := ArrayMesh.new()
 	var pos := PackedVector3Array()
 	var col := PackedColorArray()
 	var more := PackedByteArray()
-	for d in parts(b.get("model", "")):
+	for d in parts(shape if shape else b.get("model", "")):
 		if (links & d.need) != d.need or links & d.get("not"): continue
 		pos.append_array(d.pos)
 		for i in d.col.size():

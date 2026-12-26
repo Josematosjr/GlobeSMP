@@ -524,6 +524,7 @@
 {"id":"green_glass_pane","info":"A thin window that joins its neighbours.","type":"Building piece","family":"pane"},
 {"id":"blue_glass_pane","info":"A thin window that joins its neighbours.","type":"Building piece","family":"pane"},
 {"id":"purple_glass_pane","info":"A thin window that joins its neighbours.","type":"Building piece","family":"pane"},
+{"id":"torch","type":"Light","info":"Light for caves and dark evenings. Stands on the ground and hangs on walls."},
 {"id":"fern","groups":["plants"]},
 {"id":"big_fern","groups":["plants"]},
 {"id":"tall_grass","groups":["plants"]},

@@ -8,6 +8,9 @@ const HEAR := 24.0 ## how far a piano carries, in blocks
 var beds := {} ## "body:x:y:z" -> [player ids], of people who are here now
 var seats := {} ## "body:x:y:z" -> player id
 var noise := {} ## player id -> when they last made a sound
+var hot := {} ## box -> is this furnace lit? Only those that burned since the start.
+var lids := {} ## box -> [body, place] of chests that somebody has open
+var falling: Array = [] ## [body, place] of torches whose wall or floor went away
 
 func acts() -> Dictionary: return {"home_place": 5, "home_sit": 3, "home_up": 0, "home_note": 4}
 
@@ -28,6 +31,11 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 	var b: Dictionary = Data.blocks[Data.bid(it.places)] if it.has("places") else {}
 	if not b.get("piece", false): return s.undo(p, at.x, at.y, at.z)
 	var w: GlobeWorld = s.near_world(p, at.x, at.y, at.z)
+	if b.get("hold", false):
+		var how := Pieces.hold(w, b.id, at, turn, flip)
+		if how.is_empty(): return s.undo(p, at.x, at.y, at.z)
+		turn = how[0]
+		flip = how[1]
 	var cells := Pieces.plan(b.id, at, turn, flip)
 	var old := w.get_block(at.x, at.y, at.z)
 	if b.has("slab") and old > 0 and Data.blocks[old].get("of") == b.id: cells = [[at, Data.bid(b.cut)]] # the other half
@@ -42,7 +50,7 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 			was = w.get_block(c.x, c.y, c.z)
 		if was < 0 or c.y < 1 or c.y > 254 or not s.reach_ok(p, at.x, at.y, at.z): no = true
 		elif not Pieces.gives_way(was) and Data.blocks[q[1]].shape == "model": no = true
-		elif not (s.allowed(p, "place", c.x, c.y, c.z, q[1]) or s.can_build(p, p.b, c.x, c.z)): no = true
+		elif not (s.allowed(p, "place", c.x, c.y, c.z, q[1]) or s.can_build(p, p.b, c.x, c.z, false, b.id in Places.HANDY)): no = true
 		elif Data.blocks[q[1]].solid and s.yard.in_way(p.b, c.x, c.y, c.z):
 			no = true
 			why = "A ship is coming through here. Wait until it has landed."
@@ -82,6 +90,7 @@ func _box(b: int, at: Vector3i, d: Dictionary) -> String:
 
 ## One part of a larger piece was broken: the rest goes too, with whatever was inside.
 func broken(p: Dictionary, x: int, y: int, z: int, id: int, _held: Dictionary) -> void:
+	_fall(p)
 	var d := Pieces.of(id)
 	if not d.has("at") or d.at.size() < 2: return
 	var at := Vector3i(x, y, z)
@@ -91,6 +100,7 @@ func broken(p: Dictionary, x: int, y: int, z: int, id: int, _held: Dictionary) -
 		s.boxes.erase(k)
 		s.mark("box", k)
 	for c in Pieces.cells(s.world(p.b), at, id): if c[0] != at: s.set_block(p.b, c[0].x, c[0].y, c[0].z, 0)
+	_fall(p)
 
 func apply(p: Dictionary, x: int, y: int, z: int, id: int, item: Dictionary) -> bool: # dye
 	var d := Pieces.of(id)
@@ -119,11 +129,62 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 			_toggle(p, at, id)
 		"chest", "furnace":
 			if not _may(p, at): return true
+			if d.has("lid") and Pieces.covered(s.world(p.b), at):
+				s.tell(p, "The lid can't open. There is a block on top of it.", "#ffd27a")
+				return true
 			var k := _box(p.b, Pieces.root(at, id), d)
 			p.box = k
+			if d.has("lid") and not lids.has(k):
+				lids[k] = [p.b, at]
+				_lid(lids[k], 1)
 			s.send(p, "box", [k, s.boxes[k], true])
 		"bed": _bed(p, Pieces.root(at, id))
+		"loot": return false
 	return true
+
+# ---------------------------------------------------------------- lids, fires and torches
+## Everybody near sees the lid of a chest move. It is only a picture: the block in the world stays the same.
+func _lid(l: Array, open: int) -> void:
+	for q in s.players.values(): if q.ready and q.b == l[0] and Vector3(Space.wrap_dx(Data.planets[l[0]], q.pos[0] - l[1].x), q.pos[1] - l[1].y, q.pos[2] - l[1].z).length() < 64.0: s.send(q, "home_lid", [l[0], l[1].x, l[1].y, l[1].z, open])
+
+func step(_dt: float) -> void:
+	for k in lids.keys():
+		if s.players.values().any(func(q): return q.box == k): continue
+		_lid(lids[k], 0)
+		lids.erase(k)
+	if not falling.is_empty(): _fall({})
+
+## A furnace is lit exactly as long as something smelts in it. Called while it works and once when it stops.
+func glow(k: String, on: bool) -> void:
+	if hot.get(k, false) == on and (on or hot.has(k) or not s.boxes.has(k) or s.boxes[k].burn <= 0): return # at the start one may have burned out unseen
+	var q := Array(k.split(":")).map(func(v): return int(v))
+	if on: hot[k] = true
+	else: hot.erase(k)
+	var w: GlobeWorld = s.world(q[0])
+	w.ensure(q[1] >> 5, q[3] >> 5)
+	var id := w.get_block(q[1], q[2], q[3])
+	var d := Pieces.of(id)
+	if d.get("use", "") != "furnace" or not d.has("on") or d.lit == int(on): return
+	s.set_block(q[0], q[1], q[2], q[3], Pieces.with(id, int(on)))
+
+## Torches beside a block that went away. Keep it fast: this hears of every change in the world.
+func changed(b: int, x: int, y: int, z: int, id: int) -> void:
+	if id > 0 and Data.blocks[id].shape == "cube" and Data.blocks[id].solid: return
+	var w: GlobeWorld = s.world(b)
+	for v in [Vector3i.UP, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
+		var n := w.get_block(x + v.x, y + v.y, z + v.z)
+		if n > 0 and Data.blocks[n].has("hold"): falling.append([b, Vector3i(x, y, z) + v])
+
+func _fall(p: Dictionary) -> void:
+	var list := falling
+	falling = []
+	for q in list:
+		var at: Vector3i = q[1]
+		var id: int = s.world(q[0]).get_block(at.x, at.y, at.z)
+		if id <= 0 or not Data.blocks[id].has("hold") or Pieces.held_up(s.world(q[0]), at, id): continue
+		s.set_block(q[0], at.x, at.y, at.z, 0)
+		if p.is_empty(): s.part("drops").lay(q[0], at, Data.base(id), 1)
+		elif p.mode != "creative": for d in s.loot_of(p, id, {}): s.give(p, d[0], d[1])
 
 func _may(p: Dictionary, at: Vector3i) -> bool:
 	if p.role == "admin" or s.nations.may_build(p, p.b, at.x, at.z): return true

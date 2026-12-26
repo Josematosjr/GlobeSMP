@@ -75,7 +75,7 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		if (b.shape == SHAPE_LIQUID && b.level < 8) REG.water[b.level] = uint16_t(i);
 		if (b.shape != SHAPE_MODEL) continue;
 		b.dim = d.get("dim", false); b.pass = d.get("pass", false); b.step = d.get("step", false); b.cut = d.get("cut", false); b.clear = d.get("clear", false); b.thin = d.get("thin", false);
-		b.join_solid = d.get("join_solid", false); b.join_turn = d.get("join_turn", false);
+		b.join_solid = d.get("join_solid", false); b.join_turn = d.get("join_turn", false); b.look = d.get("look", false); b.weak = d.get("weak", false);
 		b.join = U(d, "join"); b.model = U(d, "model");
 		b.turn = uint8_t(int(d.get("turn", 0)) & 3);
 		b.tint[0] = uint32_t(int64_t(d.get("tint", 0xFFFFFF))); b.tint[1] = uint32_t(int64_t(d.get("tint2", 0xFFFFFF)));
@@ -821,6 +821,13 @@ PackedFloat32Array GlobeWorld::move(int64_t bx, int64_t bz, Vector3 pos, float h
 	w[0] = pos.x; w[1] = pos.y; w[2] = pos.z; w[3] = hit.x; w[4] = hit.y; w[5] = hit.z;
 	return r;
 }
+// What lies flat on the ground, such as pebbles, takes no more room than one sees.
+static std::vector<Box> low_box() {
+	Box b;
+	b.lo[0] = b.lo[2] = 1 / 16.0f; b.lo[1] = 0; b.hi[0] = b.hi[2] = 15 / 16.0f; b.hi[1] = 1 / 16.0f;
+	return { b };
+}
+static const std::vector<Box> LOW = low_box();
 Dictionary GlobeWorld::raycast(int64_t bx, int64_t bz, Vector3 f, Vector3 dir, float len, bool liquids) const {
 	Dictionary r;
 	dir = dir.normalized();
@@ -839,13 +846,13 @@ Dictionary GlobeWorld::raycast(int64_t bx, int64_t bz, Vector3 f, Vector3 dir, f
 		int id = c[1] >= 0 && c[1] < WH ? get_block(bx + c[0], int(c[1]), bz + c[2]) : 0;
 		if (id < 0) break;
 		uint8_t s = REG[uint16_t(id)].shape;
-		if (s == SHAPE_MODEL) { // only its own shape is in the way, one can look past it
+		if (s == SHAPE_MODEL || s == SHAPE_FLAT) { // only its own shape is in the way, one can look past it
 			const BlockDef &d = REG[uint16_t(id)];
 			const uint8_t l = links(bx + c[0], int(c[1]), bz + c[2], d);
 			float best = 1e9f;
 			int face = 0;
 			Vector3 lo(1, 1, 1), hi(0, 0, 0);
-			for (const Box &b : d.boxes) {
+			for (const Box &b : s == SHAPE_FLAT ? LOW : d.boxes) {
 				if (!shown(l, b.need, b.not_)) continue;
 				float in = -1e9f, out = 1e9f;
 				int fa = 0;

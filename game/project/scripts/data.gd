@@ -284,7 +284,7 @@ func _built(planet: String) -> Array:
 			o.merge(q)
 			pads.append(o)
 		var pal := PackedInt32Array()
-		for n in p.palette: pal.append(bid(n))
+		for n in p.palette: pal.append(Pieces.town(n))
 		out.append({"id": p.id, "index": i, "x": int(p.x), "z": int(p.z), "turn": int(p.get("turn", 0)), "off": places_off.has(p.id), "palette": pal, "fill": int(p.get("fill", 0)), "pads": pads, "pieces": ps,
 			"chests": p.get("chests", []).map(func(c): return {"x": int(c.x), "y": int(c.y), "z": int(c.z), "piece": names.get(c.get("piece"), 0)}), "data": raw[f]})
 	return out
