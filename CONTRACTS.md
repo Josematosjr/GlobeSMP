@@ -194,6 +194,16 @@ Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: 
 - **How many are drawn**: `CROWD` in `client/part_aliens.gd`, 14 on Low to 64 on Ultra. People further than 20 blocks (Low 11) take turns, every second frame.
 - **Talks**: `aliens_talk` [person, on] stops somebody for everybody (`aliens_busy`); they catch up with their round afterwards. Whom a player has met is saved in the server part's `mine(p).met`.
 
+### Living towns
+27 towns on Earth, Oruna, Mirel, Ashka and Luna have a market square and people with a day of their own. Owner: `trade`. They are the same kind of people as the station's (section above): same moves, talks and hooks.
+- **From a list to people**: `design/places/living.py` says for each town which shops, how many people and what wood. `game/tools/folk/stalls.py` finds room for the square and writes `design/places/market.json`; `design/places/build.py` builds it into the place; `game/tools/folk/plan.py` plans everybody's day around real walls, stairs and doors into `data/folk/<town>.map` and `data/towns.json`. Never edit those three by hand. After changing a town: these four in that order, then `--selftest towns`, which walks through everybody's whole day and fails on a wall, a gap or a jump.
+- **What they say and wear**: `data/folk.json`, by hand. What they buy and sell: `data/trade.json`, a shop for each job.
+- **Where everybody is** follows from the clock and the sun of that place: they open in the morning, eat, meet friends, go home at night. Nothing goes over the network. Both sides know one crowd for each place with people: `where` is `"station"` or the town's id.
+- **Town at a place**: `Towns.at(b, x, z, more)`, all of them: `Towns.all()`.
+- **Somebody for a quest**: on the server `s.part("aliens").who(id)` gives `{"id", "name", "title", "job", "where", "b", "pos", "awake"}` as of now, `.near(p, id)` whether the player stands before them. Ids are `"<town>/<job>"`, such as `earth_riviera_town/baker`; every town has a `/guide`. Of the people without a shop only the guide has a fixed id.
+- **When players build there**: whoever's stall or way is built up stays at home, nobody walks through walls.
+- Cost: planned days are read when a player comes near a town, and only one crowd at a time is drawn (`CROWD`, 14 on Low to 64).
+
 ### Shops, prices and services
 One system for everybody who sells, buys or does something for money: station people, town people, the black market, the hangar. Owner: `trade`. Rules shared by both sides: `scripts/trade.gd`. Data: `data/trade.json`, and `data/trade.<part>.json` for shops of other parts (`<part>` is a name of `Data.PARTS`; no code needed).
 - **A shop**: `{"id", "name", "sells": [...], "daily": {"pick": 2, "from": [...]}, "buys": [...], "purse": 200, "does": ["repair"]}`. A thing for sale is `"bread"` (price worked out), `["bread", 12]` (fixed price), `["ruby", 2]` with a number below 5 (two a day for each player) or `["item", 900, 1]` (price and how many a day). `daily` picks some of its list anew each day, for everybody the same. `buys` takes ids and `#groups`, or `["item", price]`.

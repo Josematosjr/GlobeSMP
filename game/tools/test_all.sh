@@ -14,6 +14,9 @@ t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
+t controls timeout 60 $G --headless --path ../project -- --selftest controls || bad=1
+t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
+t towns timeout 90 $G --headless --path ../project -- --selftest towns || bad=1
 # Every scripts/<name>_test.gd with "static func run(ok: Callable)" runs by itself: a new one needs no line here.
 for f in $(grep -l "^static func run(ok: Callable)" ../project/scripts/*_test.gd); do n=$(basename ${f%_test.gd}); grep -q -- "--selftest $n\b" test_all.sh && continue
 	[ $n = weather ] || t $n-rules timeout 100 $G --headless --path ../project -- --selftest $n || bad=1; done
