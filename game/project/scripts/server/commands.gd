@@ -13,7 +13,7 @@ const HELP := {
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
-	"grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -113,6 +113,11 @@ func run(p: Dictionary, line: String) -> String:
 			s.time += fposmod(h / 24.0 - Space.local_time(pl, x, s.time), 1.0) * float(pl.day_minutes) * 60.0
 			s.broadcast("time", s.time)
 			return "Time set to %02d:%02d here." % [int(h), int(fmod(h, 1.0) * 60)]
+		"shoot":
+			if p.is_empty() or a.is_empty() or Arms.shot(a[0]).is_empty(): return "Use /shoot <kind>, such as arrow, bolt or grenade"
+			var dir := Arms.toward(p.yaw, p.pitch)
+			s.part("combat").shoot(p.b, [p.pos[0] + dir.x * 0.4, p.pos[1] + Game.EYE + dir.y * 0.4, p.pos[2] + dir.z * 0.4], dir * float(Arms.shot(a[0]).speed), a[0], {"player": p.id})
+			return ""
 		"grow":
 			if p.is_empty() or p.b < 0: return "Only in the game."
 			for q in s.parts: if q.has_method("hurry"): return "%d plants grew." % q.hurry(p.b, p.pos[0], p.pos[2], clampf(float(a[0]) if a else 16.0, 1, 64))
