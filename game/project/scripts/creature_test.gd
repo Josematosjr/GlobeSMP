@@ -8,6 +8,7 @@ class Quiet: ## the real server, but it writes down what it would send
 	var sent := []
 	func send(p: Dictionary, k: String, d: Variant = null) -> void: sent.append([p.peer, k, d])
 	func broadcast(k: String, d: Variant) -> void: sent.append([0, k, d])
+	func send_to(to: Array, k: String, d: Variant) -> void: for peer in to: sent.append([peer, k, d])
 
 var s: Quiet
 var life: ServerPart
