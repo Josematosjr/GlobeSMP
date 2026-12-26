@@ -90,12 +90,9 @@ func around(b: int, pos: Array, r: float, by: Dictionary, own := false) -> Array
 		if not q.ready or not q.started or q.b != b or q.veh != "" or (not own and by.get("player", "") == q.id): continue
 		if shots.gap(b, pos, q.pos).length() < r + 1.0 and may(by, q): out.append({"p": q, "size": Vector2(0.3, 1.8)})
 	if by.has("beast") or by.get("only", "") == "players": return _boxes(out)
-	for id in s.beasts.get(b, {}):
-		var a: Dictionary = s.beasts[b][id]
-		if absf(a.z - pos[2]) > r + 4.0: continue
-		var size: Array = Data.animals[a.kind].size
-		var half := (float(size[0]) + maxf(float(size[0]), float(size[2]) * 0.6)) / 4.0 * float(a.get("scale", 1.0))
-		if shots.gap(b, pos, [a.x, a.y, a.z]).length() < r + half + float(size[1]): out.append({"beast": id, "a": a, "size": Vector2(half, float(size[1]) * float(a.get("scale", 1.0)))})
+	for q in s.part("creatures").near(b, pos, r):
+		var k: Dictionary = Data.animals[q[1].kind]
+		out.append({"beast": q[0], "a": q[1], "size": Vector2(Creatures.half(k), Creatures.tall(k))})
 	return _boxes(out)
 func _boxes(l: Array) -> Array:
 	for e in l: e.size = Vector3(e.size.x, e.size.y, e.size.x)
@@ -119,12 +116,11 @@ func strike(b: int, e: Dictionary, n: float, why: String, by: Dictionary, o: Dic
 		left_ = 0.0 if q.seq != seq else q.hp # they are somewhere else now
 	else:
 		left_ = harm(b, e.beast, n, by, o)
-		full = float(Data.animals[e.a.kind].health)
+		full = e.a.full
 	var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 	if p and not (e.has("p") and e.p.id == p.id):
-		s.send(p, "struck", [e.beast if e.has("beast") else -e.p.peer, n, maxf(0.0, left_), e.a.get("full", full) if e.has("a") else full, o.get("full", true), how, o.get("head", false)])
+		s.send(p, "struck", [e.beast if e.has("beast") else -e.p.peer, n, maxf(0.0, left_), full, o.get("full", true), how, o.get("head", false)])
 	if e.has("p") and how in ["hit", "broken"] and left_ > 0:
-		if o.get("push", Vector3.ZERO) != Vector3.ZERO: s.send(e.p, "shove", o.push)
 		if o.get("stun", 0.0) > 0: afflict(b, e.p, "stun", o.stun, by)
 		if o.get("slow", 0.0) > 0: afflict(b, e.p, "slow", o.slow, by)
 	if how in ["hit", "broken"] and left_ > 0 and o.get("does", []): afflict(b, e.p if e.has("p") else e.beast, o.does[0], float(o.does[1]), by)
@@ -132,23 +128,21 @@ func strike(b: int, e: Dictionary, n: float, why: String, by: Dictionary, o: Dic
 
 ## Harm for an animal or enemy. Returns the health it has left.
 func harm(b: int, id: int, n: float, by := {}, o := {}) -> float:
-	var own = s.part("creatures")
-	if own and own.has_method("harm"): return own.harm(b, id, n, by, {"push": o.get("push", Vector3.ZERO), "stun": o.get("stun", 0.0), "slow": [0.5, o.slow] if o.get("slow", 0.0) > 0 else []})
-	var a: Dictionary = s.beasts.get(b, {}).get(id, {})
-	if a.is_empty(): return 0.0
-	a.hp -= n
-	a.hurt = 6.0
-	a.angry = 12.0
-	if a.hp > 0: return a.hp
-	var k: Dictionary = Data.animals[a.kind]
-	s.beasts[b].erase(id)
-	ill.erase("b%d" % id)
-	var p: Dictionary = s.by_id.get(by.get("player", ""), {})
-	if p:
-		s.send(p, "poof", [a.x, a.y, a.z])
-		s.did(p, "slay", k.id)
-		for d in k.drops: if randf() <= float(d.get("chance", 1)): s.give(p, d.item, int(d.count))
-	return 0.0
+	var more := {}
+	if o.get("push", Vector3.ZERO) != Vector3.ZERO: more.push = o.push
+	if o.get("stun", 0.0) > 0: more.stun = o.stun
+	if o.get("slow", 0.0) > 0: more.slow = [float(Arms.effect("slow").share), o.slow]
+	return s.part("creatures").harm(b, id, n, s.by_id.get(by.get("player", ""), {}), more)
+
+## The blow also pushes. by.push is a Vector3, or how hard, away from where it came from.
+func shoved(q: Dictionary, by: Dictionary) -> void:
+	if not by.has("push") or q.veh != "": return
+	var push := Vector3.ZERO
+	if by.push is Vector3: push = by.push
+	elif by.has("pos"):
+		var away := shots.gap(q.b, _list(by.pos), q.pos)
+		push = Vector3(away.x, 0, away.z).normalized() * float(by.push) + Vector3(0, float(by.push) * 0.3, 0)
+	if push != Vector3.ZERO: s.send(q, "shove", push)
 
 # ------------------------------------------------------------------ shields and strength
 func wind(p: Dictionary) -> float:
@@ -201,7 +195,6 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 		if by.way == "melee":
 			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 			if p: afflict(q.b, p, "stun", 0.9, {"player": q.id})
-			elif by.has("beast"): harm(q.b, by.beast, 0.0, {"player": q.id}, {"stun": 1.4})
 		return [0.0, "parried"]
 	var cost: float = n * float(by.get("breaks", 1.0)) * Arms.WIND / g.holds
 	if g.shield: _wear_off(q)
