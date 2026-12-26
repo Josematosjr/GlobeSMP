@@ -1,0 +1,18 @@
+{"recipes": [
+{"id":"signs_oak_sign","in":[{"item":"oak_planks","count":6},{"item":"stick","count":1}],"out":{"item":"oak_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_birch_sign","in":[{"item":"birch_planks","count":6},{"item":"stick","count":1}],"out":{"item":"birch_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_spruce_sign","in":[{"item":"spruce_planks","count":6},{"item":"stick","count":1}],"out":{"item":"spruce_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_palm_sign","in":[{"item":"palm_planks","count":6},{"item":"stick","count":1}],"out":{"item":"palm_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_acacia_sign","in":[{"item":"acacia_planks","count":6},{"item":"stick","count":1}],"out":{"item":"acacia_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_cherry_sign","in":[{"item":"cherry_planks","count":6},{"item":"stick","count":1}],"out":{"item":"cherry_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_maple_sign","in":[{"item":"maple_planks","count":6},{"item":"stick","count":1}],"out":{"item":"maple_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_redwood_sign","in":[{"item":"redwood_planks","count":6},{"item":"stick","count":1}],"out":{"item":"redwood_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_mangrove_sign","in":[{"item":"mangrove_planks","count":6},{"item":"stick","count":1}],"out":{"item":"mangrove_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_cypress_sign","in":[{"item":"cypress_planks","count":6},{"item":"stick","count":1}],"out":{"item":"cypress_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_bamboo_sign","in":[{"item":"bamboo_planks","count":6},{"item":"stick","count":1}],"out":{"item":"bamboo_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_goldleaf_sign","in":[{"item":"goldleaf_planks","count":6},{"item":"stick","count":1}],"out":{"item":"goldleaf_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_duskwood_sign","in":[{"item":"duskwood_planks","count":6},{"item":"stick","count":1}],"out":{"item":"duskwood_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_crimson_sign","in":[{"item":"crimson_planks","count":6},{"item":"stick","count":1}],"out":{"item":"crimson_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_glowcap_sign","in":[{"item":"glowcap_planks","count":6},{"item":"stick","count":1}],"out":{"item":"glowcap_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"},
+{"id":"signs_painted_red_sign","in":[{"item":"painted_red_planks","count":6},{"item":"stick","count":1}],"out":{"item":"painted_red_sign","count":3},"station":"crafting_table","time":0,"family":"written_sign"}
+]}

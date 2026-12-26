@@ -203,6 +203,15 @@ Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (picture
 - **Things on the ground** (`server/part_drops.gd`): `s.spill(p, item, count, wear)` puts what doesn't fit into a bag at the player's feet; `s.give()` does so by itself. Breaking never makes any. Limits: 48 in a column, 4000 in all, 10 minutes. Vehicles and bound items never lie on the ground.
 - **An animal's look** (`a.look` on the server, the eighth value in `herds`): 1 shorn, 2 eating, 4 young.
 
+### Signs people write on
+`scripts/signs.gd` (limits, which letters are allowed, colours), `server/part_signs.gd`, `client/part_signs.gd`, `client/sign_view.gd`, shapes in `client/models_signs.gd`, data from `design/tools/make_signs.py` (one sign for every kind of planks, run it again after a new one). Tests: `--selftest signs`, `tools/test_signs.sh`. The signs with a picture for shops (`sign_mug`) are plain furniture of the market.
+- **Who may write**: whoever may take the sign down, asked with `s.may_break()`. So land, nations and protected places need no rules of their own. One person writes at a time; the server remembers who (`writing`) and takes one text for each time it was opened.
+- **What a game sends is never trusted**: `Signs.clean()` keeps four lines of 20 letters and drops line breaks, invisible letters, letters that turn the direction of writing and marks that pile up. Any other place where players write something for others can use it. What was written goes to the server's log with the name and the place.
+- **Saved** as things of the kind `sign`, key like a chest: `t` two sides of four lines, `c` the dye of each side, `g` whether it glows, `by` and `n` who wrote last. A sign without words saves nothing. At most 200 with words in a square of 64 x 64 blocks.
+- **Sent** only to players in the nine squares around it: `signs` [the squares that count now, or [] for a change, [[key, t, c, g], or [key] when it is gone]].
+- **Drawn**: words only on the closest 24 (Low) to 60 (High) signs, on the side one sees, one draw each. They are as bright as the place they hang in; glowing ones always.
+- `"eighths": true` on a block with `hold`: on the floor it also stands halfway between two turns. That is its `on` block, asked for with 2 as the flip of `home_place`.
+
 ### Shared meals
 Rules both sides share: `scripts/meals.gd`. Data: `design/tools/meals.py` (pictures: `meals_art.py`), run before `build_data.py`. Shapes: `client/models_meals.gd`. Tests: `--selftest meals`, `game/tools/test_meals.sh`.
 - **A dish is one block with servings**, never several items. Block: `use: "dish"`, `servings`, `left` and a state for every number (`left5` ... `left1`; states are in saves, never rename them). A model named `lasagna@4` calls `lasagna(m, 4)`. The item has `serving` (food of one serving) and carries what is eaten as wear, so a half eaten cake can be packed up, stored and given away.
