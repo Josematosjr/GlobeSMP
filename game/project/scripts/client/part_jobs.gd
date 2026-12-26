@@ -32,7 +32,7 @@ func stop() -> Dictionary:
 	var t := trip()
 	return {} if t.is_empty() else (t.from if t.state in ["go", "board"] else t.to)
 
-func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "work": {"draw": _open.bind(false), "key": 0, "tab": ["taxi", "Work", ""]}} if Jobs.book.get("on", false) else {}
+func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Work", "Y"]}} if Jobs.book.get("on", false) else {}
 
 func _open(counter: bool) -> void:
 	screen = JobsScreen.new()
