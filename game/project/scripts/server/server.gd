@@ -360,6 +360,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 		elif store.db.error() != "":
 			refuse(p, "The server can't read its save right now. Try again in a minute.")
 			return
+	while p.inv.size() < Game.EQUIP: p.inv.append(null) # saved before there was a place for a shield
 	p.id = who.player_id
 	p.name = who.username
 	if who.role == "admin": p.role = "admin"
@@ -416,7 +417,7 @@ func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
 	return w.overlaps(ox, oz, Vector3(p.pos[0] - ox, p.pos[1] + 0.05, p.pos[2] - oz), 0.29, 1.7)
 
 func card(p: Dictionary) -> Dictionary:
-	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
+	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else "", "off": p.inv[39][0] if p.inv[39] else ""}
 	for q in parts: q.card(p, d)
 	return d
 
@@ -995,15 +996,17 @@ func spill(p: Dictionary, id: String, n: int, dur := -1) -> int:
 	tell(p, "Your bag is full.", "#ffd27a")
 	return n
 
-func wear(p: Dictionary) -> void:
-	var s = p.inv[p.slot]
+func wear(p: Dictionary, at := -1) -> void: # what is in the hand, or in another place of the bag
+	if at < 0: at = p.slot
+	var s = p.inv[at]
 	if s == null or s[2] <= 0 or p.mode == "creative": return
 	s[2] -= 1
 	if s[2] <= 0 and Data.item(s[0]).has("tank"): # an empty tank is no reason to throw a tool away
-		if not Gear.refill(p.inv, p.slot): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
+		if not Gear.refill(p.inv, at): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
 	elif s[2] <= 0:
-		p.inv[p.slot] = null
+		p.inv[at] = null
 		send(p, "broke", s[0])
+		if at >= Game.INV: broadcast("who", card(p))
 	p.inv_dirty = true
 
 func slots_for(p: Dictionary, i: int) -> Array: # [array, index]

@@ -56,6 +56,7 @@ func who(k: Dictionary) -> void:
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
 	p.node.set_gear(k.head, k.body, k.back)
+	p.node.set_off(k.get("off", ""))
 	p.node.set_skin(k.skin)
 
 func gone(peer: int) -> void:
@@ -105,7 +106,11 @@ func states(d: Array) -> void: # time, players, animals
 		p.tyaw = e[5]
 		p.tbody = e[12] if e.size() > 12 else e[5]
 		if e.size() > 13:
-			if p.swings >= 0 and p.swings != e[13]: p.node.swing = 1.0
+			var fight: int = e[15] if e.size() > 15 else 0
+			p.node.bits = fight & (Arms.MOVE - 1)
+			if p.swings >= 0 and p.swings != e[13]:
+				if fight >= Arms.MOVE: p.node.make(fight / Arms.MOVE)
+				else: p.node.swing = 1.0
 			p.swings = e[13]
 		p.node.eating = e.size() > 14 and e[14]
 		p.pitch = e[6]
@@ -216,6 +221,11 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 		see = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 	n.move(minf(a.wait, 0.2), a.sp, a.spin, see, clampf(atan2(a.climb, maxf(a.sp, 0.8)), -0.6, 0.6))
 	a.wait = 0.0
+
+## The Avatar of a player or of a creature with a person's body, or null.
+static func person(x: Dictionary) -> Avatar:
+	var n = x.get("node")
+	return n.man if n is PersonBeast else n as Avatar
 
 ## In the middle of a jump: the way is known, so it is as smooth as the screen. See part_creatures.gd.
 func _fly(a: Dictionary, was: Array, dt: float) -> void:
@@ -383,6 +393,14 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 		if t >= 0 and t < best:
 			best = t
 			out = {"kind": "animal", "id": id, "name": Data.animals[a.kind].name, "dist": t}
+	for id in c.player.fight.foes: # people only while a fight with them is allowed
+		var q: Dictionary = people.get(id, {})
+		if q.is_empty() or not q.node.visible or q.b != view.body: continue
+		var p: Vector3 = q.node.position
+		var t := ray_box(o, d, p + Vector3(-0.36, 0, -0.36), p + Vector3(0.36, 1.85, 0.36))
+		if t >= 0 and t < best:
+			best = t
+			out = {"kind": "player", "id": -id, "name": q.card.name, "dist": t}
 	for id in ships:
 		if ships[id].b != view.body: continue
 		var p: Vector3 = ships[id].node.position
