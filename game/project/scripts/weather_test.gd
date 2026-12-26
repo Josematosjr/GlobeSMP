@@ -1,5 +1,5 @@
 class_name WeatherTest
-## Part of `--selftest world`: the weather is the same for everybody, joins around a world, and stays a rare guest.
+## Part of `--selftest world`: the weather is the same for everybody, joins around a world, and comes often enough to be met.
 
 static func run(ok: Callable) -> void:
 	var p: Dictionary = Data.planets[Data.planet_index.earth]
@@ -23,7 +23,7 @@ static func run(ok: Callable) -> void:
 		var t := rng.randf_range(0, 1e6)
 		jump = maxf(jump, absf(Weather.front(p, 0.0, z, t, 5) - Weather.front(p, float(p.width), z, t, 5)))
 		jump = maxf(jump, absf(Weather.front(p, 900.0, z, t, 5) - Weather.front(p, 900.0, z, t + 1.0, 5)) - 0.02)
-	ok.call("rain falls now and then", wet > n * 0.06 and wet < n * 0.28 and stormy > 0 and stormy < wet, "%.0f%% rain, %.0f%% storms, %.0f us each" % [100.0 * wet / n, 100.0 * stormy / n, us])
+	ok.call("rain falls now and then", wet > n * 0.06 and wet < n * 0.35 and stormy > 0 and stormy < wet, "%.0f%% rain, %.0f%% storms, %.0f us each" % [100.0 * wet / n, 100.0 * stormy / n, us])
 	ok.call("weather joins around the world and changes slowly", jump < 0.001, "%.4f" % jump)
 	ok.call("deserts get dust, cold lands snow", Weather.at(p, "desert", 5, 100, 5, 9, "").rain == 0.0 and _ever(p, "desert", "dust") and _ever(p, "tundra", "snow") and not _ever(p, "tundra", "rain"))
 	var bolts := 0

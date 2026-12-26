@@ -36,7 +36,8 @@ var clouds_on := true
 var low_tex := false
 var simple := false
 var detail: Dictionary = Quality.DETAIL[2]
-const CLOUDS := [[12, 1.0], [18, 1.0], [24, 1.0], [32, 1.0]] ## per graphics level: cells a line of sight may cross, size of a cell
+const EXPOSURE := 1.16
+const CLOUDS := [[12, 2.0], [20, 1.0], [30, 1.0], [40, 1.0]] ## per graphics level: cells a line of sight may cross, size of a cell
 ## Weather where the player stands, 0 to 1 each, see Weather. It changes a little at a time.
 var weather := Weather.NONE.duplicate()
 var forced := "" ## a sky chosen by an admin
@@ -86,7 +87,11 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR # colours stay as they are painted, see STYLE.md
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX # bright places roll off softly instead of turning into flat patches, see STYLE.md
+	env.tonemap_agx_contrast = 1.34
+	env.tonemap_exposure = EXPOSURE
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.16
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.0
@@ -532,7 +537,7 @@ func _cave_colour(pl: Dictionary, block: int) -> Color:
 	var c := Color(plain.get(pl.id, "#a06a44"))
 	if block > 0:
 		var b := Color(Data.blocks[block].color)
-		if b.s > 0.18: c = c.lerp(Color.from_hsv(b.h, clampf(b.s, 0.3, 0.5), 0.72), 0.65)
+		if b.s > 0.18: c = c.lerp(Color.from_hsv(b.h, clampf(b.s, 0.2, 0.36), 0.66), 0.4)
 	return c.srgb_to_linear() * 0.42
 
 ## Northern lights near the poles of Earth, everywhere on the frozen moon.
@@ -575,9 +580,10 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var under: float = air * (1.0 - smoothstep(300.0, 430.0, eye.y))
 	var gloom: float = clampf(weather.storm * 0.4 + weather.rain * 0.45 + weather.snow * 0.3 + weather.fog * 0.15, 0.0, 0.85) * under
 	var dusty: float = weather.dust * under
+	env.tonemap_exposure = EXPOSURE * (1.0 - (0.14 * weather.rain + 0.2 * weather.storm) * under)
 	if gloom > 0.0 or dusty > 0.0:
 		var grey: Color = m.shade
-		var dull: Color = grey.lerp(Color(1, 1, 1) * grey.get_luminance(), 0.2) * (0.85 - 0.4 * weather.storm)
+		var dull: Color = grey.lerp(Color(1, 1, 1) * grey.get_luminance(), 0.2) * lerpf(0.9, 0.27 - 0.13 * weather.storm, clampf(weather.rain * 1.4, 0.0, 1.0))
 		var sand := dust_colour(pl)
 		for k in ["zen", "hor", "side", "anti", "white", "under"]: m[k] = (m[k] as Color).lerp(dull, gloom * (0.85 if k == "zen" else 0.7)).lerp(sand, dusty * 0.8)
 		power *= 1.0 - 0.75 * gloom - 0.45 * dusty
@@ -621,18 +627,18 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		_dim = 0.0
 		for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now) if sea_now else Color("#2b62ae"))
 	# the light itself
-	sun.light_color = (Color(0.5, 0.62, 1.0) if moon else sun_col.linear_to_srgb())
-	sun.light_energy = 0.2 * (1.0 - gloom) if moon else power * vis
+	sun.light_color = (Color(0.56, 0.7, 1.0) if moon else sun_col.linear_to_srgb())
+	sun.light_energy = 0.42 * (1.0 - gloom) * (1.0 - smoothstep(-0.12, -0.04, up)) if moon else power * vis
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
 	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
-	sun.shadow_enabled = shadows and vis > 0.02 and not space and gloom < 0.7
+	sun.shadow_enabled = shadows and (vis > 0.02 or up < -0.06) and not space and gloom < 0.7
 	if old_gpu: # see screen.gdshaderinc
 		var full := sun.light_color.srgb_to_linear() * sun.light_energy
 		rs.global_shader_parameter_set("g_screen", Vector4(full.r, full.g, full.b, 1.0 if sun.shadow_enabled else 0.0))
 		if sun.shadow_enabled: sun.light_energy *= 0.62 # added on top in screen colours it looks brighter, for everything else that stands in the sun
-	var amb: Vector3 = v3.call(m.shade) * (1.0 - 0.3 * gloom) + Vector3(0.5, 0.58, 0.75) * storms.flash * under
+	var amb: Vector3 = v3.call(m.shade) * lerpf(0.6, 0.62, day) * (1.0 - 0.4 * gloom) + Vector3(0.5, 0.58, 0.75) * storms.flash * under
 	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055)
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	if underwater: amb = amb * 0.45 + v3.call(m.zen) * 0.75
@@ -645,7 +651,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var deep_sea := Color(sea_now if sea_now else "#000000").srgb_to_linear()
 	sky_mat.set_shader_parameter("under", Vector4(deep_sea.r * amb.x, deep_sea.g * amb.y, deep_sea.b * amb.z, 0.0 if outer or underwater or sea_now == "" else 1.0 - vac))
 	rs.global_shader_parameter_set("g_cave", Vector4(cave_col.r, cave_col.g, cave_col.b, cave))
-	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.8 + Vector3(0.2, 0.2, 0.225), cave))
+	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.45 + Vector3(0.25, 0.255, 0.285), cave))
 	rs.global_shader_parameter_set("g_white", v3.call(m.white))
 	rs.global_shader_parameter_set("g_sun_vis", vis)
 	if simple:
@@ -668,7 +674,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var heavy: float = maxf(weather.rain, weather.snow) if cover > 0.0 else 0.0
 	cover = lerpf(cover, 1.0, heavy)
 	cloud_mat.set_shader_parameter("rainy", heavy)
-	var tile := 28.0 * 64.0 # the pattern of the clouds, see air.gdshaderinc
+	var tile := 14.0 * 128.0 # the pattern of the clouds, see air.gdshaderinc
 	var base := 300.0
 	var tall := 52.0
 	clouds.visible = clouds_on and not outer and cover > 0.0 and vac < 0.98 and not underwater
