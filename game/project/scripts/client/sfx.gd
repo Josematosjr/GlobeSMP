@@ -7,6 +7,8 @@ var pool: Array[AudioStreamPlayer] = []
 var engine: AudioStreamPlayer
 var wind: AudioStreamPlayer
 var rain: AudioStreamPlayer
+var hearth: AudioStreamPlayer ## a fire that crackles
+static var _muffle: AudioEffectLowPassFilter
 var n := 0
 
 func _ready() -> void:
@@ -31,6 +33,28 @@ func _ready() -> void:
 	engine = loop(make(1.0, func(t, r): return sin(t * TAU * 55.0) * 0.35 + sin(t * TAU * 110.0) * 0.2 + sin(t * TAU * 83.0) * 0.12 + r * 0.12, 0.3))
 	wind = loop(make(2.0, func(t, r): return r * (0.5 + 0.2 * sin(t * TAU * 0.5)), 0.05))
 	rain = loop(make(1.3, func(_t, r): return r * 0.6, 0.55))
+	hearth = loop(make(3.0, _crackle, 0.6))
+	if AudioServer.get_bus_index("Outside") < 0: # what is heard through walls: rain and thunder
+		var i := AudioServer.bus_count
+		AudioServer.add_bus(i)
+		AudioServer.set_bus_name(i, "Outside")
+		_muffle = AudioEffectLowPassFilter.new()
+		_muffle.cutoff_hz = 20000.0
+		AudioServer.add_bus_effect(i, _muffle)
+	rain.bus = "Outside"
+
+## Dry pops of different size, about four a second, over a soft low rush.
+static func _crackle(t: float, r: float) -> float:
+	var out := r * 0.05
+	for k in 2:
+		var n: float = t * (11.0 if k == 0 else 7.0)
+		var h: float = fposmod(sin(floorf(n) * 127.1 + k * 311.7) * 43758.5453, 1.0)
+		if h > 0.72: out += r * exp(-fposmod(n, 1.0) * lerpf(16.0, 5.0, h)) * (h - 0.6) * 2.2
+	return out
+
+## inside: 1 indoors. Rain and thunder lose their hiss and stay a soft drumming on the roof.
+func muffle(inside: float) -> void:
+	if _muffle: _muffle.cutoff_hz = 20000.0 * pow(0.045, inside)
 
 func make(sec: float, f: Callable, smooth := 1.0) -> AudioStreamWAV:
 	var rate := 22050
@@ -57,10 +81,11 @@ func loop(w: AudioStreamWAV) -> AudioStreamPlayer:
 	a.play()
 	return a
 
-func play(k: String, vol := 0.0, pitch := 1.0) -> void:
+func play(k: String, vol := 0.0, pitch := 1.0, bus := &"Master") -> void:
 	if not lib.has(k): return
 	n = (n + 1) % pool.size()
 	pool[n].stream = lib[k]
+	pool[n].bus = bus
 	pool[n].volume_db = vol
 	pool[n].pitch_scale = pitch * randf_range(0.93, 1.07)
 	pool[n].play()

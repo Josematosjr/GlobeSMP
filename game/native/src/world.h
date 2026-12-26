@@ -198,6 +198,7 @@ public:
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
 	godot::PackedByteArray roofs(int64_t x, int64_t z, int n) const;
+	godot::PackedInt32Array room(int64_t x, int y, int64_t z) const;
 	godot::PackedByteArray shore(int64_t x, int64_t z, int n) const;
 	godot::PackedFloat32Array plumes(double x, double z, double r) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
