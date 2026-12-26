@@ -609,6 +609,63 @@ bool GlobeWorld::sky_open(int64_t x, int y, int64_t z) const {
 	return !c || y > c->sky_top[(x & 31) + (z & 31) * CS];
 }
 
+// What small effects can hang on around here: five numbers each (kind, block, x, y, z). `kinds` says for every block what to look
+// for: 1 fire, 2 hot ground under open air, 4 a gem with an open side, 8 leaves with air below, 16 rock that can drip.
+// Found by themselves: 32 water at the foot of a fall, 64 water under the open sky. The first four things that stay in one
+// place come nearest first; of leaves, ceilings and open water only a few by chance, others with another `luck`. The first five
+// numbers are 0, how many leaves, ceilings and waters there are altogether, 0. h: how far up; half of it down.
+PackedInt32Array GlobeWorld::spots(int64_t x0, int y0, int64_t z0, int r, int h, const PackedByteArray &kinds, int luck) const {
+	constexpr int STAY = 48, SOME = 24;
+	struct Hit { int d, kind, id; int64_t x; int y; int64_t z; };
+	std::vector<Hit> stay, some[3];
+	int seen[3] = { 0, 0, 0 };
+	uint32_t dice = mix32(uint32_t(luck) + 77u);
+	const int n = int(kinds.size());
+	const uint8_t *want = kinds.ptr();
+	auto chance = [&](int k, const Hit &q) { // every one of them is as likely to be picked
+		dice = mix32(dice + 0x9E3779B1u);
+		if (int(some[k].size()) < SOME) some[k].push_back(q);
+		else if (const uint32_t at = dice % uint32_t(seen[k] + 1); at < uint32_t(SOME)) some[k][at] = q;
+		seen[k]++;
+	};
+	auto open = [&](int64_t x, int y, int64_t z) { const int b = get_block(x, y, z); return b >= 0 && !REG[b].opaque; };
+	const int lo = std::max(2, y0 - h / 2), hi = std::min(WH - 2, y0 + h);
+	for (int dz = -r; dz <= r; dz++)
+		for (int dx = -r; dx <= r; dx++) {
+			if (dx * dx + dz * dz > r * r) continue;
+			const int64_t x = x0 + dx, z = z0 + dz;
+			const Column *c = col(wrapx(x), int(z));
+			if (!c) continue;
+			const int i = int(x & 31), j = int(z & 31), top = c->sky_top[i + j * CS];
+			int below = c->get(i, lo - 1, j), id = c->get(i, lo, j);
+			for (int y = lo; y <= hi; y++) {
+				const int above = c->get(i, y + 1, j), k = id < n ? want[id] : 0;
+				const Hit q{ dx * dx + dz * dz + (y - y0) * (y - y0), k, id, x, y, z };
+				if (k == 1 || (k == 2 && above == 0)) stay.push_back(q);
+				else if (k == 4) {
+					if (!REG[above].opaque || !REG[below].opaque || open(x + 1, y, z) || open(x - 1, y, z) || open(x, y, z + 1) || open(x, y, z - 1)) stay.push_back(q);
+				} else if (k == 8 && below == 0) chance(0, q);
+				else if (k == 16 && below == 0 && y < top && c->get(i, y - 2, j) == 0) chance(1, q);
+				else if (REG[id].shape == SHAPE_LIQUID) {
+					if (above != 0) { below = id; id = above; continue; }
+					auto pours = [&](int64_t a, int64_t b) { return REG[std::max(0, get_block(a, y + 1, b))].shape == SHAPE_LIQUID && REG[std::max(0, get_block(a, y + 2, b))].shape == SHAPE_LIQUID; };
+					if (pours(x + 1, z) || pours(x - 1, z) || pours(x, z + 1) || pours(x, z - 1)) stay.push_back({ q.d, 32, id, x, y, z });
+					else if (y > top) chance(2, { q.d, 64, id, x, y, z });
+				}
+				below = id;
+				id = above;
+			}
+		}
+	std::sort(stay.begin(), stay.end(), [](const Hit &a, const Hit &b) { return a.d < b.d; });
+	PackedInt32Array out;
+	int each[33] = {};
+	auto put = [&](const Hit &q) { for (int v : { q.kind, q.id, int(q.x), q.y, int(q.z) }) out.push_back(v); };
+	for (int v : { 0, seen[0], seen[1], seen[2], 0 }) out.push_back(v);
+	for (const Hit &q : stay) if (each[q.kind]++ < STAY) put(q);
+	for (auto &l : some) for (const Hit &q : l) put(q);
+	return out;
+}
+
 // How many blocks of floor somebody standing here can walk, jump or swim to when they can't get away: a hole, a crack or a
 // closed cave. 0 when there is a way on (more than `most` blocks, or ground that isn't loaded). Same steps as tools/walk.
 int GlobeWorld::pocket(double px, double py, double pz, int most) const {
@@ -1293,7 +1350,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(natural, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");

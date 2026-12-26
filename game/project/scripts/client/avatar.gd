@@ -359,7 +359,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	var long := lerpf(lerpf(1.15, 2.1, clampf(speed / 4.4, 0, 1)), 3.0, _run)
 	var was := floori(phase / PI)
 	phase = fposmod(phase + speed * dt / long * TAU * (1.0 if dirf > -0.2 else -1.0), TAU * 4.0)
-	if _run > 0.5 and distance < 24.0 and floori(phase / PI) != was and on_step.is_valid(): on_step.call(0.8)
+	if _move > 0.5 and distance < 24.0 and floori(phase / PI) != was and on_step.is_valid(): on_step.call(0.8 if _run > 0.5 else 0.35)
 	var gait := _move * (1.0 - _air * 0.75)
 	var amp := lerpf(lerpf(0.4, 0.62, clampf(speed / 4.4, 0, 1)), 0.92, _run) * gait * lerpf(1.0, 0.7, _crouch)
 	for i in 2:

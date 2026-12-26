@@ -72,6 +72,7 @@ func step(dt: float) -> void:
 		if not o.node.visible: continue
 		if o.t < FLY: # thrown: a small arc
 			o.t += dt
+			if o.t >= FLY: c.ents.nature.plunge(at, 0.6)
 			var k: float = minf(o.t / FLY, 1.0)
 			at = v.loc(o.from).lerp(at, k) + Vector3(0, sin(k * PI) * 0.35, 0)
 		elif at.distance_to(c.player.l) < LIVELY: o.turn += dt * 1.3
@@ -81,6 +82,7 @@ func step(dt: float) -> void:
 		var f: Array = flying[i]
 		f[3] += dt / 0.16
 		if f[3] >= 1.0:
+			c.ents.nature.twinkle(f[0].position, Color("#ffe9a0"), 3, 0.25)
 			f[0].queue_free()
 			flying.remove_at(i)
 			continue

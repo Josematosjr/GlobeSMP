@@ -14,7 +14,8 @@ var body := -1 ## planet index, -1 in space
 var ox := 0 ## flat origin in blocks
 var oz := 0
 var so := [0.0, 0.0, 0.0] ## space origin in metres
-var time := 0.0
+var time := 0.0 ## of the world, set by the server
+var clock := 0.0 ## runs evenly and never jumps: for everything that moves by g_time
 var radius := 12
 var globes := {}
 var clouds := MeshInstance3D.new()
@@ -55,6 +56,7 @@ var storms := Storms.new()
 var plumes := Plumes.new()
 var gusts := Gusts.new()
 var bits := Bits.new()
+var flecks := Flecks.new() ## leaves, rings on water, bubbles, footprints, sparks
 var _shore: ImageTexture ## how near the land is, for foam
 var _shore_at := Vector2i(1 << 30, 0)
 var _shore_old := 0.0
@@ -119,6 +121,8 @@ func _ready() -> void:
 	add_child(gusts)
 	bits.view = self
 	add_child(bits)
+	flecks.view = self
+	add_child(flecks)
 	_make_globes()
 	station_proxy = StationView.new()
 	add_child(station_proxy)
@@ -168,6 +172,7 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	storms.on = motes.on
 	plumes.on = motes.on
 	gusts.on = motes.on
+	flecks.on = motes.on
 	storms.flashes = opt.get("flashes", true)
 	env.glow_enabled = opt.bloom
 	for i in GROUND.size():
@@ -375,6 +380,7 @@ func clear_far(keep: String) -> void:
 # ------------------------------------------------------------------ every frame
 func render(dt: float, eye: Vector3) -> void:
 	time += dt
+	clock += dt
 	var pl: Dictionary = Data.planets[body] if body >= 0 else {}
 	var space := body < 0
 	var station: bool = not space and pl.kind == "station"
@@ -443,7 +449,7 @@ func render(dt: float, eye: Vector3) -> void:
 		rs.global_shader_parameter_set("g_ground", _ground_of.ground_picture())
 	rs.global_shader_parameter_set("g_ground_at", Vector4(posmod(ox, 1024), posmod(oz, 1024), (22.0 if simple else 46.0) if on_land else 0.0, 0.0))
 	rs.global_shader_parameter_set("g_near", Vector3(fposmod(eye.x + ox, 32.0), fposmod(eye.z + oz, 32.0), near_gap))
-	rs.global_shader_parameter_set("g_time", fposmod(time, 3600.0))
+	rs.global_shader_parameter_set("g_time", fposmod(clock, 3600.0))
 	# round planets
 	for id in globes:
 		var g: Dictionary = globes[id]
@@ -696,6 +702,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	motes.follow(self, pl, m, eye, outer)
 	gusts.follow(self, pl, m, eye, outer)
 	bits.follow()
+	flecks.follow()
 	plumes.follow(self, pl, eye, outer, amb * 1.1 + v3.call(m.sun) * (power * vis * 0.32), dt)
 	if not simple: _foam(pl, eye, outer, dt)
 

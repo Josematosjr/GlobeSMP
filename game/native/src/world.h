@@ -192,6 +192,7 @@ public:
 	godot::PackedByteArray shore(int64_t x, int64_t z, int n) const;
 	godot::PackedFloat32Array plumes(double x, double z, double r) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
+	godot::PackedInt32Array spots(int64_t x, int y, int64_t z, int r, int h, const godot::PackedByteArray &kinds, int luck) const;
 	int pocket(double x, double y, double z, int most) const;
 	godot::PackedInt32Array forage(double x, double y, double z, int r, const godot::PackedInt32Array &ids) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;

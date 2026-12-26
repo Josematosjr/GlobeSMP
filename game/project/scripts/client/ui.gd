@@ -321,11 +321,12 @@ func tip(t: String) -> void:
 	tip_label.text = t
 	tip_t = 4.5
 
-func toast(id: String, n: int) -> void:
+func toast(id: String, n: int, made := false) -> void:
 	for t in toasts.get_children():
 		if t.get_meta("id") == id and not t.is_queued_for_deletion() and c.now - t.get_meta("t") < 3.0:
 			t.set_meta("n", t.get_meta("n") + n)
 			t.set_meta("t", c.now)
+			if made: Pop.at(t.get_child(0).get_child(0), 12)
 			t.get_child(0).get_child(1).text = "+%d  %s" % [t.get_meta("n"), Data.item_name(id)]
 			return
 	var p := PanelContainer.new()
@@ -335,6 +336,7 @@ func toast(id: String, n: int) -> void:
 	p.set_meta("t", c.now); p.set_meta("id", id); p.set_meta("n", n)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toasts.add_child(p)
+	Pop.at(p.get_child(0).get_child(0), 12 if made else 6)
 	if toasts.get_child_count() > 6: toasts.get_child(0).queue_free()
 
 func say(who: String, text: String, color := "") -> void:

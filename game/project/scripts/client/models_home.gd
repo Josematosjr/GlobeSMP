@@ -451,7 +451,7 @@ func _fireplace(m: Models.Maker, on: bool) -> void:
 	m.mat = WOOD
 	m.block(-8, 14, -8, 8, 16, 6, WALNUT, 0.5)
 	for q in [[-3.4, 2, -2.4, 3.4, 3.8, -0.6], [-3.4, 2, 0.2, 3.4, 3.8, 2], [-1, 3.6, -3, 1, 5.2, 2.4]]: m.block(q[0], q[1], q[2], q[3], q[4], q[5], Color("5a3b26"), 0.4)
-	if on: _flames(m, 4.2, -0.4, 0.85)
+	if on: _flames(m, 4.2, -0.4, 0.5) # the moving flames around these are in flames.gd
 func fireplace(m: Models.Maker) -> void: _fireplace(m, false)
 func fireplace_on(m: Models.Maker) -> void: _fireplace(m, true)
 func _fire_pit(m: Models.Maker, on: bool) -> void:
@@ -463,7 +463,7 @@ func _fire_pit(m: Models.Maker, on: bool) -> void:
 	m.mat = WOOD
 	m.block(-4, 0.8, -1, 4, 2.6, 1, Color("5a3b26"), 0.4)
 	m.block(-1, 2.2, -4, 1, 4, 4, Color("6b4630"), 0.4)
-	if on: _flames(m, 2.6, 0, 1.1)
+	if on: _flames(m, 2.6, 0, 0.6)
 func fire_pit(m: Models.Maker) -> void: _fire_pit(m, false)
 func fire_pit_on(m: Models.Maker) -> void: _fire_pit(m, true)
 

@@ -132,6 +132,7 @@ func _mine(dt: float) -> void:
 		c.sfx.play(Sfx.block_sound(bl), -12, 0.75)
 		var face: Vector3 = target.normal
 		if dig > 0.06: view.bits.pop(target.at + Vector3.ONE * 0.5 + face * 0.55, Data.color_of(target.id), 3, "chip", target.at.y if face.y == 0 else INF)
+		if bl.get("pattern", "") == "log": c.ents.nature.shed(target.at, 1)
 	if dig < 1.0:
 		crack.visible = true
 		crack.position = target.at + Vector3.ONE * 0.5
@@ -142,6 +143,7 @@ func _mine(dt: float) -> void:
 	wait = 0.2 if c.creative() else 0.06
 	c.sfx.play(Sfx.block_sound(bl), -3)
 	c.ents.burst(target.at + Vector3.ONE * 0.5, Data.color_of(target.id))
+	c.ents.nature.broke(target.x, target.y, target.z, target.id)
 	world().set_block(target.x, target.y, target.z, Data.after(maxi(0, world().get_block(target.x, target.y, target.z))))
 	Net.act("break", [target.x, target.y, target.z])
 
