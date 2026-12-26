@@ -6,6 +6,7 @@ extends MeshInstance3D
 const KEEP := 0.17 ## seconds
 const BEND := 4 ## pieces between two frames
 var color := Color.WHITE
+var long := false ## that of a master stays a little longer
 var _way: Array = [] ## [hand, way to the tip, age]
 
 static var _mat: ShaderMaterial
@@ -19,6 +20,28 @@ static func tint(id: String) -> Color:
 	var it := Data.item(id)
 	if it.get("arm", "") == "hammer" or it.get("tool", "") == "axe" and not it.has("arm"): return Color("#ffa23a") if not id.begins_with("tungsten") else Color("#c86bff")
 	return {"titanium": Color("#28d8ff"), "tungsten": Color("#a86bff"), "iron": Color("#5aa8ff"), "wood": Color("#ffc67a"), "stone": Color("#ffd9a0")}.get(id.get_slice("_", 0), Color("#5aa8ff"))
+
+## Two ends of cloth on the handle, in the same colour as the light. A child of the weapon, measured in dots like it.
+static var _cloth: Mesh
+static func ribbon(c: Color) -> MeshInstance3D:
+	if _cloth == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for b in [[Vector3(0, 2.9, 0), Vector3(3.5, 1.7, 3.5), 0.0], [Vector3(-3.0, -0.6, 0.5), Vector3(0.5, 6.8, 1.2), -0.2], [Vector3(-2.9, 0.3, 2.1), Vector3(0.5, 4.8, 1.1), -0.32]]:
+			var box := BoxMesh.new()
+			box.size = b[1] * ToolArt.DOT
+			st.append_from(box, 0, Transform3D(Basis.from_euler(Vector3(0.18 if b[2] else 0.0, 0, b[2])), b[0] * ToolArt.DOT))
+		_cloth = st.commit()
+	var m := MeshInstance3D.new()
+	m.mesh = _cloth
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = c
+	mat.roughness = 0.9
+	mat.emission_enabled = true
+	mat.emission = c
+	mat.emission_energy_multiplier = 0.4
+	m.material_override = mat
+	return m
 
 func _init() -> void:
 	top_level = true
@@ -38,9 +61,10 @@ func at(who: Avatar, f: Dictionary, dt: float) -> void:
 	_way.append([from, tip * 1.06, 0.0])
 	fade(dt)
 
+func _keep() -> float: return KEEP * 1.8 if long else KEEP
 func fade(dt: float) -> void:
 	for q in _way: q[2] += dt
-	while _way and _way[0][2] > KEEP: _way.pop_front()
+	while _way and _way[0][2] > _keep(): _way.pop_front()
 	var im: ImmediateMesh = mesh
 	im.clear_surfaces()
 	visible = _way.size() > 1
@@ -53,7 +77,7 @@ func fade(dt: float) -> void:
 			var q := float(j) / BEND
 			var from: Vector3 = (_way[i][0] as Vector3).lerp(_way[i + 1][0], q)
 			var out: Vector3 = (_way[i][1] as Vector3).slerp(_way[i + 1][1], q)
-			im.surface_set_color(Color(glow, 1.0 - lerpf(_way[i][2], _way[i + 1][2], q) / KEEP))
+			im.surface_set_color(Color(glow, 1.0 - lerpf(_way[i][2], _way[i + 1][2], q) / _keep()))
 			im.surface_set_uv(Vector2(0, 0))
 			im.surface_add_vertex(from + out)
 			im.surface_set_uv(Vector2(0, 1))
