@@ -15,7 +15,7 @@ var felt := 0.0
 var on_foot := 0 ## the view to go back to after getting out
 
 func _setup_drive() -> void:
-	flight.p = self
+	flight.setup(self)
 	chase.p = self
 	fx = FlightFx.new()
 	fx.setup(self)
@@ -240,10 +240,10 @@ func _sub(v: Dictionary, dt: float) -> void:
 	roll = lerpf(roll, steer * 0.22 * clampf(speed / 6.0, 0, 1), 1.0 - exp(-3 * dt))
 	q = Quaternion(Basis(Vector3.UP, drive_yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)).normalized()
 
-## Mouse movement at the controls. Always used up here: dragging looks around, a plain move only nudges the nose.
+## Mouse movement at the controls. Always used up here: with a button held it looks around, otherwise it turns the ship.
 func _drive_mouse(rel: Vector2, k: float) -> bool:
-	if chase.dragging() or not pilot or veh_info().kind != "ship": chase.drag(rel, k)
-	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * 1.6).limit_length(1.0)
+	if chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
+	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * float(c.opt.ship_sens) * (2.5 if view.body < 0 else 1.7)).limit_length(1.0)
 	return true
 
 func _drive_key(k: Key) -> void:
@@ -252,7 +252,7 @@ func _drive_key(k: Key) -> void:
 		KEY_V, KEY_F5:
 			third = (third + 1) % 2
 			chase.reset()
-		KEY_R: if pilot and flight.mode == Flight.FLY: cruise = not cruise
+		KEY_R: if pilot and flight.mode == Flight.FLY: flight.auto.press()
 
 ## Where the camera is and how it is turned while in a vehicle.
 func _drive_camera() -> Transform3D:

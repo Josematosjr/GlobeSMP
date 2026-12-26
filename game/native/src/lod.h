@@ -5,15 +5,16 @@
 namespace globe {
 
 constexpr int LN = 32; // cells per distant tile side
-inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, float &ymin, float &ymax) {
-	const int M = LN + 2;
+inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, float &ymin, float &ymax, int cells = LN) {
+	int bx = tx * LN * step, bz = tz * LN * step;
+	step *= LN / cells; // fewer cells on the same ground, for planets seen from high up
+	const int M = cells + 2;
 	struct Slab { int16_t lo = 0, hi = -1; uint8_t biome = 0; bool arch = false; }; // floating islands and arches, one layer
 	std::vector<float> h(M * M);
 	std::vector<uint8_t> c(M * M * 3), cliff(M * M * 3), lit(M * M);
 	std::vector<Slab> slabs;
 	std::vector<Over> overs;
-	int bx = tx * LN * step, bz = tz * LN * step;
-	if (step <= 16) g.gather(bx - step, bz - step, bx + (LN + 1) * step, bz + (LN + 1) * step, overs);
+	if (step <= 16) g.gather(bx - step, bz - step, bx + (cells + 1) * step, bz + (cells + 1) * step, overs);
 	for (const Over &o : overs) if (o.kind != O_DOME) { slabs.resize(M * M); break; }
 	for (int z = 0; z < M; z++)
 		for (int x = 0; x < M; x++) {
@@ -31,7 +32,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 	const float S = float(step), sink = 0.45f;
 	float X0, X1, Z0, Z1, P[4][3];
 	uint8_t A[4][4];
-	auto col = [&](const uint8_t *rgb, int f, int light = 0) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30 + light); } }; // light 0 to 15
+	auto col = [&](const uint8_t *rgb, int f, int light = 0) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30 + light); } }; // light 0 to 15, 16: water
 	auto set = [&](int k, float a, float b, float e) { P[k][0] = a; P[k][1] = b; P[k][2] = e; };
 	auto wall = [&](int f, float lo, float y) {
 		switch (f) {
@@ -44,8 +45,8 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 	};
 	static const int F[4] = { 0, 1, 4, 5 };
 	const int N4[4] = { 1, -1, M, -M };
-	for (int z = 1; z <= LN; z++)
-		for (int x = 1; x <= LN; x++) {
+	for (int z = 1; z <= cells; z++)
+		for (int x = 1; x <= cells; x++) {
 			int i = x + z * M;
 			float y = h[i] + sink;
 			X0 = (x - 1) * S; X1 = x * S; Z0 = (z - 1) * S; Z1 = z * S;
@@ -71,7 +72,7 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 			}
 			// tiles overlap a little, so no gaps show between them when the planet curves
 			const float lap = 0.05f * S;
-			const bool edge[4] = { x == LN, x == 1, z == LN, z == 1 };
+			const bool edge[4] = { x == cells, x == 1, z == cells, z == 1 };
 			if (edge[1]) X0 -= lap;
 			if (edge[0]) X1 += lap;
 			if (edge[3]) Z0 -= lap;
@@ -90,6 +91,6 @@ inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, flo
 				}
 			}
 		}
-	for (auto &q : g.builders) q->mesh_far(g, bx, bz, LN * step, step, out, ymax);
+	for (auto &q : g.builders) q->mesh_far(g, bx, bz, cells * step, step, out, ymax);
 }
 } // namespace globe

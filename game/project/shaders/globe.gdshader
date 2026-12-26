@@ -12,7 +12,8 @@ void vertex() { night = 1.0 - smoothstep(-0.16, 0.1, dot(normalize(mat3(MODEL_MA
 void fragment() {
 	// the detailed land drawn over the planet always wins: far away the depth picture can't tell them apart
 	DEPTH = FRAGCOORD.z * 0.955;
-	vec3 c = texture(map, UV).rgb;
+	vec3 c = texture(map, UV, 0.6).rgb;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.84) * 0.85; // seen through air, colours are calmer
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = mix(c, glow.rgb, rim * 0.7 * haze) * (1.0 - veil_k * 0.6);
 	// towns glow warm and spread a little light around them, wild places shine in their own colour

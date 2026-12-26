@@ -452,7 +452,8 @@ def furnace(T):
 
 LEAF = {"spruce_leaves": "needle", "redwood_leaves": "needle", "cypress_leaves": "needle", "palm_leaves": "big", "glowcap_leaves": "big", "cherry_leaves": "small", "bamboo_leaves": "needle",
         "duskwood_leaves": "square", "station_blossom": "small", "goldleaf_leaves": "small", "acacia_leaves": "small", "glassleaf_leaves": "big"}
-HOST = {"#7d7d80": ROCK["stone"], "#5d4679": ROCK["violet_stone"], "#a35f42": lambda T: boulder(T, 0.8, -1.2), "#80838b": lambda T: stone(T, 0.5, 0.2), "#3a3335": ROCK["ash_rock"], "#78b0dc": ice}
+HOST = {"#7d7d80": ROCK["stone"], "#5d4679": ROCK["violet_stone"], "#a35f42": lambda T: boulder(T, 0.8, -1.2), "#80838b": lambda T: stone(T, 0.5, 0.2), "#3a3335": ROCK["ash_rock"], "#78b0dc": ice,
+        "#4c5058": ROCK["slate"], "#d9b26a": ROCK["sandstone"], "#a8502c": ROCK["red_rock"], "#cfc7ae": ROCK["limestone"], "#a4553a": ROCK["rust_rock"]}
 RING = {"birch_log": "#d8c48f", "marble_pillar": "#efece4", "petrified_log": "#8fa8c8", "bamboo_log": "#d9c25e", "glowcap_log": "#b9c8d8"}
 
 
@@ -537,7 +538,7 @@ def face(b, pat):
     elif pat == "table_top": table_top(T)
     elif pat == "furnace": furnace(T)
     elif pat == "furnace_top": T = Tile(col, "ft"); polished(T); T.put((EDGE > 4), "#2c2a34", np.where(EDGE == 5, -0.8, 0.3))
-    elif pat == "ore": ore(T, b["ore_color"], 0.9 if b.get("light") else 0.0, HOST[b["color"]])
+    elif pat == "ore": ore(T, b["ore_color"], 0.9 if b.get("light") else (0.0 if i.endswith("coal_ore") else 0.2), HOST[b["color"]])   # metal and gems glint a little in the dark
     elif pat == "plant":
         import plant_art, farm_art   # farm_art adds the crops and saplings
         T = plant_art.draw(b, Tile(col, i))

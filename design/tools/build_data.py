@@ -23,7 +23,7 @@ b("dirt", "Dirt", "#7a5638", "noise", .5, "shovel")
 b("grass_block", "Grass", "#7a5638", "grass", .6, "shovel", 0, D(("dirt", 1, 1.0)), color_top="#5e8c3a", color_side="#7a5638")
 b("sand", "Sand", "#e3d29a", "sand", .5, "shovel", groups=["sand"])
 b("red_sand", "Red Sand", "#c4703c", "sand", .5, "shovel", groups=["sand"])
-b("red_rock", "Red Rock", "#a8502c", "stone", 1.3, "pickaxe", 1)
+b("red_rock", "Red Rock", "#a8502c", "stone", 1.3, "pickaxe", 1, groups=["cobble"])
 b("gravel", "Gravel", "#8a8480", "noise", .6, "shovel")
 b("clay", "Clay", "#9aa3b0", "noise", .6, "shovel")
 b("mud", "Mud", "#4f4436", "noise", .5, "shovel")
@@ -63,11 +63,11 @@ b("blue_ice", "Blue Ice", "#78b0dc", "ice", 1.0, "pickaxe", 1)
 # Earth rock and ground, second round
 def rock(id, name, color, hard=1.5, tier=1, **k): b(id, name, color, "stone", hard, "pickaxe", tier, **k)
 def turf(id, name, top, soil="dirt", sc="#7a5638"): b(id, name, sc, "grass", .6, "shovel", 0, D((soil, 1, 1.0)), color_top=top, color_side=sc)
-rock("granite", "Granite", "#a8897c", groups=["cobble"]); rock("marble", "Marble", "#e4e2dc"); rock("basalt", "Basalt", "#35343c", 1.8, groups=["cobble"])
-rock("limestone", "Limestone", "#cfc7ae", 1.2, groups=["cobble"]); rock("slate", "Slate", "#4c5058", 2.0, groups=["cobble"]); rock("sandstone", "Sandstone", "#d9b26a", 1.1)
-rock("red_sandstone", "Red Sandstone", "#b5623a", 1.1); rock("obsidian", "Obsidian", "#211a2c", 8.0, 3, light=2)
+rock("granite", "Granite", "#a8897c", groups=["cobble"]); rock("marble", "Marble", "#e4e2dc", groups=["cobble"]); rock("basalt", "Basalt", "#35343c", 1.8, groups=["cobble"])
+rock("limestone", "Limestone", "#cfc7ae", 1.2, groups=["cobble"]); rock("slate", "Slate", "#4c5058", 2.0, groups=["cobble"]); rock("sandstone", "Sandstone", "#d9b26a", 1.1, groups=["cobble"])
+rock("red_sandstone", "Red Sandstone", "#b5623a", 1.1, groups=["cobble"]); rock("obsidian", "Obsidian", "#211a2c", 8.0, 3, light=2)
 rock("mossy_stone", "Mossy Stone", "#6f7f5a", drops=D(("mossy_cobblestone", 1, 1.0))); b("mossy_cobblestone", "Mossy Cobblestone", "#6a7a56", "cobble", 1.5, "pickaxe", 1, groups=["cobble"])
-for i_, n_, c_ in (("red", "Red", "#b4532e"), ("orange", "Orange", "#d07a3a"), ("cream", "Cream", "#e6c79a"), ("umber", "Brown", "#7c4030")): rock(f"{i_}_claystone", f"{n_} Claystone", c_, 1.2)
+for i_, n_, c_ in (("red", "Red", "#b4532e"), ("orange", "Orange", "#d07a3a"), ("cream", "Cream", "#e6c79a"), ("umber", "Brown", "#7c4030")): rock(f"{i_}_claystone", f"{n_} Claystone", c_, 1.2, groups=["cobble"])
 turf("savanna_grass", "Dry Grass", "#b5a646"); turf("jungle_grass", "Jungle Grass", "#3f8238"); turf("cold_grass", "Cold Grass", "#7fa07a"); turf("autumn_grass", "Autumn Grass", "#b08a3a"); turf("steppe_grass", "Steppe Grass", "#a9ab58")
 turf("forest_floor", "Forest Floor", "#6b5230"); b("moss_block", "Moss", "#5f8a3a", "noise", .4, "shovel"); b("coarse_dirt", "Coarse Dirt", "#80603e", "noise", .5, "shovel")
 b("black_sand", "Black Sand", "#2f2d33", "sand", .5, "shovel", groups=["sand"]); b("packed_snow", "Packed Snow", "#dfeaf5", "snow", .5, "shovel")
@@ -102,6 +102,26 @@ ore("lumite_ore", "Lumite Ore", "lumite", "#5d4679", "#c65cff", 3, 4.0, light=6)
 ore("helion_ore", "Helion Ore", "helion", "#80838b", "#7df0e0", 3, 3.5, light=4)
 ore("tungsten_ore", "Tungsten Ore", "raw_tungsten", "#3a3335", "#9fb0a0", 4, 5.0)
 ore("frostglass_ore", "Frostglass Ore", "frostglass", "#78b0dc", "#f0ffff", 3, 3.5, light=4)
+# Ores, third round
+ore("tin_ore", "Tin Ore", "raw_tin", "#7d7d80", "#c9dbe4", 2); ore("silver_ore", "Silver Ore", "raw_silver", "#7d7d80", "#f4f7fb", 2); ore("quartz_ore", "Quartz Ore", "quartz", "#7d7d80", "#f7dfd8", 1, n=2)
+GEMS = [("ruby", "Ruby", "#e0304a"), ("sapphire", "Sapphire", "#3a7bf0"), ("emerald", "Emerald", "#35c46a"), ("diamond", "Diamond", "#a8f4f0"), ("sunstone", "Sunstone", "#ffb52e"), ("fire_opal", "Fire Opal", "#ff6a4a")]
+for i_, n_, c_ in GEMS[:4]: ore(f"{i_}_ore", f"{n_} Ore", i_, "#7d7d80", c_, 3, 3.5)
+ore("sunstone_ore", "Sunstone Ore", "sunstone", "#5d4679", "#ffb52e", 3, 3.5, light=5); ore("violet_quartz_ore", "Violet Quartz Ore", "quartz", "#5d4679", "#f3c8ff", 1, n=2); ore("violet_tin_ore", "Violet Tin Ore", "raw_tin", "#5d4679", "#c9dbe4", 2)
+ore("moon_iron_ore", "Moon Iron Ore", "raw_iron", "#80838b", "#d8a07a", 2); ore("moon_silver_ore", "Moon Silver Ore", "raw_silver", "#80838b", "#f4f7fb", 2); ore("moon_quartz_ore", "Moon Quartz Ore", "quartz", "#80838b", "#f7dfd8", 1, n=2)
+ore("ash_iron_ore", "Ash Iron Ore", "raw_iron", "#3a3335", "#d8a07a", 2); ore("ash_ember_ore", "Ash Emberstone Ore", "emberstone", "#3a3335", "#ff7a2a", 1, light=3); ore("fire_opal_ore", "Fire Opal Ore", "fire_opal", "#3a3335", "#ff6a4a", 3, 3.5, light=5); ore("ash_sulfur_ore", "Ash Sulfur Ore", "sulfur", "#3a3335", "#e6d23a", 1, n=3)
+ore("ice_copper_ore", "Ice Copper Ore", "raw_copper", "#78b0dc", "#e0763c", 2, n=2); ore("ice_silver_ore", "Ice Silver Ore", "raw_silver", "#78b0dc", "#5a6478", 2); ore("ice_sapphire_ore", "Ice Sapphire Ore", "sapphire", "#78b0dc", "#2f55e0", 3, 3.5)
+# The same ore looks different in every rock it sits in: ORE_IN[ore][rock] -> block.
+ORE_IN = {}
+def hosted(look, name, color, rocks, ores):
+    for o_ in ores:
+        q = next(x for x in B if x["id"] == o_); i = f"{look}_{o_.replace('violet_', '')}"
+        b(i, f"{name} {q['name'].replace('Violet ', '')}", color, "ore", q["hardness"], "pickaxe", q["tier"], q["drops"], ore_color=q["ore_color"], **(dict(light=q["light"]) if q["light"] else {}))
+        for r_ in rocks: ORE_IN.setdefault(o_, {})[r_] = i
+hosted("slate", "Slate", "#4c5058", ["slate", "basalt"], ["coal_ore", "iron_ore", "copper_ore", "tin_ore", "silver_ore", "gold_ore", "ruby_ore", "sapphire_ore", "diamond_ore"])
+hosted("sandstone", "Sandstone", "#d9b26a", ["sandstone"], ["coal_ore", "iron_ore", "copper_ore", "gold_ore"])
+hosted("red", "Red", "#a8502c", ["red_rock", "red_sandstone", "red_claystone", "orange_claystone", "umber_claystone"], ["coal_ore", "iron_ore", "copper_ore", "gold_ore"])
+hosted("limestone", "Limestone", "#cfc7ae", ["limestone", "cream_claystone"], ["coal_ore", "iron_ore", "copper_ore", "tin_ore"])
+hosted("rust", "Rust", "#a4553a", ["rust_rock", "ochre_rock", "plum_rock", "pale_rock", "copper_rock"], ["ember_ore", "violet_iron_ore", "violet_copper_ore", "titanium_ore", "lumite_ore"])
 # Plants. Crops: seed item places the sprout, which becomes grows_to after grow_minutes. More crops, saplings and farm tools: farm.py.
 plant("tall_grass", "Tall Grass", "#74ad4a", D(("wheat_seeds", 1, .15), ("carrot", 1, .04), ("potato", 1, .04), ("tomato_seeds", 1, .04), ("corn_seeds", 1, .04)))
 plant("wildflower", "Wildflower", "#f2d24b"); plant("fern", "Fern", "#4f8f4a")
@@ -174,9 +194,10 @@ it("stick", "Stick", "#8f6a3c", "stick", fuel=.5)
 it("coal", "Coal", "#26262a", "lump", fuel=8, groups=["coal"]); it("charcoal", "Charcoal", "#3a332e", "lump", fuel=8, groups=["coal"])
 it("emberstone", "Emberstone", "#ff7a2a", "lump", fuel=8, groups=["coal"])
 for i, n, c, src in [("iron", "Iron", "#d9dbe0", "#d8a07a"), ("copper", "Copper", "#c8703f", "#e0763c"), ("gold", "Gold", "#f5cc45", "#f7d04a"),
-                     ("aluminium", "Aluminium", "#e6ebef", "#d59a7d"), ("titanium", "Titanium", "#b9c9d4", "#dfe8ee"), ("tungsten", "Tungsten", "#7f8d84", "#9fb0a0")]:
+                     ("aluminium", "Aluminium", "#e6ebef", "#d59a7d"), ("titanium", "Titanium", "#b9c9d4", "#dfe8ee"), ("tungsten", "Tungsten", "#7f8d84", "#9fb0a0"), ("tin", "Tin", "#bccfd8", "#c9dbe4"), ("silver", "Silver", "#eef2f7", "#f4f7fb")]:
     it(f"raw_{i}", f"Raw {n}", src, "lump"); it(f"{i}_ingot", f"{n} Ingot", c, "ingot")
 it("lumite", "Lumite", "#c65cff", "gem"); it("helion", "Helion", "#7df0e0", "gem", fuel=64); it("frostglass", "Frostglass", "#d8fbff", "gem")
+it("quartz", "Quartz", "#f7e6e0", "gem"); [it(i_, n_, c_, "gem") for i_, n_, c_ in GEMS]; it("bronze_ingot", "Bronze Ingot", "#c98a4a", "ingot")
 it("crystal_shard", "Crystal Shard", "#b78cff", "gem"); it("sulfur", "Sulfur", "#e6d23a", "lump", fuel=2); it("alloy_ingot", "Alloy Ingot", "#aeb6c0", "ingot"); it("paper", "Paper", "#f2ead6", "generic"); it("book", "Book", "#8a3a34", "generic")
 for i_, n_, c_ in DYES: it(f"{i_}_dye", f"{n_} Dye", c_, "lump")
 it("raw_rubber", "Raw Rubber", "#efe8d2", "lump"); it("rubber", "Rubber", "#3a3a3e", "lump")
@@ -220,7 +241,7 @@ r("stick", 4, h, ("#planks", 2)); r("crafting_table", 1, h, ("#planks", 4)); r("
 r("furnace", 1, t, ("#cobble", 8)); r("chest", 1, t, ("#planks", 8)); r("bed", 1, t, ("#planks", 3), ("#wool", 3))
 for tt, mat in (("wood", "#planks"), ("stone", "#cobble"), ("iron", "iron_ingot"), ("titanium", "titanium_ingot"), ("tungsten", "tungsten_ingot")):
     for k, m, s in (("pickaxe", 3, 2), ("axe", 3, 2), ("shovel", 1, 2), ("sword", 2, 1)): r(f"{tt}_{k}", 1, t, (mat, m), ("stick", s))
-for i, tm in (("iron", 4), ("copper", 4), ("gold", 6), ("aluminium", 6), ("titanium", 10), ("tungsten", 14)): r(f"{i}_ingot", 1, f, (f"raw_{i}", 1), time=tm)
+for i, tm in (("iron", 4), ("copper", 4), ("gold", 6), ("aluminium", 6), ("titanium", 10), ("tungsten", 14), ("tin", 4), ("silver", 5)): r(f"{i}_ingot", 1, f, (f"raw_{i}", 1), time=tm)
 r("charcoal", 1, f, ("#logs", 1), time=6); r("glass", 1, f, ("#sand", 1), time=4); r("rubber", 1, f, ("raw_rubber", 1), time=4)
 r("clay_brick", 2, f, ("clay", 1), time=5); r("stone", 1, f, ("cobblestone", 1), time=4)
 r("cooked_meat", 1, f, ("raw_meat", 1), time=5); r("cooked_fish", 1, f, ("raw_fish", 1), time=5)
@@ -264,6 +285,9 @@ for c_ in ("red", "yellow", "green", "blue", "purple"): r(f"{c_}_glass", 8, t, (
 r("maple_syrup", 1, f, ("maple_log", 1), time=8); r("dried_kelp", 1, f, ("kelp", 1), time=3); r("mushroom_stew", 1, h, ("red_mushroom", 1), ("brown_mushroom", 1), ("berries", 1)); r("fish_stew", 1, t, ("cooked_fish", 1), ("dried_kelp", 1), ("brown_mushroom", 1))
 r("fruit_salad", 2, h, ("apple", 1), ("cherries", 1), ("coconut", 1)); r("fruit_salad", 2, h, ("ember_fruit", 1), ("star_fruit", 1), ("berries", 1), id="fruit_salad_two_worlds"); r("glow_broth", 1, t, ("glow_kelp", 2), ("raw_fish", 1)); r("berry_pie", 1, t, ("wheat", 2), ("berries", 3))
 
+# third round: ores
+r("bronze_ingot", 3, t, ("copper_ingot", 2), ("tin_ingot", 1))
+
 # ================= PLANETS =================
 C = json.load(open(f"{OUT}/maps.json"))["biome_colors"]
 def T(kind, log, leaves, d): return dict(kind=kind, log=log, leaves=leaves, density=d)
@@ -275,7 +299,8 @@ def pads(d): return [dict(block="lily_pad", density=d, floats=True)]
 def bio(id, name, top, under, rock, land, trees=(), plants=(), say="", color=None, **k):
     land = land if isinstance(land, dict) else dict(rough=land)
     return dict(id=id, name=name, map_color="#" + C[id] if id in C else color, top=top, under=under, rock=rock, land=land, trees=list(trees), plants=list(plants), animals=[], discover_text=say, **k)
-def o(block, lo, hi, vein, n, biomes=None): return dict(block=block, min_y=lo, max_y=hi, vein=vein, per_chunk=n, biomes=biomes)
+# One kind of vein: height range, blocks in a vein, veins per 16x16 blocks. wall: how often it shows in cave walls. hosts: how it looks in other rocks.
+def o(block, lo, hi, vein, n, biomes=None): return dict(block=block, min_y=lo, max_y=hi, vein=vein, per_chunk=n, biomes=biomes, **(dict(wall=n) if block.endswith("_ore") else {}), **(dict(hosts=ORE_IN[block]) if block in ORE_IN else {}))
 def tree(kind, wood): return lambda d: T(kind, f"{wood}_log", f"{wood}_leaves", d)
 oak, birch, spruce, palm, aca = (tree(k, k) for k in ("oak", "birch", "spruce", "palm", "acacia"))
 rub = lambda d: T("oak", "rubber_log", "palm_leaves", d)
@@ -359,11 +384,13 @@ def planet(**k): return k
 PL = [
  planet(id="earth", name="Earth", kind="planet", parent=None, width=16384, depth=8192, gravity=1.0, breathable=True, day_minutes=20,
   sky=dict(day="#5c9ce0", horizon="#c6dcf0", sunset="#ff9a5a", night="#0b1026"), fog="#cfe3f2", water_color="#2b62ae", liquid="water", height_map="earth_height.png", biome_map="earth_biomes.png", biomes=earth,
-  ores=[o("coal_ore", 40, 200, 10, 12), o("iron_ore", 8, 140, 6, 10), o("copper_ore", 30, 140, 7, 7), o("gold_ore", 8, 45, 5, 2), o("bauxite_ore", 70, 150, 8, 8, ["savanna", "rainforest", "red_outback"]), o("clay", 85, 100, 12, 1), o("granite", 20, 170, 40, 2), o("limestone", 40, 150, 40, 1.5), o("marble", 30, 120, 34, .8), o("gravel", 10, 120, 24, 1), o("mossy_stone", 80, 150, 16, 1, ["temperate_forest", "rainforest", "redwood_forest", "wetland", "karst_forest"])],
+  ores=[o("coal_ore", 6, 130, 14, 16), o("coal_ore", 110, 240, 14, 12), o("iron_ore", 4, 120, 10, 16), o("iron_ore", 110, 240, 10, 10), o("copper_ore", 20, 170, 11, 15), o("tin_ore", 24, 180, 8, 11), o("silver_ore", 6, 90, 8, 5), o("gold_ore", 4, 64, 8, 5), o("gold_ore", 60, 180, 7, 5, ["red_outback", "canyonlands", "desert", "savanna"]),
+  o("bauxite_ore", 40, 170, 9, 3), o("bauxite_ore", 60, 170, 10, 9, ["savanna", "rainforest", "red_outback", "mangrove", "karst_forest"]), o("quartz_ore", 10, 220, 8, 9), o("ruby_ore", 4, 70, 5, 2.5), o("sapphire_ore", 4, 70, 5, 2.5), o("emerald_ore", 4, 110, 5, 2), o("emerald_ore", 100, 240, 5, 9, ["mountains", "taiga", "karst_forest"]), o("diamond_ore", 4, 42, 6, 3),
+  o("clay", 85, 100, 12, 1), o("granite", 20, 170, 40, 2), o("limestone", 40, 150, 40, 1.5), o("marble", 30, 120, 34, .8), o("gravel", 10, 120, 24, 1), o("mossy_stone", 80, 150, 16, 1, ["temperate_forest", "rainforest", "redwood_forest", "wetland", "karst_forest"])],
   tagline="Green, generous and familiar.", strengths=["Food everywhere and fast crops", "Most iron, coal and gold", "Only source of rubber and aluminium"], challenges=["Best ores are deep", "No titanium or lumite", "Full gravity: slower climbing, harder falls"], discover_text="Earth. The old songs were right."),
  planet(id="oruna", name="Oruna", kind="planet", parent=None, width=12288, depth=6144, gravity=.8, breathable=True, day_minutes=28,
   sky=dict(day="#a487b4", horizon="#f4b78c", sunset="#ff5f6e", night="#1a0f33"), fog="#e8aa82", water_color="#23838f", liquid="water", height_map="oruna_height.png", biome_map="oruna_biomes.png", biomes=oruna,
-  ores=[o("ember_ore", 40, 200, 9, 11), o("violet_iron_ore", 30, 170, 5, 8), o("violet_copper_ore", 40, 170, 8, 10), o("titanium_ore", 20, 80, 5, 4), o("lumite_ore", 20, 110, 4, 2), o("lumite_ore", 60, 160, 5, 6, ["crystal_fields"]), o("ochre_rock", 40, 170, 40, 2), o("plum_rock", 20, 120, 40, 2), o("hexstone", 10, 80, 40, 1.5), o("amethyst_crystal", 20, 90, 6, .6)],
+  ores=[o("ember_ore", 6, 130, 14, 15), o("ember_ore", 110, 240, 14, 12), o("violet_iron_ore", 4, 130, 10, 16), o("violet_iron_ore", 110, 240, 10, 10), o("violet_copper_ore", 20, 180, 11, 16), o("violet_tin_ore", 24, 180, 8, 9), o("titanium_ore", 6, 100, 8, 8), o("lumite_ore", 6, 120, 7, 5), o("lumite_ore", 60, 200, 8, 10, ["crystal_fields", "violet_highlands"]), o("violet_quartz_ore", 10, 220, 8, 9), o("sunstone_ore", 4, 90, 6, 4), o("ochre_rock", 40, 170, 40, 2), o("plum_rock", 20, 120, 40, 2), o("hexstone", 10, 80, 40, 1.5), o("amethyst_crystal", 20, 90, 6, .6)],
   tagline="Amber plains under two moons.", strengths=["Low gravity: jump higher, fall softer", "Ores close to the surface", "Only source of titanium and lumite", "Two moons close by"], challenges=["Slower crops and fewer animals", "Less water", "No rubber, aluminium or gold"], discover_text="Oruna. Two moons, and room for everyone."),
  planet(id="luna", name="Luna", kind="moon", parent="earth", width=4096, depth=2048, gravity=.35, breathable=False, day_minutes=40,
   sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#2b62ae", liquid=None, height_map=None, biome_map=None,
@@ -377,7 +404,7 @@ PL = [
    bio("dust_sea", "Dust Sea", "regolith", "regolith", "moonstone", dict(rough=.1, dune=1), [], (), "It has waves. They have never moved.", "#a9abb0", only=True),
    bio("glass_fields", "Blue Glass Fields", "dark_dust", "moon_basalt", "moon_basalt", dict(rough=.2, spire=.15), [T("shards", "azure_crystal", "clear_ice", .05)], P(crystal_cluster=.03), "A sea of glass, made in one second.", "#7fb8e8", only=True),
    bio("shadow_ice", "Eternal Shadow", "dark_dust", "blue_ice", "rime_rock", dict(rough=.4, crack=.4), [T("shards", "frost_crystal", None, .01), rock_("blue_ice", .02)], P(frost_bloom=.01), "Colder than the space between planets.", "#4f6078", only=True, crack_fill="blue_ice")],
-  ores=[o("helion_ore", 40, 130, 5, 5), o("iron_ore", 20, 100, 4, 3), o("moon_basalt", 20, 120, 40, 2)], tagline="Silent, grey, full of fuel.", strengths=["Only source of helion, the best ship fuel"], challenges=["No air"], discover_text="Luna. Earth's quiet neighbour."),
+  ores=[o("helion_ore", 10, 180, 7, 12), o("moon_iron_ore", 6, 200, 10, 14), o("moon_silver_ore", 6, 200, 8, 10), o("moon_quartz_ore", 10, 220, 9, 12), o("moon_basalt", 20, 120, 40, 2)], tagline="Silent, grey, full of fuel.", strengths=["Only source of helion, the best ship fuel"], challenges=["No air"], discover_text="Luna. Earth's quiet neighbour."),
  planet(id="ashka", name="Ashka", kind="moon", parent="oruna", width=4096, depth=2048, gravity=.5, breathable=False, day_minutes=14,
   sky=dict(day="#2a1412", horizon="#7a2c18", sunset="#c2401c", night="#120807"), fog="#4a2018", water_color="#5f7f7c", liquid=None, height_map=None, biome_map=None,
   biomes=[
@@ -391,7 +418,7 @@ PL = [
    bio("sulfur_plains", "Sulfur Plains", "sulfur_block", "ash_rock", "ash_rock", dict(rough=.2, step=.6, crack=.4), [T("vent", "ash_rock", "sulfur_block", .012)], P(ember_vent=.03), "Yellow as a warning.", "#c8b53a", only=True, crack_fill="magma_rock"),
    bio("violet_veins", "Violet Mountains", "ash_rock", "basalt", "basalt", dict(rough=.7, alp=.8), [T("crystal", "amethyst_crystal", None, .02), T("shards", "amethyst_crystal", None, .05)], P(crystal_cluster=.08), "Violet, all the way through.", "#6b3f9a", only=True, strata=["basalt", "basalt", "obsidian", "basalt", "amethyst_crystal", "basalt"]),
    bio("red_glass_plains", "Red Glass Plains", "lava_crust", "obsidian", "obsidian", dict(rough=.2, spire=.3), [T("shards", "red_glass", "amber_crystal", .05)], (), "Red light, through red glass.", "#c8352f", only=True)],
-  ores=[o("tungsten_ore", 20, 110, 4, 5), o("magma_rock", 8, 70, 14, 4), o("obsidian", 10, 90, 24, 2), o("sulfur_block", 40, 120, 14, 1.5), o("amethyst_crystal", 20, 110, 6, 1)], tagline="The burning moon.", strengths=["Only source of tungsten, for the best tools"], challenges=["No air", "Tungsten needs a titanium pickaxe"], discover_text="Ashka. Oruna's bad-tempered moon."),
+  ores=[o("tungsten_ore", 6, 160, 7, 11), o("ash_iron_ore", 6, 200, 10, 12), o("ash_ember_ore", 6, 220, 14, 13), o("fire_opal_ore", 4, 120, 6, 6), o("ash_sulfur_ore", 40, 220, 9, 8), o("magma_rock", 8, 70, 14, 4), o("obsidian", 10, 90, 24, 2), o("sulfur_block", 40, 120, 14, 1.5), o("amethyst_crystal", 20, 110, 6, 1)], tagline="The burning moon.", strengths=["Only source of tungsten, for the best tools"], challenges=["No air", "Tungsten needs a titanium pickaxe"], discover_text="Ashka. Oruna's bad-tempered moon."),
  planet(id="mirel", name="Mirel", kind="moon", parent="oruna", width=3072, depth=1536, gravity=.4, breathable=False, day_minutes=32,
   sky=dict(day="#0c1a2e", horizon="#2a5478", sunset="#6fa0c8", night="#040a16"), fog="#16304a", water_color="#78b0dc", liquid=None, height_map=None, biome_map=None,
   biomes=[
@@ -404,7 +431,7 @@ PL = [
    bio("white_mountains", "White Mountains", "snow_block", "packed_snow", "rime_rock", dict(rough=.9, alp=1.1), [rock_("rime_rock", .015)], (), "Nothing has ever climbed these.", "#e6eef8", only=True),
    bio("glass_peaks", "Glass Mountains", "clear_ice", "blue_ice", "blue_ice", dict(rough=.7, alp=.8, spire=.6), [T("shards", "clear_ice", "frost_crystal", .05)], (), "You can see the far side, through the near side.", "#a8e0ff", only=True),
    bio("frozen_forest", "Frozen Forest", "snow_block", "packed_snow", "rime_rock", dict(rough=.4, river=0), [T("spruce", "petrified_log", "frost_leaves", .22), T("dead", "petrified_log", None, .03)], P(frost_bloom=.04), "Trees, or something that remembered trees.", "#c8e4f8", only=True)],
-  ores=[o("frostglass_ore", 30, 140, 5, 5), o("copper_ore", 20, 90, 4, 3), o("rime_rock", 20, 150, 40, 2), o("clear_ice", 30, 150, 24, 1.5), o("frost_crystal", 20, 120, 5, .8)], tagline="The frozen moon.", strengths=["Only source of frostglass, for coolant"], challenges=["No air"], discover_text="Mirel. Small, bright and very cold."),
+  ores=[o("frostglass_ore", 6, 200, 7, 12), o("ice_copper_ore", 6, 200, 10, 12), o("ice_silver_ore", 6, 200, 8, 10), o("ice_sapphire_ore", 4, 140, 6, 7), o("rime_rock", 20, 150, 40, 2), o("clear_ice", 30, 150, 24, 1.5), o("frost_crystal", 20, 120, 5, .8)], tagline="The frozen moon.", strengths=["Only source of frostglass, for coolant"], challenges=["No air"], discover_text="Mirel. Small, bright and very cold."),
  planet(id="meridian", name="Meridian Station", kind="station", parent=None, width=256, depth=256, gravity=1.0, breathable=True, day_minutes=20,
   sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#2b62ae", liquid=None, height_map=None, biome_map=None, biomes=[], ores=[],
   tagline="Neutral ground between worlds.", rules=["No building or claiming", "No fighting", "Home of the Exchange"], discover_text="Meridian Station. The lights are on. Nobody is home.")]
@@ -448,6 +475,11 @@ CAVES = dict(
  mirel=[cave(.32, "packed_snow", None, P(frost_bloom=.06), tall("icicle", .22, 2)), cave(.20, None, None, P(crystal_cluster=.10, frost_bloom=.06), P(icicle=.10)), cave(.14, "blue_moss_turf", None, P(glow_shroom=.12, glow_moss=.12), P(icicle=.06), 0, 60)])
 GROUND = dict(earth=dict(deep="slate", gravel="gravel", clay="clay", cave_pool="magma_rock"), oruna=dict(deep="deep_violet", gravel="salt_block", clay="oruna_soil", cave_pool="magma_rock"), luna=dict(deep="moon_basalt"), ashka=dict(deep="basalt", cave_pool="magma_rock", pool_y=30), mirel=dict(deep="rime_rock", cave_pool="clear_ice", pool_y=24))
 import wonders
+# Rocks with ore in them lie about on every world, so the first ore can be seen from afar.
+OUTCROP = dict(earth=[("coal_ore", .0045), ("iron_ore", .0035), ("copper_ore", .003), ("tin_ore", .002)], oruna=[("ember_ore", .0045), ("violet_iron_ore", .0035), ("violet_copper_ore", .003), ("violet_quartz_ore", .002)],
+ luna=[("moon_iron_ore", .004), ("moon_quartz_ore", .004), ("helion_ore", .0025)], ashka=[("ash_iron_ore", .004), ("ash_ember_ore", .004), ("tungsten_ore", .0025)], mirel=[("ice_copper_ore", .004), ("ice_silver_ore", .004), ("frostglass_ore", .0025)])
+for p in PL:
+    for q in p["biomes"]: q["trees"] += [rock_(q["rock"], n_, ORE_IN.get(o_, {}).get(q["rock"], o_)) for o_, n_ in OUTCROP[p["id"]]]
 for p in PL:
     p["width"], p["depth"] = SIZE[p["id"]]
     for q in p["biomes"]: q["patches"] = [dict(biome=x, share=y, size_blocks=z) for x, y, z in PATCH.get(q["id"], [])]
@@ -544,7 +576,7 @@ TU = [
  s("station", "Dock at Meridian", "Follow the marker. Close to the station press [key:F] to land, then use an Exchange Terminal with [key:RMB].", "talk", "exchange_terminal", 1, secs=70)]
 
 # ================= RULES =================
-SELL = dict(coal=1, emberstone=1, iron_ingot=4, copper_ingot=3, gold_ingot=12, aluminium_ingot=6, titanium_ingot=14, tungsten_ingot=30, lumite=16, helion=18, frostglass=18, rubber=6,
+SELL = dict(tin_ingot=3, silver_ingot=8, bronze_ingot=4, quartz=2, ruby=14, sapphire=14, emerald=16, diamond=28, sunstone=14, fire_opal=20, coal=1, emberstone=1, iron_ingot=4, copper_ingot=3, gold_ingot=12, aluminium_ingot=6, titanium_ingot=14, tungsten_ingot=30, lumite=16, helion=18, frostglass=18, rubber=6,
             wheat=1, sungrain=2, bread=3, sunbread=6, cooked_meat=2, cooked_fish=2, wool=2, lilac_wool=3, leather=2, travel_meal=6)
 BUY = dict(oak_log=4, goldleaf_log=5, glass=5, iron_ingot=12, copper_ingot=9, coal=4, bread=10, travel_meal=20, wool=8, wheat_seeds=5, sungrain_seeds=8, bed=40, chest=20, fuel_cell=30, space_helmet=60, oxygen_tank=120, space_suit=120,
            rubber=30, aluminium_ingot=30, titanium_ingot=60, lumite=70)
