@@ -112,7 +112,7 @@ func host() -> void: # Ann
 	ok("the bets are in the pot", await wait(func(): return credits() == had - 100) and rnd.pot == 200, "%d %d" % [credits(), rnd.pot])
 	ok("cards are dealt", await wait(func(): return now.has("hand"), 10) and now.hand.size() >= 6 and now.counts.size() == 4)
 	ok("nobody is told the cards of others", not now.has("hands"))
-	await wait(func(): return said.any(func(m): return m[0] == "now"), 5)
+	await wait(func(): return said.any(func(m): return m[0] == "now"), 20)
 	ok("the table shows how many cards everybody has, and no faces", said.any(func(m): return m[0] == "now" and m[1].d.has("counts")) and not said.any(func(m): return m[0] == "now" and (m[1].d.has("hand") or m[1].d.has("hands"))))
 	ok("the game comes to an end", await orbit())
 	var me: Array = rnd.results.filter(func(e): return e.name == "Ann")

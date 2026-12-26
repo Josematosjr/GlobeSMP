@@ -7,8 +7,8 @@
  "options": [{"id": "goal", "name": "Play to", "list": [[1, "1 round"], [100, "100 points"], [200, "200 points"]], "use": 1}, {"id": "stack", "name": "Gravity can be passed on", "list": [[0, "No"], [1, "Yes"]], "use": 1}],
  "stakes": [0, 25, 100, 500], "split": [1.0], "reward": {"play": 4, "win": 16}},
 {"id": "stowaway", "name": "Stowaway", "tag": "Hidden role", "color": "#5CE1FF", "icon": "stowaway", "min": 4, "max": 10, "fill": 6, "where": "stage", "watch": true, "late": true,
- "text": "One of the crew doesn't belong on this freighter. Do your jobs and find out who.",
- "how": ["Hands do the jobs on their list. When all jobs are done, the crew wins.", "The Stowaway ices people when nobody looks, breaks things and slips through the ducts.", "Found somebody in the ice? Call a Muster. Everybody talks and votes who goes ashore.", "Whoever is iced goes on as a ghost and can still do jobs."],
- "options": [{"id": "jobs", "name": "Jobs for each", "list": [[4, "4"], [6, "6"], [8, "8"]], "use": 1}, {"id": "talk", "name": "Time at a Muster", "list": [[45, "45 seconds"], [60, "60 seconds"], [90, "90 seconds"]], "use": 1}],
+ "text": "One of the crew doesn't belong on this ship. Do your jobs, look for evidence and find out who.",
+ "how": ["Do the jobs on your list at the consoles. When all jobs are done, the crew wins.", "The Stowaway freezes people when nobody looks, breaks the ship, locks doors and slips through the ducts.", "Somebody is in the ice, or missing at the watch? Look for evidence, then meet on the bridge, say what you saw and compare.", "More than half of the votes send somebody through the airlock, fewer only lock them in the Brig. Whoever is frozen can still do jobs."],
+ "options": [{"id": "jobs", "name": "Jobs for each", "list": [[4, "4"], [6, "6"], [8, "8"]], "use": 1}, {"id": "talk", "name": "Time to talk and vote", "list": [[45, "45 seconds"], [60, "60 seconds"], [90, "90 seconds"]], "use": 1}],
  "stakes": [0, 25, 100, 500], "split": [1.0], "reward": {"play": 8, "win": 16}}
 ]}

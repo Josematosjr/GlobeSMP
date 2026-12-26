@@ -239,14 +239,14 @@ func step(dt: float) -> void:
 	var game: GameView = c.part("games").view # a group game may need neither the hotbar nor the name of the land
 	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
-	var quiet := name_ not in ["", "chat"] # a screen is open: keep what is behind it calm
+	var quiet := name_ not in ["", "chat"] or game and game.bare() # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
 	info_box.visible = not quiet
 	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship")
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null
+	cross.visible = p.veh == "" and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null and not quiet
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -399,7 +399,7 @@ func open(n: String) -> void:
 	screen = full(Control.new())
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
-		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" else 0.45) # settings show what they change
+		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" or n == "games" and c.part("games").view and c.part("games").view.bare() else 0.45) # settings show what they change
 		dim.mouse_filter = Control.MOUSE_FILTER_PASS
 		screen.mouse_filter = Control.MOUSE_FILTER_STOP
 		screen.add_child(dim)
