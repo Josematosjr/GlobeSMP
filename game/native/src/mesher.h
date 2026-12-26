@@ -449,7 +449,8 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 						}
 						if (rough && cut && d.sky_block && all_sk) all_sk = f == 2 ? 60 : (f == 3 ? 24 : 48); // crowns are lit by the way they face, so whole sides become one face
 						if (rough) key = 255ull << 12 | uint64_t(even_light(all_sk, watery(REG.d[Rp[n]])) * 0x1111) << 20 | uint64_t(even_light(all_bl, false) * 0x1111) << 36;
-						mask[a + b * CS] = key | (f == 2 ? d.top : (f == 3 ? d.bottom : d.side));
+						const bool step = d.edge && ax != 1 && REG[Rp[n - RS * RS]].ground;
+						mask[a + b * CS] = key | (f == 2 ? d.top : (f == 3 ? d.bottom : (step ? d.edge : d.side)));
 					}
 				for (int b = 0; b < CS; b++)
 					while (rows[b]) {

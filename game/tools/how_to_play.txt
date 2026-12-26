@@ -1,4 +1,4 @@
-GLOBE prototype 0.3.1
+GLOBE prototype 0.4.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -14,6 +14,7 @@ FRIENDS
 KEYS
   W A S D move    Space jump, swim up    Ctrl sprint    Shift sneak
   Left mouse break    Right mouse place, use, eat, wear    E inventory and crafting
+  Q drop what you hold    Shift + right mouse place against a door or chest
   F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways

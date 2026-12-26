@@ -172,7 +172,8 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	for i in GROUND.size():
 		mats[i].shader = ground_shader(GROUND[i], simple)
 		if i < 3: mats[i].set_shader_parameter("tex", Tex.blocks(opt.lowtex))
-		if i < 2 and not simple: mats[i].set_shader_parameter("loose", Tex.loose_bits())
+		if i < 2: mats[i].set_shader_parameter("loose", Tex.loose_bits())
+		if i == 0: mats[i].set_shader_parameter("turf", Tex.loose_bits(true))
 		if i == 0: mats[i].set_shader_parameter("glass", Tex.glass_bits())
 	mats[4].set_shader_parameter("grain", Models.grain())
 	low_tex = opt.lowtex
@@ -363,6 +364,7 @@ func appear(b: int, pos: Array) -> Transform3D:
 		r = Space.basis(Data.planets[b], pos[0], pos[2], time)
 	return to_local * Transform3D(r, Space.diff(s, eye_space))
 
+var _ground_of: GlobeWorld ## the world whose ground picture the shaders have
 var to_local := Transform3D() ## space offset from the eye -> local frame
 var eye_space := [0.0, 0.0, 0.0]
 
@@ -433,6 +435,12 @@ func render(dt: float, eye: Vector3) -> void:
 	if show != active:
 		active = show
 		clear_far(show)
+	# the blocks around the player as a picture, for the ragged borders between two kinds of ground
+	var on_land: bool = not space and not station and near_r > 0.0
+	if on_land and here() != _ground_of:
+		_ground_of = here()
+		rs.global_shader_parameter_set("g_ground", _ground_of.ground_picture())
+	rs.global_shader_parameter_set("g_ground_at", Vector4(posmod(ox, 1024), posmod(oz, 1024), (22.0 if simple else 46.0) if on_land else 0.0, 0.0))
 	rs.global_shader_parameter_set("g_near", Vector3(fposmod(eye.x + ox, 32.0), fposmod(eye.z + oz, 32.0), near_gap))
 	rs.global_shader_parameter_set("g_time", fposmod(time, 3600.0))
 	# round planets

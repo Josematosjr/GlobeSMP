@@ -5,6 +5,8 @@ render_mode cull_back, unshaded;
 render_mode cull_back, ambient_light_disabled, specular_disabled;
 #endif
 #include "block.gdshaderinc"
+#include "ground.gdshaderinc"
+varying flat vec2 kind; // is it natural ground, and does it face up
 #define NEAR_WINDOWS
 #include "window.gdshaderinc"
 #ifndef SIMPLE
@@ -19,21 +21,23 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	SURROUND(w, n)
 	HELD(w, n)
+	kind = vec2(is_loose(la) ? 1.0 : 0.0, f == 2 ? 1.0 : 0.0);
 	vec3 win = find_window(la, f, w);
 	pane_at = win.xy; pane = win.z;
 #ifdef SIMPLE
 	lit = all_light_at(n, 0.0, w);
-#else
-	play = is_loose(la) ? vec2(1.0, f == 2 || f == 3 ? 1.0 : 0.0) : vec2(0.0);
 #endif
+	play = kind.x > 0.5 ? vec2(1.0, f == 2 || f == 3 ? 1.0 : 0.0) : vec2(0.0);
 }
 void fragment() {
-#ifdef SIMPLE
-	vec4 q = texture(tex, vec3(uvc, layer));
-#else
-	vec4 q = natural(-VERTEX.z);
-#endif
-	vec3 c = q.rgb;
+	float la = layer, k = 0.0;
+	if (kind.x > 0.5) {
+		vec2 p = held_at.xz + g_ground_at.xy;
+		k = wide_patch(p);
+		if (kind.y > 0.5) la = ground_layer(la, p, held_at.y, -VERTEX.z, k);
+	}
+	vec4 q = natural(la, -VERTEX.z);
+	vec3 c = q.rgb * wide_tint(k);
 	float glow = shine(q.a);
 	vec3 home = vec3(0.0);
 	if (pane > 0.5) { vec4 l = window_here(uvc); home = l.rgb * l.a * 0.8; }

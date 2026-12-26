@@ -36,7 +36,7 @@ void fragment() {
 #ifdef SIMPLE
 	vec4 c = texture(tex, vec3(uvc, layer));
 #else
-	vec4 c = plant > 0.5 ? texture(tex, vec3(uvc, layer)) : natural(-VERTEX.z);
+	vec4 c = plant > 0.5 ? texture(tex, vec3(uvc, layer)) : natural(layer, -VERTEX.z);
 #endif
 	if (c.a < 0.4) discard;
 	float glow = shine(c.a);
