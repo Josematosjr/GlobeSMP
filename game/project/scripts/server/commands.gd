@@ -11,6 +11,7 @@ const HELP := {
 	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
+	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
@@ -74,7 +75,7 @@ func run(p: Dictionary, line: String) -> String:
 			if p.is_empty(): return "Only in the game."
 			if a.size() == 1 and Data.planet_index.has(a[0]):
 				var b: int = Data.planet_index[a[0]]
-				if a[0] == "meridian": s.teleport(p, b, [128.5, 101.0, 140.5])
+				if a[0] == "meridian": s.station.move(p, Station.spawn(), Station.data().spawn.yaw)
 				else:
 					var c: PackedInt32Array = Data.sites[a[0]]
 					var x := float(c[0]) + 30 if c.size() else 1000.0
@@ -171,10 +172,18 @@ func run(p: Dictionary, line: String) -> String:
 		"say":
 			s.announce("Server: " + " ".join(a), "#ffd27a")
 			return ""
+		"loot":
+			var q: Dictionary = me.call(1)
+			if q.is_empty() or a.is_empty() or a[0] != "reset": return "Use /loot reset [player]"
+			return "%d loot chests are new again for %s." % [s.loot.reset(q), q.name]
 		"save":
 			s.save_all(true)
 			return "Saved."
-		"backup": return "Backup written to " + s.store.backup("manual")
+		"backup":
+			if s.managed: return "Type backup in the server window. It copies the accounts too."
+			s.save_all(true)
+			var path: String = s.store.backup("manual")
+			return "Backup written and checked: " + path if path != "" else "The backup failed. Is the disk full?"
 		"status":
 			var out := ["%d players, %.0f updates per second%s" % [s.by_id.size(), Engine.get_frames_per_second(), _memory()]]
 			for b in s.worlds.size():

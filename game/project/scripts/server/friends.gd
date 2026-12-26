@@ -1,0 +1,64 @@
+class_name Friends
+extends RefCounted
+## Finding each other: friends and nation members always know where the others are. A friendship needs both sides.
+
+var s ## the server
+var all := {} ## "a&b", ids in order -> {"a", "b", "names": [a, b], "ok": bool, "from": id}
+
+func _init(server) -> void:
+	s = server
+	all = s.store.things("friend")
+
+static func key(a: String, b: String) -> String: return a + "&" + b if a < b else b + "&" + a
+
+func ok(a: String, b: String) -> bool: return all.get(key(a, b), {}).get("ok", false)
+
+## Everything about a player's friends, for their screen: [id, name, "friend" | "asked" | "wants"].
+func list(p: Dictionary) -> Array:
+	var out := []
+	for k in all:
+		var f: Dictionary = all[k]
+		if f.a != p.id and f.b != p.id: continue
+		var other: String = f.b if f.a == p.id else f.a
+		out.append([other, f.names[1] if f.a == p.id else f.names[0], "friend" if f.ok else ("asked" if f.from == p.id else "wants")])
+	return out
+
+func push(id: String) -> void:
+	if s.by_id.has(id): s.send(s.by_id[id], "friends", list(s.by_id[id]))
+
+func act(p: Dictionary, a: Array) -> void: # id, wanted
+	var other := str(a[0])
+	if other == p.id: return
+	var k := key(p.id, other)
+	var f: Dictionary = all.get(k, {})
+	if not bool(a[1]):
+		if f.is_empty(): return
+		all.erase(k)
+	elif f.is_empty():
+		if not s.by_id.has(other): return
+		var q: Dictionary = s.by_id[other]
+		if list(p).size() >= 200: return
+		var first: bool = p.id < other
+		all[k] = {"a": p.id if first else other, "b": other if first else p.id, "names": [p.name, q.name] if first else [q.name, p.name], "ok": false, "from": p.id}
+		s.send(q, "tip", "%s wants to be friends. Press [key:Tab] to answer." % p.name)
+		s.tell(p, "You asked %s to be friends." % q.name)
+	elif not f.ok and f.from != p.id:
+		f.ok = true
+		if s.by_id.has(other): s.send(s.by_id[other], "tip", "%s is now your friend. The map shows where they are." % p.name)
+		s.send(p, "tip", "You and %s are now friends. The map shows where they are." % (f.names[1] if f.a == p.id else f.names[0]))
+	else: return
+	s.mark("friend", k)
+	push(p.id)
+	push(other)
+
+## Once a second: where friends and nation members are, on any planet.
+func tell_places() -> void:
+	for p in s.players.values():
+		if not p.ready or not p.started: continue
+		var out := []
+		for q in s.players.values():
+			if q.peer == p.peer or not q.ready or not q.started: continue
+			if ok(p.id, q.id) or (p.nation != "" and p.nation == q.nation): out.append([q.peer, q.b, q.pos[0], q.pos[1], q.pos[2]])
+		if out.is_empty() and p.get("mates", 0) == 0: continue
+		p.mates = out.size()
+		s.send(p, "mates", out)

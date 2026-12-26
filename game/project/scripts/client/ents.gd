@@ -30,6 +30,7 @@ func who(k: Dictionary) -> void:
 		return
 	if not people.has(k.peer):
 		var a := Avatar.new()
+		a.background = true
 		add_child(a)
 		var t := Label3D.new()
 		t.render_priority = 30 # above clouds and glass
@@ -43,12 +44,12 @@ func who(k: Dictionary) -> void:
 		t.position.y = 2.15
 		a.add_child(t)
 		a.visible = false
-		people[k.peer] = {"node": a, "label": t, "b": -9, "pos": [0.0, 0.0, 0.0], "tp": [0.0, 0.0, 0.0], "yaw": 0.0, "tyaw": 0.0, "pitch": 0.0, "anim": 0, "hand": "", "veh": ""}
+		people[k.peer] = {"node": a, "label": t, "b": -9, "pos": [0.0, 0.0, 0.0], "tp": [0.0, 0.0, 0.0], "yaw": 0.0, "tyaw": 0.0, "body": 0.0, "tbody": 0.0, "v": Vector3.ZERO, "at": 0.0, "swings": -1, "pitch": 0.0, "anim": 0, "hand": "", "veh": ""}
 	var p: Dictionary = people[k.peer]
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
-	p.node.set_skin(k.skin)
 	p.node.set_gear(k.head, k.body, k.back)
+	p.node.set_skin(k.skin)
 
 func gone(peer: int) -> void:
 	if people.has(peer):
@@ -59,15 +60,19 @@ func ship(s: Dictionary) -> void:
 	if ships.has(s.id):
 		var old: Dictionary = ships[s.id]
 		s.node = old.node
-		if s.id == c.player.veh and c.player.pilot: # the pilot's own screen is ahead of the server
+		if s.id == c.player.veh and c.player.pilot and s.pilot != 0: # the pilot's own screen is ahead of the server
 			for k in ["b", "pos", "q"]: s[k] = old[k]
-		s.show = old.get("show", s.pos) if old.b == s.b else s.pos
+		s.show = old.get("show", s.pos) if old.b == s.b and Space.dist(old.get("show", s.pos), s.pos) < 200.0 or old.has("ferry") else s.pos
+		for k in ["ferry", "turn"]: if old.has(k): s[k] = old[k]
 	else:
 		s.node = Vehicle.new().build(s.item)
 		add_child(s.node)
 		s.show = s.pos
-	s.tpos = s.pos
 	ships[s.id] = s
+
+## A ship starts flying by itself: called, or left in the air. See ferry.gd.
+func ferry(plan: Dictionary) -> void:
+	if ships.has(plan.id): ships[plan.id].ferry = plan
 
 func ship_gone(id: String) -> void:
 	if ships.has(id):
@@ -80,9 +85,21 @@ func states(d: Array) -> void: # time, players, animals
 		if p.is_empty(): continue
 		var at := [e[2], e[3], e[4]]
 		if p.b != e[1] or Space.dist(p.pos, at) > 60: p.pos = at.duplicate()
+		var gap: float = d[0] - p.at
+		if p.b == e[1] and gap > 0.01 and gap < 0.5: # speed between two reports, for gliding on and for the feet
+			var go := Vector3(Space.wrap_dx(Data.planets[e[1]], at[0] - p.last[0]) if e[1] >= 0 else at[0] - p.last[0], at[1] - p.last[1], at[2] - p.last[2]) / gap
+			p.v = p.v.lerp(go, 0.6) if go.length() < 60.0 else Vector3.ZERO
+		elif gap > 0.01: p.v = Vector3.ZERO
+		if gap != 0.0:
+			p.at = d[0]
+			p.last = at.duplicate()
 		p.b = e[1]
 		p.tp = at
 		p.tyaw = e[5]
+		p.tbody = e[12] if e.size() > 12 else e[5]
+		if e.size() > 13:
+			if p.swings >= 0 and p.swings != e[13]: p.node.swing = 1.0
+			p.swings = e[13]
 		p.pitch = e[6]
 		p.anim = e[7]
 		p.hand = e[8]
@@ -98,9 +115,7 @@ func states(d: Array) -> void: # time, players, animals
 	for a in d[2]:
 		var x: Dictionary = beasts.get(a[0], {})
 		if x.is_empty():
-			var n := beast(Data.animals[a[1]])
-			add_child(n)
-			x = {"node": n, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "phase": randf() * 9.0, "sp": 0.0}
+			x = {"node": make_beast(a[1]), "turn": beasts.size(), "far": false, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "phase": randf() * 9.0, "sp": 0.0}
 			beasts[a[0]] = x
 		x.tp = [a[2], a[3], a[4]]
 		x.tyaw = a[5]
@@ -210,33 +225,110 @@ static func beast(k: Dictionary) -> Node3D:
 			box.call(Vector3(w * 0.12, bh * 0.7, w * 0.12), Vector3(0, -bh * 0.3, 0), c2, t)
 	return root
 
+# ------------------------------------------------------------------ one mesh per moving part
+const FAR := 40.0 ## beyond this many blocks: animals are one piece without shadow
+static var models := {} ## kind -> {parts: [[mesh, place, swing kind, direction]], whole: mesh}
+static var paint: StandardMaterial3D
+
+## Melts all boxes under a node into one mesh. Their colours move into the corners, so all animals share one material.
+static func melt(from: Node3D, into: Array, at := Transform3D(), deep := true) -> void:
+	for ch in from.get_children():
+		if not ch is Node3D: continue
+		if ch is MeshInstance3D:
+			var a: Array = ch.mesh.surface_get_arrays(0)
+			var t: Transform3D = at * ch.transform
+			var turned := t.basis.inverse().transposed()
+			var base: int = into[0].size()
+			var col: Color = ch.material_override.albedo_color
+			for v in a[Mesh.ARRAY_VERTEX]:
+				into[0].append(t * v)
+				into[2].append(col)
+			for n in a[Mesh.ARRAY_NORMAL]: into[1].append((turned * n).normalized())
+			for i in a[Mesh.ARRAY_INDEX]: into[3].append(base + i)
+			melt(ch, into, t, deep)
+		elif deep: melt(ch, into, at * ch.transform, deep)
+static func melted(from: Node3D, deep: bool) -> ArrayMesh:
+	var into := [[], [], [], []] # corners, normals, colours, order
+	melt(from, into, Transform3D(), deep)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array(into[0])
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array(into[1])
+	arr[Mesh.ARRAY_COLOR] = PackedColorArray(into[2])
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array(into[3])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if not paint:
+		paint = StandardMaterial3D.new()
+		paint.vertex_color_use_as_albedo = true
+		paint.vertex_color_is_srgb = true
+		paint.roughness = 1.0
+	m.surface_set_material(0, paint)
+	return m
+
+static func model(kind: int) -> Dictionary:
+	if models.has(kind): return models[kind]
+	var k: Dictionary = Data.animals[kind]
+	var root := beast(k)
+	var parts := []
+	for j in root.get_children():
+		if j is MeshInstance3D: continue
+		var n := String(j.name)
+		var way := 1.0
+		var how := ""
+		if n.begins_with("leg"):
+			how = "leg"
+			way = 1.0 if n.ends_with("11") or n.ends_with("-1-1") or n == "leg1" else -1.0
+		elif n.begins_with("wing"):
+			how = "wing" if k.habitat == "air" else ""
+			way = -1.0 if n.ends_with("-1") else 1.0
+		elif n in ["tail", "head"]: how = n
+		parts.append([melted(j, true), j.position, how, way])
+	models[kind] = {"parts": parts, "body": melted(root, false), "whole": melted(root, true)}
+	root.free()
+	return models[kind]
+
+## The body, with a child for each moving part.
+func make_beast(kind: int) -> MeshInstance3D:
+	var m := model(kind)
+	var root := MeshInstance3D.new()
+	root.mesh = m.body
+	for p in m.parts:
+		var j := MeshInstance3D.new()
+		j.mesh = p[0]
+		j.position = p[1]
+		root.add_child(j)
+	add_child(root)
+	return root
+
+func _beast_far(a: Dictionary, far: bool) -> void:
+	a.far = far
+	var m := model(a.kind)
+	a.node.mesh = m.whole if far else m.body
+	a.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for j in a.node.get_children(): j.visible = not far
+
 # ------------------------------------------------------------------ every frame
+var frame := 0
 func step(dt: float) -> void:
 	var k := 1.0 - exp(-11.0 * dt)
+	var eye := view.cam.position
+	frame += 1
 	for id in people:
 		var p: Dictionary = people[id]
 		var fresh: bool = c.now - p.get("seen", -99.0) < 3.0
 		p.node.visible = fresh and p.veh == "" and near(p.b, p.pos, 260)
+		if c.now - p.get("seen", -99.0) < 0.2 and p.veh == "": for i in 3: p.tp[i] += p.v[i] * dt
 		p.pos = mixp(p.b, p.pos, p.tp, k)
 		if not p.node.visible: continue
 		p.yaw = lerp_angle(p.yaw, p.tyaw, k)
-		p.node.transform = view.appear(p.b, p.pos) * Transform3D(Basis(Vector3.UP, p.yaw), Vector3.ZERO)
-		p.node.animate(dt, p.anim, p.pitch)
+		var was: float = p.body
+		p.body = lerp_angle(p.body, p.tbody, k)
+		p.node.transform = view.appear(p.b, p.pos) * Transform3D(Basis(Vector3.UP, p.body), Vector3.ZERO)
+		p.node.distance = p.node.position.distance_to(eye)
+		p.node.animate(dt, p.anim, p.pitch, {"vel": p.v.rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": angle_difference(was, p.body) / maxf(dt, 0.001)})
 		p.node.hold(p.hand)
-	for id in ships:
-		var s: Dictionary = ships[id]
-		var mine: bool = id == c.player.veh and view.body == s.b
-		if mine:
-			s.node.visible = c.player.third > 0
-			s.node.transform = Transform3D(Basis(c.player.q), c.player.l)
-			s.node.thrust(clampf(s.get("thrust", 0.0), 0.05, 1.3))
-			continue
-		s.show = mixp(s.b, s.show, s.pos, k)
-		s.node.visible = near(s.b, s.show, 1500)
-		if not s.node.visible: continue
-		var q := Quaternion(s.q[0], s.q[1], s.q[2], s.q[3]).normalized()
-		s.node.transform = view.appear(s.b, s.show) * Transform3D(Basis(q), Vector3.ZERO)
-		s.node.thrust(0.7 if c.now - s.get("moving", -9.0) < 1.0 and s.pilot != 0 else 0.0)
+	for id in ships: _craft(ships[id], dt, k)
 	for id in beasts.keys():
 		var a: Dictionary = beasts[id]
 		if c.now - a.seen > 1.5 or a.b != view.body:
@@ -249,14 +341,19 @@ func step(dt: float) -> void:
 		a.yaw = lerp_angle(a.yaw, a.tyaw, 1.0 - exp(-5.0 * dt))
 		a.phase += dt * (2.0 + a.sp * 3.2)
 		a.node.transform = view.appear(a.b, a.pos) * Transform3D(Basis(Vector3.UP, a.yaw), Vector3.ZERO)
+		var off: float = a.node.position.distance_squared_to(eye)
+		if a.far != (off > FAR * FAR): _beast_far(a, not a.far)
+		if a.far or (off > 400.0 and (frame + int(a.turn)) % 2): continue
 		var sw := sin(a.phase) * clampf(a.sp * 0.35, 0, 0.7)
-		for j in a.node.get_children():
-			if j is MeshInstance3D: continue
-			var n := String(j.name)
-			if n.begins_with("leg"): j.rotation.x = sw * (1 if (n.ends_with("11") or n.ends_with("-1-1") or n == "leg1") else -1)
-			elif n == "tail": j.rotation.y = sin(a.phase) * 0.35
-			elif n.begins_with("wing"): j.rotation.z = (sin(a.phase * 4.0) * 0.9 + 0.6) * (-1 if n.ends_with("-1") else 1) if Data.animals[a.kind].habitat == "air" else 0.0
-			elif n == "head": j.rotation.x = sin(a.phase * 0.3) * 0.08
+		var i := 0
+		for q in models[a.kind].parts:
+			var j: Node3D = a.node.get_child(i)
+			i += 1
+			match q[2]:
+				"leg": j.rotation.x = sw * q[3]
+				"tail": j.rotation.y = sin(a.phase) * 0.35
+				"wing": j.rotation.z = (sin(a.phase * 4.0) * 0.9 + 0.6) * q[3]
+				"head": j.rotation.x = sin(a.phase * 0.3) * 0.08
 	for i in range(bits.size() - 1, -1, -1):
 		var b: Array = bits[i]
 		b[2] -= dt
@@ -271,6 +368,50 @@ func step(dt: float) -> void:
 	if pod_wait <= 0:
 		pod_wait = 0.7
 		_pods()
+
+func _craft(s: Dictionary, dt: float, k: float) -> void:
+	var p: Player = c.player
+	var n: Vehicle = s.node
+	if s.id == p.veh and view.body == s.b: # the one we sit in is ahead of the server
+		s.show = p.pos()
+		n.visible = p.third > 0
+		n.transform = Transform3D(Basis(p.q), p.l)
+		var ship: bool = p.veh_info().get("kind", "") == "ship"
+		if ship:
+			n.thrust(maxf(p.flight.push, p.fx.heat), maxf(p.flight.boost, p.fx.heat * 0.45 + p.fx.warp * 0.3), p.flight.up, p.fx.heat)
+			n.set_gear(p.flight.gear)
+		else: n.roll(dt, p.speed * dt, p.steer)
+		return
+	var push := 0.0
+	var boost := 0.0
+	var up := 0.0
+	var gear := 1.0
+	var was: Array = s.show
+	if s.has("ferry"):
+		var o := Ferry.at(s.ferry, view.time)
+		s.show = o.pos
+		s.turn = o.q
+		push = o.push; boost = o.boost; up = o.up; gear = o.gear
+		s.b = s.ferry.b
+		p.fx.dust(s.id, s.b, o.pos, up, dt)
+		if o.done:
+			s.show = s.ferry.to.duplicate()
+			s.erase("ferry")
+	else:
+		s.show = mixp(s.b, s.show, s.pos, k)
+		var q := Quaternion(s.q[0], s.q[1], s.q[2], s.q[3]).normalized()
+		s.turn = (s.get("turn", q) as Quaternion).slerp(q, k)
+		if s.q.size() > 7 and s.pilot != 0 and c.now - s.get("moving", -9.0) < 1.5:
+			push = s.q[4]; boost = s.q[5]; up = s.q[6]; gear = s.q[7]
+	n.visible = near(s.b, s.show, 2400 if push + up > 0.05 else 1200)
+	if s.get("stored", false) and int(s.get("bay", -1)) < 0: n.visible = false # the hangar shows eight
+	if not n.visible: return
+	n.transform = view.appear(s.b, s.show) * Transform3D(Basis(s.turn), Vector3.ZERO)
+	n.thrust(push, boost, up, 0.0)
+	n.set_gear(gear)
+	if s.b >= 0 and Ships.is_ship(s.item) == false:
+		var d := Vector3(Space.wrap_dx(Data.planets[s.b], s.show[0] - was[0]), 0, s.show[2] - was[2])
+		n.roll(dt, -(Basis(s.turn).z.dot(d)), 0.0)
 
 func shift(s: Vector3) -> void: for b in bits: b[0].position -= s
 
@@ -347,9 +488,9 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 	for id in ships:
 		if ships[id].b != view.body: continue
 		var p: Vector3 = ships[id].node.position
-		var big: bool = ships[id].item in ["ship_heron", "ship_pelican"]
-		var r := 4.2 if big else 2.2
-		var t := ray_box(o, d, p + Vector3(-r, 0, -r), p + Vector3(r, 4.2 if big else 2.4, r))
+		var z := Ships.spec(ships[id].item)
+		var turn: Basis = ships[id].node.basis.transposed()
+		var t := ray_box(turn * (o - p), turn * d, Vector3(-z.half * 0.8, 0, -z.long), Vector3(z.half * 0.8, z.high, z.long))
 		if t >= 0 and t < best:
 			best = t
 			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name}
@@ -358,8 +499,8 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 func nearest_ship(l: Vector3, r: float) -> String:
 	var out := ""
 	for id in ships:
-		if ships[id].b != view.body or view.body < 0: continue
-		var d: float = view.loc(ships[id].pos).distance_to(l)
+		if ships[id].b != view.body or view.body < 0 or ships[id].has("ferry"): continue
+		var d: float = view.loc(ships[id].pos).distance_to(l) - Ships.radius(ships[id].item) + 3.0 # from the hull, not the middle
 		if d < r:
 			r = d
 			out = id

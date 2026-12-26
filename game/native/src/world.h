@@ -1,5 +1,5 @@
 #pragma once
-#include "mesher.h"
+#include "lod.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -9,6 +9,7 @@
 #include <unordered_set>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
@@ -32,23 +33,29 @@ public:
 	void push(std::function<void()> f, bool front = false);
 	~Pool();
 	void shutdown();
+	static void step_back(); // lets the game and drawing threads go first
 };
 
 class GlobeWorld : public godot::RefCounted {
 	GDCLASS(GlobeWorld, godot::RefCounted)
 
-	struct SurfaceData { godot::PackedVector3Array v; godot::PackedByteArray a; godot::PackedInt32Array i; };
-	struct MeshResult { uint64_t key; uint32_t ver; SurfaceData s[3]; };
+	// Geometry in the renderer's own layout, packed on a worker thread.
+	struct SurfaceData { godot::PackedByteArray v, a, i; int verts = 0, indices = 0; godot::Vector3 lo, hi; };
+	struct MeshResult { uint64_t key; int sy; uint32_t ver; SurfaceData s[4]; };
 	struct LodResult { uint64_t key; SurfaceData s; float lo, hi; };
+	struct Look { Links link[SECS]; uint8_t lit = 0; }; // what each section lets through, and which ones the sky shines into
+	struct Fresh { uint64_t key; ColPtr col; std::shared_ptr<Look> look; };
 	struct Shared {
 		std::mutex m;
-		std::vector<std::pair<uint64_t, ColPtr>> cols;
+		std::vector<Fresh> cols;
 		std::vector<MeshResult> meshes;
 		std::vector<LodResult> lods;
 	};
-	struct ChunkR { godot::RID mesh, inst; uint32_t want = 0, have = 0; bool dirty = false; int cx = 0, cz = 0, sy = 0; };
-	struct ColR { int cx = 0, cz = 0; uint8_t queued = 0; int pending = 0; bool done = false; };
-	struct LodR { godot::RID mesh, inst; bool ready = false, asked = false, visible = false; uint64_t used = 0; int tx = 0, tz = 0, step = 0; };
+	struct PartR { godot::RID mesh, inst; bool shown = false; int tris = 0; };
+	struct ChunkR { PartR lit, dark; uint32_t want = 0, have = 0; bool dirty = false, full = false; }; // full: the pitch-dark faces were asked for too
+	struct ColR { int cx = 0, cz = 0; uint32_t born = 0; uint8_t see = 0, see_dark = 0; bool done = false; ChunkR sec[SECS]; };
+	struct LodR { godot::RID mesh, inst; bool ready = false, asked = false, shown = false; uint64_t used = 0; int tx = 0, tz = 0, step = 0; float lo = 0, hi = 0; godot::Vector3 at; int tris = 0; };
+	struct LodDraw { LodR *n; godot::Vector3 mid; float size; };
 
 	std::shared_ptr<Generator> gen;
 	std::shared_ptr<Shared> sh = std::make_shared<Shared>();
@@ -56,33 +63,68 @@ class GlobeWorld : public godot::RefCounted {
 	std::unordered_set<uint64_t> asked;
 	std::unordered_map<uint64_t, std::unordered_map<uint32_t, uint16_t>> edits;
 	std::unordered_set<uint64_t> dirty_cols;
+	// Stored land that replaces the generator's result (see kept.h). It outlives unload(), like edits do.
+	using KeptPtr = std::shared_ptr<const std::vector<uint8_t>>;
+	std::unordered_map<uint64_t, KeptPtr> kept;
+	std::unordered_set<uint64_t> kept_late; // changed while the column was still being generated
 	std::deque<uint64_t> fluid;
 	std::unordered_set<uint64_t> fluid_set;
 
 	godot::RID scenario, mats[4];
-	std::unordered_map<uint64_t, ChunkR> chunks;
+	std::unordered_map<uint64_t, std::shared_ptr<Look>> looks;
 	std::unordered_map<uint64_t, ColR> rcols;
 	std::unordered_map<uint64_t, LodR> lods;
-	std::vector<std::array<int, 3>> ring;
+	std::vector<LodDraw> lod_list;
+	std::vector<uint64_t> dirty_secs; // column key and section, for edits
+	std::vector<std::array<int, 3>> ring, steps; // columns by distance, and by steps from the centre
 	int ring_r = -1;
 	int64_t ox = 0, oz = 0;
-	uint64_t frame = 0;
+	uint64_t frame = 0, away_since = 0;
 	int inflight = 0, lod_inflight = 0, gen_inflight = 0;
 	float near_r = 0;
-	bool near_on = true, force_place = false;
+	bool near_on = true, force_place = false, stale = true, busy = true, lod_stale = true;
+	int last_cx = 0, last_cz = 0, last_sy = 0;
+	godot::Vector3 lod_at;
+	float lod_far = 0;
+	// set by the view before each update
+	std::vector<godot::Plane> planes;
+	float lod_detail = 1.0f;
+	int deep = 5; // columns within which dark caves are drawn when looking from outside
+	godot::Vector4 bend_v;
+	godot::Vector3 bend_at;
+	godot::Transform3D bend_out;
+	int drawn_lods = 0;
+	uint32_t versions = 0;
 
-	uint64_t ck(int cx, int cz) const { return uint64_t(uint32_t(imod(cx, gen->W / CS))) << 32 | uint32_t(cz); }
+	uint64_t ck(int cx, int cz) const { return uint64_t(uint32_t(wrap_col(cx))) << 32 | uint32_t(cz); }
 	const Column *col(int x, int z) const;
+	KeptPtr find_kept(uint64_t k) const { auto it = kept.find(k); return it == kept.end() ? nullptr : it->second; }
+	static ColPtr make_base(const Generator &g, int cx, int cz, const KeptPtr &kp); // safe on worker threads
+	ColPtr base_column(int cx, int cz) const { return make_base(*gen, wrap_col(cx), cz, find_kept(ck(cx, cz))); }
+	ColPtr with_edits(const ColPtr &c, const std::unordered_map<uint32_t, uint16_t> &e) const;
+	int wrap_col(int cx) const { return gen->wrap ? imod(cx, gen->W / CS) : cx; }
 	int wrapx(int64_t x) const { return int(((x % gen->W) + gen->W) % gen->W); }
 	int64_t near_x(int64_t x, int64_t ref) const;
 	void mark(int x, int y, int z, int rad);
 	void write(int x, int y, int z, uint16_t id);
 	void wake(int x, int y, int z);
-	bool place_mesh(godot::RID &mesh, godot::RID &inst, SurfaceData *s, int n, int mat0);
-	void submit_mesh(ChunkR &c, uint64_t key, bool front);
-	bool lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, float alt, bool parent_vis);
-	void free_chunk(ChunkR &c);
-	static uint64_t chunk_key(int cx, int cz, int sy) { return uint64_t(uint32_t(cx)) << 32 | uint64_t(uint32_t(cz) & 0xFFFFFF) << 8 | uint32_t(sy); }
+	bool drawing() const { return scenario.is_valid(); }
+	static void pack_near(const Geo &g, SurfaceData &s);
+	static void pack_lod(const Geo &g, int step, SurfaceData &s);
+	static void upload(godot::RID mesh, const SurfaceData &s, const godot::AABB &frame, const godot::RID &mat);
+	static std::shared_ptr<Look> look_at(const Column &c);
+	void relook(uint64_t key, int sy, bool links);
+	bool submit_mesh(ColR &c, uint64_t key, int sy, bool front);
+	static void show(PartR &c, bool on);
+	void place(PartR &c, const ColR &rc, int sy, const SurfaceData *s, int n, bool on);
+	godot::Transform3D spot(const ColR &c, int sy) const;
+	void free_col(ColR &c);
+	void find_visible(int pcx, int pcz, int sy, int radius);
+	void scan(int pcx, int pcz, int sy, int radius, int64_t pax);
+	bool lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, float alt);
+	void draw_lods(const godot::Vector3 &p);
+	godot::Vector3 bent(const godot::Vector3 &v) const;
+	void forget_near();
 	static uint64_t lod_key(int step, int tx, int tz) { return uint64_t(step) << 48 | uint64_t(uint32_t(tx) & 0xFFFFFF) << 24 | (uint32_t(tz) & 0xFFFFFF); }
 
 protected:
@@ -91,11 +133,14 @@ protected:
 public:
 	~GlobeWorld();
 	static void set_blocks(const godot::Array &defs);
-	static void set_save_ids(const godot::PackedInt32Array &to_save);
+	static void set_save_ids(const godot::PackedInt32Array &to_save, const godot::PackedInt32Array &also);
 	void configure(const godot::Dictionary &cfg);
 
 	int get_block(int64_t x, int y, int64_t z) const;
 	bool set_block(int64_t x, int y, int64_t z, int id);
+	godot::Vector3 current(int64_t x, int y, int64_t z) const;
+	void remote_block(int64_t x, int y, int64_t z, int id);
+	void set_edits(int cx, int cz, const godot::PackedInt32Array &pairs);
 	bool is_loaded(int64_t x, int64_t z) const;
 	void ensure(int cx, int cz);
 	void request(int cx, int cz);
@@ -106,6 +151,11 @@ public:
 	godot::PackedInt32Array get_edits(int cx, int cz, bool saved_ids) const;
 	int edit_count(int cx, int cz) const;
 	godot::PackedInt32Array take_dirty();
+	bool set_kept(int cx, int cz, const godot::PackedByteArray &bytes, bool saved_ids);
+	godot::PackedByteArray get_kept(int cx, int cz) const;
+	godot::PackedByteArray land(int cx, int cz) const;
+	static bool kept_ok(const godot::PackedByteArray &bytes);
+	static godot::String land_code();
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
@@ -120,10 +170,14 @@ public:
 
 	void set_render(const godot::RID &p_scenario, const godot::TypedArray<godot::RID> &materials);
 	void set_origin(int64_t x, int64_t z);
+	void set_camera(const godot::Array &frustum, float detail, int deep_columns);
+	void set_bend(const godot::Vector4 &bend, const godot::Vector3 &anchor, const godot::Transform3D &out);
 	double update_view(godot::Vector3 pos, int radius, float lod_radius, bool near, int budget_us);
 	void clear_render();
 	godot::Dictionary stats() const;
 	int64_t bench(int cx, int cz, int n);
+	static int64_t process_memory();
+	godot::Dictionary survey(int cx, int cz, int n) const;
 };
 
 class GlobeDB : public godot::RefCounted {
@@ -138,6 +192,7 @@ public:
 	void close();
 	godot::Array query(const godot::String &sql, const godot::Array &args);
 	bool exec(const godot::String &sql);
+	bool in_transaction() const;
 	godot::String error() const { return err; }
 };
 

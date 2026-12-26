@@ -8,7 +8,7 @@ var key := OS.get_environment("GLOBE_SERVER_KEY")
 var active := url != "" and key != ""
 var queue: Array = [] ## [method, path, body]
 var busy := false
-var beat := 0.0
+var beat := 14.0 ## the first heartbeat goes out right away
 var sums := 0.0
 var tiles := {} ## "world:x:z" -> time last sent
 var want := {} ## world -> {Vector2i: true}
@@ -17,18 +17,42 @@ func _ready() -> void:
 	if not active: return
 	for p in Data.planets:
 		queue.append([HTTPClient.METHOD_PUT, "/v1/server/worlds/" + p.id, {"name": p.name, "width": p.width, "depth": p.depth, "wraps_x": p.kind != "station", "order": p.index + 1}])
+	var bodies := []
+	for p in Data.planets:
+		var o := {"id": p.id, "name": p.name, "kind": p.kind, "parent": p.get("parent"), "radius": float(p.get("radius", 60.0)), "pos": Space.POS[p.id], "day_minutes": p.day_minutes}
+		if p.breathable and p.kind != "station": o.air = p.sky.day
+		bodies.append(o)
+	queue.append([HTTPClient.METHOD_PUT, "/v1/server/universe", {"sun": [Space.SUN.x, Space.SUN.y, Space.SUN.z], "bodies": bodies}])
+	_orbits.call_deferred()
 
-func call_api(method: int, path: String, body: Dictionary) -> Array: # [status, dictionary]
+## Pictures of every world from space for the launcher, made again only when the terrain changes.
+func _orbits() -> void:
+	for p in Data.planets:
+		if p.kind == "station": continue
+		var mark: String = Data.content_hash + url
+		if server.store.meta("orbit_" + p.id) == mark: continue
+		var box := []
+		var w := Data.make_world(p.id)
+		var job := WorkerThreadPool.add_task(func(): box.append(w.map_image(1536, 768)))
+		while not WorkerThreadPool.is_task_completed(job): await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(job)
+		var r := await call_api(HTTPClient.METHOD_PUT, "/v1/server/worlds/%s/orbit" % p.id, Image.create_from_data(1536, 768, false, Image.FORMAT_RGB8, box[0]).save_png_to_buffer())
+		if r[0] >= 200 and r[0] < 300: server.store.set_meta_value("orbit_" + p.id, mark)
+
+func call_api(method: int, path: String, body: Variant) -> Array: # [status, dictionary]
 	var h := HTTPRequest.new()
 	h.timeout = 10.0
 	add_child(h)
-	var e := h.request(url + path, ["Authorization: Bearer " + key, "Content-Type: application/json"], method, JSON.stringify(body))
+	var auth := "Authorization: Bearer " + key
+	var e: int
+	if body is PackedByteArray: e = h.request_raw(url + path, [auth, "Content-Type: image/png"], method, body)
+	else: e = h.request(url + path, [auth, "Content-Type: application/json"], method, JSON.stringify(body))
 	if e != OK:
 		h.queue_free()
 		return [0, {}]
 	var r: Array = await h.request_completed
 	h.queue_free()
-	var j = JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8()) if r[0] == HTTPRequest.RESULT_SUCCESS else null
+	var j = JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8()) if r[0] == HTTPRequest.RESULT_SUCCESS and not r[3].is_empty() else null
 	return [r[1] if r[0] == HTTPRequest.RESULT_SUCCESS else 0, j if j is Dictionary else {}]
 
 func redeem(token: String) -> Dictionary:
@@ -46,7 +70,7 @@ func _process(dt: float) -> void:
 	sums += dt
 	if beat > 15.0:
 		beat = 0.0
-		push(HTTPClient.METHOD_POST, "/v1/server/heartbeat", {"players": server.by_id.size(), "max_players": server.max_players, "build": int(OS.get_environment("GLOBE_BUILD"))})
+		push(HTTPClient.METHOD_POST, "/v1/server/heartbeat", {"players": server.by_id.size(), "max_players": server.max_players, "build": int(OS.get_environment("GLOBE_BUILD")), "time": server.time})
 	if sums > 30.0:
 		sums = 0.0
 		for p in server.by_id.values(): summary(p)

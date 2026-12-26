@@ -1,0 +1,274 @@
+class_name PlayerDrive
+extends PlayerWalk
+## At the controls: ships (flight.gd), rover and submersible, and the seamless change between planet, space
+## and station. The camera is in chase.gd, what you see and hear around it in flight_fx.gd, cockpit.gd and flight_hud.gd.
+
+var flight := Flight.new()
+var chase := Chase.new()
+var fx: FlightFx
+var cabin: Cockpit
+var dash: FlightHud
+var steer := 0.0
+var since := 0.0 ## seconds since getting in
+var old_speed := 0.0
+var felt := 0.0
+var on_foot := 0 ## the view to go back to after getting out
+
+func _setup_drive() -> void:
+	flight.p = self
+	chase.p = self
+	fx = FlightFx.new()
+	fx.setup(self)
+	view.add_child(fx)
+	cabin = Cockpit.new()
+	cabin.setup(self)
+	view.add_child(cabin)
+	dash = FlightHud.new()
+	dash.setup(self)
+
+func board(id: String, is_pilot: bool, air := false) -> void:
+	var s: Dictionary = c.ents.ships.get(id, {})
+	if s.is_empty(): return
+	var fresh := veh != id
+	if veh == "":
+		on_foot = third
+		c.cine.queue.clear() # no discovery shots while at the controls
+		if c.cine.mode == "discover": c.cine.input()
+	veh = id
+	pilot = is_pilot
+	fly = false
+	if fresh:
+		third = 1
+		speed = 0.0
+		cruise = false
+		since = 0.0
+		felt = 0.0
+		steer = 0.0
+		smooth_y = 0.0
+		q = Quaternion(s.q[0], s.q[1], s.q[2], s.q[3]).normalized()
+		_angles_from(Basis(q))
+		drive_yaw = yaw
+		if s.b != view.body: view.set_frame(s.b, s.pos)
+		l = view.loc(s.pos)
+		vel = Vector3.ZERO
+		chase.reset()
+		c.sfx.play("place", 0, 0.6)
+	if fresh or is_pilot: flight.enter(air)
+
+func leave() -> void:
+	if veh != "":
+		yaw = atan2(view.cam.basis.z.x, view.cam.basis.z.z)
+		third = on_foot
+	veh = ""
+	pilot = false
+	pitch = 0.0
+	roll = 0.0
+	speed = 0.0
+	landing = -1.0
+	vel = Vector3.ZERO
+	peak = l.y
+	flight.mode = Flight.GROUND
+
+## F: get out, or land first.
+func exit_vehicle() -> void:
+	if veh == "": return
+	if view.body < 0:
+		c.ui.tip("Land on a planet or at the station to get out.")
+		return
+	if not pilot:
+		Net.act("exit", [])
+		return
+	if veh_info().get("kind", "") == "ship":
+		if flight.mode == Flight.FLY: flight.land()
+		elif flight.mode == Flight.GROUND: step_out()
+	else: step_out()
+
+## Out of the craft to the first free place beside it.
+func step_out() -> void:
+	var s := Ships.spec(c.ents.ships[veh].item)
+	var w := world()
+	send()
+	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(0, 1)]:
+		for y in [0.1, 1.1, 2.1, -0.9, -1.9, 3.1]:
+			var p: Vector3 = l + Basis(Vector3.UP, yaw if veh_info().kind == "ship" else drive_yaw) * Vector3(d.x * (s.half * 0.75 + 0.9), y, d.y * (s.long + 0.9))
+			if not w.overlaps(view.ox, view.oz, p, Game.HALF, Game.HEIGHT) and (y > 3 or w.overlaps(view.ox, view.oz, p + Vector3(0, -1.2, 0), Game.HALF, 1.0) or liquid(p)):
+				Net.act("exit", view.absolute(p))
+				return
+	Net.act("exit", view.absolute(l + Vector3(0, s.high + 0.2, 0)))
+
+func _drive(dt: float) -> void:
+	var v := veh_info()
+	if v.is_empty():
+		leave()
+		return
+	since += dt
+	if not pilot:
+		var s: Dictionary = c.ents.ships[veh]
+		if s.b != view.body: view.set_frame(s.b, s.pos)
+		var was := l
+		var t := view.loc(s.pos)
+		l = t if l.distance_to(t) > 3000 else l.lerp(t, 1.0 - exp(-10 * dt))
+		vel = vel.lerp((l - was) / maxf(dt, 0.001), 1.0 - exp(-4 * dt))
+		speed = vel.length()
+		q = q.slerp(Quaternion(s.q[0], s.q[1], s.q[2], s.q[3]).normalized(), 1.0 - exp(-10 * dt))
+		_angles_from(Basis(q))
+		if s.q.size() > 7:
+			flight.push = s.q[4]; flight.boost = s.q[5]; flight.up = s.q[6]; flight.gear = s.q[7]
+		return
+	old_speed = speed
+	match v.kind:
+		"rover": _rover(v, dt)
+		"submersible": _sub(v, dt)
+		_: flight.step(v, dt)
+	felt = flight.felt() if v.kind == "ship" else lerpf(felt, clampf((speed - old_speed) / maxf(dt, 0.001) / 14.0, -1, 1), 1.0 - exp(-6 * dt))
+	var s: Dictionary = c.ents.ships[veh]
+	s.b = view.body
+	s.pos = pos()
+	s.q = attitude()
+
+func attitude() -> Array: return flight.attitude() if veh_info().get("kind", "") == "ship" else [q.x, q.y, q.z, q.w, clampf(absf(speed) / 12.0, 0, 1), 0.0, 0.0, 1.0]
+
+## Seamless changes between planet, open space and station coordinates.
+func _borders() -> void:
+	var t := view.time
+	if view.body >= 0:
+		var pl := planet()
+		var p := pos()
+		if pl.kind == "station":
+			if Space.dist(Space.to_space(pl, p[0], p[1], p[2], t), Space.POS.meridian) > Space.STATION_RANGE + 80.0: _to_space(pl, p)
+			return
+		if p[2] < 0 or p[2] > pl.depth: # over a pole and down the other side
+			p[2] = -p[2] if p[2] < 0 else pl.depth * 2.0 - p[2]
+			p[0] = fposmod(p[0] + pl.width / 2.0, pl.width)
+			yaw += PI
+			q = Quaternion(Vector3.UP, PI) * q
+			chase.turn(Basis(Vector3.UP, PI))
+			view.set_frame(view.body, p)
+			l = view.loc(p)
+		if l.y > Space.TOP: _to_space(pl, pos())
+		return
+	var s := pos()
+	if Space.dist(s, Space.POS.meridian) < Space.STATION_RANGE:
+		var st := Space.planet("meridian")
+		_to_body(st, s)
+		c.ui.tip("Welcome to %s." % st.name)
+		return
+	for pl in Data.planets:
+		if pl.kind != "station" and Space.altitude(pl, s) < Space.TOP - Space.SEA - 150: 
+			_to_body(pl, s)
+			return
+
+func _to_space(pl: Dictionary, p: Array) -> void:
+	var b := Space.basis(pl, p[0], p[2], view.time)
+	view.set_frame(-1, Space.to_space(pl, p[0], p[1], p[2], view.time))
+	q = Quaternion((b * Basis(q)).orthonormalized())
+	flight.aim = q
+	roll = 0.0
+	flight.slide = Vector2.ZERO
+	chase.turn(b)
+	l = Vector3.ZERO
+	send()
+
+func _to_body(pl: Dictionary, s: Array) -> void:
+	var p := Space.to_flat(pl, s, view.time)
+	var b := Space.basis(pl, p[0], p[2], view.time)
+	var lb := (b.transposed() * Basis(q)).orthonormalized()
+	view.set_frame(pl.index, p)
+	l = view.loc(p)
+	q = Quaternion(lb)
+	_angles_from(lb)
+	chase.turn(b.transposed())
+	send()
+
+func _rover(v: Dictionary, dt: float) -> void:
+	var g: float = planet().gravity
+	var f := down(KEY_W) - down(KEY_S)
+	var turn := down(KEY_A) - down(KEY_D)
+	var top := float(v.speed_mps)
+	c.ents.ships[veh].top = top
+	if down(KEY_SHIFT) > 0: top *= 1.35
+	speed = lerpf(speed, f * top * (1.0 if f > 0 else 0.4), 1.0 - exp(-(1.3 if f != 0 else 1.8) * dt))
+	steer = lerpf(steer, turn, 1.0 - exp(-7 * dt))
+	drive_yaw += steer * dt * 1.7 * clampf(speed / 6.0, -1, 1)
+	vel.y = maxf(vel.y - GRAVITY * g * dt, -50)
+	if ground and down(KEY_SPACE) > 0: vel.y = 8.0
+	yaw = drive_yaw
+	var d := Basis(Vector3.UP, drive_yaw) * Vector3(0, 0, -speed)
+	var w := world()
+	var m := Vector3(d.x, vel.y, d.z) * dt
+	var o := w.move(view.ox, view.oz, l, 1.0, 1.7, m)
+	if (o[3] != 0 or o[5] != 0) and ground: # climb single blocks
+		var u := w.move(view.ox, view.oz, l, 1.0, 1.7, Vector3(0, 1.05, 0))
+		var o2 := w.move(view.ox, view.oz, Vector3(u[0], u[1], u[2]), 1.0, 1.7, Vector3(m.x, 0, m.z))
+		if Vector2(o2[0] - l.x, o2[2] - l.z).length() > Vector2(o[0] - l.x, o[2] - l.z).length() + 0.001:
+			smooth_y += u[1] - l.y
+			o = o2
+		else: speed *= 0.5
+	l = Vector3(o[0], o[1], o[2])
+	ground = o[4] < 0
+	if o[4] != 0: vel.y = 0
+	if liquid(l + Vector3(0, 0.4, 0)): vel.y = lerpf(vel.y, 2.5, dt * 8)
+	smooth_y = lerpf(smooth_y, 0, 1.0 - exp(-12 * dt))
+	var h0 := surface(l + Basis(Vector3.UP, drive_yaw) * Vector3(0, 0.6, -1.3))
+	var h1 := surface(l + Basis(Vector3.UP, drive_yaw) * Vector3(0, 0.6, 1.3))
+	var tilt := clampf(atan2(h0 - h1, 2.6), -0.6, 0.6) if ground else 0.0
+	q = q.slerp(Quaternion(Basis(Vector3.UP, drive_yaw) * Basis(Vector3.RIGHT, tilt)), 1.0 - exp(-9 * dt)).normalized()
+
+func _sub(v: Dictionary, dt: float) -> void:
+	var f := down(KEY_W) - down(KEY_S)
+	var top := float(v.speed_mps) * (1.5 if down(KEY_SHIFT) > 0 else 1.0)
+	c.ents.ships[veh].top = top
+	var wet := liquid(l + Vector3(0, 0.5, 0))
+	var under := liquid(l + Vector3(0, 2.2, 0))
+	speed = lerpf(speed, f * top * (1.0 if f > 0 else 0.5) if wet else f * 2.0, 1.0 - exp(-1.3 * dt))
+	steer = lerpf(steer, down(KEY_A) - down(KEY_D), 1.0 - exp(-3.5 * dt))
+	drive_yaw += steer * dt * 0.95
+	yaw = drive_yaw
+	if wet:
+		var want := (down(KEY_SPACE) if under else 0.0) * 7.0 - down(KEY_C) * 7.0
+		if not under and down(KEY_C) == 0: want = 1.2 if liquid(l + Vector3(0, 1.4, 0)) else 0.0 # floats with its back out of the water
+		vel.y = lerpf(vel.y, want, 1.0 - exp(-2.2 * dt))
+	else: vel.y = maxf(vel.y - 20 * dt, -20)
+	var d := Basis(Vector3.UP, drive_yaw) * Vector3(0, 0, -speed)
+	var o := world().move(view.ox, view.oz, l, 1.0, 1.7, (d + Vector3(0, vel.y, 0)) * dt)
+	if (o[3] != 0 or o[5] != 0) and wet: speed *= exp(-5 * dt)
+	l = Vector3(o[0], o[1], o[2])
+	if o[4] != 0: vel.y = 0
+	vel.x = d.x
+	vel.z = d.z
+	pitch = lerpf(pitch, clampf(atan2(vel.y, 9.0 + absf(speed) * 0.3), -0.5, 0.5) if wet else 0.0, 1.0 - exp(-3 * dt))
+	roll = lerpf(roll, steer * 0.22 * clampf(speed / 6.0, 0, 1), 1.0 - exp(-3 * dt))
+	q = Quaternion(Basis(Vector3.UP, drive_yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)).normalized()
+
+## Mouse movement at the controls. Always used up here: dragging looks around, a plain move only nudges the nose.
+func _drive_mouse(rel: Vector2, k: float) -> bool:
+	if chase.dragging() or not pilot or veh_info().kind != "ship": chase.drag(rel, k)
+	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * 1.6).limit_length(1.0)
+	return true
+
+func _drive_key(k: Key) -> void:
+	match k:
+		KEY_F: exit_vehicle()
+		KEY_V, KEY_F5:
+			third = (third + 1) % 2
+			chase.reset()
+		KEY_R: if pilot and flight.mode == Flight.FLY: cruise = not cruise
+
+## Where the camera is and how it is turned while in a vehicle.
+func _drive_camera() -> Transform3D:
+	var dt := minf(get_process_delta_time(), 0.1)
+	var s := Ships.spec(c.ents.ships[veh].item) if c.ents.ships.has(veh) else Ships.SPEC.ship_wren
+	var ship: bool = veh_info().get("kind", "ship") == "ship"
+	var hold := not ship and absf(speed) < 0.5 or ship and flight.mode == Flight.GROUND
+	return chase.step(dt, s, flight.rates if ship else Vector3(0, -steer * 0.4, 0), felt, flight.boost if ship else 0.0, hold, -0.17 if ship else -0.2)
+
+## Wider view with speed, in degrees.
+func _drive_fov() -> float:
+	var wide := clampf(absf(speed) / maxf(1.0, c.ents.ships.get(veh, {}).get("top", 90.0)), 0, 1.0) * 5.0 + maxf(0.0, felt) * 8.0 + flight.boost * 6.0 + fx.warp * 13.0
+	return wide * (0.3 if third == 0 else 1.0) # the cabin keeps its shape
+
+## Frame hook, after the camera is set: everything around the pilot.
+func _around(dt: float) -> void:
+	fx.step(dt)
+	cabin.step(dt)
+	dash.step(dt)

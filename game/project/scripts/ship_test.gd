@@ -1,0 +1,85 @@
+class_name ShipTest
+## Checks that a ship flying by itself never touches a block. Run with `-- --selftest ships`.
+
+static func run(ok: Callable, only := "") -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 79
+	var stone: int = Data.bid("stone")
+	for id in ["earth", "oruna"]:
+		if only != "" and id != only: continue
+		var pl := Space.planet(id)
+		var w := Data.make_world(id)
+		var trips := 0
+		var hits := 0
+		var none := 0
+		var jump := 0.0
+		var spin := 0.0
+		var off := 0.0
+		var missed := 0
+		var longest := 0.0
+		var tries := 0
+		while trips < 30 and tries < 400:
+			tries += 1
+			var x: float = rng.randf() * pl.width
+			var z: float = rng.randf_range(0.12, 0.88) * pl.depth
+			if w.height(int(x), int(z)) < Space.SEA + 1: continue
+			var item: String = ["ship_wren", "ship_heron", "ship_pelican"][trips % 3]
+			_load(w, x, z, 70)
+			for i in 14: # towers and walls, as players build them
+				var tx := int(x) + rng.randi_range(-60, 60)
+				var tz := int(z) + rng.randi_range(-60, 60)
+				var h := rng.randi_range(8, 70)
+				var g := w.top_y(tx, tz)
+				for y in range(g + 1, mini(255, g + h)): for q in 3: w.set_block(posmod(tx + q * (i % 2), pl.width), y, tz + q * ((i + 1) % 2), stone)
+			var a := Ships.find_spot(w, pl, x, z, item, 0, 48, 0.0)
+			if a.is_empty():
+				none += 1
+				continue
+			var far: float = [40.0, 300.0, 900.0, 6000.0][rng.randi() % 4]
+			var turn := rng.randf() * TAU
+			var bx: float = x + cos(turn) * far
+			var bz: float = z + sin(turn) * far
+			if bz < 80 or bz > pl.depth - 80 or w.height(int(bx), int(bz)) < Space.SEA + 1: continue
+			_load(w, bx, bz, 70)
+			var b := Ships.find_spot(w, pl, bx, bz, item, 0, 48, 0.0, [[a[0], a[2], Ships.radius(item)]])
+			if b.is_empty():
+				none += 1
+				continue
+			trips += 1
+			var plan := Ferry.make(w, pl, "t", item, a, rng.randf() * TAU, b, 0.0, false, trips % 7 == 0)
+			longest = maxf(longest, plan.time)
+			var last := {}
+			var t := 0.0
+			var touched := false
+			while t < plan.time + 0.1:
+				var o := Ferry.at(plan, t)
+				if not touched and _touches(w, o, item):
+					touched = true
+					print("      hit: ", item, " leg ", o.part, " at ", o.pos, " t ", t, " of ", plan.time, " way ", plan.way)
+				if not last.is_empty():
+					var d := Vector3(Space.wrap_dx(pl, o.pos[0] - last.pos[0]), o.pos[1] - last.pos[1], o.pos[2] - last.pos[2]).length()
+					var cut: bool = plan.way < far * 0.9 # the middle of a long trip is skipped
+					if not cut: jump = maxf(jump, d - maxf(o.speed, last.speed) * 0.125)
+					spin = maxf(spin, (o.q as Quaternion).angle_to(last.q))
+				last = o
+				t += 0.1
+			hits += int(touched)
+			var early: float = rng.randf() * plan.time # nobody may build where it still has to pass
+			for i in 60:
+				var o := Ferry.at(plan, lerpf(early, plan.time - 0.05, rng.randf()))
+				var d := Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf() * (Ships.radius(item) - 0.6)
+				var y: float = o.pos[1] + rng.randf() * Ships.spec(item).high
+				if y < 255 and not Ferry.blocks_way(plan, pl, early, int(floor(o.pos[0] + d.x)), int(floor(y)), int(floor(o.pos[2] + d.y))): missed += 1
+			off = maxf(off, Vector3(Space.wrap_dx(pl, last.pos[0] - b[0]), last.pos[1] - b[1], last.pos[2] - b[2]).length())
+		ok.call("%s called ships touch nothing" % id, hits == 0 and trips >= 25, "%d trips, %d hits, longest %.0f s, no room %d" % [trips, hits, longest, none])
+		ok.call("%s no building in the way of a called ship" % id, missed == 0, "%d places missed" % missed)
+		ok.call("%s called ships move smoothly" % id, jump < 2.6 and spin < 0.35, "largest step %.2f blocks and %.2f rad in 0.1 s" % [jump, spin])
+		ok.call("%s called ships end on the ground" % id, off < 0.01, "%.3f blocks off" % off)
+
+static func _load(w: GlobeWorld, x: float, z: float, r: float) -> void:
+	for cz in range(int(z - r) >> 5, (int(z + r) >> 5) + 1): for cx in range(int(floor(x - r)) >> 5, (int(floor(x + r)) >> 5) + 1): w.ensure(cx, cz)
+
+static func _touches(w: GlobeWorld, o: Dictionary, item: String) -> bool:
+	if o.pos[1] >= 256: return false
+	if not w.is_loaded(int(floor(o.pos[0])), int(floor(o.pos[2]))): return true
+	return not Ships.clear(w, o.pos[0], o.pos[1], o.pos[2], o.yaw, item, 0.05 if o.part in [0, 1, 5, 6] else -0.5, Ships.spec(item).high)

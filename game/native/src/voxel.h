@@ -17,7 +17,7 @@ constexpr int SECS = 8; // sections per column
 constexpr int WH = CS * SECS; // world height, 256
 constexpr int SEA = 96;
 
-enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID };
+enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID, SHAPE_FLAT };
 
 struct BlockDef {
 	uint8_t shape = SHAPE_AIR;
@@ -46,19 +46,37 @@ inline bool watery(const BlockDef &b) { return b.shape == SHAPE_LIQUID || b.wet;
 struct Section {
 	uint16_t uniform = 0;
 	std::vector<uint16_t> pal;
-	std::vector<uint8_t> idx; // empty when uniform or wide
+	std::vector<uint8_t> idx; // palette numbers, empty when uniform or wide
+	bool half = false; // 16 kinds or fewer: two numbers per byte
 	std::vector<uint16_t> wide;
 	bool is_uniform() const { return idx.empty() && wide.empty(); }
+	int index(int i) const { return half ? idx[i >> 1] >> ((i & 1) * 4) & 15 : idx[i]; }
 	uint16_t get(int i) const {
-		if (!idx.empty()) return pal[idx[i]];
+		if (!idx.empty()) return pal[index(i)];
 		if (!wide.empty()) return wide[i];
 		return uniform;
+	}
+	// n blocks along x
+	void row(int i, int n, uint16_t *dst) const {
+		if (!idx.empty()) {
+			const uint16_t *p = pal.data();
+			const uint8_t *d = idx.data();
+			if (half) for (int k = 0; k < n; k++) dst[k] = p[d[(i + k) >> 1] >> (((i + k) & 1) * 4) & 15];
+			else for (int k = 0; k < n; k++) dst[k] = p[d[i + k]];
+		} else if (!wide.empty()) memcpy(dst, &wide[i], n * 2);
+		else std::fill(dst, dst + n, uniform);
 	}
 	static std::shared_ptr<const Section> pack(const uint16_t *src) {
 		auto s = std::make_shared<Section>();
 		constexpr int N = CS * CS * CS;
+		int same = 1;
+		while (same < N && src[same] == src[0]) same++;
+		if (same == N) {
+			s->uniform = src[0];
+			return s;
+		}
 		s->pal.push_back(src[0]);
-		std::vector<uint8_t> ix(N);
+		thread_local std::vector<uint8_t> ix(N);
 		uint16_t last = src[0];
 		int last_i = 0;
 		for (int i = 0; i < N; i++) {
@@ -79,22 +97,16 @@ struct Section {
 			}
 			ix[i] = uint8_t(last_i);
 		}
-		if (s->pal.size() == 1) {
-			s->uniform = src[0];
-			s->pal.clear();
+		s->pal.shrink_to_fit();
+		s->half = s->pal.size() <= 16;
+		if (s->half) {
+			s->idx.resize(N / 2);
+			for (int i = 0; i < N / 2; i++) s->idx[i] = uint8_t(ix[i * 2] | ix[i * 2 + 1] << 4);
 		} else
-			s->idx = std::move(ix);
+			s->idx.assign(ix.begin(), ix.end());
 		return s;
 	}
-	void unpack(uint16_t *dst) const {
-		constexpr int N = CS * CS * CS;
-		if (!idx.empty())
-			for (int i = 0; i < N; i++) dst[i] = pal[idx[i]];
-		else if (!wide.empty())
-			memcpy(dst, wide.data(), N * 2);
-		else
-			std::fill(dst, dst + N, uniform);
-	}
+	void unpack(uint16_t *dst) const { row(0, CS * CS * CS, dst); }
 };
 using SecPtr = std::shared_ptr<const Section>;
 
@@ -168,6 +180,8 @@ enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM
 
 struct Surface { float h; int biome; };
 
+struct Generator;
+inline void station_column(const Generator &g, int cx, int cz, uint16_t *out); // station.h
 struct Generator {
 	int W = 4096, D = 2048;
 	bool wrap = true;
@@ -180,7 +194,8 @@ struct Generator {
 	std::vector<OreDef> ores;
 	std::vector<std::pair<int, int>> sites;
 	uint16_t bedrock = 0, stone = 0, water = 0, sand = 0, ice = 0;
-	uint16_t st_floor = 0, st_wall = 0, st_glass = 0, st_lamp = 0, st_accent = 0, st_terminal = 0;
+	std::vector<uint8_t> layout; // the station's blocks, see station.h
+	std::vector<uint16_t> layout_ids; // block for each number in the layout
 	bool has_liquid = true;
 	uint16_t s_iron = 0, s_copper = 0, s_coal = 0, s_log = 0, s_leaves = 0, s_food = 0; // starter ring
 
@@ -326,9 +341,20 @@ struct Generator {
 			int dx = std::abs(s.first - x);
 			if (wrap) dx = std::min(dx, W - dx);
 			int dz = std::abs(s.second - z);
-			if (dx * dx + dz * dz <= rad * rad) return true;
+			if (dx <= rad && dz <= rad && dx * dx + dz * dz <= rad * rad) return true;
 		}
 		return false;
+	}
+	// How much cave is allowed: none under a crash site, where nobody can dig their way out, all of it further away.
+	float cave_share(int x, int z) const {
+		float best = 1e9f;
+		for (auto &s : sites) {
+			int dx = std::abs(s.first - x);
+			if (wrap) dx = std::min(dx, W - dx);
+			int dz = std::abs(s.second - z);
+			if (dx < 80 && dz < 80) best = std::min(best, std::sqrt(float(dx * dx + dz * dz)));
+		}
+		return smooth(36.0f, 56.0f, best);
 	}
 	void top_blocks(const Surface &s, int h, uint16_t &top, uint16_t &under) const {
 		const BiomeDef &b = biomes[s.biome];
@@ -339,52 +365,6 @@ struct Generator {
 			if (h >= SEA - 6 || top == 0) { top = sand ? sand : under; under = top; }
 			else top = under;
 		}
-	}
-	// ---- station: a round deck with a glass dome, four arms and landing pads
-	uint16_t station_block(int x, int y, int z) const {
-		int dx = x - W / 2, dz = z - D / 2;
-		int r2 = dx * dx + dz * dz, ax = std::abs(dx), az = std::abs(dz);
-		const int F = 100, R = 44;
-		bool arm = (ax <= 6 && az < 92) || (az <= 6 && ax < 92);
-		bool pad = false, pad_edge = false;
-		for (int k = 0; k < 4; k++) {
-			int px = k == 0 ? 92 : (k == 1 ? -92 : 0), pz = k == 2 ? 92 : (k == 3 ? -92 : 0);
-			int q = (dx - px) * (dx - px) + (dz - pz) * (dz - pz);
-			if (q <= 18 * 18) pad = true;
-			if (q <= 18 * 18 && q > 16 * 16) pad_edge = true;
-		}
-		bool deck = r2 <= R * R;
-		if (y == F) {
-			if (deck) {
-				if (r2 <= 9 || (r2 > 30 * 30 && r2 <= 32 * 32)) return st_accent;
-				if ((ax == 16 && az == 16) || (ax == 0 && az % 10 == 5) || (az == 0 && ax % 10 == 5)) return st_lamp;
-				return st_floor;
-			}
-			if (pad) return pad_edge ? ((x + z) % 6 == 0 ? st_lamp : st_accent) : st_floor;
-			if (arm) return (ax == 0 && az % 8 == 0) || (az == 0 && ax % 8 == 0) ? st_lamp : ((ax == 6 || az == 6) ? st_accent : st_floor);
-		}
-		if (y < F && y >= F - 5 && r2 <= (R - (F - y) * 7) * (R - (F - y) * 7)) return st_wall;
-		if (y == F - 1 && (arm || pad)) return st_wall;
-		// dome shell
-		if (y > F && y <= F + R) {
-			int yy = (y - F) * 3 / 2, d2 = r2 + yy * yy;
-			if (d2 <= R * R && d2 > (R - 2) * (R - 2)) {
-				if (y <= F + 5 && (ax <= 4 || az <= 4)) return 0; // doors
-				if (y <= F + 2) return st_wall;
-				return (ax % 11 == 0 || az % 11 == 0 || y % 12 == 0) ? st_wall : st_glass;
-			}
-		}
-		// kiosks: trade, nations, travel, rest
-		if (y > F && y <= F + 5 && ax >= 14 && ax <= 22 && az >= 14 && az <= 22) {
-			bool wall = ax == 14 || ax == 22 || az == 14 || az == 22;
-			if (y == F + 5) return (ax == 18 && az == 18) ? st_lamp : st_wall;
-			if (y == F + 1 && ax == 18 && az == 20) return st_terminal;
-			if (wall) {
-				if (ax >= 17 && ax <= 19 && y <= F + 3) return 0;
-				return (y == F + 2 || y == F + 3) ? st_glass : st_wall;
-			}
-		}
-		return 0;
 	}
 	static uint16_t *cell(std::vector<uint16_t> &b, int x, int y, int z) {
 		if (x < 0 || z < 0 || x >= CS || z >= CS || y < 1 || y >= WH) return nullptr;
@@ -528,9 +508,7 @@ struct Generator {
 		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
 		const int bx = cx * CS, bz = cz * CS;
 		if (kind == STATION) {
-			for (int y = 80; y < 160; y++)
-				for (int z = 0; z < CS; z++)
-					for (int x = 0; x < CS; x++) b[sidx(x, y, z)] = station_block(bx + x, y, bz + z);
+			station_column(*this, cx, cz, b.data());
 		} else {
 			Surface surf[CS * CS];
 			int maxh = 0;
@@ -558,10 +536,12 @@ struct Generator {
 				const float *q = p + G * G;
 				return lerpf(lerpf(lerpf(p[0], p[1], tx), lerpf(p[G], p[G + 1], tx), tz), lerpf(lerpf(q[0], q[1], tx), lerpf(q[G], q[G + 1], tx), tz), ty);
 			};
+			bool site_near = near_site(bx + 16, bz + 16, 80);
 			for (int z = 0; z < CS; z++)
 				for (int x = 0; x < CS; x++) {
 					const Surface &s = surf[x + z * CS];
 					int h = int(s.h);
+					const float share = site_near ? cave_share(bx + x, bz + z) : 1.0f;
 					uint16_t top, under, rock = biomes[s.biome].rock ? biomes[s.biome].rock : stone;
 					top_blocks(s, h, top, under);
 					bool wet = has_liquid && h < SEA + 2;
@@ -570,9 +550,9 @@ struct Generator {
 						uint16_t id = y == h ? top : (y > h - soil ? under : rock);
 						if (y < 2 || (y < 4 && (hash3(bx + x, y, bz + z, seed) & 1))) id = bedrock;
 						else if (y < h - (wet ? 8 : 0)) {
-							float lim = 0.085f + (y < 50 ? 0.03f : 0.0f);
+							float lim = (0.085f + (y < 50 ? 0.03f : 0.0f)) * share;
 							if (std::fabs(tri(c1, x, y, z)) < lim && std::fabs(tri(c2, x, y, z)) < lim) id = 0;
-						} else if (y == h && !wet) {
+						} else if (y == h && !wet && share >= 1.0f) {
 							// let some tunnels break the surface
 							if (std::fabs(tri(c1, x, y, z)) < 0.05f && std::fabs(tri(c2, x, y, z)) < 0.05f) id = 0;
 						}
