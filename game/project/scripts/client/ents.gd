@@ -443,9 +443,9 @@ func step(dt: float) -> void:
 		b[0].position += b[1] * dt
 		b[0].scale = Vector3.ONE * minf(1, b[2] * 3)
 	if not view.shadows: # Low has no sun shadows
-		var who_ := [[c.player.avatar, 0.9]] if c.player.avatar.visible else []
-		for id in people: if people[id].node.visible: who_.append([people[id].node, 0.9])
-		for id in beasts: who_.append([beasts[id].node, 1.1])
+		var who_ := [[c.player.avatar, 1.5]] if c.player.avatar.visible else []
+		for id in people: if people[id].node.visible: who_.append([people[id].node, 1.5])
+		for id in beasts: who_.append([beasts[id].node, 1.1 + 1.6 * float(Data.animals[beasts[id].kind].size[0])])
 		blobs.step(view, who_)
 	else: blobs.visible = false
 	pod_wait -= dt

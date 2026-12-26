@@ -13,7 +13,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/blob.gdshader")
 	material_override = m
-	extra_cull_margin = 100.0
+	custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0) # they move every frame
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true

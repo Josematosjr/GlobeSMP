@@ -6,5 +6,5 @@ void vertex() { k = COLOR.a; }
 void fragment() {
 	vec2 q = (floor(UV * 12.0) + 0.5) / 12.0;
 	ALBEDO = vec3(0.0);
-	ALPHA = k * smoothstep(1.0, 0.25, length(q - 0.5) * 2.0);
+	ALPHA = k * (1.0 - smoothstep(0.45, 1.0, length(q - 0.5) * 2.0));
 }

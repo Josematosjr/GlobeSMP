@@ -19,7 +19,7 @@ func _ready() -> void:
 	m.shader = preload("res://shaders/plume.gdshader")
 	m.render_priority = 5
 	material_override = m
-	extra_cull_margin = 400.0
+	custom_aabb = AABB(Vector3.ONE * -1e6, Vector3.ONE * 2e6) # moved by the shader
 	apply_quality()
 
 func apply_quality() -> void:
