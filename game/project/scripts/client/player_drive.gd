@@ -50,7 +50,9 @@ func board(id: String, is_pilot: bool, air := false) -> void:
 	if fresh or is_pilot: flight.enter(air)
 
 func leave() -> void:
-	if veh != "": yaw = atan2(view.cam.basis.z.x, view.cam.basis.z.z)
+	if veh != "":
+		yaw = atan2(view.cam.basis.z.x, view.cam.basis.z.z)
+		third = walk_view
 	veh = ""
 	pilot = false
 	pitch = 0.0

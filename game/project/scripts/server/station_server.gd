@@ -6,7 +6,7 @@ extends RefCounted
 const AWAY := 26.0 ## blocks from its pad at which a ship that took off gives it back
 const LANDING_TIME := 120000 ## ms a pad is held for a ship on its way in
 const OWNER_GONE := 300.0 ## seconds a ship may keep its pad after its owner left the game
-const BAYS := [[-24, -22], [24, -22], [-8, -22], [8, -22], [-24, 22], [24, 22], [-8, 22], [8, 22]] ## places to show stored ships
+const BAYS := [[8, -22], [8, 22], [24, -22], [24, 22], [-8, -22], [-8, 22], [-24, -22], [-24, 22]] ## places to show stored ships, seen first by whoever arrives
 var s ## the server
 var body := Station.body()
 var coming := {} ## ship id -> when it was given its pad, while it is landing
@@ -174,7 +174,7 @@ func launch(p: Dictionary, id := "") -> void:
 	var spot := _air_spot()
 	ship.b = body
 	ship.pos = spot
-	ship.q = turn(atan2(256.0 - spot[0], 256.0 - spot[2])) # facing away from the station
+	ship.q = turn(atan2(spot[0] - 256.0, spot[2] - 256.0)) # the whole station in view, with Earth behind it
 	ship.pilot = p.peer
 	ship.crew = []
 	if ship.owner == p.id: p.ship = ship.id
@@ -186,16 +186,16 @@ func launch(p: Dictionary, id := "") -> void:
 	say(p, {"k": "out"})
 	s.tut(p, "enter_ship", "", 1)
 
-## A free place in the air above the station, on the side of Earth first.
+## A free place in the air above the station, first on the side away from Earth.
 func _air_spot() -> Array:
-	for r in [70.0, 130.0, 190.0]:
-		for i in 12:
-			var a := TAU * float((i + 1) / 2) / 12.0 * (1.0 if i % 2 else -1.0)
-			var at := [256.0 + sin(a) * r, 312.0, 256.0 - cos(a) * r]
+	for y in [285.0, 325.0, 365.0]:
+		for i in 24:
+			var a := TAU * float((i + 1) / 2) / 24.0 * (1.0 if i % 2 else -1.0)
+			var at := [256.0 + sin(a) * 235.0, y, 256.0 + cos(a) * 235.0]
 			var ok := true
 			for q in s.ships.values(): if q.b == body and q.pilot != 0 and Space.dist(q.pos, at) < 34.0: ok = false
 			if ok: return at
-	return [256.0, 420.0, 186.0]
+	return [256.0, 420.0, 491.0]
 
 ## G at the station: tells where the ship is, or has it brought here.
 func recall(p: Dictionary) -> void:

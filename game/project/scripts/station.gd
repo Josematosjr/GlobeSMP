@@ -51,3 +51,62 @@ static func free_pad(pos: Array, taken: Dictionary) -> int:
 			bd = d
 			best = int(p.id)
 	return best
+
+# ------------------------------------------------------------------ the way to a pad
+const HIGH := 266.0 ## above the tallest tower
+const ROUND := 290.0 ## from the centre: outside of everything
+
+## Points a landing ship flies through, ending above and outside the pad. Never through the station.
+static func route(w: GlobeWorld, from: Vector3, pad: Dictionary) -> Array:
+	var far := Vector3(pad.pos[0], pad.pos[1], pad.pos[2]) + Vector3(pad.dir[0], 0, pad.dir[1]) * 30.0 + Vector3(0, 40, 0)
+	if clear(w, from, far): return [far]
+	var c := Vector3(256, 0, 256)
+	var out := Vector3(from.x - 256.0, 0, from.z - 256.0)
+	var r := out.length()
+	out = out / r if r > 1.0 else Vector3.FORWARD
+	var first := from
+	if r < ROUND - 12.0 and from.y < HIGH - 6.0: # among the towers: the first free way out
+		var tries := [c + out * ROUND + Vector3(0, from.y, 0), Vector3(from.x, HIGH, from.z), c + out * ROUND + Vector3(0, HIGH, 0), c + out * ROUND + Vector3(0, 30, 0), Vector3(from.x, -20, from.z)]
+		for i in 12: tries.append(from + Vector3(sin(i * TAU / 12.0), 0.5, cos(i * TAU / 12.0)) * 300.0)
+		first = tries[1]
+		for t in tries:
+			if clear(w, from, t):
+				first = t
+				break
+	var way := [] if first == from else [first]
+	if first.y >= HIGH - 6.0:
+		way.append(Vector3(far.x, maxf(HIGH, minf(first.y, 330.0)), far.z))
+	else:
+		var a := atan2(first.x - 256.0, first.z - 256.0)
+		var turn := wrapf(atan2(far.x - 256.0, far.z - 256.0) - a, -PI, PI)
+		var n := maxi(1, ceili(absf(turn) / deg_to_rad(25.0)))
+		for i in range(1, n + 1):
+			var b := a + turn * i / n
+			way.append(Vector3(256.0 + sin(b) * ROUND, lerpf(first.y, far.y, float(i) / n), 256.0 + cos(b) * ROUND))
+	way.append(far)
+	return way
+
+## No blocks on the straight way, with room for the biggest ship.
+static func clear(w: GlobeWorld, a: Vector3, b: Vector3) -> bool:
+	var n := maxi(1, ceili(a.distance_to(b) / 3.0))
+	for i in n + 1: if touches(w, a.lerp(b, float(i) / n), 8.0): return false
+	return true
+
+static func touches(w: GlobeWorld, at: Vector3, r: float) -> bool:
+	if at.y > 260.0 or absf(at.x - 256.0) > 262.0 + r or absf(at.z - 256.0) > 262.0 + r: return false
+	var x := -r
+	while x <= r:
+		var z := -r
+		while z <= r:
+			var bx := int(floor(at.x + x))
+			var bz := int(floor(at.z + z))
+			if bx >= 0 and bz >= 0 and bx < 512 and bz < 512:
+				w.ensure(bx >> 5, bz >> 5)
+				var y := 0.5
+				while y < 7.0:
+					var by := int(floor(at.y + y))
+					if by >= 0 and by < 256 and w.get_block(bx, by, bz) > 0: return true
+					y += 3.0
+			z += 2.0
+		x += 2.0
+	return false

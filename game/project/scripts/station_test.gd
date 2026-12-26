@@ -62,7 +62,7 @@ static func run(ok: Callable) -> void:
 	for q in s.ships.values(): if q.get("stored", false) and q.bay >= 0: bays[q.bay] = true
 	ok.call("the hangar takes any number and shows eight", bays.size() == 8 and s.ships.values().filter(func(q): return q.get("stored", false)).size() == 11)
 	st.launch(a)
-	ok.call("getting the ship: seated above the station", a.veh == "s0" and s.ships.s0.pilot == a.peer and s.ships.s0.pos[1] > 300 and s.ships.s0.pad == -1, str(s.ships.s0.pos))
+	ok.call("getting the ship: seated above the station", a.veh == "s0" and s.ships.s0.pilot == a.peer and s.ships.s0.pos[1] > 260 and s.ships.s0.pad == -1, str(s.ships.s0.pos))
 	st.launch(b)
 	ok.call("two ships called at once don't touch", Space.dist(s.ships.s0.pos, s.ships.s1.pos) > 30.0, "%.0f blocks apart" % Space.dist(s.ships.s0.pos, s.ships.s1.pos))
 	st.launch(late)
@@ -91,3 +91,30 @@ static func run(ok: Callable) -> void:
 	a.pos = [10.0, 5.0, 10.0]
 	st.tick(0.5)
 	ok.call("falling off the station brings you back", st.can_stand(a.pos), str(a.pos))
+	# the autopilot: from anywhere around the station to every pad
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var hits := []
+	var slow := 0
+	for i in 3 * n:
+		var from := Vector3.ZERO
+		while from == Vector3.ZERO or Station.touches(s.w, from, 9.0): # any free place a ship may be
+			var ang := rng.randf() * TAU
+			var r := rng.randf_range(30.0, 520.0)
+			from = Vector3(256.0 + sin(ang) * r, rng.randf_range(20.0, 330.0), 256.0 + cos(ang) * r)
+		var pad := Station.pad(i % n)
+		var t := Time.get_ticks_msec()
+		var way := Station.route(s.w, from, pad)
+		slow = maxi(slow, Time.get_ticks_msec() - t)
+		var to := Vector3(pad.pos[0], pad.pos[1], pad.pos[2])
+		way.append(to + Vector3(0, 13, 0))
+		way.append(to + Vector3(0, 0.6, 0))
+		var last := from
+		for k in way.size():
+			for q in 101:
+				var at: Vector3 = last.lerp(way[k], q / 100.0)
+				if Station.touches(s.w, at, 6.5):
+					hits.append([i % n, k, way.size(), at])
+					break
+			last = way[k]
+	ok.call("the autopilot never touches the station", hits.is_empty(), "%d of %d ways, slowest plan %d ms %s" % [hits.size(), 3 * n, slow, str(hits.slice(0, 5))])

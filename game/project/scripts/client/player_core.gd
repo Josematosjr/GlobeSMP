@@ -18,6 +18,7 @@ var in_water := false
 var head_wet := false
 var peak := 0.0
 var slot := 0
+var walk_view := 0 ## what `third` was before getting into a vehicle
 var third := 0 ## 0 eyes, 1 behind, 2 in front
 var veh := "" ## ship id
 var pilot := false

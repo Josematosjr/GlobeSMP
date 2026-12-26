@@ -1,6 +1,6 @@
 extends Node
 ## Development tool: `-- --windowed --film <script.txt> --shots <folder>` drives the real game and saves pictures.
-## Each line is a command: wait 2 | shot name | cmd tp earth | key E | look yaw pitch | hold W 2 | gd <expression on the client>
+## Each line is a command: wait 2 | shot name | cmd tp earth | key E | look yaw pitch | hold W 2 | fill 10 | gd <expression on the client>
 var c
 var fast := false
 
@@ -24,6 +24,12 @@ func _ready() -> void:
 				while not _ev(rest) and Time.get_ticks_msec() - t < 45000: await get_tree().process_frame
 			"cmd": Net.act("command", [rest])
 			"act": Net.act(a[1], _ev(rest.substr(a[1].length() + 1)))
+			"fill": # put down this many ships, to see a busy station
+				for i in int(a[1]):
+					Net.act("command", ["give %s ship_%s" % [c.player_name if "player_name" in c else "Jose", ["wren", "heron", "pelican"][i % 3]]])
+					Net.act("slot", [0])
+					Net.act("place", [int(c.player.pos()[0]), int(c.player.pos()[1]), int(c.player.pos()[2]) + 1])
+					await get_tree().create_timer(0.08).timeout
 			"gd": _ev(rest)
 			"set": (c.player if a[1] == "p" else c).set(a[2], _ev(rest.split(" ", true, 2)[2]))
 			"go": # body x y z, for a ship or a walker
