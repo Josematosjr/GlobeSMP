@@ -258,7 +258,7 @@ func step(dt: float) -> void:
 				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Set your spawn point", "exchange": "Trade"}.get(b.use, "Use")
 				a = b.name
 				if b.use == "loot" and not b.open: a += "  (yours to open)"
-			elif int(b.get("tier", 0)) > 0 and not Game.can_drop(b, p.held()): a = b.name + "  (needs a better pickaxe)"
+			elif int(b.get("tier", 0)) > 0 and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
