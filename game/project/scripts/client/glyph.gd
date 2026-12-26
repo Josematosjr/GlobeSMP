@@ -3,7 +3,7 @@ extends RefCounted
 ## Small pixel pictures for the screens: hearts, food, air and the tabs. One letter is one pixel.
 
 const INK := {"#": Color(0.02, 0.03, 0.08), "r": Color("e8404a"), "R": Color("ff8b8b"), "d": Color("a5222f"), "o": Color("e08a35"), "O": Color("ffc46b"), "b": Color("9a5320"), "w": Color("f3efe2"),
-	"c": Color("5ce1ff"), "C": Color("d8f8ff"), "n": Color("2b6fc0"), "g": Color("8fa3c8"), "G": Color("eaf0ff"), "e": Color("1c2747"), "y": Color("ffa63d"), "v": Color("8b5cf6")}
+	"c": Color("5ce1ff"), "C": Color("d8f8ff"), "n": Color("2b6fc0"), "g": Color("8fa3c8"), "G": Color("eaf0ff"), "e": Color("1c2747"), "y": Color("ffa63d"), "v": Color("8b5cf6"), "l": Color("4f8f3c"), "L": Color("8fcf6a")}
 const ART := {
 	"heart": [" ##  ## ", "#rr##rr#", "#rRrrrr#", "#rrrrrr#", " #rrrr# ", " #drrd# ", "  #dd#  ", "   ##   "],
 	"food": ["  ####  ", " #oOoo# ", "#oOooob#", "#ooooob#", " #oobb# ", "  ##b#w#", "    #ww#", "     ## "],
@@ -13,6 +13,26 @@ const ART := {
 	"flag": [" gyyyyyy  ", " gyyyyyyy ", " gyyyyyyyy", " gyyyyyyyy", " gyyyyyyy ", " g   yyy  ", " g        ", " g        ", " g        ", "ggg       "],
 	"people": ["  GG      ", " GGGG  gg ", " GGGG gggg", "  GG  gggg", " GGGG  gg ", "GGGGGG ggg", "GGGGGGgggg", "GGGGGGgggg", "GG  GG g g", "GG  GG g g"],
 	"gear": ["    GG    ", " GG GG GG ", " GGGGGGGG ", "  GG  GG  ", "GGG    GGG", "GGG    GGG", "  GG  GG  ", " GGGGGGGG ", " GG GG GG ", "    GG    "],
+	"damage": ["       GG", "      GGg", "     GGg ", " g  GGg  ", " yyGGg   ", "  yyg    ", " byyy    ", "bb  y    ", "b        "],
+	"speed": ["  gggg   ", " gGGGGg  ", "gGGrGGGg ", "gGGrGGGg ", "gGGrrrGg ", "gGGGGGGg ", " gGGGGg  ", "  gggg   ", "         "],
+	"tool": ["  GGGG   ", "    gGG  ", "     bGG ", "    bb GG", "   bb  gG", "  bb   gG", " bb     G", "bb       ", "b        "],
+	"star": ["    y    ", "    y    ", "   yOy   ", "yyyOOOyyy", " yyOOOyy ", "  yyOyy  ", "  yyyyy  ", " yyy yyy ", " y     y "],
+	"armor": ["nnnnnnnn ", "nccccccn ", "ncCccccn ", "ncCccccn ", "ncccccnn ", " ncccnn  ", "  nnnn   ", "   nn    ", "         "],
+	"time": ["yyyyyyy  ", " gOOOg   ", " gOOOg   ", "  gOg    ", "   g     ", "  gyg    ", " gyOyg   ", " gOOOg   ", "yyyyyyy  "],
+	"light": ["   yyy   ", "  yOOOy  ", " yOOOOOy ", " yOOGOOy ", " yOOOOOy ", "  yOOOy  ", "   ggg   ", "   ggg   ", "    g    "],
+	"water": ["    c    ", "   ccc   ", "   cCc   ", "  cCccc  ", " ccCcccc ", " cCccccn ", " cccccnn ", "  ccnnn  ", "   nnn   "],
+	"fuel": ["    r    ", "   rr    ", "   ryr   ", "  ryyrr  ", " rryyyr  ", " ryyOyyr ", " ryOOOyr ", "  rOOyr  ", "   rrr   "],
+	"seat": ["gg       ", "gG       ", "gG       ", "gG       ", "gGGGGGg  ", "gGGGGGg  ", " ggggggg ", " g    g  ", " g    g  "],
+	"box": ["bbbbbbbbb", "booobooob", "booobooob", "bbbbybbbb", "boooyooob", "booooooob", "booooooob", "booooooob", "bbbbbbbbb"],
+	"leaf": ["      ll ", "    llLl ", "   lLLll ", " llLLLl  ", " lLLlLl  ", " lLlLl   ", " llLl    ", " llll    ", "ll       "],
+	"bed": ["g        ", "g        ", "gGG rrrr ", "gGGrrrrrr", "grrrrrrrr", "ggggggggg", "g       g", "g       g", "         "],
+	"durability": [" GGGGGGG ", "gGGGGGGGg", "  ggggg  ", "   ggg   ", "   ggg   ", "  ggggg  ", " GGGGGGG ", " GGGGGGG ", "         "],
+	"pin": ["  GGG  ", " GGGGG ", "GG   GG", "GG   GG", " GGGGG ", "  GGG  ", "   G   ", "   G   "],
+	"m_nature": ["    G    ", "   GGG   ", "   GGG   ", "  lGGgl  ", "  llggl  ", " lllllll ", " lllllll ", "lllllllll", "lllllllll"],
+	"m_town": ["    y    ", "   yyy   ", "  yyyyy  ", " yyyyyyy ", "yyyyyyyyy", " OOOOOOO ", " OOeOeOO ", " OOeOOOO ", " OOeOOOO "],
+	"m_ruin": ["ggggggggg", " GGGGGGG ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " GGGGGGG ", "ggggggggg"],
+	"m_works": ["      cc ", "  c   cc ", " cc c cc ", " cccc cc ", "ccccccccc", "ccccccccc", "ceccecece", "ccccccccc", "ccccccccc"],
+	"m_cave": ["   ggg   ", "  ggggg  ", " ggggggg ", " ggeeegg ", "ggeeeeegg", "ggeeeeegg", "geeeeeeeg", "geeeeeeeg", "geeeeeeeg"],
 	"trade": ["    yy    ", "  yyyyyy  ", " yy yy yy ", " yy yy    ", "  yyyyyy  ", "    yy yy ", " yy yy yy ", "  yyyyyy  ", "    yy    ", "          "],
 }
 static var made := {}

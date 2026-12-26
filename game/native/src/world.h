@@ -180,6 +180,8 @@ public:
 	godot::PackedByteArray dev_view(double x, double y, double z, double yaw, double pitch, int w, int h, int near_); // see devview.h
 #endif
 	godot::PackedByteArray map_tile(int cx, int cz) const;
+	godot::PackedByteArray map_page(int bx, int bz, int step, int n, const godot::PackedByteArray &found) const;
+	godot::PackedByteArray map_live(const godot::PackedByteArray &page, int bx, int bz, int step, int n) const;
 
 	void set_render(const godot::RID &p_scenario, const godot::TypedArray<godot::RID> &materials);
 	void set_origin(int64_t x, int64_t z);

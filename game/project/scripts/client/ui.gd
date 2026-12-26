@@ -14,6 +14,8 @@ var ex := {}
 var hot: Control
 var bars: Control
 var cross: Control
+var fight: FightMark
+var card: ItemCard
 var chat_box: VBoxContainer
 var chat_log: Array = []
 var toasts: VBoxContainer
@@ -81,6 +83,9 @@ func _hud() -> void:
 		var m := cross.size / 2
 		for r in [Rect2(m - Vector2(8, 1), Vector2(16, 2)), Rect2(m - Vector2(1, 8), Vector2(2, 16))]: cross.draw_rect(r, Color(1, 1, 1, 0.75)))
 	hud.add_child(cross)
+	fight = full(FightMark.new())
+	fight.c = c
+	hud.add_child(fight)
 	hot = _spot(Control.new(), Control.PRESET_CENTER_BOTTOM, Rect2(-250, -70, 500, 56))
 	hot.draw.connect(_draw_hot)
 	bars = _spot(Control.new(), Control.PRESET_CENTER_BOTTOM, Rect2(-250, -120, 500, 46))
@@ -135,6 +140,9 @@ func _hud() -> void:
 		var s = slot_item(carry.from)
 		if s: Slot.paint(cursor, Rect2(cursor.get_local_mouse_position() - Vector2(24, 24), Vector2(48, 48)), [s[0], carry.count, s[2]]))
 	root.add_child(cursor)
+	card = ItemCard.new()
+	card.ui = self
+	root.add_child(card)
 
 func _spot(n: Control, preset: Control.LayoutPreset, r: Rect2) -> Control:
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,6 +233,8 @@ func step(dt: float) -> void:
 	marks.visible = not quiet
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
 	cross.visible = p.veh == "" and p.third == 0 and screen == null
+	fight.step(dt)
+	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
 	marks.queue_redraw()
@@ -372,6 +382,7 @@ func open(n: String) -> void:
 		screen.add_child(dim)
 	root.add_child(screen)
 	root.move_child(cursor, -1)
+	root.move_child(card, -1)
 	maker.call()
 	c.mouse_free(true)
 
@@ -435,19 +446,6 @@ func slot_item(i: int):
 	if i < 0: return null
 	if i < 100: return c.inv[i] if i < c.inv.size() else null
 	return box.slots[i - 100] if box.has("slots") and i - 100 < box.slots.size() else null
-
-func describe(id: String, dur := 0, with_id := true) -> String:
-	var it := Data.item(id)
-	var t: String = it.name
-	if it.has("info"): t += "\n" + it.info
-	if it.has("tool"): t += "\nBreaks %s blocks %dx faster" % [{"pickaxe": "stone", "axe": "wooden", "shovel": "soft"}.get(it.tool, "few"), int(it.get("speed", 1))] if it.tool != "sword" else ""
-	if it.has("damage"): t += "\nDamage %d" % int(it.damage)
-	if it.has("food"): t += "\nRestores %d food" % int(it.food)
-	if it.has("fuel"): t += "\nSmelts %d items" % int(it.fuel)
-	if it.has("armor"): t += "\nBlocks %d%% damage" % (int(it.armor) * 4)
-	if int(it.get("durability", 0)) > 0: t += "\n%d of %d uses left" % [dur if dur > 0 else int(it.durability), int(it.durability)]
-	if with_id and (c.stats.get("mode") == "creative" or c.role == "admin"): t += "\n" + id
-	return t
 
 func slot_click(i: int, right: bool, shift: bool) -> void:
 	var s = slot_item(i)
@@ -671,7 +669,6 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		var b := _item_button(r.out.item, 50)
 		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.38)
 		if q[1].id == chosen[1].id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 6, Kit.GLOW))
-		b.tooltip_text = q[2]
 		b.pressed.connect(func():
 			if picked == r.id and q[3]: _make(r, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1)
 			else:
@@ -687,16 +684,17 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		var box_ := PanelContainer.new()
 		box_.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 5, Color(Kit.LINE, 0.5) if n >= int(i.count) else Color(Kit.BAD, 0.7)))
 		box_.add_child(Kit.row([Kit.icon(Tex.icon(sample), 30), Kit.label("%d/%d" % [n, int(i.count)], 13, Kit.TEXT if n >= int(i.count) else Kit.BAD)], 4))
-		box_.tooltip_text = Data.item_name(i.item)
+		if i.item.begins_with("#"): box_.tooltip_text = Data.item_name(i.item)
+		else: box_.set_meta("item", i.item)
 		parts.add_child(box_)
 	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "furnace": "Made in a furnace"}[r.station]
 	var one := Kit.button("Make", func(): _make(r, 1), true)
 	var ten := Kit.button("x10", func(): _make(r, 10))
 	one.disabled = not chosen[3]
 	ten.disabled = not chosen[3]
-	var words := describe(r.out.item, 0, false).split("\n")
-	var note := "  ".join(words.slice(1)).strip_edges()
-	detail.add_child(Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), Kit.label(where if where else note, 13, Kit.WARM if where else Kit.DIM, true), Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14))
+	var note: Control = Kit.label(where, 13, Kit.WARM) if where else ItemInfo.row(r.out.item, 12, Kit.DIM)
+	if where == "" and note.get_child_count() == 0: note = Kit.label(ItemInfo.about(r.out.item), 13, Kit.DIM, true)
+	detail.add_child(Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14))
 
 func _make(r: Dictionary, n: int) -> void:
 	Net.act("craft", [r.id, n])
@@ -704,6 +702,7 @@ func _make(r: Dictionary, n: int) -> void:
 
 func _item_button(id: String, side: float) -> Button:
 	var b := Button.new()
+	b.set_meta("item", id)
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(side, side)
 	b.icon = Tex.icon(id)
@@ -723,7 +722,6 @@ func _fill_creative(list: VBoxContainer) -> void:
 	for id in Data.items:
 		if search != "" and not (Data.item_name(id).to_lower().contains(search.to_lower()) or id.contains(search)): continue
 		var b := _item_button(id, 50)
-		b.tooltip_text = describe(id)
 		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Input.is_physical_key_pressed(KEY_CTRL) else mini(99, int(Data.item(id).stack))]))
 		g.add_child(b)
 	list.add_child(g)
@@ -845,7 +843,9 @@ func _exchange() -> void:
 	var line := func(id: String, price: int, side: String, note: String, ok: bool) -> Control:
 		var b := Kit.button(("Sell " if side == "sell" else "Buy ") + Kit.money(price), func(): Net.act("trade", [side, id, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1]); c.sfx.play("pop", -8))
 		b.disabled = not ok
-		return Kit.row([Kit.icon(Tex.icon(id), 30), Kit.label(Data.item_name(id), 15), Kit.label(note, 13, Kit.DIM), Kit.space(), b])
+		var r := Kit.row([Kit.icon(Tex.icon(id), 30), Kit.label(Data.item_name(id), 15), Kit.label(note, 13, Kit.DIM), Kit.space(), b])
+		r.set_meta("item", id)
+		return r
 	refresh = func():
 		Kit.clear(sell)
 		Kit.clear(buy)

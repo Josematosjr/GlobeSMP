@@ -708,6 +708,59 @@ PackedByteArray GlobeWorld::map_tile(int cx, int cz) const {
 	return out;
 }
 
+// Slopes that face north-west are lit, the others lie in shade, so hills can be read from above.
+static void hillshade(uint8_t *p, float rise, int step) {
+	const float k = clampf(1.0f + rise * 0.34f / std::sqrt(float(step)), 0.62f, 1.3f);
+	for (int i = 0; i < 3; i++) p[i] = uint8_t(clampf(p[i] * k, 0, 255));
+}
+// One page of the player's map: n by n pixels RGBA, a pixel every `step` blocks from (bx, bz) on. `found` has one byte
+// for each square of 64 blocks; squares not found stay empty. Uses only the generator, so any thread may ask.
+PackedByteArray GlobeWorld::map_page(int bx, int bz, int step, int n, const PackedByteArray &found) const {
+	PackedByteArray out;
+	const int side = n * step / 64;
+	if (n < 1 || step < 1 || side < 1 || found.size() < int64_t(side) * side) return out;
+	out.resize(int64_t(n) * n * 4);
+	uint8_t *o = out.ptrw();
+	std::memset(o, 0, size_t(out.size()));
+	const uint8_t *f = found.ptr();
+	auto g = gen;
+	std::vector<float> hs(size_t(n) * n, -1.0f);
+	for (int z = 0; z < n; z++)
+		for (int x = 0; x < n; x++) {
+			if (!f[(z * step / 64) * side + x * step / 64]) continue;
+			const size_t i = size_t(z) * n + x;
+			g->far_sample(bx + x * step + step / 2, bz + z * step + step / 2, 8, hs[i], o + i * 4);
+			o[i * 4 + 3] = 255;
+			const float w = x && z ? hs[i - n - 1] : -1.0f;
+			if (w >= 0) hillshade(o + i * 4, hs[i] - w, step);
+		}
+	return out;
+}
+// The same page with the ground that is loaded right now put on top, so what players built can be seen. Main thread only.
+PackedByteArray GlobeWorld::map_live(const PackedByteArray &page, int bx, int bz, int step, int n) const {
+	PackedByteArray out = page;
+	if (out.size() != int64_t(n) * n * 4) return out;
+	uint8_t *o = out.ptrw();
+	auto top = [&](const Column *c, int x, int z) { const int i = (x & 31) + (z & 31) * CS; return int(std::max(c->sky_top[i], c->liq_top[i])); };
+	for (int z = 0; z < n; z++)
+		for (int x = 0; x < n; x++) {
+			uint8_t *p = o + (size_t(z) * n + x) * 4;
+			if (!p[3]) continue;
+			const int px = wrapx(int64_t(bx) + x * step + step / 2), pz = bz + z * step + step / 2;
+			const Column *c = col(px, pz);
+			if (!c) continue;
+			const int i = (px & 31) + (pz & 31) * CS, y = top(c, px, pz);
+			const BlockDef &b = REG[c->get(px & 31, y, pz & 31)];
+			const bool wet = c->liq_top[i] > c->sky_top[i];
+			const float s = wet ? lerpf(1.0f, 0.55f, clampf((c->liq_top[i] - c->sky_top[i]) / 30.0f, 0, 1)) : 1.0f;
+			p[0] = uint8_t(clampf(b.r * s, 0, 255)); p[1] = uint8_t(clampf(b.g * s, 0, 255)); p[2] = uint8_t(clampf(b.b * s, 0, 255));
+			const int qx = wrapx(int64_t(px) - step), qz = pz - step;
+			const Column *w = qz >= 0 ? col(qx, qz) : nullptr;
+			if (w && !wet) hillshade(p, float(y - top(w, qx, qz)), step);
+		}
+	return out;
+}
+
 // ---- water currents
 // Which way the water pushes at one spot, in blocks per second. Three things add up: water running downhill from
 // block to block, narrow natural water (rivers, straits) running along its own length, and slow wide sea currents.
@@ -833,7 +886,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
-	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
+	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz"); B(map_page, "bx", "bz", "step", "n", "found"); B(map_live, "page", "bx", "bz", "step", "n");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
 	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
 #ifdef GLOBE_DEV

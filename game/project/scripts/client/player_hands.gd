@@ -9,6 +9,11 @@ var use_wait := 0.0
 var hit_wait := 0.0
 var target := {}
 var aim_ent := {}
+var struck := -9.0 ## when the last hit landed
+var armed := "?" ## what the marker is getting ready
+var down_now := false ## the left mouse button, now and in the frame before
+var was_down := false
+var swing_time := 0.22 ## seconds for one swing of what is in the hand
 var hand: Node3D
 var hand_id := "?"
 var hand_swing := 0.0
@@ -89,11 +94,21 @@ func _hand(dt: float) -> void:
 		hand.position += Vector3(-0.1 + sin(t) * 0.16, cos(t) * 0.05, -0.12 * cos(t))
 		hand.rotation += Vector3(0, sin(t) * 0.5, 0)
 
+## How ready the next hit is, 0 to 1. The server works out the same and decides the damage.
+func charge() -> float: return Game.charge(held(), c.now - struck)
+
 func _aim(dt: float) -> void:
+	was_down = down_now
+	down_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var id: String = c.inv[slot][0] if c.inv.size() > slot and c.inv[slot] else ""
+	if id != armed:
+		armed = id
+		struck = c.now
+		swing_time = 0.3 if held().get("tool") == "axe" else 0.22
 	wait -= dt
 	use_wait -= dt
 	hit_wait -= dt
-	hand_swing = maxf(0, hand_swing - dt * 4.5)
+	hand_swing = maxf(0, hand_swing - dt / swing_time)
 	target = {}
 	aim_ent = {}
 	outline.visible = false
@@ -203,12 +218,15 @@ func _use() -> void:
 	Net.act("place", [p.x, p.y, p.z])
 
 func _use_entity() -> void:
-	if aim_ent.kind == "animal" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and hit_wait <= 0:
-		hit_wait = 0.4
+	var ready := charge()
+	# every click hits at once, holding the button hits each time the marker is full
+	if aim_ent.kind == "animal" and down_now and hit_wait <= 0 and (ready >= 1.0 or not was_down):
+		hit_wait = 0.1
 		hand_swing = 1.0
 		avatar.swing = 1.0
-		c.sfx.play("hurt", -10, 1.3)
+		c.sfx.play("swish", lerpf(-22, -9, ready), lerpf(1.5, 1.0, ready))
 		Net.act("hit", [aim_ent.id])
+		struck = c.now
 	if aim_ent.kind == "ship" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0:
 		use_wait = 0.6
 		Net.act("board", [aim_ent.id])

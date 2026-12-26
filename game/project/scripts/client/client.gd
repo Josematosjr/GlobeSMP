@@ -439,6 +439,9 @@ func _msg(k: String, d: Variant) -> void:
 			sfx.play("hurt")
 		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back."}.get(d, "You woke up at your spawn point."))
 		"box": ui.open_box(d[0], d[1], d.size() > 2)
+		"struck":
+			ui.fight.hit(d)
+			sfx.play("hurt", -6.0 if d[4] else -15.0, 1.0 if d[4] else 1.45)
 		"looted": _looted(d[0], d[1], d.size() > 2)
 		"loot_reset":
 			for b in looted: # the closed look comes back
