@@ -122,6 +122,9 @@ func join(p: Dictionary, r: Round, show_it := false) -> void:
 		s.tell(p, "That game is over.", "#ffd27a")
 		return
 	if p.tut >= 0 or not p.started: return
+	if round_of(p) != r and tied(p) != "":
+		s.tell(p, tied(p), "#ffd27a")
+		return
 	var was := r.seat(p.id)
 	if round_of(p) == r and not was.is_empty(): return
 	if r.phase != Games.LOBBY and was.is_empty():
@@ -144,6 +147,9 @@ func join(p: Dictionary, r: Round, show_it := false) -> void:
 
 func watch(p: Dictionary, r: Round) -> void:
 	if r == null or not r.game.get("watch", false) or round_of(p) == r or p.tut >= 0: return
+	if tied(p) != "":
+		s.tell(p, tied(p), "#ffd27a")
+		return
 	if r.phase == Games.PLAY and r.game.get("where", "") == "stage" and trouble(p) != "":
 		s.tell(p, trouble(p), "#ffd27a")
 		return
@@ -186,7 +192,7 @@ func trouble(p: Dictionary) -> String:
 	if p.b < 0: return "Land first."
 	if inside(p): return ""
 	for q in s.parts:
-		var no: String = q.tied(p)
+		var no: String = q.tied(p) if q != self else ""
 		if no != "": return no
 	return ""
 
@@ -441,6 +447,8 @@ func _reward(p: Dictionary, r: Round, won: bool, real: int) -> int:
 func _again(r: Round) -> void:
 	for p in r.here(): home(p)
 	r.over()
+	if r.stage: r.stage.clear(s)
+	r.stage = null
 	r.phase = Games.LOBBY
 	r.until = 0.0
 	r.pot = 0
@@ -462,6 +470,8 @@ func _again(r: Round) -> void:
 func _close(r: Round) -> void:
 	for p in r.here(): leave(p, "The game was closed.")
 	r.over()
+	if r.stage: r.stage.clear(s)
+	r.stage = null
 	for pid in where.keys(): if where[pid] == r.id: where.erase(pid)
 	for q in r.people(): # nobody is left to win it
 		var pot := "pot:game:%s:%s" % [r.id, q.id]

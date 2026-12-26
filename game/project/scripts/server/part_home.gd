@@ -265,6 +265,7 @@ func _bed(p: Dictionary, at: Vector3i) -> void:
 	if Data.planets[p.b].kind == "station": return
 	var m := mine(p)
 	_forget(p)
+	if s.part("trade"): s.part("trade").leave_room(p)
 	m.bed = {"b": p.b, "x": posmod(at.x, Data.planets[p.b].width), "y": at.y, "z": at.z}
 	p.dirty = true
 	_know(p)
@@ -328,6 +329,7 @@ func changed(b: int, x: int, y: int, z: int, id: int) -> void: # keep it fast: i
 
 ## Beside the bed, or on it when there is no room.
 func wake(p: Dictionary) -> Dictionary:
+	if s.part("trade") and s.part("trade").room(p).size(): return {} # they slept in a tavern since
 	var d: Dictionary = mine(p).get("bed", {})
 	if d.is_empty(): return {}
 	if not _stands(d):

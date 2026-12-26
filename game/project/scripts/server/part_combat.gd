@@ -10,6 +10,8 @@ const AMONG := 0.7 ## players hurt each other less than they hurt creatures, so 
 const SAFE := 5.0 ## seconds without harm from others after waking up
 
 var shots := Shots.new()
+var npc: Fighters ## creatures with a person's body and weapons
+var life ## server/part_creatures.gd
 var ill := {} ## "p" + player id or "b" + animal -> {"b", "of": player or animal number, "fx": {effect: {"until", "by", "next"}}}
 var blows: Array = [] ## swings on their way: they land a moment after the click
 var deciders: Array = [] ## parts with an opinion on who may hurt whom
@@ -20,6 +22,8 @@ func start() -> void:
 	shots.s = s
 	shots.c = self
 	shots.start()
+	life = s.part("creatures")
+	npc = Fighters.new(s, self)
 
 func fresh() -> Dictionary: return {"pvp": false, "mag": {}, "over": {}, "arrow": "arrow"}
 func acts() -> Dictionary: return {"combat_hit": 5, "combat_guard": 1, "combat_aim": 1, "combat_draw": 1, "combat_shoot": 3, "combat_throw": 4, "combat_reload": 1, "combat_dodge": 0, "combat_pvp": 1}
@@ -32,11 +36,11 @@ func left(p: Dictionary) -> void:
 
 ## What only matters while they are here. Times are in seconds of s.time.
 func state(p: Dictionary) -> Dictionary:
-	if not p.has("fight"): p.fight = {"wind": Arms.WIND, "calc": s.time, "spent": -9.0, "up": 0.0, "down": -9.0, "aim": false, "draw": 0.0, "load": 0.0, "loads": "", "row": 0, "with": "", "dodge": -9.0, "n": 0, "shot": -9.0,
+	if not p.has("fight"): p.fight = {"wind": Arms.WIND, "calc": s.time, "spent": -9.0, "up": 0.0, "down": -9.0, "aim": 0.0, "draw": 0.0, "load": 0.0, "loads": "", "loader": "", "row": 0, "with": "", "dodge": -9.0, "n": 0, "shot": -9.0,
 		"last": {}, "last_at": -99.0, "gave": -99.0, "safe": 0.0, "rest": 0.0, "bits": 0}
 	return p.fight
 func held(p: Dictionary) -> Dictionary: return Data.item(p.inv[p.slot][0]) if p.inv[p.slot] else {}
-func off(_p: Dictionary) -> Dictionary: return {}
+func off(p: Dictionary) -> Dictionary: return Data.item(p.inv[Game.SLOT_OF.off][0]) if p.inv[Game.SLOT_OF.off] else {}
 func fighting(p: Dictionary) -> bool: return p.has("fight") and s.time - maxf(p.fight.last_at, p.fight.gave) < FIGHT
 func tell_mine(p: Dictionary) -> void: s.send(p, "combat", mine(p))
 
@@ -57,6 +61,16 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 		"combat_dodge": if can(p) and s.time - f.dodge > Arms.DODGE_GAP and spend(p, Arms.DODGE_COST):
 			f.dodge = s.time + Arms.DODGE_TIME
 			f.up = 0.0
+		"combat_aim": f.aim = s.time if bool(a[0]) else 0.0
+		"combat_draw":
+			var it := held(p)
+			f.draw = s.time if bool(a[0]) and can(p) and (Arms.bow(it) or Arms.heavy(it)) else 0.0
+			if Arms.heavy(it):
+				_off_guard(p)
+				if f.draw > 0: f.draw += maxf(0.0, 1.0 / Game.pace(it) - (Time.get_ticks_msec() - p.struck) / 1000.0 - Game.HIT_GRACE) # not before it is ready
+		"combat_shoot": fire(p, float(a[0]), float(a[1]), int(a[2]))
+		"combat_throw": throw(p, float(a[0]), float(a[1]), int(a[2]), clampf(float(a[3]), 0.35, 1.0))
+		"combat_reload": reload(p, str(a[0]))
 
 func can(p: Dictionary) -> bool: return not has(p, "stun")
 
@@ -77,6 +91,7 @@ func _open(p: Dictionary) -> bool: return p.b >= 0 and Data.planets[p.b].kind !=
 func may(by: Dictionary, q: Dictionary) -> bool:
 	if q.mode == "creative": return false
 	if by.has("foe"): return by.foe.call(q)
+	if by.has("beast") and life and life.has_method("may"): return life.may(s.beasts.get(q.b, {}).get(by.beast, {}), q)
 	if not by.has("player"): return true
 	var p: Dictionary = s.by_id.get(by.player, {})
 	return by.player == q.id or (not p.is_empty() and foes(p, q))
@@ -113,9 +128,13 @@ func strike(b: int, e: Dictionary, n: float, why: String, by: Dictionary, o: Dic
 		all.merge(o, true)
 		if by.has("player") and by.player != q.id: n *= AMONG
 		how = s.hurt(q, n, why, all)
+		if how == "hit" and all.has("way"): _clash(q, how, all)
 		left_ = 0.0 if q.seq != seq else q.hp # they are somewhere else now
 	else:
-		left_ = harm(b, e.beast, n, by, o)
+		var g := npc.guarded(b, e.beast, e.a, n, o)
+		how = g[1]
+		n = g[0]
+		left_ = harm(b, e.beast, n, by, o if how in ["hit", "broken"] else {})
 		full = e.a.full
 	var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 	if p and not (e.has("p") and e.p.id == p.id):
@@ -147,8 +166,8 @@ func shoved(q: Dictionary, by: Dictionary) -> void:
 # ------------------------------------------------------------------ shields and strength
 func wind(p: Dictionary) -> float:
 	var f := state(p)
-	var from := maxf(f.calc, f.spent + Arms.REST)
-	if s.time > from: f.wind = minf(Arms.WIND, f.wind + Arms.WIND_BACK * (0.4 if f.up > 0 else 1.0) * (s.time - from))
+	var from: float = f.calc if f.up > 0 else maxf(f.calc, f.spent + Arms.REST)
+	if s.time > from: f.wind = Arms.wind_after(f.wind, s.time - from, f.up > 0)
 	f.calc = s.time
 	return f.wind
 func spend(p: Dictionary, n: float) -> bool:
@@ -191,7 +210,7 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 	var from := shots.gap(q.b, q.pos, _list(by.pos))
 	if Vector2(from.x, from.z).normalized().dot(Vector2(-sin(q.yaw), -cos(q.yaw))) < Arms.FRONT: return [n, "hit"]
 	if g.shield and by.way != "blast" and f.get("fresh", false) and s.time - f.up < Arms.PARRY + 0.05:
-		_clash(q, "parried")
+		_clash(q, "parried", by)
 		if by.way == "melee":
 			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 			if p: afflict(q.b, p, "stun", 0.9, {"player": q.id})
@@ -205,16 +224,17 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 		f.spent = s.time
 		s.send(q, "wind", 0.0)
 		afflict(q.b, q, "stun", Arms.BROKEN_FOR, by)
-		_clash(q, "broken")
+		_clash(q, "broken", by)
 		return [n * (1.0 - g.block * 0.5), "broken"]
 	spend(q, cost)
-	_clash(q, "blocked")
+	_clash(q, "blocked", by)
 	return [n * (1.0 - g.block), "blocked"]
 func _list(v) -> Array: return [v.x, v.y, v.z] if v is Vector3 else v
-func _wear_off(_q: Dictionary) -> void: pass
-func _clash(q: Dictionary, how: String) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how])
+func _wear_off(q: Dictionary) -> void: s.wear(q, Game.SLOT_OF.off)
+## Everybody near sees and hears it: [whose peer, how, from where]
+func _clash(q: Dictionary, how: String, by := {}) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how, _list(by.pos) if by.has("pos") else []])
 func near(b: int, pos: Array, r: float, kind: String, d: Variant) -> void:
-	for p in s.players.values(): if p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r: s.send(p, kind, d)
+	for p in s.nearby.people(b, pos, r): if p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r: s.send(p, kind, d)
 
 ## The last one who hurt them, if that was a moment ago.
 func culprit(q: Dictionary, by: Dictionary) -> Dictionary:
@@ -239,27 +259,33 @@ func swing(p: Dictionary, kind: int, id: int, move := Arms.ONE) -> void:
 	var it := held(p)
 	var name_: String = it.get("id", "")
 	var since: float = (t - p.struck) / 1000.0
-	var ready := Game.charge(it, since + Game.HIT_GRACE)
+	var ready := Game.charge(it, since + Game.grace(it))
 	p.struck = t
-	f.up = 0.0
-	f.safe = 0.0
+	_off_guard(p)
 	if not Arms.melee(it): it = {}
 	var full := ready >= 1.0
-	if not (move in [Arms.LUNGE, Arms.SLAM, Arms.SWEEP] and full and Game.is_weapon(it) and (move != Arms.LUNGE or p.anim == 2) and spend(p, Arms.MOVES[move].cost)):
+	var hard := Arms.heavy(it)
+	var drawn: bool = f.draw > 0 and hard and f.with == name_ and s.time - f.draw + Game.HIT_GRACE >= float(hard.draw)
+	f.draw = 0.0
+	var more := 1.0
+	if move == Arms.HEAVY and drawn and full and spend(p, hard.cost):
+		if f.row == 2 and since < 1.0 / Game.pace(it) + Arms.CHAIN + float(hard.draw): more = Arms.AFTER_TWO
+		f.row = 0
+	elif not (move in [Arms.LUNGE, Arms.SLAM, Arms.SWEEP] and full and Game.is_weapon(it) and (move != Arms.LUNGE or p.anim == 2) and spend(p, Arms.MOVES[move].cost)):
 		f.row = f.row % 3 + 1 if full and Game.is_weapon(it) and f.with == name_ and since < 1.0 / Game.pace(it) + Arms.CHAIN else 1
 		move = f.row
 	else: f.row = 0
 	f.with = name_
-	blows.append({"at": s.time + float(Arms.style(it).wind), "p": p, "kind": kind, "id": id, "move": move, "it": it, "full": full, "seq": p.seq, "hit": Game.hit_damage(it, ready) * float(Arms.MOVES[move].hit)})
+	blows.append({"at": s.time + float(Arms.style(it).wind), "p": p, "kind": kind, "id": id, "move": move, "it": it, "full": full, "seq": p.seq, "hit": Game.hit_damage(it, ready) * float(Arms.move(it, move).hit) * more})
 
 func _land(w: Dictionary) -> void:
 	var p: Dictionary = w.p
 	if not p.ready or p.seq != w.seq or p.veh != "" or not can(p): return
 	var st := Arms.style(w.it)
-	var m: Dictionary = Arms.MOVES[w.move]
+	var m: Dictionary = Arms.move(w.it, w.move)
 	var reach := Arms.reach(w.it, w.move)
 	var ox := int(floor(p.pos[0])); var oz := int(floor(p.pos[2]))
-	var eye := Vector3(p.pos[0] - ox, p.pos[1] + (1.3 if p.anim == 5 else Game.EYE), p.pos[2] - oz)
+	var eye := Vector3(p.pos[0] - ox, p.pos[1] + (1.42 if p.anim == 5 else Game.EYE), p.pos[2] - oz)
 	var dir := Arms.toward(p.yaw, p.pitch)
 	var by := {"player": p.id}
 	var list := []
@@ -290,9 +316,136 @@ func _land(w: Dictionary) -> void:
 			var face := Vector2(sin(e.a.yaw), cos(e.a.yaw)) if e.has("a") else Vector2(-sin(e.p.yaw), -cos(e.p.yaw))
 			if face.dot(Vector2(push.x, push.z).normalized()) > 0.5: n *= st.back
 		if e.has("p") and has(e.p, "stun"): n *= 1.2
-		strike(p.b, e, n, "fight", by, {"way": "melee", "what": w.it.get("id", ""), "pos": p.pos, "push": push + Vector3(0, 2.0, 0), "breaks": float(w.it.get("breaks", 1.0)) * (1.0 if w.full else 0.5), "full": w.full, "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
+		strike(p.b, e, n, "fight", by, {"way": "melee", "what": w.it.get("id", ""), "pos": p.pos, "push": push + Vector3(0, 2.0, 0), "breaks": float(w.it.get("breaks", 1.0)) * float(m.get("breaks", 1.0)) * (1.0 if w.full else 0.5), "full": w.full, "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
+
+# ------------------------------------------------------------------ bows, blasters, throwing
+func _eye(p: Dictionary) -> Array: return [p.pos[0], p.pos[1] + Game.EYE - (0.2 if p.anim == 5 else 0.0), p.pos[2]]
+
+## Lets the string go or pulls the trigger. n counts this player's shots, so both sides scatter the same way.
+func fire(p: Dictionary, yaw: float, pitch: float, n: int) -> void:
+	var f := state(p)
+	var it := held(p)
+	if n <= f.n or not can(p): return
+	f.n = n
+	var dir := Arms.toward(yaw, clampf(pitch, -1.56, 1.56))
+	var what := ""
+	var hit := 0.0
+	var speed := 1.0
+	if Arms.bow(it):
+		var k := Arms.drawn(it, s.time - f.draw + Game.HIT_GRACE) if f.draw > 0 else 0.0
+		f.draw = 0.0
+		if k < Arms.BOW_LEAST: return
+		var arrow := Arms.next_ammo(it, p.inv, mine(p).arrow, p.mode == "creative")
+		if arrow == "": return
+		if p.mode != "creative":
+			Game.take_from(p.inv, arrow, 1)
+			p.inv_dirty = true
+		what = Data.item(arrow).shot
+		hit = float(Arms.shot(what).hit) * float(it.damage) / 7.0 * Arms.bow_hit(k)
+		speed = float(it.get("fast", 1.0)) * Arms.bow_speed(k)
+	elif Arms.shoots(it):
+		if has(p, "jam") or f.load > 0 or s.time - f.shot < 1.0 / Game.pace(it) - Game.grace(it): return
+		var m: Dictionary = mine(p).mag.get(it.id, {"ammo": "", "n": 0})
+		if m.n <= 0 and p.mode != "creative": return reload(p, "")
+		if p.mode == "creative" and m.ammo == "": m.ammo = it.ammo[0]
+		what = Data.item(m.ammo).shot
+		if p.mode != "creative":
+			m.n -= 1
+			p.dirty = true
+		hit = float(Arms.shot(what).hit)
+		dir = Arms.scatter(dir, float(it.aimed if f.aim > 0 and s.time - f.aim > Arms.AIM_TIME - Game.HIT_GRACE else it.spread), n)
+	else: return
+	_off_guard(p)
+	f.shot = s.time
+	s.wear(p)
+	shots.shoot(p.b, _eye(p), dir * float(Arms.shot(what).speed) * speed, what, {"player": p.id}, {"hit": hit, "n": n})
+
+func throw(p: Dictionary, yaw: float, pitch: float, n: int, power: float) -> void:
+	var f := state(p)
+	var it := held(p)
+	if n <= f.n or not can(p) or not Arms.throws(it) or s.time - f.shot < 1.0 / Game.pace(it) - Game.grace(it): return
+	f.n = n
+	f.shot = s.time
+	_off_guard(p)
+	if p.mode != "creative":
+		var i: Array = p.inv[p.slot]
+		p.inv[p.slot] = [i[0], i[1] - 1, i[2]] if i[1] > 1 else null
+		p.inv_dirty = true
+	var k := Arms.shot(it.shot)
+	var more := {"n": n}
+	if p.mode == "creative": more.free = true
+	shots.shoot(p.b, _eye(p), Arms.thrown(yaw, clampf(pitch, -1.56, 1.56)) * float(k.speed) * (0.4 + 0.6 * power), it.shot, {"player": p.id}, more)
+
+## Whoever attacks gives up their guard, and the rest after waking up.
+func _off_guard(p: Dictionary) -> void:
+	var f := state(p)
+	f.safe = 0.0
+	if f.up <= 0: return
+	wind(p)
+	f.down = s.time
+	f.up = 0.0
+
+## Fills the weapon in the hand. want: this ammunition, or "" to go on with the same. A full weapon changes to the next kind.
+func reload(p: Dictionary, want: String) -> void:
+	var it := held(p)
+	var me := mine(p)
+	if not it.has("ammo"): return
+	var free: bool = p.mode == "creative"
+	var f := state(p)
+	if Arms.bow(it):
+		me.arrow = want if want in it.ammo else Arms.after(it, p.inv, Arms.next_ammo(it, p.inv, me.arrow, free), free)
+		p.dirty = true
+		return tell_mine(p)
+	if f.load > 0 or not can(p): return
+	var m: Dictionary = me.mag.get(it.id, {"ammo": "", "n": 0})
+	var ammo := want if want in it.ammo else ""
+	if ammo == "": ammo = Arms.after(it, p.inv, m.ammo, free) if m.n >= int(it.clip) else m.ammo
+	if not _has_rounds(p, ammo): ammo = Arms.next_ammo(it, p.inv, ammo, free)
+	if ammo == "" or not free and not _has_rounds(p, ammo) or ammo == m.ammo and m.n >= int(it.clip): return
+	f.load = s.time + float(it.reload)
+	f.loads = ammo
+	f.loader = it.id
+	loading.append(p)
+	s.send(p, "loading", [it.id, ammo, float(it.reload)])
+
+func _has_rounds(p: Dictionary, ammo: String) -> bool: return ammo != "" and (p.mode == "creative" or mine(p).over.get(ammo, 0) > 0 or Game.count_of(p.inv, ammo) > 0)
+
+var loading: Array = [] ## players who are filling a weapon
+func _load() -> void:
+	for p in loading.duplicate():
+		var f := state(p)
+		var it := held(p)
+		if p.ready and f.load > s.time and it.get("id", "") == f.loader and can(p): continue
+		loading.erase(p)
+		var done: bool = f.load > 0 and f.load <= s.time and it.get("id", "") == f.loader
+		f.load = 0.0
+		if not p.ready: continue
+		if done: _fill(p, it, f.loads)
+		s.send(p, "loading", [])
+		tell_mine(p)
+
+## Rounds that don't fit, or are left of another kind, stay in the pocket as loose rounds.
+func _fill(p: Dictionary, it: Dictionary, ammo: String) -> void:
+	var me := mine(p)
+	var m: Dictionary = me.mag.get(it.id, {"ammo": "", "n": 0})
+	if m.ammo != ammo:
+		if m.ammo != "" and m.n > 0: me.over[m.ammo] = int(me.over.get(m.ammo, 0)) + m.n
+		m = {"ammo": ammo, "n": 0}
+	var need: int = int(it.clip) - m.n
+	var loose: int = me.over.get(ammo, 0)
+	if p.mode == "creative": loose += need
+	while loose < need and Game.count_of(p.inv, ammo) > 0:
+		Game.take_from(p.inv, ammo, 1)
+		p.inv_dirty = true
+		loose += int(Data.item(ammo).rounds)
+	m.n += mini(need, loose)
+	me.over[ammo] = loose - mini(need, loose)
+	if me.over[ammo] <= 0: me.over.erase(ammo)
+	me.mag[it.id] = m
+	p.dirty = true
 
 # ------------------------------------------------------------------ effects
+func ill_with(beast: int, effect: String) -> bool: return ill.has("b%d" % beast) and ill["b%d" % beast].fx.has(effect)
 func has(p: Dictionary, effect: String) -> bool: return ill.has("p" + p.id) and ill["p" + p.id].fx.has(effect)
 
 ## Fire, poison, slow, stun, jam or wet, for a player (dictionary) or an animal (number).
@@ -315,7 +468,7 @@ func afflict(b: int, target: Variant, effect: String, sec: float, by := {}) -> v
 	else:
 		if effect == "stun" or effect == "jam": harm(b, target, 0.0, by, {"stun": sec})
 		elif effect == "slow": harm(b, target, 0.0, by, {"slow": sec})
-		if not k.has("damage") and effect != "wet": return
+		if not k.has("damage") and not effect in ["wet", "jam"]: return
 		key = "b%d" % target
 	if not ill.has(key): ill[key] = {"b": b, "of": target, "fx": {}}
 	var fx: Dictionary = ill[key].fx
@@ -372,6 +525,8 @@ func bits(p: Dictionary) -> int:
 # ------------------------------------------------------------------ time
 func frame(dt: float) -> void:
 	shots.frame(dt)
+	if loading: _load()
+	npc.frame()
 	if blows.is_empty(): return
 	var now := blows.filter(func(w): return w.at <= s.time)
 	if now.is_empty(): return
@@ -386,7 +541,7 @@ func slow(_dt: float) -> void:
 		if not p.ready or not p.started: continue
 		var l := []
 		if p.b >= 0 and p.veh == "":
-			for q in s.players.values(): if q.ready and q.b == p.b and q.id != p.id and q.veh == "" and shots.gap(p.b, p.pos, q.pos).length() < 90 and may({"player": p.id}, q): l.append(q.peer)
+			for q in s.nearby.people(p.b, p.pos, 90.0): if q.ready and q.b == p.b and q.id != p.id and q.veh == "" and shots.gap(p.b, p.pos, q.pos).length() < 90 and may({"player": p.id}, q): l.append(q.peer)
 		if told.get(p.id, []) == l: continue
 		told[p.id] = l
 		s.send(p, "foes", l)
