@@ -17,7 +17,7 @@ constexpr int SECS = 8; // sections per column
 constexpr int WH = CS * SECS; // world height, 256
 constexpr int SEA = 96;
 
-enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID };
+enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID, SHAPE_FLAT };
 
 struct BlockDef {
 	uint8_t shape = SHAPE_AIR;
@@ -46,19 +46,37 @@ inline bool watery(const BlockDef &b) { return b.shape == SHAPE_LIQUID || b.wet;
 struct Section {
 	uint16_t uniform = 0;
 	std::vector<uint16_t> pal;
-	std::vector<uint8_t> idx; // empty when uniform or wide
+	std::vector<uint8_t> idx; // palette numbers, empty when uniform or wide
+	bool half = false; // 16 kinds or fewer: two numbers per byte
 	std::vector<uint16_t> wide;
 	bool is_uniform() const { return idx.empty() && wide.empty(); }
+	int index(int i) const { return half ? idx[i >> 1] >> ((i & 1) * 4) & 15 : idx[i]; }
 	uint16_t get(int i) const {
-		if (!idx.empty()) return pal[idx[i]];
+		if (!idx.empty()) return pal[index(i)];
 		if (!wide.empty()) return wide[i];
 		return uniform;
+	}
+	// n blocks along x
+	void row(int i, int n, uint16_t *dst) const {
+		if (!idx.empty()) {
+			const uint16_t *p = pal.data();
+			const uint8_t *d = idx.data();
+			if (half) for (int k = 0; k < n; k++) dst[k] = p[d[(i + k) >> 1] >> (((i + k) & 1) * 4) & 15];
+			else for (int k = 0; k < n; k++) dst[k] = p[d[i + k]];
+		} else if (!wide.empty()) memcpy(dst, &wide[i], n * 2);
+		else std::fill(dst, dst + n, uniform);
 	}
 	static std::shared_ptr<const Section> pack(const uint16_t *src) {
 		auto s = std::make_shared<Section>();
 		constexpr int N = CS * CS * CS;
+		int same = 1;
+		while (same < N && src[same] == src[0]) same++;
+		if (same == N) {
+			s->uniform = src[0];
+			return s;
+		}
 		s->pal.push_back(src[0]);
-		std::vector<uint8_t> ix(N);
+		thread_local std::vector<uint8_t> ix(N);
 		uint16_t last = src[0];
 		int last_i = 0;
 		for (int i = 0; i < N; i++) {
@@ -79,22 +97,16 @@ struct Section {
 			}
 			ix[i] = uint8_t(last_i);
 		}
-		if (s->pal.size() == 1) {
-			s->uniform = src[0];
-			s->pal.clear();
+		s->pal.shrink_to_fit();
+		s->half = s->pal.size() <= 16;
+		if (s->half) {
+			s->idx.resize(N / 2);
+			for (int i = 0; i < N / 2; i++) s->idx[i] = uint8_t(ix[i * 2] | ix[i * 2 + 1] << 4);
 		} else
-			s->idx = std::move(ix);
+			s->idx.assign(ix.begin(), ix.end());
 		return s;
 	}
-	void unpack(uint16_t *dst) const {
-		constexpr int N = CS * CS * CS;
-		if (!idx.empty())
-			for (int i = 0; i < N; i++) dst[i] = pal[idx[i]];
-		else if (!wide.empty())
-			memcpy(dst, wide.data(), N * 2);
-		else
-			std::fill(dst, dst + N, uniform);
-	}
+	void unpack(uint16_t *dst) const { row(0, CS * CS * CS, dst); }
 };
 using SecPtr = std::shared_ptr<const Section>;
 
@@ -329,7 +341,7 @@ struct Generator {
 			int dx = std::abs(s.first - x);
 			if (wrap) dx = std::min(dx, W - dx);
 			int dz = std::abs(s.second - z);
-			if (dx * dx + dz * dz <= rad * rad) return true;
+			if (dx <= rad && dz <= rad && dx * dx + dz * dz <= rad * rad) return true;
 		}
 		return false;
 	}

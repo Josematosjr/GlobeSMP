@@ -80,8 +80,8 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 		for m in lit: m.set_shader_parameter("origin", Vector3(v.ox, 0, v.oz))
 		if inside == null: _furnish(v)
 	else: transform = Transform3D(v.to_local.basis, v.anchor + rel) * Transform3D(Basis(), Vector3(-256, -100, -256))
-	far_near.visible = d < FAR_LOD
-	far_far.visible = not far_near.visible
+	far_far.visible = d >= FAR_LOD
+	far_near.visible = not far_far.visible and not (here and v.near_r > Vector2(rel.x, rel.z).length() + 262.0) # all of it is there for real
 	far_mats[0].set_shader_parameter("hide", maxf(0.0, v.near_r - 4.0) if here else 0.0)
 	if inside:
 		inside.visible = here

@@ -1,0 +1,32 @@
+# Built places of Oruna and the moons
+Numbers are from Jose's catalogue. Its "Goldilocks" is our Oruna, "Nyxar" our Ashka, "Thalos" our Mirel. Our own names and stories are used; the catalogue gives the kind of place.
+
+## Who built what
+- **The Domewrights** (Oruna, Ashka, Mirel, a door on Luna): long gone. They never built a corner: circles, rings, shells and spirals of violet stone, crimson shell and lumite light. Oruna was home, on Ashka they fired the shells of their domes.
+- **The Namers**: the first settlers. They named the worlds, built Meridian and left. On Oruna sun-baked frontier towns, on Luna the tidy white Quiet Works, on Ashka the smiths of the Black Works, on Mirel the Listeners, who came because the ice sings.
+
+## Done (wave 1)
+| World | Place | Kind |
+|---|---|---|
+| Oruna | The Silent Gate, The Broken Crown, The Sunken City | ruins of the Domewrights, one under the sea |
+| Oruna | First Landing | town |
+| Oruna | Violet Deep | open mine with tunnels |
+| Luna | Tranquility Base | settlement |
+| Luna | First Steps | the first landing from Earth, at its real position |
+| Luna | Helion Field | industry |
+| Luna | The Unlit Door | dig with a hall far below |
+| Ashka | The Foundry | industrial town |
+| Ashka | The Dome Kiln | ruin |
+| Ashka | Deepcore | drill and shaft |
+| Mirel | Bluehaven | village |
+| Mirel | The Listening Horns | monument |
+| Mirel | The Quiet Dome | station under the ice |
+| Mirel | The Frozen Ship | wreck |
+
+## Left
+More from the catalogue parts Oruna C, D and the built part of E, Luna B, C and D, Ashka B and C, Mirel B and C: farms, harbours and small outposts, roadside ruins, more undersea and underground sites, research stations, relay towers. No people yet, so towns are empty.
+
+## How to work here
+- `_oruna_old.py`, `_oruna_new.py`, `_luna.py`, `_ashka.py`, `_mirel.py` hold the drawings, `_draw.py` the drawing tools, `_fit.py` puts a drawing into the shared format of `../kit.py`.
+- `oruna.py`, `luna.py`, `ashka.py`, `mirel.py` say where each place stands, its story and its chests. Only add chests at the end of a list.
+- `python3 design/places/build.py worlds [oruna ...]` bakes, `python3 design/places/worlds/_walk.py [id ...]` checks that a player can reach every chest and leave again without breaking a block. Nobody can dig or build inside a place, so being stuck there would be final.

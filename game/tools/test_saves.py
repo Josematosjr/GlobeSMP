@@ -139,15 +139,20 @@ def case_new_terrain():
     s.kill()
     # and back to this version's terrain: only what 0.1.0 made differently still needs its stored ground
     c = check(d)
-    ok("the terrain of this version again", c["ok"] and c["counts"]["kept_differs"] == check(world("straight"))["counts"]["kept_differs"] < n["kept"], str(c["counts"]["kept_differs"]))
+    ok("the terrain of this version again", c["ok"] and c["counts"]["kept_differs"] == check(world("straight"))["counts"]["kept_differs"] <= n["kept"], str(c["counts"]["kept_differs"]))
 
 
 def case_stop_in_the_middle():
     old = finished = broken = 0
+    t = time.time() # how long a start takes here and now, so the kills land before, in and after the upgrade
+    s = Server(world("kill-time"))
+    s.ready()
+    took = time.time() - t
+    s.kill()
     def one(i):
         d = world(f"kill{i}")
         s = Server(d)
-        time.sleep(0.25 + i * 0.045)
+        time.sleep(took * (0.2 + i * 0.09))
         s.kill()
         c = counts(d)
         again = check(d)

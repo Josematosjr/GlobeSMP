@@ -24,6 +24,7 @@ var disc := {}
 var seen := {}
 var nations := {}
 var claims := {}
+var looted := {} ## body -> {column: {spot: opened block}}: loot chests that are open for this player only
 var friends: Array = [] ## [id, name, "friend" | "asked" | "wants"]
 var mates := {} ## peer -> {b, pos}: friends and nation members online
 const FRIEND := Color(0.45, 0.95, 0.7)
@@ -34,13 +35,16 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false}
+var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false}
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	var f := ConfigFile.new()
 	if f.load("user://settings.cfg") == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
+	Quality.start(opt)
+	if Quality.is_level(preload("res://scripts/main.gd").arg("--quality")): Quality.use(opt, preload("res://scripts/main.gd").arg("--quality"))
 	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
@@ -61,7 +65,7 @@ func _ready() -> void:
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
 	Net.kept_land.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_kept(x, z, Land.unpack(d), false))
-	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_edits(x, z, d))
+	Net.column.connect(_column)
 	Net.connected.connect(_hello)
 	Net.failed.connect(_failed)
 	apply_options()
@@ -72,6 +76,7 @@ func _ready() -> void:
 		if Main.arg("--name") != "": opt.name = Main.arg("--name")
 		join(Main.arg("--join"))
 	else: main_menu()
+	if "--bench" in OS.get_cmdline_user_args(): bench()
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
 
 # ------------------------------------------------------------------ settings
@@ -80,14 +85,14 @@ func save_options() -> void:
 	for k in opt: f.set_value("game", k, opt[k])
 	f.save("user://settings.cfg")
 
-## One value moved on the settings screen. quality.gd can hook in here.
-func option_changed(_key: String) -> void: apply_options()
+## One value moved on the settings screen.
+func option_changed(key: String) -> void:
+	Quality.changed(opt, key)
+	apply_options()
 
 func apply_options() -> void:
 	opt.invert = -1.0 if opt.flip else 1.0
-	view.radius = int(opt.view)
-	view.shadows = opt.shadows
-	get_viewport().scaling_3d_scale = opt.scale
+	Quality.apply(opt, view)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, opt.vol)))
 	if DisplayServer.get_name() != "headless" and not "--windowed" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
@@ -97,10 +102,10 @@ func apply_options() -> void:
 
 func skin_image() -> Image:
 	var im := Image.new()
-	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == 128: return im
-	var look: Dictionary = opt.get("look", {}).duplicate()
-	look.merge(SkinArt.DEFAULT)
-	return SkinArt.paint(look)
+	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == im.get_height():
+		# pictures from the first versions are painted again in the new style, unless they were made by hand
+		if im.get_width() == SkinArt.W or (im.get_width() in [64, 128] and opt.custom_skin): return im
+	return SkinArt.paint(opt.get("look", Look.DEFAULT))
 
 # ------------------------------------------------------------------ menus
 func show_menu(n: Control) -> void:
@@ -171,12 +176,14 @@ func edit_character() -> void:
 	var r := Creator.new()
 	var back := state
 	r.theme = Kit.theme()
-	r.setup(self, "Continue" if back == "choose" else "Done")
+	r.setup(self, "Continue" if back == "story" else "Done")
 	show_menu(r)
 	r.finished.connect(func():
 		menu = null
 		if back == "menu": main_menu()
-		elif back == "choose": choose_world()
+		elif back == "story":
+			mouse_free(false)
+			cine.road(choose_world)
 		else: mouse_free(false))
 
 func notice(t: String) -> void:
@@ -273,12 +280,7 @@ func _reset() -> void:
 	player.hand.visible = false
 	player.crack.visible = false
 	player.target = {}
-	cine.mode = ""
-	if is_instance_valid(cine.stage): cine.stage.queue_free()
-	cine.queue.clear()
-	cine.titles.clear()
-	cine.black.color.a = 0
-	cine.fire.visible = false
+	cine.reset()
 	for id in view.cores: view.cores[id].clear_render()
 	view.cores.clear()
 	view.active = ""
@@ -286,6 +288,7 @@ func _reset() -> void:
 	stats = {}
 	friends = []
 	mates = {}
+	looted = {}
 
 func quit_to_menu() -> void:
 	_reset()
@@ -305,7 +308,33 @@ func _notification(what: int) -> void:
 # ------------------------------------------------------------------ server messages
 func _blocks(b: int, d: PackedInt32Array) -> void:
 	var w := view.core(Data.planets[b].id)
-	for i in range(0, d.size(), 4): w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+	for i in range(0, d.size(), 4):
+		w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+		if Data.blocks[d[i + 3]].get("use") == "loot" and looted.has(b): _loot_look(w, looted[b].get(Vector2i(d[i] >> 5, d[i + 2] >> 5), {}))
+
+func _column(b: int, x: int, z: int, d: PackedInt32Array) -> void:
+	var w := view.core(Data.planets[b].id)
+	w.set_edits(x, z, d)
+	if looted.has(b): _loot_look(w, looted[b].get(Vector2i(x, z), {}))
+
+## Shows chests this player opened as open. An admin may have changed the spot since: that counts more.
+func _loot_look(w: GlobeWorld, spots: Dictionary) -> void:
+	for at in spots.keys():
+		var now_ := Places.placed(w, at.x, at.y, at.z)
+		if now_ >= 0 and Data.blocks[now_].get("use") != "loot": continue
+		w.remote_block(at.x, at.y, at.z, spots[at])
+
+func _looted(b: int, d: PackedInt32Array, just_now: bool) -> void:
+	if not looted.has(b): looted[b] = {}
+	for i in range(0, d.size(), 4):
+		var k := Vector2i(d[i] >> 5, d[i + 2] >> 5)
+		if not looted[b].has(k): looted[b][k] = {}
+		looted[b][k][Vector3i(d[i], d[i + 1], d[i + 2])] = d[i + 3]
+		_loot_look(view.core(Data.planets[b].id), looted[b][k])
+	if just_now:
+		ents.burst(view.loc([d[0] + 0.5, d[1] + 0.9, d[2] + 0.5]), Color(1.0, 0.77, 0.42), 14)
+		sfx.play("chime", -10, 1.25)
+		sfx.play("wood", -4, 0.6)
 
 func _msg(k: String, d: Variant) -> void:
 	match k:
@@ -322,10 +351,10 @@ func _msg(k: String, d: Variant) -> void:
 				player.yaw = d.yaw
 				show_menu(null)
 				state = "play"
-			elif opt.has("look") and launched: choose_world()
-			else:
-				state = "choose"
-				edit_character()
+			else: # a new player: the film, then who they are, then the road ahead and the choice of a world
+				state = "story"
+				show_menu(null)
+				cine.story(edit_character)
 		"arrive":
 			arrive = d
 			player.seq = d.seq
@@ -366,6 +395,11 @@ func _msg(k: String, d: Variant) -> void:
 			sfx.play("hurt")
 		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back."}.get(d, "You woke up at your spawn point."))
 		"box": ui.open_box(d[0], d[1], d.size() > 2)
+		"looted": _looted(d[0], d[1], d.size() > 2)
+		"loot_reset":
+			for b in looted: # the closed look comes back
+				for col in looted[b]: for at in looted[b][col]: view.core(Data.planets[b].id).remote_block(at.x, at.y, at.z, Data.bid(Data.blocks[looted[b][col][at]].id.trim_suffix("_open")))
+			looted.clear()
 		"exchange": ui.open_exchange(d)
 		"tut": ui.set_tut(d)
 		"tut_done":
@@ -415,6 +449,51 @@ func _msg(k: String, d: Variant) -> void:
 			_reset()
 			main_menu(d)
 
+## Runs the speed test in place of the menu, then shows or saves the result. Leaves the world first.
+func bench() -> void:
+	_reset()
+	show_menu(null)
+	mouse_free(true)
+	state = "bench"
+	var b := Bench.new().setup(self)
+	add_child(b)
+	var r: Dictionary = await b.done
+	b.queue_free()
+	var file := preload("res://scripts/main.gd").arg("--bench-out")
+	if file != "":
+		FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify(r, "\t"))
+		get_tree().quit()
+		return
+	_reset()
+	state = "menu"
+	DisplayServer.clipboard_set(Bench.text(r))
+	var again := func(): bench()
+	var better := Bench.advice(r)
+	var use := func():
+		Quality.use(opt, better)
+		apply_options()
+		main_menu()
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 26)
+	g.add_theme_constant_override("v_separation", 6)
+	for t in ["", "Frames per second", "In the slowest moments", "Graphics chip", "Processor"]: g.add_child(Kit.label(t, 13, Kit.DIM))
+	for x in r.runs:
+		g.add_child(Kit.label(x.name, 15))
+		for t in ["%d" % roundi(x.fps), "%d" % roundi(x.low_fps), "%.1f ms" % x.gpu_ms, "%.1f ms" % (x.cpu_ms + x.script_ms)]: g.add_child(Kit.label(t, 15, Kit.ACCENT if x.fps >= 50 else Kit.WARM))
+	var foot := Kit.row([Kit.button("Test again", again), Kit.space()], 8)
+	if better != "": foot.add_child(Kit.button("Use " + better.capitalize(), use, true))
+	foot.add_child(Kit.button("Back", func(): main_menu()))
+	var p := Kit.panel(24)
+	p.add_child(Kit.col([Kit.head("Speed test", 20), Kit.label("%s, %d%% sharpness, %d blocks view distance, %d MB of memory at most" % [String(r.quality).capitalize(), roundi(r.scale * 100), r.view, r.peak_mb], 14, Kit.DIM), g,
+		Kit.label(Bench.verdict(r), 15), Kit.label("The full result is on your clipboard, ready to paste.", 13, Kit.DIM), foot], 14))
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.add_child(p)
+	var pg := page()
+	pg.add_child(cc)
+	show_menu(pg)
+
 func intro_done() -> void:
 	state = "play"
 	player.pitch = 0
@@ -434,7 +513,17 @@ func land_name(p: Array) -> String:
 	var k := "%d:%d:%d" % [view.body, posmod(int(floor(p[0])), pl.width) >> 5, int(floor(p[2])) >> 5]
 	var cl: Dictionary = claims.get(k, {})
 	if cl.has("nation") and nations.has(cl.nation): return nations[cl.nation].name
-	return cl.name + "'s land" if cl.has("name") else ""
+	if cl.has("name"): return cl.name + "'s land"
+	return Places.at(view.body, int(floor(p[0])), int(floor(p[2]))).get("name", "")
+
+## Says why this block can't be broken here, before the hand even starts.
+func guarded(t: Dictionary) -> String:
+	if role == "admin" and creative(): return ""
+	if Data.blocks[t.id].get("use") == "loot": return "Loot chests can't be broken. Open them with [key:RMB]."
+	if view.body < 0: return ""
+	var p := Places.at(view.body, t.x, t.z)
+	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
+	return "%s is protected. Explore, loot and place torches here." % p.name
 
 func markers() -> Array:
 	var out := []

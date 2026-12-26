@@ -3,6 +3,7 @@ extends RefCounted
 ## Draws every block texture and item icon from the colours in the data files, so new blocks need no art.
 
 static var array_: Texture2DArray
+static var small_: Texture2DArray
 static var icons := {}
 static var faces: Array = [] ## Image per layer
 
@@ -20,6 +21,7 @@ static func soft(x: int, y: int, s: int, n: int) -> float: # tiling value noise,
 
 static func draw(l: Dictionary, s: int) -> Image:
 	if l.pattern.begins_with("st_") or l.id in ["exchange_terminal", "station_window"]: return StationArt.draw(l, s)
+	if l.pattern == "loot": return TexLoot.draw(l, s)
 	var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var c: Color = l.color
 	for y in 16:
@@ -154,7 +156,21 @@ static func _plant(im: Image, l: Dictionary, s: int) -> void:
 				var v = Vector2i(px, 15 - top) + q
 				if v.y >= 0: im.set_pixelv(v, Color(1, 0.95, 0.6) if q == Vector2i.ZERO else c)
 
-static func blocks() -> Texture2DArray:
+## low: half as sharp, a quarter of the memory.
+static func blocks(low := false) -> Texture2DArray:
+	if low:
+		if not small_:
+			blocks()
+			small_ = Texture2DArray.new()
+			var half: Array[Image] = []
+			for i in array_.get_layers():
+				var im := array_.get_layer_data(i)
+				im.clear_mipmaps()
+				im.shrink_x2()
+				im.generate_mipmaps()
+				half.append(im)
+			small_.create_from_images(half)
+		return small_
 	if array_: return array_
 	var list: Array[Image] = []
 	for i in Data.layers.size():
