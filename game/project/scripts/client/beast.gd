@@ -389,6 +389,7 @@ func _bird(dt: float, see: Variant) -> void:
 		_rot(S.B_NECK, 0.12, _gaze.x * 0.3)
 		_rot(S.B_HEAD, 0.0, _gaze.x * 0.4)
 		_rot(S.B_TAIL, sin(phase - 1.2) * 0.12 * _flap, turn * 0.2)
+		_rot(S.B_BEAK, maxf(0.0, _drift(0.8, 4.0) - 0.55) * (0.6 + 0.4 * sin(time * 23.0)))
 		for i in 2:
 			_rot(S.B_LEG + i, 1.2)
 			_rot(S.B_FOOT + i, 0.4)
@@ -415,6 +416,8 @@ func _bird(dt: float, see: Variant) -> void:
 	var jerk := (fposmod(phase * 2.0, 1.0) - 0.5) * 0.7 * on * (0.3 if sh.info.duck else 1.0)
 	_rot(S.B_NECK, dip * 0.9 - jerk * 0.6, _gaze.x * 0.5)
 	_rot(S.B_HEAD, dip * 0.35 + jerk * 0.6 - _gaze.y * 0.5, _gaze.x * 0.6, _gaze.x * 0.2)
+	# it talks to itself, louder when something is wrong
+	_rot(S.B_BEAK, maxf(maxf(0.0, _drift(0.9, 6.0) - 0.5) * absf(sin(time * 9.0)) * 0.9, 0.55 if flash > 0.0 else 0.0) + dip * 0.2)
 	_rot(S.B_TAIL, sin(time * 2.0 + id) * 0.05 - dip * 0.2, sin(time * 11.0) * 0.35 * maxf(0.0, _drift(0.6, 7.0) - 0.6) * 2.0)
 	_flap = lerpf(_flap, maxf(fast, 1.0 if flash > 0.0 else 0.0), 1.0 - exp(-9.0 * dt))
 	_flop = spring(_flop, hopp * 0.16, 17.0, 0.3, dt)
@@ -438,6 +441,7 @@ func _penguin(dt: float) -> void:
 	var out := 0.12 + on * 0.38 + maxf(0.0, _drift(0.4, 5.0) - 0.6) * 1.6 * absf(sin(time * 8.0)) + (0.8 if flash > 0.0 else 0.0)
 	_rot(S.P_WING, 0, 0, out)
 	_rot(S.P_WINGL, 0, 0, -out)
+	_rot(S.P_BEAK, maxf(0.0, _drift(0.5, 5.0) - 0.6) * (0.7 + 0.3 * sin(time * 19.0)) + (0.4 if flash > 0.0 else 0.0))
 	_rot(S.P_TAIL, 0, sin(time * 6.0) * 0.2 * maxf(0.0, _drift(0.5, 2.0)))
 	_eyes(S.P_EYES)
 
@@ -471,8 +475,11 @@ func _hopper(dt: float) -> void:
 		_rot(S.K_LEG + i, -lean + (0.9 if j.y < 0.5 else -0.5) * j.x - crouch * 0.3)
 		_rot(S.K_SHIN + i, -0.9 * kick + crouch * 0.3)
 		_rot(S.K_FOOT + i, 0.8 * j.x)
-		_rot(S.K_ARM + i, -0.2 * j.x + sin(time * 1.2 + id) * 0.06)
+		var box := maxf(0.0, _drift(0.45, 8.0) - 0.62) * (1.0 - clampf(go, 0.0, 1.0)) # now and then it scratches its chest
+		_rot(S.K_ARM + i, -0.2 * j.x + sin(time * 1.2 + id) * 0.06 - box * 0.8 + 0.25 * lean)
+		_rot(S.K_HAND + i, -0.45 * j.x - box * (1.2 + 0.7 * sin(time * 14.0 + i * PI)) - 0.1)
 		_rot(S.K_EAR + i, -0.3 * j.x, 0, sin(time * 17.0) * 0.2 * maxf(0.0, _drift(0.8, i * 3.0) - 0.7) * 3.0)
+	_rot(S.K_JAW, maxf(0.0, sin(time * 7.0)) * 0.13 * clampf(_drift(0.3, 2.0) * 3.0, 0.0, 1.0) * (1.0 - j.x))
 	_rot(S.K_TAIL, -lean * 0.9 + (j.y - 0.5) * 0.7 * j.x + crouch * 0.1)
 	_rot(S.K_TAIL2, (j.y - 0.5) * 0.8 * j.x - lean * 0.2, sin(time * 0.8 + id) * 0.1)
 	_eyes(S.K_EYES)
@@ -489,6 +496,10 @@ func _frog(dt: float) -> void:
 		_rot(S.G_ARM + i, (0.9 if j.y < 0.6 else -0.7) * j.x)
 		_rot(S.G_LEG + i, 1.3 * j.x * (1.0 - j.y * 0.7), (1 - 2 * i) * 0.5 * j.x)
 		_rot(S.G_SHIN + i, 1.6 * j.x * (1.0 - j.y * 0.6))
+	# the throat: quick small breaths, and a big bubble when it calls
+	var croak := smoothstep(0.35, 0.75, _drift(0.5, 3.0)) * (1.0 - j.x) * (0.5 + 0.5 * sin(time * 6.5))
+	var throat := 1.0 + 0.05 * sin(time * 13.0) * (1.0 - croak) + croak * 0.42
+	skel.set_bone_pose_scale(S.G_SAC, Vector3(1.0 + (throat - 1.0) * 0.6, throat, 1.0 + (throat - 1.0) * 0.8))
 	_eyes(S.G_EYES)
 
 func _crab(_dt: float) -> void:
@@ -518,6 +529,7 @@ func _turtle(dt: float, climb: float) -> void:
 	for i in 2:
 		var sg := 1.0 - 2.0 * i
 		_rot(S.T_FIN + i, cos(phase) * 0.35, sg * (0.15 - a * 0.25), sg * a * 0.6)
+		_rot(S.T_TIP + i, sin(phase - 0.4) * -0.2, sg * maxf(0.0, -cos(phase - 0.5)) * -0.35, sg * sin(phase - 0.9) * 0.55) # the tips follow late, like wings
 		_rot(S.T_BACK + i, 0, sg * sin(phase * 0.5 + i * PI) * 0.35, sg * 0.1 * a)
 	_look_at(dt, null, 1.0)
 	_rot(S.T_HEAD, -_gaze.y, _gaze.x * 0.6)
@@ -561,6 +573,12 @@ func _jelly(dt: float) -> void:
 	_rot(S.J_BELL, _drift(0.4, 1.0) * 0.18, 0, _drift(0.33, 2.0) * 0.18)
 	_rot(S.J_ARMS, _drift(0.4, 0.2) * -0.25, sin(time * 0.5) * 0.2, _drift(0.33, 1.2) * -0.25)
 	_rot(S.J_ARMS2, sin(phase - 1.6) * 0.2, 0, sin(phase * 0.7 - 1.0) * 0.2)
+	for i in 4: # the threads trail: in with the squeeze, then they flare, the ends last
+		var w := Vector2.from_angle(TAU * i / 4.0)
+		var q := 0.16 - 0.34 * pow(maxf(0.0, sin(phase - 0.5)), 1.5) + 0.07 * sin(time * 1.1 + i * 1.9)
+		var e := 0.3 * sin(phase - 1.5) + 0.12 * sin(time * 1.4 + i * 2.3)
+		_rot(S.J_T + i, -w.y * q, 0, w.x * q)
+		_rot(S.J_TT + i, -w.y * e, 0, w.x * e)
 
 func _squid(dt: float, climb: float) -> void:
 	var S := BeastShapes
@@ -572,6 +590,7 @@ func _squid(dt: float, climb: float) -> void:
 		var sg := 1.0 - 2.0 * l
 		var open := 0.45 * (1.0 - c)
 		_rot(S.Q_A + i * 2 + l, [1.0, 0.0, -1.0][i] * open + sin(time * 2.0 + i + l) * 0.08, -sg * open * 0.7 + sin(time * 1.6 + i * 2.0) * 0.08)
+		_rot(S.Q_A2 + i * 2 + l, [-1.0, 0.0, 1.0][i] * open * 0.9 + sin(time * 2.0 + i + l - 1.1) * 0.22, sg * open * 0.9 + sin(time * 1.6 + i * 2.0 - 1.1) * 0.24)
 	for l in 2: _rot(S.Q_FIN + l, 0, 0, (1.0 - 2.0 * l) * sin(phase * 2.0) * 0.45)
 	_eyes(S.Q_EYES)
 
@@ -586,4 +605,8 @@ func _eel(dt: float, climb: float) -> void:
 	_rot(S.E_B1, 0, a.call(1.0) * 0.34 - b)
 	_rot(S.E_B2, 0, a.call(2.0) * 0.42 - b)
 	_rot(S.E_B3, 0, a.call(3.0) * 0.5 - b)
+	_rot(S.E_JAW, 0.1 + 0.07 * sin(time * 1.7) + 0.4 * maxf(0.0, _drift(0.5, 4.0) - 0.45) + (0.4 if flash > 0.0 else 0.0))
+	for i in 2:
+		var sg := 1.0 - 2.0 * i
+		_rot(S.E_FIN + i, 0, sg * -0.25 * go, sg * (sin(phase * 1.6 + 0.6) * 0.35 - 0.1))
 	_eyes(S.E_EYES)
