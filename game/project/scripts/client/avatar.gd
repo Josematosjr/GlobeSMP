@@ -229,8 +229,9 @@ func hold(id: String) -> void:
 
 ## A fork in the right hand and a plate in the left, see dining.gd.
 func _dine(dish: String) -> void:
-	var f := Dining.fork()
-	f.rotation = Vector3(-0.5, 0, 0)
+	var f := Dining.fork(dish)
+	f.rotation = Vector3(-0.4, 0, 0.5) # the prongs lean to the mouth
+	f.scale = Vector3.ONE * 0.8
 	f.position = Vector3(0, 0.02, -0.02)
 	hand.add_child(f)
 	var at := BoneAttachment3D.new()
@@ -543,6 +544,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	var push := Meal.push(_meal) if eating else 0.0
 	if hand.get_child_count(): hand.scale = Vector3.ONE * (1.25 * Meal.left(_meal) if eating and not plate else 1.0)
 	var fork := Meal.fork(_meal) if plate else 1.0
+	if plate and hand.get_child_count(): hand.get_child(-1).get_child(0).visible = eating and Meal.loaded(_meal)
 	if plate: plate.left(Meal.left(_meal) if eating else 0.001 if _eat.x < 0.3 else 0.58)
 	if _eat.x > 0.001: _p[Figure.HEAD].x -= (0.05 + 0.16 * push) * _eat.x
 	# ---- write it to the skeleton
@@ -561,7 +563,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 			elif b == Figure.FORE_R: q *= Quaternion(Vector3.RIGHT, hit * 0.3)
 			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, hit * 0.2)
 		skel.set_bone_pose_rotation(b, q)
-	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), hand_id)
+	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), Dining.of(hand_id))
 	hand.rotation.x = -1.0 * _eat.x # what is eaten stands on the fist
 	if plate: plate.basis = (skel.get_bone_global_pose(Figure.FORE_L).basis.orthonormalized().inverse()).scaled(Vector3.ONE * Dining.SCALE) # stays level
 	if _hangs: hand.rotation.x = -skel.get_bone_pose_rotation(Figure.ARM_R).get_euler().x - skel.get_bone_pose_rotation(Figure.FORE_R).get_euler().x

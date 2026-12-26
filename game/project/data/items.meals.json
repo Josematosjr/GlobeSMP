@@ -14,6 +14,8 @@
 {"id":"dough","name":"Dough","color":"#ecd7a6","icon":"food","stack":99,"info":"Flour and water. The start of every pizza, cake and lasagna.","type":"Ingredient"},
 {"id":"raw_meat","groups":["meats"]},
 {"id":"raw_fish","groups":["fishes"]},
+{"id":"cooked_meat","groups":["cooked_meats"]},
+{"id":"cooked_fish","groups":["cooked_fishes"]},
 {"id":"red_mushroom","groups":["mushrooms"]},
 {"id":"brown_mushroom","groups":["mushrooms"]},
 {"id":"wheat","groups":["grains"]},

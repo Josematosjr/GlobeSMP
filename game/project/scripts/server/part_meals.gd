@@ -58,7 +58,7 @@ func step(dt: float) -> void:
 		elif k.t >= float(k.r.time): _done(p, k)
 	for peer in plates.keys():
 		var p: Dictionary = s.players.get(peer, {})
-		if p.is_empty() or Time.get_ticks_msec() - plates[peer].since > 2600: _down(peer)
+		if p.is_empty() or Time.get_ticks_msec() - plates[peer].since > 6000: _down(peer)
 	if not loose.is_empty(): _fall()
 
 func _far(p: Dictionary, at: Vector3i) -> float: return Vector3(Space.wrap_dx(Data.planets[p.b], at.x + 0.5 - p.pos[0]), at.y + 0.5 - p.pos[1], at.z + 0.5 - p.pos[2]).length()

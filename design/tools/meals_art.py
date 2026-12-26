@@ -12,5 +12,5 @@ def items(M):
             m.box(x, 2, 8 - deep // 2, 1, 7, deep, c, 0.1, 0.1); m.box(x, 2, 8 - deep // 2, 1, 1, deep, "#e09a2c", 0, 0)
         for x, y in ((6, 5), (9, 3), (11, 6)): m.box(x, y, 8 - (3 + (x - 2) * 8 // 11) // 2 + 3 + (x - 2) * 8 // 11 - 1, 2, 2, 1, "#d08c26", 0, 0)
     def dough(m, c):
-        m.ball(8, 6, 8, 5.8, 4.2, 5.4, c, 0.4, 0.2); m.box(3, 1, 4, 10, 1, 8, "#f6ecd2", 0, 0.3)
+        m.ball(8, 6, 8, 5.8, 4.4, 5.8, c, 0.4); m.box(6, 9, 8, 4, 1, 1, "#d9bf86", 0, 0); m.box(6, 9, 6, 1, 1, 3, "#d9bf86", 0, 0)
     M.ITEMS.update({"milk": milk, "cheese": cheese, "dough": dough})

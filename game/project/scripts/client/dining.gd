@@ -37,7 +37,24 @@ static func thing(id: String) -> MeshInstance3D:
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
-static func fork() -> MeshInstance3D: return thing("table_setting~fork")
+## With a bite of the dish on its prongs, the child "bite".
+static func fork(dish: String) -> MeshInstance3D:
+	var f := thing("table_setting~fork")
+	var b := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.12, 0.1, 0.1)
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Meal.color(dish)
+	look.roughness = 0.9
+	b.name = "bite"
+	b.mesh = box
+	b.material_override = look
+	b.layers = f.layers
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.position = Vector3(0, 0.49, 0.02)
+	b.rotation = Vector3(0.2, 0.3, 0.1)
+	f.add_child(b)
+	return f
 
 static func clear() -> void:
 	_meshes.clear()

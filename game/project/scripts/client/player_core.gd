@@ -57,7 +57,10 @@ func planet() -> Dictionary: return Data.planets[view.body] if view.body >= 0 el
 
 func pos() -> Array: return view.absolute(l)
 
-func eye() -> Vector3: return l + Vector3(0, Game.EYE - (0.2 if crouching() else 0.0), 0)
+func eye() -> Vector3: return l + Vector3(0, Game.EYE - low(), 0)
+
+## How much lower the eyes are than of somebody who stands.
+func low() -> float: return 0.36 if not sit.is_empty() else (0.2 if crouching() else 0.0)
 
 func crouching() -> bool: return veh == "" and not fly and Controls.down(KEY_SHIFT) > 0 and c.playing()
 

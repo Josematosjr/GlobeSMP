@@ -26,6 +26,7 @@ var _ready_low := 0.0 ## the weapon hangs lower until the next full hit is ready
 
 ## Arm and item, also used for pictures without a player.
 class HandRig extends Node3D:
+	const FORK := 0.62 ## of its size on the table
 	var arm: MeshInstance3D
 	var hold: MeshInstance3D ## the fingers around the handle
 	var item := Node3D.new()
@@ -127,10 +128,9 @@ class HandRig extends Node3D:
 		if id == "": return
 		if Dining.is_dish(id):
 			kind = "fork"
-			thing = Dining.fork()
-			base = Transform3D(Basis.from_euler(Vector3(-0.9, 0.5, 0.5)) * Basis.from_scale(Vector3.ONE * 0.9), Vector3(-0.01, 0.02, -0.02))
-			thing.transform = base
+			thing = Dining.fork(Dining.of(id))
 			_mark(thing)
+			_mark(thing.get_child(0))
 			item.add_child(thing)
 			return
 		var m := Avatar.held_mesh(id, 0.24)
@@ -204,7 +204,11 @@ class HandRig extends Node3D:
 		item.basis = at[1]
 		if kind == "fork": # from the plate to the mouth and back
 			var k_ := Meal.fork(meal)
-			to = Transform3D(Basis.from_euler(Vector3(0.1 + 0.25 * k_, 0.45, 0.3 * k_)), to.origin + Vector3(-0.26, -0.02, -0.12).lerp(Vector3(-0.27, 0.1, 0.07), k_) * mouth)
+			to = Transform3D(Basis.from_euler(Vector3(0.1 + 0.2 * k_, 0.4, 0.2 * k_)), to.origin + Vector3(-0.12, 0.05, -0.1).lerp(Vector3(-0.2, 0.12, 0.06), k_) * mouth)
+			var y := Vector3(-0.8, -0.25, -0.55).slerp(Vector3(-0.8, 0.55, 0.0), k_).normalized() # where the prongs point
+			var x := y.cross(Vector3(0, 1, 0.35)).normalized()
+			thing.get_child(0).visible = Meal.loaded(meal)
+			thing.transform = Transform3D(Basis(x, y, x.cross(y)) * Basis.from_scale(Vector3.ONE * FORK), -y * 0.05)
 		elif absf(mouth) > 0.001:
 			var bite := Meal.push(meal)
 			var turn := Vector3(0.1 + bite * 0.22, 0.5, 0.16 + bite * 0.1) * mouth
@@ -263,8 +267,8 @@ func _serve(id: String) -> void:
 			for m in plate.get_children(): rig._mark(m)
 	if plate == null: return
 	plate.left(Meal.left(meal) if meal > 0.0 else 0.001)
-	plate.position = Vector3(-0.13, -0.33 - (1.0 - _mouth.x) * 0.12, -0.52)
-	plate.rotation = Vector3(0.5, 0, 0)
+	plate.position = Vector3(-0.1, -0.235 - (1.0 - _mouth.x) * 0.25, -0.56)
+	plate.rotation = Vector3(0.45, 0, 0)
 
 func _hand(dt: float) -> void:
 	hand.visible = veh == "" and third == 0 and not c.hide_ui and not busy_hands()

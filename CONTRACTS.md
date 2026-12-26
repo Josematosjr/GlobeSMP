@@ -174,6 +174,16 @@ Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (picture
 - **Things on the ground** (`server/part_drops.gd`): `s.spill(p, item, count, wear)` puts what doesn't fit into a bag at the player's feet; `s.give()` does so by itself. Breaking never makes any. Limits: 48 in a column, 4000 in all, 10 minutes. Vehicles and bound items never lie on the ground.
 - **An animal's look** (`a.look` on the server, the eighth value in `herds`): 1 shorn, 2 eating, 4 young.
 
+### Shared meals
+Rules both sides share: `scripts/meals.gd`. Data: `design/tools/meals.py` (pictures: `meals_art.py`), run before `build_data.py`. Shapes: `client/models_meals.gd`. Tests: `--selftest meals`, `game/tools/test_meals.sh`.
+- **A dish is one block with servings**, never several items. Block: `use: "dish"`, `servings`, `left` and a state for every number (`left5` ... `left1`; states are in saves, never rename them). A model named `lasagna@4` calls `lasagna(m, 4)`. The item has `serving` (food of one serving) and carries what is eaten as wear, so a half eaten cake can be packed up, stored and given away.
+- **A new dish**: one `dish()` line in `meals.py`, a picture and a shape for every number of servings (at most 700 triangles each).
+- **Recipes ask for groups**: `#meats`, `#fishes`, `#cooked_meats`, `#mushrooms`, `#grains`. A new kind of meat only needs `groups` on its item to work in every dish.
+- **Recipes at the `stove`** take `time` seconds in a pot on the stove that everybody sees. The ingredients are taken when it is done, so walking away costs nothing.
+- **Who may eat**: whoever may `use` the land, and every guest while the person who set the table is near and may. Each guest makes everybody at the table well fed for longer (`Meals.fed`): no hunger meanwhile, nothing else, so food stays no weapon.
+- `s.did()` says `cook`, `eat` and `serve` (to the host, once for each guest), each with the id of the dish.
+- `Game.station(world, pos, block)` finds the nearest bench of a kind. `part("drops").lay(..., wear)` lays down something used.
+
 ### Gear for the back and big tools
 
 Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: `tools/test_gear.sh`, `--selftest gear`.

@@ -36,6 +36,11 @@ static func fork(t: float) -> float:
 		if d > -0.2 and d < 0.14: out = maxf(out, smoothstep(-0.2, -0.03, d) * (1.0 - smoothstep(0.03, 0.14, d)))
 	return out
 
+## True on the way from the plate to the mouth: something is on the fork.
+static func loaded(t: float) -> bool:
+	for b in BITES: if t > b - 0.17 and t < b: return true
+	return false
+
 static var _cols := {}
 ## What the crumbs look like: the middle colour of the picture, without its dark outline.
 static func color(id: String) -> Color:

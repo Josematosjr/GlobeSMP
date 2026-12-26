@@ -32,7 +32,7 @@ def dish(id, name, info, servings, food, seconds, recipe, color, box, turns=4, s
 
 
 # --- the dishes: a few that everybody knows, made of what fields, pastures, forests and seas already give
-dish("sandwiches", "Sandwich Platter", "Quick to make, no stove needed. Set it on a table and share it.", 4, 6, 0, "2 bread,1 cheese,1 tomato,1 cooked_meat", "#d9a860", [2, 0, 3, 14, 5, 13], station="crafting_table")
+dish("sandwiches", "Sandwich Platter", "Quick to make, no stove needed. Set it on a table and share it.", 4, 6, 0, "2 bread,1 cheese,1 tomato,1 #cooked_meats", "#d9a860", [2, 0, 3, 14, 5, 13], station="crafting_table")
 dish("pancakes", "Pancake Stack", "Breakfast for four, with maple syrup.", 4, 6, 6, "2 dough,1 milk,1 maple_syrup", "#d9964a", [2.5, 0, 2.5, 13.5, 6, 13.5], turns=1)
 dish("pizza", "Pizza", "Eight slices. Better with friends.", 8, 5, 8, "2 dough,2 tomato,1 cheese,1 #mushrooms", "#d8703a", [0.6, 0, 0.6, 15.4, 2.6, 15.4], turns=1)
 dish("lasagna", "Lasagna", "Baked in layers. One dish feeds the whole table.", 6, 7, 10, "2 dough,2 cheese,2 tomato,1 #meats", "#c8452f", [1, 0, 2.6, 15, 4.6, 13.4])
@@ -59,7 +59,7 @@ recipes.append({"id": "meals_cheese", "in": need("1 milk"), "out": {"item": "che
 recipes.append({"id": "meals_dough", "in": need("2 #grains"), "out": {"item": "dough", "count": 1}, "station": "hand", "time": 0})
 
 # --- groups that dishes ask for. A new kind of meat or fish only needs the group to work in every dish
-for g, ids in {"meats": ["raw_meat"], "fishes": ["raw_fish"], "mushrooms": ["red_mushroom", "brown_mushroom"], "grains": ["wheat", "sungrain"]}.items():
+for g, ids in {"meats": ["raw_meat"], "fishes": ["raw_fish"], "cooked_meats": ["cooked_meat"], "cooked_fishes": ["cooked_fish"], "mushrooms": ["red_mushroom", "brown_mushroom"], "grains": ["wheat", "sungrain"]}.items():
     items += [{"id": i, "groups": [g]} for i in ids]
 
 for key, rows in (("blocks", blocks), ("items", items), ("recipes", recipes)):

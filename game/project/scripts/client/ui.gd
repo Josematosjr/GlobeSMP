@@ -569,7 +569,7 @@ func _bag() -> void:
 	var right: Control
 	var redraw_right := Callable()
 	if box_key != "":
-		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Furnace", "ship": "Hold"}.get(box.type, "")
+		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Stove" if Data.base(maxi(0, _box_block())) == "stove" else "Furnace", "ship": "Hold"}.get(box.type, "")
 		if box.type == "furnace":
 			var prog := Control.new()
 			prog.custom_minimum_size = Vector2(90, 40)

@@ -22,9 +22,10 @@ func use(t: Dictionary, _it: Dictionary) -> bool:
 func says(t: Dictionary, it: Dictionary) -> String:
 	var p: Player = c.player
 	if p.aim_ent.get("kind") == "animal" and it.get("id") == "bucket" and Meals.MILK.has(c.ents.beasts.get(p.aim_ent.id, {}).get("kind", "")): return "[key:RMB] Milk"
-	if not t.has("id") or p.meal > 0.0: return ""
+	if not t.has("id"): return ""
+	if p.meal > 0.0: return " " if p.dish != "" else "" # the plate is in the hands already
 	var b: Dictionary = Data.blocks[maxi(0, t.id)]
-	if b.has("servings"): return "Hold [key:RMB] to eat   %d %s left" % [int(b.left), "serving" if int(b.left) == 1 else "servings"]
+	if b.has("servings"): return "Hold [key:RMB] to eat, %d %s left" % [int(b.left), "serving" if int(b.left) == 1 else "servings"]
 	if b.get("of", "") == "stove": return "[key:RMB] Cook or smelt"
 	return ""
 
