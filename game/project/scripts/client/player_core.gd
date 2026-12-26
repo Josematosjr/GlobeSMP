@@ -62,7 +62,7 @@ func pos() -> Array: return view.absolute(l)
 
 func eye() -> Vector3: return l + Vector3(0, Game.EYE - (0.2 if crouching() else 0.0), 0)
 
-func crouching() -> bool: return veh == "" and not fly and Input.is_physical_key_pressed(KEY_SHIFT) and c.playing()
+func crouching() -> bool: return veh == "" and not fly and Controls.down(KEY_SHIFT) > 0 and c.playing()
 
 func look() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 
@@ -85,7 +85,8 @@ func place_at(b: int, p: Array) -> void:
 	smooth_y = 0.0
 	pos_ok = true
 
-func down(k: Key) -> float: return 1.0 if c.playing() and Input.is_physical_key_pressed(k) else 0.0
+## How far a key, or the same button of a controller, is pressed: 0 to 1.
+func down(k: Key) -> float: return Controls.down(k) if c.playing() else 0.0
 
 func send() -> void:
 	var p := pos()

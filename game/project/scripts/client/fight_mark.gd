@@ -53,7 +53,7 @@ func step(dt: float) -> void:
 	full_t = 0.0 if k < 1.0 else full_t + dt
 	no_t = maxf(0.0, no_t - dt)
 	short = maxf(0.0, short - dt)
-	tired = 0.0 if f.wind < Arms.WIND - 0.5 or f.guard else tired + dt
+	tired = 0.0 if f.vigor < Arms.WIND - 0.5 or f.guard else tired + dt
 	while blows and c.now - blows[0][1] > 0.9: blows.pop_front()
 	if not visible: return
 	# drawn again only when something about it has changed
@@ -147,7 +147,7 @@ func _ring(m: Vector2) -> void:
 ## A thin bar over the hot bar, only while some of it is gone.
 func _strength() -> void:
 	if tired > 0.6: return
-	var k: float = clampf(f.wind / Arms.WIND, 0.0, 1.0)
+	var k: float = clampf(f.vigor / Arms.WIND, 0.0, 1.0)
 	var a := clampf((0.6 - tired) * 4.0, 0.0, 1.0)
 	var box := Rect2(size.x / 2 - 110, size.y - 82, 220, 5)
 	var col := Kit.BAD if k < 0.25 or short > 0.0 and fmod(short, 0.2) > 0.1 else (Kit.GLOW if f.guard else Kit.TEXT)

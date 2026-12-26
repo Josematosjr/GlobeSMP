@@ -17,7 +17,7 @@ const COVERS := {
 	"helmet": ["hair_top", "hair_hang", "hat", "face", "ears", "ear_gear", "collar", "beard"],
 	"hat": ["hair_top", "hat"],
 	"suit": ["neck", "collar", "chest", "arms", "shoulder", "waist", "coat", "legs", "chain"],
-	"tank": ["back"],
+	"tank": ["back"], "chute": ["back"], "glider": ["back"], "jet": ["back"],
 	"hood": ["hair_top", "hair_hang", "ears", "ear_gear"],
 	"cap": ["hair_top"],
 	"goggles": [],
@@ -92,6 +92,7 @@ static func gear_kind(id: String) -> String:
 	if id == "": return ""
 	var it: Dictionary = Data.item(id)
 	if id.contains("hat"): return "hat"
+	if it.has("gear"): return it.gear
 	return {"helmet": "helmet", "suit": "suit", "tank": "tank"}.get(it.get("icon", ""), "")
 
 # ------------------------------------------------------------------ the mesh
@@ -1107,6 +1108,7 @@ func _gear(gear: Array) -> void:
 		for i in 2: box(Vector3(0.7 + i * 1.1, ty(0.62), z - 0.65), Vector3(0.7, 0.7, 0.3), "orange" if i else "metal", TORSO, Vector3.ZERO, 1.0, 0.1)
 		box(Vector3(0, ty(0.5), z - 0.65), Vector3(3.8, 0.6, 0.3), "dark", TORSO, Vector3.ZERO, 1.0, 0.1)
 		for k in [-1, 1]: box(Vector3((rest[ARM_R].x + d.aw * 0.5 + 0.9) * k, d.shoulder - d.al * 0.16, 0), Vector3(0.4, 1.8, 2.0), "orange", ARM_R if k > 0 else ARM_L, Vector3.ZERO, 1.0, 0.12)
+	_pack(gear_kind(gear[2]))
 	if gear_kind(gear[2]) == "tank":
 		var z: float = d.td * 0.5 + 2.4
 		var y: float = d.shoulder - 4.6
@@ -1117,6 +1119,37 @@ func _gear(gear: Array) -> void:
 			box(Vector3(1.75 * k, y + 4.8, z + 0.7), Vector3(1.2, 1.2, 1.2), "metal", TORSO)
 			box(Vector3(d.sh * 0.34 * k, ty(0.62), -d.td * 0.5 - 0.95), Vector3(1.1, d.th * 0.78, 0.5), "dark", TORSO)
 		box(Vector3(0, y + 5.3, z + 0.7), Vector3(4.4, 0.6, 0.7), "metal", TORSO)
+
+## Parachute, glider and jetpack as they are carried. Open they are drawn by gear_view.gd.
+func _pack(kind: String) -> void:
+	if kind not in ["chute", "glider", "jet"]: return
+	var z: float = d.td * 0.5 + 1.0
+	var y: float = d.shoulder - 5.0
+	for k in [-1, 1]: box(Vector3(d.sh * 0.32 * k, ty(0.6), -d.td * 0.5 - 0.95), Vector3(1.2, d.th * 0.8, 0.5), "dark", TORSO)
+	match kind:
+		"chute":
+			box(Vector3(0, y, z + 1.0), Vector3(6.6, 8.2, 3.0), "orange", TORSO, Vector3.ZERO, 0.92, 0.9)
+			box(Vector3(0, y + 1.4, z + 2.5), Vector3(4.6, 3.4, 0.6), "white", TORSO, Vector3.ZERO, 1.0, 0.3)
+			for q in [2.9, -2.7]: box(Vector3(0, y + q, z + 1.1), Vector3(6.9, 0.8, 3.3), "dark", TORSO)
+			box(Vector3(0, y - 1.6, z + 2.7), Vector3(1.6, 1.0, 0.6), "metal", TORSO)
+		"glider": # both wings folded along the back, tips up
+			box(Vector3(0, y, z + 0.4), Vector3(6.6, 9.0, 1.8), "dark", TORSO)
+			box(Vector3(0, y - 1.0, z + 2.2), Vector3(1.5, 9.4, 1.5), "metal", TORSO)
+			for k in [-1, 1]:
+				var lean := Vector3(0, 0, -0.24 * k)
+				box(Vector3(2.7 * k, y + 1.0, z + 1.8), Vector3(3.3, 13.0, 1.1), "white", TORSO, lean, 0.7)
+				box(Vector3(4.5 * k, y + 8.3, z + 1.8), Vector3(2.6, 3.4, 1.3), "orange", TORSO, lean, 0.7)
+				box(Vector3(2.35 * k, y - 0.6, z + 1.9), Vector3(3.7, 1.3, 1.3), "orange", TORSO, lean)
+				box(Vector3(1.5 * k, y - 4.4, z + 1.9), Vector3(3.3, 1.6, 1.4), "dark", TORSO, lean)
+		"jet":
+			box(Vector3(0, y + 0.6, z + 0.2), Vector3(5.6, 7.6, 1.6), "dark", TORSO)
+			for k in [-1, 1]:
+				box(Vector3(2.5 * k, y + 0.8, z + 1.9), Vector3(3.9, 8.0, 3.9), "white", TORSO, Vector3.ZERO, 1.0, 0.9)
+				box(Vector3(2.5 * k, y + 5.3, z + 1.9), Vector3(2.7, 1.4, 2.7), "grey", TORSO, Vector3.ZERO, 1.3, 0.9)
+				box(Vector3(2.5 * k, y + 2.1, z + 1.9), Vector3(4.2, 1.0, 4.2), "orange", TORSO, Vector3.ZERO, 1.0, 0.7)
+				box(Vector3(2.5 * k, y - 0.6, z + 3.95), Vector3(1.6, 2.8, 0.4), "blue", TORSO, Vector3.ZERO, 1.0, 0.1)
+				box(Vector3(2.5 * k, y - 4.0, z + 1.9), Vector3(2.4, 2.0, 2.4), "grey", TORSO, Vector3.ZERO, 1.25, 0.5)
+			box(Vector3(0, y + 3.6, z + 1.6), Vector3(2.2, 1.6, 1.6), "blue", TORSO)
 
 ## The see-through part of a helmet, drawn only for people who wear one.
 func glass() -> ArrayMesh:

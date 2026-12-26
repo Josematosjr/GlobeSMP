@@ -9,6 +9,7 @@ const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places
 
 var s ## the server
 var name := ""
+var tag := "" ## its name in the cost meter
 
 static func all(server) -> Array:
 	var out := []
@@ -18,6 +19,7 @@ static func all(server) -> Array:
 		var p: ServerPart = load(path).new()
 		p.s = server
 		p.name = n
+		p.tag = "part " + n
 		out.append(p)
 	return out
 
@@ -50,6 +52,7 @@ func closed(_p: Dictionary, _key: String) -> void: pass ## and no longer does, a
 func burning(_key: String, _on: bool) -> void: pass ## a furnace starts or stops smelting. After a start of the server it is called once for every furnace, so a picture that was saved while it burned can be put right. s.lit knows them all.
 func dress(_p: Dictionary, _png: PackedByteArray) -> bool: return true ## the game sent this character picture. False: the player keeps the one they have. A new player (not p.started) chooses freely.
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.
+func serve(_p: Dictionary, _stand: Trade.Stand, _what: String, _args: Array) -> bool: return false ## a player asks for a service of the shop they stand at (its "does"). They are near and the shop offers it. Money: s.part("trade").charge(p, cost, why). True: it was yours.
 func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
 func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
 func versus(_p: Dictionary, _q: Dictionary) -> int: return 0 ## may player p hurt player q? 0 no opinion, 1 yes (a bounty), -1 no; 2 and -2 only for matches, they win over everything. One no beats one yes. With no opinion both must have switched it on and stand on free land. Keep it fast.

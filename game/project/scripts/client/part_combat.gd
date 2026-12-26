@@ -13,7 +13,7 @@ var air := ShotsView.new()
 var me := {"pvp": false, "mag": {}, "over": {}, "arrow": "arrow"} ## as the server keeps it
 var foes: Array = [] ## peers this player may hurt right now
 var fx := {} ## effect -> until when
-var wind := Arms.WIND
+var vigor := Arms.WIND
 var spent := -9.0
 var alert := -9.0 ## until when the stance lasts
 var guard := false
@@ -50,7 +50,7 @@ func reset() -> void:
 	foes = []
 	fx = {}
 	load = {}
-	wind = Arms.WIND
+	vigor = Arms.WIND
 	n = 0
 	move = 0
 	guard = false
@@ -177,7 +177,7 @@ func _blow(it: Dictionary, down: bool, click: bool) -> bool:
 		if p.crouching() and p.ground: m = Arms.SWEEP
 		elif not p.ground and p._off > 0.12 and not p.in_water and not p.fly: m = Arms.SLAM
 		elif p.sprinting and p.anim() == Avatar.RUN: m = Arms.LUNGE
-		if wind < float(Arms.MOVES[m].cost): m = Arms.ONE
+		if vigor < float(Arms.MOVES[m].cost): m = Arms.ONE
 	if m == Arms.ONE:
 		row = row % 3 + 1 if k >= 1.0 and weapon and since < 1.0 / Game.pace(it) + Arms.CHAIN else 1
 		m = row
@@ -203,7 +203,7 @@ func _blow(it: Dictionary, down: bool, click: bool) -> bool:
 func _dodge() -> bool:
 	var p: Player = c.player
 	if p.veh != "" or p.fly or not p.sit.is_empty() or p.view.body < 0 or (p.in_water and not p.ground) or fx.has("stun") or c.now - dodge_at < Arms.DODGE_TIME + Arms.DODGE_GAP: return false
-	if wind < Arms.DODGE_COST:
+	if vigor < Arms.DODGE_COST:
 		mark.short = 0.5
 		return true
 	dodge_at = c.now
@@ -211,7 +211,7 @@ func _dodge() -> bool:
 	var go := Basis(Vector3.UP, p.yaw) * Vector3(p.down(KEY_D) - p.down(KEY_A), 0, p.down(KEY_S) - p.down(KEY_W))
 	if go.length() < 0.1: go = Basis(Vector3.UP, p.yaw) * Vector3.BACK
 	p.rush(go, Arms.DODGE_SPEED, 0.26)
-	wind -= Arms.DODGE_COST
+	vigor -= Arms.DODGE_COST
 	spent = c.now
 	make(Arms.DODGE)
 	c.sfx.play("swish", -9, 0.75)
@@ -346,7 +346,7 @@ func msg(what: String, d: Variant) -> bool:
 		"combat": me = d
 		"foes": foes = d
 		"wind":
-			wind = d
+			vigor = d
 			spent = c.now
 		"struck": _struck(d)
 		"clash": _clash(d)
@@ -407,7 +407,7 @@ func _clash(d: Array) -> void:
 func step(dt: float) -> void:
 	var p: Player = c.player
 	for e in fx.keys(): if fx[e] < c.now: fx.erase(e)
-	if c.now - spent > Arms.REST: wind = minf(Arms.WIND, wind + Arms.WIND_BACK * (0.4 if guard else 1.0) * dt)
+	if c.now - spent > Arms.REST: vigor = minf(Arms.WIND, vigor + Arms.WIND_BACK * (0.4 if guard else 1.0) * dt)
 	if move and c.now - move_at > FightMoves.long(kind(), move) and not (move == Arms.RELOAD and load): move = 0
 	kick = maxf(0.0, kick - dt * 7.0)
 	if load and c.now > load.to + 0.8: load = {}

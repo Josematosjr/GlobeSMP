@@ -156,12 +156,37 @@ Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (picture
 - **Things on the ground** (`server/part_drops.gd`): `s.spill(p, item, count, wear)` puts what doesn't fit into a bag at the player's feet; `s.give()` does so by itself. Breaking never makes any. Limits: 48 in a column, 4000 in all, 10 minutes. Vehicles and bound items never lie on the ground.
 - **An animal's look** (`a.look` on the server, the eighth value in `herds`): 1 shorn, 2 eating, 4 young.
 
+### Gear for the back and big tools
+
+Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: `tools/test_gear.sh`, `--selftest gear`.
+
+- **The back** is slot 38 and there is only one: tank, parachute, glider and jetpack share it. An item for it has `"slot": "back"` and `"gear"`: `chute` (one is gone each time it opens), `glider` (its wear counts seconds in the air) or `jet`. Space in the air opens it, no extra key. `p.aloft` on the client and `p.gear` on the server say what is open, `""` for nothing.
+- **Big tools** are ordinary tools with `"area"`: `face` (3 by 3), `tunnel` (two high) or `trunk` (a whole natural trunk at that height; stacked logs go one by one). `"tools"` names more kinds of blocks a tool is made for. Sneaking breaks one block. They take 45% of the time the blocks need one by one, and wear once for each.
+- **Fuel**: an item with `"tank": {cell: amount}` stays when it is empty and takes the next cell from the bag. Ask `Gear.working(slot)`, not the item, what a tool can do right now.
+- **Rights**: `act_break` asks `may_break` for every single block, so claims and protected places hold for big tools without extra code. New rules belong into `may_break` or a part's `allow`.
+- **Several blocks at once**: put the changes inside `s.together(b, func(): ...)`. Everybody then gets one message instead of one for each block.
+- **Wind**: a client part may answer `wind(at: Vector3) -> Vector3` (blocks a second). It carries gliders and parachutes, for updrafts or a storm.
+- **How people look in the air**: `anim` 9 glider, 10 parachute, 11 jetpack. The server allows the speed of a glider only while one is open.
+- **Falls**: water poured in the last moment saves the legs, as long as the server lets the water stay.
+
 ### People of the station
 - **Where everybody is**: `game/tools/station/aliens.py` plans one 15-minute round for each person (`data/station_aliens.map`). `AlienRound.go(view.time)` works out place, direction and activity; nothing goes over the network. Run the planner again after walls or furniture of the station changed (40 seconds); `--selftest aliens` fails when somebody would walk through a wall.
 - **Who they are and what they say**: `data/aliens.json`, written by hand. `people` are the regulars (`spot`: kind of place, hall, compass degrees and distance from the middle, activity). `does`: `trade` opens the Exchange, `clothes` and `accessories` call `shop(kind)` of the client part `wardrobe` if it is there, `way` shows places, `dance` makes everybody cheer. `hail` are the hellos by job, `bubble` what is said by itself.
 - **How they move**: `client/alien_moves.gd`, one line in `LIST` and one branch in `_pose()` for each move, played by the engine as shared animations. Things to hold: `client/alien_props.gd`. `-- --windowed --selftest aliens --sheet file.png [--only sit]` draws them.
 - **How many are drawn**: `CROWD` in `client/part_aliens.gd`, 14 on Low to 64 on Ultra. People further than 20 blocks (Low 11) take turns, every second frame.
 - **Talks**: `aliens_talk` [person, on] stops somebody for everybody (`aliens_busy`); they catch up with their round afterwards. Whom a player has met is saved in the server part's `mine(p).met`.
+
+### Shops, prices and services
+One system for everybody who sells, buys or does something for money: station people, town people, the black market, the hangar. Owner: `trade`. Rules shared by both sides: `scripts/trade.gd`. Data: `data/trade.json`, and `data/trade.<part>.json` for shops of other parts (`<part>` is a name of `Data.PARTS`; no code needed).
+- **A shop**: `{"id", "name", "sells": [...], "daily": {"pick": 2, "from": [...]}, "buys": [...], "purse": 200, "does": ["repair"]}`. A thing for sale is `"bread"` (price worked out), `["bread", 12]` (fixed price), `["ruby", 2]` with a number below 5 (two a day for each player) or `["item", 900, 1]` (price and how many a day). `daily` picks some of its list anew each day, for everybody the same. `buys` takes ids and `#groups`, or `["item", price]`.
+- **What things are worth** comes from the recipes and the raw values in `values`; never write prices of things that can be crafted. A shop asks 1.35 times that and pays 0.78 times. Worlds and towns make some kinds dearer (`worlds`, `sorts`), and whoever brings a lot of one thing gets less for each; that calms down in about 25 minutes. Each town pays a player at most 350 credits a day in all, a single shop outside towns 200. `-- --selftest trade` fails when buying, crafting and selling again would earn money.
+- **Open one** on the server: `s.part("trade").open(p, "shop id", [body, x, y, z], "name of the keeper", "town id or empty")`. The player has to stay within 9 blocks. A regular of `aliens.json` gets `"does": "shop", "shop": "<id>"` and nothing else is needed. Admins try one with `/shop <id> [town]`.
+- **Services** are the tabs of the shop screen: list the name in `does` and describe it in `services` (`{"name", "text"}`). The client part whose `service(stand, what) -> bool` returns true opens its own screen (back to the counter: `c.part("trade").show_shop()`). It sends `Net.act("trade_serve", [what, [arguments]])`, the server asks every part `serve(p, stand, what, args) -> bool`; there the player is known to stand at a shop that offers it. Take the money with `s.part("trade").charge(p, cost, "why")`, and stop when it says false.
+- **Money** moves only through `s.pay`. Shops use the side `"town"`, which never runs dry. Every deal says `s.did(p, "sell" or "buy", item, n)`.
+- **Cheaper for friends**: a server part with `standing(p, "trader") -> 0..1` lowers what shops ask by up to a tenth.
+- **Talk**: `ask(who) -> [[text, Callable, stands out]]` of a client part adds lines to what a player can say to somebody (what the Callable returns is said by them), `over(who) -> "!"` puts a sign above their head. `who`: `{"id", "name", "title", "job", "where", "b", "pos"}`.
+- The Exchange on Meridian (`rules.json`: `sell_prices`, `buy_prices`, 600 credits a day) stays the place for what every world has.
+- Test: `tools/test_trade.sh` (port 24641).
 
 ## 7. Item cards, fighting and the map
 - Item card (`client/item_info.gd`, `item_card.gd`): it reads the item's data, nothing is written twice. Fields it knows: `info` (one sentence; or a line in `data/info.json`), `type`, `damage`, `attack_speed` (full hits a second), `tool`, `tier`, `speed`, `durability`, `armor`, `food`, `heal`, `fuel`, `breath_seconds`, and of blocks `tool`, `tier`, `light`, `grow_minutes`. Anything else: `"stats": [{"icon": "water", "text": "Holds one bucket"}]`, icons are the names in `client/glyph.gd`. Any control gets the card with `set_meta("item", id)`. `--selftest ui` fails for an item that says nothing about itself.
@@ -187,3 +212,23 @@ Every loss of health of a player goes through `s.hurt`, everything that flies th
 - **In a fight?** `s.part("combat").fighting(p)`: gave or took a blow within 10 seconds.
 - **To the one who hits**: `struck` [animal number, or minus the player's peer, damage, health left, full health, was it a full hit, what happened, was it the head]. To everybody near: `shot` [number, kind, body, from, speed, peer, count], `shot_turn` [number, from, speed], `shot_end` [number, where, 0 nothing 1 block 2 body 3 shield, normal], `boom` [body, where, radius, what, seconds], `clash` [peer, what happened]. The last number of a player's state holds the bits of `Arms` (guard, aim, burning, stunned ...) and their move.
 - **What it costs**: a shot is two messages, to players within 120 blocks. Nothing runs when nothing flies.
+
+## 8. Controls, hints and controllers
+**The key of the keyboard is the name of a control.** Code asks for keys, texts name keys, and one table says which button of a controller does the same. A press of the button arrives in the game as that key, so a feature has nothing else to do. `client/controls.gd` has all of it. Tests: `--selftest controls`, `game/tools/test_pad.sh`.
+- **A new control** is a row in `data/controls.json`, or in `data/controls.<part>.json` of your part: `{"when": "foot", "key": "X", "pad": "b", "name": "Dodge"}`. `when` is `foot`, `ship`, `drive`, `menu` or `film`, one row for each where it works. `name` is what the page "Controls" and the ring say. The test fails when a key has no row or a button would do two things.
+- **`pad`** goes by place: `a` low, `b` right, `x` left, `y` top, `lb rb lt rt`, `l3 r3` (stick pressed), `left right down`, `start back`, `ls_up ...`. All of them are taken on foot. So use:
+  - `"wheel"` for what isn't needed in a hurry: it goes into the ring that opens with the D-pad up. A screen from `screens()` with a key gets there without a row.
+  - `"asked": true` for a key that only counts at times: its button works while `[key:J]` stands somewhere on the screen, and then does nothing else. Answers, "hold to climb out", a machine one stands at.
+  - `"none"` for what only a keyboard needs. `"sticky": true`: a short press keeps it down until the next.
+- **In code**: `p.down(KEY_W)` in the game, `Controls.down(KEY_SHIFT)` in screens; both are 0 to 1, a stick or trigger can be half way. Never `Input.is_physical_key_pressed`, `Input.mouse_mode` or `get_local_mouse_position` in new code: use `Controls.down`, `c.mouse_free(v)`, `Controls.mouse(control)`, `Controls.pointed(viewport)`, `Controls.pointing()`. `Controls.pad` says whether a controller is in use, `Controls.rumble(0.6)` shakes it (nothing happens without one).
+- **In texts**: `[key:F]` is drawn as the key or the button in use and changes by itself. `[pad:rs]` is shown only with a controller, `[kb:E]` only without. `Controls.plain(t)` for places that can't draw. The name of a key or button never stands in a text as a word.
+- **Screens** work by themselves: the D-pad and left stick jump between buttons, slots, sliders and fields, fields open letters. Give a control that isn't a button but can be clicked `set_meta("pad", true)`. Helps, all metas: `first` (chosen when it opens), `last` (never chosen by itself, such as Close), `turn` = `func(by)` for pages (LB and RB), `back` = `func()` instead of Esc. For more, a method `pad_sticks(left, right, dt) -> bool` (true: the left stick was used here), and `pad_help()` for the line at the bottom. Nothing may need hovering without a click or a long way with the mouse.
+- **Films and tests**: `pad a`, `pad rt down`, `stick ls 0 -1 0.8`, `choose Settings` (the button with that text).
+
+## 9. What it costs
+- **The cost meter** (`scripts/meter.gd`) is always on and weighs every part by itself: `step`, `slow`, `did` and its requests on the server, `step` in the game. Admins type `/cost` (it shows the last ten seconds), `--cost 10` prints it every ten seconds, for the game too. Weigh something of your own with `var t := Meter.now()` before and `Meter.add("part x: turrets", t)` after.
+- **`tools/test_speed.sh [players] [seconds]`** starts a server and 40 players with real connections who walk, dig, build, fight, craft and talk, and compares with `tools/speed_limits.json`. It belongs to `test_all.sh`. A part without a line of its own may use 10 ms in each second.
+- **Make the 40 players use your part**: `scripts/bots/bot_<part>.gd` with `static func begin(b: BotCrowd.Bot)` and `static func busy(b: BotCrowd.Bot, n: int)` (twice a second). `b.act(kind, values)` sends a request, `b.cmd("give ...")` an admin command. A part that nobody uses in the test is not tested.
+- Changing blocks: `s.set_block()` for one, for several the world first and then `s.send_blocks(b, list)` once.
+- **Two games on one computer**: `--share 2` goes to both games (and the game passes it to the server it starts). `Quality.share()` says how many there are.
+- Limits for drawing, people, shots and everything else: `LIMITS.md` in the toolchain folder.

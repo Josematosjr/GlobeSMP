@@ -7,13 +7,14 @@ extends PlayerDrive
 const FIST := Vector3(-0.06, 0.07, -0.08) ## where the fist is, seen from the hand node
 const SHOULDER := Vector3(0.23, -0.07, 0.3) ## the arm comes from here, outside the picture, so its end never shows
 const SIZE := 0.58 ## of the arm compared to the body
-const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0} ## of tools in the own hand, others 0.9
+const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88} ## of tools in the own hand, others 0.9
 
 var hand: Node3D
 var rig: HandRig
 var hand_lamp: OmniLight3D ## a soft light from the eyes, so hand and tool stay readable in the shade
 var hand_id := "?"
 var hand_swing := 0.0
+var digs := false ## at work on a block right now
 var swing_time := 0.3 ## seconds for one swing; whoever starts a swing may set it for the item in the hand
 var _hand_look := Vector2.ZERO
 var _sway := Vector2.ZERO
@@ -34,6 +35,8 @@ class HandRig extends Node3D:
 	var fist := Vector3.ZERO
 	var long := 1.0 ## the arm of this body
 	var _reached := Vector3.INF
+	var run := 0.0 ## 0 to 1: how fast the motor of a saw or drill turns
+	var _shake := 0.0
 	var kind := "" ## empty, tool kinds, block, food, thing
 	var worn := "?"
 	var thing: MeshInstance3D ## what is held
@@ -149,10 +152,13 @@ class HandRig extends Node3D:
 		if kind == "bucket": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.9, 0.0)).scaled(Vector3.ONE * 0.85), Vector3(0, -0.02, 0))
 		elif kind == "gun": m.transform = Transform3D(Basis.from_euler(Vector3(0.02, 0.05, 0.0)).scaled(Vector3.ONE * (0.68 if it.get("arm") == "cannon" else 0.8)), Vector3(0, 0.1, -0.02))
 		elif kind in ["bomb", "cell", "shield", "arrow"]: m.transform = Transform3D(Basis.from_euler({"shield": Vector3(0.1, 0.5, 0.1), "arrow": Vector3(-0.9, 0.4, 0.2)}.get(kind, Vector3(-0.15, 0.6, 0.1))).scaled(Vector3.ONE * (0.66 if kind in ["bomb", "cell"] else 0.8)), Vector3(0, 0.1, 0))
+		elif kind in ToolArt.PACKS:
+			kind = "thing"
+			m.transform = Transform3D(Basis.from_euler(Vector3(0.15, 0.5, 0)) * Basis.from_scale(m.scale * 1.35), Vector3(-0.03, 0.2, -0.05))
 		elif kind != "": # upright in the fist, leaning ahead, seen a little from the side
 			var made: Array = ToolArt.MADE.get(id.get_slice("_", 0), ToolArt.MADE.iron)
 			streak = Color(made[1])
-			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spear": Vector3(-0.62, 0.34, 0.12), "javelin": Vector3(-0.55, 0.34, 0.12), "dagger": Vector3(-0.62, 0.5, 0.22), "knife": Vector3(-0.62, 0.5, 0.22)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
+			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spade": Vector3(-0.4, 0.3, 0.16), "saw": Vector3(-0.95, 0.42, 0.2), "drill": Vector3(-1.2, 0.4, 0.12), "spear": Vector3(-0.62, 0.34, 0.12), "javelin": Vector3(-0.55, 0.34, 0.12), "dagger": Vector3(-0.62, 0.5, 0.22), "knife": Vector3(-0.62, 0.5, 0.22)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
 			var small := kind == "shears"
 			m.transform = Transform3D(lean.scaled(Vector3.ONE * BIG.get(kind, 0.9)), lean.y * (0.13 if small else 0.03))
 		elif m.mesh is BoxMesh:
@@ -190,7 +196,12 @@ class HandRig extends Node3D:
 			"pickaxe", "axe", "hoe":
 				turn = Vector3(-hit * 1.3, hit * 0.34, wide * 0.12)
 				go = Vector3(-hit * 0.17, wide * 0.09 - hit * 0.03, -hit * 0.14)
-			"shovel":
+			"hammer": # slow and heavy: it comes from far up
+				turn = Vector3(-hit * 1.5, hit * 0.3, wide * 0.1)
+				go = Vector3(-hit * 0.18, wide * 0.15 - hit * 0.05, -hit * 0.16)
+			"saw": go = Vector3(-0.1 - 0.05 * sin(_shake * 0.11), 0.05, -0.1) * run + Vector3(sin(_shake), cos(_shake * 1.3), 0) * 0.005 * run
+			"drill": go = Vector3(-0.12, 0.05, -0.16 - 0.02 * sin(_shake * 0.17)) * run + Vector3(sin(_shake), cos(_shake * 1.3), 0) * 0.006 * run
+			"shovel", "spade":
 				turn = Vector3(-hit * 0.95, hit * 0.3, 0)
 				go = Vector3(-hit * 0.14, -hit * 0.02, -hit * 0.26)
 			"":
@@ -309,7 +320,7 @@ class HandRig extends Node3D:
 	func _streak(k: float, now: Transform3D) -> void:
 		var im: ImmediateMesh = trail.mesh
 		im.clear_surfaces()
-		trail.visible = kind in ["sword", "axe", "pickaxe", "shovel", "hoe"] and k > 0.24 and k < 0.6
+		trail.visible = kind in ["sword", "axe", "pickaxe", "shovel", "hoe", "hammer", "spade"] and k > 0.24 and k < 0.6
 		if not trail.visible: return
 		var from := maxf(0.17, k - 0.2 + maxf(0.0, k - 0.42) * 1.2)
 		var to := minf(k, 0.42)
@@ -343,7 +354,7 @@ func _setup_hold() -> void:
 	view.cam.add_child(hand_lamp)
 
 func _hand(dt: float) -> void:
-	hand.visible = veh == "" and third == 0 and not c.hide_ui
+	hand.visible = veh == "" and third == 0 and not c.hide_ui and not busy_hands()
 	hand_lamp.visible = hand.visible
 	if not hand.visible: return
 	hand_lamp.light_energy = 0.02 if view.old_gpu else 0.08
@@ -354,9 +365,11 @@ func _hand(dt: float) -> void:
 		hand_id = id
 		rig.take(id)
 	_mouth = Beast.spring(_mouth, 1.0 if meal > 0.0 and meal < Game.MEAL - 0.12 else 0.0, 19.0, 0.55, minf(dt, 0.1))
+	rig.run = lerpf(rig.run, 1.0 if digs and rig.kind in ToolArt.MOTOR else 0.0, 1.0 - exp(-9.0 * dt))
+	rig._shake = fposmod(rig._shake + dt * 95.0, TAU * 1000.0)
 	var o: Array = _fighting(dt)
 	if o: rig.fight(o[0], o[1], o[2], o[3])
-	else: rig.swing(1.0 - hand_swing if hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
+	else: rig.swing(1.0 - hand_swing if rig.kind not in ToolArt.MOTOR and hand_swing > 0.0 and meal <= 0.0 else 0.0, _mouth.x, meal)
 	# the hand lags a little behind the eyes, walks along with the steps and dips when the item changes
 	var turn := Vector2(angle_difference(_hand_look.x, yaw), pitch - _hand_look.y) / maxf(dt, 0.004)
 	_hand_look = Vector2(yaw, pitch)

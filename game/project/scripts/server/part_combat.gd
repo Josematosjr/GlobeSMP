@@ -246,7 +246,7 @@ func swing(p: Dictionary, kind: int, id: int, move := Arms.ONE) -> void:
 	var it := held(p)
 	var name_: String = it.get("id", "")
 	var since: float = (t - p.struck) / 1000.0
-	var ready := Game.charge(it, since + Game.HIT_GRACE)
+	var ready := Game.charge(it, since + Game.grace(it))
 	p.struck = t
 	f.up = 0.0
 	f.safe = 0.0
@@ -325,7 +325,7 @@ func fire(p: Dictionary, yaw: float, pitch: float, n: int) -> void:
 		hit = float(Arms.shot(what).hit) * float(it.damage) / 7.0 * Arms.bow_hit(k)
 		speed = float(it.get("fast", 1.0)) * Arms.bow_speed(k)
 	elif Arms.shoots(it):
-		if has(p, "jam") or f.load > 0 or s.time - f.shot < 1.0 / Game.pace(it) - Game.HIT_GRACE: return
+		if has(p, "jam") or f.load > 0 or s.time - f.shot < 1.0 / Game.pace(it) - Game.grace(it): return
 		var m: Dictionary = mine(p).mag.get(it.id, {"ammo": "", "n": 0})
 		if m.n <= 0 and p.mode != "creative": return reload(p, "")
 		if p.mode == "creative" and m.ammo == "": m.ammo = it.ammo[0]
@@ -344,7 +344,7 @@ func fire(p: Dictionary, yaw: float, pitch: float, n: int) -> void:
 func throw(p: Dictionary, yaw: float, pitch: float, n: int, power: float) -> void:
 	var f := state(p)
 	var it := held(p)
-	if n <= f.n or not can(p) or not Arms.throws(it) or s.time - f.shot < 1.0 / Game.pace(it) - Game.HIT_GRACE: return
+	if n <= f.n or not can(p) or not Arms.throws(it) or s.time - f.shot < 1.0 / Game.pace(it) - Game.grace(it): return
 	f.n = n
 	f.shot = s.time
 	_off_guard(f)

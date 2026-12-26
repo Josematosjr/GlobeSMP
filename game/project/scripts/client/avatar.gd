@@ -12,7 +12,7 @@ const PARTS := { # picture layout: size in 1/16 blocks (w, h, d) and uv corner
 	"leg_l": [Vector3(4, 12, 4), Vector2(16, 48)],
 }
 const S := Figure.S
-enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY} ## the numbers sent over the network
+enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY, GLIDE, CHUTE, JET} ## the numbers sent over the network
 const NEAR := 40.0 ## blocks; further away the light mesh is drawn
 const PIVOT := Vector3(0, 0.95, 0) ## the body tips around this point when swimming and flying
 
@@ -55,6 +55,7 @@ static var _glass: StandardMaterial3D
 static func clear() -> void:
 	for d in [_figures, _pictures, _things]: d.clear()
 	_glass = null
+	GearView.clear()
 
 func _init() -> void:
 	mat = ShaderMaterial.new()
@@ -302,6 +303,10 @@ static func _held_mesh(id: String, size: float) -> MeshInstance3D:
 		m.material_override = t[1]
 		m.scale = Vector3.ONE * size / 0.26
 		m.rotation = Vector3({"bucket": 0.0, "gun": -PI * 0.5, "bomb": -PI * 0.5, "cell": -PI * 0.5, "shield": -PI * 0.5}.get(ToolArt.kind_of(id), -1.05), 0, 0) # a bucket just hangs, a barrel points along the arm
+		if ToolArt.kind_of(id) in ToolArt.PACKS: # carried in front, to be put on
+			var size_ := m.mesh.get_aabb().size
+			m.scale = Vector3.ONE * size * 1.15 / maxf(size_.x, maxf(size_.y, size_.z))
+			m.rotation = Vector3(0, 0.4, 0)
 		return m
 	var mt := StandardMaterial3D.new()
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -354,6 +359,10 @@ var _swim := 0.0
 var _sit := 0.0
 var _crouch := 0.0
 var _fly := 0.0
+var _aloft := 0.0
+var _with := GLIDE ## what they fly with, see gear.gd
+var _bend := 0.0
+var _gear_view: GearView ## the open wing, canopy or flames
 var _prone := 0.0
 var _tilt := 0.0
 var _dive := 0.0
@@ -386,7 +395,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	dt = minf(_owed, 0.1)
 	_owed = 0.0
 	_time += dt
-	var v: Vector3 = more.get("vel", [Vector3.ZERO, Vector3(0, 0, -4.4), Vector3(0, 0, -6), Vector3(0, 0, -2.6), Vector3.ZERO, Vector3.ZERO, Vector3(0, -2, 0), Vector3(0, 0, -3), Vector3.ZERO][clampi(anim, 0, 8)])
+	var v: Vector3 = more.get("vel", [Vector3.ZERO, Vector3(0, 0, -4.4), Vector3(0, 0, -6), Vector3(0, 0, -2.6), Vector3.ZERO, Vector3.ZERO, Vector3(0, -2, 0), Vector3(0, 0, -3), Vector3.ZERO, Vector3(0, -2, -13), Vector3(0, -4, -2), Vector3(0, 3, -3)][clampi(anim, 0, 11)])
 	var fell := _vel.y
 	_vel = _vel.lerp(v, 1.0 - exp(-14.0 * dt))
 	var flat := Vector2(_vel.x, _vel.z)
@@ -404,6 +413,17 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_sit = near(_sit, 1.0 if anim == SIT else 0.0, 14, dt)
 	_crouch = near(_crouch, 1.0 if anim == CROUCH else 0.0, 13, dt)
 	_fly = near(_fly, 1.0 if anim == FLY else 0.0, 7, dt)
+	var up_there := anim in [GLIDE, CHUTE, JET]
+	if up_there: _with = anim
+	_aloft = near(_aloft, 1.0 if up_there else 0.0, 9, dt)
+	_bend = near(_bend, more.get("lean", clampf(_turn * 0.42, -0.8, 0.8) if anim == GLIDE else 0.0), 6, dt)
+	if up_there or _gear_view:
+		if _gear_view == null:
+			_gear_view = GearView.new()
+			_gear_view.position = PIVOT
+			add_child(_gear_view)
+		_gear_view.step(dt, GearView.KINDS[anim - GLIDE] if up_there else "", _vel, _bend, more.get("push", 1.0))
+	hand.visible = not (up_there and anim != JET)
 	_hold = near(_hold, 0.0 if hand_id in ["", "-"] else 1.0, 12, dt)
 	_turn = near(_turn, more.get("turn", 0.0), 12, dt)
 	_head = Vector2(near(_head.x, clampf(pitch, -1.35, 1.35), 22, dt), near(_head.y, clampf(more.get("head", 0.0), -1.35, 1.35), 22, dt))
@@ -466,6 +486,16 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		var pose := {Figure.LEG_R: Vector3(0.12 + sin(_time * 1.3) * 0.05, 0, 0.05), Figure.SHIN_R: Vector3(-0.35, 0, 0), Figure.LEG_L: Vector3(-0.05 - sin(_time * 1.3) * 0.05, 0, -0.05), Figure.SHIN_L: Vector3(-0.15, 0, 0),
 			Figure.ARM_R: Vector3(-0.35 * fast, 0, 0.35 - 0.1 * fast), Figure.FORE_R: Vector3(0.25, 0, 0), Figure.ARM_L: Vector3(-0.35 * fast, 0, -0.35 + 0.1 * fast), Figure.FORE_L: Vector3(0.25, 0, 0), Figure.TORSO: Vector3.ZERO, Figure.HIPS: Vector3.ZERO}
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _fly)
+	# ---- with something on the back: under a wing with the hands on its bar, on the lines of a canopy, or upright on two flames
+	if _aloft > 0.001:
+		var k := sin(_time * 1.6)
+		var pose := {Figure.ARM_R: Vector3(1.3, 0, 0.1), Figure.FORE_R: Vector3(0.55, 0, 0), Figure.ARM_L: Vector3(1.3, 0, -0.1), Figure.FORE_L: Vector3(0.55, 0, 0), Figure.TORSO: Vector3(0.1, 0, 0), Figure.HIPS: Vector3.ZERO,
+			Figure.LEG_R: Vector3(0.12 + k * 0.05, 0, 0.05), Figure.SHIN_R: Vector3(-0.3 - k * 0.06, 0, 0), Figure.LEG_L: Vector3(0.04 - k * 0.05, 0, -0.05), Figure.SHIN_L: Vector3(-0.18 + k * 0.06, 0, 0)}
+		if _with == CHUTE: pose = {Figure.ARM_R: Vector3(2.75, 0, 0.12), Figure.FORE_R: Vector3(0.25, 0, 0), Figure.ARM_L: Vector3(2.75, 0, -0.12), Figure.FORE_L: Vector3(0.25, 0, 0), Figure.TORSO: Vector3.ZERO, Figure.HIPS: Vector3.ZERO,
+			Figure.LEG_R: Vector3(0.35 + k * 0.1, 0, 0.07), Figure.SHIN_R: Vector3(-0.55, 0, 0), Figure.LEG_L: Vector3(0.12 - k * 0.1, 0, -0.07), Figure.SHIN_L: Vector3(-0.35, 0, 0)}
+		elif _with == JET: pose = {Figure.ARM_R: Vector3(-0.15, 0, 0.42 + k * 0.03), Figure.FORE_R: Vector3(0.45, 0, 0), Figure.ARM_L: Vector3(-0.15, 0, -0.42 - k * 0.03), Figure.FORE_L: Vector3(0.45, 0, 0), Figure.TORSO: Vector3(-0.06, 0, 0), Figure.HIPS: Vector3.ZERO,
+			Figure.LEG_R: Vector3(0.25 + k * 0.04, 0, 0.08), Figure.SHIN_R: Vector3(-0.7, 0, 0), Figure.LEG_L: Vector3(-0.12, 0, -0.08), Figure.SHIN_L: Vector3(-0.3, 0, 0)}
+		for b in pose: _p[b] = _p[b].lerp(pose[b], _aloft)
 	# ---- sitting
 	if _sit > 0.001:
 		var pose := {Figure.LEG_R: Vector3(1.5, 0, 0.08), Figure.SHIN_R: Vector3(-1.4, 0, 0), Figure.LEG_L: Vector3(1.5, 0, -0.08), Figure.SHIN_L: Vector3(-1.4, 0, 0), Figure.ARM_R: Vector3(0.6, 0, 0.1), Figure.FORE_R: Vector3(0.85, 0, 0),
@@ -501,7 +531,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		reach = maxf(reach, (l1 * cos(a) + l2 * cos(k)) * cos(_p[leg].z))
 		fz += (l1 * sin(a) + l2 * sin(k)) * 0.5
 	# at a run there is a moment with both feet off the ground instead
-	lift += lerpf(reach - l1 - l2, -0.6 + 1.1 * absf(sin(phase)), _run * _move) * (1.0 - maxf(maxf(_air, _fly), maxf(_swim, _sit)))
+	lift += lerpf(reach - l1 - l2, -0.6 + 1.1 * absf(sin(phase)), _run * _move) * (1.0 - maxf(maxf(_air, maxf(_fly, _aloft)), maxf(_swim, _sit)))
 	back += fz * low * (1.0 - _swim) * (1.0 - _sit)
 	lift = lerpf(lift, 8.0 - l1 - l2, _sit)
 
@@ -513,6 +543,10 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 
 	# ---- swimming
 	var tip := -clampf(speed / 30.0, 0, 1) * 1.1 * _fly * dirf
+	match _with:
+		GLIDE: tip -= (1.0 - clampf(atan2(_vel.y + 1.5, maxf(speed, 4.0)), -0.7, 0.6) * 0.7) * _aloft
+		CHUTE: tip -= clampf(_vel.z / 30.0, -0.2, 0.2) * -1.0 * _aloft
+		JET: tip -= (0.06 + clampf(speed / 20.0, 0, 0.4) * dirf) * _aloft
 	var rollz := 0.0
 	if _swim > 0.001:
 		var go := _vel.length()
@@ -590,7 +624,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		hand.quaternion = Quaternion.IDENTITY.slerp(skel.get_bone_global_pose(Figure.FORE_R).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(clampf(pitch, -1.2, 1.2) + 0.1 * fight.kick + PI * 0.5, 0, 0)), fight.aim)
 	var hip: Vector3 = fig.rest[Figure.HIPS]
 	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
-	var tb := Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz + turned)
+	var tb := Basis(Vector3.BACK, _bend * _aloft) * Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz + turned)
 	var bob := Vector3(0, sin(_time * 2.1) * 0.05 * (1.0 - _prone) * _swim + sin(_time * 1.4) * 0.06 * _fly, 0)
 	skel.transform = Transform3D(tb.scaled(Vector3.ONE * fig.d.tall), PIVOT - tb * PIVOT + bob + Vector3(0, 0.12 * _swim * _prone * (1.0 - _dive), 0))
 

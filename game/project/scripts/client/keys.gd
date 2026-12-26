@@ -1,16 +1,19 @@
 class_name Keys
 extends RefCounted
-## Pictures of keyboard keys and mouse buttons. In any text, [key:F] becomes the picture of that key.
+## Pictures of keyboard keys and mouse buttons. In any text, [key:F] becomes the picture of that key, or of the button
+## of the controller that does the same (Controls.words).
 
 const WIDE := {"Space": 2.6, "Shift": 1.9, "Ctrl": 1.6, "Tab": 1.6, "Esc": 1.45, "Enter": 1.8, "F10": 1.35, "F11": 1.35}
 const MOUSE := ["LMB", "RMB", "MMB", "Wheel", "Mouse"]
 
 static func width(key: String, h: float) -> float:
+	if key.begins_with("pad:"): return PadArt.width(key.substr(4), h)
 	if key in MOUSE: return h * 0.78
 	return h * WIDE.get(key, 1.0 if key.length() < 2 else 1.25)
 
 ## Draws one key with its top left corner at `p` and returns its width.
 static func draw(on: CanvasItem, p: Vector2, key: String, h: float, alpha := 1.0) -> float:
+	if key.begins_with("pad:"): return PadArt.draw(on, p, key.substr(4), h, Controls.family, alpha)
 	var w := width(key, h)
 	if key in MOUSE:
 		_mouse(on, Rect2(p, Vector2(w, h)), key, alpha)
@@ -62,9 +65,9 @@ static func parse(t: String) -> Array:
 		var i := 0
 		var gap := false
 		while i < part.length():
-			if part.substr(i, 5) == "[key:":
+			if part.substr(i, 5) in ["[key:", "[pad:"]:
 				var e := part.find("]", i)
-				out.append([1, part.substr(i + 5, e - i - 5), gap])
+				out.append([1, part.substr(i + (5 if part[i + 1] == "k" else 1), e - i - (5 if part[i + 1] == "k" else 1)), gap])
 				i = e + 1
 				gap = false
 			elif part[i] == " ":
@@ -72,11 +75,10 @@ static func parse(t: String) -> Array:
 				i += 1
 			else:
 				var j := i
-				while j < part.length() and part[j] != " " and part.substr(j, 5) != "[key:": j += 1
+				while j < part.length() and part[j] != " " and not part.substr(j, 5) in ["[key:", "[pad:"]: j += 1
 				out.append([0, part.substr(i, j - i), gap])
 				gap = false
 				i = j
 	return out
 static func plain(t: String) -> String:
-	var r := RegEx.create_from_string("\\[key:([^\\]]+)\\]")
-	return r.sub(t, "$1", true)
+	return Controls.plain(t)

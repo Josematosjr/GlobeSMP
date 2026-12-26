@@ -16,8 +16,7 @@ static func break_time(block: Dictionary, item: Dictionary, creative := false) -
 	if h < 0: return 0.0 if creative and block.get("admin", false) else INF # admins only, checked by the server
 	if creative: return 0.0
 	if h == 0 or (item.get("tool", "") == "shears" and block.get("pattern") in ["leaves", "wool"]): return 0.05
-	var right: bool = block.get("tool") != null and item.get("tool", "") == block.tool
-	if right: return maxf(0.05, h * 1.5 / float(item.get("speed", 1)))
+	if Gear.fits(item, block.get("tool")): return maxf(0.05, h * 1.5 / float(item.get("speed", 1)))
 	return h * (5.0 if int(block.get("tier", 0)) > 0 else 1.5)
 
 # ------------------------------------------------------------------ fighting
@@ -28,6 +27,8 @@ const MEAL := 1.4 ## seconds the button is held to eat one thing
 const HIT_GRACE := 0.07 ## seconds: messages don't all travel equally fast, a full hit should not count as less for that
 static func pace(item: Dictionary) -> float: return clampf(float(item.get("attack_speed", PACE.get(item.get("tool", ""), HAND_PACE))), 0.25, 8.0)
 static func is_weapon(item: Dictionary) -> bool: return item.get("weapon", item.get("tool", "") in ["sword", "axe"])
+## The same for quick weapons, where so many seconds would be worth much more: at most a tenth of a blow.
+static func grace(item: Dictionary) -> float: return minf(HIT_GRACE, 0.1 / pace(item))
 ## How ready the next hit is, 0 to 1, this many seconds after the last one.
 static func charge(item: Dictionary, since: float) -> float: return clampf(since * pace(item), 0.0, 1.0)
 ## A full hit does all the damage, half ready does a third. Never more in total than waiting for the full hit gives.
@@ -36,7 +37,7 @@ static func hit_damage(item: Dictionary, ready: float) -> float: return float(it
 static func can_drop(block: Dictionary, item: Dictionary) -> bool:
 	var tier := int(block.get("tier", 0))
 	if tier <= 0: return true
-	return item.get("tool", "") == block.get("tool") and int(item.get("tier", 0)) >= tier
+	return Gear.fits(item, block.get("tool")) and int(item.get("tier", 0)) >= tier
 
 static func add_to(slots: Array, id: String, count: int, from := 0, to := INV, dur := -1) -> int:
 	var it: Dictionary = Data.item(id)

@@ -1,5 +1,5 @@
 class_name PlayerWalk
-extends PlayerCore
+extends PlayerAir
 ## On foot: walking, sprinting, sneaking, jumping, swimming and creative flight, with the camera and body on foot.
 
 const WALK := 4.4
@@ -22,10 +22,13 @@ var _far := 4.0
 var _beside := 0.0 ## blocks between the head and the camera beside it
 var _turning := false
 var _was_swing := 0.0
+var saved := [0.0, -9.0] ## the last fall that water broke: blocks and when
+var _open_k := 0.0 ## 0 to 1: the camera makes room for a wing
 
 func anim() -> int:
 	if veh != "" or not sit.is_empty(): return Avatar.SIT
 	if fly: return Avatar.FLY
+	if aloft != "" and (aloft != "jet" or push > 0.2): return {"glider": Avatar.GLIDE, "chute": Avatar.CHUTE, "jet": Avatar.JET}[aloft]
 	if in_water and not ground: return Avatar.DIVE if head_wet else Avatar.SWIM
 	if not ground and _off > 0.09: return Avatar.AIR
 	if crouching(): return Avatar.CROUCH
@@ -67,6 +70,8 @@ func _walk(dt: float) -> void:
 	if c.stats.get("food", 20) <= 3 and sprinting and not can_fly: sp = WALK
 	var dir := Basis(Vector3.UP, yaw) * Vector3(r, 0, -f)
 	if dir.length() > 1: dir = dir.normalized()
+	_look_down(dt)
+	if aloft != "" and (fly or in_water or ground): fold()
 	if fly:
 		sp = 34.0 if sprinting else 12.0
 		var want := dir * sp + Vector3.UP * (up - dn) * sp * 0.8
@@ -82,7 +87,12 @@ func _walk(dt: float) -> void:
 		elif dir.y > -0.1: # float with the head out, rocking a little
 			want.y = clampf((1.0 if liquid(l + Vector3(0, 1.38, 0)) else (-1.0 if not liquid(l + Vector3(0, 1.22, 0)) else 0.0)) * 0.9 + sin(c.now * 2.1) * 0.12, -1, 1)
 		vel = vel.lerp(want, 1.0 - exp(-5.0 * dt))
+	elif busy_hands():
+		_sail(dt, g, dir)
+		if up > 0 and not _space and aloft == "glider": fold()
+		elif _ladder(w): fold()
 	else:
+		if aloft == "jet": sp = 8.0 if sprinting else 6.5
 		var going := dir.length_squared() > 0.01
 		var k := (12.0 if going else 15.0) if ground else (4.2 if going else 0.9) # keeps its momentum in the air
 		if slip > 0.0:
@@ -95,13 +105,16 @@ func _walk(dt: float) -> void:
 		vel.x = hv.x
 		vel.z = hv.z
 		vel.y = maxf(vel.y - GRAVITY * g * dt, -60.0)
+		if aloft == "jet": _jet(dt, g, up)
 		if _ladder(w): # forward goes up, or down when looking down; crouching holds on
 			vel.y = 0.0 if sneak else (2.9 * (-1.0 if f > 0 and pitch < -0.7 else 1.0) if f > 0 or up > 0 else maxf(vel.y, -2.6))
 			peak = l.y
 			_jump = 0.0
 			_space = true
 		# a jump still counts just after an edge, and just before landing
-		if up > 0 and not _space: _jump = 0.13
+		if up > 0 and not _space:
+			_jump = 0.13
+			if not ground and _off > 0.12: _open()
 		if (up > 0 or _jump > 0) and (ground or (_off < 0.1 and vel.y <= 0.0 and _jump > 0)):
 			vel.y = JUMP * lerpf(1.0, sqrt(g), 0.25)
 			ground = false
@@ -118,12 +131,14 @@ func _walk(dt: float) -> void:
 			if m[a] != 0 and not w.overlaps(view.ox, view.oz, l + t + Vector3(0, -0.6, 0), Game.HALF - 0.01, 0.6):
 				m[a] = 0
 				vel[a] = 0
+	_soften(g)
 	var o := w.move(view.ox, view.oz, l, Game.HALF, Game.HEIGHT, m)
 	l = Vector3(o[0], o[1], o[2])
 	var was := ground
 	ground = o[4] < 0
 	_off = 0.0 if ground else _off + dt
 	if (o[3] != 0 or o[5] != 0) and in_water and up > 0 and not head_wet: vel.y = 7.4 # climb out onto the shore
+	_bump(o[3] != 0, o[5] != 0, g)
 	if o[3] != 0: vel.x = 0
 	if o[4] != 0: vel.y = 0
 	if o[5] != 0: vel.z = 0
@@ -132,6 +147,11 @@ func _walk(dt: float) -> void:
 	peak = maxf(peak, l.y)
 	if ground:
 		if not was: _dip_v -= clampf((peak - l.y) * 0.75, 0.25, 2.2)
+		if not was and peak - l.y > 1.5 and liquid(l + Vector3(0, 0.1, 0)): # into water, even a puddle poured a moment ago
+			saved = [peak - l.y, c.now]
+			view.bits.pop(l + Vector3(0, 0.5, 0), Color(0.82, 0.94, 1.0), clampi(int((peak - l.y) * 1.2), 6, 18), "splash", l.y)
+			c.sfx.play("splash", -4)
+			peak = l.y
 		if not was and peak - l.y > 3.2:
 			c.sfx.play("soft", 2)
 			shake = minf(0.35, (peak - l.y) * 0.03)
@@ -171,9 +191,10 @@ func _walk_camera(dt: float) -> Transform3D:
 	_lean = lerpf(_lean, clampf(vel.dot(b.x) / 6.0, -1, 1) if not fly else 0.0, 1.0 - exp(-6.0 * dt))
 	var fight := third == 1 and Game.is_weapon(held()) and sit.is_empty()
 	shoulder = lerpf(shoulder, 1.0 if fight else 0.0, 1.0 - exp(-7.0 * dt)) if third == 1 else 0.0
+	_open_k = lerpf(_open_k, 1.0 if busy_hands() else (0.4 if aloft == "jet" else 0.0), 1.0 - exp(-4.0 * dt))
 	if third > 0:
 		var d := b.z * (1.0 if third == 1 else -1.0)
-		var far := lerpf(4.0, CLOSE, shoulder)
+		var far := lerpf(4.0, CLOSE, shoulder) + 2.6 * _open_k
 		e.y += 0.12 + 0.06 * shoulder
 		if shoulder > 0.01: # first to the side, then back, and neither goes through a wall
 			var side := world().raycast(view.ox, view.oz, e, b.x, BESIDE + 0.3, false)
@@ -191,9 +212,11 @@ func _walk_camera(dt: float) -> Transform3D:
 		e += b.x * sin(a) * 0.026 * _amp + Vector3.UP * ((0.5 - absf(cos(a))) * 0.04 * _amp + clampf(_dip, -0.16, 0.05))
 		if in_water and not ground: e.y += sin(c.now * 1.7) * 0.03
 		b = b * Basis(Vector3.BACK, -sin(a) * 0.0035 * _amp - _lean * 0.009) * Basis(Vector3.RIGHT, absf(cos(a)) * 0.003 * _amp)
+	if aloft == "glider" and third < 2: b = b * Basis(Vector3.BACK, lean * (0.45 if third == 0 else 0.2))
 	return Transform3D(b, e)
 
 func _walk_fov() -> float:
+	if aloft == "glider": return clampf((wing.length() - 11.0) * 0.7, 0.0, 10.0)
 	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0) - (c.opt.fov - rad_to_deg(2.0 * atan(tan(deg_to_rad(c.opt.fov) * 0.5) / zoom)))
 
 ## The eyes lead. Standing still, the head turns first and the body only follows once it has to, all the way until the
@@ -232,6 +255,6 @@ func _body(dt: float) -> void:
 		avatar.transform = Transform3D(Basis(Vector3.UP, body_yaw), l)
 		avatar.hold(c.inv[slot][0] if c.inv.size() and c.inv[slot] else "")
 		avatar.eating = meal > 0.0
-		avatar.animate(dt, anim(), pitch, {"vel": vel.rotated(Vector3.UP, -body_yaw), "head": angle_difference(body_yaw, yaw), "turn": turn})
+		avatar.animate(dt, anim(), pitch, {"vel": vel.rotated(Vector3.UP, -body_yaw), "head": angle_difference(body_yaw, yaw), "turn": turn, "lean": lean, "push": push})
 	else: avatar.swing = maxf(0.0, avatar.swing - dt * 4.5)
 	_was_swing = avatar.swing

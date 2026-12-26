@@ -5,12 +5,13 @@ extends RefCounted
 ## A weapon stands upright with the fist at the origin and strikes towards -z. A blaster's barrel points to -z, its grip
 ## is at the origin. A shield looks to -z, the arm is behind it.
 
-const KINDS := ["dagger", "spear", "hammer", "bow", "gun", "knife", "hatchet", "javelin", "bomb", "arrow", "cell", "shield"]
+const KINDS := ["dagger", "spear", "maul", "bow", "gun", "knife", "hatchet", "javelin", "bomb", "arrow", "cell", "shield"]
 const HELD_LEVEL := ["gun", "shield"] ## these don't lean out of the fist like a tool
 
 static func kind_of(it: Dictionary) -> String:
 	match it.get("arm", ""):
-		"dagger", "spear", "hammer", "bow", "bomb", "shield": return it.arm
+		"dagger", "spear", "bow", "bomb", "shield": return it.arm
+		"hammer": return "maul"
 		"blaster", "rifle", "cannon": return "gun"
 		"throw": return {"throwing_knife": "knife", "throwing_axe": "hatchet"}.get(it.id, "javelin")
 		"ammo": return "arrow" if str(it.id).ends_with("arrow") else "cell"
@@ -52,7 +53,7 @@ static func shape(s: Shaper, id: String, kind: String, picture: bool) -> void:
 			else: b.call(ToolArt._flat(Color("#e9533c")), 0, y - 3.4, 0, 2.6, 2.6, 2.6)
 			ToolArt._taper(s, light, [[0, y + 2.4, 0, 1.3, 3.6], [0, y + 5.4, 0, 1.5, 6.4], [0, y + 13.0, 0, 0.8, 0.8]], up)
 			ToolArt._taper(s, head, [[0, y + 2.4, 0, 2.1, 1.8], [0, y + 5.4, 0, 2.3, 3.0], [0, y + 10.4, 0, 0.9, 0.6]], up)
-		"hammer": # a heavy block with lighter faces
+		"maul": # a heavy block with lighter faces
 			b.call(rod, 0, -5.4, 0, 2.7, 27.0, 2.9)
 			b.call(trim, 0, -7.0, 0, 3.6, 2.4, 3.8)
 			b.call(head, 0, 17.4, 0, 7.6, 8.6, 11.0)
