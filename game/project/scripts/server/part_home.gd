@@ -49,7 +49,7 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 			was = w.get_block(c.x, c.y, c.z)
 		if was < 0 or c.y < 1 or c.y > 254 or not s.reach_ok(p, at.x, at.y, at.z): no = true
 		elif not Pieces.gives_way(was) and Data.blocks[q[1]].shape == "model": no = true
-		elif not (s.allowed(p, "place", c.x, c.y, c.z, q[1]) or s.can_build(p, p.b, c.x, c.z, false, b.id in Places.HANDY)): no = true
+		elif not s.may_place(p, c.x, c.y, c.z, q[1]): no = true
 		elif Data.blocks[q[1]].solid and s.yard.in_way(p.b, c.x, c.y, c.z):
 			no = true
 			why = "A ship is coming through here. Wait until it has landed."
@@ -98,7 +98,7 @@ func broken(p: Dictionary, x: int, y: int, z: int, id: int, _held: Dictionary) -
 		for q in s.boxes[k].slots: if q: s.give(p, q[0], q[1], q[2])
 		s.boxes.erase(k)
 		s.mark("box", k)
-	for c in Pieces.cells(s.world(p.b), at, id): if c[0] != at: s.set_block(p.b, c[0].x, c[0].y, c[0].z, 0)
+	for c in Pieces.cells(s.world(p.b), at, id): if c[0] != at: s.gone(p.b, c[0].x, c[0].y, c[0].z, c[1])
 	_fall(p)
 
 func apply(p: Dictionary, x: int, y: int, z: int, id: int, item: Dictionary) -> bool: # dye
@@ -108,7 +108,7 @@ func apply(p: Dictionary, x: int, y: int, z: int, id: int, item: Dictionary) -> 
 	if not Data.block_id.has(to) or to == d.get("of", d.id): return true
 	var at := Vector3i(x, y, z)
 	var cells := Pieces.cells(s.world(p.b), at, id)
-	for c in cells: if not s.can_build(p, p.b, c[0].x, c[0].z): return true
+	for c in cells: if not s.may_break(p, c[0].x, c[0].y, c[0].z, c[1]): return true
 	for c in cells:
 		var m: Dictionary = Data.blocks[c[1]]
 		s.set_block(p.b, c[0].x, c[0].y, c[0].z, Pieces.num(to, m.get("turn", 0), m.get("cell", 0), m.get("lit", 0), m.get("flipped", 0)))
@@ -188,7 +188,7 @@ func _fall(p: Dictionary) -> void:
 		var at: Vector3i = q[1]
 		var id: int = s.world(q[0]).get_block(at.x, at.y, at.z)
 		if id <= 0 or not Data.blocks[id].has("hold") or Pieces.held_up(s.world(q[0]), at, id): continue
-		s.set_block(q[0], at.x, at.y, at.z, 0)
+		s.gone(q[0], at.x, at.y, at.z, id)
 		if p.is_empty(): s.part("drops").lay(q[0], at, Data.base(id), 1)
 		elif p.mode != "creative": for d in s.loot_of(p, id, {}): s.give(p, d[0], d[1])
 
