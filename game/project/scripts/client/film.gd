@@ -2,6 +2,7 @@ extends Node
 ## Development tool: `-- --windowed --film <script.txt> --shots <folder>` drives the real game and saves pictures.
 ## Each line is a command: wait 2 | shot name | cmd tp earth | key E | look yaw pitch | hold W 2 | gd <expression on the client>
 var c
+var fast := false
 
 func _ready() -> void:
 	c = get_parent()
@@ -13,7 +14,10 @@ func _ready() -> void:
 		var a := l.strip_edges().split(" ", false)
 		if a.is_empty() or a[0].begins_with("#"): continue
 		var rest := l.strip_edges().substr(a[0].length() + 1)
+		_draw_on(false)
+		if fast: print("film %.1f s: %s" % [Time.get_ticks_msec() / 1000.0, l.left(70)])
 		match a[0]:
+			"fast": fast = a[1] == "1"
 			"wait": await get_tree().create_timer(float(a[1])).timeout
 			"until":
 				var t := Time.get_ticks_msec()
@@ -71,10 +75,16 @@ func _ready() -> void:
 				e.position = get_viewport().get_visible_rect().size / 2
 				Input.parse_input_event(e)
 			"shot":
+				_draw_on(true)
+				for i in 2 if fast else 0: await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(out.path_join(a[1] + ".png"))
 				print("shot ", a[1], "  frame ", Engine.get_frames_drawn(), " state ", c.state, " b ", c.view.body, " l ", c.player.l)
 	get_tree().quit()
+
+## Nothing is drawn while waiting with "fast 1", so scripted play runs near full speed on a PC without a graphics card.
+func _draw_on(v: bool) -> void:
+	if fast: RenderingServer.render_loop_enabled = v
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()

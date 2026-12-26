@@ -10,6 +10,7 @@ func setup(client) -> void:
 	add_child(avatar)
 	avatar.visible = false
 	_setup_hands()
+	_setup_drive()
 
 func step(dt: float) -> void:
 	dt = minf(dt, 0.1)
@@ -50,6 +51,7 @@ func _camera(dt: float) -> void:
 	view.underwater = view.body >= 0 and e.y < 256 and liquid(e)
 	_body(dt)
 	_hand(dt)
+	_around(dt)
 
 func key(k: Key) -> void:
 	if veh != "": _drive_key(k)

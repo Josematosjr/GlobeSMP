@@ -76,8 +76,10 @@ func send() -> void:
 	var p := pos()
 	if view.body >= 0 and planet().kind != "station": p[0] = fposmod(p[0], planet().width)
 	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
-	if veh != "": a.append([q.x, q.y, q.z, q.w])
+	if veh != "": a.append(attitude())
 	Net.send_state(a)
+
+func attitude() -> Array: return [q.x, q.y, q.z, q.w]
 
 func anim() -> int:
 	if veh != "": return 4
@@ -102,4 +104,5 @@ func _angles_from(b: Basis) -> void:
 	var f := -b.z
 	yaw = atan2(-f.x, -f.z)
 	pitch = asin(clampf(f.y, -1, 1))
-	roll = 0.0
+	var r := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).transposed() * b
+	roll = atan2(r.x.y, r.x.x)
