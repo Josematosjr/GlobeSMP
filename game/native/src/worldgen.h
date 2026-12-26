@@ -1,6 +1,7 @@
 // Turns the design data into land: a pure function of position, the same on every computer.
 // Only + - * / sqrt and floor are used on floats, because other maths functions differ between compilers.
 #pragma once
+#include <atomic>
 #include "voxel.h"
 
 namespace globe {
@@ -111,6 +112,7 @@ struct CellIndex {
 
 struct Generator;
 // Built places. One subclass per file, see places.h.
+inline std::atomic<int> far_cells{ 4 }; // cells of a distant building per step of the land around it; fewer on Low
 struct Builder {
 	virtual ~Builder() {}
 	virtual void init(Generator &) {} // choose places, call add_pad

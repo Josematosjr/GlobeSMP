@@ -184,6 +184,7 @@ public:
 	int near_columns() const { return near_gap; }
 	double update_view(godot::Vector3 pos, int radius, float lod_radius, bool near, int budget_us);
 	void clear_render();
+	void clear_lods();
 	godot::Dictionary stats() const;
 	int64_t bench(int cx, int cz, int n);
 	static int64_t process_memory();

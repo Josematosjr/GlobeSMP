@@ -27,11 +27,16 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Great Wall: seven towers over the hills, a fallen stretch | 29 | earth_great_wall | 4 |
 | The Four Faces: carved mountain, tunnels, hidden hall, lookout | 37 | earth_four_faces | 3 |
 | Hill of the Open Arms: statue, winding road, painted houses, cog train | 39 | earth_rio | 3 |
+| Acropolis: temples, gateway, theatre, old quarter | 24 | earth_acropolis | 3 |
+| Hagia Sophia with galleries, a minaret to climb and a cistern | 33 | earth_hagia_sophia | 4 |
+| Sails of Sydney: opera house, quay, ferry | 38 | earth_sydney_opera | 3 |
+| Platform Nine: oil platform and what lies under it | 84 | earth_oil_platform | 4 |
+| Dry Canyon Dam: turbine hall, stair inside the wall, stranded boats | 90 | earth_canyon_dam | 4 |
+| The Boneyard: desert airport and its aircraft graveyard | 89 | earth_desert_airfield | 4 |
 
 ## Next: own drawings
-- Landmarks: 24 Acropolis, 33 Hagia Sophia, 38 Sydney Opera House
 - Towns: 61 mountain village (Appalachians), 64 Caribbean island, 65 Dominican mountain village, 68 ski settlement, 69 savanna trading village, 70 Amazon river settlement, 71 caravan town, 72 Arctic outpost, 73 mining town, 74 Himalayan monastery, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
-- Industry and science: 82 space research center, 83 solar megafarm, 84 oil platform, 85 bunker, 86 nuclear research, 87 mountain radar, 88 underground railway, 89 airport and aircraft graveyard, 90 dam, 91 underground observatory, 92 weather station, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
+- Industry and science: 82 space research center, 83 solar megafarm, 85 bunker, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 92 weather station, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
 - Cities: 2 Washington, 3 Los Angeles, 4 San Francisco, 5 Chicago, 6 Miami, 7 Orlando, 8 Las Vegas, 9 Seattle, 10 Boston, 13 Rome, 14 Berlin, 15 Moscow, 16 Tokyo, 17 Osaka, 18 Seoul, 19 Beijing, 20 Shanghai
 
 ## Next: varied small sites
