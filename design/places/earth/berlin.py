@@ -47,7 +47,7 @@ g.lay(lawn, "grass_block"); a.box(rx - 32, S, rz - 16, rx + 32, S + 1, rz + 16, 
 a.box(rx - 30, S + 1, rz - 14, rx + 30, S + 20, rz + 14, ST); a.windows(rx - 30, S + 4, rz - 14, rx + 30, S + 18, rz + 14, "office_window", 2, 5, 3, 2, "office_window_lit", 0.06, 1); a.walls(rx - 31, S + 20, rz - 15, rx + 31, S + 20, rz + 15, "limestone")
 for q in ((-28, -12), (28, -12), (-28, 12), (28, 12)): a.box(rx + q[0] - 4, S + 1, rz + q[1] - 4, rx + q[0] + 4, S + 28, rz + q[1] + 4, ST); a.walls(rx + q[0] - 5, S + 28, rz + q[1] - 5, rx + q[0] + 5, S + 28, rz + q[1] + 5, "limestone"); a.windows(rx + q[0] - 4, S + 21, rz + q[1] - 4, rx + q[0] + 4, S + 26, rz + q[1] + 4, "office_window", 1, 4, 2, 9)
 a.box(rx - 12, S + 1, rz + 15, rx + 12, S + 19, rz + 20, "air"); [a.cyl(rx + q, S + 2, rz + 19, 1.1, S + 17, "sandstone") for q in (-11, -7, -3, 3, 7, 11)]; a.box(rx - 13, S + 18, rz + 14, rx + 13, S + 20, rz + 20, ST); [a.box(rx - 13 + k * 2, S + 21 + k, rz + 15, rx + 13 - k * 2, S + 21 + k, rz + 20, ST) for k in range(7)]
-for k in range(1): a.box(rx - 13, S, rz + 15, rx + 13, S + 1, rz + 21, "limestone"); a.box(rx - 11, S + 1, rz + 22, rx + 11, S + 1, rz + 22, "limestone") if False else None
+for k in range(1): a.box(rx - 13, S, rz + 15, rx + 13, S + 1, rz + 21, "limestone"); 
 a.box(rx - 24, S + 2, rz - 12, rx + 24, S + 18, rz + 12, "air"); a.box(rx - 24, S + 1, rz - 12, rx + 24, S + 1, rz + 12, "polished_granite"); a.box(rx - 2, S + 2, rz + 12, rx + 2, S + 7, rz + 15, "air"); a.box(rx - 24, S + 19, rz - 12, rx + 24, S + 20, rz + 12, ST)
 for k in range(4):                                             # purple seats in a bow, the eagle on the wall
     R = 6 + k * 2; [a.box(round(rx + R * np.cos(t)), S + 2, round(rz - 4 + R * np.sin(t) * 0.75), round(rx + R * np.cos(t)), S + 2, round(rz - 4 + R * np.sin(t) * 0.75), "purple_wool") for t in np.arange(0.25, 2.9, 0.16) if abs(t - 1.57) > 0.18]
@@ -58,7 +58,7 @@ for y in range(0, 17):                                         # the glass egg, 
 for t in np.arange(0, 2 * np.pi * 1.9, 0.03):                  # the ramp, one step at a time
     y = DY + 1 + int(t / 0.44); q = R * np.sqrt(max(0.05, 1 - ((y - DY + 1) / 18.5) ** 2)) - 1.6
     if y > DY + 13: break
-    for d in (0, 1, 1.8): a.box(round(rx + (q - d) * np.cos(t)), y - 1 if False else y, round(rz + (q - d) * np.sin(t)), round(rx + (q - d) * np.cos(t)), y, round(rz + (q - d) * np.sin(t)), "white_steel")
+    for d in (0, 1, 1.8): a.box(round(rx + (q - d) * np.cos(t)), y, round(rz + (q - d) * np.sin(t)), round(rx + (q - d) * np.cos(t)), y, round(rz + (q - d) * np.sin(t)), "white_steel")
 for y in range(DY - 1, DY + 12): a.cone(rx, y, rz, 1.4 + (y - DY + 1) * 0.16, y, "iron_block", 1.4 + (y - DY + 1) * 0.16) if (y % 1 == 0 and y > DY - 2) else None
 a.box(rx + 22, S + 2, rz - 6, rx + 28, S + 24, rz, ST); a.box(rx + 23, S + 2, rz - 5, rx + 27, S + 25, rz - 1, "air"); a.spiral(rx + 25, rz - 3, S + 1, S + 20, "polished_granite", 1, "white_steel", floors=(S + 20,)); a.box(rx + 22, S + 2, rz - 4, rx + 22, S + 4, rz - 2, "air"); a.box(rx + 22, S + 21, rz - 4, rx + 22, S + 23, rz - 2, "air"); a.box(rx + 22, S + 24, rz - 6, rx + 28, S + 24, rz, "limestone"); a.box(rx + 12 - 1, DY + 1, rz - 4, rx + 14, DY + 4, rz - 2, "air"); a.box(rx + 24, S + 20, rz - 5, rx + 27, S + 20, rz - 1, ST); a.spiral(rx + 25, rz - 3, S + 1, S + 20, "polished_granite", 1, "white_steel", floors=(S + 20,)); a.box(rx + 13, DY, rz - 4, rx + 14, DY, rz - 2, "white_steel")
 g.take(rx - 32, rz - 18, 66, 44, 1)
@@ -78,7 +78,7 @@ for z in range(14, D - 14):
     x = int(round(WX(z)))
     if not g.town[x, z] or abs(z - AZ) < 26 or abs(z - 40 - 9 * np.sin(x / 34)) < 9 or 246 < z < 254 or rng("gap", z // 9).random() < 0.25: continue
     n = noise2(W, D, 5, "graf")[x, z]; [a.box(x, S + y, z, x, S + y, z, "old_concrete" if rng("gw", z // 3, y // 2).random() < 0.25 else paints[int((noise2(W, D, 6, ("gr", y // 2))[x, z] * 13 + z // 11) % 10)]) for y in range(1, 5)]; a.box(x, S + 5, z, x, S + 5, z, "limestone"); a.box(x - 12, S + 1, z, x - 12, S + 3, z, "old_concrete") if z % 40 < 24 else None
-for z in (92, 218): x = int(WX(z)) - 6; a.box(x - 1, S + 1, z - 1, x + 1, S + 9, z + 1, "old_concrete"); a.box(x - 3, S + 10, z - 3, x + 3, S + 14, z + 3, "old_concrete"); a.box(x - 2, S + 11, z - 2, x + 2, S + 13, z + 2, "air"); a.windows(x - 3, S + 12, z - 3, x + 3, S + 12, z + 3, "office_window", 5, 1, 1, 9); a.box(x + 2, S + 1, z, x + 2, S + 10, z, "old_steel") if False else None
+for z in (92, 218): x = int(WX(z)) - 6; a.box(x - 1, S + 1, z - 1, x + 1, S + 9, z + 1, "old_concrete"); a.box(x - 3, S + 10, z - 3, x + 3, S + 14, z + 3, "old_concrete"); a.box(x - 2, S + 11, z - 2, x + 2, S + 13, z + 2, "air"); a.windows(x - 3, S + 12, z - 3, x + 3, S + 12, z + 3, "office_window", 5, 1, 1, 9)
 for x, z in ((int(WX(250)) - 5, 246),): a.box(x - 3, S + 1, z - 2, x + 3, S + 4, z + 1, "plaster_white"); a.box(x - 2, S + 1, z - 1, x + 2, S + 3, z, "air"); a.box(x, S + 1, z + 1, x, S + 2, z + 1, "air"); a.box(x - 4, S + 5, z - 3, x + 4, S + 5, z + 2, "slate"); a.box(x + 6, S + 1, z, x + 6, S + 5, z, "white_steel"); a.box(x + 5, S + 4, z, x + 7, S + 6, z, "plaster_white"); [a.box(x + q, S + 1, z + 5, x + q + 1, S + 1, z + 6, "sand") for q in (-4, -2, 0)]
 
 # ---- a beer garden under chestnut trees
@@ -96,7 +96,7 @@ for s in (-1, 1): a.box(s0, Y, AZ + s * 11, s1, Y + 6, AZ + s * 11, "green_coppe
 for x in range(s0 + 4, s1, 8): a.box(x, Y + 1, AZ, x, Y + 6, AZ, "green_copper"); a.box(x - 1, Y + 6, AZ - 2, x + 1, Y + 6, AZ + 2, "green_copper"); (a.box(x + 4, Y + 6, AZ, x + 4, Y + 6, AZ, "lamp") if x % 3 else None)
 for k in range(2): q = s0 + 12 + k * 17; a.box(q, Y - 1, AZ + 5, q + 15, Y + 4, AZ + 9, "container_yellow"); a.box(q + 1, Y + 1, AZ + 6, q + 14, Y + 3, AZ + 8, "air"); a.box(q, Y + 2, AZ + 5, q + 15, Y + 3, AZ + 9, "glass"); a.box(q + 1, Y + 1, AZ + 6, q + 14, Y + 3, AZ + 8, "air"); [a.box(u, Y + 2, AZ + 5, u, Y + 3, AZ + 9, "container_yellow") for u in (q, q + 5, q + 10, q + 15)]; a.box(q + 1, Y + 1, AZ + 6, q + 14, Y + 3, AZ + 8, "air"); [a.box(u, Y + 1, AZ + 5, u + 1, Y + 3, AZ + 5, "air") for u in (q + 3, q + 11)]; a.box(q + 1, Y, AZ + 6, q + 14, Y, AZ + 8, "metal_grate")
 ex = 240; a.box(ex - 6, Y + 7, AZ - 2, ex + 12, S - 1, AZ + 2, "stone")
-n = S - Y; x0 = ex - 7; a.flight(x0 + n, Y + 1, AZ, -1, 0, n, "polished_granite", 1, 1, Y + 1) if False else None
+n = S - Y; x0 = ex - 7
 for k in range(n): x = x0 + k; a.box(x, Y, AZ - 1, x, Y + 1 + k if Y + 1 + k <= S else S, AZ + 1, "polished_granite"); a.box(x, Y + 2 + k, AZ - 1, x, min(S + 5, Y + 6 + k), AZ + 1, "air")
 a.box(x0, S + 1, AZ - 2, x0 + n - 1, S + 1, AZ - 2, "black_iron"); a.box(x0, S + 1, AZ + 2, x0 + n - 1, S + 1, AZ + 2, "black_iron"); a.box(x0 + n - 5, S, AZ - 1, x0 + n - 1, S + 4, AZ + 1, "air") ; [a.box(x0 + k, S, AZ - 1, x0 + k, min(S, Y + 1 + k), AZ + 1, "polished_granite") for k in range(n - 1, n)]; a.box(x0 + n, S, AZ - 1, x0 + n + 1, S, AZ + 1, "path_stones"); a.box(x0 + n, S + 1, AZ - 1, x0 + n + 1, S + 4, AZ + 1, "air"); a.box(x0 - 1, S + 1, AZ - 2, x0 - 1, S + 7, AZ - 2, "black_iron"); a.box(x0 - 2, S + 6, AZ - 2, x0, S + 8, AZ - 2, "container_blue"); a.box(x0 - 1, S + 7, AZ - 2, x0 - 1, S + 7, AZ - 2, "plaster_white")
 g.taken[ex - 12:ex + 16, AZ - 6:AZ + 7] = True
@@ -121,12 +121,12 @@ def platte(x, z, w, d, f, k):
 print("   ", g.lots(5000, 9, (30, 46), (11, 13), platte), "slabs", g.lots(6000, 44, (14, 27), (13, 23), old), "old")
 def cabin(x, z, w, d, f, k): house(a, x, S + 1, z, w, d, 1, ("container_green", "spruce_planks", "plaster_blue")[k % 3], "roof_tile_red", k, f, 0.1)
 print("   ", g.lots(3000, 14, (7, 9), (6, 8), cabin, street=False), "garden huts")
-for k in range(150):
+for k in range(80):
     x, z = int(r.integers(8, W - 8)), int(r.integers(8, D - 8))
     if (a.v[x - 2:x + 3, S + 1:S + 40, z - 2:z + 3] > 1).any() or a.v[x, S, z] != V("grass_block") or strip[x, z]: continue
     a.tree(x, S + 1, z, 0.7 + r.random() * 0.6, ("oak_log", "birch_log")[k % 2], ("oak_leaves", "birch_leaves")[k % 2], k)
 sky = (a.v[:, S + 1:S + 60] < 2).all(axis=1); street_things(a, S, g.road & sky, g.walk & sky, 5, 36, 36, 20)
-a.swap("asphalt", "grass_block", 0.10, 7, 3); a.swap("pavement", "mossy_pavement", 0.3, 6, 4); up = (slice(0, W), slice(S + 1, H), slice(0, D)); a.vines(0.004, 5, 8, up); a.grow(0.015, 6, (slice(0, W), slice(S, H), slice(0, D)))
+a.swap("asphalt", "grass_block", 0.10, 7, 3); a.swap("pavement", "mossy_pavement", 0.3, 6, 4); up = (slice(0, W), slice(S + 1, H), slice(0, D)); a.vines(0.002, 5, 6, up); a.grow(0.006, 6, (slice(0, W), slice(S, H), slice(0, D)))
 a.spiral(tx, tz, S, S + 89, "metal_grate", 1, "old_steel", floors=(S + 89,)); a.spiral(rx + 25, rz - 3, S + 1, S + 20, "polished_granite", 1, "white_steel", floors=(S + 20,))
 
 p.chest(a, tx + 6, S + 90, tz + 4, "city", "vault"); p.chest(a, rx + 5, DY + 1, rz + 5, "city", "chest"); p.chest(a, s1 - 2, Y + 1, AZ + 2, "city", "chest"); p.chest(a, gx + 3, S + 1, AZ + 30, "military", "crate"); p.chest(a, rx - 20, S + 2, rz - 9, "city", "crate")
