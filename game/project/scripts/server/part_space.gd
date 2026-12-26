@@ -10,9 +10,13 @@ var hot := {} ## ship id -> {"heat", "at", "next", "stuck"}
 var track := {} ## ship id -> {"b", "pos", "at", "v"}: speeds of ships with a pilot
 var hushed := {} ## player id -> when they were told that nobody shoots here
 
-func acts() -> Dictionary: return {"space_fire": 4}
+var yards: Yards ## where ships are worked on
+
+func start() -> void: yards = Yards.new(s)
+func acts() -> Dictionary: return {"space_fire": 4, "space_yard": 2}
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	if kind == "space_fire": fire(p, a)
+	elif kind == "space_yard": yards.act(p, a)
 
 func _fight() -> ServerPart: return s.part("combat")
 func _point(v: Variant) -> bool: return v is Array and v.size() == 3 and v.all(func(q): return (q is float or q is int) and is_finite(q))
@@ -87,7 +91,7 @@ func versus(p: Dictionary, q: Dictionary) -> int: ## in open space it is enough 
 
 ## Brings what a ship has left up to now.
 func health(ship: Dictionary) -> Dictionary:
-	var full := {"hull": Refit.hull(ship), "shield": Refit.shield(ship)}
+	var full := {"hull": sound(ship), "shield": Refit.shield(ship)}
 	if not worn.has(ship.id): return {"hull": full.hull, "shield": full.shield, "hit": -99.0, "at": s.time}
 	var w: Dictionary = worn[ship.id]
 	var from := maxf(w.at, w.hit + float(Refit.book().blaster.wait))
@@ -96,6 +100,9 @@ func health(ship: Dictionary) -> Dictionary:
 		w.hull = minf(full.hull, w.hull + (s.time - from) * full.hull * (0.004 if ship.pilot != 0 else 0.03))
 	w.at = s.time
 	return w
+
+## The hull it can have now: dents stay until a mechanic takes them out.
+func sound(ship: Dictionary) -> float: return Refit.hull(ship) * (1.0 - float(ship.get("dent", 0.0)))
 
 ## Damage to a ship, from a shot, a rock or whatever comes. by: see CONTRACTS.md section 7.
 func harm(ship: Dictionary, n: float, by := {}) -> void:
@@ -106,6 +113,10 @@ func harm(ship: Dictionary, n: float, by := {}) -> void:
 	var left := maxf(0.0, n - w.shield)
 	w.shield = maxf(0.0, w.shield - n)
 	w.hull -= left
+	if left > 0.0:
+		var d: Dictionary = Refit.book().dent
+		ship.dent = minf(float(d.most), float(ship.get("dent", 0.0)) + left / Refit.hull(ship) * float(d.share))
+		s.mark("ship", ship.id)
 	_tell(ship, w, 2 if left > 0.0 else 1)
 	if w.hull <= 0.0: _wreck(ship, by)
 
@@ -117,7 +128,7 @@ func _tell(ship: Dictionary, w: Dictionary, how: int) -> void:
 
 func _wreck(ship: Dictionary, by: Dictionary) -> void:
 	var aboard: Array = ([ship.pilot] + ship.crew).filter(func(q): return s.players.has(q)).map(func(q): return s.players[q])
-	worn[ship.id].merge({"hull": Refit.hull(ship) * 0.4, "shield": 0.0}, true)
+	worn[ship.id].merge({"hull": sound(ship) * 0.4, "shield": 0.0}, true)
 	_fight().boom_at(ship.b, ship.pos.duplicate(), 9.0, 0.0, "plasma", by)
 	for p in aboard:
 		s.tell(p, "Your ship gave in. Nothing is lost: it finds a safe place by itself, and you can call it again.", "#ffd27a")
@@ -135,7 +146,9 @@ func step(dt: float) -> void:
 		if t and t.b == ship.b and s.time > t.at: v = _off(ship.b, t.pos, ship.pos) / maxf(dt, s.time - t.at)
 		track[ship.id] = {"b": ship.b, "pos": ship.pos.duplicate(), "at": s.time, "v": v}
 
-func slow(_dt: float) -> void:
+func slow(dt: float) -> void:
+	yards.tick(dt)
+	for ship in s.ships.values(): if Ships.is_ship(ship.item) and (ship.pilot != 0 or ship.has("fuel")): _burn(ship, dt)
 	for id in worn.keys():
 		var ship: Dictionary = s.ships.get(id, {})
 		if ship.is_empty():
@@ -143,83 +156,51 @@ func slow(_dt: float) -> void:
 			continue
 		var w := health(ship)
 		if s.time - w.hit > 1.0: _tell(ship, w, 0)
-		if w.hull >= Refit.hull(ship) and w.shield >= Refit.shield(ship): worn.erase(id)
+		if w.hull >= sound(ship) and w.shield >= Refit.shield(ship): worn.erase(id)
 
-# ------------------------------------------------------------------ the shipyard
-const REACH := 500.0 ## the mechanic works on a ship that stands this close
-
+# ------------------------------------------------------------------ fuel, dents and the shipyard
 func fresh() -> Dictionary: return {"kept": {}} ## kept: kind of ship -> what is built into the one in the bag
 
-## The ship a mechanic would work on, or {} after saying what is wrong.
-func _on_the_lift(p: Dictionary, id: String) -> Dictionary:
-	var ship: Dictionary = s.ships.get(id, {})
-	var why := ""
-	if ship.is_empty(): why = "Bring your ship here first."
-	elif not Ships.is_ship(ship.item): why = "The mechanic only works on ships."
-	elif ship.owner != p.id: why = "Only its owner can have a ship changed."
-	elif ship.pilot != 0 or s.yard.busy(ship.id): why = "Your ship has to stand still for that."
-	elif ship.b != p.b or _off(p.b, p.pos, ship.pos).length() > REACH: why = "Bring your ship here first."
-	if why == "": return ship
-	s.tell(p, why, "#ffd27a")
-	return {}
-
-func serve(p: Dictionary, _stand: Trade.Stand, what: String, a: Array) -> bool:
+## At the counter of a mechanic: the ship comes in, the rest happens at the ship itself (yards.gd).
+func serve(p: Dictionary, _stand: Trade.Stand, what: String, _a: Array) -> bool:
 	if what not in ["refit", "paint"]: return false
-	if a.size() < 2 or not (a[0] is String and a[1] is String): return true
-	var ship := _on_the_lift(p, a[1])
-	if ship.is_empty(): return true
-	if what == "refit": _build(p, ship, a[0])
-	else: _paint(p, ship, a[0])
+	if s.station.here(p): yards.bring(p)
 	return true
 
-func _build(p: Dictionary, ship: Dictionary, what: String) -> void:
-	if not Refit.book().refits.has(what): return
-	var n := Refit.level(ship, what)
-	if n >= Refit.steps(what).size(): return
-	var o: Dictionary = Refit.steps(what)[n]
-	if p.mode != "creative":
-		for q in o.parts:
-			if Game.count_of(p.inv, q[0]) < int(q[1]):
-				s.tell(p, "%s needs %d %s." % [o.name, int(q[1]), Data.item_name(q[0])], "#ffd27a")
-				return
-		if not s.part("trade").charge(p, int(o.credits), "ship"): return
-		for q in o.parts: Game.take_from(p.inv, q[0], int(q[1]))
-		p.inv_dirty = true
-	var fit: Dictionary = ship.get("fit", {})
-	fit[what] = n + 1
-	ship.fit = fit
-	_done(p, ship, what)
-
-func _paint(p: Dictionary, ship: Dictionary, id: String) -> void:
-	var o: Dictionary = Refit.book().paints.get(id, {})
-	if o.is_empty() or ship.get("fit", {}).get("paint", "white") == id or not s.part("trade").charge(p, int(o.credits), "paint"): return
-	var fit: Dictionary = ship.get("fit", {})
-	fit.paint = id
-	ship.fit = fit
-	_done(p, ship, "paint")
-
-func _done(p: Dictionary, ship: Dictionary, what: String) -> void:
-	_room(ship)
+## The boost burns fuel. Standing still the tank fills by itself, so nobody is ever stuck.
+func _burn(ship: Dictionary, dt: float) -> void:
+	var f: Dictionary = Refit.book().fuel
+	var was := Refit.tank(ship)
+	var now := was
+	if ship.pilot == 0: now += dt / (float(f.fills) * 60.0)
+	elif ship.q.size() > 5 and float(ship.q[5]) > 0.5: now -= dt / (float(f.minutes) * 60.0) * float(Refit.vehicle(ship).get("burn", 1.0))
+	now = clampf(now, 0.0, 1.0)
+	if now == was: return
+	ship.fuel = now
+	if int(now * 50.0) == int(was * 50.0) and now > 0.0: return
 	s.mark("ship", ship.id)
-	p.dirty = true
-	s.broadcast("ship", ship)
-	s.did(p, "refit", what, 1)
-	s.send(p, "space_fit", what)
-
-## The hold is as large as it should be. It never gets smaller, so nothing falls out.
-func _room(ship: Dictionary) -> void:
-	var n := int(Refit.vehicle(ship).get("cargo", 9))
-	if ship.cargo.size() < n: ship.cargo.resize(n)
+	var pilot: Dictionary = s.players.get(ship.pilot, {})
+	if pilot: s.send(pilot, "space_fuel", [ship.id, now])
 
 ## Upgrades stay with the owner while the ship is in the bag.
 func packed(p: Dictionary, ship: Dictionary) -> void:
+	if ship.has("dent") or Refit.tank(ship) < 1.0: # packing is no way around the mechanic
+		var used: Dictionary = mine(p).get_or_add("used", {})
+		used[ship.item] = {"dent": ship.get("dent", 0.0), "fuel": Refit.tank(ship)}
+		p.dirty = true
 	if ship.get("fit", {}).is_empty(): return
 	mine(p).kept[ship.item] = ship.fit
 	p.dirty = true
 func unpacked(p: Dictionary, ship: Dictionary) -> void:
+	var used: Dictionary = mine(p).get("used", {})
+	if used.has(ship.item):
+		if used[ship.item].dent > 0.0: ship.dent = used[ship.item].dent
+		ship.fuel = used[ship.item].fuel
+		used.erase(ship.item)
+		p.dirty = true
 	var kept: Dictionary = mine(p).get("kept", {})
 	if not kept.has(ship.item): return
 	ship.fit = kept[ship.item]
 	kept.erase(ship.item)
-	_room(ship)
+	yards.room(ship)
 	p.dirty = true

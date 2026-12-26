@@ -11,6 +11,10 @@ const WATCH := 30000.0 ## somebody who flies this close by would see the rocks c
 var belts_ := {} ## id -> {"n": times it has drifted on, "mined": blocks taken since, "at": when somebody was last there}
 var look := 0.0
 var rocks_ := {} ## body -> what GlobeWorld.rocks() says, until it drifts on
+var gone := {} ## swarm of loose rocks (Drifters) -> {rock: when it is there again}
+var hurt := {} ## the same -> {rock: health left}
+var by_swarm := {} ## player id -> the swarm they are close to and know the broken rocks of
+var dice := RandomNumberGenerator.new()
 
 func kinds() -> Dictionary: return {"belt": belts_}
 func fresh() -> Dictionary: return {"belt": "", "n": 0} # the belt a player stood in last, and which one it was then
@@ -52,6 +56,7 @@ func broken(p: Dictionary, _x: int, _y: int, _z: int, _id: int, _held: Dictionar
 
 # ------------------------------------------------------------------ drifting on
 func slow(dt: float) -> void:
+	_swarms()
 	look -= dt
 	if look > 0.0: return
 	look = 10.0
@@ -186,3 +191,68 @@ func fetch(p: Dictionary, ship: Dictionary) -> void:
 	s.yard.load_near(p.b, from[0], from[2], 20.0)
 	s.yard.fly(ship, Ferry.make(s.world(p.b), pl, ship.id, ship.item, from, p.yaw + PI, to, s.time, true))
 	s.tell(p, "The %s is on its way." % name_, "#9ff0b0")
+
+# ------------------------------------------------------------------ loose rocks in open space
+func acts() -> Dictionary: return {"rocks_bump": 4}
+func act(p: Dictionary, kind: String, a: Array) -> void: if kind == "rocks_bump" and a.size() > 1 and a[0] is int and a[1] is int: _bump(p, a[0], a[1])
+
+func in_way(b: int, from: Array, dir: Vector3, far: float, shot: Dictionary) -> Dictionary:
+	if b >= 0: return {}
+	var i := Drifters.near(from)
+	if i < 0: return {}
+	var h := Drifters.hit(i, Space.diff(from, Drifters.all()[i].at), dir, far, float(shot.k.r), gone.get(i, {}))
+	return {"dist": h.dist, "what": [i, h.n]} if h else {}
+
+func shot_hit(what: Variant, shot: Dictionary, _at: Array) -> void:
+	var i: int = what[0]
+	var n: int = what[1]
+	if gone.get(i, {}).has(n): return
+	var left: float = hurt.get_or_add(i, {}).get(n, Drifters.health(i, n)) - float(shot.hit)
+	var p: Dictionary = s.by_id.get(shot.by.get("player", ""), {})
+	if left > 0.0:
+		hurt[i][n] = left
+		if p: s.send(p, "loose_hit", [i, n, left / Drifters.health(i, n)])
+		return
+	_break(i, n)
+	if p: _load(p, Drifters.loot(i, n, dice))
+
+func _break(i: int, n: int) -> void:
+	hurt.get(i, {}).erase(n)
+	gone.get_or_add(i, {})[n] = s.time + float(Drifters.book().back) * 60.0
+	for p in s.players.values(): if by_swarm.get(p.id, -1) == i: s.send(p, "loose_broke", [i, n])
+
+## The pieces go into the hold of the ship somebody flies, and into their bag when it is full.
+func _load(p: Dictionary, list: Array) -> void:
+	var ship: Dictionary = s.ships.get(p.veh, {})
+	for q in list:
+		var left: int = q[1]
+		if not ship.is_empty() and Ships.is_ship(ship.item) and not ship.has("lent"):
+			left = Game.add_to(ship.cargo, q[0], q[1], 0, ship.cargo.size())
+			if left < q[1]: s.send(p, "got", [q[0], q[1] - left])
+		if left > 0: s.give(p, q[0], left)
+	if not ship.is_empty(): s.mark("ship", ship.id)
+	s.did(p, "rock", "loose", 1)
+
+## A ship flew into one: it breaks, nothing is won, and the shield pays.
+func _bump(p: Dictionary, i: int, n: int) -> void:
+	var ship: Dictionary = s.ships.get(p.veh, {})
+	if p.b >= 0 or ship.is_empty() or ship.pilot != p.peer or i < 0 or i >= Drifters.all().size() or n < 0 or n >= Drifters.rocks(i).size() or gone.get(i, {}).has(n): return
+	var rock: Array = Drifters.rocks(i)[n]
+	if (Space.diff(p.pos, Drifters.all()[i].at) - rock[0]).length() > rock[1] + 900.0: return
+	_break(i, n)
+	s.part("space").harm(ship, float(Drifters.book().bump), {})
+
+## Who is close to which swarm, and rocks that are there again.
+func _swarms() -> void:
+	for i in gone.keys():
+		var back: Array = gone[i].keys().filter(func(n): return s.time >= gone[i][n])
+		if back.is_empty(): continue
+		for n in back: gone[i].erase(n)
+		for p in s.players.values(): if by_swarm.get(p.id, -1) == i: s.send(p, "loose_back", [i, back])
+	for p in s.players.values():
+		if not p.ready: continue
+		var i: int = Drifters.near(p.pos, Drifters.FAR + 3000.0) if p.b < 0 else by_swarm.get(p.id, -1) if Space.flat(Data.planets[p.b]) else -1
+		if i == by_swarm.get(p.id, -1): continue
+		by_swarm[p.id] = i
+		if i >= 0: s.send(p, "loose_gone", [i, gone.get(i, {}).keys()])
+	for id in by_swarm.keys(): if not s.by_id.has(id): by_swarm.erase(id)

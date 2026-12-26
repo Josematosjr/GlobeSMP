@@ -26,5 +26,15 @@
  "rarity": "Few rocks, the rarest finds", "rocks": {"fill": 0.12, "size": [22, 62], "kinds": [
 	{"name": "Ancient asteroid", "share": 3, "rock": "slate", "vein": "obsidian", "crust": "ash_rock", "gem": "lumite_crystal", "gems": 0.16, "hollow": 0.4, "ores": [["slate_gold_ore", 0.16, 1.7], ["slate_diamond_ore", 0.07, 1.4, 4], ["helion_ore", 0.06, 1.4, 4], ["sunstone_ore", 0.04, 1.4, 6], ["emerald_ore", 0.06, 1.4, 4]]},
 	{"name": "Heavy asteroid", "share": 2, "rock": "slate", "vein": "basalt", "crust": "vent_rock", "ores": [["titanium_ore", 0.18, 1.7], ["tungsten_ore", 0.07, 1.5, 6], ["slate_gold_ore", 0.12, 1.6], ["lumite_ore", 0.06, 1.4, 4]]}]}}
-]
+],
+"loose": {"about": "Smaller rocks in open space that a ship's blaster breaks (scripts/drifters.gd, no blocks, no landing). Every belt has some around it; these are the others: at (middle, in space), r (how far they spread), n (how many), like (the belt whose kinds of rock they are). health: r of the rock x this, squared for large ones; back: minutes until a broken one is there again.",
+ "around_belts": 130, "size": [9, 34], "health": [30, 0.45], "back": 25, "bump": 45,
+ "swarms": [
+	{"id": "loose_meridian", "name": "Harbor Stones", "at": [-7500, 11500, 71500], "r": 1900, "n": 70, "like": "quarry"},
+	{"id": "loose_earth", "name": "The Stragglers", "at": [-72000, 27000, -46000], "r": 2600, "n": 90, "like": "quarry"},
+	{"id": "loose_luna", "name": "Moon Crumbs", "at": [186000, 27000, 160000], "r": 2400, "n": 80, "like": "lantern"},
+	{"id": "loose_oruna", "name": "Red Trail", "at": [-770000, 70000, 1200000], "r": 2600, "n": 90, "like": "cinder"},
+	{"id": "loose_ashka", "name": "Cinder Crumbs", "at": [-560000, 80000, 1087000], "r": 2400, "n": 80, "like": "cinder"},
+	{"id": "loose_mirel", "name": "Glass Hail", "at": [-834000, 24000, 1103000], "r": 2400, "n": 80, "like": "frostfall"},
+	{"id": "loose_far", "name": "Old Companions", "at": [-330000, 45000, 560000], "r": 2200, "n": 60, "like": "drift"}]}
 }

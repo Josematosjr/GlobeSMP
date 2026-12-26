@@ -61,3 +61,36 @@ static func run(ok: Callable) -> void:
 		if p.kind != "belt": continue
 		for q in Data.planets:
 			if q.id != p.id: ok.call("%s keeps away from %s" % [p.name, q.name], Space.dist(Space.POS[p.id], Space.POS[q.id]) > Space.size(p) + Space.size(q) + Space.TOP + 4000.0) if Space.dist(Space.POS[p.id], Space.POS[q.id]) <= Space.size(p) + Space.size(q) + Space.TOP + 4000.0 else null
+	_loose(ok)
+
+## Loose rocks in open space: clear of every world, the same on both sides, worth shooting and not more than that.
+static func _loose(ok: Callable) -> void:
+	var close := []
+	var few := []
+	var most := 0
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	var pieces := 0
+	var worth := {}
+	for i in Drifters.all().size():
+		var f: Dictionary = Drifters.all()[i]
+		var l := Drifters.rocks(i)
+		if l.size() < f.n * 0.9: few.append("%s %d" % [f.name, l.size()])
+		for n in l.size():
+			var at := [f.at[0] + l[n][0].x, f.at[1] + l[n][0].y, f.at[2] + l[n][0].z]
+			for q in Data.planets: if (Space.outside(q, at) if Space.flat(q) else Space.altitude(q, at) - Space.TOP - 500.0) <= l[n][1]: close.append([f.name, q.id])
+			var got := Drifters.loot(i, n, dice)
+			var sum := 0
+			for g in got: sum += g[1]
+			most = maxi(most, sum)
+			pieces += sum
+			worth[f.name] = worth.get(f.name, 0) + sum
+		f.erase("rocks")
+		ok.call("%s: the same loose rocks again" % f.id, Drifters.rocks(i) == l)
+		var aim: Vector3 = l[0][0] + Vector3(0, 0, 900)
+		var h := Drifters.hit(i, aim, Vector3.FORWARD, 2000.0, 1.0, {})
+		ok.call("%s: a shot meets the rock in its way" % f.id, not h.is_empty() and h.dist < 900.0)
+	ok.call("no loose rock is close to a world, the station or a belt", close.is_empty(), str(close.slice(0, 5)))
+	ok.call("swarms are full", few.is_empty(), str(few))
+	ok.call("one rock never gives more than a stack", most <= 60, str(most))
+	print("   pieces in each swarm: ", worth)

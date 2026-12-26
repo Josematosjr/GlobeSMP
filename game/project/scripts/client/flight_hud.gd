@@ -91,6 +91,10 @@ func _draw() -> void:
 	var hot: bool = ship and p.flight.boost > 0.3
 	draw_rect(Rect2(m.x - wide - 140, y + 4, 120, 3), Color(LINE, 0.25))
 	draw_rect(Rect2(m.x - wide - 20 - 120 * full, y + 4, 120 * full, 3), WARM if hot else LINE)
+	var tank := Refit.tank(p.c.ents.ships[p.veh]) if ship else 1.0
+	if tank < 0.995: # only once the boost has used some
+		var low := tank < 0.2
+		_word(Vector2(m.x - wide - 190, y + 24), "Fuel %d%%" % roundi(tank * 100) if tank > 0.0 else "No fuel, weak boost", 14, Color(WARM if low else TEXT, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 170)
 	var right := ""
 	var part := 0.0
 	var pl: Dictionary = p.planet()
@@ -123,6 +127,7 @@ func _draw() -> void:
 			_home()
 			_target()
 			_pad()
+			_rock()
 	# what the ship is doing
 	if _mode != "":
 		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP", "LOCKING ON"] or _mode.ends_with("ATMOSPHERE") or p.flight.auto.on or p.flight.auto.holding else clampf(3.5 - _mode_t, 0.0, 1.0)
@@ -233,6 +238,30 @@ func _pad() -> void:
 	var x := o.x + 22.0
 	if Vector2(at.x - p.l.x, at.z - p.l.z).length() < Flight.PAD_REACH and p.flight.height < 170.0: x += Keys.draw(self, Vector2(x, o.y - 12), "F", 24.0, 1.0) + 8.0
 	_word(Vector2(x, o.y + 5), t, 15, TEXT)
+
+## A loose rock in the aim: its name, how far, and what is left of it.
+func _rock() -> void:
+	var a: ClientPart = p.c.part("rocks")
+	if a == null or a.aim < 0 or p.flight.auto.seen != "" and p.flight.auto.holding: return
+	var i: int = a.loose.swarm
+	var rock: Array = Drifters.rocks(i)[a.aim]
+	var at: Vector3 = p.view.loc(Drifters.all()[i].at) + rock[0]
+	var cam: Camera3D = p.view.cam
+	if cam.is_position_behind(at): return
+	var o := cam.unproject_position(at)
+	var off := maxf(1.0, at.distance_to(cam.position))
+	var r := clampf(rock[1] / off / tan(deg_to_rad(cam.fov) / 2) * size.y / 2, 14.0, size.y * 0.3) + 8.0
+	for k in 4:
+		var d := Vector2.from_angle(k * PI / 2 + PI / 4) * r
+		draw_line(o + d, o + d - Vector2(signf(d.x) * 10.0, 0), Color(LINE, 0.9), 2.0, true)
+		draw_line(o + d, o + d - Vector2(0, signf(d.y) * 10.0), Color(LINE, 0.9), 2.0, true)
+	var x := o.x + r * 0.72 + 12.0
+	_word(Vector2(x, o.y - 2), Drifters.kind(i, a.aim).name, 15, TEXT)
+	_word(Vector2(x, o.y + 16), Ui.dist_text(maxf(0.0, off - rock[1])), 13, Color(TEXT, 0.75))
+	var left: float = a.loose.share.get(a.aim, 1.0)
+	if left < 1.0:
+		draw_rect(Rect2(x, o.y + 23, 90, 4), Color(LINE, 0.22))
+		draw_rect(Rect2(x, o.y + 23, 90 * left, 4), WARM)
 
 ## Keys with a word beside each.
 func _show_keys(list: Array, at: Vector2, a: float) -> void:

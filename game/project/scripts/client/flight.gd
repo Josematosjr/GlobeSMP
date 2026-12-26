@@ -308,13 +308,14 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	var fast: bool = can and _key(KEY_SHIFT) > 0
 	var f := _key(KEY_W) - _key(KEY_S)
 	var share := 1.0
+	var more := boosts()
 	if auto.on:
 		auto.pace = clampf(auto.pace + f * 0.5 * dt, 0.1, 1.0)
 		fast = can and _straight and not auto.stopping and auto.pace > 0.6
 		f = 1.0
 	elif p.cruise:
 		fast = fast or can and hold_boost
-		var all := most * (1.7 if fast else 1.0)
+		var all := most * (more if fast else 1.0)
 		if f > 0:
 			hold = minf(hold, all) + all * 0.45 * dt
 			if hold >= all: hold = INF
@@ -327,7 +328,7 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 			f = 1.0
 			share = minf(1.0, hold / all)
 	elif fast and f == 0: f = 1.0
-	if fast: top *= 1.7
+	if fast: top *= more
 	if auto.on:
 		top *= auto.pace
 		if not _straight: top = minf(top, maxf(top * 0.3, absf(p.speed) if _off > 0 else 0.0)) # turns without losing its speed
@@ -345,6 +346,9 @@ func _throttle(dt: float, most: float, v: Dictionary) -> void:
 	push = lerpf(push, clampf(0.28 + 0.72 * f, 0.0, 1.0) if f > 0 else 0.16 * float(p.speed > 4), 1.0 - exp(-5 * dt))
 	boost = lerpf(boost, 1.0 if fast and f > 0 and want > most * 0.9 else 0.0, 1.0 - exp(-4 * dt))
 	p.c.ents.ships[p.veh].top = top
+
+## How much faster the boost makes it: little without fuel, but never nothing.
+func boosts() -> float: return 1.7 if Refit.tank(p.c.ents.ships.get(p.veh, {})) > 0.0 else 1.0 + 0.7 * float(Refit.book().fuel.sip)
 
 ## How hard the speed is felt, about -1 to 1.
 func felt() -> float: return clampf(acc / maxf(40.0, top * 0.6), -1.0, 1.0)
@@ -369,8 +373,9 @@ func _air(v: Dictionary, dt: float) -> void:
 	var nose := _key(KEY_UP) - _key(KEY_DOWN)
 	var slip := _key(KEY_E) - _key(KEY_Q)
 	var quick := 1.0 - exp(-lerpf(4.2, 8.0, clampf(stick.length() * 4.0, 0, 1)) * dt) # the mouse is felt at once
-	rates.y = lerpf(rates.y, turn * lerpf(1.25, 0.8, fast) + stick.x * MOUSE.x, quick)
-	var tilt := clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * MOUSE.y
+	var agile: float = v.get("agile", 1.0) # only by hand: the autopilot flies every ship alike
+	rates.y = lerpf(rates.y, (turn * lerpf(1.25, 0.8, fast) + stick.x * MOUSE.x) * agile, quick)
+	var tilt := (clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * MOUSE.y) * agile
 	if way != Vector3.ZERO: # by itself: turn there and climb out of the air
 		var e := wrapf(atan2(-way.x, -way.z) - p.yaw, -PI, PI) if Vector2(way.x, way.z).length() > 0.05 else 0.0
 		rates.y = lerpf(rates.y, clampf(-e * 1.6, -0.9, 0.9), 1.0 - exp(-4.2 * dt))
@@ -483,7 +488,7 @@ func _space(v: Dictionary, dt: float) -> void:
 	var way := _follow(dt)
 	_throttle(dt, most, v)
 	var want := Vector3(clampf(_key(KEY_SPACE) - _key(KEY_C) + _key(KEY_UP) - _key(KEY_DOWN), -1, 1) * 0.95 + stick.y * MOUSE_SPACE.y,
-		clampf(_key(KEY_D) - _key(KEY_A) + _key(KEY_RIGHT) - _key(KEY_LEFT), -1, 1) * 1.05 + stick.x * MOUSE_SPACE.x, (_key(KEY_E) - _key(KEY_Q)) * 1.5)
+		clampf(_key(KEY_D) - _key(KEY_A) + _key(KEY_RIGHT) - _key(KEY_LEFT), -1, 1) * 1.05 + stick.x * MOUSE_SPACE.x, (_key(KEY_E) - _key(KEY_Q)) * 1.5) * float(v.get("agile", 1.0))
 	if way != Vector3.ZERO:
 		var d := Basis(aim).transposed() * way
 		var off := Vector2(d.x, d.y).normalized() * minf(acos(clampf(-d.z, -1, 1)) * 2.0, 1.2) if Vector2(d.x, d.y).length() > 0.0005 else Vector2(0, 1.2 if d.z > 0 else 0.0)

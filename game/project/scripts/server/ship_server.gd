@@ -208,7 +208,7 @@ func tick() -> void:
 			ferries.erase(id)
 			s.broadcast("ship", s.ships[id])
 			var own: Dictionary = s.by_id.get(s.ships[id].owner, {})
-			if not own.is_empty(): s.tell(own, "The %s has landed." % Data.item_name(plan.item), "#9ff0b0")
+			if not own.is_empty() and not plan.get("quiet", false): s.tell(own, "The %s has landed." % Data.item_name(plan.item), "#9ff0b0")
 		elif o.part == 4 and plan.hold < 10.0: # someone stands on the landing spot: wait above, up to 10 seconds
 			for q in people(plan.b):
 				if Vector2(Space.wrap_dx(Data.planets[plan.b], q[0] - plan.to[0]), q[1] - plan.to[2]).length() < Ships.radius(plan.item) - 0.5:
@@ -282,7 +282,7 @@ func board(p: Dictionary, a: Array) -> void:
 		s.tell(p, "Wait until it has landed.", "#ffd27a")
 		return
 	if Vector3(Space.wrap_dx(Data.planets[p.b], ship.pos[0] - p.pos[0]), ship.pos[1] - p.pos[1], ship.pos[2] - p.pos[2]).length() > 6.0 + Ships.radius(ship.item): return
-	if ship.get("stored", false): # there is no way to fly out of the hangar's hall
+	if ship.get("stored", false) or ship.get("yard", "") != "": # there is no way to fly out of the hangar's hall
 		s.station.launch(p, ship.id)
 		return
 	if not may_fly(p, ship):
