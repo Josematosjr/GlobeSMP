@@ -1,22 +1,40 @@
 class_name AlienRound
 extends RefCounted
-## Where one person of the station is and what they do at any moment. The rounds are planned by tools/station/aliens.py
-## and repeat every 15 minutes. go(time) works out this person's place from the shared clock alone, so everybody sees
-## the same without a word from the server.
+## Where one person of the station or of a town is and what they do at any moment. The rounds are planned: on the station by
+## tools/station/aliens.py, 15 minutes long, in towns by tools/folk/plan.py, as long as a day there. go(time) works out
+## this person's place from the shared clock alone, so everybody sees the same without a word from the server.
 
 const GATE := 1.6 ## seconds between stepping into a transit gate and coming out of another
 const RAMP := 0.6 ## seconds to get going and to stop
 
-static var _plan := {}
-static func plan() -> Dictionary:
-	if _plan.is_empty(): _plan = JSON.parse_string(Station.unpack("station_aliens.map").get_string_from_utf8())
-	return _plan
+const STATION := "meridian"
+
+static func plan(where := STATION) -> Dictionary:
+	return JSON.parse_string(Station.unpack("station_aliens.map" if where == STATION else "folk/%s.map" % where).get_string_from_utf8())
 static var _texts := {}
-static func texts() -> Dictionary:
-	if _texts.is_empty(): _texts = JSON.parse_string(FileAccess.get_file_as_string("res://data/aliens.json"))
-	return _texts
+static func texts(where := STATION) -> Dictionary: ## what people there say and wear
+	var file := "aliens" if where == STATION else "folk"
+	if not _texts.has(file): _texts[file] = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file))
+	return _texts[file]
+## What is known about the people with a name, by their id.
+static func cast(where := STATION) -> Dictionary:
+	var out := {}
+	if where == STATION:
+		for q in texts().people: out[q.id] = q
+		return out
+	var t := texts(where)
+	for q in Towns.of(where).get("people", []):
+		var j: Dictionary = t.jobs[q.job]
+		var card := {"id": q.id, "name": q.name, "title": j.title, "species": q.species, "gender": q.gender, "job": q.job, "hello": j.hello, "ask": [["What is this place?", t.towns[where]]] + j.ask, "look": j.look[int(q.gender) % j.look.size()]}
+		if Trade.shop(q.job).size(): card.merge({"does": "shop", "shop": q.job})
+		elif q.job == "guide": card.does = "around"
+		out[q.id] = card
+	return out
 
 var i := 0
+var where := STATION ## or the id of a town
+var round := 900.0 ## seconds
+var shift := 0.0 ## seconds between the shared clock and the time of day there
 var job := ""
 var id := "" ## of a regular
 var card := {} ## what aliens.json says about a regular
@@ -25,7 +43,7 @@ var acts: Array
 
 # worked out by go()
 var k := 0 ## number of the activity
-var pos := Vector3.ZERO ## station coordinates
+var pos := Vector3.ZERO ## station coordinates, in towns from the middle of the town
 var yaw := 0.0
 var _from := 0.0 ## between these two times nothing changes
 var _till := -INF
@@ -38,19 +56,26 @@ var gone := false ## between two gates
 var _way := -1 ## activity whose way to the next is kept here
 var _pts: Array[PackedVector2Array] = []
 var _far: Array[PackedFloat32Array] = []
-var _high := PackedFloat32Array()
+var _high: Array[PackedFloat32Array] = []
 var _long := 0.0 ## blocks from here to the next place
 
-static func everybody() -> Array[AlienRound]:
-	var cast := {}
-	for q in texts().people: cast[q.id] = q
+static func everybody(at := STATION) -> Array[AlienRound]:
+	var known := cast(at)
+	var p := plan(at)
+	var late := 0.0
+	if at != STATION:
+		var t := Towns.of(at)
+		late = Space.local_time(Data.planets[Data.planet_index[t.world]], t.x, 0.0) * float(p.round)
 	var out: Array[AlienRound] = []
-	for q in plan().people:
+	for q in p.people:
 		var a := AlienRound.new()
 		a.i = out.size()
+		a.where = at
+		a.round = p.round
+		a.shift = late
 		a.job = q.job
 		a.id = q.get("id", "")
-		a.card = cast.get(a.id, {})
+		a.card = known.get(a.id, {})
 		a.pals = q.get("pals", [])
 		a.acts = q.acts
 		out.append(a)
@@ -58,13 +83,14 @@ static func everybody() -> Array[AlienRound]:
 
 func doing() -> String: return acts[k][3]
 
-func go(time: float) -> void:
+func go(clock: float) -> void:
+	var time := clock + shift
 	if not walks and time < _till and time >= _from: # still where they were
 		since = time - _from
 		left = _till - time
 		return
 	var a0: float = acts[0][0]
-	var t := a0 + fposmod(time - a0, float(plan().round))
+	var t := a0 + fposmod(time - a0, round)
 	if t < float(acts[k][0]) or t >= float(acts[k][2]):
 		k = (k + 1) % acts.size()
 		if t < float(acts[k][0]) or t >= float(acts[k][2]):
@@ -81,6 +107,7 @@ func go(time: float) -> void:
 		yaw = a[7]
 		_from = time - since
 		_till = time + left
+		gone = a[3] == "home" # behind their own door
 		return
 	_till = -INF
 	if _way != k: _lay()
@@ -123,7 +150,7 @@ func _at(j: int, s: float) -> void:
 	while m < f.size() - 1 and f[m] < s + 0.5: m += 1
 	var on := p[m - 1].lerp(p[m], clampf((s + 0.5 - f[m - 1]) / maxf(0.001, f[m] - f[m - 1]), 0.0, 1.0)) - here
 	if on.length_squared() < 0.0004: on = p[-1] - p[-2]
-	pos = Vector3(here.x, _high[j], here.y)
+	pos = Vector3(here.x, lerpf(_high[j][n - 1], _high[j][n], clampf((s - f[n - 1]) / maxf(0.001, f[n] - f[n - 1]), 0.0, 1.0)), here.y)
 	yaw = atan2(-on.x, -on.y)
 
 func _lay() -> void:
@@ -137,16 +164,27 @@ func _lay() -> void:
 	var legs: Array = a[9]
 	for j in legs.size():
 		var p := PackedVector2Array()
-		if j == 0: p.append(Vector2(a[4], a[6]))
+		var y := PackedFloat32Array()
+		var level: float = legs[j][0] # -1: every point has its own height
+		if j == 0:
+			p.append(Vector2(a[4], a[6]))
+			y.append(level if level >= 0.0 else float(a[5]))
 		var w: Array = legs[j][1]
-		for q in range(0, w.size(), 2):
-			var v := Vector2(w[q], w[q + 1])
-			if p.is_empty() or p[-1].distance_squared_to(v) > 0.0025: p.append(v)
-		if j == legs.size() - 1 and p[-1].distance_squared_to(Vector2(b[4], b[6])) > 0.0025: p.append(Vector2(b[4], b[6]))
-		if p.size() < 2: p.append(p[0] + Vector2(0.01, 0))
+		var n := 2 if level >= 0.0 else 3
+		for q in range(0, w.size(), n):
+			var v := Vector2(w[q], w[q + n - 1])
+			if p.size() and p[-1].distance_squared_to(v) <= 0.0025: continue
+			p.append(v)
+			y.append(level if level >= 0.0 else float(w[q + 1]))
+		if j == legs.size() - 1 and p[-1].distance_squared_to(Vector2(b[4], b[6])) > 0.0025:
+			p.append(Vector2(b[4], b[6]))
+			y.append(level if level >= 0.0 else float(b[5]))
+		if p.size() < 2:
+			p.append(p[0] + Vector2(0.01, 0))
+			y.append(y[0])
 		var f := PackedFloat32Array([0.0])
 		for q in range(1, p.size()): f.append(f[-1] + p[q].distance_to(p[q - 1]))
 		_pts.append(p)
 		_far.append(f)
-		_high.append(legs[j][0])
+		_high.append(y)
 		_long += f[-1]
