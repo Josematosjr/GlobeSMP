@@ -8,6 +8,9 @@ class Land(Ground):
 
     def __init__(self, p, a, S, seed, hills=None, edge=12, rough=40, corner=26, soft=26):
         super().__init__(p, a, S, seed, edge, rough, corner)
+        t = self.town.copy()                                         # no crumbs of land standing alone beside the edge
+        for _ in range(6): t &= sum(np.roll(np.roll(t, u, 0), v, 1).astype(int) for u in (-1, 0, 1) for v in (-1, 0, 1)) >= 5
+        a.v.transpose(0, 2, 1)[self.town & ~t] = 0; self.town = t; self.taken = ~t
         self.up = np.clip(np.minimum(self.edge - edge, self.rim - 3) / soft, 0, 1); self.up = self.up * self.up * (3 - 2 * self.up)
         self.F = (hills(self.X, self.Z) if hills else np.zeros((self.W, self.D))) * self.up
         self.paint = []; self.ponds = []; self.plots = []
@@ -59,6 +62,14 @@ class Land(Ground):
             for y in range(S + level - 8, S + level + 1): a.v[:, y][m & (H < y)] = V("water")
             self.top(m, bed)
         return H
+
+    def hold(self, name, least=2, rim=None):
+        """Stone faces wherever the ground drops by at least this much. rim: what the edge above is made of."""
+        H, a, v = self.H, self.a, self.p.num(name)
+        low = np.minimum.reduce([np.roll(np.where(self.town, H, 999), s, k) for k in (0, 1) for s in (-1, 1)]); m = self.town & (H - low >= least)
+        for u, k in zip(*np.nonzero(m)): a.v[u, low[u, k]:H[u, k], k] = v
+        if rim: self.top(m & ~self.road, rim)
+        return m
 
     def y(self, x, z): return int(self.H[int(x), int(z)])
 

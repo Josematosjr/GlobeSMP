@@ -46,6 +46,10 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Boca do Sol: river town on stilts, floating market and chapel, steamer aground, opera house in the forest | 70 | earth_boca_do_sol | 5 |
 | Last Chance: silver town, headframe and mill, tunnels to a crystal cave, open pit with a parked truck | 73 | earth_last_chance | 6 |
 | Maple Court: abandoned suburb, every house with its own end, water tower, empty pool, bunker | 79 | earth_maple_court | 5 |
+| Little Harrow: restored farm village, thatched cottages round a green, church, windmill, long barn, maize maze | 80 | earth_little_harrow | 5 |
+| Qorimarka: terrace town in the Andes, sunken ring fields, round house of the sun, storehouses, rope bridge over a gorge with a door at the bottom | 75 | earth_qorimarka | 5 |
+| Nine Mouths: delta town of rice and water, seven-roofed pagoda in a lotus pond, bamboo bridges, beehive kilns, red-sailed junk, fish farm | 78 | earth_nine_mouths | 5 |
+| Canopy Station: research camp in five giant trees, rope bridges, yellow raft on the crowns, moored airship, domes, a hole that glows | 77 | earth_canopy_station | 5 |
 | Taj Mahal: tomb, four towers, water garden, half of it gone wild | 30 | earth_taj_mahal | 3 |
 | Chichen Itza: pyramid with an older temple inside, ball court, columns, sacred well | 27 | earth_chichen_itza | 3 |
 | Great Wall: seven towers over the hills, a fallen stretch | 29 | earth_great_wall | 4 |
@@ -66,7 +70,6 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 146 sites, one or two within 1,000 blocks of 99 of the 100 crash sites, in 26 families (`earth/wayside.py`): towers, cabins, camps, standing stones, chapels, windmills, radio masts, crashed aircraft, water towers, filling stations, mines, shipwrecks, lighthouses, piers, small temples, tree houses, mud homesteads, aqueducts, shelters, farms, trains, walled gardens, observatories, things that fell from orbit, stone giants, shrines. Every one has its own plan, name and line of text. About half have something to loot. Where they stand: `earth/_wayside.json`.
 
 ## Next: own drawings
-- Towns: 75 Andean terraces, 77 rainforest research, 78 river delta, 80 restored farm village
 - Industry and science: 82 space research center, 83 solar megafarm, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
 
 41 to 60 are natural wonders and live in `places.json`.
