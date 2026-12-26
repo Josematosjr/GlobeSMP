@@ -5,7 +5,7 @@ extends RefCounted
 ## The menu pictures are drawn once with tools/bake_tools.sh into data/tools.art.map (run it
 ## after adding or changing a tool); a tool missing there is drawn when needed, about 0.04 seconds each.
 
-const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill"]
+const KINDS := ["pickaxe", "axe", "shovel", "sword", "hoe", "shears", "bucket", "hammer", "spade", "saw", "drill", "rod", "camera"]
 const PACKS := ["chute", "glider", "jet"] ## worn on the back, see gear.gd; here is what the hand and the menus show
 const MOTOR := ["saw", "drill"] ## these run instead of swinging
 const PIC := 64
@@ -159,6 +159,32 @@ static func shape(id: String) -> Shaper:
 					var turned := Transform3D(Basis(Vector3.UP, i * 0.42), Vector3(0, 0, 0.4) * DOT)
 					_taper(s, pale if i % 2 else grey, [[0, 13.6 + i * 3.2, 0, wide * 0.72, wide * 0.72], [0, 14.6 + i * 3.2, 0, wide, wide], [0, 16.9 + i * 3.2, 0, wide * 0.7, wide * 0.7]], {"up": Vector3.BACK, "xf": turned})
 				_taper(s, pale, [[0, 29.4, 0.4, 2.0, 2.0], [0, 32.6, 0.4, 0.3, 0.3]], up_)
+		"rod":
+			var cork := _flat(Color("#d9a066"))
+			var red_ := _flat(Color("#e9533c"))
+			var cane := _flat(Color("#b06f3c"), 0.0, {"marks": [["rlse", 0, 16, 0, 17.4, Color("#7d4a26")], ["rlse", 0, 26, 0, 27.4, Color("#7d4a26")]]})
+			_taper(s, cork, [[0, -9.0, 0, 2.0, 2.0], [0, 4.0, 0, 1.8, 1.8]], up_)
+			_b(s, _flat(Color("#53301e")), 0, -10.0, 0, 2.4, 1.4, 2.4)
+			_b(s, red_, 0, 4.0, 0, 2.2, 1.2, 2.2)
+			_taper(s, cane, [[0, 5.0, 0, 1.3, 1.3], [0, 24.0, -0.6, 1.0, 1.0], [0, 44.0, -3.0, 0.6, 0.6]], up_)
+			_b(s, _flat(Color("#aab4c4")), 1.8, 5.0, -1.2, 2.2, 4.4, 4.4)
+			_b(s, _flat(Color("#3c4350")), 3.4, 6.2, -1.2, 1.4, 1.8, 1.8)
+			for y in [16.0, 29.0, 42.0]: _b(s, _flat(Color("#dcdee9")), 0, y, -1.3 - (y - 14.0) * 0.08, 0.6, 1.1, 1.1)
+			_b(s, red_, 0, 40.0, -3.4, 1.0, 1.6, 1.0)
+		"camera":
+			var shell := _flat(Color("#e6ecf5"))
+			var skin := _flat(Color("#c4772f"))
+			var black := _flat(Color("#2c3140"))
+			s.box(shell, Vector3(0, 0, 0) * DOT, Vector3(17, 11, 6) * DOT, 0, Vector3.ZERO, {"bev": 0.4})
+			_b(s, skin, 0, -4.4, 0, 17.4, 6.6, 6.4)
+			_b(s, shell, 0, 5.0, 0, 7, 3.0, 5.4)
+			_b(s, _flat(Color("#e9533c")), 5.6, 5.2, 0, 2.8, 1.6, 2.8)
+			_b(s, _flat(Color("#aab4c4")), -5.8, 5.2, 0, 3.6, 1.2, 3.6)
+			_b(s, black, 0, -5.0, -4.4, 9.4, 9.4, 3.4)
+			_b(s, _flat(Color("#aab4c4")), 0, -4.4, -6.4, 8.2, 8.2, 1.2)
+			_b(s, _flat(Color("#3fa8e8"), 0.35), 0, -3.0, -7.0, 5.4, 5.4, 0.8)
+			_b(s, _flat(Color("#ffffff"), 0.6), -1.2, -0.4, -7.5, 1.4, 1.4, 0.4)
+			_b(s, _flat(Color("#fff3c4"), 0.5), -5.8, 1.6, -3.2, 3.2, 2.2, 0.8)
 		"chute":
 			var bag := _flat(Color("#f28a2e"))
 			var strap := _flat(Color("#3a4252"))

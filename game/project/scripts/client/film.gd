@@ -21,6 +21,9 @@ func _ready() -> void:
 		if fast: print("film %.1f s: %s" % [Time.get_ticks_msec() / 1000.0, l.left(70)])
 		match a[0]:
 			"fast": fast = a[1] == "1"
+			"draw": # draw 1: also while waiting with "fast 1", for the player's own camera
+				RenderingServer.render_loop_enabled = a[1] == "1"
+				RenderingServer.viewport_set_update_mode(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS if a[1] == "1" else RenderingServer.VIEWPORT_UPDATE_DISABLED)
 			"face": face = a[1] == "1"
 			"wait": await get_tree().create_timer(float(a[1])).timeout
 			"until":

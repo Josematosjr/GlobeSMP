@@ -6,7 +6,7 @@ extends RefCounted
 const D := 1.0 / 16.0
 const WOOD := "#a8703c"
 const DARK := "#6b4426"
-const BIG := {"derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
+const BIG := {"stand": 1.5, "derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
 static var _made := {}
 
 ## [mesh, material], shared by all of a kind
@@ -28,7 +28,7 @@ static func node(kind: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = a[0]
 	m.material_override = a[1]
-	m.scale = Vector3.ONE * float(BIG.get(kind, 1.0))
+	m.scale = Vector3.ONE * float(BIG.get(kind.get_slice(":", 0), 1.0))
 	return m
 
 static func _c(hex: String, glow := 0.0) -> Dictionary: return {"c": Color(hex), "tone": 0.05, "shine": [0.0, 0.3, glow]}
@@ -36,6 +36,18 @@ static func _b(s: Shaper, st: Dictionary, x: float, y: float, z: float, wide: fl
 	s.box(st, Vector3(x, y, z) * D, Vector3(wide, high, long) * D, 0, turn)
 
 static func _shape(s: Shaper, kind: String) -> bool:
+	if kind.begins_with("fish:"): # fish:<colour>
+		var c := Color(kind.substr(5))
+		_b(s, _c("#" + c.to_html(false)), 0, 0, 0, 5, 9, 18)
+		_b(s, _c("#" + c.lightened(0.4).to_html(false)), 0, -2.6, 0.6, 5.2, 4.6, 15)
+		_b(s, _c("#" + c.to_html(false)), 0, 0, -10, 4, 6, 6)
+		_b(s, _c("#" + c.darkened(0.25).to_html(false)), 0, 0, 12, 1.6, 11, 6, Vector3(0, 0, 0))
+		_b(s, _c("#" + c.darkened(0.3).to_html(false)), 0, 6, 0, 1.4, 4, 8)
+		for x in [-1, 1]: _b(s, _c("#14182a"), x * 2.1, 1, -10.6, 0.6, 1.6, 1.6)
+		return true
+	if kind.begins_with("stand:"): # stand:<which>:<101000, what is on it>
+		_stand(s, kind.get_slice(":", 1), kind.get_slice(":", 2))
+		return true
 	match kind:
 		"board":
 			for x in [-15, 15]:
@@ -75,6 +87,16 @@ static func _shape(s: Shaper, kind: String) -> bool:
 				_b(s, _c(DARK), 6.6, y, 0, 1.6, 2.2, 13)
 				_b(s, _c(DARK), -6.6, y, 0, 1.6, 2.2, 13)
 			_b(s, _c("#5ce1ff", 0.9), 0, 7.4, 7.4, 4, 4, 0.6)
+		"float":
+			_b(s, _c("#ffffff"), 0, 0.4, 0, 3.4, 2.6, 3.4)
+			_b(s, _c("#e9533c", 0.15), 0, 2.6, 0, 3.4, 2.4, 3.4)
+			_b(s, _c("#53301e"), 0, 5.2, 0, 0.8, 3.4, 0.8)
+		"hoard":
+			_b(s, _c("#6b4a30"), 0, 0.6, 0, 22, 1.6, 20, Vector3(0, 0.3, 0))
+			_b(s, _c("#8a5a34"), 0, 4.6, 0, 15, 8, 10)
+			for x in [-6, 0, 6]: _b(s, _c("#d8a640"), x, 4.6, 0, 1.6, 8.6, 10.6)
+			_b(s, _c("#8a5a34"), 0, 11.6, -6.6, 15, 9, 3, Vector3(-0.35, 0, 0))
+			for q in [[-3, 9, 1, "#ffd24a"], [2, 9.4, -1, "#ffc02e"], [5, 9, 2, "#ffd24a"], [-5, 9.2, -2, "#ffe07a"], [0, 9.8, 2.4, "#ff5a6a"], [3, 10, 1.4, "#5ce1ff"]]: _b(s, _c(q[3], 0.35), q[0], q[1], q[2], 3, 2, 3, Vector3(0.3, q[0], 0.2))
 		"mound":
 			_b(s, _c("#7d5a3a"), 0, 0.8, 0, 15, 2.4, 15, Vector3(0, 0.3, 0))
 			_b(s, _c("#96704a"), 0, 2.2, 0, 10, 2.2, 10, Vector3(0, 0.7, 0))
@@ -237,3 +259,73 @@ static func _shape(s: Shaper, kind: String) -> bool:
 			_b(s, _c("#e3b04a"), 0, 5, 0, 1.8, 0.8, 1.8)
 		_: return false
 	return true
+
+## A stand of the museum: a stone foot, six places under glass posts, and what has been brought so far.
+static func _stand(s: Shaper, which: String, have: String) -> void:
+	var glow: String = {"stones": "#8fd8ff", "plants": "#8fd66a", "sea": "#6fd3ff", "pictures": "#ffd36b", "things": "#ffb27a"}.get(which, "#5ce1ff")
+	var full := not have.contains("0")
+	_b(s, _c("#3d4260"), 0, 1.2, 0, 42, 2.4, 20)
+	_b(s, _c("#d9dbe6"), 0, 7, 0, 38, 9.4, 16)
+	_b(s, _c(glow, 0.9), 0, 11.9, 0, 39, 0.8, 17)
+	_b(s, _c("#f0f1f7"), 0, 13, 0, 41, 1.6, 19)
+	_b(s, _c("#3d4260"), 0, 7.4, 8.3, 16, 4.6, 0.8)
+	_b(s, _c("#ffe9b0", 0.5), 0, 7.4, 8.8, 12, 0.7, 0.3)
+	for x in [-19.4, 19.4]: for z in [-8.4, 8.4]: _b(s, _c("#c9a24a"), x, 22, z, 1.2, 17, 1.2)
+	for z in [-8.4, 8.4]: _b(s, _c("#c9a24a"), 0, 30.8, z, 40, 1.2, 1.2)
+	for x in [-19.4, 19.4]: _b(s, _c("#c9a24a"), x, 30.8, 0, 1.2, 1.2, 17)
+	_b(s, _c("#3d4260"), 0, 34, -8, 30, 5, 1.4)
+	_b(s, _c(glow, 1.0 if full else 0.45), 0, 34, -7.1, 27, 2.6, 0.6)
+	for i in have.length():
+		var x: float = -13.5 + (i % 3) * 13.5
+		var z: float = -4.0 if i < 3 else 4.0
+		var y := 13.8 + (4.0 if i < 3 else 0.0)
+		if i < 3: _b(s, _c("#d9dbe6"), x, 15.8, z, 9, 4, 6.4)
+		if have[i] != "1":
+			_b(s, _c("#8f94ad"), x, y + 0.3, z, 5, 0.5, 3.4)
+			continue
+		match which:
+			"stones":
+				var c: String = ["#bff4ff", "#ff8a3c", "#ffd24a", "#a9d8ff", "#d06bff", "#5aa8ff"][i]
+				_b(s, _c(c, 0.45), x, y + 2.8, z, 3.4, 5.6, 3.4, Vector3(0.2, 0.6, 0.3))
+				_b(s, _c(c, 0.3), x + 2.2, y + 1.4, z + 0.6, 2.2, 3, 2.2, Vector3(0, 0.3, -0.5))
+			"plants":
+				var c: String = ["#f08ad0", "#a98bf0", "#fff3a0", "#ffb04a", "#a9e4ff", "#6ff0c0"][i]
+				_b(s, _c("#a8603c"), x, y + 1.3, z, 4, 2.6, 4)
+				_b(s, _c("#4f9a4a"), x, y + 4.4, z, 0.9, 4, 0.9)
+				_b(s, _c("#5fb055"), x + 1.2, y + 3.8, z, 2.4, 0.7, 1.4, Vector3(0, 0, 0.5))
+				_b(s, _c(c, 0.35), x, y + 7.2, z, 4, 2.4, 4, Vector3(0, 0.5, 0))
+			"sea":
+				var c := Color(["#c9d3e0", "#8fa3b8", "#4a5a8a", "#b5583a", "#b98cff", "#8fe0ff"][i])
+				_b(s, _c("#c9a24a"), x, y + 1.6, z, 0.8, 3, 0.8)
+				_b(s, _c("#" + c.to_html(false)), x, y + 4.6, z, 7, 3.2, 1.8)
+				_b(s, _c("#" + c.darkened(0.3).to_html(false)), x + 4.2, y + 4.6, z, 1.8, 4, 1)
+				_b(s, _c("#14182a"), x - 2.4, y + 5, z + 0.8, 0.8, 0.8, 0.5)
+			"pictures":
+				_b(s, _c("#8a5a34"), x, y + 4, z, 8.6, 7.6, 1, Vector3(-0.18, 0, 0))
+				_b(s, _c(["#3f7fc8", "#dcecf5", "#7fae5a", "#e0b25a", "#b9a3e8", "#2f8f96"][i]), x, y + 4, z + 0.5, 7, 6, 0.6, Vector3(-0.18, 0, 0))
+				_b(s, _c(["#24466e", "#f8f6ee", "#22242c", "#a8642c", "#f4ecff", "#ff9a4a"][i]), x, y + 3.4, z + 0.9, 3.6, 2.4, 0.4, Vector3(-0.18, 0, 0))
+			_:
+				match i:
+					0:
+						_b(s, _c("#f0f1f7"), x, y + 1.8, z, 4, 3.4, 4)
+						_b(s, _c("#5fa8d8"), x + 2.8, y + 2, z, 1.8, 0.8, 0.8)
+						_b(s, _c("#f0f1f7"), x - 3.6, y + 0.9, z + 1, 1.8, 1.8, 1.8)
+					1:
+						_b(s, _c("#c9a24a"), x, y + 5, z, 2, 2, 8, Vector3(0.45, 0.5, 0))
+						for q in [-0.4, 0.4]: _b(s, _c("#6b4426"), x + q * 4, y + 2, z, 0.7, 4.6, 0.7, Vector3(0, 0, q))
+					2:
+						_b(s, _c("#8a5a34"), x, y + 3.4, z, 6, 6, 1.6)
+						_b(s, _c("#fff6df"), x, y + 3.4, z + 0.8, 4.6, 4.6, 0.5)
+						_b(s, _c("#22242c"), x, y + 4.2, z + 1.2, 0.6, 2, 0.3)
+						_b(s, _c("#22242c"), x + 0.8, y + 3.4, z + 1.2, 1.8, 0.6, 0.3)
+					3:
+						_b(s, _c("#3a7fc0"), x, y + 2.4, z, 4, 4.6, 4, Vector3(0, 0.7, 0))
+						_b(s, _c("#3a7fc0"), x, y + 5.6, z, 2.4, 2, 2.4, Vector3(0, 0.7, 0))
+						_b(s, _c("#f3ead8"), x, y + 3, z, 4.2, 0.8, 4.2, Vector3(0, 0.7, 0))
+					4:
+						_b(s, _c("#22242c"), x, y + 2.6, z, 8, 5, 3)
+						_b(s, _c("#f3f3f0"), x, y + 3, z + 2, 7, 0.7, 1.6)
+					5:
+						_b(s, _c("#6b4426"), x, y + 0.6, z, 4, 1, 4)
+						_b(s, _c("#3f8fe0"), x, y + 4, z, 4.4, 4.4, 4.4, Vector3(0.3, 0.5, 0.2))
+						_b(s, _c("#5fb055"), x, y + 4.3, z, 4.6, 1.8, 3.4, Vector3(0.3, 0.5, 0.2))

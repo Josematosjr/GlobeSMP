@@ -88,14 +88,25 @@ func _stranger(b: int, at: Array) -> Dictionary:
 
 func _track(q: Dictionary, id: String) -> void:
 	var o: Dictionary = now[id]
-	s.part("news").track(q, "event", {"title": o.e.title, "text": "Take a photo of it" if o.e.what == "lost" else "%d left" % o.left, "icon": "camera" if o.e.what == "lost" else "pin", "color": "#ffd36b", "seconds": maxi(0, int(o.until - s.time)), "at": [o.b, o.at[0], o.at[1] + 6.0, o.at[2]], "mark": o.e.title})
+	var at := [o.at[0], o.at[1] + 6.0, o.at[2]]
+	var near := 1e9
+	for i in o.n: # the nearest one that is still there
+		var k: Dictionary = s.part("spots").things.get("%s:%d" % [id, i], {})
+		if k.is_empty(): continue
+		var far := Vector2(Space.wrap_dx(Data.planets[o.b], k.x - q.pos[0]), k.z - q.pos[2]).length()
+		if far < near:
+			near = far
+			at = [k.x, k.y + 3.0, k.z]
+	s.part("news").track(q, "event", {"title": o.e.title, "text": "Take a photo of it" if o.e.what == "lost" else "%d left" % o.left, "icon": "camera" if o.e.what == "lost" else "pin", "color": "#ffd36b", "seconds": maxi(0, int(o.until - s.time)), "at": [o.b] + at, "mark": o.e.title})
 
 func _run(id: String) -> void:
 	var o: Dictionary = now[id]
 	while not o.coming.is_empty() and s.time >= o.coming[0]:
 		o.coming.pop_front()
 		_lands(id, o)
-	while not o.falling.is_empty() and s.time >= o.falling[0][0]: s.part("spots").add(o.falling.pop_front()[1])
+	while not o.falling.is_empty() and s.time >= o.falling[0][0]:
+		s.part("spots").add(o.falling.pop_front()[1])
+		for q in s.players.values(): if o.who.has(q.id): _track(q, id)
 	if s.time > o.until or o.left <= 0: end(id)
 
 func _lands(id: String, o: Dictionary) -> void:

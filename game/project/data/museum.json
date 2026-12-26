@@ -1,0 +1,310 @@
+{
+"about": "The museum in the Atrium. Everybody can give each piece once; whoever is first has their name on the sign for good. An exhibit needs an item (n of them), a fish one has caught, or a picture with so many stars. pay is for the first, everybody after gets half. at and yaw: where the stand is; check with test_fun.sh after the station was rebuilt.",
+"open": "Bring me a thing worth looking at, and your name will stand beside it for as long as the station does.",
+"stands": [
+{
+"id": "stones",
+"name": "Stones of two worlds",
+"path": "explorer",
+"color": "#8fd8ff",
+"at": [
+267.44,
+150.0,
+295.89
+],
+"yaw": 3.421,
+"pieces": [
+{
+"id": "diamond",
+"name": "Diamond",
+"item": "diamond",
+"n": 1,
+"pay": 30,
+"text": "Earth pressed on it for a very long time. It does not hold a grudge."
+},
+{
+"id": "fire_opal",
+"name": "Fire Opal",
+"item": "fire_opal",
+"n": 2,
+"pay": 40,
+"text": "Warm to look at, cold to touch. Children always check."
+},
+{
+"id": "sunstone",
+"name": "Sunstone",
+"item": "sunstone",
+"n": 2,
+"pay": 30,
+"text": "Oruna's sky, about an hour before evening."
+},
+{
+"id": "frostglass",
+"name": "Frostglass",
+"item": "frostglass",
+"n": 3,
+"pay": 30,
+"text": "Looks like ice. Has been asked to melt and declined."
+},
+{
+"id": "lumite",
+"name": "Lumite",
+"item": "lumite",
+"n": 4,
+"pay": 35,
+"text": "The museum saves on lamps here."
+},
+{
+"id": "helion",
+"name": "Helion",
+"item": "helion",
+"n": 2,
+"pay": 50,
+"text": "What ships drink. Please do not lick the glass."
+}
+]
+},
+{
+"id": "plants",
+"name": "The green room",
+"path": "naturalist",
+"color": "#8fd66a",
+"at": [
+276.36,
+150.0,
+292.73
+],
+"yaw": 3.648,
+"pieces": [
+{
+"id": "orchid",
+"name": "Orchid",
+"item": "orchid",
+"n": 2,
+"pay": 20,
+"text": "Difficult, and it knows."
+},
+{
+"id": "lavender",
+"name": "Lavender",
+"item": "lavender",
+"n": 4,
+"pay": 20,
+"text": "The one stand where people stop and breathe."
+},
+{
+"id": "star_bloom",
+"name": "Star Bloom",
+"item": "star_bloom",
+"n": 2,
+"pay": 30,
+"text": "Opens at night, in case somebody looks up."
+},
+{
+"id": "lantern_flower",
+"name": "Lantern Flower",
+"item": "lantern_flower",
+"n": 3,
+"pay": 25,
+"text": "Whole meadows of Oruna are lit by these."
+},
+{
+"id": "frost_sapling",
+"name": "Frost Sapling",
+"item": "frost_sapling",
+"n": 1,
+"pay": 35,
+"text": "A tree that thinks this hall is much too warm."
+},
+{
+"id": "glowcap",
+"name": "Glowcap",
+"item": "glowcap_sapling",
+"n": 2,
+"pay": 30,
+"text": "Not a tree. Not quite a mushroom. Nobody has asked it."
+}
+]
+},
+{
+"id": "sea",
+"name": "Out of the deep",
+"path": "naturalist",
+"color": "#6fd3ff",
+"at": [
+284.83,
+150.0,
+285.85
+],
+"yaw": 3.91,
+"pieces": [
+{
+"id": "oarfish",
+"name": "Oarfish",
+"fish": "oarfish",
+"pay": 50,
+"text": "Every story about sea serpents, in one drawer."
+},
+{
+"id": "sunfish",
+"name": "Ocean Sunfish",
+"fish": "sunfish",
+"pay": 50,
+"text": "Mostly head. The rest was cancelled."
+},
+{
+"id": "lantern_shark",
+"name": "Lantern Shark",
+"fish": "lantern_shark",
+"pay": 50,
+"text": "A small shark with a small lamp. It means well."
+},
+{
+"id": "arapaima",
+"name": "Arapaima",
+"fish": "arapaima",
+"pay": 50,
+"text": "It breathes air, and it would like you to know."
+},
+{
+"id": "deep_choir",
+"name": "Deep Choir",
+"fish": "deep_choir",
+"pay": 60,
+"text": "On quiet nights the hydrophone beside it still picks up a chord."
+},
+{
+"id": "sky_trout",
+"name": "Sky Trout",
+"fish": "sky_trout",
+"pay": 60,
+"text": "Found in the lakes of the floating isles. How it got there is on the next sign. There is no next sign."
+}
+]
+},
+{
+"id": "pictures",
+"name": "Seen and let go",
+"path": "naturalist",
+"color": "#ffd36b",
+"at": [
+292.73,
+150.0,
+276.36
+],
+"yaw": 4.206,
+"pieces": [
+{
+"id": "blue_whale",
+"name": "Blue Whale",
+"photo": "blue_whale",
+"stars": 2,
+"pay": 50,
+"text": "The frame is the largest one we had."
+},
+{
+"id": "polar_bear",
+"name": "Polar Bear",
+"photo": "polar_bear",
+"stars": 2,
+"pay": 35,
+"text": "The photographer is fine. We asked."
+},
+{
+"id": "panda",
+"name": "Panda",
+"photo": "panda",
+"stars": 2,
+"pay": 30,
+"text": "Forty pictures were handed in. It is eating in all of them."
+},
+{
+"id": "giraffe",
+"name": "Giraffe",
+"photo": "giraffe",
+"stars": 2,
+"pay": 25,
+"text": "Hung upright."
+},
+{
+"id": "glass_fox",
+"name": "Glass Fox",
+"photo": "glass_fox",
+"stars": 2,
+"pay": 40,
+"text": "Look for the edge of its tail. No, further left."
+},
+{
+"id": "sail_ray",
+"name": "Sail Ray",
+"photo": "sail_ray",
+"stars": 2,
+"pay": 40,
+"text": "It passed over the diver like a slow roof."
+}
+]
+},
+{
+"id": "things",
+"name": "Made by hand",
+"path": "architect",
+"color": "#ffb27a",
+"at": [
+296.27,
+150.0,
+266.04
+],
+"yaw": 4.468,
+"pieces": [
+{
+"id": "tea_set",
+"name": "Tea set",
+"item": "tea_set",
+"n": 1,
+"pay": 20,
+"text": "Every species on this station has invented tea. Quill keeps a list."
+},
+{
+"id": "telescope",
+"name": "Telescope",
+"item": "telescope",
+"n": 1,
+"pay": 35,
+"text": "Pointed at a wall. The wall is flattered."
+},
+{
+"id": "wall_clock",
+"name": "Clock",
+"item": "wall_clock",
+"n": 1,
+"pay": 20,
+"text": "Shows the time in one town on Earth, whichever it was."
+},
+{
+"id": "vase",
+"name": "Vase",
+"item": "vase",
+"n": 1,
+"pay": 20,
+"text": "The first thing anybody makes when nothing is urgent."
+},
+{
+"id": "piano",
+"name": "Piano",
+"item": "piano",
+"n": 1,
+"pay": 45,
+"text": "Please do. Quietly."
+},
+{
+"id": "desk_globe",
+"name": "Globe",
+"item": "desk_globe",
+"n": 1,
+"pay": 30,
+"text": "You can put a finger on the place you came from. Most visitors do."
+}
+]
+}
+]
+}

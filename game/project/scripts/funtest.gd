@@ -12,6 +12,10 @@ func _ready() -> void:
 	s.set_process(false)
 	calls()
 	events()
+	treasure()
+	photos()
+	fishing()
+	museum()
 	print("RESULT %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -24,7 +28,9 @@ func pass_(sec: float) -> void: ## seconds go by for the parts of this test
 		s.time += 0.5
 		for n in ["spots", "calls", "events", "fish", "photo", "treasure", "museum"]:
 			var q = s.part(n)
-			if q: q.slow(0.5)
+			if q:
+				q.slow(0.5)
+				q.step(0.2)
 
 func calls() -> void:
 	var c = s.part("calls")
@@ -151,6 +157,149 @@ func events() -> void:
 	pass_(600.0)
 	ok("what nobody takes is gone again", v.now.is_empty() and s.part("spots").things.keys().filter(func(k): return k.begins_with("event")).is_empty())
 
+func alone(id: String, peer: int, at: Array) -> Dictionary: ## a new player, and nobody else
+	for q in s.players.values(): s.by_id.erase(q.id)
+	s.players.clear()
+	s.sent.clear()
+	var p := player(id, peer)
+	put(p, 0, at)
+	for i in 36: p.inv[i] = null
+	return p
+func hold(p: Dictionary, item: String) -> void:
+	p.slot = 0
+	p.inv[0] = [item, 1, 0]
+
+func treasure() -> void:
+	var t = s.part("treasure")
+	var g := Quests.place("earth_kiti")
+	var dan := alone("Dan", 6, [g.x + 420.0, 100.0, float(g.z)])
+	for i in 9: t.draw(dan)
+	var maps: Array = t.mine(dan).maps
+	ok("five maps are the most one can carry", maps.size() == 5, maps.size())
+	var bad := []
+	for m in maps:
+		var far := Vector2(Space.wrap_dx(Data.planets[0], m.x - dan.pos[0]), m.z - dan.pos[2]).length()
+		if far < 250 or far > 1000: bad.append("%d away" % far)
+		if s.world(0).height(int(m.x), int(m.z)) <= Space.SEA: bad.append("under water")
+	ok("they lead to dry land that can be walked to", bad.is_empty(), bad)
+	var m: Dictionary = maps[0]
+	var id: String = t._name(dan, m.id)
+	pass_(3)
+	ok("from far away there is nothing to see", not s.part("spots").things.has(id))
+	put(dan, 0, [m.x + 20.0, 100.0, m.z])
+	pass_(3)
+	ok("close by the ground looks turned over", s.part("spots").things.has(id))
+	var k: Dictionary = s.part("spots").things.get(id, {})
+	var had: int = dan.credits
+	t.spot(dan, k)
+	ok("bare hands do not dig", int(m.dug) == 0 and heard("Dan", "tip").size() == 1)
+	hold(dan, "iron_shovel")
+	t.spot(dan, k)
+	t.spot(dan, k)
+	ok("not faster than a shovel can", int(m.dug) == 1)
+	for i in 2:
+		s.time += 1.0
+		t.spot(dan, k)
+	ok("three goes and it is there", maps.size() == 4 and dan.credits - had >= 60 and dan.credits - had <= 150, dan.credits - had)
+	t.spot(dan, k)
+	ok("only once", maps.size() == 4)
+	for x in t.LOOT: if not Data.items.has(x[0]): bad.append(x[0])
+	ok("what lies there exists", bad.is_empty(), bad)
+
+func photos() -> void:
+	var f = s.part("photo")
+	var g := Quests.place("earth_kiti")
+	var x: float = g.x + 420.0
+	var eva := alone("Eva", 7, [x, 250.0, float(g.z)]) # high in the air, so that no hill is in the way
+	eva.yaw = 0.0
+	eva.pitch = 0.0
+	s.beasts[0] = {}
+	hold(eva, "camera")
+	f.act(eva, "photo_take", [0])
+	ok("the sky is nothing special", heard("Eva", "photo_took") == [{}], heard("Eva", "photo_took"))
+	var cow: int = s.part("creatures").spawn("cow", 0, [x, 250.5, g.z - 4.0])
+	var had: int = eva.credits
+	s.time += 2
+	f.act(eva, "photo_take", [0])
+	var got: Dictionary = heard("Eva", "photo_took")[-1]
+	ok("a cow four blocks ahead is a good picture", got.get("id") == "cow" and got.stars == 3 and got.first, got)
+	ok("and pays a little", eva.credits - had > 0 and eva.credits - had <= 25, eva.credits - had)
+	had = eva.credits
+	s.time += 2
+	f.act(eva, "photo_take", [0])
+	ok("the same picture again pays nothing", eva.credits == had)
+	s.beasts[0][cow].z = g.z - 40.0
+	var far: Dictionary = f.subject(eva, 1.0)
+	var near_: Dictionary = f.subject(eva, 4.0)
+	ok("zoom brings it closer", far.is_empty() or far.stars < near_.get("stars", 0), [far, near_])
+	eva.yaw = PI
+	ok("nothing behind one's back", f.subject(eva, 1.0).is_empty())
+	hold(eva, "bread")
+	s.time += 2
+	s.sent.clear()
+	f.act(eva, "photo_take", [0])
+	ok("bread takes no pictures", s.sent.is_empty())
+
+func fishing() -> void:
+	var f = s.part("fish")
+	var at := _sea()
+	var fay := alone("Fay", 8, [at[0], Space.SEA + 2.0, at[2]])
+	var water := [at[0] + 6.0, Space.SEA + 0.5, at[2]]
+	s.world(0).ensure(int(floor(water[0])) >> 5, int(floor(water[2])) >> 5)
+	while not Fishes.water(s.world(0), int(floor(water[0])), int(floor(water[1])), int(floor(water[2]))) and water[1] > 60: water[1] -= 1.0
+	f.act(fay, "fish_cast", [water])
+	ok("no rod, no line", f.lines.is_empty())
+	hold(fay, "fishing_rod")
+	f.act(fay, "fish_cast", [[water[0], water[1] + 30.0, water[2]]])
+	ok("no fishing in the air", f.lines.is_empty())
+	f.act(fay, "fish_cast", [water])
+	ok("the line is out", f.lines.size() == 1, water)
+	f.act(fay, "fish_pull", [])
+	ok("too early and it comes back empty", f.lines.is_empty())
+	f.dice.seed = 11
+	var kinds_ := {}
+	var worth: int = fay.credits
+	var waited := 0.0
+	var cheat := 0
+	for i in 400:
+		f.act(fay, "fish_cast", [water])
+		var l: Dictionary = f.lines[8]
+		waited += l.at - s.time
+		s.time = l.at + 0.1
+		f.step(0.2)
+		f.act(fay, "fish_pull", [])
+		if l.get("fight", 0) > 0:
+			if i % 20 == 0:
+				f.act(fay, "fish_end", [true])
+				if heard("Fay", "fish_got").size() > i: cheat += 1
+				f.act(fay, "fish_cast", [water])
+				f.act(fay, "fish_pull", [])
+				continue
+			s.time += 4.0
+			waited += 4.0
+			f.act(fay, "fish_end", [true])
+		kinds_[l.what] = kinds_.get(l.what, 0) + 1
+		for j in range(1, 36): fay.inv[j] = null
+	var got: Array = heard("Fay", "fish_got")
+	ok("nobody lands a big one at once", cheat == 0)
+	ok("fish, junk, bottles and boxes come out", kinds_.size() == 4 and kinds_.fish > 300, kinds_)
+	ok("the log knows them", f.mine(fay).log.size() >= 4 and f.best.size() == f.mine(fay).log.size(), f.mine(fay).log)
+	print("fishing: %d credits in %d minutes besides the fish" % [fay.credits - worth, int(waited / 60)])
+	ok("it is no gold mine", (fay.credits - worth) / (waited / 3600.0) < 400, "%d an hour" % int((fay.credits - worth) / (waited / 3600.0)))
+	ok("a contest took place", not heard("Fay", "news").filter(func(d): return "contest" in str(d)).is_empty() or s.sent.any(func(t): return "contest" in str(t[2])))
+	var bad := []
+	for x in Fishes.list: if x.cm[0] >= x.cm[1] or x.rare < 1 or x.rare > 4: bad.append(x.id)
+	ok("every fish makes sense", bad.is_empty(), bad)
+	# the pull can be won by somebody who lets go in time, and lost by somebody who never does
+	for fight in [1, 2, 3]:
+		var st := {"near": 1.0, "strain": 0.15}
+		var t := 0.0
+		var dumb := {"near": 1.0, "strain": 0.15}
+		while t < 60 and Fishes.pull(st, fight, st.strain < 0.7 and fmod(t, 2.2) > 0.7, fmod(t, 2.2) < 0.7, 0.05): t += 0.05
+		var t2 := 0.0
+		while t2 < 60 and Fishes.pull(dumb, fight, true, fmod(t2, 2.2) < 0.7, 0.05): t2 += 0.05
+		ok("pull %d can be won" % fight, st.near <= 0.0, "%.1f s, holding on: %s after %.1f s" % [t, "won" if dumb.near <= 0 else "lost", t2])
+
 func _sea() -> Array:
 	var w = s.world(0)
 	for i in 4000:
@@ -158,3 +307,71 @@ func _sea() -> Array:
 		var z := int(Data.planets[0].depth) / 2 + (i * 131) % 20000 - 10000
 		if w.height(x, z) < Space.SEA - 14 and w.height(x + 260, z) < Space.SEA - 10 and w.height(x - 260, z) < Space.SEA - 10: return [float(x), Space.SEA + 1.0, float(z)]
 	return []
+
+func museum() -> void:
+	var m = s.part("museum")
+	var spots: Dictionary = s.part("spots").things
+	var b := Station.body()
+	var bad := []
+	var w: GlobeWorld = s.world(b)
+	for t in Museum.stands.values():
+		var a: Array = t.at
+		for q in [[0.0, 0.0], [1.5, 0.0], [-1.5, 0.0]]:
+			var x := int(floor(a[0] + cos(t.yaw) * q[0]))
+			var z := int(floor(a[2] - sin(t.yaw) * q[0]))
+			w.ensure(x >> 5, z >> 5)
+			if w.get_block(x, int(a[1]), z) != 0 or w.get_block(x, int(a[1]) + 1, z) != 0: bad.append("%s is in a wall" % t.id)
+			if w.get_block(x, int(a[1]) - 1, z) == 0: bad.append("%s hangs in the air" % t.id)
+		for i in range(0, 900, 6):
+			for who in AlienRound.everybody():
+				who.go(float(i))
+				if Vector3(a[0], a[1], a[2]).distance_to(who.pos) < 1.5: bad.append("%s walks into %s" % [who.id, t.id])
+		if not spots.has("museum:" + t.id): bad.append(t.id + " is missing")
+	ok("every stand is on open floor and in nobody's way", bad.is_empty(), bad.slice(0, 6))
+	for e in Museum.pieces.values():
+		if e.has("item") and not Data.items.has(e.item): bad.append(e.item)
+		if e.has("fish") and not Fishes.by_id.has(e.fish): bad.append(e.fish)
+		if e.has("photo") and not Data.animal_by_id.has(e.photo): bad.append(e.photo)
+	ok("everything the museum wants exists", bad.is_empty(), bad)
+	var at: Array = Museum.stands.stones.at
+	var gus := alone("Gus", 9, [at[0], at[1], at[2] - 3.0])
+	put(gus, b, [at[0], at[1], at[2] - 3.0])
+	m.act(gus, "museum_give", ["diamond"])
+	ok("nothing comes of empty hands", m.given.is_empty())
+	s.give(gus, "diamond", 3)
+	put(gus, b, [at[0], at[1], at[2] - 60.0])
+	m.act(gus, "museum_give", ["diamond"])
+	ok("and nothing from far away", m.given.is_empty())
+	put(gus, b, [at[0], at[1], at[2] - 3.0])
+	var had: int = gus.credits
+	m.act(gus, "museum_give", ["diamond"])
+	m.act(gus, "museum_give", ["diamond"])
+	ok("the first piece pays once and keeps the name", m.given.diamond.by == "Gus" and gus.credits - had == 30 and Game.count_of(gus.inv, "diamond") == 2, gus.credits - had)
+	ok("one sees it on the stand", spots["museum:stones"].kind == "stand:stones:100000")
+	var hal := player("Hal", 10)
+	put(hal, b, gus.pos)
+	s.give(hal, "diamond", 1)
+	had = hal.credits
+	m.act(hal, "museum_give", ["diamond"])
+	ok("the second gets half, the name stays", m.given.diamond.by == "Gus" and int(m.given.diamond.n) == 2 and hal.credits - had == 15)
+	put(gus, b, Museum.stands.sea.at)
+	m.act(gus, "museum_give", ["oarfish"])
+	ok("no fish without having caught it", not m.given.has("oarfish"))
+	s.part("fish").mine(gus).log["oarfish"] = [1, 400.0]
+	m.act(gus, "museum_give", ["oarfish"])
+	put(gus, b, Museum.stands.pictures.at)
+	s.part("photo").mine(gus).guide["panda"] = 1
+	m.act(gus, "museum_give", ["panda"])
+	var blurred: bool = not m.given.has("panda")
+	s.part("photo").mine(gus).guide["panda"] = 2
+	m.act(gus, "museum_give", ["panda"])
+	ok("fish and pictures count too, blurred ones do not", m.given.has("oarfish") and blurred and m.given.has("panda"))
+	put(gus, b, gus.pos)
+	gus.pos = Museum.stands.stones.at.duplicate()
+	for e in Museum.stands.stones.pieces:
+		s.give(gus, e.item, int(e.n))
+		m.act(gus, "museum_give", [e.id])
+	ok("a full stand is news for everybody", heard("Hal", "alert").any(func(d): return str(d).contains("complete")) and spots["museum:stones"].kind == "stand:stones:111111")
+	var total := 0
+	for e in Museum.pieces.values(): total += int(e.pay)
+	ok("the whole museum pays less than two days of work", total < 1300, total)
