@@ -238,7 +238,7 @@ func TestRelease(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "lib", "a.pck"), []byte("0123456789"), 0o644)
 	os.MkdirAll(filepath.Join(dir, "server_data"), 0o755)
 	os.WriteFile(filepath.Join(dir, "server_data", "world.db"), []byte("private"), 0o644)
-	o := releaseOpts{"game", "windows", "0.1.0", "Globe.exe", dir, "", filepath.Join(e.st.dir, "k")}
+	o := releaseOpts{product: "game", platform: "windows", version: "0.1.0", exe: "Globe.exe", dir: dir, key: filepath.Join(e.st.dir, "k")}
 	for want := 1; want <= 2; want++ {
 		if r, err := publishRelease(e.st.dir, o); err != nil || r.Build != want {
 			t.Fatal(r, err)

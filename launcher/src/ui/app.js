@@ -1,6 +1,5 @@
-import { Planet, paintSky } from './planet.js';
-import { WorldMap } from './world.js';
-import { MapView } from './mapview.js';
+import { Scene } from './space/scene.js';
+import { Discoveries } from './space/discoveries.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, ...kids) => { const e = document.createElement(tag); if (text != null) e.textContent = text; e.append(...kids); return e; };
@@ -8,13 +7,7 @@ const call = async (name, ...args) => { const r = await window.globe.call(name, 
 const num = new Intl.NumberFormat();
 const day = (s, year) => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) });
 
-const planet = new Planet($('planet'));
-const view = new MapView($('map'));
-let S, page = null, worlds = [], worldId = null, running = false, visit = 0;
-
-const sky = () => paintSky($('sky'));
-sky();
-let skyTimer; addEventListener('resize', () => { clearTimeout(skyTimer); skyTimer = setTimeout(sky, 80); });
+let S, page = null, seen = new Map(), running = false, visit = 0, scene = null;
 
 // ---- pages ----
 const pages = ['home', 'map', 'news', 'profile', 'settings'];
@@ -22,7 +15,11 @@ function go(to) {
   page = to;
   for (const p of pages) $(`page-${p}`).hidden = p !== to;
   for (const b of document.querySelectorAll('header [data-page]')) if (b.dataset.page === to) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-  $('planet').hidden = to !== 'home' && to !== null; planet.shown = !$('planet').hidden;
+  document.body.classList.toggle('on-map', to === 'map');
+  $('space').tabIndex = to === 'map' ? 0 : -1;
+  if (scene) {
+    if (to === 'map') { $('space').setAttribute('role', 'application'); $('space').setAttribute('aria-label', 'Map of the worlds. Arrow keys turn the view, plus and minus zoom, Escape goes further out.'); $('space').removeAttribute('aria-hidden'); scene.map(); } else { $('space').setAttribute('aria-hidden', 'true'); scene.home(to && to !== 'home' ? 'aside' : 'home'); }
+  }
   $('page-settings').classList.toggle('in', S.signedIn);
   $('settings-back').hidden = S.signedIn;
   $('gate').hidden = S.signedIn || to === 'settings';
@@ -32,7 +29,6 @@ function go(to) {
   if (to === 'map') loadMap();
   if (to === 'news') loadNews();
   if (to === 'profile') loadProfile();
-  if (to === 'settings') { $('f-url').value = S.backendUrl; $('s-note').textContent = ''; $('s-note').className = ''; }
 }
 for (const b of document.querySelectorAll('[data-page]')) b.addEventListener('click', () => go(b.dataset.page));
 
@@ -75,12 +71,12 @@ $('code-dialog').addEventListener('cancel', (e) => e.preventDefault()); // it is
 function enter() {
   $('who').textContent = S.username;
   $('hello').textContent = `Welcome, ${S.username}`;
-  worlds = []; worldId = null; planet.show(null);
+  seen = new Map(); scene?.setData(seen);
   go('home');
 }
 function leave(message) {
   Object.assign(S, { signedIn: false, username: null });
-  worlds = []; worldId = null; view.open(null); view.places.clear(); planet.show(null);
+  seen = new Map(); scene?.setData(seen); showWhere(null);
   go(null); setMode('in');
   $('auth-error').textContent = message ?? '';
 }
@@ -130,16 +126,6 @@ $('play').onclick = async () => {
 $('pause').onclick = () => call('pause');
 $('repair').onclick = async () => { await call('repair'); if (S.signedIn) go('home'); };
 $('open-folder').onclick = () => call('openGameFolder');
-$('backend').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const n = $('s-note');
-  try {
-    const next = await call('setBackend', $('f-url').value), changed = next !== S.backendUrl;
-    S.backendUrl = next; $('f-url').value = next;
-    if (changed && S.signedIn) return leave();
-    n.className = ''; n.textContent = 'Address saved.';
-  } catch (x) { n.className = 'error'; n.textContent = x.message; }
-});
 const showLauncher = (l) => { $('banner').hidden = !l; if (l) $('banner').firstElementChild.textContent = `Launcher ${l.version} is ready.`; };
 window.globe.on('launcher', showLauncher);
 $('banner-go').onclick = async () => { try { await call('applyLauncher'); } catch (x) { $('banner').firstElementChild.textContent = x.message; } };
@@ -188,38 +174,75 @@ async function loadNews() {
   }) : [el('p', 'No news yet.')]));
 }
 
-// ---- map ----
+// ---- the worlds ----
+const body = (id) => scene?.body(id);
+/** The solar system from the backend: where everything is, how far it has turned, and pictures of it. */
+function showSpace(d) {
+  if (!scene || !d) return;
+  if (d.universe && scene.setUniverse(d.universe)) buildDock();
+  scene.setTime(d.time);
+  for (const [id, sha] of Object.entries(d.orbits ?? {})) scene.setPicture(id, `orbit/${sha}.png`);
+  for (const [id, sha] of Object.entries(d.glows ?? {})) scene.setGlow(id, `orbit/${sha}.png`);
+}
+const loadSpace = async () => { try { showSpace(await call('space')); } catch { /* the last known one stays */ } };
+
 async function loadMap() {
   const me = ++visit, name = S.username;
   try {
-    const r = await call('worlds'), profile = await call('me');
-    if (S.username !== name) return;
-    worlds = r.worlds.map((w) => Object.assign(worlds.find((x) => x.id === w.id && x.width === w.width && x.depth === w.depth) ?? new WorldMap(w, r.cell_blocks), { cells: w.cells, name: w.name }));
-    worldId = worlds.some((w) => w.id === worldId) ? worldId : (worlds.find((w) => w.id === profile.world) ?? worlds[0])?.id ?? null;
-    const w = worlds.find((x) => x.id === worldId);
-    if (w) { const v = w.version; await w.refresh(); if (S.username !== name || me !== visit) return; if (w.version !== v || planet.world !== w) { planet.world = w; planet.show(w); } }
-    $('mapped').textContent = w ? `You've uncovered ${num.format(w.cells)} ${w.cells === 1 ? 'area' : 'areas'} of ${w.name}.` : 'Your map is all clouds. Explore to clear it.';
-    if (page === 'map') showWorlds();
-    $('map-note').textContent = w ? '' : 'Your map is all clouds. Places appear here as you discover them in the game.';
-  } catch (x) {
-    if (S.signedIn) { $('map-note').textContent = x.message; $('mapped').textContent = ''; }
+    const [r, profile] = await Promise.all([call('worlds'), call('me')]);
+    if (S.username !== name || me !== visit) return;
+    const next = new Map(r.worlds.map((w) => {
+      const old = seen.get(w.id);
+      return [w.id, Object.assign(old && old.width === w.width && old.depth === w.depth ? old : new Discoveries(w, r.cell_blocks), { cells: w.cells, name: w.name })];
+    }));
+    await Promise.all([...next.values()].map((w) => w.refresh()));
+    if (S.username !== name || me !== visit) return;
+    seen = next; scene?.setData(seen);
+    if (profile.globe && scene?.homeId !== profile.globe && page !== 'map') scene?.home(page && page !== 'home' ? 'aside' : 'home', profile.globe);
+    showWhere(profile); $('map-note').textContent = '';
+  } catch (x) { if (S.signedIn) $('map-note').textContent = x.message; }
+  showCard();
+}
+const areas = (w) => `${num.format(w.cells)} ${w.cells === 1 ? 'area' : 'areas'}`;
+function showWhere(profile) {
+  const b = body(profile?.globe ?? scene?.homeId), w = b && seen.get(b.id), at = profile?.world && profile.world !== b?.id ? body(profile.world) : null;
+  $('w-name').textContent = b?.name ?? 'Your map';
+  $('mapped').textContent = at ? `You're docked at ${at.name}.` : w ? `You've uncovered ${areas(w)} here.` : "You haven't landed anywhere yet.";
+}
+
+let current = null; // the world the map is on, or null for all of them
+function showCard() {
+  const b = body(current), w = b && seen.get(b.id), spots = w ? w.places.filter((p) => p.kind !== 'planet').length : 0;
+  $('c-name').textContent = b ? b.name : 'All worlds';
+  $('c-tag').textContent = b ? b.tagline : 'Pick a world to fly to it.';
+  $('c-seen').textContent = !b ? '' : w ? `You've uncovered ${areas(w)}${spots ? ` and found ${spots} ${spots === 1 ? 'place' : 'places'}` : ''}.` : "You haven't been here yet.";
+  $('find-me').hidden = ![...seen.values()].some((x) => x.you);
+  for (const n of $('dock').querySelectorAll('[data-id]')) {
+    n.setAttribute('aria-current', n.dataset.id === (current ?? '')); n.classList.toggle('you', !!seen.get(n.dataset.id)?.you);
   }
-  $('map-note').hidden = !$('map-note').textContent; $('mapped').hidden = !$('mapped').textContent;
+  const top = b?.home ?? b?.id;
+  for (const n of $('dock').querySelectorAll('.system')) n.classList.toggle('open', n.dataset.system === top);
 }
-function showWorlds() {
-  const w = worlds.find((x) => x.id === worldId) ?? null;
-  $('worlds').hidden = !w; $('map-tools').hidden = !w;
-  $('worlds').replaceChildren(...worlds.map((x) => {
-    const b = el('button', x.name); b.setAttribute('aria-pressed', x.id === worldId);
-    b.onclick = () => { worldId = x.id; loadMap(); };
-    return b;
+function buildDock() {
+  const orbs = [], orb = (b, px) => {
+    const c = el('canvas'), k = Math.ceil(px * Math.max(1.5, devicePixelRatio)), n = el('button', null, Object.assign(el('span', null, c), { className: 'ball' }), el('span', b.kind === 'station' ? b.name.replace(/ Station$/, '') : b.name));
+    c.width = c.height = k; n.dataset.id = b.id; n.onclick = () => scene.goTo(b.id); orbs.push({ id: b.id, canvas: c });
+    return n;
+  };
+  const all = el('button'); all.dataset.id = ''; all.onclick = () => scene.universe();
+  all.innerHTML = '<span class="ball"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="4.5" fill="#ffb14a" stroke="none"/><ellipse cx="22" cy="22" rx="11.5" ry="6"/><ellipse cx="22" cy="22" rx="19" ry="11"/><circle cx="33" cy="20.4" r="2.4" fill="#6fd6ff" stroke="none"/><circle cx="7.5" cy="29" r="2.8" fill="#a6b9de" stroke="none"/></svg></span><span>All worlds</span>';
+  $('dock').replaceChildren(all, ...scene.u.planets.map((p) => {
+    const s = el('div', null, orb(p, 44)); s.className = 'system'; s.dataset.system = p.id;
+    if (p.children.length) { const m = el('div', null, el('div', null, ...p.children.map((c) => orb(c, 28)))); m.className = 'moons'; s.append(m); }
+    return s;
   }));
-  $('find-me').hidden = !w?.you;
-  if (view.world !== w) view.open(w); else view.draw();
+  scene.setOrbs(orbs); showCard();
 }
-$('zoom-in').onclick = () => view.zoom(1.5);
-$('zoom-out').onclick = () => view.zoom(1 / 1.5);
-$('find-me').onclick = () => view.home();
+$('zoom-in').onclick = () => scene?.zoom(0.55);
+$('zoom-out').onclick = () => scene?.zoom(1 / 0.55);
+$('find-me').onclick = () => scene?.findMe();
+$('open-map').onclick = () => go('map');
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && page === 'map' && !scene?.back()) go('home'); });
 
 // ---- profile ----
 async function loadProfile() {
@@ -236,8 +259,18 @@ async function loadProfile() {
 // ---- start ----
 S = (await window.globe.call('start')).ok;
 running = S.running;
+try {
+  scene = new Scene($('space'), $('tags'), {
+    focus: (id) => { current = id; if (scene) showCard(); },
+    pick: (id) => { if (page === 'map') scene.goTo(id); else if (page === 'home') { go('map'); if (id !== scene.focus) scene.goTo(id); } },
+  });
+  buildDock(); showSpace(S.space); if (S.space.globe) scene.home('home', S.space.globe, true);
+} catch (e) { console.error(e); scene = null; document.body.classList.add('no-3d'); $('c-tag').textContent = "This computer can't draw the map. Updating your graphics driver may help."; $('dock').hidden = $('map-tools').hidden = true; }
 $('s-version').textContent = `Launcher ${S.version}.${S.remembers ? '' : " This computer has no secure key store, so you'll sign in each time you open the launcher."}`;
-showUpdate(S.update); showLauncher(S.launcher);
+$('s-test').textContent = S.testing ? `Testing with Globe at ${S.testing}` : ''; $('s-test').hidden = !S.testing;
+showUpdate(S.update); showLauncher(S.launcher); showWhere(null);
 if (S.signedIn) enter(); else { go(null); setMode('in'); }
+loadSpace();
 setInterval(() => { if (!document.hidden && S.signedIn && page === 'map') loadMap(); }, 5000);
 setInterval(() => { if (!document.hidden && S.signedIn && page === 'home') { loadServer(); loadMap(); } }, 30000);
+setInterval(() => { if (!document.hidden) loadSpace(); }, 60000);
