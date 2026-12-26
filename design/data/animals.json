@@ -6,7 +6,9 @@
    "name": "Cow",
    "planet": "earth",
    "biomes": [
-    "grassland"
+    "grassland",
+    "flower_meadow",
+    "steppe"
    ],
    "size": [
     0.9,
@@ -39,7 +41,9 @@
    "name": "Sheep",
    "planet": "earth",
    "biomes": [
-    "grassland"
+    "grassland",
+    "flower_meadow",
+    "mountains"
    ],
    "size": [
     0.8,
@@ -72,7 +76,9 @@
    "name": "Pig",
    "planet": "earth",
    "biomes": [
-    "temperate_forest"
+    "temperate_forest",
+    "autumn_forest",
+    "scrubland"
    ],
    "size": [
     0.8,
@@ -100,7 +106,9 @@
    "name": "Chicken",
    "planet": "earth",
    "biomes": [
-    "temperate_forest"
+    "temperate_forest",
+    "cherry_grove",
+    "karst_forest"
    ],
    "size": [
     0.4,
@@ -129,7 +137,10 @@
    "planet": "earth",
    "biomes": [
     "temperate_forest",
-    "taiga"
+    "taiga",
+    "autumn_forest",
+    "redwood_forest",
+    "cherry_grove"
    ],
    "size": [
     0.7,
@@ -162,7 +173,9 @@
    "name": "Horse",
    "planet": "earth",
    "biomes": [
-    "grassland"
+    "grassland",
+    "steppe",
+    "savanna"
    ],
    "size": [
     0.9,
@@ -190,7 +203,10 @@
    "name": "Rabbit",
    "planet": "earth",
    "biomes": [
-    "grassland"
+    "grassland",
+    "flower_meadow",
+    "scrubland",
+    "steppe"
    ],
    "size": [
     0.3,
@@ -219,7 +235,9 @@
    "planet": "earth",
    "biomes": [
     "temperate_forest",
-    "tundra"
+    "tundra",
+    "autumn_forest",
+    "redwood_forest"
    ],
    "size": [
     0.5,
@@ -263,7 +281,9 @@
    "name": "Brown Bear",
    "planet": "earth",
    "biomes": [
-    "taiga"
+    "taiga",
+    "redwood_forest",
+    "autumn_forest"
    ],
    "size": [
     1.2,
@@ -329,7 +349,8 @@
    "name": "Penguin",
    "planet": "earth",
    "biomes": [
-    "ice_cap"
+    "ice_cap",
+    "frozen_sea"
    ],
    "size": [
     0.4,
@@ -384,7 +405,9 @@
    "name": "Camel",
    "planet": "earth",
    "biomes": [
-    "desert"
+    "desert",
+    "oasis",
+    "salt_flat"
    ],
    "size": [
     1.0,
@@ -483,7 +506,8 @@
    "name": "Jaguar",
    "planet": "earth",
    "biomes": [
-    "rainforest"
+    "rainforest",
+    "karst_forest"
    ],
    "size": [
     0.8,
@@ -505,7 +529,10 @@
    "name": "Parrot",
    "planet": "earth",
    "biomes": [
-    "rainforest"
+    "rainforest",
+    "karst_forest",
+    "mangrove",
+    "oasis"
    ],
    "size": [
     0.3,
@@ -527,7 +554,8 @@
    "name": "Frog",
    "planet": "earth",
    "biomes": [
-    "wetland"
+    "wetland",
+    "mangrove"
    ],
    "size": [
     0.3,
@@ -549,7 +577,9 @@
    "name": "Duck",
    "planet": "earth",
    "biomes": [
-    "wetland"
+    "wetland",
+    "oasis",
+    "cherry_grove"
    ],
    "size": [
     0.4,
@@ -577,7 +607,10 @@
    "name": "Mountain Goat",
    "planet": "earth",
    "biomes": [
-    "mountains"
+    "mountains",
+    "scrubland",
+    "canyonlands",
+    "volcanic"
    ],
    "size": [
     0.7,
@@ -655,7 +688,10 @@
    "name": "Salmon",
    "planet": "earth",
    "biomes": [
-    "ocean"
+    "ocean",
+    "kelp_forest",
+    "sea_shelf",
+    "frozen_sea"
    ],
    "size": [
     0.2,
@@ -683,7 +719,8 @@
    "name": "Tuna",
    "planet": "earth",
    "biomes": [
-    "deep_ocean"
+    "deep_ocean",
+    "ocean"
    ],
    "size": [
     0.4,
@@ -711,7 +748,8 @@
    "name": "Clownfish",
    "planet": "earth",
    "biomes": [
-    "coral_reef"
+    "coral_reef",
+    "sea_shelf"
    ],
    "size": [
     0.15,
@@ -739,7 +777,8 @@
    "name": "Dolphin",
    "planet": "earth",
    "biomes": [
-    "ocean"
+    "ocean",
+    "sea_shelf"
    ],
    "size": [
     0.6,
@@ -762,7 +801,8 @@
    "planet": "earth",
    "biomes": [
     "ocean",
-    "coral_reef"
+    "coral_reef",
+    "sea_shelf"
    ],
    "size": [
     1.0,
@@ -807,7 +847,10 @@
    "planet": "oruna",
    "biomes": [
     "amber_plains",
-    "goldleaf_forest"
+    "goldleaf_forest",
+    "lantern_meadow",
+    "pale_forest",
+    "glassleaf_wood"
    ],
    "size": [
     0.7,
@@ -841,7 +884,10 @@
    "name": "Lilac Sheep",
    "planet": "oruna",
    "biomes": [
-    "amber_plains"
+    "amber_plains",
+    "bloom_thicket",
+    "lantern_meadow",
+    "blue_moss"
    ],
    "size": [
     0.8,
@@ -875,7 +921,10 @@
    "name": "Shale Boar",
    "planet": "oruna",
    "biomes": [
-    "goldleaf_forest"
+    "goldleaf_forest",
+    "crimson_grove",
+    "blackwood",
+    "petrified_forest"
    ],
    "size": [
     0.9,
@@ -905,7 +954,9 @@
    "planet": "oruna",
    "biomes": [
     "goldleaf_forest",
-    "domelands"
+    "domelands",
+    "crimson_grove",
+    "sky_isles"
    ],
    "size": [
     0.4,
@@ -935,7 +986,9 @@
    "planet": "oruna",
    "biomes": [
     "crystal_fields",
-    "pale_cap"
+    "pale_cap",
+    "glass_desert",
+    "glassleaf_wood"
    ],
    "size": [
     0.5,
@@ -958,7 +1011,12 @@
    "name": "Shale Goat",
    "planet": "oruna",
    "biomes": [
-    "violet_highlands"
+    "violet_highlands",
+    "mesa_lands",
+    "hex_barrens",
+    "redstone_mountains",
+    "copper_highlands",
+    "obsidian_highlands"
    ],
    "size": [
     0.7,
@@ -987,7 +1045,9 @@
    "name": "Dune Camel",
    "planet": "oruna",
    "biomes": [
-    "rust_desert"
+    "rust_desert",
+    "mesa_lands",
+    "glass_desert"
    ],
    "size": [
     1.0,
@@ -1021,7 +1081,8 @@
    "name": "Glass Crab",
    "planet": "oruna",
    "biomes": [
-    "salt_shore"
+    "salt_shore",
+    "sulfur_basin"
    ],
    "size": [
     0.6,
@@ -1044,7 +1105,8 @@
    "name": "Lantern Salmon",
    "planet": "oruna",
    "biomes": [
-    "shallow_sea"
+    "shallow_sea",
+    "glow_reef"
    ],
    "size": [
     0.2,
@@ -1074,7 +1136,8 @@
    "planet": "oruna",
    "biomes": [
     "shallow_sea",
-    "teal_deep"
+    "teal_deep",
+    "glow_reef"
    ],
    "size": [
     2.2,
@@ -1089,6 +1152,280 @@
    "habitat": "water",
    "drops": [],
    "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "reef_shark",
+   "name": "Reef Shark",
+   "planet": "earth",
+   "biomes": [
+    "coral_reef",
+    "ocean",
+    "sea_shelf"
+   ],
+   "size": [
+    0.7,
+    0.8,
+    2.4
+   ],
+   "color": "#7f8f9c",
+   "color2": "#e8eef2",
+   "body": "shark",
+   "speed": 3.4,
+   "health": 18,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "manta_ray",
+   "name": "Manta Ray",
+   "planet": "earth",
+   "biomes": [
+    "sea_shelf",
+    "deep_ocean",
+    "coral_reef"
+   ],
+   "size": [
+    2.6,
+    0.3,
+    2.0
+   ],
+   "color": "#2c3a4a",
+   "color2": "#e6edf2",
+   "body": "ray",
+   "speed": 2.0,
+   "health": 14,
+   "habitat": "water",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "angelfish",
+   "name": "Angelfish",
+   "planet": "earth",
+   "biomes": [
+    "coral_reef",
+    "kelp_forest"
+   ],
+   "size": [
+    0.12,
+    0.5,
+    0.4
+   ],
+   "color": "#f7d23a",
+   "color2": "#3a6bc8",
+   "body": "fish",
+   "speed": 1.5,
+   "health": 2,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "jellyfish",
+   "name": "Jellyfish",
+   "planet": "earth",
+   "biomes": [
+    "ocean",
+    "deep_ocean",
+    "kelp_forest"
+   ],
+   "size": [
+    0.6,
+    0.9,
+    0.6
+   ],
+   "color": "#f0a8d8",
+   "color2": "#ffffff",
+   "body": "jelly",
+   "speed": 0.5,
+   "health": 3,
+   "habitat": "water",
+   "drops": [],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "squid",
+   "name": "Squid",
+   "planet": "earth",
+   "biomes": [
+    "deep_ocean",
+    "frozen_sea"
+   ],
+   "size": [
+    0.6,
+    0.6,
+    1.8
+   ],
+   "color": "#a8484a",
+   "color2": "#e8b0a0",
+   "body": "squid",
+   "speed": 2.4,
+   "health": 10,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "black_dye",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "seal",
+   "name": "Seal",
+   "planet": "earth",
+   "biomes": [
+    "frozen_sea",
+    "ice_cap"
+   ],
+   "size": [
+    0.7,
+    0.6,
+    1.6
+   ],
+   "color": "#8a8f98",
+   "color2": "#d8dce0",
+   "body": "shark",
+   "speed": 2.0,
+   "health": 12,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 2,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
+   "priority": 2
+  },
+  {
+   "id": "bison",
+   "name": "Bison",
+   "planet": "earth",
+   "biomes": [
+    "steppe",
+    "grassland"
+   ],
+   "size": [
+    1.1,
+    1.8,
+    2.2
+   ],
+   "color": "#4a3322",
+   "color2": "#2a1c12",
+   "body": "quadruped",
+   "speed": 2.2,
+   "health": 24,
+   "habitat": "land",
+   "drops": [
+    {
+     "item": "raw_meat",
+     "count": 4,
+     "chance": 1.0
+    },
+    {
+     "item": "leather",
+     "count": 1,
+     "chance": 0.7
+    }
+   ],
+   "flees": false,
+   "priority": 2
+  },
+  {
+   "id": "panda",
+   "name": "Panda",
+   "planet": "earth",
+   "biomes": [
+    "karst_forest"
+   ],
+   "size": [
+    1.0,
+    1.2,
+    1.5
+   ],
+   "color": "#f2f0ea",
+   "color2": "#22222a",
+   "body": "quadruped",
+   "speed": 1.2,
+   "health": 18,
+   "habitat": "land",
+   "drops": [],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "glow_jelly",
+   "name": "Lantern Jelly",
+   "planet": "oruna",
+   "biomes": [
+    "teal_deep",
+    "glow_reef",
+    "shallow_sea"
+   ],
+   "size": [
+    0.9,
+    1.2,
+    0.9
+   ],
+   "color": "#6ff0e0",
+   "color2": "#d35cff",
+   "body": "jelly",
+   "speed": 0.5,
+   "health": 5,
+   "habitat": "water",
+   "drops": [],
+   "flees": true,
+   "priority": 1
+  },
+  {
+   "id": "ember_eel",
+   "name": "Ember Eel",
+   "planet": "oruna",
+   "biomes": [
+    "teal_deep",
+    "glow_reef"
+   ],
+   "size": [
+    0.3,
+    0.3,
+    2.6
+   ],
+   "color": "#5a2030",
+   "color2": "#ff8a3a",
+   "body": "squid",
+   "speed": 2.6,
+   "health": 10,
+   "habitat": "water",
+   "drops": [
+    {
+     "item": "raw_fish",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flees": true,
    "priority": 2
   }
  ]

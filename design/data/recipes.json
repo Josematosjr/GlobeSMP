@@ -77,6 +77,96 @@
    "time": 0
   },
   {
+   "id": "cherry_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "cherry_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "cherry_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "maple_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "maple_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "maple_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "redwood_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "redwood_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "redwood_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "mangrove_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "mangrove_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "mangrove_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "cypress_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "cypress_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "cypress_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "bamboo_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "bamboo_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "bamboo_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
    "id": "goldleaf_planks",
    "station": "hand",
    "in": [
@@ -102,6 +192,36 @@
    ],
    "out": {
     "item": "duskwood_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "crimson_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "crimson_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "crimson_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "glowcap_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "glowcap_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "glowcap_planks",
     "count": 4
    },
    "time": 0
@@ -1550,6 +1670,1786 @@
    ],
    "out": {
     "item": "ship_pelican",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_granite",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "granite",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_granite",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "granite_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_granite",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "granite_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_marble",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "marble",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_marble",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "marble_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_marble",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "marble_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_basalt",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "basalt",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_basalt",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "basalt_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_basalt",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "basalt_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_limestone",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "limestone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_limestone",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "limestone_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_limestone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "limestone_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_slate",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "slate",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_slate",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "slate_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_slate",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "slate_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_hexstone",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "hexstone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_hexstone",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "hexstone_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_hexstone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "hexstone_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_moonstone",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "moonstone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_moonstone",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "moonstone_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_moonstone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "moonstone_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_ash_rock",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "ash_rock",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_ash_rock",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "ash_rock_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_ash_rock",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "ash_rock_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "polished_rime_rock",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "rime_rock",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "polished_rime_rock",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "rime_rock_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "polished_rime_rock",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "rime_rock_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "sandstone_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "sandstone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "sandstone_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "red_sandstone_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "red_sandstone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "red_sandstone_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "ochre_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "ochre_rock",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "ochre_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "plum_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "plum_rock",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "plum_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "ice_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "blue_ice",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "ice_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "sandstone",
+   "station": "hand",
+   "in": [
+    {
+     "item": "sand",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "sandstone",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "red_sandstone",
+   "station": "hand",
+   "in": [
+    {
+     "item": "red_sand",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "red_sandstone",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "packed_snow",
+   "station": "hand",
+   "in": [
+    {
+     "item": "snow_block",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "packed_snow",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "clear_ice",
+   "station": "hand",
+   "in": [
+    {
+     "item": "ice",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "clear_ice",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "mossy_cobblestone",
+   "station": "hand",
+   "in": [
+    {
+     "item": "cobblestone",
+     "count": 1
+    },
+    {
+     "item": "moss_block",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "mossy_cobblestone",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "mossy_bricks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "stone_bricks",
+     "count": 1
+    },
+    {
+     "item": "moss_block",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "mossy_bricks",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "marble_pillar",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "marble",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "marble_pillar",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "obsidian_tiles",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "obsidian",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "obsidian_tiles",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "path_stones",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "gravel",
+     "count": 2
+    },
+    {
+     "item": "#cobble",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "path_stones",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "coarse_dirt",
+   "station": "hand",
+   "in": [
+    {
+     "item": "dirt",
+     "count": 1
+    },
+    {
+     "item": "gravel",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "coarse_dirt",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "slate_roof",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "slate",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "slate_roof",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "red_roof",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "clay_brick",
+     "count": 4
+    },
+    {
+     "item": "red_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "red_roof",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "blue_roof",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "clay_brick",
+     "count": 4
+    },
+    {
+     "item": "blue_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "blue_roof",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "green_roof",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "clay_brick",
+     "count": 4
+    },
+    {
+     "item": "green_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "green_roof",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "alloy_ingot",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 1
+    },
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "alloy_ingot",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "alloy_block",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "alloy_ingot",
+     "count": 9
+    }
+   ],
+   "out": {
+    "item": "alloy_block",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "alloy_ingot_from_block",
+   "station": "hand",
+   "in": [
+    {
+     "item": "alloy_block",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "alloy_ingot",
+    "count": 9
+   },
+   "time": 0
+  },
+  {
+   "id": "metal_panel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "alloy_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "metal_panel",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "metal_grate",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "metal_grate",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "orange_trim",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "metal_panel",
+     "count": 4
+    },
+    {
+     "item": "orange_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "orange_trim",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "navy_panel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "metal_panel",
+     "count": 4
+    },
+    {
+     "item": "blue_dye",
+     "count": 1
+    },
+    {
+     "item": "black_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "navy_panel",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "lantern",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 1
+    },
+    {
+     "item": "iron_ingot",
+     "count": 1
+    },
+    {
+     "item": "torch",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "lantern",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "azure_lamp",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "item": "crystal_shard",
+     "count": 2
+    },
+    {
+     "item": "blue_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "azure_lamp",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "amber_lamp",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "item": "crystal_shard",
+     "count": 2
+    },
+    {
+     "item": "orange_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "amber_lamp",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "energy_block",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "crystal_shard",
+     "count": 6
+    },
+    {
+     "item": "alloy_ingot",
+     "count": 1
+    },
+    {
+     "item": "glass",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "energy_block",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "red_awning",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 2
+    },
+    {
+     "item": "red_dye",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "red_awning",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "blue_awning",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 2
+    },
+    {
+     "item": "blue_dye",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "blue_awning",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "gold_awning",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 2
+    },
+    {
+     "item": "yellow_dye",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "gold_awning",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "navy_banner",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 2
+    },
+    {
+     "item": "blue_dye",
+     "count": 1
+    },
+    {
+     "item": "yellow_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "navy_banner",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "paper",
+   "station": "hand",
+   "in": [
+    {
+     "item": "reeds",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "paper",
+    "count": 3
+   },
+   "time": 0
+  },
+  {
+   "id": "paper_from_glass_reed",
+   "station": "hand",
+   "in": [
+    {
+     "item": "glass_reed",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "paper",
+    "count": 3
+   },
+   "time": 0
+  },
+  {
+   "id": "book",
+   "station": "hand",
+   "in": [
+    {
+     "item": "paper",
+     "count": 3
+    },
+    {
+     "item": "leather",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "book",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "bookshelf",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 6
+    },
+    {
+     "item": "book",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "bookshelf",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "barrel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 6
+    },
+    {
+     "item": "iron_ingot",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "barrel",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "crate",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 6
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "crate",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "hay_bale",
+   "station": "hand",
+   "in": [
+    {
+     "item": "wheat",
+     "count": 9
+    }
+   ],
+   "out": {
+    "item": "hay_bale",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "wheat_from_bale",
+   "station": "hand",
+   "in": [
+    {
+     "item": "hay_bale",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "wheat",
+    "count": 9
+   },
+   "time": 0
+  },
+  {
+   "id": "thatch",
+   "station": "hand",
+   "in": [
+    {
+     "item": "dry_grass",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "thatch",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "thatch_from_amber",
+   "station": "hand",
+   "in": [
+    {
+     "item": "amber_grass",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "thatch",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "red_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "poppy",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "red_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "red_dye_2",
+   "station": "hand",
+   "in": [
+    {
+     "item": "berries",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "red_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "red_dye_3",
+   "station": "hand",
+   "in": [
+    {
+     "item": "coil_fern",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "red_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "orange_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "ember_fruit",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "orange_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "orange_dye_2",
+   "station": "hand",
+   "in": [
+    {
+     "item": "fallen_leaves",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "orange_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "orange_dye_3",
+   "station": "hand",
+   "in": [
+    {
+     "item": "ember_moss",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "orange_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "yellow_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "sunflower",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "yellow_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "yellow_dye_2",
+   "station": "hand",
+   "in": [
+    {
+     "item": "sulfur",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "yellow_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "yellow_dye_3",
+   "station": "hand",
+   "in": [
+    {
+     "item": "star_bloom",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "yellow_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "green_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "fern",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "green_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "green_dye_2",
+   "station": "hand",
+   "in": [
+    {
+     "item": "seaweed",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "green_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "green_dye_3",
+   "station": "hand",
+   "in": [
+    {
+     "item": "sky_grass",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "green_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "blue_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "bluebell",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "blue_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "blue_dye_2",
+   "station": "hand",
+   "in": [
+    {
+     "item": "lantern_flower",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "blue_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "purple_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "lavender",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "purple_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "purple_dye_2",
+   "station": "hand",
+   "in": [
+    {
+     "item": "ribbon_grass",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "purple_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "purple_dye_3",
+   "station": "hand",
+   "in": [
+    {
+     "item": "dusk_petals",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "purple_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "pink_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "tulip",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "pink_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "pink_dye_2",
+   "station": "hand",
+   "in": [
+    {
+     "item": "cherry_petals",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "pink_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "black_dye",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#coal",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "black_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "pink_dye_mixed",
+   "station": "hand",
+   "in": [
+    {
+     "item": "red_dye",
+     "count": 1
+    },
+    {
+     "item": "daisy",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "pink_dye",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "red_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "red_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "red_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "orange_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "orange_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "orange_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "yellow_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "yellow_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "yellow_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "green_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "green_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "green_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "blue_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "blue_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "blue_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "purple_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "purple_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "purple_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "pink_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "pink_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "pink_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "black_wool",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 4
+    },
+    {
+     "item": "black_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "black_wool",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "red_glass",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 8
+    },
+    {
+     "item": "red_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "red_glass",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "yellow_glass",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 8
+    },
+    {
+     "item": "yellow_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "yellow_glass",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "green_glass",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 8
+    },
+    {
+     "item": "green_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "green_glass",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "blue_glass",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 8
+    },
+    {
+     "item": "blue_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "blue_glass",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "purple_glass",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 8
+    },
+    {
+     "item": "purple_dye",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "purple_glass",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "maple_syrup",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "maple_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "maple_syrup",
+    "count": 1
+   },
+   "time": 8
+  },
+  {
+   "id": "dried_kelp",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "kelp",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "dried_kelp",
+    "count": 1
+   },
+   "time": 3
+  },
+  {
+   "id": "mushroom_stew",
+   "station": "hand",
+   "in": [
+    {
+     "item": "red_mushroom",
+     "count": 1
+    },
+    {
+     "item": "brown_mushroom",
+     "count": 1
+    },
+    {
+     "item": "berries",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "mushroom_stew",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "fish_stew",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "cooked_fish",
+     "count": 1
+    },
+    {
+     "item": "dried_kelp",
+     "count": 1
+    },
+    {
+     "item": "brown_mushroom",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "fish_stew",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "fruit_salad",
+   "station": "hand",
+   "in": [
+    {
+     "item": "apple",
+     "count": 1
+    },
+    {
+     "item": "cherries",
+     "count": 1
+    },
+    {
+     "item": "coconut",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "fruit_salad",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "fruit_salad_two_worlds",
+   "station": "hand",
+   "in": [
+    {
+     "item": "ember_fruit",
+     "count": 1
+    },
+    {
+     "item": "star_fruit",
+     "count": 1
+    },
+    {
+     "item": "berries",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "fruit_salad",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "glow_broth",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glow_kelp",
+     "count": 2
+    },
+    {
+     "item": "raw_fish",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "glow_broth",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "berry_pie",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "wheat",
+     "count": 2
+    },
+    {
+     "item": "berries",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "berry_pie",
     "count": 1
    },
    "time": 0
