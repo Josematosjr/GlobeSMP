@@ -58,8 +58,8 @@ for id, name, color, info in (
 recipes.append({"id": "meals_cheese", "in": need("1 milk"), "out": {"item": "cheese", "count": 1}, "station": "furnace", "time": 5})
 recipes.append({"id": "meals_dough", "in": need("2 #grains"), "out": {"item": "dough", "count": 1}, "station": "hand", "time": 0})
 
-# --- groups that dishes ask for. A new kind of meat or fish only needs the group to work in every dish
-for g, ids in {"meats": ["raw_meat"], "fishes": ["raw_fish"], "cooked_meats": ["cooked_meat"], "cooked_fishes": ["cooked_fish"], "mushrooms": ["red_mushroom", "brown_mushroom"], "grains": ["wheat", "sungrain"]}.items():
+# --- groups that dishes ask for. Meat and fish have theirs in build_data.py and creatures.py; a new kind only needs the group to work in every dish
+for g, ids in {"mushrooms": ["red_mushroom", "brown_mushroom"], "grains": ["wheat", "sungrain"]}.items():
     items += [{"id": i, "groups": [g]} for i in ids]
 
 for key, rows in (("blocks", blocks), ("items", items), ("recipes", recipes)):

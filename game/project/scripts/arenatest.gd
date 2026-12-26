@@ -2,6 +2,7 @@ extends "res://scripts/gamestest.gd"
 ## The arena with real connections, run by tools/test_arena.sh: a duel for money between Ann and Ben, and Ann alone
 ## against what comes out of the gates.
 
+var lying := {} ## what was thrown in: number -> [place, what, until]
 var folk := {} ## peer -> [x, y, z]
 var beasts := {} ## number -> [x, y, z]
 var seen := {} ## number -> when
@@ -21,7 +22,10 @@ func _ready() -> void:
 		if k == "game":
 			if d[0] == "state" and int(d[1].state) == Arena.FIGHT and st() != Arena.FIGHT: since = Time.get_ticks_msec()
 			news_[d[0]] = d[1]
-			if d[0] == "facts" and d[1].game == "arena": news_.state = d[1].s)
+			if d[0] == "facts" and d[1].game in ["arena", "pit"]: news_.state = d[1].s
+			if d[0] == "gift": lying[d[1].n] = d[1].g
+			if d[0] in ["taken", "state"]: lying.erase(d[1].get("n", 0))
+			if d[0] == "state" and int(d[1].state) != Arena.FIGHT: lying.clear())
 	super()
 
 func _process(_dt: float) -> void: if P.has("pos") and got.has("welcome"): Net.send_state([P.seq, P.b, P.pos[0], P.pos[1], P.pos[2], yaw, 0.0, pose, 0])
@@ -179,6 +183,7 @@ func train() -> void: # Ann in the yard, alone
 ## One of --open N people in the yard, for pictures and to measure it. The first opens it.
 func yard() -> void:
 	var many := int(preload("res://scripts/main.gd").arg("--open", "0"))
+	var game: String = preload("res://scripts/main.gd").arg("--game", "arena")
 	if many > 0:
 		g("open", ["training"])
 		await wait(func(): return phase() == Games.LOBBY)
@@ -205,15 +210,16 @@ func spar() -> void:
 	var calm := float(preload("res://scripts/main.gd").arg("--calm", "2.0"))
 	var peace := float(preload("res://scripts/main.gd").arg("--peace", "0"))
 	var many := int(preload("res://scripts/main.gd").arg("--open", "0"))
+	var game: String = preload("res://scripts/main.gd").arg("--game", "arena")
 	if many > 0:
-		g("open", ["arena"])
+		g("open", [game])
 		await wait(func(): return phase() == Games.LOBBY)
 		ok("everybody is there", await wait(func(): return rnd.seats.size() == many and rnd.seats.all(func(q): return q.ready or q.name == who), 60))
 		g("start")
 	else:
 		g("look", [true])
-		if not await wait(func(): return rounds.any(func(r): return r.game == "arena"), 120): return ok("there is an arena", false)
-		g("join", [rounds.filter(func(r): return r.game == "arena")[0].id])
+		if not await wait(func(): return rounds.any(func(r): return r.game == game), 120): return ok("there is a game", false)
+		g("join", [rounds.filter(func(r): return r.game == game)[0].id])
 		await wait(func(): return phase() == Games.LOBBY, 5)
 		var t := Time.get_ticks_msec()
 		while phase() == Games.LOBBY and Time.get_ticks_msec() - t < 90000: # whoever opened it may still change something
@@ -246,7 +252,11 @@ func spar_on(calm: float, peace: float) -> void:
 		yaw = atan2(-at.x, -at.z)
 		var out := Vector3(P.pos[0] - Stage.MID.x, 0, P.pos[2] - Stage.MID.z - Stage.APART * int(news_.facts.slot))
 		var go := at.normalized() * (4.6 if at.length() > 2.4 else (-2.0 if at.length() < 1.6 else 0.0)) + at.normalized().cross(Vector3.UP) * side * (1.4 if at.length() < 6.0 else 0.0)
-		if out.length() > 17.0: go -= out.normalized() * 2.0
+		var lies: Array = lying.values() if rnd.game == "pit" else []
+		if lies and at.length() > 2.5: # in the Pit one runs for what flies in
+			var to: Vector3 = (lies[-1][0] as Vector3) - Vector3(0.5, 0, 0.5) - out
+			go = Vector3(to.x, 0, to.z).normalized() * 4.6
+		if out.length() > (17.0 if rnd.game == "arena" else 8.0): go -= out.normalized() * 2.0
 		P.pos = [P.pos[0] + go.x * dt, floor_y(), P.pos[2] + go.z * dt]
 		pose = 2 if go.length() > 3.0 else int(go.length() > 0.3)
 		if at.length() < 2.9 and fight_for() > peace and Time.get_ticks_msec() - last > calm * 1000:
@@ -324,4 +334,69 @@ func guest() -> void: # Ben and Cleo
 	Net.act("arena_find", [true])
 	ok("Ben is taken to Ann", await wait(func(): return on_stage() and st() == Arena.INTRO, 60))
 	ok("who gives up, so Ben wins", await wait(func(): return phase() == Games.RESULTS, 60) and rnd.results[0].name == "Ben" and "ranking +" in rnd.results[0].note, str(rnd.get("results")))
+	g("leave")
+
+# ------------------------------------------------------------------ the Pit
+## Runs to what was thrown in last. Returns what it was, "" when nothing was got in time.
+func fetch() -> String:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 14000 and st() == Arena.FIGHT:
+		await get_tree().process_frame
+		if news_.has("taken") and int(news_.taken.i) == 0 and Time.get_ticks_msec() - t > 100: return news_.taken.what
+		if lying.is_empty(): continue
+		var to: Vector3 = lying.values()[0][0] - Stage.local(int(news_.facts.slot), P.pos)
+		if Vector2(to.x, to.z).length() < 0.3: continue
+		var go := Vector3(to.x, 0, to.z).normalized() * 4.6 * get_process_delta_time()
+		P.pos = [P.pos[0] + go.x, floor_y(), P.pos[2] + go.z]
+	return ""
+
+func brawl() -> void: # Ann
+	cmd("give Ann apple 7")
+	await wait(func(): return bag().any(func(e): return e[0] == "apple"))
+	await go_home()
+	bag_before = bag()
+	g("open", ["pit"])
+	ok("the Pit can be opened", await wait(func(): return phase() == Games.LOBBY))
+	g("option", ["goal", 2])
+	ok("Ben comes", await wait(func(): return rnd.seats.size() == 2 and rnd.seats[1].ready, 25))
+	g("start")
+	ok("the cellar stands, and nobody has anything in their hands", await wait(func(): return on_stage() and st() == Arena.INTRO, 10) and await wait(func(): return W_station().get_block(Stage.MID.x, Stage.MID.y, Stage.MID.z) == Data.bid("lamp") and bag().is_empty(), 10), str(bag()))
+	ok("the fight begins", await wait(func(): return st() == Arena.FIGHT, 15))
+	ok("something flies in", await wait(func(): return not lying.is_empty(), 5))
+	var at: Vector3 = lying.values()[0][0]
+	var far := [P.pos, folk[int(rnd.seats[1].peer)]].map(func(p): return Stage.local(int(news_.facts.slot), p).distance_to(at))
+	ok("about as far from one as from the other", absf(far[0] - far[1]) < 3.0, str(far))
+	news_.erase("taken")
+	var what := await fetch()
+	ok("whoever gets there first has it", Pit.THINGS.has(what), what)
+	ok("in the hand, good for a few blows", await wait(func(): return inv.any(func(e): return e != null and e[0] == what and Pit.THINGS[what] in [int(e[1]), int(e[2])]), 3) and bag().size() == 1, str(bag()))
+	await hunt(2, func(): return st() == Arena.FIGHT, 60)
+	ok("Ben falls", st() == Arena.BETWEEN and news_.state.wins[0] == 1, str(news_.state))
+	ok("and the next round begins with bare hands again", await wait(func(): return st() == Arena.FIGHT and bag().is_empty(), 15), str(bag()))
+	await hunt(2, func(): return st() == Arena.FIGHT, 60)
+	ok("two rounds win", await wait(func(): return phase() == Games.RESULTS, 15) and rnd.results[0].name == "Ann", str(rnd.results))
+	ok("home with everything of their own", await wait(func(): return not on_stage() and bag() == bag_before, 20), str(bag()))
+	g("leave")
+	# alone, against the house, without anything
+	await rest(0.5)
+	news_.clear()
+	g("open", ["pit"])
+	await wait(func(): return phase() == Games.LOBBY and rnd.seats.size() == 1)
+	g("option", ["kits", "none"])
+	g("start")
+	ok("alone one meets the house", await wait(func(): return st() == Arena.FIGHT and beasts.size() == 2, 25) and news_.state.mode == "waves", str(news_.get("state")))
+	await hunt(1, func(): return st() == Arena.FIGHT, 40)
+	ok("bare hands are enough for the first two", st() == Arena.BETWEEN and news_.state.fells[0] == 2, str(news_.state))
+	ok("and nothing was thrown in", lying.is_empty() and not news_.has("gift") or Pit.GIFTS.has(news_.gift.g[1]) and not Pit.THINGS.has(news_.gift.g[1]), str(news_.get("gift")))
+	g("leave")
+	ok("home again", await wait(func(): return not on_stage(), 20))
+
+func brawler() -> void: # Ben
+	g("look", [true])
+	ok("Ben finds the Pit", await wait(func(): return rounds.any(func(r): return r.game == "pit"), 40))
+	g("join", [rounds.filter(func(r): return r.game == "pit")[0].id])
+	await wait(func(): return phase() == Games.LOBBY, 5)
+	g("ready")
+	ok("Ben falls", await wait(func(): return news_.has("fell"), 90))
+	ok("and is home in the end", await wait(func(): return phase() == Games.RESULTS, 90) and await wait(func(): return not on_stage(), 20))
 	g("leave")

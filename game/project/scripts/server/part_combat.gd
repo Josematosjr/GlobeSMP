@@ -127,6 +127,7 @@ func around(b: int, pos: Array, r: float, by: Dictionary, own := false, ask := t
 	if b < 0: return out
 	var me: String = "" if own else by.get("player", "")
 	for q in s.nearby.people(b, pos, r + 1.0):
+		if absf(q.pos[2] - pos[2]) > r + 1.0: continue
 		if not q.ready or not q.started or q.b != b or q.veh != "" or me == q.id: continue
 		if shots.gap(b, pos, q.pos).length() < r + 1.0 and (not ask or may(by, q)): out.append({"p": q, "size": PERSON})
 	if by.has("beast") or by.get("only", "") == "players": return out

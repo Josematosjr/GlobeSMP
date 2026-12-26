@@ -52,7 +52,8 @@ func beasts(b: int, pos: Array, r: float) -> Array:
 		beasts_in[b] = to
 		beasts_at[b] = [s.ticks, s.next_id]
 	var out := []
-	for id in _from(beasts_in[b], b, pos, r + SLACK + WIDE) + big[b]: if all.has(id): out.append(id)
+	for id in _from(beasts_in[b], b, pos, r + SLACK + WIDE): if all.has(id): out.append(id)
+	for id in big[b]: if all.has(id): out.append(id)
 	return out
 
 func _sort(to: Dictionary, b: int, x: float, z: float, what: Variant) -> void:

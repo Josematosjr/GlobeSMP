@@ -5,7 +5,7 @@
 
 --next should differ from --game (another data format, other terrain) to be a real update. The full disk case needs
 permission to mount."""
-import argparse, atexit, base64, json, os, random, re, shutil, signal, socket, sqlite3, subprocess, sys, tempfile, threading, time, urllib.request
+import argparse, atexit, base64, json, os, random, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -265,7 +265,8 @@ def case_power_cuts():
 def case_full_disk():
     m = os.path.join(TMP, "disk")
     os.makedirs(m)
-    size = 1000
+    # room for both versions, the data and its copy, and the 100 MB an update leaves free, but not much more
+    size = 650 + sum(os.path.getsize(os.path.join(d, f)) for g in (A.game, A.next) for d, _, fs in os.walk(g) for f in fs) // (1 << 20)
     if subprocess.run(["mount", "-t", "tmpfs", "-o", f"size={size}m", "tmpfs", m], capture_output=True).returncode:
         return print("skip  full disk: not allowed to mount")
     atexit.register(subprocess.run, ["umount", "-l", m], capture_output=True)
@@ -330,6 +331,34 @@ def case_broken_version():
     r = h.start("broken")
     ok("it isn't tried again", r.up() and "is set aside since" in r.text and "Updating from" not in r.text, r.text)
     r.stop()
+
+
+def case_land_moves_on():
+    """Time goes on in the trial start too: an asteroid belt that was mined drifts on. That is no loss, anything else is."""
+    if b"scripts/server/part_rocks" not in open(A.next + "/linux/Globe.pck", "rb").read():
+        return print("skip  land that moves on: --next has no asteroid belts")
+    def rocks(h):
+        w = sqlite3.connect(h.db("world"))
+        n = w.execute("SELECT count(*) FROM chunks WHERE body='quarry'").fetchone()[0]
+        w.close()
+        return n
+    def mined(name):
+        h = ready(name)
+        h.do("v2", "--no-run") # the versions before don't know belts
+        w = sqlite3.connect(h.db("world"))
+        w.execute("INSERT OR REPLACE INTO things VALUES('belt','quarry',?)", ('{"at": %d, "mined": 60, "n": 0}' % (time.time() - 9 * 3600),))
+        w.executemany("INSERT INTO chunks VALUES('quarry',?,100,?)", [(100 + i, struct.pack("<2i", 5, 0)) for i in range(3)])
+        w.commit(), w.close()
+        return h
+    kit("later", "0.2.4", 1766760000, A.next)
+    h = mined("belt")
+    r = h.do("later", "--no-run")
+    ok("a mined belt that drifts on doesn't stop the update", h.version() == "0.2.4" and rocks(h) == 0 and h.fine(), r.text)
+    steal = "import sqlite3, sys; w = sqlite3.connect(sys.argv[sys.argv.index('--data') + 1] + '/world.db'); w.execute('DELETE FROM chunks WHERE body=?', ('quarry',)); w.commit()"
+    kit("thief", "0.2.5", 1766770000, wrapped("thief", f'[[ "$*" == *--server* ]] && {{ {sys.executable} -c "{steal}" "$@"; false; }}'))
+    h = mined("thief")
+    r = h.do("thief", "--no-run")
+    ok("land that disappears in the trial start does", h.version() == "0.2.1" and "world.chunks went from" in r.text and rocks(h) == 3, r.text)
 
 
 def case_crash_loop():

@@ -86,12 +86,15 @@ func (h *Home) prepare(ctx context.Context, src string, k *Kit, before Counts) (
 		return "", versionError{err}
 	}
 	h.say("  Trying it out ...")
+	clearedBefore := clearedLand(set)
 	if err := h.trial(ctx, k, set); err != nil {
 		return "", versionError{fmt.Errorf("the trial start failed: %w", err)}
 	}
 	if r, err = rows(set); err != nil {
 		return "", versionError{err}
 	}
+	// Time goes on in the trial start too: leaves fall and mined asteroids drift on. The game counts what it clears.
+	r["world.chunks"] += clearedLand(set) - clearedBefore
 	few := Counts{}
 	for _, n := range []string{"accounts.players", "world.players", "world.chunks"} {
 		few[n] = now[n]

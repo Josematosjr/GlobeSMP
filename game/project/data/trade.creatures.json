@@ -1,1 +1,69 @@
-{"values": {"fang": 5, "old_bone": 3, "shell_plate": 6, "dark_shard": 8, "golem_core": 32, "pearl": 28, "great_scale": 64}}
+{
+	"values": {
+		"fang": 5,
+		"old_bone": 3,
+		"shell_plate": 6,
+		"dark_shard": 8,
+		"golem_core": 32,
+		"pearl": 28,
+		"great_scale": 64,
+		"beef": 5,
+		"pork": 4,
+		"mutton": 4.5,
+		"poultry": 4,
+		"venison": 6,
+		"frost_meat": 6,
+		"tail_meat": 6,
+		"salmon_fillet": 4.5,
+		"tuna_steak": 6,
+		"crab_meat": 5,
+		"tentacle": 6,
+		"pelt": 7,
+		"frost_pelt": 10,
+		"antler": 8,
+		"tusk": 7,
+		"horn": 7,
+		"feather": 1.5,
+		"fish_scale": 2.6,
+		"jelly": 4
+	},
+	"also": {
+		"cook": {
+			"buys": [
+				"#meats",
+				"#fishes"
+			]
+		},
+		"tavern": {
+			"buys": [
+				"#cooked_meats",
+				"#cooked_fishes"
+			]
+		},
+		"fisher": {
+			"buys": [
+				"#fishes",
+				"fish_scale"
+			]
+		},
+		"tailor": {
+			"buys": [
+				"pelt",
+				"frost_pelt",
+				"feather"
+			]
+		},
+		"grocer": {
+			"buys": [
+				"feather",
+				"#horns"
+			]
+		},
+		"outfitter": {
+			"buys": [
+				"frost_pelt",
+				"jelly"
+			]
+		}
+	}
+}
