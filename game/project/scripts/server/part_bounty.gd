@@ -391,7 +391,8 @@ func _line(p: Dictionary, h: Dictionary, sighted := false) -> void:
 		if h.get("near", 0) > 0: text.append("%s close by" % ("one" if h.near == 1 else str(h.near)))
 	elif me == "hunter" and last.has(h.id): text.append("last seen %s" % where(last[h.id]))
 	elif me == "guard": text.append(where([s.by_id[h.id].b] + s.by_id[h.id].pos))
-	if v == 0.0: text.append("the clock stands still on the station")
+	if h.grace > 0: d.seconds = h.grace
+	elif v == 0.0: text.append("the clock stands still on the station")
 	else: d.seconds = h.left / v
 	if v == 0.5: text.append("slower on their land" if me != "target" else "slower on your land")
 	d.text = ", ".join(text)
