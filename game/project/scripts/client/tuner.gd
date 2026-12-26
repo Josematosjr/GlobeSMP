@@ -94,6 +94,7 @@ func fine(opt: Dictionary, keep := true) -> void:
 ## The player changes something on the settings page. old: the settings before it.
 func change(old: Dictionary) -> void:
 	if not trying: before = old
+	if good.is_empty(): good = old # good enough to reach the settings page
 	trying = true
 	tries = maxi(tries, 1)
 	well = 0.0

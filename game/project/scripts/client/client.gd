@@ -156,12 +156,6 @@ func main_menu(problem := "") -> void:
 		pp.add_child(Kit.label(problem, 15, Kit.TEXT, true))
 		pp.custom_minimum_size.x = 340
 		v.add_child(pp)
-	if news != "":
-		var np := Kit.panel(12)
-		np.add_child(Kit.label(news, 15, Kit.TEXT, true))
-		np.custom_minimum_size.x = 340
-		v.add_child(np)
-		news = ""
 	if launched:
 		v.add_child(Kit.sized(Kit.button("Try again", func(): join(address), true), 300, 46))
 		v.add_child(Kit.sized(Kit.button("Play on this PC", func(): play_here()), 300, 44))
@@ -181,6 +175,14 @@ func main_menu(problem := "") -> void:
 	var ver := Kit.label("Prototype " + Data.VERSION, 13, Color(1, 1, 1, 0.45))
 	r.add_child(ver)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 18)
+	if news != "":
+		var np := Kit.panel(14)
+		np.add_child(Kit.sized(Kit.label(news, 15, Kit.TEXT, true), 380, 66))
+		r.add_child(np)
+		np.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		np.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		np.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+		news = ""
 	show_menu(r)
 
 func _named() -> bool:
