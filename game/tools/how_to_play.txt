@@ -17,7 +17,8 @@ KEYS
   F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways
-  (roll in space), Shift boost, R hold speed, V cockpit, F land. Hold a mouse button and drag to look around.
+  (roll in space), Shift boost, R hold speed, V cockpit, F land. The mouse turns the ship;
+  hold a mouse button and drag to look around. Aim at a planet, a moon or the station and hold R to fly there by itself.
   G calls your ship from 300 blocks away or more, once a minute.
 
 ADMIN

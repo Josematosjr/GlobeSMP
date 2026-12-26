@@ -168,9 +168,8 @@ func _target() -> void:
 		for i in 4: # four marks close in on it
 			var d := Vector2.from_angle(i * PI / 2 + PI / 4 + (1.0 - a.lock) * 1.2)
 			draw_line(o + d * (r + 16.0 + 50.0 * (1.0 - a.lock)), o + d * (r + 30.0 + 50.0 * (1.0 - a.lock)), Color(WARM, a.lock), 3.0, true)
-	var y := minf(o.y + r + 30.0, size.y - 90.0)
-	if a.on: _word(Vector2(o.x - 150, y), "%s  %s" % [pl.name, Ui.dist_text(maxf(0.0, a.left))], 15, TEXT, HORIZONTAL_ALIGNMENT_CENTER, 300)
-	elif not a.holding:
+	if not a.on and not a.holding:
+		var y := minf(o.y + r + 30.0, size.y - 90.0)
 		var t := "Hold to fly to %s" % pl.name
 		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var x := o.x - (w + 34.0) / 2

@@ -129,19 +129,18 @@ func way(here: Array, goal: Dictionary) -> Vector3:
 	var dir := d / dist
 	for q in Data.planets:
 		if q.id == goal.id: continue
-		var r := 420.0 if q.kind == "station" else float(q.radius) + Space.TOP + 1500.0
 		var c := Space.diff(Space.POS[q.id], here)
-		var out := -c.normalized()
-		if c.length() < r: # still close to where it starts: outward first
-			var k := dir.dot(out)
-			if k < 0.45: return ((dir - out * k).normalized() * 0.85 + out * 0.55).normalized()
-			continue
-		var t := c.dot(dir)
-		if t <= 0 or t > dist: continue
-		var side := dir * t - c
-		if side.length() >= r: continue
-		var n := side.normalized() if side.length() > 1.0 else dir.cross(Vector3.UP).normalized()
-		return (c + n * r * 1.08).normalized()
+		var far := c.length()
+		var r := 420.0
+		if q.kind != "station": # wide around planets, where a ship is fast
+			r = minf(maxf(float(q.radius) * 1.45, float(q.radius) + Space.TOP + 1500.0), Space.dist(Space.POS[q.id], Space.POS[goal.id]) * 0.93)
+		if far >= r and (c.dot(dir) <= 0 or c.dot(dir) > dist): continue
+		var least := asin(r / far) if far >= r else PI / 2 + clampf((r - far) / (r * 0.12), 0.0, 1.0) * 0.7 # too close: outward as well
+		c /= far
+		if c.angle_to(dir) >= least: continue
+		var side := dir - c * dir.dot(c)
+		side = side.normalized() if side.length() > 0.001 else c.cross(Vector3.UP).normalized()
+		return c * cos(least) + side * sin(least)
 	return dir
 
 # ------------------------------------------------------------------ flying

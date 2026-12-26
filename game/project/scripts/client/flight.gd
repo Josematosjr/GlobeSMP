@@ -331,7 +331,7 @@ func _air(v: Dictionary, dt: float) -> void:
 		var up_to := asin(clampf(way.y, -1, 1)) if station else clampf(asin(clampf(way.y, -1, 1)), 0.7, 1.15)
 		tilt = clampf((up_to - p.pitch) * 1.8, -0.8, 0.8)
 		fast = 1.0
-	if absf(tilt) < 0.02 and absf(p.pitch) < 0.14: tilt = -p.pitch * 1.4 # nearly level: finish it
+	if absf(tilt) < 0.02 and absf(p.pitch) < 0.05: tilt = -p.pitch * 1.4 # nearly level: finish it
 	tilt -= p.pitch * (1.0 - fast) * 1.6 # hovering ships stay flat
 	if absf(rise * fast + nose) > 0.1: lifted = 0.0 # the pilot decides
 	elif lifted > 0 and warned < 0.4 and absf(stick.y) < 0.05: # past the hill: back to where the pilot had the nose
@@ -430,7 +430,8 @@ func _space(v: Dictionary, dt: float) -> void:
 	if way != Vector3.ZERO:
 		var d := Basis(aim).transposed() * way
 		var off := Vector2(d.x, d.y).normalized() * minf(acos(clampf(-d.z, -1, 1)) * 2.0, 1.2) if Vector2(d.x, d.y).length() > 0.0005 else Vector2(0, 1.2 if d.z > 0 else 0.0)
-		want = Vector3(off.y, off.x, 0)
+		var u := Basis(aim).transposed() * Vector3.UP
+		want = Vector3(off.y, off.x, clampf(atan2(u.x, u.y), -0.5, 0.5) if _straight and Vector2(u.x, u.y).length() > 0.2 else 0.0) # and arrives upright
 	elif want.length() < 0.05: want += _course(here)
 	rates = rates.lerp(want, 1.0 - exp(-lerpf(3.6, 8.0, clampf(stick.length() * 4.0, 0, 1)) * dt))
 	aim = (aim * Quaternion(Vector3.UP, -rates.y * dt) * Quaternion(Vector3.RIGHT, rates.x * dt) * Quaternion(Vector3.BACK, -rates.z * dt)).normalized()
@@ -449,7 +450,7 @@ func _follow(dt: float) -> Vector3:
 	if not auto.on: return Vector3.ZERO
 	var o := auto.steer(dt)
 	_limit = o.most
-	_straight = (Basis(aim) * Vector3.FORWARD).dot(o.dir) > 0.985 or p.view.body >= 0 and p.planet().kind != "station" and p.pitch > 0.5
+	_straight = (Basis(aim) * Vector3.FORWARD).dot(o.dir) > 0.97 or p.view.body >= 0 and p.planet().kind != "station" and p.pitch > 0.5
 	return o.dir
 
 ## Flying almost straight at a place: hold the course to it, so nobody has to correct by hand.
