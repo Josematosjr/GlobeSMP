@@ -46,6 +46,7 @@ const ART := {
 	"camera": ["   ggg   ", "ggggggggg", "gGGGGGGyg", "gGGcccGGg", "gGccCccGg", "gGccccnGg", "gGGcnnGGg", "ggggggggg", "         "],
 	"fish": ["         ", "   ccc  c", " cCCcccnc", "cCeCcccnn", "ccccccccn", " cccccnnc", "   nnn  c", "         ", "         "],
 	"check": ["        L", "       LL", "      LL ", "L    LL  ", "LL  LL   ", " LLLL    ", "  LL     ", "         ", "         "],
+	"taxi": ["   OOO   ", "  yyyyy  ", " yeeeeey ", "yyeeeeeyy", "yyyyyyyyy", "yOOyyyOOy", "yyyeeeyyy", "yyyyyyyyy", " e     e "],
 	"sos": ["y       y", " y  r  y ", "    r    ", "   rrr   ", "   rRr   ", "  rrRrr  ", "  ggggg  ", " ggggggg ", "         "],
 	"r_explorer": ["  ccccc  ", " cGGGGGc ", "cGGGGrGGc", "cGGGrrGGc", "cGGgGrGGc", "cGGggGGGc", "cGgGGGGGc", " cGGGGGc ", "  ccccc  "],
 	"r_naturalist": ["   LL    ", "  LLLL l ", " LLlLL ll", " LlLLLlll", "  LLL lLl", "   l  ll ", "   l ll  ", "   lll   ", "   ll    "],

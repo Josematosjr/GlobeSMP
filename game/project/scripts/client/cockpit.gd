@@ -64,6 +64,8 @@ static func _shape(item: String) -> Array:
 	match item:
 		"ship_heron": k.merge({"w": 1.14, "top": 0.7, "mid": 2}, true)
 		"ship_pelican": k.merge({"w": 1.3, "top": 0.72, "sill": -0.24, "mid": 2}, true)
+		"taxi_cab": k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": Color("8d6b4f")}, true)
+		"taxi_liner": k.merge({"w": 1.24, "top": 0.72, "sill": -0.25, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"rover": k.merge({"w": 1.05, "top": 0.58, "sill": -0.3, "mid": 1, "shell": Color("56535c"), "edge": Color("8e8a94")}, true)
 		"hovercraft": k.merge({"w": 1.0, "top": 0.5, "sill": -0.32, "mid": 1, "shell": Color("8a4a1e"), "edge": Color("b9b4b2")}, true)
 		"otter": k.merge({"w": 1.08, "top": 0.7, "sill": -0.36, "mid": 2, "shell": Color("1d3d52"), "edge": Color("2f6d8c"), "strip": Color(1.0, 0.75, 0.3), "deep": Color("162c3c")}, true)
