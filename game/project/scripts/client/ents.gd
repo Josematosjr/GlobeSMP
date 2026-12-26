@@ -8,6 +8,7 @@ var people := {} ## peer -> {node, card, b, pos, yaw, ...}
 var ships := {} ## id -> server record plus node
 var beasts := {}
 var pods := {}
+var flyby := Flyby.new() ## ribbons and roar of ships that pass
 var pops := Pops.new() ## dust from feet, hit stars, puffs. Pieces of blocks are in bits.gd
 var pod_wait := 0.0
 
@@ -16,8 +17,11 @@ func setup(client) -> void:
 	add_child(pops)
 	c = client
 	view = c.view
+	add_child(flyby)
+	flyby.setup(view, c.sfx)
 
 func clear() -> void:
+	flyby.hush()
 	for d in [people, ships, beasts, pods]:
 		for k in d: if d[k].get("node"): d[k].node.queue_free()
 		d.clear()
@@ -256,6 +260,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		push = o.push; boost = o.boost; up = o.up; gear = o.gear
 		s.b = s.ferry.b
 		p.fx.dust(s.id, s.b, o.pos, up, dt)
+		if near(s.b, o.pos, 2400): _pass(s, o)
 		if o.done:
 			s.show = s.ferry.to.duplicate()
 			s.erase("ferry")
@@ -274,6 +279,18 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 	if s.b >= 0 and Ships.is_ship(s.item) == false:
 		var d := Vector3(Space.wrap_dx(Data.planets[s.b], s.show[0] - was[0]), 0, s.show[2] - was[2])
 		n.roll(dt, -(Basis(s.turn).z.dot(d)), 0.0)
+
+## A called ship that flies past: ribbons behind the wing tips and its sound.
+func _pass(s: Dictionary, o: Dictionary) -> void:
+	var plan: Dictionary = s.ferry
+	var since: float = plan.t0 + (plan.cut * Ferry.DT + plan.spool if plan.cut > 0 and view.time > plan.t0 + plan.spool + plan.cut * Ferry.DT else 0.0)
+	var where := func(ago: float) -> Transform3D:
+		var e := Ferry.at(plan, maxf(since, view.time - ago))
+		return view.appear(plan.b, e.pos) * Transform3D(Basis(e.q), Vector3.ZERO)
+	var sp := Ships.spec(plan.item)
+	var here: Transform3D = where.call(0.0)
+	flyby.trail(where, sp.half - 0.5, 1.4, sp.long * 0.55, Flyby.ICE, smoothstep(24.0, 80.0, o.speed) * 0.85, 1.5)
+	flyby.hear(plan.id, here.origin, (here.origin - (where.call(0.1) as Transform3D).origin) / 0.1, sp.half / 4.7)
 
 func shift(s: Vector3) -> void: pops.shift(s)
 

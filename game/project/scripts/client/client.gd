@@ -642,6 +642,7 @@ func _process(dt: float) -> void:
 				ents.step(dt)
 				flows.step(dt)
 				for q in parts: q.step(dt)
+				ents.flyby.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""
