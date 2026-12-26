@@ -32,6 +32,8 @@ func _ready() -> void:
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
 	elif m == "aliens": await AliensTest.run(ok, get_tree())
+	elif m == "creatures" and "--find" in OS.get_cmdline_user_args(): CreatureSheet.find(preload("res://scripts/main.gd").arg("--find"))
+	elif m == "creatures" and "--sheet" in OS.get_cmdline_user_args(): await CreatureSheet.draw(preload("res://scripts/main.gd").arg("--sheet"), get_tree())
 	elif m == "creatures": CreatureTest.run(self, ok)
 	elif m == "world": world()
 	else: await load("res://scripts/%s_test.gd" % m).run(ok) # any <name>_test.gd with "static func run(ok: Callable)" needs no line here
