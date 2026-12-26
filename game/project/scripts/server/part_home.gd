@@ -16,7 +16,7 @@ func acts() -> Dictionary: return {"home_place": 5, "home_sit": 3, "home_up": 0,
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	if p.b < 0 or p.veh != "": return
 	match kind:
-		"home_place": _place(p, Vector3i(int(a[0]), int(a[1]), int(a[2])), posmod(int(a[3]), 4), 1 if int(a[4]) else 0)
+		"home_place": _place(p, Vector3i(int(a[0]), int(a[1]), int(a[2])), posmod(int(a[3]), 4), int(a[4]))
 		"home_sit": _sit(p, int(a[0]), int(a[1]), int(a[2]))
 		"home_up": _up(p)
 		"home_key": _cut_key(p)
@@ -30,6 +30,7 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 	var it: Dictionary = Data.item(slot[0]) if slot else {}
 	var b: Dictionary = Data.blocks[Data.bid(it.places)] if it.has("places") else {}
 	if not b.get("piece", false): return s.undo(p, at.x, at.y, at.z)
+	flip = 2 if flip == 2 and b.get("eighths", false) else (1 if flip else 0)
 	var w: GlobeWorld = s.near_world(p, at.x, at.y, at.z)
 	if b.get("hold", false):
 		var how := Pieces.hold(w, b.id, at, turn, flip)
