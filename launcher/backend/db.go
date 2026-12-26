@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS places (
 // Columns added after the first release, for databases that already exist.
 var added = []struct{ table, name, def string }{
 	{"players", "globe", "TEXT"},
+	{"players", "ship", "TEXT"},
 	{"servers", "universe", "TEXT"},
 	{"servers", "game_time", "REAL"},
 	{"servers", "game_time_ms", "INTEGER NOT NULL DEFAULT 0"},
