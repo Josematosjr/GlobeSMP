@@ -24,6 +24,12 @@ static func materials(base: Array) -> Array:
 	shared_mats.append_array(base.slice(2))
 	return shared_mats
 
+## Graphics settings for those materials.
+static func apply(simple: bool, low: bool) -> void:
+	for i in mini(2, shared_mats.size()):
+		shared_mats[i].shader = View.ground_shader("station_" + ["solid", "cutout"][i], simple)
+		shared_mats[i].set_shader_parameter("tex", Tex.blocks(low))
+
 static func _mat(shader: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % shader)

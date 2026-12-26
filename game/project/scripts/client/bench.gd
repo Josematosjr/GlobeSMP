@@ -18,7 +18,7 @@ const RUNS := [
 	["Orbit", "", 0, 0.0, 0.0, 6.0, 0, 0],
 	["Station", "meridian", 4, 2.0, 0.0, 8.0, 0, 8],
 ]
-const PLACES := [[72820.0, 41600.0], [190300.0, 47700.0], [165100.0, 43300.0], [120000.0, 60000.0], [128.5, 150.5], [72820.0, 41600.0]]
+const PLACES := [[72820.0, 41600.0], [190300.0, 47700.0], [165100.0, 43300.0], [120000.0, 60000.0], [256.5, 283.0], [72820.0, 41600.0]]
 const FOREST := 5
 
 var c ## the client
@@ -84,7 +84,7 @@ func _one(r: Array, vp: RID) -> void:
 	if b >= 0:
 		var pl: Dictionary = Data.planets[b]
 		v.set_frame(b, [place[0], 100.0, place[1]])
-		if pl.kind == "station": pos = [place[0], 101.0 + r[3], place[1]]
+		if pl.kind == "station": pos = [place[0], float(Station.data().floor) + r[3], place[1]]
 		else:
 			v.time = _noon(pl, place[0])
 			pos = [place[0], maxf(v.here().height(int(place[0]), int(place[1])), Space.SEA) + r[3], place[1]]
