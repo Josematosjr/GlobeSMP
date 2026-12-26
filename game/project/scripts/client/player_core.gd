@@ -29,6 +29,8 @@ var tap_w := 0.0
 var tap_space := 0.0
 var sprinting := false
 var avatar: Avatar
+var body_yaw := 0.0 ## where the body points; yaw is where the eyes look
+var swings := 0 ## counts arm swings, so others see them
 var sent := 0.0
 var shake := 0.0
 var fov_now := 75.0
@@ -77,7 +79,8 @@ func send() -> void:
 	var p := pos()
 	if view.body >= 0 and planet().kind != "station": p[0] = fposmod(p[0], planet().width)
 	var a := [seq, view.body, p[0], p[1], p[2], yaw, pitch, anim(), slot]
-	if veh != "": a.append(attitude())
+	a.append(attitude() if veh != "" else [])
+	a.append_array([body_yaw, swings])
 	Net.send_state(a)
 
 func attitude() -> Array: return [q.x, q.y, q.z, q.w]

@@ -3,6 +3,7 @@ extends Node
 ## Each line is a command: wait 2 | shot name | cmd tp earth | key E | look yaw pitch | hold W 2 | fill 10 | gd <expression on the client>
 var c
 var fast := false
+var cast: Array = [] ## people put there for a picture
 
 func _ready() -> void:
 	c = get_parent()
@@ -40,6 +41,14 @@ func _ready() -> void:
 				c.player.yaw = float(a[1])
 				c.player.pitch = float(a[2])
 				c.player.q = Quaternion(Basis(Vector3.UP, c.player.yaw) * Basis(Vector3.RIGHT, c.player.pitch))
+			"person": # person 2 1.5 -4 0.3 [helmet suit tank]: one of species 2 beside the player, right 1.5, back -4, turned 0.3
+				var n := Avatar.new()
+				c.view.add_child(n)
+				n.wear(Look.of(int(a[1])))
+				if a.size() > 7: n.set_gear(a[5], a[6], a[7])
+				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
+				n.transform = Transform3D(Basis(Vector3.UP, c.player.yaw + PI + float(a[4])), to)
+				cast.append(n)
 			"near": # stand beside the closest animal of a kind: near cow 5
 				var best := {}
 				for i in 900:
@@ -101,6 +110,8 @@ func _ready() -> void:
 ## Nothing is drawn while waiting with "fast 1", so scripted play runs near full speed on a PC without a graphics card.
 func _draw_on(v: bool) -> void:
 	if fast: RenderingServer.render_loop_enabled = v
+
+func _process(dt: float) -> void: for n in cast: n.animate(dt, 0, 0.0)
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()

@@ -30,6 +30,7 @@ func who(k: Dictionary) -> void:
 		return
 	if not people.has(k.peer):
 		var a := Avatar.new()
+		a.background = true
 		add_child(a)
 		var t := Label3D.new()
 		t.render_priority = 30 # above clouds and glass
@@ -43,12 +44,12 @@ func who(k: Dictionary) -> void:
 		t.position.y = 2.15
 		a.add_child(t)
 		a.visible = false
-		people[k.peer] = {"node": a, "label": t, "b": -9, "pos": [0.0, 0.0, 0.0], "tp": [0.0, 0.0, 0.0], "yaw": 0.0, "tyaw": 0.0, "pitch": 0.0, "anim": 0, "hand": "", "veh": ""}
+		people[k.peer] = {"node": a, "label": t, "b": -9, "pos": [0.0, 0.0, 0.0], "tp": [0.0, 0.0, 0.0], "yaw": 0.0, "tyaw": 0.0, "body": 0.0, "tbody": 0.0, "v": Vector3.ZERO, "at": 0.0, "swings": -1, "pitch": 0.0, "anim": 0, "hand": "", "veh": ""}
 	var p: Dictionary = people[k.peer]
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
-	p.node.set_skin(k.skin)
 	p.node.set_gear(k.head, k.body, k.back)
+	p.node.set_skin(k.skin)
 
 func gone(peer: int) -> void:
 	if people.has(peer):
@@ -84,9 +85,21 @@ func states(d: Array) -> void: # time, players, animals
 		if p.is_empty(): continue
 		var at := [e[2], e[3], e[4]]
 		if p.b != e[1] or Space.dist(p.pos, at) > 60: p.pos = at.duplicate()
+		var gap: float = d[0] - p.at
+		if p.b == e[1] and gap > 0.01 and gap < 0.5: # speed between two reports, for gliding on and for the feet
+			var go := Vector3(Space.wrap_dx(Data.planets[e[1]], at[0] - p.last[0]) if e[1] >= 0 else at[0] - p.last[0], at[1] - p.last[1], at[2] - p.last[2]) / gap
+			p.v = p.v.lerp(go, 0.6) if go.length() < 60.0 else Vector3.ZERO
+		elif gap > 0.01: p.v = Vector3.ZERO
+		if gap != 0.0:
+			p.at = d[0]
+			p.last = at.duplicate()
 		p.b = e[1]
 		p.tp = at
 		p.tyaw = e[5]
+		p.tbody = e[12] if e.size() > 12 else e[5]
+		if e.size() > 13:
+			if p.swings >= 0 and p.swings != e[13]: p.node.swing = 1.0
+			p.swings = e[13]
 		p.pitch = e[6]
 		p.anim = e[7]
 		p.hand = e[8]
@@ -221,11 +234,15 @@ func step(dt: float) -> void:
 		var p: Dictionary = people[id]
 		var fresh: bool = c.now - p.get("seen", -99.0) < 3.0
 		p.node.visible = fresh and p.veh == "" and near(p.b, p.pos, 260)
+		if c.now - p.get("seen", -99.0) < 0.2 and p.veh == "": for i in 3: p.tp[i] += p.v[i] * dt
 		p.pos = mixp(p.b, p.pos, p.tp, k)
 		if not p.node.visible: continue
 		p.yaw = lerp_angle(p.yaw, p.tyaw, k)
-		p.node.transform = view.appear(p.b, p.pos) * Transform3D(Basis(Vector3.UP, p.yaw), Vector3.ZERO)
-		p.node.animate(dt, p.anim, p.pitch)
+		var was: float = p.body
+		p.body = lerp_angle(p.body, p.tbody, k)
+		p.node.transform = view.appear(p.b, p.pos) * Transform3D(Basis(Vector3.UP, p.body), Vector3.ZERO)
+		p.node.distance = p.node.position.distance_to(view.cam.position)
+		p.node.animate(dt, p.anim, p.pitch, {"vel": p.v.rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": angle_difference(was, p.body) / maxf(dt, 0.001)})
 		p.node.hold(p.hand)
 	for id in ships: _craft(ships[id], dt, k)
 	for id in beasts.keys():
