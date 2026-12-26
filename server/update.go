@@ -461,8 +461,10 @@ func (h *Home) takeIn(o *Old) (string, error) {
 			return "", err
 		}
 	}
-	if err := copyExtras(o.backend, filepath.Join(src, "backend")); err != nil {
-		return "", err
+	for _, n := range []string{serverKey, "news"} { // the test kits had nothing else worth keeping
+		if err := copyTree(filepath.Join(o.backend, n), filepath.Join(src, "backend", n)); err != nil && !os.IsNotExist(err) {
+			return "", err
+		}
 	}
 	// Launchers that were used with the old kit only trust its key.
 	if _, err := os.Stat(h.path("release-signing.key")); err != nil {

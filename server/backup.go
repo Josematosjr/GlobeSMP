@@ -65,7 +65,7 @@ func (h *Home) backup(ctx context.Context, kind string, test bool) (*Backup, err
 	if err := copyDB(filepath.Join(set, "backend", accountsDB), filepath.Join(plain, "backend", accountsDB)); err != nil {
 		return nil, err
 	}
-	if err := copyExtras(filepath.Join(set, "backend"), filepath.Join(plain, "backend")); err != nil {
+	if err := copyExtras(set, plain); err != nil {
 		return nil, err
 	}
 	if err := copyFile(h.path("release-signing.key"), filepath.Join(plain, "release-signing.key"), 0o600); err != nil && !os.IsNotExist(err) {

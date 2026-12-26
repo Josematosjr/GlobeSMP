@@ -213,10 +213,13 @@ def case_first_start():
 
 def case_update_and_return():
     h = ready("update")
+    beside = lambda: open(f"{h.dir}/data/{h.state()['data']}/world/server.key").read()
+    open(f"{h.dir}/data/{h.state()['data']}/world/server.key", "w").write("a file a later version keeps beside the world")
     b = h.release()["build"]
     r = h.start("v2")
     good = r.up()
     ok("update: one start updates and runs", good and h.version() == "0.2.1" and h.fine(), r.text)
+    ok("update: files beside the world come along", beside().startswith("a file"))
     ok("update: launchers get a higher build", h.release()["build"] > b and h.release()["version"] == "0.2.1")
     s = [json.load(open(f"{h.dir}/backups/{n}/backup.json")) for n in os.listdir(h.dir + "/backups") if n.endswith("-update")]
     ok("update: a tested backup from before exists", len(s) == 1 and s[0]["tested"] and s[0]["app"].startswith("0.2.0") and s[0]["counts"]["world.blocks"] == 35)
