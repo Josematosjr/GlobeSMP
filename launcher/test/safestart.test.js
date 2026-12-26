@@ -22,5 +22,6 @@ test("finds the game's note", () => {
   const p = (s) => s.split(path.sep).join('/');
   assert.equal(p(noteFile('linux', {}, '/home/a')), '/home/a/.local/share/godot/app_userdata/Globe/start.cfg');
   assert.equal(p(noteFile('linux', { XDG_DATA_HOME: '/d' }, '/home/a')), '/d/godot/app_userdata/Globe/start.cfg');
+  assert.equal(p(noteFile('linux', {}, '/home/a', 2)), '/home/a/.local/share/godot/app_userdata/Globe/split_2/start.cfg');
   assert.equal(p(noteFile('windows', { APPDATA: '/r' }, '/h')), '/r/Godot/app_userdata/Globe/start.cfg');
 });

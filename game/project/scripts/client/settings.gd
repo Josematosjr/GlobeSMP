@@ -61,7 +61,7 @@ func build() -> void:
 	match tab:
 		"graphics": _graphics()
 		"screen":
-			check("Full screen", "Off puts the game in a window.", "full")
+			if Split.number == 0: check("Full screen", "Off puts the game in a window.", "full")
 			check("Match the screen's speed", "Stops the picture from tearing and keeps the computer cooler.", "vsync")
 			slide("Field of view", "Higher shows more at the sides.", "fov", 60, 100, 1, func(x): return "%d" % int(x))
 			check("Walking sway", "The view moves a little with every step.", "bob")

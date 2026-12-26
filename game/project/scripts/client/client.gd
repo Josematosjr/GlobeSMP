@@ -8,6 +8,7 @@ var ents := Ents.new()
 var held_light := HeldLight.new()
 var parts: Array = [] ## features in their own files, see part.gd
 var ui := Ui.new()
+var split: Split ## null without split screen
 var controls := Controls.new() ## keyboard, mouse and controller, see controls.gd
 var cine := Cine.new()
 var sfx := Sfx.new()
@@ -49,7 +50,8 @@ var news := "" ## something to tell the player as soon as there is a place for i
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	var f := ConfigFile.new()
-	if f.load("user://settings.cfg") == OK:
+	Split.first_options(f)
+	if f.has_section("game") or f.load(Split.store("settings.cfg")) == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
 	GlobeWorld.set_share(Quality.share()) # before the first world starts its threads
 	tuner.setup(self)
@@ -59,7 +61,7 @@ func _ready() -> void:
 		opt.auto = false
 	news = tuner.begin(opt)
 	add_child(tuner)
-	if opt.name == "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
+	if opt.name == "" or Split.number and OS.get_environment("GLOBE_PLAYER_NAME") != "": opt.name = OS.get_environment("GLOBE_PLAYER_NAME")
 	add_child(sfx)
 	add_child(view)
 	view.storms.sfx = sfx
@@ -81,6 +83,10 @@ func _ready() -> void:
 	cine.setup(self)
 	add_child(controls)
 	controls.setup(self)
+	if Split.number:
+		split = Split.new()
+		add_child(split)
+		split.setup(self)
 	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
@@ -107,7 +113,7 @@ func _ready() -> void:
 func save_options() -> void:
 	var f := ConfigFile.new()
 	for k in opt: f.set_value("game", k, opt[k])
-	f.save("user://settings.cfg")
+	f.save(Split.store("settings.cfg"))
 
 ## One value changed on the settings page.
 func change_option(key: String, x: Variant) -> void:
@@ -134,12 +140,12 @@ func apply_options() -> void:
 	if DisplayServer.get_name() != "headless" and not "--windowed" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
 		var m := DisplayServer.WINDOW_MODE_FULLSCREEN if opt.full else DisplayServer.WINDOW_MODE_WINDOWED
-		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != opt.full: DisplayServer.window_set_mode(m)
+		if not Split.number and (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != opt.full: DisplayServer.window_set_mode(m)
 	save_options()
 
 func skin_image() -> Image:
 	var im := Image.new()
-	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == im.get_height():
+	if FileAccess.file_exists(Creator.file()) and im.load(Creator.file()) == OK and im.get_width() == im.get_height():
 		# pictures from the first versions are painted again in the new style, unless they were made by hand
 		if im.get_width() == SkinArt.W or (im.get_width() in [64, 128] and opt.custom_skin): return im
 	return SkinArt.paint(opt.get("look", Look.DEFAULT))
@@ -341,6 +347,7 @@ func quit_to_menu() -> void:
 func quit() -> void:
 	tuner.fine(opt, tuner.well > 20.0)
 	save_options()
+	if split: split.leave()
 	Net.leave()
 	await get_tree().create_timer(0.15).timeout
 	get_tree().quit()
@@ -349,7 +356,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: quit()
 	elif what == NOTIFICATION_EXIT_TREE:
 		for s in [Beast, ToolArt, Avatar]: s.clear()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and (Controls.alone or split.uses == Split.KEYS) and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
 
 # ------------------------------------------------------------------ server messages
 func _blocks(b: int, d: PackedInt32Array) -> void:
