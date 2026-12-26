@@ -81,7 +81,7 @@ func air(p: Player, dt: float) -> void:
 	if caught:
 		p.vel.y = maxf(p.vel.y, minf(-SOFT, p.vel.y + dt * 170.0))
 		p.peak = p.l.y
-	if vents.is_empty(): return
+	if vents.is_empty() or p.aloft != "": return # gear on the back asks wind() by itself
 	for q in vents:
 		var d: Vector3 = p.l - c.view.loc([q[0] + 0.5, q[1] + 1.0, q[2] + 0.5])
 		if d.y < -0.5 or d.y > q[3] or Vector2(d.x, d.z).length() > q[4]: continue

@@ -4,6 +4,7 @@ extends Node3D
 ## in ServerPart.NAMES. Every function here may be left out.
 
 var c ## the client
+var tag := "" ## its name in the cost meter
 
 static func all(client) -> Array:
 	var out := []
@@ -13,6 +14,7 @@ static func all(client) -> Array:
 		var p: ClientPart = load(path).new()
 		p.c = client
 		p.name = "part_" + n
+		p.tag = "part " + n
 		client.add_child(p)
 		p.setup()
 		out.append(p)
@@ -26,6 +28,7 @@ func key(_k: Key) -> bool: return false ## a key while no screen is open, before
 func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right click on foot, before anything else happens. target is {} in the air. True: done.
 func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## on foot: what the right button or a key does now, such as "[key:F] Talk". Goes before every other hint; "": no opinion. Asked every frame, keep it fast.
 func allow(_target: Dictionary) -> bool: return false ## the hand may start to break this, although the place is protected. The server decides.
+func wind(_at: Vector3) -> Vector3: return Vector3.ZERO ## how the air moves here, in blocks per second (view position). Asked a few times a second while the player is under a glider, parachute or jetpack: updrafts, storms.
 func attack(_animal: Dictionary, _item: Dictionary) -> void: pass ## the player strikes at an animal
 func air(_p: Player, _dt: float) -> void: pass ## on foot, every frame just before the player moves: wind and the like change _p.vel. Set _p.peak = _p.l.y where a fall should not hurt.
 func deck(_p: Player) -> Dictionary: return {} ## on foot: something that moves and can be stood on, under these feet: {"y", "move": how far it went since the last frame, "turn"}

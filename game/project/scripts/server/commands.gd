@@ -13,7 +13,7 @@ const HELP := {
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
-	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"], "cost": ["", "What takes the server's time, over the last ten seconds"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -50,6 +50,7 @@ func run(p: Dictionary, line: String) -> String:
 		"spawn":
 			if p.is_empty() or p.spawn.is_empty(): return ""
 			if p.tut >= 0 and not admin: return "Finish the tutorial first."
+			for q in s.parts: if q.tied(p) != "": return q.tied(p)
 			var bed: Dictionary = s.waking(p)
 			if bed.is_empty(): bed = p.spawn
 			s.teleport(p, bed.b, bed.pos)
@@ -76,6 +77,7 @@ func run(p: Dictionary, line: String) -> String:
 			return "Gave %d %s to %s." % [n, Data.item_name(a[1]), q.name]
 		"tp":
 			if p.is_empty(): return "Only in the game."
+			for q in s.parts: if q.tied(p) != "": return q.tied(p)
 			if a.size() == 1 and Data.planet_index.has(a[0]):
 				var b: int = Data.planet_index[a[0]]
 				if a[0] == "meridian": s.station.move(p, Station.spawn(), Station.data().spawn.yaw)
@@ -103,6 +105,7 @@ func run(p: Dictionary, line: String) -> String:
 		"bring":
 			var q: Dictionary = me.call(0) if a.size() == 1 else {}
 			if q.is_empty() or p.is_empty() or p.b < 0: return "Player not found."
+			for r in s.parts: if r.tied(q) != "": return "%s can't come now." % q.name
 			s.teleport(q, p.b, p.pos)
 			return "Brought %s here." % q.name
 		"time":
@@ -219,6 +222,7 @@ func run(p: Dictionary, line: String) -> String:
 					var st: Dictionary = s.worlds[b].stats()
 					out.append("%s: %d columns, %.1f MB, %d animals, %d water updates" % [Data.planets[b].name, st.columns, st.block_mb, s.beasts[b].size(), st.fluid])
 			return "\n".join(out)
+		"cost": return Meter.text()
 		"enemies":
 			var c: ServerPart = s.part("creatures")
 			if a.is_empty(): return "Enemies are set to %s." % c.mode

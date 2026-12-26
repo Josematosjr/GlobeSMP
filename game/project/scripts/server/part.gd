@@ -9,6 +9,7 @@ const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places
 
 var s ## the server
 var name := ""
+var tag := "" ## its name in the cost meter
 
 static func all(server) -> Array:
 	var out := []
@@ -18,6 +19,7 @@ static func all(server) -> Array:
 		var p: ServerPart = load(path).new()
 		p.s = server
 		p.name = n
+		p.tag = "part " + n
 		out.append(p)
 	return out
 
@@ -62,3 +64,6 @@ func in_way(_b: int, _from: Array, _dir: Vector3, _far: float, _shot: Dictionary
 func shot_hit(_what: Variant, _shot: Dictionary, _at: Array) -> void: pass ## shot.hit is the damage, shot.by who, shot.kind what
 func boom(_b: int, _pos: Array, _r: float, _what: String, _by: Dictionary) -> void: pass ## something burst: "fire", "plasma", "pulse" (stops machines for 5 seconds) or "smoke". Players and creatures are taken care of.
 func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd
+func loaded(_p: Dictionary) -> void: pass ## a player's save was read, before they are put into the world and told about it
+func stops(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a request of a player ("break", "drop", "trade", ...) before anybody deals with it. True: it doesn't happen. Call s.undo() for blocks.
+func tied(_p: Dictionary) -> String: return "" ## why this player can't be taken elsewhere now (a game, a fight, a hunt), as a sentence for them. "": nothing against it.

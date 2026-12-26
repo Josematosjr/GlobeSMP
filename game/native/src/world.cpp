@@ -5,6 +5,7 @@
 #include "devview.h"
 #endif
 #include <array>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/aabb.hpp>
@@ -15,11 +16,11 @@ namespace globe {
 Registry REG;
 
 // ---------------------------------------------------------------- worker pool
+int Pool::share = 1;
 Pool &Pool::get() { static Pool *p = new Pool; p->start(); return *p; }
 void Pool::start() {
 	if (!t.empty() || stop) return;
-	int n = std::max(1, int(std::thread::hardware_concurrency()) - 1);
-	n = std::min(n, 8);
+	int n = std::min(workers(), 8);
 	for (int i = 0; i < n; i++)
 		t.emplace_back([this] {
 			step_back();
@@ -143,7 +144,8 @@ void GlobeWorld::configure(const Dictionary &c) {
 	built = nullptr;
 	for (auto &b : g->builders) if (auto p = std::dynamic_pointer_cast<PlaceBuilder>(b)) built = p;
 	gen = g;
-	origin_col.reset();
+	origins.clear();
+	origin_next = 0;
 }
 
 // ---------------------------------------------------------------- blocks
@@ -232,7 +234,8 @@ ColPtr GlobeWorld::with_edits(const ColPtr &c, const std::unordered_map<uint32_t
 // Empty bytes go back to generated land. Returns false, and changes nothing, if the bytes are damaged.
 // saved: the block numbers are those of the save. Without it they are those of this version, as players are sent.
 bool GlobeWorld::set_kept(int cx, int cz, const PackedByteArray &bytes, bool saved) {
-	origin_col.reset();
+	origins.clear();
+	origin_next = 0;
 	if (!bytes.is_empty() && !kept_ok(bytes)) return false;
 	uint64_t k = ck(cx, cz);
 	if (bytes.is_empty()) kept.erase(k);
@@ -270,6 +273,37 @@ PackedByteArray GlobeWorld::land(int cx, int cz) const {
 	memcpy(out.ptrw(), b.data(), b.size());
 	return out;
 }
+// The same, made and packed by the worker threads. The answers come with take_land(): [cx, cz, packed bytes, ...].
+void GlobeWorld::ask_land(int cx, int cz, bool soon) {
+	uint64_t k = ck(cx, cz);
+	if (!land_asked.insert(k).second) return;
+	auto g = gen; auto s = sh;
+	int wx = wrap_col(cx);
+	Pool::get().push([g, s, k, wx, cz] {
+		ColPtr c = g->generate(wx, cz, nullptr);
+		std::vector<uint8_t> b = kept::encode([&](int x, int y, int z) { uint16_t id = c->get(x, y, z); return id < REG.to_save.size() ? REG.to_save[id] : id; });
+		PackedByteArray raw;
+		raw.resize(b.size());
+		memcpy(raw.ptrw(), b.data(), b.size());
+		PackedByteArray p = raw.compress(FileAccess::COMPRESSION_GZIP);
+		std::lock_guard<std::mutex> l(s->m);
+		s->lands.emplace_back(k, p);
+	}, soon);
+}
+Array GlobeWorld::take_land() {
+	Array out;
+	if (land_asked.empty()) return out;
+	std::vector<std::pair<uint64_t, PackedByteArray>> done;
+	{ std::lock_guard<std::mutex> l(sh->m); done.swap(sh->lands); }
+	for (auto &d : done) {
+		land_asked.erase(d.first);
+		out.push_back(int(d.first >> 32));
+		out.push_back(int(int32_t(d.first & 0xFFFFFFFF)));
+		out.push_back(d.second);
+	}
+	return out;
+}
+void GlobeWorld::set_share(int games) { Pool::share = std::max(1, games); }
 #ifndef LAND_CODE
 #define LAND_CODE "unknown"
 #endif
@@ -1076,7 +1110,7 @@ PackedByteArray GlobeWorld::map_image(int w, int h) const {
 	out.resize(int64_t(w) * h * 3);
 	uint8_t *o = out.ptrw();
 	auto g = gen;
-	int nt = std::max(1, int(std::thread::hardware_concurrency()) - 1);
+	int nt = Pool::workers();
 	std::vector<std::thread> ts;
 	std::atomic<int> row{ 0 };
 	for (int t = 0; t < nt; t++)
@@ -1100,7 +1134,7 @@ PackedByteArray GlobeWorld::sky_image(int w, int h) const {
 	auto g = gen;
 	std::vector<std::thread> ts;
 	std::atomic<int> row{ 0 };
-	for (int t = std::max(1, int(std::thread::hardware_concurrency()) - 1); t > 0; t--)
+	for (int t = Pool::workers(); t > 0; t--)
 		ts.emplace_back([&] {
 			for (int y; (y = row++) < h;)
 				for (int x = 0; x < w; x++) {
@@ -1359,7 +1393,7 @@ Vector3 GlobeWorld::current(int64_t x64, int y, int64_t z64) const {
 // Writes a block somebody else changed. Kept even when that column is not loaded yet, so nothing is lost.
 void GlobeWorld::remote_block(int64_t x64, int y, int64_t z64, int id) {
 	int x = wrapx(x64), z = int(z64);
-	if (y < 0 || y >= WH || z < 0 || z >= gen->D || id < 0 || id >= int(REG.d.size())) return;
+	if (y < 0 || y >= WH || (gen->kind != STATION && (z < 0 || z >= gen->D)) || id < 0 || id >= int(REG.d.size())) return;
 	const Column *c = col(x, z);
 	if (c && c->get(x & 31, y, z & 31) == id) {
 		auto e = edits.find(ck(x >> 5, z >> 5));
@@ -1400,7 +1434,8 @@ void GlobeWorld::_bind_methods() {
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);
 	B(current, "x", "y", "z"); B(remote_block, "x", "y", "z", "id"); B(set_edits, "cx", "cz", "pairs");
-	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
+	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz"); B(ask_land, "cx", "cz", "soon"); B(take_land);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_share", "games"), &GlobeWorld::set_share);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n", "y"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");

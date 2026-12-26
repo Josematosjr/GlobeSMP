@@ -32,6 +32,8 @@ class Pool {
 public:
 	static Pool &get();
 	int threads() const { return int(t.size()); }
+	static int share; // how many games run on this computer at once
+	static int workers() { return std::max(1, int(std::thread::hardware_concurrency()) / share - 1); }
 	void start();
 	void push(std::function<void()> f, bool front = false);
 	~Pool();
@@ -53,6 +55,7 @@ class GlobeWorld : public godot::RefCounted {
 		std::vector<Fresh> cols;
 		std::vector<MeshResult> meshes;
 		std::vector<LodResult> lods;
+		std::vector<std::pair<uint64_t, godot::PackedByteArray>> lands;
 	};
 	struct PartR { godot::RID mesh, inst; bool shown = false; int tris = 0; };
 	struct ChunkR { PartR lit, dark; uint32_t want = 0, have = 0; bool dirty = false, full = false, rough = false; }; // full: the pitch-dark faces were asked for too
@@ -70,8 +73,9 @@ class GlobeWorld : public godot::RefCounted {
 	std::unordered_map<uint64_t, std::unordered_set<uint32_t>> grown; // parts of trees that grew from saplings: changes that still count as nature
 	std::unordered_set<uint64_t> grown_dirty;
 	bool last_natural = false;
-	mutable uint64_t origin_key = 0; // the column origin() looked at last, as the land was made
-	mutable ColPtr origin_col;
+	mutable std::vector<std::pair<uint64_t, ColPtr>> origins; // the columns origin() looked at lately, as the land was made
+	mutable size_t origin_next = 0;
+	std::unordered_set<uint64_t> land_asked;
 	// Stored land that replaces the generator's result (see kept.h). It outlives unload(), like edits do.
 	using KeptPtr = std::shared_ptr<const std::vector<uint8_t>>;
 	std::unordered_map<uint64_t, KeptPtr> kept;
@@ -180,6 +184,9 @@ public:
 	bool set_kept(int cx, int cz, const godot::PackedByteArray &bytes, bool saved_ids);
 	godot::PackedByteArray get_kept(int cx, int cz) const;
 	godot::PackedByteArray land(int cx, int cz) const;
+	void ask_land(int cx, int cz, bool soon);
+	godot::Array take_land();
+	static void set_share(int games);
 	static bool kept_ok(const godot::PackedByteArray &bytes);
 	static godot::String land_code();
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);

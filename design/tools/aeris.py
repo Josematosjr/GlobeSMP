@@ -39,10 +39,10 @@ say("skyblossom_sapling", "Plant it on soil with open sky above. It grows into a
 say("skyroot", "Roots like this one hold the islands together.")
 # ------------------------------------------------------------------ what Aeris is known for
 b("liftstone", "Liftstone", "#d884ff", "crystal", 2.2, "pickaxe", 3, light=8, transparent=True)
-say("liftstone", "Weighs less than nothing. Jetpacks, gliders and wind vents need it.")
+say("liftstone", "Weighs less than nothing. Lifts wind vents, and makes gliders and jetpacks cheaper.")
 b("stormglass", "Stormglass", "#6f8fbe", "crystal", 2.4, "pickaxe", 3, light=2, transparent=True); b("stormglass_charged", "Charged Stormglass", "#8fe0ff", "crystal", 2.4, "pickaxe", 3, light=12, transparent=True)
-say("stormglass", "It drinks lightning. Set it under the open sky and wait for a storm."); say("stormglass_charged", "Full of lightning. Energy weapons and storm lamps run on it.")
-it("skysilk", "Skysilk", "#ffe6f6", "cloth", info="Lighter than a feather and very strong. For gliders and clothes.")
+say("stormglass", "It drinks lightning. Set it under the open sky and wait for a storm."); say("stormglass_charged", "Full of lightning. Fills fuel cells and storm lamps.")
+it("skysilk", "Skysilk", "#ffe6f6", "cloth", info="Lighter than a feather and very strong. For gliders and parachutes.")
 plant("silkbloom", "Silkbloom", "#ffe0f2", D(("silkbloom", 1, 1.0), ("skysilk", 2, 1.0)), form="bush", use="pick", again="silkbloom_bare"); plant("silkbloom_bare", "Silkbloom", "#7fae7a", D(("silkbloom", 1, 1.0)), form="bush", grows_to="silkbloom", grow_minutes=12)
 say("silkbloom", "Glow moths spin their silk in it. Pick it, and it comes back.", places="silkbloom_bare")
 b("wind_vent", "Wind Vent", "#9fe8dc", "metal", 2.0, "pickaxe", 1, light=5); say("wind_vent", "Wind rises from it, 40 blocks high. Step in and it carries you up. Crouch to sink.")
@@ -65,6 +65,10 @@ t = "crafting_table"
 r("skyblossom_planks", 4, "hand", ("skyblossom_log", 1)); r("aerolith_bricks", 4, t, ("aerolith", 4)); r("pale_aerolith_bricks", 4, t, ("pale_aerolith", 4))
 r("wind_vent", 1, t, ("liftstone", 4), ("iron_ingot", 2), ("aerolith", 3)); r("storm_lamp", 2, t, ("stormglass_charged", 1), ("glass", 2))
 r("stick", 6, "hand", ("skyroot", 1), id="stick_skyroot")
+# what the sky gives makes things lighter: the same gear as in items.gear.json, for less metal
+r("glider", 1, t, ("skysilk", 4), ("liftstone", 2), ("stick", 4), id="glider_skysilk"); r("parachute", 2, t, ("skysilk", 2), ("stick", 2), id="parachute_skysilk")
+r("jetpack", 1, t, ("liftstone", 6), ("titanium_ingot", 4), ("circuit", 1), ("seal", 2), ("fuel_cell", 2), id="jetpack_liftstone")
+r("fuel_cell", 3, t, ("stormglass_charged", 1), ("copper_ingot", 3), id="fuel_cell_stormglass")
 
 # ------------------------------------------------------------------ landscapes
 def P(**k): return [dict(block=a, density=v) for a, v in k.items()]
