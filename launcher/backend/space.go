@@ -91,52 +91,55 @@ func (a *API) putUniverse(r *http.Request, server string) (any, error) {
 
 func (a *API) orbitPath(sha string) string { return filepath.Join(a.st.dir, "orbits", sha+".png") }
 
-// putOrbit takes the raw PNG a game wraps around a world when it's seen from space.
-func (a *API) putOrbit(r *http.Request, _ string) (any, error) {
-	b, err := io.ReadAll(r.Body)
-	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			return nil, &apiError{413, "too_big", "That image is over 6 MB."}
+// putPicture takes a raw PNG wrapped around a world seen from space. column is "orbit" for the ground
+// or "glow" for what shines by itself at night.
+func (a *API) putPicture(column string) func(*http.Request, string) (any, error) {
+	return func(r *http.Request, _ string) (any, error) {
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			var tooBig *http.MaxBytesError
+			if errors.As(err, &tooBig) {
+				return nil, &apiError{413, "too_big", "That image is over 6 MB."}
+			}
+			return nil, bad("The image didn't arrive whole.")
 		}
-		return nil, bad("The image didn't arrive whole.")
-	}
-	c, err := png.DecodeConfig(bytes.NewReader(b))
-	if err != nil || c.Width != 2*c.Height || c.Width < 64 || c.Width > 2048 {
-		return nil, bad("Send a PNG twice as wide as it is high, at most 2048 by 1024.")
-	}
-	if _, err := png.Decode(bytes.NewReader(b)); err != nil {
-		return nil, bad("That PNG is damaged.")
-	}
-	sum := sha256.Sum256(b)
-	sha, world := hex.EncodeToString(sum[:]), r.PathValue("world")
-	if err := os.MkdirAll(filepath.Join(a.st.dir, "orbits"), 0o755); err != nil {
-		return nil, err
-	}
-	if err := writeFileAtomic(a.orbitPath(sha), b); err != nil {
-		return nil, err
-	}
-	var old sql.NullString
-	err = a.st.tx(func(t *sql.Tx) error {
-		if _, _, err := worldCells(t, world); err != nil {
+		c, err := png.DecodeConfig(bytes.NewReader(b))
+		if err != nil || c.Width != 2*c.Height || c.Width < 64 || c.Width > 2048 {
+			return nil, bad("Send a PNG twice as wide as it is high, at most 2048 by 1024.")
+		}
+		if _, err := png.Decode(bytes.NewReader(b)); err != nil {
+			return nil, bad("That PNG is damaged.")
+		}
+		sum := sha256.Sum256(b)
+		sha, world := hex.EncodeToString(sum[:]), r.PathValue("world")
+		if err := os.MkdirAll(filepath.Join(a.st.dir, "orbits"), 0o755); err != nil {
+			return nil, err
+		}
+		if err := writeFileAtomic(a.orbitPath(sha), b); err != nil {
+			return nil, err
+		}
+		var old sql.NullString
+		err = a.st.tx(func(t *sql.Tx) error {
+			if _, _, err := worldCells(t, world); err != nil {
+				return err
+			}
+			if err := t.QueryRow(`SELECT `+column+` FROM worlds WHERE id=?`, world).Scan(&old); err != nil {
+				return err
+			}
+			_, err := t.Exec(`UPDATE worlds SET `+column+`=? WHERE id=?`, sha, world)
 			return err
+		})
+		if err != nil {
+			return nil, err
 		}
-		if err := t.QueryRow(`SELECT orbit FROM worlds WHERE id=?`, world).Scan(&old); err != nil {
-			return err
+		if old.Valid && old.String != sha {
+			var n int
+			if a.st.r.QueryRow(`SELECT count(*) FROM worlds WHERE orbit=? OR glow=?`, old.String, old.String).Scan(&n) == nil && n == 0 {
+				os.Remove(a.orbitPath(old.String))
+			}
 		}
-		_, err := t.Exec(`UPDATE worlds SET orbit=? WHERE id=?`, sha, world)
-		return err
-	})
-	if err != nil {
-		return nil, err
+		return map[string]string{"sha256": sha}, nil
 	}
-	if old.Valid && old.String != sha {
-		var n int
-		if a.st.r.QueryRow(`SELECT count(*) FROM worlds WHERE orbit=?`, old.String).Scan(&n) == nil && n == 0 {
-			os.Remove(a.orbitPath(old.String))
-		}
-	}
-	return map[string]string{"sha256": sha}, nil
 }
 
 func writeFileAtomic(path string, b []byte) error {
@@ -183,7 +186,7 @@ func (a *API) getUniverse(http.ResponseWriter, *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]any{"universe": nil, "time": nil, "orbits": map[string]string{}}
+	out := map[string]any{"universe": nil, "time": nil}
 	if u.Valid {
 		out["universe"] = json.RawMessage(u.String)
 	}
@@ -194,19 +197,25 @@ func (a *API) getUniverse(http.ResponseWriter, *http.Request) (any, error) {
 		}
 		out["time"] = s
 	}
-	rows, err := a.st.r.Query(`SELECT id,orbit FROM worlds WHERE orbit IS NOT NULL`)
+	rows, err := a.st.r.Query(`SELECT id,orbit,glow FROM worlds`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	orbits := map[string]string{}
+	orbits, glows := map[string]string{}, map[string]string{}
 	for rows.Next() {
-		var id, sha string
-		if err := rows.Scan(&id, &sha); err != nil {
+		var id string
+		var orbit, glow sql.NullString
+		if err := rows.Scan(&id, &orbit, &glow); err != nil {
 			return nil, err
 		}
-		orbits[id] = sha
+		if orbit.Valid {
+			orbits[id] = orbit.String
+		}
+		if glow.Valid {
+			glows[id] = glow.String
+		}
 	}
-	out["orbits"] = orbits
+	out["orbits"], out["glows"] = orbits, glows
 	return out, rows.Err()
 }

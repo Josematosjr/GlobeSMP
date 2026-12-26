@@ -8,11 +8,12 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas>
-<canvas id="planet" aria-hidden="true"></canvas>
+<canvas id="space" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="tags" aria-hidden="true"></div>
 
 <section id="gate" hidden>
-  <p class="wordmark">Globe</p>
+  <p class="wordmark" role="img" aria-label="Globe"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></p>
   <form id="auth" novalidate>
     <h1 id="auth-title"></h1>
     <p id="auth-help" class="help"></p>
@@ -20,7 +21,7 @@
     <label id="l-code">Recovery code<input id="f-code" autocomplete="off" spellcheck="false" maxlength="40"></label>
     <label><span id="l-pass">Password</span><input id="f-pass" type="password" maxlength="256" required></label>
     <p id="auth-error" class="error" role="alert"></p>
-    <button id="auth-go" class="block" type="submit"></button>
+    <button id="auth-go" class="go" type="submit"></button>
     <div class="links">
       <button type="button" class="link" id="auth-swap"></button>
       <button type="button" class="link" id="auth-forgot">Forgot password</button>
@@ -31,7 +32,7 @@
 
 <div id="shell" hidden>
   <header>
-    <p class="wordmark">Globe</p>
+    <p class="wordmark" role="img" aria-label="Globe"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></p>
     <nav aria-label="Main">
       <button data-page="home">Home</button>
       <button data-page="map">Map</button>
@@ -46,7 +47,7 @@
     <div class="launch">
       <h1 id="hello" tabindex="-1"></h1>
       <p id="server"></p>
-      <button id="play" class="block"></button>
+      <button id="play" class="go"></button>
       <div id="progress" hidden>
         <progress id="bar" max="1" aria-label="Download progress"></progress>
         <p><span id="bar-text"></span> <button id="pause" class="link">Pause</button></p>
@@ -54,19 +55,22 @@
       <p id="status" role="status"></p>
     </div>
     <section id="latest" aria-label="Latest news"></section>
-    <p id="mapped"></p>
+    <div id="where"><h2 id="w-name"></h2><p id="mapped"></p><button id="open-map" class="plain">Explore the map</button></div>
   </main>
 
   <main id="page-map" hidden>
-    <h1 class="sr" tabindex="-1">Map</h1>
-    <canvas id="map" tabindex="0" aria-label="Map of places you have discovered. Arrow keys move, plus and minus zoom."></canvas>
-    <div id="worlds" role="group" aria-label="World"></div>
+    <section id="card" aria-live="polite">
+      <h1 id="c-name" tabindex="-1"></h1>
+      <p id="c-tag"></p>
+      <p id="c-seen"></p>
+      <p id="map-note" class="error" role="status"></p>
+    </section>
     <div id="map-tools">
-      <button id="zoom-in" aria-label="Zoom in">+</button>
-      <button id="zoom-out" aria-label="Zoom out">−</button>
-      <button id="find-me">Find me</button>
+      <button id="zoom-in" class="tool" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button>
+      <button id="zoom-out" class="tool" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+      <button id="find-me" class="tool wide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 14-6-3.6L4 17z"/></svg>Find me</button>
     </div>
-    <p id="map-note" role="status"></p>
+    <nav id="dock" aria-label="Worlds"></nav>
   </main>
 
   <main id="page-news" class="sheet" hidden><h1 tabindex="-1">News</h1><div id="posts"></div></main>
@@ -93,15 +97,8 @@
       <button class="plain" id="open-folder">Open game folder</button>
     </div>
   </section>
-  <section>
-    <h2>Globe address</h2>
-    <form id="backend">
-      <label for="f-url">Where the launcher signs in and gets updates. Changing it signs you out.</label>
-      <div class="row"><input id="f-url" spellcheck="false" maxlength="200"><button class="plain">Save address</button></div>
-      <p id="s-note" role="alert"></p>
-    </form>
-  </section>
   <p id="s-version"></p>
+  <p id="s-test" hidden></p>
   <button class="plain" id="settings-back" hidden>Back to sign in</button>
 </main>
 
@@ -111,7 +108,7 @@
   <output id="code"></output>
   <div class="row">
     <button class="plain" id="copy-code">Copy code</button>
-    <button class="block" id="code-done">I saved it</button>
+    <button class="go" id="code-done">I saved it</button>
   </div>
 </dialog>
 </body>

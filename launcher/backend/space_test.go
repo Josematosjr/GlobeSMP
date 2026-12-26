@@ -87,7 +87,11 @@ func TestOrbitImages(t *testing.T) {
 			t.Fatal("wrong picture")
 		}
 	}
-	if ents, _ := os.ReadDir(filepath.Join(e.st.dir, "orbits")); len(ents) != 1 {
+	e.putRaw(200, "/v1/server/worlds/earth/glow", e.key, pic(128, 64, 3))
+	if g := e.want(200, "GET", "/v1/universe", "", nil)["glows"].(m)["earth"]; g == nil || g == sha {
+		t.Fatal("night lights", g)
+	}
+	if ents, _ := os.ReadDir(filepath.Join(e.st.dir, "orbits")); len(ents) != 2 {
 		t.Fatal("the replaced picture is still there", ents)
 	}
 }

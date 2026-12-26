@@ -1,10 +1,11 @@
 import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, session, shell } from 'electron';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Account, ApiError, checkBackendUrl } from './account.js';
+import { Account, ApiError, checkBackendUrl, testAddress } from './account.js';
 import { Updater, UpdateError, hashFile, newer, writeAtomic } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -13,20 +14,55 @@ const platform = process.platform === 'win32' ? 'windows' : 'linux';
 const ORIGIN = 'globe://app';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'globe', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+const wanted = process.argv.find((a) => a.startsWith('--globe-address='))?.slice(16);
+const testing = testAddress(wanted, config.backendUrl, app.isPackaged);
+const base = testing ?? checkBackendUrl(config.backendUrl);
+if (testing) app.setPath('userData', path.join(app.getPath('userData'), `test-${new URL(testing).host.replace(/[^\w.-]/g, '_')}`)); // its own sign-in and game files
 app.commandLine.appendSwitch('disable-component-update'); // no background calls to Google
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
-let win = null, settings, account, game, launcherUpdate, child = null, job = null, launcherReady = null, quitting = false;
+let win = null, account, game, launcherUpdate, child = null, job = null, launcherReady = null, quitting = false;
 let update = { phase: 'checking' };
 const send = (channel, value) => { if (win && !win.isDestroyed()) win.webContents.send(channel, value); };
 const setUpdate = (u) => { update = u; send('update', u); };
 
-const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
-const baseUrl = () => settings.backendUrl;
+const baseUrl = () => base;
 
-async function loadSettings() {
-  settings = { backendUrl: checkBackendUrl(config.backendUrl) };
-  try { settings.backendUrl = checkBackendUrl(JSON.parse(await fs.readFile(settingsFile(), 'utf8')).backendUrl); } catch { /* defaults */ }
+// ---- the solar system ----
+// What the launcher last knew, so the right world is there the moment the window opens, also offline.
+let space = {};
+const spaceFile = () => path.join(app.getPath('userData'), 'space.json');
+const orbitDir = () => path.join(app.getPath('userData'), 'orbits');
+const SHA = /^[0-9a-f]{64}$/;
+const pictures = () => [...Object.values(space.orbits ?? {}), ...Object.values(space.glows ?? {})];
+async function loadSpace() { try { space = JSON.parse(await fs.readFile(spaceFile(), 'utf8')); } catch { space = {}; } }
+async function keepSpace(changes) {
+  const next = { ...space, ...changes };
+  if (JSON.stringify(next) === JSON.stringify(space)) return;
+  space = next;
+  await writeAtomic(spaceFile(), JSON.stringify(space)).catch((e) => console.error('space:', e.message));
+}
+async function fetchSpace() {
+  const { universe, time, orbits, glows = {} } = await account.request('GET', '/v1/universe');
+  const now = [...Object.values(orbits), ...Object.values(glows)], same = JSON.stringify(now) === JSON.stringify(pictures());
+  await keepSpace({ universe, orbits, glows });
+  if (!same) for (const f of await fs.readdir(orbitDir()).catch(() => [])) if (!now.includes(f.slice(0, 64))) await fs.rm(path.join(orbitDir(), f), { force: true });
+  return { universe, time, orbits, glows };
+}
+/** A world's picture from space, by its checksum: from disk, or downloaded once. */
+async function orbitPicture(sha) {
+  if (!SHA.test(sha) || !pictures().includes(sha)) return null;
+  const file = path.join(orbitDir(), `${sha}.png`), right = (b) => createHash('sha256').update(b).digest('hex') === sha;
+  const have = await fs.readFile(file).catch(() => null);
+  if (have && right(have)) return have;
+  const res = await fetch(`${base}/v1/orbits/${sha}`, { redirect: 'error', signal: AbortSignal.timeout(60000) });
+  if (!res.ok || Number(res.headers.get('content-length')) > 6 << 20) return null;
+  const parts = []; let size = 0;
+  for await (const p of res.body) { if ((size += p.length) > 6 << 20) return null; parts.push(p); }
+  const b = Buffer.concat(parts);
+  if (!right(b)) return null;
+  await fs.mkdir(orbitDir(), { recursive: true }); await writeAtomic(file, b);
+  return b;
 }
 
 // "basic_text" means Linux has no key store, and the text would be readable by anyone with the file.
@@ -158,15 +194,16 @@ const text = (v, max = 300) => { if (typeof v !== 'string' || v.length > max) th
 const api = {
   start: async () => ({
     signedIn: account.signedIn, username: account.username, remembers: canSeal(), update, launcher: launcherReady && { version: launcherReady.version },
-    running: !!child, version: app.getVersion(), backendUrl: settings.backendUrl,
+    running: !!child, version: app.getVersion(), testing, space,
   }),
   signIn: (u, p) => account.signIn(text(u), text(p)),
   register: (u, p) => account.register(text(u), text(p)),
   recover: (u, c, p) => account.recover(text(u), text(c), text(p)),
-  signOut: (everywhere) => account.signOut(everywhere === true),
+  signOut: async (everywhere) => { await account.signOut(everywhere === true); await keepSpace({ globe: null }); },
   news: () => account.request('GET', '/v1/news'),
   servers: () => account.request('GET', '/v1/servers'),
-  me: () => account.call('GET', '/v1/me'),
+  me: async () => { const m = await account.call('GET', '/v1/me'); await keepSpace({ globe: m.globe ?? null }); return m; },
+  space: fetchSpace,
   worlds: () => account.call('GET', '/v1/me/map'),
   map: (world, since) => account.call('GET', `/v1/me/map/${encodeURIComponent(text(world))}?since=${Number(since) || 0}`),
   checkForUpdate: () => checkForUpdate(),
@@ -177,22 +214,11 @@ const api = {
   applyLauncher: async () => { if (launcherReady) { await applyLauncher(true); app.quit(); } },
   openGameFolder: async () => { await fs.mkdir(game.dir, { recursive: true }); await shell.openPath(game.dir); },
   openLink: async (url) => { if (/^https:\/\//i.test(text(url, 2000))) await shell.openExternal(new URL(url).href); },
-  setBackend: async (url) => {
-    const next = checkBackendUrl(text(url));
-    if (next !== settings.backendUrl) {
-      if (job || child) throw new ApiError(0, 'busy', 'Wait for the current download or game to finish first.');
-      await account.signOut().catch(() => {});
-      settings.backendUrl = next;
-      await writeAtomic(settingsFile(), JSON.stringify(settings));
-      checkForUpdate();
-    }
-    return next;
-  },
 };
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1120, height: 720, minWidth: 900, minHeight: 600, show: false, title: 'Globe', backgroundColor: '#b7a6e6', autoHideMenuBar: true,
+    width: 1200, height: 760, minWidth: 900, minHeight: 600, show: false, title: 'Globe', backgroundColor: '#05070f', autoHideMenuBar: true,
     icon: path.join(here, 'icon.png'),
     webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: !app.isPackaged },
   });
@@ -217,8 +243,12 @@ app.on('before-quit', (e) => {
 
 app.whenReady().then(async () => {
   const ui = path.join(here, 'ui');
-  protocol.handle('globe', (req) => {
-    const u = new URL(req.url);
+  protocol.handle('globe', async (req) => {
+    const u = new URL(req.url), orbit = u.host === 'app' && u.pathname.match(/^\/orbit\/([0-9a-f]{64})\.png$/);
+    if (orbit) {
+      const b = await orbitPicture(orbit[1]).catch(() => null);
+      return b ? new Response(b, { headers: { 'Content-Type': 'image/png' } }) : new Response('Not found', { status: 404 });
+    }
     const file = path.normalize(path.join(ui, decodeURIComponent(u.pathname)));
     if (u.host !== 'app' || !file.startsWith(ui + path.sep)) return new Response('Not found', { status: 404 });
     return net.fetch(pathToFileURL(file).href);
@@ -227,7 +257,7 @@ app.whenReady().then(async () => {
 
   session.defaultSession.setSpellCheckerLanguages([]); // otherwise it fetches dictionaries from Google
   session.defaultSession.setSpellCheckerEnabled(false);
-  await loadSettings();
+  await loadSpace();
   const data = app.getPath('userData');
   account = new Account({
     file: path.join(data, 'session.json'), baseUrl,

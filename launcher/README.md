@@ -2,7 +2,7 @@
 
 What players download: it signs them in, installs and updates the game, shows news and their map of discovered places, and starts the game.
 
-- `src/`: the launcher (Electron). `main.js` runs the app, `account.js` holds the sign-in, `updater.js` checks and installs releases, `ui/` is the window.
+- `src/`: the launcher (Electron). `main.js` runs the app, `account.js` holds the sign-in, `updater.js` checks and installs releases, `ui/` is the window. `ui/space/` draws the planets (WebGL) and `ui/worlds/` holds the pictures used until the server sends its own.
 - `backend/`: one Go program with a SQLite file. Accounts, player data, news, map tiles and signed releases.
 - `API.md`: how the game and its server use them.
 
@@ -21,6 +21,8 @@ Building the Windows installer on Linux needs Wine with its 32-bit part. Before 
 
 - `backendUrl`: where the backend is hosted. It must be https unless it is your own PC or home network.
 - `publicKeys`: the output of `globe-backend public-key`. The launcher installs only releases signed with a matching key.
+
+Players can't change the address. To test another one on your own network, start a launcher that was built for a local address with `--globe-address=http://192.168.1.20:8787`. It keeps its own sign-in and game folder. A launcher built for the real https address ignores this.
 
 ## Before the public can use it
 
