@@ -8,17 +8,13 @@ const WONDER := 64 ## natural wonders can be huge regions: only their heart is p
 const HANDY := ["torch"] ## may be put up in a protected place, and taken away again
 
 static var cells := {} ## body -> {cell: [places]}
-static var off := {} ## ids of places this server leaves out
-static var by_id := {}
 
 static func protects(p: Dictionary) -> int:
 	if p.has("protect"): return int(p.protect)
-	return mini(int(p.r), WONDER) if p.get("natural", false) else int(p.r)
+	return int(p.r) if p.has("pieces") else mini(int(p.r), WONDER) # only built places have pieces
 
-static func turn_off(ids: Array) -> void:
-	off.clear()
-	for id in ids: off[id] = true
-	cells.clear()
+## After Data.places_off or Data.places changed.
+static func refresh() -> void: cells.clear()
 
 static func _cells(b: int) -> Dictionary:
 	if cells.has(b): return cells[b]
@@ -26,9 +22,8 @@ static func _cells(b: int) -> Dictionary:
 	var out := {}
 	var nc: int = maxi(1, pl.width / CELL)
 	for p in Data.places.get(pl.id, []):
-		by_id[p.id] = p
 		var r := protects(p)
-		if r <= 0 or off.has(p.id): continue
+		if r <= 0 or Data.places_off.has(p.id): continue
 		for cz in range(floori(float(p.z - r) / CELL), floori(float(p.z + r) / CELL) + 1):
 			for cx in range(floori(float(p.x - r) / CELL), floori(float(p.x + r) / CELL) + 1):
 				var k := Vector2i(posmod(cx, nc), cz)

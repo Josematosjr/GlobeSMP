@@ -7,7 +7,7 @@ const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
-const PLACES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
+const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
@@ -29,6 +29,7 @@ var rules := {}
 var intro: Array = []
 var sites := {} ## planet -> PackedInt32Array x,z
 var places := {} ## planet -> [ruins, towns, landmarks, wonders], see places.gd
+var places_off := {} ## place id -> true, for places this server leaves out because somebody had built there first
 var content_hash := ""
 var layers: Array = [] ## texture recipes: {pattern, color, ...}
 
@@ -52,7 +53,7 @@ func _hash() -> String:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
-	for f in ["earth.map", "oruna.map", "crash_sites.json"] + PLACES:
+	for f in ["earth.map", "oruna.map", "crash_sites.json"] + PLACE_FILES:
 		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
@@ -177,14 +178,13 @@ func _load_planets() -> void:
 		sites[p.id] = s
 
 func _load_places() -> void:
-	var files: Array = PLACES.map(func(f): return "res://data/" + f)
+	var files: Array = PLACE_FILES.map(func(f): return "res://data/" + f)
 	var extra := OS.get_cmdline_user_args().find("--places") # one more file, for tests
 	if extra >= 0: files.append(OS.get_cmdline_user_args()[extra + 1])
 	for f in files:
 		if not FileAccess.file_exists(f): continue
 		for p in JSON.parse_string(FileAccess.get_file_as_string(f)).places:
 			for k in ["x", "z", "r"]: p[k] = int(p[k])
-			p.natural = f == files[0]
 			if not places.has(p.planet): places[p.planet] = []
 			places[p.planet].append(p)
 

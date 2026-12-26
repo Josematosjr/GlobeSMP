@@ -148,8 +148,8 @@ func loot_check() -> void:
 	ok("nobody can work out the loot beforehand", str([one.roll("earth", "city", "vault"), one.roll("earth", "city", "vault")]) != str([two.roll("earth", "city", "vault"), two.roll("earth", "city", "vault")]))
 	# protected ground, on made-up places: one across the planet's seam
 	var real: Dictionary = Data.places
-	Data.places = {"earth": [{"id": "seam", "name": "Seam", "planet": "earth", "x": 10, "z": 40000, "r": 50}, {"id": "wild", "name": "Wild", "planet": "earth", "x": 200000, "z": 60000, "r": 9000, "natural": true}, {"id": "free", "name": "Free", "planet": "earth", "x": 90000, "z": 60000, "r": 40, "protect": 0}]}
-	Places.cells = {}
+	Data.places = {"earth": [{"id": "seam", "name": "Seam", "planet": "earth", "x": 10, "z": 40000, "r": 50}, {"id": "wild", "name": "Wild", "planet": "earth", "x": 200000, "z": 60000, "r": 9000}, {"id": "free", "name": "Free", "planet": "earth", "x": 90000, "z": 60000, "r": 40, "protect": 0}]}
+	Places.refresh()
 	var W0: int = Data.planets[0].width
 	ok("a place protects its circle, also across the seam", Places.at(0, 10, 40050).get("id") == "seam" and Places.at(0, 10, 40051).is_empty() and Places.at(0, W0 - 40, 40000).get("id") == "seam" and Places.at(0, -40, 40000).get("id") == "seam" and Places.at(0, W0 - 41, 40000).is_empty() and Places.at(0, 60, 40000).get("id") == "seam")
 	ok("only the heart of a natural region is protected", Places.at(0, 200000, 60064).get("id") == "wild" and Places.at(0, 200000, 60065).is_empty())
@@ -160,7 +160,7 @@ func loot_check() -> void:
 	for i in 2000: Places.at(0, i, 40000)
 	print("      one lookup takes %.1f microseconds" % ((Time.get_ticks_usec() - t0) / 2000.0))
 	Data.places = real
-	Places.cells = {}
+	Places.refresh()
 	_real_places()
 
 ## Every chest of the real places must stand in the generated land, on protected ground, with room to reach it.
