@@ -47,24 +47,15 @@ func _one(a: PackedStringArray, out: String) -> void:
 	v.underwater = opts.has("under")
 	v.cam.fov = float(a[8])
 	var t0 := Time.get_ticks_msec()
-	var said := t0
-	var frames := 0
-	var spent := 0
 	while Time.get_ticks_msec() - t0 < 60000:
 		v.cam.position = l
-		var q := Time.get_ticks_usec()
 		v.render(0.0, l)
-		spent += Time.get_ticks_usec() - q
 		_turn(v, b, pos, a)
 		await get_tree().process_frame
 		if b < 0:
 			if v.globes.values().all(func(g): return g.map != null) and Time.get_ticks_msec() - t0 > 1500: break
 			continue
 		var s: Dictionary = v.here().stats()
-		frames += 1
-		if Time.get_ticks_msec() - said > 5000:
-			said = Time.get_ticks_msec()
-			print("  waiting, drawn " + str(Engine.get_frames_drawn()) + str(RS.render_loop_enabled) + " %d frames, view %d ms, %s, %d columns, %d in work" % [frames, spent / 1000, [s.inflight, s.gen, s.lod_inflight, s.chunks, s.shown, s.near], s.columns, s.inflight + s.gen + s.lod_inflight])
 		if not s.busy and s.inflight == 0 and s.gen == 0 and s.lod_inflight == 0 and Time.get_ticks_msec() - t0 > 600 and (v.bend_t <= 0.0 or v.globes[a[1]].map): break
 	_draw(true)
 	if b >= 0: print("ready after %d ms %s" % [Time.get_ticks_msec() - t0, str(v.here().stats())])

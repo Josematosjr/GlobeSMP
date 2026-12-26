@@ -52,6 +52,7 @@ void fragment() {
 	vec2 toward = g_sun.xz / max(length(g_sun.xz), 1e-4);
 	float unit = C / (PUFF * PUFFS);
 	float ahead = pow(max(dot(d, g_sun), 0.0), 6.0);
+	float steep = smoothstep(0.2, 0.6, d.y); // straight up, sides of cells would show as a grid
 	for (int i = 0; i < steps; i++) {
 		float e = min(min(next.x, next.y), len);
 		float h = puff((id + 0.5) * unit, cover);
@@ -64,7 +65,7 @@ void fragment() {
 			if (i1 > i0) {
 				float y = y0 + d.y * i0;
 				bool cap = i0 > 0.0;
-				float face = cap ? (d.y < 0.0 ? 1.0 : -0.35) : (wall ? side : 0.3);
+				float face = cap ? (d.y < 0.0 ? 1.0 : mix(-0.35, -0.1, steep)) : mix(wall ? side : 0.3, -0.1, steep);
 				// how much cloud lies between here and the sun
 				float h2 = puff((id + 0.5) * unit + toward * 1.7 * unit * (0.4 + 0.6 * (1.0 - g_sun.y)), cover), h3 = h;
 				float deep = max(h2 * g_cloud.w - (y - g_cloud.z), 0.0) * (1.0 - g_sun.y * 0.7) + max(hi - y, 0.0) * (0.25 + 0.75 * max(g_sun.y, 0.0));

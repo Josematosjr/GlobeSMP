@@ -8,6 +8,9 @@ render_mode cull_disabled, ambient_light_disabled, depth_draw_always;
 uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec3 wpos;
 varying flat float is_top;
+global uniform vec3 g_near;
+// Water hides its ground towards the edge of the real blocks, where the simpler far sea takes over
+float brim(vec3 to) { return smoothstep(0.45, 0.85, length(to.xz) / max(sqrt(g_near.z) * 32.0, 1.0)) * step(1.0, g_near.z); }
 void vertex() {
 	vec3 n; int f;
 	float la; vec2 u; vec3 sh;
@@ -17,7 +20,7 @@ void vertex() {
 	is_top = f == 2 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	SURROUND(wpos, n)
-	if (f == 2 && fract(wpos.y) > 0.8) VERTEX.y += (sin(wpos.x * 0.35 + g_time * 1.1) + sin(wpos.z * 0.42 - g_time * 0.9)) * 0.03 * step(0.5, shade.y);
+	if (f == 2 && fract(wpos.y) > 0.8) VERTEX.y += (sin(wpos.x * 0.35 + g_time * 1.1) + sin(wpos.z * 0.42 - g_time * 0.9)) * 0.03 * step(0.5, shade.y) * (1.0 - smoothstep(10.0, 40.0, distance(wpos.xz, CAMERA_POSITION_WORLD.xz))); // still further out, or pieces of water would part
 #ifdef SIMPLE
 	lit = all_light(n, 0.0);
 #endif
@@ -29,7 +32,7 @@ void fragment() {
 	vec3 r = reflect(to, n);
 	r.y = abs(r.y);
 	ALBEDO = water_color.rgb * lit * (1.0 - fres) + (air_color(r) + g_glow.rgb * g_glow.a * pow(max(dot(r, g_sun), 0.0), 90.0) * 2.0) * fres * shade.y;
-	ALPHA = mix(0.66, 0.97, fres);
+	ALPHA = mix(mix(0.66, 0.97, fres), 1.0, brim(wpos - CAMERA_POSITION_WORLD));
 	FOG = hz;
 }
 #else
@@ -56,7 +59,7 @@ void fragment() {
 	if (is_top > 0.5 && !FRONT_FACING) { // from below: a bright window straight up, a mirror of the deep around it
 		float window = smoothstep(0.55, 0.8, face);
 		ALBEDO = vec3(0.0);
-		EMISSION = mix(g_hor * 0.8, g_zen * 1.5 + g_side * 0.3, window) + vec3(0.5, 0.8, 0.9) * g_ambient * caustic(wpos * 1.4) * 0.8;
+		EMISSION = mix(g_hor * 0.8, g_zen * 1.5 + g_side * 0.3, window);
 		ALPHA = 0.88;
 	} else {
 		float fres = 0.025 + 0.975 * pow(1.0 - face, 5.0);
@@ -71,7 +74,7 @@ void fragment() {
 		float sunny_ = cloud_shade(wpos);
 		ALBEDO = c * (1.0 - fres) * sunny_;
 		EMISSION = c * indirect() * (0.75 + 0.25 * face) * (1.0 - fres) + (sky * fres + g_glow.rgb * g_glow.a * glint * 3.0 * sunny_) * open;
-		ALPHA = mix(0.62 + 0.2 * smoothstep(0.0, 90.0, far), 0.985, fres);
+		ALPHA = mix(mix(0.62 + 0.2 * smoothstep(0.0, 90.0, far), 0.985, fres), 1.0, brim(to * far));
 	}
 	FOG = hz;
 }

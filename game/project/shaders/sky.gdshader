@@ -5,9 +5,6 @@ uniform mat3 stars_basis;
 uniform float air = 1.0; // 0 in space, 1 under a full atmosphere
 uniform float starry = 0.0;
 uniform float cirrus = 0.0;
-uniform float aurora = 0.0;
-uniform vec3 aurora_a : source_color = vec3(0.2, 1.0, 0.6);
-uniform vec3 aurora_b : source_color = vec3(0.5, 0.3, 1.0);
 uniform vec3 disc : source_color = vec3(1.0, 0.93, 0.78);
 uniform sampler2D deep : source_color, filter_linear, repeat_enable, hint_default_black; // the milky way and nebulae
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -27,19 +24,6 @@ void sky() {
 		vec2 uv = vec2(atan(q.z, q.x) / TAU + 0.5, acos(clamp(q.y, -1.0, 1.0)) / PI);
 		vec3 far = textureLod(deep, uv, 0.0).rgb;
 		c += (tone * star * 1.5 + far * mix(1.0, 0.75, air)) * open;
-	}
-	if (aurora > 0.0 && d.y > 0.02) {
-		// curtains hanging from a folded line, a few slices thick
-		vec3 sum = vec3(0.0);
-		for (int i = 0; i < 9; i++) {
-			float up = 1.0 + float(i) * 0.13;
-			vec2 p = d.xz / (d.y + 0.18) * up;
-			float n = texture(g_puffs, p * vec2(0.055, 0.02) + vec2(TIME * 0.0012, 0.31)).r;
-			float line = smoothstep(0.075, 0.0, abs(n - 0.5));
-			float ray = 0.5 + 0.5 * texture(g_puffs, p * vec2(0.34, 0.03) + TIME * 0.002).r * smoothstep(0.05, 0.3, d.y);
-			sum += mix(aurora_a, aurora_b, float(i) / 8.0) * line * ray * exp(-float(i) * 0.32);
-		}
-		c += sum * aurora * 0.42 * smoothstep(0.02, 0.22, d.y);
 	}
 	if (cirrus > 0.0 && d.y > 0.01) {
 		vec2 p = d.xz / (d.y + 0.07);

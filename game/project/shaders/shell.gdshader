@@ -12,8 +12,8 @@ uniform float amount = 1.0;
 varying vec3 out_;
 void vertex() { out_ = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 float cover(vec2 uv) {
-	float f = (texture(puffs, uv * vec2(22.0, 11.0)).r - 0.5) * 0.26 + (texture(puffs, uv * vec2(64.0, 32.0)).r - 0.5) * 0.13;
-	return smoothstep(0.55, 0.88, texture(clouds, uv).r + f);
+	float f = (texture(puffs, uv * vec2(22.0, 11.0)).r - 0.5) * 0.34 + (texture(puffs, uv * vec2(64.0, 32.0)).r - 0.5) * 0.2;
+	return smoothstep(0.6, 1.08, texture(clouds, uv).r + f);
 }
 void fragment() {
 	float s = dot(out_, sun);
@@ -25,7 +25,7 @@ void fragment() {
 	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float air = clamp(0.1 + pow(edge, 2.6) * 1.1, 0.0, 0.97);
 	vec3 blue = mix(glow.rgb, dusk, evening * 0.75) * (0.004 + day);
-	float a = k * 0.95;
+	float a = sqrt(k) * 0.92;
 	vec3 c = white * a;
 	c = c * (1.0 - air) + blue * air;
 	a = 1.0 - (1.0 - a) * (1.0 - air);

@@ -7,13 +7,13 @@ const NAMES := ["low", "medium", "high", "ultra"]
 ## The player's own settings each level fills in. Every one of them can still be changed alone, which makes the level "custom".
 ## The sharpness is the most a level uses; sharpness() lowers it on large screens.
 const PRESETS := {
-	"low": {"view": 5, "scale": 0.85, "shadows": false, "simple": true, "clouds": false, "bloom": false, "lowtex": false},
+	"low": {"view": 5, "scale": 0.85, "shadows": false, "simple": true, "clouds": true, "bloom": false, "lowtex": false},
 	"medium": {"view": 8, "scale": 0.9, "shadows": true, "simple": false, "clouds": true, "bloom": false, "lowtex": false},
 	"high": {"view": 12, "scale": 1.0, "shadows": true, "simple": false, "clouds": true, "bloom": true, "lowtex": false},
 	"ultra": {"view": 18, "scale": 1.0, "shadows": true, "simple": false, "clouds": true, "bloom": true, "lowtex": false},
 }
 const WORDS := {
-	"low": "For older laptops. A shorter view, simple light and no shadows.",
+	"low": "For older laptops. A shorter view, simple light, simpler clouds and no shadows.",
 	"medium": "For most laptops. Shadows, clouds and a longer view.",
 	"high": "For computers with a graphics card. A far view, a sharp picture and glowing lights.",
 	"ultra": "For strong graphics cards. The farthest view and the finest shadows.",
