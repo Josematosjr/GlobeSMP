@@ -12,8 +12,8 @@
    "breathable": true,
    "day_minutes": 20,
    "sky": {
-    "day": "#7db8f0",
-    "horizon": "#cfe6f7",
+    "day": "#5c9ce0",
+    "horizon": "#c6dcf0",
     "sunset": "#ff9a5a",
     "night": "#0b1026"
    },
@@ -2486,12 +2486,12 @@
    "breathable": true,
    "day_minutes": 28,
    "sky": {
-    "day": "#58c4c0",
-    "horizon": "#ffd0a0",
+    "day": "#a487b4",
+    "horizon": "#f4b78c",
     "sunset": "#ff5f6e",
     "night": "#1a0f33"
    },
-   "fog": "#f0b48a",
+   "fog": "#e8aa82",
    "water_color": "#35b5ab",
    "liquid": "water",
    "height_map": "oruna_height.png",

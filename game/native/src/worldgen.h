@@ -929,7 +929,7 @@ struct Generator {
 				for (int i = bare; i <= h; i++) {
 					int left = h - i, rad = std::min(4, (left + 2) / 3);
 					rad -= (left % 3 == 1) + (left % 3 == 2 && rad > 2);
-					if (left == 0) rad = 0;
+					if (left < 2) rad = left; // the tip
 					for (int dz = -rad; dz <= rad; dz++)
 						for (int dx = -rad; dx <= rad; dx++)
 							if (std::abs(dx) + std::abs(dz) <= rad + rad / 2) w.put(x + dx, y + i, z + dz, lf, false);
@@ -1038,7 +1038,7 @@ struct Generator {
 				for (int i = h / 3; i <= h + 1; i++) {
 					int left = h + 1 - i, rad = std::min(5, 1 + left / 4);
 					rad -= left % 3;
-					if (rad < 1) rad = left < 3 ? 0 : 1;
+					if (rad < 1) rad = left ? 1 : 0;
 					for (int dz = -rad; dz <= rad + 1; dz++)
 						for (int dx = -rad; dx <= rad + 1; dx++) {
 							int ax = dx > 0 ? dx - 1 : -dx, az = dz > 0 ? dz - 1 : -dz;
@@ -1592,6 +1592,15 @@ struct Generator {
 		rgb[1] = uint8_t(clampf(c.g * k, 0, 255));
 		rgb[2] = uint8_t(clampf(c.b * k, 0, 255));
 	}
+	// Layered rock from afar: thin layers melt into their average, and broad bands still show.
+	void far_layers(const BiomeDef &bd, int y, uint8_t *rgb) const {
+		float a[3] = { 0, 0, 0 };
+		for (uint16_t id : bd.strata) { a[0] += REG[id].r; a[1] += REG[id].g; a[2] += REG[id].b; }
+		const BlockDef &b = REG[bd.strata[size_t(y / 14) % bd.strata.size()]];
+		const float n = float(bd.strata.size()), q[3] = { float(b.r), float(b.g), float(b.b) };
+		for (int k = 0; k < 3; k++) rgb[k] = uint8_t(lerpf(a[k] / n, q[k], 0.35f));
+	}
+
 	// Colour of the ground seen from far away. Used by distant terrain, globes and the map.
 	// side: colour of a cliff face below this point. Returns the block light shining from the ground, 0 to 15.
 	int far_sample(int x, int z, int step, float &h, uint8_t *rgb, uint8_t *side = nullptr) const {
@@ -1607,7 +1616,10 @@ struct Generator {
 		for (const auto &p : builders) if (p->far(*this, x, z, step, h, rgb, side)) return 0;
 		uint32_t q = hash2(x, z, 99);
 		float shade = 0.95f + 0.10f * h01(q);
-		if (side) tint(side, REG[rock_of(bd, x, z, int(h) - 2)], 0.95f);
+		uint8_t band[3];
+		const bool layered = !bd.strata.empty() && h > SEA && !s.wet;
+		if (layered) far_layers(bd, int(h), band);
+		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[rock_of(bd, x, z, int(h) - 2)], 0.95f); }
 		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return REG[s.fluid].light; }
 		if (has_liquid && h < SEA) {
 			if (ice && (edge_dist(x, z) < D / 26 || (bd.floes && n2(x + 0.5, z + 0.5, 32, 46) > 0.02f))) c = &REG[ice];
@@ -1646,6 +1658,7 @@ struct Generator {
 			return 0;
 		}
 		if (h > SEA) shade *= 0.9f + 0.2f * smooth(float(SEA), 190.0f, h);
+		if (layered && std::find(bd.strata.begin(), bd.strata.end(), top) != bd.strata.end()) { std::memcpy(rgb, band, 3); return 0; }
 		tint(rgb, *c, shade);
 		return c->light;
 	}

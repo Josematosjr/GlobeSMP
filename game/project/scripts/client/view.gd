@@ -94,6 +94,7 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	for i in GROUND.size():
 		mats[i].shader = ground_shader(GROUND[i], simple)
 		if i < 3: mats[i].set_shader_parameter("tex", Tex.blocks(opt.lowtex))
+		if i < 2 and not simple: mats[i].set_shader_parameter("loose", Tex.loose_bits())
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if d.shadow_far > 80.0 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = d.shadow_far
 	RenderingServer.directional_shadow_atlas_set_size(d.shadow_size, true)
@@ -339,10 +340,10 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sky_mat.set_shader_parameter("stars_basis", to_local.basis.transposed())
 	# the light itself
 	var vis := 1.0 if outer else lerpf(smoothstep(-0.05, 0.14, up), 1.0, vac)
-	var warm: Color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.62, 0.36), (1.0 - smoothstep(0.05, 0.42, up)) * air * (1.0 - vac))
+	var warm: Color = Color(1.0, 0.93, 0.8).lerp(Color(1.0, 0.62, 0.36), (1.0 - smoothstep(0.05, 0.42, up)) * air * (1.0 - vac))
 	var moon := vis < 0.02
 	sun.light_color = Color(0.55, 0.65, 1.0) if moon else warm
-	sun.light_energy = 0.16 if moon else 1.3 * vis
+	sun.light_energy = 0.16 if moon else 1.22 * vis
 	if old_gpu: sun.light_energy *= 0.62 # the fallback for old graphics cards draws brighter
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
 	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
@@ -350,7 +351,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
 	sun.shadow_enabled = shadows and vis > 0.02 and not space
 	var dl: Color = c.day.lerp(c.horizon, 0.5).srgb_to_linear()
-	var amb := Vector3(dl.r, dl.g, dl.b) * 0.56 * air * day + Vector3(0.05, 0.06, 0.11) * (1.0 - day) + Vector3(0.05, 0.05, 0.055)
+	var amb := Vector3(dl.r * 0.92, dl.g * 0.96, dl.b * 1.08) * 0.45 * air * day # cool shade against a warm sun + Vector3(0.05, 0.06, 0.11) * (1.0 - day) + Vector3(0.05, 0.05, 0.055)
 	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055)
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	RenderingServer.global_shader_parameter_set("g_ambient", amb)
