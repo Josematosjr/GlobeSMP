@@ -16,7 +16,7 @@ void fragment() {
 	vec4 t = texture(paint, UV);
 	t.rgb = ink(t.rgb);
 	vec3 own_sun = t.rgb * (1.0 - t.a * 0.8);
-	vec3 l = vec3(0.105, 0.115, 0.17) + vec3(0.06, 0.17, 0.36) * max(dot(nw, vec3(0.17, -0.34, -0.92)), 0.0) + vec3(0.03, 0.05, 0.10) * max(-nw.y, 0.0);
+	vec3 l = vec3(0.16, 0.17, 0.27) + vec3(0.08, 0.20, 0.42) * max(dot(nw, vec3(0.17, -0.34, -0.92)), 0.0) + vec3(0.03, 0.05, 0.10) * max(-nw.y, 0.0);
 	vec3 own_light = t.rgb * l + t.rgb * t.a * t.a * 1.5;
 	to_screen(own_sun, own_light);
 	ALBEDO = own_sun;
