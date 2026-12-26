@@ -72,6 +72,7 @@ func send_by(p: Dictionary, cast: String) -> String:
 	var e := _watch(p)
 	var plan := {}
 	if p.b < 0: plan = Traffic.space(e, cast, rng)
+	elif Space.belt(p.b): return "" # too crowded with rocks
 	elif Data.planets[p.b].kind == "station": plan = Traffic.station(e, cast, rng)
 	else:
 		var w: GlobeWorld = s.world(p.b)

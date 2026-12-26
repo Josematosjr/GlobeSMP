@@ -206,7 +206,10 @@ static func _clothes(o: Dictionary, skin: Color) -> void:
 		[c2, c1, 9.5, Color.TRANSPARENT, c1, c2.darkened(0.25)],
 		[c1, c1, 2.5, Color.TRANSPARENT, skin, c2], [c2, c1, 9.0, Color.TRANSPARENT, dark, dark.darkened(0.25)], [c1, c2, 9.5, Color.TRANSPARENT, c2.darkened(0.12), boot],
 		[c2, c2, 5.0, Color.TRANSPARENT, c1, boot], [c1, skin, 1.0, Color.TRANSPARENT, c1, c3], [c1, skin, 1.0, Color.TRANSPARENT, c1.darkened(0.1), c3],
-		[c1, c1, 10.0, Color.TRANSPARENT, c2, c2.darkened(0.2)], [c1, c1, 10.0, Color.TRANSPARENT, c2, c3]][o.outfit]
+		[c1, c1, 10.0, Color.TRANSPARENT, c2, c2.darkened(0.2)], [c1, c1, 10.0, Color.TRANSPARENT, c2, c3],
+		[c1, c1, 10.0, dark.darkened(0.2), c2, dark.darkened(0.25)], [dark, c1, 9.5, Color.TRANSPARENT, dark.lightened(0.05), dark.darkened(0.2)], [c2, c1, 10.0, c2.darkened(0.2), c2, boot],
+		[c1, c1, 10.0, Color.TRANSPARENT, c2, c2.darkened(0.2)], [Color("#d9d2d6"), c1, 10.0, c2.darkened(0.1), c2, boot], [c2, c1, 9.5, Color.TRANSPARENT, c3.darkened(0.45), boot],
+		[c2, c1, 10.0, dark, dark.lightened(0.05), c2]][o.outfit]
 	_band("torso", 0, 12, t[0], 0.5)
 	for a in ["arm_r", "arm_l"]:
 		_band(a, 0, t[2], t[1], 0.55)
@@ -274,6 +277,15 @@ static func _clothes(o: Dictionary, skin: Color) -> void:
 			for l in ["leg_r", "leg_l"]: for s in ["right", "left"]: _fill(l, s, 1.5, 0, 2.5, 9, c2, 0.6)
 			for s in ["right", "left"]: _fill("torso", s, 1.5, 0, 2.5, 12, c2, 0.6)
 			_band("torso", 7.5, 9.0, c2, 0.6)
+		19: # the front of a uniform is closed, with two rows of buttons
+			_fill("torso", "front", 0, 11, 8, 12, c3, 0.6)
+			for a in ["arm_r", "arm_l"]: _band(a, 7.5, 8.5, c3, 0.7)
+			for l in ["leg_r", "leg_l"]: for s in ["right", "left"]: _fill(l, s, 1.75, 0, 2.25, 9, c3, 0.6)
+		20: _fill("torso", "front", 3.75, 0, 4.25, 9, c3, 0.7)
+		22:
+			for a in ["arm_r", "arm_l"]: _band(a, 9.0, 10.0, c3, 0.7)
+			for i in 14: _fill("torso", ["front", "back"][i % 2], Tex.h(i, 1, 51) * 7.5, Tex.h(i, 2, 51) * 11.5, Tex.h(i, 1, 51) * 7.5 + 0.5, Tex.h(i, 2, 51) * 11.5 + 0.5, c3.lightened(0.3), 0.6, 0, 0.5, 0.5)
+		23: for q in [[2, 0, 3, 5], [5, 0, 6, 5]]: _fill("torso", "front", q[0], q[1], q[2], q[3], c3, 0.7)
 	if o.neck == 4:
 		var gold := Color("#e8b548")
 		for q in [[0.5, 0], [1, 1], [1.5, 1.5], [2, 2], [2.5, 2.5], [3, 3], [3.5, 3], [4, 3], [4.5, 3], [5, 2.5], [5.5, 2], [6, 1.5], [6.5, 1], [7, 0], [3.5, 3.5], [4, 3.5], [3.5, 4], [4, 4]]: _fill("torso", "front", q[0], q[1], q[0] + 0.5, q[1] + 0.5, gold, 1.0, 1.0, 0.85)
@@ -301,14 +313,19 @@ static func _patches(o: Dictionary, skin: Color) -> void:
 	for y in 32: for x in 32:
 		var k := 0.92 + 0.16 * Tex.h(x / 3, y / 13, 31)
 		_dot(int(r.position.x * 2) + x, int(r.position.y * 2) + y, hair, snappedf(k, 0.02))
+	if o.outfit in [22, 24]: _pattern(o.outfit, c1, c2, c3)
 	r = PATCH.emblem
-	for y in 16: for x in 16: _dot(int(r.position.x * 2) + x, int(r.position.y * 2) + y, c2.darkened(0.2) if c1.get_luminance() > 0.35 and _emblem(o.emblem, (x - 7.5) / 7.0, (y - 7.5) / 7.0) else (c3 if _emblem(o.emblem, (x - 7.5) / 7.0, (y - 7.5) / 7.0) else c1), 1.0)
+	if o.crest: for y in 16: for x in 16:
+		var c := Crest.at(o.crest - 1, o.crest_a, o.crest_b, x, y)
+		_dot(int(r.position.x * 2) + x, int(r.position.y * 2) + y, c if c.a else c1 if o.outfit in Look.NATION.outfit else Color("#2b2730"))
+	else: for y in 16: for x in 16: _dot(int(r.position.x * 2) + x, int(r.position.y * 2) + y, c2.darkened(0.2) if c1.get_luminance() > 0.35 and _emblem(o.emblem, (x - 7.5) / 7.0, (y - 7.5) / 7.0) else (c3 if _emblem(o.emblem, (x - 7.5) / 7.0, (y - 7.5) / 7.0) else c1), 1.0)
 	r = PATCH.cape
 	var line := gold if o.has("trim") else Color("#d9b26a") if back.get_luminance() < 0.5 else back.darkened(0.4)
 	for y in 30: for x in 32:
 		var edge := x < 2 or x > 29 or y > 27
-		var on := _emblem(o.emblem, (x - 15.5) / 8.5, (y - 12.0) / 6.4)
-		_dot(int(r.position.x * 2) + x, int(r.position.y * 2) + y, line if edge else (Color("#d8cfe0") if on else back), 1.0 if on else _tiles[y * 128 + x])
+		var on: bool = not o.crest and _emblem(o.emblem, (x - 15.5) / 8.5, (y - 12.0) / 6.4)
+		var c := Crest.at(o.crest - 1, o.crest_b, o.crest_a, x - 8, y - 5) if o.crest and o.back == 6 else Color.TRANSPARENT # colours changed over, so it stands out from the cloth
+		_dot(int(r.position.x * 2) + x, int(r.position.y * 2) + y, c if c.a else line if edge else (Color("#d8cfe0") if on else back), 1.0 if on else _tiles[y * 128 + x])
 	# the look itself
 	var b := Look.bytes(o)
 	var sum := 7
@@ -319,6 +336,23 @@ static func _patches(o: Dictionary, skin: Color) -> void:
 		var p := ((W - 1) * W + H + i) * 4
 		for j in 3: _b[p + j] = b[i * 3 + j]
 		_b[p + 3] = 255
+
+## Cloth that isn't of one colour: gold stars on the night, or patches sewn together.
+static func _pattern(outfit: int, c1: Color, c2: Color, c3: Color) -> void:
+	var r: Rect2 = PATCH.c1
+	var at := Vector2i(r.position * 2)
+	if outfit == 24:
+		for y in 32: for x in 32:
+			var k := int(Tex.h(x / 8 + (y / 8) % 2, y / 8, 61) * 5.0)
+			var c: Color = [c1, c2, c3, c1.lightened(0.18), c1.darkened(0.2)][k]
+			if (x % 8 == 0 and y % 2 == 0) or (y % 8 == 0 and x % 2 == 0): c = c.lightened(0.35) # stitches
+			_dot(at.x + x, at.y + y, c, _tiles[y * 128 + x])
+		return
+	for i in 11:
+		var x := int(Tex.h(i, 1, 62) * 29.0) + 1
+		var y := int(Tex.h(i, 2, 62) * 29.0) + 1
+		_dot(at.x + x, at.y + y, c3.lightened(0.35))
+		if i % 3 == 0: for q in [[1, 0], [-1, 0], [0, 1], [0, -1]]: _dot(at.x + x + q[0], at.y + y + q[1], c3)
 
 static func _emblem(kind: int, x: float, y: float) -> bool:
 	match kind:

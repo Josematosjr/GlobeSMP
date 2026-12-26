@@ -87,13 +87,13 @@ def town(folder, id):
     q = L.info["piece"]; hx, hz, hy = L.info["x"] + q["dx"], L.info["z"] + q["dz"], L.info["heights"][0]
     px, pz, stalls, blocks, r = [], [], [], [], np.random.default_rng(len(id) * 77)
     jobs = t["shops"].split()
-    for job in jobs + ["bench"] * 4:
+    for job in jobs + ["bench"] * 4 + ["rent"] * 2:
         best = []
         for turn in range(4):
             p = market.turned(market.plan(job, t["wood"]), turn)
             out = np.empty(len(L.N), np.float64)
             sides = np.array(p["sides"], np.int64).reshape(-1, 2)
-            _try(L.idx, ok, L.reach, L.N, np.array(px or [-999.0]), np.array(pz or [-999.0]), p["w"], p["d"], turn, cx, cy, cz, 60 if job != "bench" else 45, 8.0 if job != "bench" else 14.0, sides, out)
+            _try(L.idx, ok, L.reach, L.N, np.array(px or [-999.0]), np.array(pz or [-999.0]), p["w"], p["d"], turn, cx, cy, cz, 60 if job != "bench" else 45, {"bench": 14.0, "rent": 6.0}.get(job, 8.0), sides, out)
             out += r.random(len(out)) * 2
             for i in np.argsort(out)[:30]:
                 if out[i] < 1e8: best.append((out[i], turn, int(i), p))
@@ -123,8 +123,22 @@ def town(folder, id):
                     if L.V[z0 + c, x0 + a, y0 + h]: blocks.append([int(x0 + a + ox - hx), int(y0 + h - hy), int(z0 + c + oz - hz), "air", "n"])
         for a, h, c, n, k in p["blocks"]: blocks.append([int(x0 + a + ox - hx), int(y0 + h - hy), int(z0 + c + oz - hz), n, k])
         stalls.append({"shop": job, "x": int(x0 + ox), "y": int(y0), "z": int(z0 + oz), "turn": turn, "score": round(float(s), 1)})
+    out = {}
+    if "yard" in t: # level ground for a ship, open to the mechanic
+        n = market.YARD
+        dx, dz, *made = t["yard"]
+        x0, z0 = int(dx - n // 2 + L.info["x"] - ox), int(dz - n // 2 + L.info["z"] - oz)
+        s = next(s for s in stalls if s["shop"] == "mechanic")
+        a, c = s["x"] - ox - (x0 + 12), s["z"] - oz - (z0 + 12)
+        turn = (0 if c > 0 else 2) if abs(c) >= abs(a) else 1 if a > 0 else 3
+        full = np.isin(L.kind, (land.FULL,)) & np.array(["leaves" not in k and "log" not in k for k in L.names])
+        y0 = int(np.median(land.H - np.argmax(full[L.V[z0:z0 + n, x0:x0 + n]][:, :, ::-1], axis=2)))
+        p = market.turned(market.yard(*made), turn)
+        for a, h, c, name, k in p["blocks"]: blocks.append([int(x0 + a + ox - hx), int(y0 + h - hy), int(z0 + c + oz - hz), name, k])
+        # the nose points away from the open side; yaw as a player's: 0 looks north
+        out["yard"] = [x0 + 12 + ox + 0.5, y0, z0 + 12 + oz + 0.5, round([0, np.pi / 2, np.pi, -np.pi / 2][turn], 4)]
     print(id, "middle", int(cx + ox), int(cy), int(cz + oz), "room", int(L.C[m]), "|", " ".join("%s %d" % (a["shop"], a["score"]) for a in stalls), flush=True)
-    return {"piece": q["name"], "middle": [int(cx + ox), int(cy), int(cz + oz)], "stalls": stalls, "blocks": blocks}
+    return {"piece": q["name"], "middle": [int(cx + ox), int(cy), int(cz + oz)], "stalls": stalls, "blocks": blocks, **out}
 
 
 if __name__ == "__main__":

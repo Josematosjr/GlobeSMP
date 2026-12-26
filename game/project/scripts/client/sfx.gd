@@ -43,6 +43,9 @@ func _ready() -> void:
 	lib.squeak = make(0.22, func(t, _r): return sin(t * 7200.0 + sin(t * 26.0) * 34.0) * sin(minf(t / 0.22, 1.0) * PI) * 0.16)
 	lib.bubble = make(0.5, func(t, r): return (sin(t * (900.0 + sin(t * 61.0) * 260.0 + t * 700.0)) * absf(sin(t * 38.0)) * 0.24 + r * 0.16) * sin(minf(t / 0.5, 1.0) * PI), 0.2)
 	lib.page = make(0.2, func(t, r): return r * sin(minf(t / 0.2, 1.0) * PI) * (0.5 + 0.5 * absf(sin(t * 90.0))) * 0.34, 0.75)
+	# the arena
+	lib.cheer = make(2.4, func(t, r): return r * (0.55 + 0.25 * sin(t * 31.0) * sin(t * 7.3)) * sin(minf(t / 2.4, 1.0) * PI) * (0.8 + 0.2 * sin(t * 900.0)), 0.22)
+	lib.gong = make(2.6, func(t, r): return (sin(t * 610.0) * 0.5 + sin(t * 1013.0) * 0.32 * exp(-t * 1.2) + sin(t * 1687.0) * 0.2 * exp(-t * 2.5) + r * exp(-t * 50.0) * 0.4) * exp(-t * 1.7) * 0.8)
 	engine = loop(make(1.0, func(t, r): return sin(t * TAU * 55.0) * 0.35 + sin(t * TAU * 110.0) * 0.2 + sin(t * TAU * 83.0) * 0.12 + r * 0.12, 0.3))
 	wind = loop(make(2.0, func(t, r): return r * (0.5 + 0.2 * sin(t * TAU * 0.5)), 0.05))
 	rain = loop(make(1.3, func(_t, r): return r * 0.6, 0.55))
