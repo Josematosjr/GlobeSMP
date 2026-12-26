@@ -10,4 +10,6 @@ echo "START $(grep -c ^COST $D/server.log) $(cat /proc/$S/stat | cut -d' ' -f14,
 sleep $((T-2)); echo "STOP $(grep -c ^COST $D/server.log) $(cat /proc/$S/stat | cut -d' ' -f14,15) $(date +%s%N) $(grep VmRSS /proc/$S/status | tr -dc 0-9)" >> $D/marks
 wait $B; kill $S 2>/dev/null; wait $S 2>/dev/null
 grep -h "^FAIL\|SCRIPT ERROR\|^lost [1-9]\|res://scripts/bots" -A3 $D/bots.log $D/server.log | head -20
-python3 -I ../tools/speed_table.py $D $N ../tools/speed_limits.json
+# A part that breaks costs nothing, so that is a failure and not a good result.
+broken=$(cat $D/bots.log $D/server.log | grep -c "SCRIPT ERROR")
+python3 -I ../tools/speed_table.py $D $N ../tools/speed_limits.json && [ $broken = 0 ] || { [ $broken = 0 ] || echo "SPEED FAILED: $broken script errors, see above"; exit 1; }

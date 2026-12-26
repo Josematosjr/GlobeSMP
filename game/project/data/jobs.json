@@ -1,6 +1,6 @@
 {
 "about": "Meridian's offices, where people sign on for a shift. on: false takes all of them out of the world. Each profession is a file of its own in jobs/. place: a town of places.*.json, the office finds level ground at its edge. jobs: which professions this office has, none means all. How it works: CONTRACTS.md, Professions.",
-"on": false,
+"on": true,
 "idle": 1200,
 "away": 1800,
 "day": 700,

@@ -133,7 +133,7 @@ export class Scene {
   /** Beside the ship, its wings level, swaying a little. */
   #shipState() {
     const at = this.#shipAt(), t = this.still.matches ? 0 : performance.now() / 1000 - this.born, aside = this.pose === 'aside', asp = this.W / this.H;
-    const narrow = clamp((asp - 1.25) / 0.45, 0, 1), ox = aside ? mix(0.78, 0.66, narrow) : mix(0.46, 0.36, narrow), size = aside ? 0.34 : 0.54, r = { ship_heron: 8.6, ship_pelican: 11 }[this.ship.item] ?? 6.4;
+    const narrow = clamp((asp - 1.25) / 0.45, 0, 1), ox = aside ? mix(0.78, 0.66, narrow) : mix(0.46, 0.36, narrow), size = aside ? 0.34 : 0.54, r = { ship_heron: 8.6, ship_pelican: 11, taxi_cab: 7.4, taxi_liner: 10.2 }[this.ship.item] ?? 6.4;
     this.shipView ??= bestLook(at, at.b, this.u.sun, TAN, asp, ox, size * 1.15);
     const v = look(at.m, this.shipView[0] + this.shipTurn[0] + 0.2 * Math.sin(t / 13), clamp(this.shipView[1] + this.shipTurn[1] + 0.045 * Math.sin(t / 19), -1.3, 1.3));
     const same = (k, x) => (this.steady?.ship === this.ship ? this.steady[k] + turn(x - this.steady[k]) : x), az = same('az', v.az), roll = same('roll', v.roll); // never a full turn between two frames

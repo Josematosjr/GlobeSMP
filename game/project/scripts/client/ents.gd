@@ -406,7 +406,7 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 		var t := ray_box(turn * (o - p), turn * d, Vector3(-z.half * 0.8, 0, -z.long), Vector3(z.half * 0.8, z.high, z.long))
 		if t >= 0 and t < best:
 			best = t
-			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name, "dist": t}
+			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name, "dist": t, "lent": Data.item(ships[id].item).get("bound", false)}
 	return out
 
 func nearest_ship(l: Vector3, r: float) -> String:

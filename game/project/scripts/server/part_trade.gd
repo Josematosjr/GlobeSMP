@@ -49,6 +49,7 @@ func _fill(p: Dictionary, d: Trade.Stand) -> void:
 	for k in m.got: if k.begins_with(d.key() + "|"): d.got[k.get_slice("|", 1)] = m.got[k]
 	d.lodger = d.place != "" and room(p).get("place", "") == d.place
 	d.plenty = plenty(d.key())
+	d.had = s.part("orders").had(p, d)
 	for q in s.parts: if q.has_method("standing"): d.off = maxf(d.off, clampf(float(q.standing(p, "trader")), 0.0, 1.0) * 0.1)
 
 ## What was brought or bought lately. It is worked out when somebody asks, nothing runs meanwhile.
@@ -78,7 +79,7 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 				_fill(p, stand(p))
 				if a[0] == "sell": _sell(p, a[1], clampi(a[2], 1, 99))
 				else: _buy(p, a[1], clampi(a[2], 1, 99))
-		"trade_serve": if a[0] is String and a[0] in stand(p).card().get("does", []) and a[1] is Array: for q in s.parts: if q.serve(p, stand(p), a[0], a[1]): break
+		"trade_serve": if a[0] is String and (a[0] in stand(p).card().get("does", []) or (a[0] == "orders" and stand(p).order().size())) and a[1] is Array: for q in s.parts: if q.serve(p, stand(p), a[0], a[1]): break
 	if stand(p): again(p)
 
 ## The Exchange on Meridian: fixed prices for what every world has, up to a limit each day. rules.json has the prices.

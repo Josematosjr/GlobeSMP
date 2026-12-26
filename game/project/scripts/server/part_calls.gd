@@ -46,7 +46,7 @@ func busy(p: Dictionary) -> bool: return open.values().any(func(o): return o.who
 ## What kind of call can reach this player here.
 func _where(p: Dictionary) -> String:
 	if p.b < 0: return "space" if p.veh != "" else ""
-	if Data.planets[p.b].kind == "station": return ""
+	if Space.flat(Data.planets[p.b]): return ""
 	if p.pos[1] > 400 or p.pos[1] < s.ground(p.b, p.pos[0], p.pos[2]) - 12: return "" # flying high, or down in a cave
 	return "sea" if Data.planets[p.b].get("liquid") and s.world(p.b).height(int(p.pos[0]), int(p.pos[2])) < Space.SEA - 3 else "land"
 

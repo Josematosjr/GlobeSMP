@@ -203,6 +203,7 @@ func _spot(q: Dictionary) -> Array:
 
 # ---------------------------------------------------------------- fighting
 ## May p hurt q? 1 yes, -1 no, 0 no opinion. Asked for everybody near a blast, so it only looks things up.
+func has_say(p: Dictionary) -> bool: return not part_in.get(p.id, []).is_empty()
 func versus(p: Dictionary, q: Dictionary) -> int:
 	var a: Array = part_in.get(p.id, [])
 	if a.is_empty(): return 0

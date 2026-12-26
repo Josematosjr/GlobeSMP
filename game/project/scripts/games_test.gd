@@ -91,6 +91,7 @@ class NoServer:
 static func stowaway(ok: Callable) -> void:
 	var wins := {"good": 0, "bad": 0}
 	var why := {}
+	var told := {"was frozen": 0, "in the ice": 0, "did not report": 0, "rang": 0, "airlock": 0, "the wrong one": 0, "Brig": 0, "went out": 0, "leaked": 0, "course": 0, "radio": 0}
 	var long := 0.0
 	var stuck := 0
 	var cost := 0
@@ -116,8 +117,25 @@ static func stowaway(ok: Callable) -> void:
 		if s.ranks.is_empty(): stuck += 1
 		else:
 			wins[r.won] += 1
-			why[r.why] = why.get(r.why, 0) + 1
+			var w: String = r.why.get_slice(".", 0)
+			why[w] = why.get(w, 0) + 1
+			for x in r.story: for k in told: if k in x[1]: told[k] += 1
 			long += s.time
 	ok.call("Stowaway: %d games come to an end" % GAMES, stuck == 0, "%d didn't, %.0f s each" % [stuck, long / GAMES])
 	ok.call("Stowaway: both sides win now and then", wins.good > GAMES / 5 and wins.bad > GAMES / 5, "%s %s" % [wins, why])
+	ok.call("Stowaway: everything that can happen on the ship happens", told.values().min() > 0, str(told))
 	ok.call("Stowaway: costs the server less than 10 ms a second", cost / 1000.0 / (ticks * 0.2) < 10.0, "%.2f ms" % (cost / 1000.0 / (ticks * 0.2)))
+
+static func map() -> void: ## prints the ship, to look at while changing it
+	Freighter._fill()
+	for z in range(-37, 30):
+		var l := ""
+		for x in range(-26, 28):
+			var k := Vector2i(x, z)
+			var ch := "."
+			if Freighter.plan().has(k): ch = "#" if Freighter._full.has(k) else (":" if Freighter.plan()[k] < 0 else " ")
+			elif Freighter._edge.has(k): ch = "-"
+			for i in Freighter.doors().size(): if k in Freighter.doors()[i].cells: ch = "D"
+			for d in Freighter.DUCTS: if k == Vector2i(d[0], d[1]): ch = "o"
+			l += ch
+		print("MAP %4d %s" % [z, l])

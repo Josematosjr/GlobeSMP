@@ -25,7 +25,9 @@ func says(t: Dictionary, it: Dictionary) -> String:
 	if not t.has("id"): return ""
 	if p.meal > 0.0: return " " if p.dish != "" else "" # the plate is in the hands already
 	var b: Dictionary = Data.blocks[maxi(0, t.id)]
-	if b.has("servings"): return "Hold [key:RMB] to eat, %d %s left" % [int(b.left), "serving" if int(b.left) == 1 else "servings"]
+	if b.has("servings"):
+		var cost: int = c.part("stalls").serving(t, b.of)
+		return "Hold [key:RMB] to eat, %s%d %s left" % ["%s a serving, " % Kit.money(cost) if cost else "", int(b.left), "serving" if int(b.left) == 1 else "servings"]
 	if b.get("of", "") == "stove": return "[key:RMB] Cook or smelt"
 	return ""
 

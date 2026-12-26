@@ -265,7 +265,14 @@ def case_vanished_block():
         p = json.load(open(d + "/data/planets.json"))
         p["planets"].insert(1, p["planets"].pop(2))
         json.dump(p, open(d + "/data/planets.json", "w"))
-    c = check(world("planets"), project("planets", planets))
+    c = check(world("shuffled"), project("shuffled", planets))
+    ok("the order in planets.json does not matter", c["ok"], c["message"])
+    def sizes(d): # this order does: it is the numbers of the worlds
+        f = d + "/scripts/data.gd"
+        t = open(f).read()
+        assert '"luna": 78848, "ashka": 78848' in t
+        open(f, "w").write(t.replace('"luna": 78848, "ashka": 78848', '"ashka": 78848, "luna": 78848'))
+    c = check(world("planets"), project("planets", sizes))
     ok("a changed planet list stops the update", not c["ok"] and c["code"] == "content", c["message"])
 
 

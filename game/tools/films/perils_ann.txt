@@ -1,0 +1,41 @@
+# Ann is thrown by a geyser and shuts it with a block. Run by tools/test_perils.sh.
+until c.state in ['choose','story']
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd time noon
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp earth 227866 19729
+until v.body == 0 and abs(v.absolute(p.l)[2] - 19729) < 9 and c.playing()
+until p.world().is_loaded(227866, 19729)
+cmd tp 227866.5 107.1 19729.5
+until abs(v.absolute(p.l)[0] - 227866.5) < 0.6 and abs(p.l.y - 107) < 1.5
+gd p.set('fly', false)
+until str(c.part('perils').here).contains('geyser')
+cmd heal
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 0.4
+gd c.set_meta('y', p.l.y)
+until p.l.y > float(c.get_meta('y')) + 6.5
+gd print(['FAIL','ok  '][int(p.l.y > float(c.get_meta('y')) + 6.5)], ' the geyser throws whoever stands on it')
+until p.ground and p.l.y < float(c.get_meta('y')) + 2
+wait 0.5
+gd print(['FAIL','ok  '][int(c.stats.hp < 20.0 and c.stats.hp > 5.0)], ' the fall hurts, but nobody dies of it')
+cmd gamemode creative
+cmd setblock 227866 107 19729 stone
+wait 1.5
+cmd tp 227866.5 108.1 19729.5
+wait 0.5
+gd p.set('fly', false)
+cmd gamemode survival
+until p.ground
+gd c.set_meta('y', p.l.y)
+until p.l.y > float(c.get_meta('y')) + 1.0
+gd print(['FAIL','ok  '][int(p.l.y < float(c.get_meta('y')) + 1.0)], ' a block on top keeps it shut')

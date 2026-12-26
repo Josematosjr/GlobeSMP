@@ -517,7 +517,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		if (frame - away_since > 300 && !cols.empty()) forget_near();
 	}
 	// distant terrain
-	if (gen->kind != STATION) {
+	if (gen->kind != STATION) { // the rocks of a belt too
 		if (lod_stale || lod_inflight > 0 || lod_far != lod_radius || lod_at.distance_squared_to(p) > 36.0f) {
 			lod_stale = false;
 			lod_at = p;
@@ -533,7 +533,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 			for (int z = -r; z <= r; z++)
 				for (int x = -r; x <= r; x++) {
 					double cx = (rx + x + 0.5) * size - double(pax), cz = (rz + z + 0.5) * size - double(paz);
-					if (rz + z < 0 || int64_t(rz + z) * size >= gen->D) continue;
+					if (rz + z < 0 || int64_t(rz + z) * size >= gen->D || (!gen->wrap && rx + x != 0)) continue;
 					if (cx * cx + cz * cz > (lod_radius + size * 0.7) * (lod_radius + size * 0.7)) continue;
 					if (lod_visit(high ? COARSE : root, rx + x, rz + z, pax, paz, alt)) continue;
 					auto other = lods.find(lod_key(high ? root : COARSE, imod(rx + x, gen->W / size), rz + z)); // until it is made, what is there stays

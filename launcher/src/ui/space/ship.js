@@ -5,7 +5,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const add = (...v) => [0, 1, 2].map((i) => v.reduce((t, x) => t + x[i], 0));
 const mul = (a, k) => a.map((v) => v * k);
-export const SHIPS = ['ship_wren', 'ship_heron', 'ship_pelican'];
+export const SHIPS = ['ship_wren', 'ship_heron', 'ship_pelican', 'taxi_cab', 'taxi_liner'];
 
 /** The ship's own axes (right, up, back) in space. */
 export function axes([x, y, z, w]) {

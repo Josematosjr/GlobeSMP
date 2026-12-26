@@ -209,3 +209,81 @@ func two_ann() -> void:
 	await go(0, 0, 3)
 	var d := await shop("smith")
 	ok("after a crash the smith knows what was brought", d != null and d.plenty.get("iron_ingot", 0.0) > 0.1 and d.paid > 0, str(d.to_dict()) if d else "")
+
+# ------------------------------------------------------------------ orders of a town: tools/test_orders.sh
+const TOWN := "earth_little_harrow"
+func bring(n) -> void:
+	got.erase("shop_news")
+	got.erase("orders")
+	Net.act("trade_serve", ["orders", [n]])
+	await wait(func(): return got.has("shop_news") and got.has("orders"), 3)
+func there() -> Array: return Trade.Stand.from(got.shop_news).had
+
+func orders_ann() -> void: # brings most of it and goes far away from the shop
+	await go(0, 0, 3)
+	var d := await shop("tavern", TOWN)
+	var o := d.order()
+	ok("the tavern of a town orders something", o.size() == 3 and d.had == [0, 0], "%s %s" % [o, d.had])
+	if o.is_empty(): return
+	await take(o[0], o[1] + 5)
+	await shop("tavern", TOWN)
+	var had: int = stats.credits
+	await bring(0)
+	await bring(-4)
+	await bring(1.5)
+	await bring("x")
+	Net.act("trade_serve", ["orders", [{}]])
+	ok("nothing is brought by nothing", there() == [0, 0] and stats.credits == had, str(there()))
+	await bring(o[1] - 2)
+	ok("bringing a part of it pays at once", there() == [o[1] - 2, o[1] - 2] and await wait(func(): return stats.credits == had + (o[1] - 2) * o[2], 3) and count(o[0]) == 7, "%s, %d credits, %d left" % [there(), stats.credits - had, count(o[0])])
+	ok("the board shows every shop of the town", got.orders.shops.any(func(q): return q == ["tavern", o[1] - 2]) and got.orders.shops.size() == Towns.of(TOWN).shops.size(), str(got.orders))
+	had = stats.credits
+	await go(40, 0, 0)
+	Net.act("trade_serve", ["orders", [1]])
+	await rest(0.4)
+	ok("nobody brings anything from far away", stats.credits == had)
+	var more := maxi(1, int((o[1] - 2) * o[2] * float(Trade.data().orders.bonus)))
+	ok("when Ben fills it, Ann gets her share of the thanks wherever she is", await wait(func(): return stats.credits == had + more, 60), "%d of %d" % [stats.credits - had, more])
+	await rest(2.5)
+
+func orders_ben() -> void:
+	await go(1, 0, 3)
+	var d := await shop("tavern", TOWN)
+	var o := d.order()
+	await take(o[0], 9)
+	for i in 60:
+		d = await shop("tavern", TOWN)
+		if d.had[0] == o[1] - 2: break
+		await rest(0.5)
+	ok("Ben sees what Ann brought", d.had == [o[1] - 2, 0], str(d.had))
+	await rest(3) # Ann goes away meanwhile
+	var had: int = stats.credits
+	await bring(9)
+	var mine := 2 * int(o[2])
+	ok("only what is missing is taken", there() == [o[1], 2] and count(o[0]) == 7 and await wait(func(): return stats.credits == had + mine + maxi(1, int(mine * float(Trade.data().orders.bonus))), 3), "%s, %d credits, %d left" % [there(), stats.credits - had, count(o[0])])
+	had = stats.credits
+	await bring(5)
+	ok("a full order takes nothing", count(o[0]) == 7 and stats.credits == had)
+	d = await shop("smith")
+	Net.act("trade_serve", ["orders", [1]])
+	await rest(0.4)
+	ok("outside of towns nobody orders", d.order().is_empty() and stats.credits == had)
+
+func again_ann() -> void:
+	await go(0, 0, 3)
+	var d := await shop("tavern", TOWN)
+	ok("after a crash the order is still full", d.had == [d.order()[1], d.order()[1] - 2], str(d.had))
+	# one player can't live from orders alone
+	var sum: int = int(d.order()[2]) * (d.order()[1] - 2)
+	var had: int = stats.credits
+	for q in Towns.of(TOWN).shops:
+		d = await shop(q, TOWN)
+		var o := d.order()
+		if q == "tavern" or o.is_empty(): continue
+		await take(o[0], o[1])
+		await shop(q, TOWN)
+		await bring(o[1])
+		if there()[0] == o[1]: had += maxi(1, int(o[1] * o[2] * float(Trade.data().orders.bonus)))
+	await rest(0.4)
+	var most := int(Trade.data().orders.day)
+	ok("orders bring at most so much a day", stats.credits - had + sum <= most and stats.credits - had + sum > most * 0.7, "%d of %d" % [stats.credits - had + sum, most])

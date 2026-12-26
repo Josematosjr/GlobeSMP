@@ -34,6 +34,8 @@ for wool, c, name, col in COLOURS:
           boxes=[[0, 11, 0, 16, 13, 16]], model="awning", join="awning", tints=[col], color=col, tool=None, hard=0.2, group="awning")
 
 piece("market_counter", "Market Counter", "Counters side by side become one long counter. Your goods go on top.", "3 #planks,1 stick", count=2, boxes=[[0, 0, 1, 16, 14.8, 15]], turns=4, join="counter", color="#8a5a34")
+piece("trade_counter", "Trade Counter", "Your own shop. Put goods on it, name your price, say what you buy. It works while you are away.", "4 #planks,1 #wool,1 gold_ingot", boxes=[[0, 0, 1, 16, 14.8, 15]], turns=4, use="stall", color="#8a5a34",
+      stats=[("box", "12 goods, 6 wishes")])
 piece("anvil", "Anvil", "Heavy, loud, and it never moves again.", "5 iron_ingot", boxes=[[3, 0, 4, 13, 5, 12], [0.6, 9, 4, 15.4, 14.6, 12], [5, 5, 5, 11, 9, 11]], turns=4, color="#565c68", tool="pickaxe", hard=2.0)
 piece("grindstone", "Grindstone", "For blades that lost their edge.", "2 #stones,2 #planks", boxes=[[2, 0, 1, 14, 14, 15]], turns=4, color="#8e8a94", tool="pickaxe")
 piece("barber_chair", "Barber Chair", "Leans back as far as you dare. Sit down with a right click.", "3 iron_ingot,2 leather,1 #wool", boxes=[[2, 0, 2, 14, 9, 14], [2, 9, 1, 14, 21, 4]], turns=4, use="seat", seat=[[8, 9.6, 9]], hint="Sit down", color="#a8433c", tool="pickaxe", stats=[("seat", "Seats 1")])

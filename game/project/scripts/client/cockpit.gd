@@ -64,6 +64,8 @@ static func _shape(item: String) -> Array:
 	match item:
 		"ship_heron": k.merge({"w": 1.14, "top": 0.7, "mid": 2}, true)
 		"ship_pelican": k.merge({"w": 1.3, "top": 0.72, "sill": -0.24, "mid": 2}, true)
+		"taxi_cab": k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": Color("8d6b4f")}, true)
+		"taxi_liner": k.merge({"w": 1.24, "top": 0.72, "sill": -0.25, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"rover": k.merge({"w": 1.05, "top": 0.58, "sill": -0.3, "mid": 1, "shell": Color("56535c"), "edge": Color("8e8a94")}, true)
 		"hovercraft": k.merge({"w": 1.0, "top": 0.5, "sill": -0.32, "mid": 1, "shell": Color("8a4a1e"), "edge": Color("b9b4b2")}, true)
 		"otter": k.merge({"w": 1.08, "top": 0.7, "sill": -0.36, "mid": 2, "shell": Color("1d3d52"), "edge": Color("2f6d8c"), "strip": Color(1.0, 0.75, 0.3), "deep": Color("162c3c")}, true)
@@ -186,7 +188,7 @@ func _screens() -> void:
 	var pl: Dictionary = p.planet()
 	_text(Vector2(530, 38), "OPEN SPACE" if space else str(pl.name).to_upper(), 20)
 	o = Vector2(640, 118)
-	if space or pl.kind != "station":
+	if space or not Space.flat(pl):
 		_draw.draw_arc(o, 54, 0, TAU, 40, TEAL, 2.0, true)
 		for i in [-1, 1]: _draw.draw_arc(o + Vector2(i * -70, 0), 88, -0.66 if i > 0 else PI - 0.66, 0.66 if i > 0 else PI + 0.66, 16, dim, 1.5, true)
 		_draw.draw_line(o - Vector2(54, 0), o + Vector2(54, 0), dim, 1.5)
@@ -203,7 +205,7 @@ func _screens() -> void:
 		var near := Space.nearest(p.pos())
 		line = "%s  %s" % [near.name, Ui.dist_text(maxf(0, Space.altitude(near, p.pos())))]
 	elif kind == "submersible": line = "DEPTH %d m" % maxf(0, Space.SEA + 1 - p.l.y)
-	elif pl.kind != "station": line = "ALT %s" % Ui.dist_text(maxf(0, p.l.y - Space.SEA))
+	elif not Space.flat(pl): line = "ALT %s" % Ui.dist_text(maxf(0, p.l.y - Space.SEA))
 	_text(Vector2(520, 212), line, 19, Color(0.85, 0.97, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 240)
 	_draw.draw_rect(Rect2(530, 226, 220, 5), Color(TEAL, 0.18))
 	_draw.draw_rect(Rect2(530, 226, 220 * clampf(absf(p.speed) / maxf(1.0, p.c.ents.ships[p.veh].get("top", 90.0)), 0, 1), 5), TEAL)

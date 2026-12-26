@@ -71,6 +71,7 @@ func move(doing: String) -> String:
 	if _began < 1.4 and speaks > 0.0: return "welcome" if doing in ["sell", "greet"] else "wave"
 	return ("explain" if line.text.length() % 2 else "talk") if speaks > 0.0 else "listen"
 
+var _plain := true
 func _options(o: Array) -> void: ## [[text, what happens, stands out], ...]
 	Kit.clear(list)
 	picks.clear()
@@ -84,7 +85,11 @@ func _option(q: Array) -> void:
 	list.add_child(b)
 
 func _ask() -> void:
+	_plain = true
 	var o := []
+	var more := [] # what other parts of the game have to say here; a line with a fourth value wants an answer before anything else
+	for q in part.c.parts: for l in q.ask(part.info(who.who)): more.append([l[0], _more.bind(l[1])] + l.slice(2))
+	if more.any(func(l): return l.size() > 3): return _options(more.filter(func(l): return l.size() > 3) + [["Goodbye.", close]])
 	match card.get("does", ""):
 		"trade": o.append(["Show me what you buy and sell.", _trade, true])
 		"clothes", "accessories": if _shop(): o.append(["Let me try something on.", func(): var s = _shop(); var kind: String = card.does; close(); s.shop(kind), true])
@@ -93,14 +98,16 @@ func _ask() -> void:
 		"way": o.append(["Which way is...", _places, true])
 		"around": o.append(["What is worth seeing around here?", _around, true])
 		"dance": o.append(["Play something loud!", _loud, true])
+	o.append_array(more)
 	for i in card.ask.size(): if not asked.has(i): o.append([card.ask[i][0], _answer.bind(i)])
 	if not asked.has("how"): o.append(["How are things?", _how])
 	if _told < 2: o.append(["What should I know about this place?" if _told == 0 else "Anything else?", _news])
 	if not asked.has("story") and Gossip.story(who.who.where) != "" and card.get("job", who.who.job) in ["tavern", "scholar", "guide", "barber", "baker", "fisher", "miner"] or who.who.where == AlienRound.STATION and not asked.has("story") and card.get("does", "") in ["way", "shop"]: o.append(["What happened here, long ago?", _story])
-	for q in part.c.parts: for l in q.ask(part.info(who.who)): o.append([l[0], _more.bind(l[1])] + l.slice(2))
 	o.append(["Goodbye.", close])
 	_options(o)
 
+## Something came of what was said: the lines are looked at again, unless the player is picking a place or a friend.
+func go_on() -> void: if _plain: _ask()
 ## A line that another part of the game added. What it returns is said.
 func _more(f: Callable) -> void:
 	var text = f.call()
@@ -167,6 +174,7 @@ func _places() -> void:
 		var p := Station.place(id)
 		o.append([p.name, func(): _show(id)])
 	o.append(["Never mind.", func(): say("Ask any time."); _ask()])
+	_plain = false
 	_options(o)
 
 ## A guide in a town: the shops, and the closest places outside.
@@ -189,6 +197,7 @@ func _around() -> void:
 			say("%s. %s" % [l[1].name, l[1].text if str(l[1].get("text", "")) != "" else "You will know it when you see it."])
 			_ask()])
 	o.append(["Never mind.", func(): say("Ask any time."); _ask()])
+	_plain = false
 	_options(o)
 
 func _show(id: String) -> void:

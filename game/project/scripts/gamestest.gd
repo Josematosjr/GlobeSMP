@@ -10,7 +10,7 @@ var heard: Array = []
 var boards := {} ## what is told about tables close by, id -> the newest "set"
 var said: Array = [] ## and everything after it: [k, message]
 var rounds: Array = []
-var invited := {} ## the newest question
+var invited := "" ## the newest invitation to a game: other cards may come right behind it
 
 func _ready() -> void:
 	var Main := preload("res://scripts/main.gd")
@@ -39,8 +39,8 @@ func _ready() -> void:
 
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
+	if k == "alert" and str(d.id).begins_with("game:"): invited = d.id
 	if k == "welcome": P = {"b": d.b, "pos": d.pos, "seq": d.seq} # at once: a game can take them somewhere else right behind it
-	if k == "alert" and d.answers: invited = d # news such as a new title may come right behind it
 	if k == "board":
 		if d.k == "set": boards[d.id] = d
 		elif d.k == "gone": boards.erase(d.id)
@@ -62,11 +62,11 @@ func credits() -> int: return int(stats.get("credits", 0))
 ## Plays Orbit well enough, until it is over.
 func orbit(until := 100.0) -> bool:
 	var t := Time.get_ticks_msec()
-	var asked := 0
+	var last := 0
 	while phase() in [Games.COUNT, Games.PLAY] and Time.get_ticks_msec() - t < until * 1000:
 		await get_tree().process_frame
-		if now.get("turn", -1) != now.get("me", -2) or not now.last.is_empty() or Time.get_ticks_msec() - asked < 120: continue
-		asked = Time.get_ticks_msec()
+		if now.get("turn", -1) != now.get("me", -2) or not now.last.is_empty() or Time.get_ticks_msec() - last < 120: continue
+		last = Time.get_ticks_msec()
 		var o := Orbit.new()
 		o.rng = RandomNumberGenerator.new()
 		o.stack = facts.stack
@@ -126,9 +126,9 @@ func host() -> void: # Ann
 
 func guest() -> void: # Ben, at the same time
 	cmd("credits Ben 1000")
-	ok("everybody is asked to join", await wait(func(): return invited.get("title", "") == "Orbit", 90))
+	ok("everybody is invited to join", await wait(func(): return invited != "", 90))
 	ok("whoever stands near sees the table before joining", await wait(func(): return boards.size() == 1, 3) and rnd.is_empty())
-	Net.act("news_answer", [invited.get("id", ""), 0])
+	Net.act("news_answer", [invited, 0])
 	ok("yes means being in", await wait(func(): return phase() == Games.LOBBY))
 	await wait(func(): return rnd.stake == 100, 5)
 	await rest(1.0)

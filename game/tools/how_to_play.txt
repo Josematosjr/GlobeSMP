@@ -22,7 +22,7 @@ KEYS
   Left mouse break    Right mouse place, use, wear, hold it to eat    E inventory and crafting
   Q drop what you hold    Shift + right mouse place against a door or chest
   F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
-  J K L answer a call or an alert    O quests    B group games    I look at a player's profile
+  J K L answer a call or an alert    O quests    B group games    Y work    I look at a player's profile
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways
   (roll in space), Shift boost, R hold speed, V cockpit, F land. The mouse turns the ship;
@@ -46,6 +46,11 @@ STATION
 CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
+
+WORK
+  Meridian has an office in the station's hangar hall and in ten towns. Sign on there with F and you get a taxi for
+  the shift; your own ship waits. J takes a request. Aim at the orange mark and hold R: the taxi flies there and lands.
+  Work (Y) shows your rank, the closest offices, and calls a taxi that another player drives.
 
 AWAY FROM THE KEYBOARD
   After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,

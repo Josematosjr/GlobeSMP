@@ -192,7 +192,7 @@ func _results() -> void:
 	var won: Array = r.results.filter(func(e): return int(e.place) == 1).map(func(e): return e.name)
 	var me: Dictionary = {}
 	for e in r.results: if e.id == c.my_id: me = e
-	var line := "You win!" if int(me.get("place", 0)) == 1 else "%s %s" % [" and ".join(won) if won.size() < 3 else ", ".join(won), "win" if won.size() > 1 else "wins"]
+	var line := "You win!" if int(me.get("place", 0)) == 1 else "Not this time" if won.is_empty() else "%s %s" % [" and ".join(won) if won.size() < 3 else ", ".join(won), "win" if won.size() > 1 else "wins"]
 	var h := Kit.head(line, 30, _color(g).lightened(0.4))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(h)

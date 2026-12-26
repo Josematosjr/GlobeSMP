@@ -7,7 +7,7 @@ const VERSION := 2
 ## Saved in this order. Only ever add to the end: old pictures simply miss the last ones and get the default.
 const KEYS := ["species", "body", "height", "tone", "marks", "mark_c", "brows", "eyes", "mouth", "ears", "hair", "hair_c",
 	"outfit", "c1", "c2", "c3", "neck", "neck_c", "back", "back_c", "head", "ear_gear", "shoulder", "waist", "emblem", "beard",
-	"gender", "lips", "head_c"]
+	"gender", "lips", "head_c", "crest", "crest_a", "crest_b"]
 
 const BODIES := ["Standard", "Slim", "Curvy", "Athletic", "Stocky"]
 const MARKS := ["None", "Streaks", "Bands", "Freckles", "Flecks", "Marble", "War paint"]
@@ -23,14 +23,18 @@ const GENDERS := ["Man", "Woman"]
 const LIPS := ["Natural", "Rose", "Red", "Plum", "Coral", "Blue"]
 const LIP_C := ["#ffffff", "#c9607a", "#b8303c", "#74345c", "#de6a4c", "#4a6ab8"]
 const OUTFITS := ["Plain", "Explorer", "Pilot", "Engineer", "Merchant", "Civilian", "Formal", "Ranger", "Envoy", "Guard", "Evacuee",
-	"Summer dress", "Skirt and jacket", "Tunic", "Overalls", "Sportswear", "Evening gown", "Wrap robe", "Royal robe"]
+	"Summer dress", "Skirt and jacket", "Tunic", "Overalls", "Sportswear", "Evening gown", "Wrap robe", "Royal robe",
+	"Nation uniform", "Nation jacket", "Fur coat", "Star robe", "Desert duster", "Patchwork coat", "Oilskin coat"]
 const NECKS := ["None", "Scarf", "Shawl", "High collar", "Gold chain", "Choker", "Pendant", "Bow"]
-const BACKS := ["None", "Cape", "Long cloak", "Backpack", "Tech pack", "Shoulder bag"]
-const HEADS := ["None", "Goggles", "Goggles up", "Visor", "Hood", "Headband", "Cap", "Flower", "Hair bow", "Glasses", "Sunglasses", "Beret", "Wide hat", "Tiara", "Crown"]
+const BACKS := ["None", "Cape", "Long cloak", "Backpack", "Tech pack", "Shoulder bag", "Nation cape", "Fur mantle"]
+const HEADS := ["None", "Goggles", "Goggles up", "Visor", "Hood", "Headband", "Cap", "Flower", "Hair bow", "Glasses", "Sunglasses", "Beret", "Wide hat", "Tiara", "Crown",
+	"Bone mask", "Slit mask", "Hood and mask", "Fur hat", "Nation cap"]
 const EAR_GEAR := ["None", "Comm unit", "Gold cuffs", "Earrings", "Hoops", "Drops", "Crystals"]
 const SHOULDERS := ["None", "Plates", "Lights"]
 const WAISTS := ["None", "Pouches", "Sash", "Wide belt"]
-const EMBLEMS := ["None", "Globe", "Star", "Peak"]
+const EMBLEMS := ["None", "Globe", "Star", "Peak", "Nation crest"]
+## Made in the colours of the nation of whoever wears it, see "crest". Everything here is also in SHOP_ONLY.
+const NATION := {"outfit": [19, 20], "back": [6], "head": [19], "emblem": [4]}
 
 const DYES := ["#ddd3d6", "#a49caa", "#6d6878", "#3d3945", "#26232c", "#5a4038", "#97694a", "#cdaa80", "#e0802e", "#e3b04a",
 	"#b23a3a", "#74283f", "#8c4678", "#6b4a9c", "#3a3680", "#28407a", "#3f7fce", "#6fc0ea", "#2f8f8a", "#4f7f3f", "#6c7434"]
@@ -67,21 +71,23 @@ const SPECIES := [
 ]
 
 ## Only sold in shops, never offered when a character is made.
-const SHOP_ONLY := {"outfit": [16, 17, 18], "head": [10, 12, 13, 14], "ear_gear": [5], "back": [5], "waist": [3]}
+const SHOP_ONLY := {"outfit": [16, 17, 18, 19, 20, 21, 22, 23, 24, 25], "head": [10, 12, 13, 14, 15, 16, 17, 18, 19], "ear_gear": [5], "back": [5, 6, 7], "waist": [3], "emblem": [4],
+	"crest": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}
 const HERS := {"outfit": [11, 12, 16], "head": [7, 8, 13], "ear_gear": [4, 5], "neck": [5, 6]} ## what random men don't get
 ## Colours an outfit starts with: main, second, accent.
 const OUTFIT_C := [[16, 3, 9], [0, 3, 8], [3, 4, 17], [8, 3, 9], [1, 13, 9], [5, 3, 1], [15, 3, 1], [5, 4, 9], [0, 15, 17], [12, 3, 5], [4, 3, 9],
-	[17, 0, 9], [15, 0, 9], [18, 5, 9], [16, 0, 9], [3, 17, 0], [11, 11, 9], [10, 4, 9], [13, 0, 9]]
+	[17, 0, 9], [15, 0, 9], [18, 5, 9], [16, 0, 9], [3, 17, 0], [11, 11, 9], [10, 4, 9], [13, 0, 9],
+	[2, 3, 1], [2, 3, 1], [5, 3, 0], [14, 13, 9], [7, 5, 10], [18, 8, 9], [9, 3, 5]]
 
 const HER := {"brows": 2, "mouth": 1, "beard": 0}
 const DEFAULT := {"v": 2, "species": 0, "body": 0, "height": 5, "tone": 6, "marks": 0, "mark_c": 0, "brows": 0, "eyes": 0, "mouth": 0, "ears": 0, "hair": 3, "hair_c": 1,
 	"outfit": 1, "c1": 0, "c2": 3, "c3": 8, "neck": 0, "neck_c": 11, "back": 0, "back_c": 14, "head": 0, "ear_gear": 0, "shoulder": 0, "waist": 0, "emblem": 1, "beard": 0,
-	"gender": 0, "lips": 0, "head_c": 10}
+	"gender": 0, "lips": 0, "head_c": 10, "crest": 0, "crest_a": 0, "crest_b": 0} ## crest: 0 none, else the shape in Crest.SHAPES + 1
 
 static func options(key: String) -> int:
 	return {"species": SPECIES.size(), "body": BODIES.size(), "height": 11, "tone": 12, "marks": MARKS.size(), "mark_c": MARK_C.size(), "brows": BROWS.size(), "eyes": EYES.size(), "mouth": MOUTHS.size(),
 		"ears": EARS.size(), "hair": HAIRS.size(), "hair_c": HAIR_C.size(), "outfit": OUTFITS.size(), "neck": NECKS.size(), "back": BACKS.size(), "head": HEADS.size(), "ear_gear": EAR_GEAR.size(),
-		"shoulder": SHOULDERS.size(), "waist": WAISTS.size(), "emblem": EMBLEMS.size(), "beard": BEARDS.size(), "gender": GENDERS.size(), "lips": LIPS.size()}.get(key, DYES.size())
+		"shoulder": SHOULDERS.size(), "waist": WAISTS.size(), "emblem": EMBLEMS.size(), "beard": BEARDS.size(), "gender": GENDERS.size(), "lips": LIPS.size(), "crest": 13}.get(key, DYES.size())
 
 static func tone(o: Dictionary) -> Color:
 	var t: Array = SPECIES[o.species].tones

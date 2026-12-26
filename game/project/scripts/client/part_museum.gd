@@ -33,7 +33,7 @@ func _open() -> void:
 
 func ask(who: Dictionary) -> Array:
 	if who.id != "quill": return []
-	return [["Tell me about the museum.", func(): return "Five stands, along the wall behind us. %d of %d pieces so far. %s" % [given.size(), Museum.pieces.size(), Museum.data.open], true]]
+	return [["Tell me about the museum.", func(): return "Six stands, along the wall behind us. %d of %d pieces so far. %s" % [given.size(), Museum.pieces.size(), Museum.data.open], true]]
 
 func has(e: Dictionary) -> bool:
 	if e.has("item"): return not c.inv.is_empty() and Game.count_of(c.inv, e.item) >= int(e.n)

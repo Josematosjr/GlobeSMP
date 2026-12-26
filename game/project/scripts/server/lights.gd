@@ -23,11 +23,11 @@ func _init(s) -> void:
 		turn[b] = 0
 	for r in s.store.db.query("SELECT body, cx, cz FROM chunks"):
 		var b: int = Data.planet_index.get(r.body, -1)
-		if b >= 0 and Data.planets[b].kind != "station": todo[[b, Vector2i(int(r.cx), int(r.cz))]] = true
+		if b >= 0 and not Space.flat(Data.planets[b]): todo[[b, Vector2i(int(r.cx), int(r.cz))]] = true
 
 ## A block changed. was: the block before, if known.
 func changed(b: int, x: int, z: int, id: int) -> void:
-	if Data.planets[b].kind == "station": return
+	if Space.flat(Data.planets[b]): return
 	var c := Vector2i(posmod(x, Data.planets[b].width) >> 5, z >> 5)
 	if int(Data.blocks[id].get("light", 0)) > 5 or sums[b].has(c): todo[[b, c]] = true
 

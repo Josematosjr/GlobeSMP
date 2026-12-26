@@ -19,6 +19,9 @@ var _bubble_id := ""
 var shook := 0.0
 
 func setup() -> void:
+	c.ui.root.add_child(yard)
+	c.ui.root.move_child(yard, 0) # it stays while the card is open, unlike the rest of the display
+	yard.setup(c)
 	c.sfx.lib.ship_shot = c.sfx.make(0.26, func(t, r): return sin(t * (5200.0 * exp(-t * 11.0) + 500.0)) * exp(-t * 13.0) * 0.5 + r * exp(-t * 60.0) * 0.25)
 	c.sfx.lib.ship_hot = c.sfx.make(0.5, func(t, r): return r * exp(-t * 6.0) * 0.35, 0.5)
 	c.sfx.lib.ship_hit = c.sfx.make(0.5, func(t, r): return sin(t * 420.0 * exp(-t * 2.0)) * exp(-t * 9.0) * 0.6 + r * exp(-t * 14.0) * 0.4, 0.4)
@@ -71,7 +74,10 @@ static func _flash_mesh() -> ArrayMesh:
 func msg(kind: String, d: Variant) -> bool:
 	if kind == "space_fit":
 		c.sfx.play("craft", -3)
-		if _open(): yard.fill()
+		if not mine().is_empty(): _built = {"id": mine().id, "what": str(d), "for": 0.7}
+		return true
+	if kind == "space_fuel":
+		if c.ents.ships.has(d[0]): c.ents.ships[d[0]].fuel = float(d[1])
 		return true
 	if kind != "space_hull": return false
 	var was: Array = left.get(d[0], [1.0, 1.0])
@@ -87,20 +93,94 @@ func msg(kind: String, d: Variant) -> bool:
 			_bubble_id = d[0]
 	return true
 
-var yard: Shipyard ## the screen of the mechanic
-func _open() -> bool: return yard != null and is_instance_valid(yard) and c.menu == yard
-func service(stand: Trade.Stand, what: String) -> bool:
+# ------------------------------------------------------------------ the shipyard
+var yard := YardView.new() ## signs and cards at the ship
+var lifts: Node3D ## the two platforms in the station's hangar
+var free_lift := "" ## the empty lift the player stands at
+var _built := {} ## sparks still to come: {"at", "for"}
+
+## At a mechanic's counter. The work is done at the ship, not here.
+func service(_stand: Trade.Stand, what: String) -> bool:
 	if what not in ["refit", "paint"]: return false
-	yard = Shipyard.new()
-	yard.open(c, stand, what)
-	c.show_menu(yard)
+	c.show_menu(null)
+	if Data.planets[c.view.body].kind == "station": Net.act("space_yard", ["bring"])
+	elif mine().is_empty(): c.ui.tip("Land your ship in this town, then walk up to it. The mechanic works on it right there.")
+	else: c.ui.tip("Your ship stands ready. Walk up to it and look at the part you want to change.")
 	return true
 
-func _input(e: InputEvent) -> void:
-	if not _open() or not e is InputEventKey or not e.pressed or e.echo: return
-	if (e.physical_keycode if e.physical_keycode else e.keycode) not in [KEY_ESCAPE, KEY_E]: return
-	get_viewport().set_input_as_handled()
-	c.part("trade").show_shop()
+## The player's own ship that stands in a yard on this world.
+func mine() -> Dictionary:
+	for q in c.ents.ships.values(): if q.owner == c.my_id and q.b == c.view.body and not q.has("lent") and not Refit.yard(q).is_empty(): return q
+	return {}
+
+func marks() -> Array:
+	if c.view.body < 0 or c.player.veh != "" or Data.planets[c.view.body].kind != "station": return []
+	for q in c.ents.ships.values(): if q.owner == c.my_id and q.get("yard", "") != "":
+		var at: Vector3 = c.view.loc(q.pos) + Vector3.UP * 6.0
+		var far := at.distance_to(c.player.l)
+		if far > YardView.FAR: return [{"name": "Your ship, " + Refit.lift(q.yard).name, "at": at, "dist": far, "color": Kit.WARM, "main": false}]
+	return []
+
+func says(_target: Dictionary, _item: Dictionary) -> String:
+	return "[key:F] Bring your ship onto " + Refit.lift(free_lift).name if free_lift != "" else ""
+
+func key(k: Key) -> bool:
+	if yard.key(k): return true
+	if k != KEY_F or free_lift == "": return false
+	Net.act("space_yard", ["bring", free_lift])
+	return true
+
+func _lifts() -> void:
+	var here: bool = c.view.body >= 0 and Data.planets[c.view.body].kind == "station"
+	if here and lifts == null:
+		var m := MultiMesh.new()
+		m.transform_format = MultiMesh.TRANSFORM_3D
+		m.mesh = _platform()
+		m.instance_count = Refit.lifts().size()
+		for i in m.instance_count:
+			var to: Array = Refit.lifts()[i].pos
+			var from: Array = Refit.lifts()[0].pos
+			m.set_instance_transform(i, Transform3D(Basis(), Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2])))
+		lifts = MultiMeshInstance3D.new()
+		lifts.multimesh = m
+		lifts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(lifts)
+	free_lift = ""
+	if lifts == null: return
+	lifts.visible = here
+	if not here: return
+	lifts.position = c.view.loc(Refit.lifts()[0].pos)
+	lifts.visible = lifts.position.distance_to(c.player.l) < 130.0
+	if c.player.veh != "": return
+	for q in Refit.lifts():
+		if (c.view.loc(q.pos) as Vector3).distance_to(c.player.l) > 12.0: continue
+		var own := false
+		var taken := false
+		for e in c.ents.ships.values():
+			taken = taken or e.get("yard", "") == q.id
+			own = own or e.owner == c.my_id and e.get("yard", "") == "" and Ships.is_ship(e.item) and not e.has("lent") and e.pilot == 0
+		if own and not taken and mine().is_empty(): free_lift = q.id
+
+## A flat round platform with a lit ring, low enough to walk over.
+static func _platform() -> ArrayMesh:
+	var h := Curved.new()
+	h.t = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) # turned parts lie along z
+	h.turn(Vector3.ZERO, [[-0.16, 0.0, Curved.NIGHT], [-0.16, 5.2, Curved.NIGHT], [-0.16, 5.2, Curved.STEEL], [-0.16, 7.3, Curved.STEEL], [-0.17, 7.32, Color(0.45, 0.85, 1.0), Hull.GLOW], [-0.17, 7.68, Color(0.45, 0.85, 1.0), Hull.GLOW], [-0.16, 7.7, Curved.STEEL], [-0.15, 8.2, Curved.STEEL], [0.0, 8.5, Curved.NIGHT]], 40)
+	return h.mesh()
+
+## Sparks at a part that was just built in.
+func _sparks(dt: float) -> void:
+	if _built.is_empty(): return
+	_built.for -= dt
+	var q: Dictionary = c.ents.ships.get(_built.id, {})
+	if _built.for <= 0.0 or q.is_empty():
+		_built = {}
+		return
+	_built.next = _built.get("next", 0.0) - dt
+	if _built.next > 0.0: return
+	_built.next = 0.09
+	var at: Vector3 = ShipKit.spot(q.item, _built.what)
+	for side in [1.0, -1.0]: c.ents.pops.star(q.node.transform * (at * Vector3(side, 1, 1)), 0.32, Color("#ffd27a"), 4)
 
 ## Is the player at the controls of a ship that can shoot now?
 func armed() -> bool:
@@ -113,6 +193,9 @@ func step(dt: float) -> void:
 		m.set_meta("t", m.get_meta("t") - dt)
 		m.visible = m.get_meta("t") > 0.0
 	_shine(dt)
+	_lifts()
+	_sparks(dt)
+	yard.step(dt)
 	shook = maxf(0.0, shook - dt)
 	var ship: Dictionary = c.ents.ships.get(p.veh, {})
 	if not armed():

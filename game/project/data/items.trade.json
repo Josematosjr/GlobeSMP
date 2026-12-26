@@ -16,6 +16,7 @@
 {"id":"magenta_awning","info":"Striped cloth against sun and rain. Awnings side by side become one, with a hem at the edge and posts at the corners.","type":"Furniture","family":"awning"},
 {"id":"pink_awning","info":"Striped cloth against sun and rain. Awnings side by side become one, with a hem at the edge and posts at the corners.","type":"Furniture","family":"awning"},
 {"id":"market_counter","info":"Counters side by side become one long counter. Your goods go on top.","type":"Furniture"},
+{"id":"trade_counter","info":"Your own shop. Put goods on it, name your price, say what you buy. It works while you are away.","type":"Furniture","stats":[{"icon":"box","text":"12 goods, 6 wishes"}]},
 {"id":"anvil","info":"Heavy, loud, and it never moves again.","type":"Furniture"},
 {"id":"grindstone","info":"For blades that lost their edge.","type":"Furniture"},
 {"id":"barber_chair","info":"Leans back as far as you dare. Sit down with a right click.","type":"Furniture","stats":[{"icon":"seat","text":"Seats 1"}]},

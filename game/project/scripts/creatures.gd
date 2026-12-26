@@ -45,6 +45,6 @@ static func dark(pl: Dictionary, x: float, time: float) -> bool:
 
 ## May something that hunts be on this spot? Never near a crash site or in a town. Claimed land is asked by the server.
 static func wild(b: int, x: int, z: int) -> bool:
-	if Data.planets[b].kind == "station" or Places.near_site(b, x, z, REFUGE): return false
+	if Space.flat(Data.planets[b]) or Places.near_site(b, x, z, REFUGE): return false
 	var p := Places.at(b, x, z)
 	return p.is_empty() or not p.has("pieces") or p.kind in WILD

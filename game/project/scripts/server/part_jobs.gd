@@ -292,10 +292,20 @@ func offer(p: Dictionary, sh: Dictionary) -> void:
 
 func _ask(p: Dictionary, j: Dictionary, t: Dictionary) -> void:
 	asks[p.id] = {"trip": t, "until": s.time + ASK + 1.0}
-	var text := "\"%s\"\nWaits at %s\nTo %s\nPays %d credits" % [t.text, t.from.name, t.to.name, t.pay]
-	if t.bonus > 0.0: text += "\n%s for a bonus of %d%%" % [Jobs.clock(t.limit).capitalize(), roundi(t.bonus * 100)]
-	s.part("news").alert(p, {"id": "jobs:offer", "title": j.words.ask, "text": text, "icon": j.icon, "color": j.color, "seconds": ASK, "answers": ["Accept", "Decline"], "from": name})
+	var far: String = {"local": "", "near": ", " + Data.planets[int(t.to.b)].name, "far": " (Interstellar)"}[Jobs.scope(Jobs.world_of(t.from), Jobs.world_of(t.to))]
+	var rows := [["people", "Passenger", "%s, %s" % [t.who.name, str(j.people.get(t.who.kind, {}).get("name", "Player")).to_lower()]], ["home", "Waits at", _away(p, t)], ["pin", "Destination", t.to.name + far], ["trade", "Payment", "%s credits" % Kit.commas(int(t.pay)), "#ffa63d"]]
+	if t.bonus > 0.0: rows.append(["time", "Time limit", "%s (Bonus +%d%%)" % [Jobs.clock(t.limit), roundi(t.bonus * 100)]])
+	var d := {"id": "jobs:offer", "title": j.words.ask, "text": t.text, "icon": j.icon, "color": j.color, "seconds": ASK, "answers": ["Accept Job", "Decline"], "from": name, "rows": rows}
+	if t.who.has("species"): d.who = t.who
+	s.part("news").alert(p, d)
 	s.send(p, "jobs_ask", t)
+
+## Where the passenger waits. A player stands anywhere: how far that is says more than a name.
+func _away(p: Dictionary, t: Dictionary) -> String:
+	if not t.who.has("player"): return t.from.name
+	if p.b != int(t.from.b) or p.b < 0: return Data.planets[int(t.from.b)].name
+	var m := _flat(p.b, p.pos, t.from)
+	return "%d m away" % m if m < 1000.0 else "%.1f km away" % (m / 1000.0)
 
 ## Where somebody is, as a stop. In space: the closest world.
 func _by(p: Dictionary) -> Dictionary:
@@ -427,7 +437,41 @@ func happen(p: Dictionary, e: Dictionary) -> void:
 	var m := mine(p)
 	m.heard = (m.heard + [e.id]).slice(-6)
 	var text: String = e.text[dice.randi() % e.text.size()].format({"to": o.get("to", t.to).name, "clock": Jobs.clock(o.get("clock", 0.0))})
-	s.part("news").alert(p, {"id": "jobs:event", "title": e.title, "text": "\"%s\"" % text, "icon": j.icon, "color": j.color, "seconds": 22, "answers": e.answers.map(func(a): return a.say), "from": name})
+	var d := {"id": "jobs:event", "title": e.title, "text": text, "icon": j.icon, "color": j.color, "seconds": 22, "answers": e.answers.map(func(a): return a.say), "from": name}
+	if t.who.has("species"): d.who = t.who
+	s.part("news").alert(p, d)
+
+## The command "job" of admins, also for films. ask: the next request goes to this place.
+func admin(p: Dictionary, a: Array) -> String:
+	if not on(p): return "Sign on for a shift first."
+	var j := job(p)
+	var v: String = a[1] if a.size() > 1 else ""
+	match a[0] if a else "":
+		"points":
+			mine(p).points[j.id] = maxf(0.0, float(v))
+			p.dirty = true
+			tell(p)
+			return "%s: %s" % [p.name, j.ranks[Jobs.rank(j, _points(p, j.id))].name]
+		"event":
+			var e := moment(j, v) if v else _event(p, shift(p).trip)
+			if e.is_empty() or not shift(p).trip or shift(p).trip.state != "ride": return "Nothing happens. You need a passenger."
+			happen(p, e)
+			return ""
+		"ask":
+			if shift(p).trip: return "You have a passenger."
+			offer(p, shift(p))
+			if v and asks.has(p.id):
+				var t: Dictionary = asks[p.id].trip
+				var to := Jobs.station() if v == "station" else Jobs.stop(Quests.place(v)) if Quests.place(v) else {}
+				if to.is_empty(): return "There is no such place."
+				t.to = to
+				t.pay = roundf(Jobs.fare(j, t.from, to))
+				t.limit = roundf(Jobs.seconds(t.from, to) * 2.0 / 15.0) * 15.0
+				t.left = t.limit
+				t.text = "I need a ride to %s." % to.name
+				_ask(p, j, t)
+			return ""
+	return "job event [name] | points <n> | ask [place]"
 
 func _choose(p: Dictionary, sh: Dictionary, n: int) -> void:
 	var o: Dictionary = moments.get(p.id, {})
@@ -485,7 +529,7 @@ func _pay(p: Dictionary, sh: Dictionary, t: Dictionary) -> void:
 		var k := int(m.regs.get(t.who.reg, 0))
 		for r in j.regulars: if r.id == t.who.reg and k < r.rides.size(): words = r.rides[k].tell
 		m.regs[t.who.reg] = k + 1
-	_word(p, t, words)
+	b.words = words
 	_count(p, sh, t, n)
 	_over(p, sh, t, b)
 
@@ -593,7 +637,14 @@ func _with_player(p: Dictionary, sh: Dictionary, t: Dictionary, ship: Dictionary
 		if q.b != int(t.from.b) and q.b >= 0 or q.b >= 0 and _flat(q.b, q.pos, t.from) > 40.0: # they walked on
 			t.from = _by(q)
 			tell(p)
-		elif not t.from.has("at"): t.from.merge({"at": q.pos.duplicate(), "man": q.pos.duplicate()})
+		elif not t.from.has("at") and q.b >= 0: # room beside them, never on top of them
+			var at: Array = Ships.find_spot(s.world(q.b), Data.planets[q.b], q.pos[0], q.pos[2], sh.item, Ships.radius(sh.item) + 1.0, 40.0, 0.0, s.yard.others(q.b) + s.yard.people(q.b))
+			t.from.merge({"at": at if not at.is_empty() else q.pos.duplicate(), "man": q.pos.duplicate()})
+			tell(p)
+		var here: bool = there(ship, t.from)
+		if here != t.get("here", false):
+			t.here = here
+			s.part("news").track(q, "taxi", {"title": "Your taxi", "text": "%s is here. Get in." % p.name if here else "%s is on the way. Wait here." % p.name, "icon": "taxi", "color": "#ffa63d"}.merged({"at": [ship.b, ship.pos[0], ship.pos[1] + 3.0, ship.pos[2]], "mark": "Your taxi"} if here else {}))
 		return
 	t.left -= dt
 	t.rode += dt
@@ -744,7 +795,7 @@ func tell(p: Dictionary) -> void:
 		return
 	var st: Dictionary = t.from if t.state in ["go", "board"] else t.to
 	var d := {"title": j.name, "icon": j.icon, "color": j.color, "mark": t.who.name if t.state == "go" else st.name, "at": [int(st.b)] + _point(st),
-		"text": {"go": str(j.words.go).format({"who": t.who.name}) + ", " + st.name, "board": t.who.name + " is getting in", "ride": str(j.words.ride).format({"who": t.who.name, "to": st.name}), "off": t.who.name + " is getting out"}[t.state]}
+		"text": {"go": str(j.words.go).format({"who": t.who.name}) + ("" if t.who.has("player") else ", " + st.name), "board": t.who.name + " is getting in", "ride": str(j.words.ride).format({"who": t.who.name, "to": st.name}), "off": t.who.name + " is getting out"}[t.state]}
 	if t.state == "ride" and t.left > 0.0 and t.bonus > 0.0: d.seconds = int(t.left)
 	s.part("news").track(p, name, d)
 

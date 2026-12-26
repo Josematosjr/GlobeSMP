@@ -14,8 +14,9 @@ const HELP := {
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
 	"idle": ["[minutes|off|usual]", "How long somebody may do nothing before they are let go"],
+	"job": ["event [name] | points <n> | ask [place]", "On a shift: something happens on the ride, set the points, a request now"],
 	"event": ["[name] [which way it goes]", "Something happens near you now"], "treasure": ["", "A treasure map for you"], "fish": ["<kind>", "What bites next"], "call": ["[name] [how it ends]", "Hear a distress call now"],
-	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "drift": ["<belt>", "An asteroid belt nobody is in gets new rocks, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -83,6 +84,7 @@ func run(p: Dictionary, line: String) -> String:
 			if a.size() == 1 and Data.planet_index.has(a[0]):
 				var b: int = Data.planet_index[a[0]]
 				if a[0] == "meridian": s.station.move(p, Station.spawn(), Station.data().spawn.yaw)
+				elif Space.belt(b): s.teleport(p, b, s.part("rocks").top(b, [2048.0, 128.0, 2048.0]))
 				else:
 					var c: PackedInt32Array = Data.sites[a[0]]
 					var x := float(c[0]) + 30 if c.size() else 1000.0
@@ -131,6 +133,11 @@ func run(p: Dictionary, line: String) -> String:
 			if p.is_empty(): return "Only in the game."
 			var cast: String = s.part("traffic").send_by(p, a[0] if a else "")
 			return "Here they come: %s." % cast if cast else "No ship can pass by here."
+		"drift":
+			if a.is_empty() or not Space.belt(Data.planet_index.get(a[0], -1)): return "Use /drift <%s>" % "|".join(Data.belts.belts.map(func(q): return q.id))
+			if s.players.values().any(func(q): return q.ready and q.b == Data.planet_index[a[0]]): return "Somebody is there."
+			s.part("rocks").drift(a[0])
+			return "%s has new rocks." % Data.planets[Data.planet_index[a[0]]].name
 		"weather":
 			if a.is_empty() or (a[0] != "auto" and not Weather.KINDS.has(a[0])): return "Use /weather clear, rain, storm, snow, dust, fog or auto"
 			s.set_sky("" if a[0] == "auto" else a[0])
@@ -253,6 +260,8 @@ func run(p: Dictionary, line: String) -> String:
 		"call":
 			if p.is_empty(): return "Only in the game."
 			return "" if s.part("calls").call_for(p, a[0] if a else "", int(a[1]) if a.size() > 1 else -1) else "Nobody calls from around here."
+		"job":
+			return "Only in the game." if p.is_empty() else s.part("jobs").admin(p, a)
 		"calm":
 			if p.is_empty(): return ""
 			var n: int = s.part("creatures").clear(p)

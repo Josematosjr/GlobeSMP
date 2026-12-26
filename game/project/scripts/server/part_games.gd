@@ -332,6 +332,7 @@ func stops(p: Dictionary, kind: String, a: Array) -> bool:
 	return true
 
 ## The next three are asked by the fighting (part_combat.gd). Inside a game only its own rules count.
+func has_say(p: Dictionary) -> bool: return inside(p)
 func versus(p: Dictionary, q: Dictionary) -> int:
 	if not inside(p) and not inside(q): return 0
 	var r := round_of(p)
@@ -341,6 +342,12 @@ func soften(p: Dictionary, n: float, why: String, by: Dictionary) -> float:
 	if not inside(p): return n
 	var r := round_of(p)
 	return r.soften(p, n, why, by) if r and r.phase == Games.PLAY else 0.0
+
+## Told by the fighting: what somebody did in a fight.
+func clashed(p: Dictionary, how: String, o: Dictionary) -> void:
+	if not inside(p): return
+	var r := round_of(p)
+	if r and r.phase == Games.PLAY: r.clashed(p, how, o)
 
 func downed(p: Dictionary, by: Dictionary, why: String) -> bool:
 	if not inside(p): return false

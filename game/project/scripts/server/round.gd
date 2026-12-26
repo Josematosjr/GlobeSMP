@@ -39,6 +39,7 @@ func allows(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a
 func versus(_p: Dictionary, _q: Dictionary) -> bool: return false ## may p hurt q? Both have lent things in this game.
 func soften(_p: Dictionary, _n: float, _why: String, _by: Dictionary) -> float: return 0.0 ## how much of this damage somebody with lent things takes
 func downed(_p: Dictionary, _by: Dictionary, _why: String) -> void: pass ## no health left, it is full again already. They are not sent home: move them or call out().
+func clashed(_p: Dictionary, _how: String, _o: Dictionary) -> void: pass ## what p did in a fight: hit, broken (a guard), parried, dodged. o: way, what, move
 func names() -> Array: return Games.CREW
 func board() -> Dictionary: return {} ## at a table: what everybody who stands around may see, no secrets
 func most() -> int: return mini(int(game.max), chairs.size()) if chairs else int(game.max) ## how many can play here

@@ -89,7 +89,7 @@ func step(_dt: float) -> void:
 	if not waiting.is_empty() and shown != waiting[0].id: _show(waiting[0])
 	if card and not waiting.is_empty():
 		bar.custom_minimum_size.x = (W - 28) * clampf((waiting[0].end - c.now) / maxf(0.1, float(waiting[0].get("seconds", 7.0))), 0, 1)
-		var top: float = c.ui.info_box.position.y + (c.ui.info_box.size.y + 10 if c.ui.info_box.visible else 0.0)
+		var top: float = c.ui.info_box.position.y + (c.ui.info_box.size.y + 10 if c.ui.info_box.visible else 0.0) + (70.0 if c.part("jobs") and not c.part("jobs").card_eta().is_empty() else 0.0)
 		card.position = Vector2(c.ui.hud.size.x - card.size.x - 18, top)
 	list.position.y = c.ui.tut_card.position.y + (c.ui.tut_card.size.y + 10 if c.ui.tut_card.visible and c.ui.tut != null else 0.0)
 	for id in tracks: _row(id, tracks[id])
@@ -114,9 +114,13 @@ func _show(d: Dictionary) -> void:
 	var more := waiting.size() - 1
 	var head := Kit.row(_icon(d, 20) + [Kit.grow(Kit.head(d.title, 14, _color(d)))] + ([Kit.label("+%d" % more, 12, Kit.DIM)] if more > 0 else []), 8)
 	var inside := [head]
-	if d.get("text", "") != "": inside.append(Kit.sized(Kit.label(d.text, 14, Kit.TEXT, true), W - 28))
+	if d.has("who"): inside.append(_speech(d))
+	elif d.get("text", "") != "": inside.append(Kit.sized(Kit.label(d.text, 14, Kit.TEXT, true), W - 28))
+	for r in d.get("rows", []): inside.append(Kit.row([Kit.icon(Glyph.tex(r[0]), 18), Kit.grow(Kit.label(r[1], 13, Kit.DIM)), Kit.label(r[2], 14, Color(r[3]) if r.size() > 3 else Kit.TEXT)], 9))
 	var a: Array = d.get("answers", [])
-	if not a.is_empty():
+	if not a.is_empty() and d.has("who") and not d.has("rows"): for i in a.size(): inside.append(_answer(i, a)) # what to say to them, one under the other
+	elif not a.is_empty() and d.has("rows"): inside.append(Kit.row(range(a.size()).map(_answer.bind(a)), 8))
+	elif not a.is_empty():
 		inside.append(Kit.row(range(a.size()).map(func(i): return KeyText.make("[key:%s] %s" % [LETTER[i], a[i]], 14)), 18))
 	bar = ColorRect.new()
 	bar.color = Color(_color(d), 0.8)
@@ -127,6 +131,23 @@ func _show(d: Dictionary) -> void:
 	card.custom_minimum_size.x = W
 	c.ui.hud.add_child(card)
 	if not a.is_empty(): c.sfx.play("pop", -4)
+
+## A face, and what they say in a bubble.
+func _speech(d: Dictionary) -> Control:
+	var say := PanelContainer.new()
+	say.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	say.add_theme_stylebox_override("panel", Kit.box(Color(Kit.CARD_HI, 0.16), 6, 10, Color(Kit.LINE, 0.8)))
+	say.add_child(Kit.sized(Kit.label(d.text, 14, Kit.TEXT, true), W - 28 - 96 - 28))
+	say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return Kit.row([Bust.of(TaxiRide.look(d.who)), say], 8)
+
+## An answer that looks like a button; the first one stands out.
+func _answer(i: int, a: Array) -> Control:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", Kit.box(Color(0.12, 0.36, 0.78, 0.95) if i == 0 else Kit.CARD, 5, 7, Kit.ACCENT if i == 0 else Kit.LINE))
+	p.add_child(KeyText.make("[key:%s] %s" % [LETTER[i], a[i]], 14))
+	return Kit.grow(p)
 
 func _row(id: String, d: Dictionary) -> void:
 	if not rows.has(id):

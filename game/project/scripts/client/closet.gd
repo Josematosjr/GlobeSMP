@@ -12,6 +12,7 @@ var own: Array = []
 var base: Image ## the picture painted by hand, if there is one, and who is in it
 var base_look := {}
 var before := {}
+var crest := {} ## the emblem of the nation one belongs to
 var trying := [] ## the piece on trial in a shop
 var foot: VBoxContainer
 var heads := {} ## slot by title
@@ -30,6 +31,8 @@ func open(client, kind: String, state: Dictionary, has_storage: bool, at_stand: 
 		base = r[1]
 		base_look = r[0]
 		if c.player.avatar.picture() == state.base: look = base_look.duplicate()
+	var land: Dictionary = c.my_nation()
+	crest = Crest.of(land) if land else {}
 	before = look.duplicate()
 	var slots: Array = Wear.SLOTS if goods == "" else Wear.sells(goods)
 	if stand: slots = Wear.SLOTS.filter(func(s): return stand.wear().any(func(q): return q[0] == s))
@@ -90,7 +93,7 @@ func _with(q: Array) -> Dictionary:
 	var o := before.duplicate() if goods != "" else look.duplicate()
 	if q.size() == 2 and q[1] == 0 and q[0] != "outfit": Wear.bare(o, q[0])
 	else: Wear.put(o, q)
-	return o
+	return Wear.crested(o, crest)
 
 func _choose(q: Array) -> void:
 	look = _with(q)
@@ -122,7 +125,7 @@ func _mine(slot: String) -> void:
 func _cost(slot: String, v: int) -> int: return stand.wear_price(slot, v) if stand else Wear.price(slot, v)
 
 func _sale(slot: String) -> void:
-	var list := range(Wear.names(slot).size()).filter(func(i): return _cost(slot, i) > 0)
+	var list := range(Wear.names(slot).size()).filter(func(i): return _cost(slot, i) > 0 and (crest or not Wear.nation(slot, i)))
 	var today: Array = stand.wear().filter(func(q): return q[3] and q[0] == slot).map(func(q): return q[1]) if stand else []
 	var fresh := func(i: int) -> Array: # in the colours it hangs there
 		var o := before.duplicate()
@@ -130,6 +133,8 @@ func _sale(slot: String) -> void:
 		return [slot, list[i]] + Wear.dyes(slot, list[i]).map(func(k): return o[k])
 	var now: int = list.find(trying[1]) if trying else -1
 	_cards("", list.map(func(v): return "%s\n%s%s" % [Wear.names(slot)[v], Kit.money(_cost(slot, v)), "  today" if v in today else ""]), now, func(i): return _with(trying if i == now else fresh.call(i)), func(i): _choose(fresh.call(i)), 112, not _close_up(), slot == "back")
+	if stand == null and Look.NATION.has(slot):
+		side.add_child(Kit.label("%s are made in the colours of your nation, with its emblem." % ("Uniforms, jackets and capes" if goods == "clothes" else "The cap and the crest") if crest else "Members of a nation find its uniform, jacket, cape, cap and crest here too.", 13, Kit.DIM, true))
 	if trying.is_empty():
 		foot.add_child(Kit.row([Kit.label("Choose something to try it on.", 14, Kit.DIM), Kit.space(), Kit.label(Kit.money(c.stats.credits), 17, Kit.WARM)]))
 		return
