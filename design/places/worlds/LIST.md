@@ -41,12 +41,24 @@ Numbers are from Jose's catalogue. Its "Goldilocks" is our Oruna, "Nyxar" our As
 | Mirel | The Drowned Choir | ruin in a frozen lake |
 | Mirel | Halfway Hut | a hut with flags, no loot |
 
+## Done (wave 3)
+| World | Place | Kind |
+|---|---|---|
+| Oruna | The Long Spiral | ruin of the Domewrights: a shell with a path up the outside |
+| Oruna | The Bottle Kilns | glassworks |
+| Luna | The Long Throw | magnetic track that threw cargo into the sky |
+| Luna | The Small Garden | memorial, no loot |
+| Ashka | Last Stop | railway terminal |
+| Ashka | The Bell | research bell over a lake of fire |
+| Mirel | The Blue Cut | ice quarry |
+| Mirel | The Rib Hall | hall inside the ribs of a giant animal |
+
 ## Left
-More from the catalogue parts Oruna C, D and the built part of E, Luna B, C and D, Ashka B and C, Mirel B and C: small outposts and roadside ruins, more undersea and underground sites, research stations, relay towers, a railway. No people yet, so towns are empty.
+More from the catalogue parts Oruna C, D and the built part of E, Luna B, C and D, Ashka B and C, Mirel B and C: small outposts and roadside ruins, more undersea and underground sites, research stations, relay towers. No people yet, so towns are empty.
 
 ## How to work here
 - `_oruna_old.py`, `_oruna_new.py`, `_luna.py`, `_ashka.py`, `_mirel.py` hold the drawings, `_draw.py` the drawing tools, `_fit.py` puts a drawing into the shared format of `../kit.py`.
-- `_oruna_old2.py`, `_oruna_new2.py`, `_luna2.py`, `_ashka2.py`, `_mirel2.py` hold the second wave.
+- `_oruna_old2.py`, `_oruna_new2.py`, `_luna2.py`, `_ashka2.py`, `_mirel2.py` hold the second wave, `_oruna3.py`, `_luna3.py`, `_ashka3.py`, `_mirel3.py` the third.
 - `_fit.py` fills small holes nobody could climb out of and cuts stairs out of larger pits while baking. `game/tools/walk_places.sh <ids>` checks the same on the finished land.
 - `oruna.py`, `luna.py`, `ashka.py`, `mirel.py` say where each place stands, its story and its chests. Only add chests at the end of a list.
 - `python3 design/places/build.py worlds [oruna ...]` bakes, `python3 design/places/worlds/_walk.py [id ...]` checks that a player can reach every chest and leave again without breaking a block. Nobody can dig or build inside a place, so being stuck there would be final.
