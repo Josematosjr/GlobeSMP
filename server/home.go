@@ -55,6 +55,10 @@ type Refusal struct {
 	Why string    `json:"why"`
 }
 
+func (r *Refusal) String() string {
+	return fmt.Sprintf("Version %s is set aside since %s: %s", versionOf(r.App), r.At.Local().Format("Jan 2, 15:04"), r.Why)
+}
+
 type Settings struct {
 	Backend      string `json:"backend_address"`
 	GamePort     int    `json:"game_port"`

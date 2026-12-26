@@ -4,6 +4,8 @@ package main
 
 import (
 	"errors"
+	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -50,3 +52,13 @@ func become(exe string, args []string) error {
 func ownWindow() bool { return false }
 
 func noFreeze() {}
+
+// bindUDP tries a port, or any free one for 0, and gives it back.
+func bindUDP(port int) (int, error) {
+	l, err := net.ListenPacket("udp", fmt.Sprintf(":%d", port))
+	if err != nil {
+		return 0, err
+	}
+	defer l.Close()
+	return l.LocalAddr().(*net.UDPAddr).Port, nil
+}

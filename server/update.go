@@ -34,8 +34,9 @@ func (h *Home) prepare(ctx context.Context, src string, k *Kit, before Counts) (
 		if err == nil {
 			return
 		}
+		free, e := freeSpace(h.dir) // before the half made set makes room again
 		os.RemoveAll(set)
-		if free, e := freeSpace(h.dir); errors.Is(err, errStopped) || ctx.Err() != nil {
+		if errors.Is(err, errStopped) || ctx.Err() != nil {
 			err = errStopped
 		} else if e == nil && free < 50<<20 {
 			err = fmt.Errorf("the disk is full (%v)", err)
@@ -138,7 +139,7 @@ func (h *Home) trial(ctx context.Context, k *Kit, set string) error {
 	if err != nil {
 		return err
 	}
-	port, err := freeUDP()
+	port, err := bindUDP(0)
 	if err != nil {
 		return err
 	}
@@ -157,6 +158,9 @@ func (h *Home) trial(ctx context.Context, k *Kit, set string) error {
 		return db.QueryRow(`SELECT max(last_heartbeat) FROM servers`).Scan(&t) == nil && t >= since
 	}
 	err = waitFor(ctx, s.game, 45*time.Second, signedIn)
+	if errors.Is(err, errTooLong) {
+		err = errors.New("the game server did not sign in at the backend")
+	}
 	if err == nil { // a moment more, for programs that fall over right after starting
 		select {
 		case <-ctx.Done():
@@ -254,7 +258,7 @@ func (h *Home) goBack(ctx context.Context, why string) error {
 	if err != nil {
 		return err
 	}
-	h.say("Returning to %s: %s", k.Version, why)
+	h.say("Returning from %s to %s: %s", versionOf(h.State.App), k.Version, why)
 	if err := h.saveCurrent(ctx, "return"); err != nil {
 		return err
 	}
@@ -326,7 +330,7 @@ func (h *Home) restore(ctx context.Context, b *Backup) error {
 	return nil
 }
 
-// rescue replaces damaged data with the newest backup that works.
+// rescue restores the newest backup that works.
 func (h *Home) rescue(ctx context.Context) error {
 	for _, b := range backups(h.path("backups")) {
 		err := h.restore(ctx, b)
@@ -338,7 +342,7 @@ func (h *Home) rescue(ctx context.Context) error {
 		}
 		h.say("  The backup %s could not be used: %v", b.name, err)
 	}
-	return errors.New("the data is damaged and no backup could be restored. Nothing was deleted")
+	return errors.New("no backup could be restored. Nothing was deleted")
 }
 
 // Old is player data that an unzipped 0.1.x test kit made.

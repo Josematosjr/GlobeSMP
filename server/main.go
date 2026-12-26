@@ -220,8 +220,8 @@ func (p *Program) bringUp(isNew bool) error {
 		case err == nil && p.kit.Made <= have.Made:
 			p.say("This folder holds the older version %s. Version %s stays in use.", p.kit.Version, have.Version)
 		case r != nil && !p.o.again:
-			p.say("Version %s did not work here on %s: %s", p.kit.Version, r.At.Local().Format("Jan 2, 15:04"), r.Why)
-			p.say("Version %s stays in use. A newer kit will be tried by itself.", versionOf(p.State.App))
+			p.say("%s", r)
+			p.say("Version %s stays in use. A newer kit is used by itself. To try this one again, type: again", versionOf(p.State.App))
 		default:
 			if err := p.update(p.ctx, p.kit); err != nil {
 				if errors.Is(err, errStopped) {
@@ -484,9 +484,11 @@ func (p *Program) command(line string, s *servers) (again bool, err error) {
 		}
 		p.say("They are in %s. To use one, type: restore <name>", p.path("backups"))
 	case "restore":
-		all := backups(p.path("backups"))
-		for _, b := range all {
-			if rest == "" || b.name == rest {
+		if rest == "" {
+			return stopped(func() error { return p.rescue(p.ctx) })
+		}
+		for _, b := range backups(p.path("backups")) {
+			if b.name == rest {
 				return stopped(func() error { return p.restore(p.ctx, b) })
 			}
 		}
@@ -495,7 +497,12 @@ func (p *Program) command(line string, s *servers) (again bool, err error) {
 		if p.State.Prev == nil {
 			return false, errors.New("there is no earlier version to return to")
 		}
-		return stopped(func() error { return p.goBack(p.ctx, "you asked for it") })
+		return stopped(func() error { return p.goBack(p.ctx, "you went back to the version before it") })
+	case "again":
+		if p.kit == nil || p.kit.id() == p.State.App {
+			return false, errors.New("there is no other version in the folder this was started from")
+		}
+		return stopped(func() error { return p.update(p.ctx, p.kit) })
 	case "import":
 		if rest == "" {
 			return false, errors.New("name the folder of the old kit: import <folder>")
@@ -533,7 +540,7 @@ func (p *Program) status() {
 		p.say("Before that: %s. Type return to go back to it.", versionOf(p.State.Prev.App))
 	}
 	for _, r := range p.State.Refused {
-		p.say("Version %s did not work here on %s: %s", versionOf(r.App), r.At.Local().Format("Jan 2, 15:04"), r.Why)
+		p.say("%s", &r)
 	}
 	if free, err := freeSpace(p.dir); err == nil {
 		p.say("Free disk space: %s.", mb(free))
@@ -615,7 +622,7 @@ func (p *Program) takeOver() (*os.File, error) {
 		return nil, nil
 	}
 	if ref := p.refused(p.kit); ref != nil && !p.o.again {
-		fmt.Printf("Version %s did not work here on %s: %s\nVersion %s keeps running.\n", p.kit.Version, ref.At.Local().Format("Jan 2, 15:04"), ref.Why, versionOf(p.State.App))
+		fmt.Printf("%s\nVersion %s keeps running.\n", ref, versionOf(p.State.App))
 		return nil, nil
 	}
 	if r.Service {

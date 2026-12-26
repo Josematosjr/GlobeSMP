@@ -59,3 +59,25 @@ func noFreeze() {
 		windows.SetConsoleMode(in, m&^windows.ENABLE_QUICK_EDIT_MODE|windows.ENABLE_EXTENDED_FLAGS)
 	}
 }
+
+// bindUDP tries a port, or any free one for 0, and gives it back. Go's own UDP needs something Wine lacks, where we test.
+func bindUDP(port int) (int, error) {
+	var d windows.WSAData
+	if err := windows.WSAStartup(0x202, &d); err != nil {
+		return 0, err
+	}
+	defer windows.WSACleanup()
+	s, err := windows.Socket(windows.AF_INET, windows.SOCK_DGRAM, 0)
+	if err != nil {
+		return 0, err
+	}
+	defer windows.Closesocket(s)
+	if err := windows.Bind(s, &windows.SockaddrInet4{Port: port}); err != nil {
+		return 0, err
+	}
+	a, err := windows.Getsockname(s)
+	if err != nil {
+		return 0, err
+	}
+	return a.(*windows.SockaddrInet4).Port, nil
+}

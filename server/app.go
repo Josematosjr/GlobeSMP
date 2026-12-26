@@ -78,6 +78,9 @@ func (h *Home) install(k *Kit) (*Kit, error) {
 		}
 		src, to := filepath.Join(k.dir, filepath.FromSlash(name)), filepath.Join(tmp, filepath.FromSlash(name))
 		mode := os.FileMode(0o644)
+		if i, err := os.Stat(src); err == nil && i.Mode()&0o100 != 0 {
+			mode = 0o755
+		}
 		if b := filepath.Base(to); b == "globe-backend" || b == "Globe-Server" || strings.HasSuffix(b, ".x86_64") || strings.HasSuffix(b, ".sh") {
 			mode = 0o755 // unzipping on Linux can lose this
 		}

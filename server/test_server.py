@@ -35,8 +35,9 @@ def wrapped(name, when):
     shutil.copytree(A.next, d, copy_function=os.link)
     g = d + "/linux/Globe.x86_64"
     os.rename(g, d + "/linux/Globe-real")
+    os.link(d + "/linux/Globe.pck", d + "/linux/Globe-real.pck")
     with open(g, "w") as f:
-        f.write(f'#!/bin/bash\nif {when}; then echo "Something is broken"; exit 7; fi\nexec "$(dirname "$0")/Globe-real" --main-pack "$(dirname "$0")/Globe.pck" "$@"\n')
+        f.write(f'#!/bin/bash\nif {when}; then echo "Something is broken"; exit 7; fi\nexec "$(dirname "$0")/Globe-real" "$@"\n')
     os.chmod(g, 0o755)
     return d
 
@@ -202,11 +203,11 @@ def case_first_start():
         if os.path.exists(user + "/Desktop/Globe-Test/globe-data/" + f):
             os.remove(user + "/Desktop/Globe-Test/globe-data/" + f)
     sqlite3.connect(user + "/Desktop/Globe-Test/globe-data/globe.db").execute("CREATE TABLE players (id)")
-    before = tree(user)
-    BASE.dir and None
+    olds = lambda: {**tree(user + "/Downloads"), **tree(user + "/Desktop")}
+    before = olds()
     r = BASE.do("v1", "--no-run", user=user)
     ok("first start: finds the used 0.1.0 kit and takes it over", BASE.version() == "0.2.0" and BASE.fine() and "some folder" in r.text and "Desktop" in r.text, r.text)
-    ok("first start: the old folders are untouched", tree(user) == before)
+    ok("first start: the old folders are untouched", olds() == before)
     ok("first start: launchers accept the new release", BASE.release()["build"] >= 3 and open(BASE.dir + "/release-signing.key").read() == open(KEY).read())
 
 
@@ -230,7 +231,7 @@ def case_update_and_return():
     ok("return: the newer data is in a backup", any(n.endswith("-return") for n in os.listdir(h.dir + "/backups")))
     r.stop()
     r = h.do("v2", "--no-run")
-    ok("return: the same kit isn't installed again by itself", h.version() == "0.2.0" and "did not work here" in r.text, r.text)
+    ok("return: the same kit isn't installed again by itself", h.version() == "0.2.0" and "is set aside since" in r.text, r.text)
 
 
 def case_power_cuts():
@@ -239,7 +240,7 @@ def case_power_cuts():
         h = Home(f"cut{i}") if first else ready(f"cut{i}")
         user = CUTUSER if first else EMPTY
         r = h.start("v1" if first else "v2", "--no-run", user=user)
-        time.sleep(0.1 + (i // 4 * 4 + i % 4) * (8.0 / CUTS))
+        time.sleep(0.1 + (i // 4 * 4 + i % 4) * (11.0 / CUTS))
         r.kill()
         v = h.version()
         intact = (v == "" and first) or (v in ("0.2.0", "0.2.1") and h.fine())
@@ -293,6 +294,23 @@ def case_full_disk():
     ok("full disk: with space again the update works", h.version() == "0.2.1" and h.fine(), r.text)
 
 
+def case_player():
+    h = ready("player")
+    r = h.start("v2")
+    r.up()
+    before = h.state()["played"]
+    def post(path, body, token=""):
+        q = urllib.request.Request(f"http://127.0.0.1:{h.port}/v1/{path}", json.dumps(body).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + token})
+        return json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(q, timeout=5))
+    t = post("play", {}, post("auth/login", {"username": "tester", "password": "correct horse battery"})["access_token"])
+    game = KITS["v2"] + "/app/game-linux/Globe.x86_64"
+    o = subprocess.run([game, "--headless", "--", "--savetest", "look", "--port", str(h.port + 1)], env={**os.environ, "HOME": EMPTY, "GLOBE_TEST_TOKEN": t.get("token") or t.get("play_token", "")}, capture_output=True, text=True, timeout=60).stdout
+    ok("the account from the old kit signs in and plays", "PICTURE" in o and r.saw("Tester joined", 5), o + r.text)
+    time.sleep(0.5)
+    ok("from then on the program doesn't go back by itself", before is False and h.state()["played"] is True)
+    r.stop()
+
+
 def case_broken_version():
     h = ready("broken")
     r = h.start("broken")
@@ -300,14 +318,14 @@ def case_broken_version():
     ok("launchers never see it", h.release()["version"] == "0.2.0")
     r.stop()
     r = h.start("broken")
-    ok("it isn't tried again", r.up() and "did not work here" in r.text and "Updating from" not in r.text, r.text)
+    ok("it isn't tried again", r.up() and "is set aside since" in r.text and "Updating from" not in r.text, r.text)
     r.stop()
 
 
 def case_crash_loop():
     h = ready("loop")
     r = h.start("loop")
-    ok("a version that keeps crashing after the update is taken back by itself", r.saw("Returning to 0.2.0", 90) and r.up() and h.version() == "0.2.0" and h.fine(), r.text)
+    ok("a version that keeps crashing after the update is taken back by itself", r.saw("Returning from 0.2.3 to 0.2.0", 90) and r.up() and h.version() == "0.2.0" and h.fine(), r.text)
     r.stop()
     h = ready("loop2")
     h.do("v2", "--no-run")
@@ -379,7 +397,7 @@ def case_take_over():
     s.up()
     pid = s.p.pid
     t = os.path.join(TMP, "new.tar.gz")
-    subprocess.run(["tar", "-czf", t, "--owner=0", "-C", os.path.dirname(KITS["v2"]), os.path.basename(KITS["v2"])], check=True, env={**os.environ, "GZIP": "-1"})
+    subprocess.run(["tar", "-czf", t, "--owner=0", "-C", os.path.dirname(KITS["v2"]), os.path.basename(KITS["v2"])], check=True)
     with open(t, "rb") as f, open(t + "-cut.tar.gz", "wb") as g:
         g.write(f.read(os.path.getsize(t) // 2))
     r = h.do("v1", "update", t + "-cut.tar.gz")

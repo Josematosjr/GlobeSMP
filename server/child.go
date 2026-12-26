@@ -180,7 +180,10 @@ func startServers(ctx context.Context, o startOpts) (*servers, error) {
 	return s, nil
 }
 
-var errStopped = errors.New("stopped")
+var (
+	errStopped = errors.New("stopped")
+	errTooLong = errors.New("did not get ready")
+)
 
 func waitFor(ctx context.Context, c *child, long time.Duration, ok func() bool) error {
 	end := time.After(long)
@@ -194,7 +197,7 @@ func waitFor(ctx context.Context, c *child, long time.Duration, ok func() bool) 
 			}
 			return errors.New(c.why())
 		case <-end:
-			return fmt.Errorf("the %s did not get ready", c.name)
+			return fmt.Errorf("the %s %w", c.name, errTooLong)
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
@@ -228,14 +231,6 @@ func freeTCP() (string, error) {
 	defer l.Close()
 	return l.Addr().String(), nil
 }
-func freeUDP() (int, error) {
-	l, err := net.ListenPacket("udp", ":0")
-	if err != nil {
-		return 0, err
-	}
-	defer l.Close()
-	return l.LocalAddr().(*net.UDPAddr).Port, nil
-}
 
 // portsFree tells which of our two ports another program is using.
 func portsFree(addr string, port int) error {
@@ -244,11 +239,10 @@ func portsFree(addr string, port int) error {
 		return fmt.Errorf("port %s is in use", addr)
 	}
 	l.Close()
-	u, err := net.ListenPacket("udp", fmt.Sprintf(":%d", port))
-	if err != nil {
+	if _, err := bindUDP(port); err != nil {
 		return fmt.Errorf("port %d is in use", port)
 	}
-	return u.Close()
+	return nil
 }
 
 // Checked is the answer of a program's own check (GLOBE-CHECK).
