@@ -1,4 +1,4 @@
-GLOBE prototype 0.7.0
+GLOBE prototype 0.7.1
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -21,6 +21,7 @@ KEYS
   (roll in space), Shift boost, R hold speed, V cockpit, F land. The mouse turns the ship;
   hold a mouse button and drag to look around. Aim at a planet, a moon, the station
   or the small house that marks your home, and hold R to fly there by itself.
+  W and S change the speed on the way, steering takes over.
   G calls your ship from 300 blocks away or more, once a minute.
   It comes down on your landing pad when one is near, and F close to a landing pad lands you on it.
   A rover, hovercraft or submarine comes with its own pad. Leave it anywhere: it is gone while you are away
