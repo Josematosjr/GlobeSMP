@@ -27,7 +27,7 @@ KEYS
 
 CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
-  and a wardrobe or a mirror is where you change.
+  and a wardrobe is where you change.
 
 ADMIN
   Open the console with F10. Creative on/off, teleport, time, give items and more are buttons there.
