@@ -574,6 +574,7 @@ def main():
     if "--part" in sys.argv:             # a part of the game with its own files, see CONTRACTS.md section 6
         at = sys.argv.index("--part"); part = sys.argv[at + 1]; del sys.argv[at:at + 2]
         game = f"{ROOT}/../game/project/data"; out = f"{game}/items.{part}.art.map"; blocks = []
+        if os.path.exists(f"{os.path.dirname(os.path.abspath(__file__))}/{part}_art.py"): __import__(f"{part}_art").items(sys.modules[__name__])
         items = [i for i in json.load(open(f"{game}/items.{part}.json"))["items"] if i["id"] in ITEMS and "color" in i]
     else:
         blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks() + farm("blocks"); items = json.load(open(f"{ROOT}/data/items.json"))["items"] + [i for i in farm("items") if "color" in i]
