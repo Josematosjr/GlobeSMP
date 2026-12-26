@@ -175,7 +175,6 @@ func main_menu(problem := "") -> void:
 				opt.address = addr.text.strip_edges()
 				save_options()
 				join(opt.address)), 86, 0)]))
-	v.add_child(Kit.sized(Kit.button("Character", func(): edit_character()), 300, 42))
 	v.add_child(Kit.sized(Kit.button("Settings", func(): menu_settings()), 300, 42))
 	v.add_child(Kit.sized(Kit.button("Quit", func(): quit()), 300, 42))
 	r.add_child(v)
@@ -210,19 +209,16 @@ func menu_settings() -> void:
 	r.add_child(cc)
 	show_menu(r)
 
-func edit_character() -> void:
+## Once, in the story of a new player. Later only clothes change, at a wardrobe: part_wardrobe.gd.
+func create_character() -> void:
 	var r := Creator.new()
-	var back := state
 	r.theme = Kit.theme()
-	r.setup(self, "Continue" if back == "story" else "Done")
+	r.setup(self, "Continue")
 	show_menu(r)
 	r.finished.connect(func():
 		menu = null
-		if back == "menu": main_menu()
-		elif back == "story":
-			mouse_free(false)
-			cine.road(choose_world)
-		else: mouse_free(false))
+		mouse_free(false)
+		cine.road(choose_world))
 
 func notice(t: String) -> void:
 	var r := page()
@@ -353,6 +349,7 @@ func _blocks(b: int, d: PackedInt32Array) -> void:
 	for i in range(0, d.size(), 4):
 		var was := w.get_block(d[i], d[i + 1], d[i + 2])
 		w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+		if was != d[i + 3] and b == view.body: ents.nature.broke(d[i], d[i + 1], d[i + 2], was if i < 24 and d[i + 3] == 0 else 0)
 		if was > 0 and b == view.body and i < 24 and not Data.blocks[d[i + 3]].solid and Data.blocks[was].solid: # somebody else broke it
 			var at := view.loc([d[i] + 0.5, d[i + 1] + 0.5, d[i + 2] + 0.5])
 			if at.distance_squared_to(view.cam.position) < 900.0: ents.burst(at, Data.color_of(was), 5)
@@ -371,6 +368,8 @@ func _loot_look(w: GlobeWorld, spots: Dictionary) -> void:
 		w.remote_block(at.x, at.y, at.z, spots[at])
 
 func _looted(b: int, d: PackedInt32Array, just_now: bool) -> void:
+	if just_now and b == view.body: # the lid opens before it stays open
+		for q in parts: if q.has_method("lid"): q.lid(Vector3i(d[0], d[1], d[2]), true, d[3])
 	if not looted.has(b): looted[b] = {}
 	for i in range(0, d.size(), 4):
 		var k := Vector2i(d[i] >> 5, d[i + 2] >> 5)
@@ -412,7 +411,7 @@ func _msg(k: String, d: Variant) -> void:
 			else: # a new player: the film, then who they are, then the road ahead and the choice of a world
 				state = "story"
 				show_menu(null)
-				cine.story(edit_character)
+				cine.story(create_character)
 		"arrive":
 			arrive = d
 			player.seq = d.seq
@@ -442,11 +441,11 @@ func _msg(k: String, d: Variant) -> void:
 		"got":
 			ui.toast(d[0], d[1])
 			sfx.play("pop", -9)
-		"crafted": ui.toast(d[0], d[1])
+		"crafted": ui.toast(d[0], d[1], true)
 		"broke":
 			ui.tip("%s broke" % Data.item_name(d))
 			sfx.play("wood", 0, 0.7)
-		"ate": sfx.play("eat")
+		"ate": sfx.play("gulp", -4)
 		"hurt":
 			ui.flash.color.a = 0.32
 			player.shake = maxf(player.shake, 0.12)
@@ -590,7 +589,7 @@ func guarded(t: Dictionary) -> String:
 		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
 	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
-	return "%s is protected. Explore, loot and place torches here." % p.name
+	return Places.KEEP % p.name
 
 func markers() -> Array:
 	var out := []
@@ -642,6 +641,7 @@ func _process(dt: float) -> void:
 				ents.step(dt)
 				flows.step(dt)
 				for q in parts: q.step(dt)
+				ents.flyby.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""

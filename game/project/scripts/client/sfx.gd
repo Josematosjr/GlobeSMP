@@ -25,6 +25,7 @@ func _ready() -> void:
 	lib.hurt = make(0.22, func(t, r): return sin(t * 900.0 * exp(-t * 5.0)) * exp(-t * 12.0) * 0.7 + r * exp(-t * 30.0) * 0.2)
 	lib.swish = make(0.16, func(t, r): return r * sin(minf(t / 0.16, 1.0) * PI) * 0.55, 0.45)
 	lib.eat = make(0.3, func(t, r): return r * absf(sin(t * 42.0)) * exp(-t * 6.0) * 0.45, 0.4)
+	lib.gulp = make(0.2, func(t, _r): return sin(t * (1500.0 - t * 4200.0)) * sin(minf(t / 0.2, 1.0) * PI) * 0.4)
 	lib.chime = make(1.6, func(t, _r): return (sin(t * 3290.0) * exp(-t * 3.0) + sin(t * 4930.0) * exp(-maxf(0, t - 0.12) * 3.2) * float(t > 0.12) + sin(t * 6580.0) * exp(-maxf(0, t - 0.24) * 3.0) * float(t > 0.24)) * 0.2)
 	lib.boom = make(2.2, func(t, r): return (r * exp(-t * 2.4) + sin(t * 260.0 * exp(-t)) * exp(-t * 2.0)) * 0.8, 0.12)
 	engine = loop(make(1.0, func(t, r): return sin(t * TAU * 55.0) * 0.35 + sin(t * TAU * 110.0) * 0.2 + sin(t * TAU * 83.0) * 0.12 + r * 0.12, 0.3))
