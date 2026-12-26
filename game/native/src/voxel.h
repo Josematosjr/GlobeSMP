@@ -46,12 +46,14 @@ struct BlockDef {
 	bool thin = false; // a rug: something else may stand on it
 	bool clear = false; // and that block has see-through parts
 	bool join_solid = false, join_turn = false; // also joins full blocks; only joins the same way round
+	bool look = false; // its front turns to an open side, whichever way it was put down
+	bool weak = false; // a torch: water and sand sweep it away
 	uint8_t turn = 0; // quarter turns, counter-clockwise from above
 	uint16_t join = 0; // blocks with the same number connect
 	uint16_t model = 0;
 	uint32_t tint[2] = { 0xFFFFFF, 0xFFFFFF };
 	std::vector<Box> boxes;
-	bool full() const { return shape == SHAPE_CUBE || shape == SHAPE_MODEL; } // keeps water and falling sand out
+	bool full() const { return shape == SHAPE_CUBE || (shape == SHAPE_MODEL && !weak); } // keeps water and falling sand out
 };
 
 struct ModelDef; // models.h

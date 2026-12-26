@@ -302,14 +302,17 @@ func kitchen_sink(m: Models.Maker) -> void:
 	m.bar(1.6, 16, -6.8, 2.6, 17.4, -5.8, ORANGE)
 func stove(m: Models.Maker) -> void: _stove(m, false)
 func stove_lit(m: Models.Maker) -> void: _stove(m, true)
-func _stove(m: Models.Maker, _lit: bool) -> void:
+func _stove(m: Models.Maker, lit: bool) -> void:
 	m.bar(-7.4, 0, -7, 7.4, 1.6, 5, BLACK)
 	m.block(-8, 1.6, -8, 8, 15, 6.8, L, 0.4)
 	m.block(-8, 15, -8, 8, 16, 7.4, BLACK, 0.2)
 	for x in [-1, 1]: for z in [-4, 3]: m.post(x * 3.8, 16, z, 2.4, 0.4, DARK, 8)
-	m.post(-3.8, 16.4, 3, 1.5, 0.15, ORANGE, 8, -1, Hull.GLOW)
+	if lit: m.post(-3.8, 16.4, 3, 1.5, 0.15, ORANGE, 8, -1, Hull.GLOW)
 	m.block(-6.6, 3, 6.6, 6.6, 10.6, 7.6, DARK, 0.3)
-	m.light(-5, 4.4, 7.6, 5, 8.8, 7.7, Color(0.75, 0.33, 0.1))
+	if lit:
+		m.light(-5, 4.4, 7.6, 5, 8.8, 7.7, Color(0.95, 0.42, 0.1))
+		for x in [-3.2, 0.2, 3.0]: m.light(x - 0.9, 4.4, 7.7, x + 0.9, 6.4 + absf(x) * 0.3, 7.8, Color(1.0, 0.78, 0.3))
+	else: m.bar(-5, 4.4, 7.6, 5, 8.8, 7.7, BLACK)
 	m.block(-6, 11, 7.4, 6, 11.8, 8, STEEL, 0.2)
 	for i in 4: m.block(-6 + i * 3.4, 12.6, 6.6, -4.2 + i * 3.4, 14.2, 7.6, ORANGE if i == 0 else BLACK, 0.2)
 	m.block(-8, 16, -8, 8, 20, -6.8, L, 0.3)
@@ -448,7 +451,7 @@ func _fireplace(m: Models.Maker, on: bool) -> void:
 	m.mat = WOOD
 	m.block(-8, 14, -8, 8, 16, 6, WALNUT, 0.5)
 	for q in [[-3.4, 2, -2.4, 3.4, 3.8, -0.6], [-3.4, 2, 0.2, 3.4, 3.8, 2], [-1, 3.6, -3, 1, 5.2, 2.4]]: m.block(q[0], q[1], q[2], q[3], q[4], q[5], Color("5a3b26"), 0.4)
-	if on: _flames(m, 4.2, -0.4, 0.85)
+	if on: _flames(m, 4.2, -0.4, 0.5) # the moving flames around these are in flames.gd
 func fireplace(m: Models.Maker) -> void: _fireplace(m, false)
 func fireplace_on(m: Models.Maker) -> void: _fireplace(m, true)
 func _fire_pit(m: Models.Maker, on: bool) -> void:
@@ -460,9 +463,72 @@ func _fire_pit(m: Models.Maker, on: bool) -> void:
 	m.mat = WOOD
 	m.block(-4, 0.8, -1, 4, 2.6, 1, Color("5a3b26"), 0.4)
 	m.block(-1, 2.2, -4, 1, 4, 4, Color("6b4630"), 0.4)
-	if on: _flames(m, 2.6, 0, 1.1)
+	if on: _flames(m, 2.6, 0, 0.6)
 func fire_pit(m: Models.Maker) -> void: _fire_pit(m, false)
 func fire_pit_on(m: Models.Maker) -> void: _fire_pit(m, true)
+
+# ---------------------------------------------------------------- torch, furnace and chest
+func _torch(m: Models.Maker) -> void:
+	m.mat = WOOD
+	m.block(-1, 0, -1, 1, 8.4, 1, OAK, 0.25)
+	m.mat = CLOTH
+	m.block(-1.5, 7.2, -1.5, 1.5, 9.4, 1.5, Color("5b3a2c"), 0.4)
+	m.mat = PLAIN
+	m.block(-1.7, 9.2, -1.7, 1.7, 11.6, 1.7, Color(1.0, 0.55, 0.12), 0.6, Hull.GLOW)
+	m.block(-1.0, 11.2, -1.0, 1.0, 13, 1.0, Color(1.0, 0.84, 0.36), 0.5, Hull.GLOW)
+func torch(m: Models.Maker) -> void: _torch(m)
+func torch_wall(m: Models.Maker) -> void:
+	m.block(-1.6, 3.6, -8, 1.6, 7, -7, DARK, 0.3)
+	m.block(-0.7, 4.6, -7.4, 0.7, 6, -4.6, DARK, 0.2)
+	m.t = Transform3D(Basis(Vector3.RIGHT, 0.40), Vector3(0, 3, -6.6))
+	_torch(m)
+
+func _furnace(m: Models.Maker, on: bool) -> void:
+	m.mat = PLAIN
+	var st := Color("8b8d96")
+	var pale := Color("a5a7ae")
+	var deep := Color("6c6e79")
+	m.block(-8, 0, -8, 8, 2.6, 8, deep, 0.5)
+	m.block(-7.7, 2.6, -7.7, 7.7, 13.4, 5, st, 0.3)
+	m.block(-8, 13.2, -8, 8, 16, 8, pale, 0.6)
+	for x in [-1, 1]: # pillars of two stones each, and one large stone in every side
+		m.block(x * 8, 2.6, 8, x * 5, 7.4, 3, st, 0.5)
+		m.block(x * 8, 7.4, 8, x * 5, 13.2, 3, Color("969aa3"), 0.5)
+		m.block(x * 7.4, 4, -6, x * 8, 8.6, 1, deep.lerp(st, 0.5), 0.3)
+		m.block(x * 7.4, 9.4, -3.4, x * 8, 12.4, 2, pale, 0.3)
+	m.block(-5, 11, 4, 5, 13.2, 7.4, deep, 0.4)
+	m.bar(-5, 2.6, 4.9, 5, 11, 5.1, BLACK)
+	m.block(-4.4, 2.6, 5, -1.2, 4.2, 7, Color("3a3136"), 0.0)
+	m.block(-0.8, 2.6, 5, 2, 4.8, 7, Color("453a3c"), 0.0)
+	m.block(2.2, 2.6, 5, 4.6, 4, 7, Color("3a3136"), 0.0)
+	m.bar(-3, 15, -5, 3, 16.03, 1, BLACK) # the hole for the smoke
+	if on:
+		m.bar(-5, 2.6, 5.1, 5, 11, 5.15, Color("5a2413"))
+		m.light(-4.4, 2.8, 5.15, 4.4, 5.4, 5.3, Color(0.95, 0.38, 0.08))
+		for q in [[-3.1, 1.3, 8.2], [0.0, 1.7, 10.2], [3.0, 1.3, 7.4]]:
+			m.block(q[0] - q[1], 4, 5.3, q[0] + q[1], q[2], 6.4, Color(1.0, 0.50, 0.10), 0.4, Hull.GLOW)
+			m.block(q[0] - q[1] * 0.5, 4, 6.2, q[0] + q[1] * 0.5, q[2] - 2, 6.9, Color(1.0, 0.82, 0.34), 0.0, Hull.GLOW)
+	for x in [-2.5, 0, 2.5]: m.bar(x - 0.35, 2.6, 7.2, x + 0.35, 11, 7.6, DARK)
+func furnace(m: Models.Maker) -> void: _furnace(m, false)
+func furnace_on(m: Models.Maker) -> void: _furnace(m, true)
+
+func chest_box(m: Models.Maker) -> void:
+	m.mat = WOOD
+	m.block(-6.6, 0.8, -6.4, 6.6, 8.6, 6.2, Color("a86f3c"), 0.4)
+	m.bar(-5.6, 8.6, -5.4, 5.6, 8.66, 5.2, Color("2a1c14"))
+	m.mat = PLATE
+	m.block(-6.9, 0, -6.6, 6.9, 1.6, 6.5, DARK, 0.3)
+	for x in [-1, 1]: m.block(x * 5.4, 0.6, -6.55, x * 3.6, 8.5, 6.6, DARK, 0.2)
+func chest_lid(m: Models.Maker) -> void:
+	m.mat = WOOD
+	m.block(-6.9, 8.6, -6.6, 6.9, 12.8, 6.5, Color("bd8149"), 1.2, Hull.BODY, true)
+	m.mat = PLATE
+	for x in [-1, 1]: m.block(x * 5.4, 8.5, -6.6, x * 3.6, 13, 6.8, DARK, 0.9, Hull.BODY, true)
+	m.block(-1.6, 6.4, 6.3, 1.6, 10.4, 7.4, BRASS, 0.4, Hull.BODY, true)
+	m.bar(-0.45, 7.2, 7.4, 0.45, 8.7, 7.5, BLACK)
+func chest(m: Models.Maker) -> void:
+	chest_box(m)
+	chest_lid(m)
 
 # ---------------------------------------------------------------- plants and decoration
 func _leaves(m: Models.Maker, y: float, n: int, long: float, tall: float, w: float, turn := 0.0) -> void:

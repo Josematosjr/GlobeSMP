@@ -8,6 +8,7 @@ var people := {} ## peer -> {node, card, b, pos, yaw, ...}
 var ships := {} ## id -> server record plus node
 var beasts := {}
 var pods := {}
+var nature ## part_nature.gd: what the ground, water and trees answer to people and animals
 var pops := Pops.new() ## dust from feet, hit stars, puffs. Pieces of blocks are in bits.gd
 var pod_wait := 0.0
 
@@ -46,6 +47,7 @@ func who(k: Dictionary) -> void:
 		a.visible = false
 		people[k.peer] = {"node": a, "label": t, "b": -9, "pos": [0.0, 0.0, 0.0], "tp": [0.0, 0.0, 0.0], "yaw": 0.0, "tyaw": 0.0, "body": 0.0, "tbody": 0.0, "v": Vector3.ZERO, "at": 0.0, "swings": -1, "pitch": 0.0, "anim": 0, "hand": "", "veh": ""}
 		a.on_step = func(hard: float) -> void: _kick_up(a, people[k.peer].pos, hard)
+		a.on_bite = _crumbs
 	var p: Dictionary = people[k.peer]
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
@@ -101,6 +103,7 @@ func states(d: Array) -> void: # time, players, animals
 		if e.size() > 13:
 			if p.swings >= 0 and p.swings != e[13]: p.node.swing = 1.0
 			p.swings = e[13]
+		p.node.eating = e.size() > 14 and e[14]
 		p.pitch = e[6]
 		p.anim = e[7]
 		p.hand = e[8]
@@ -157,7 +160,9 @@ func step(dt: float) -> void:
 	for id in ships: _craft(ships[id], dt, k)
 	for id in beasts.keys(): _beast(id, beasts[id], dt, eye)
 	var own: Avatar = c.player.avatar
-	if own and not own.on_step.is_valid(): own.on_step = func(k: float) -> void: _kick_up(own, c.player.pos(), k)
+	if own and not own.on_step.is_valid():
+		own.on_step = func(k: float) -> void: _kick_up(own, c.player.pos(), k)
+		own.on_bite = _crumbs
 	pops.step(dt)
 	if not view.shadows: # Low has no sun shadows
 		var who_ := [[c.player.avatar, 1.5]] if c.player.avatar.visible else []
@@ -169,6 +174,9 @@ func step(dt: float) -> void:
 	if pod_wait <= 0:
 		pod_wait = 0.7
 		_pods()
+
+## Somebody took a bite.
+func _crumbs(at: Vector3, id: String) -> void: if id != "": view.bits.pop(at, Meal.color(id), 6, "bite")
 
 const FAR := 40.0 ## animals beyond this many blocks throw no shadow and move in fewer steps
 func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
@@ -204,6 +212,7 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 
 ## Somebody runs or lands.
 func _kick_up(who_: Node3D, p: Array, k: float) -> void:
+	if nature and who_.is_inside_tree() and nature.foot(who_, p, (view.loc(p) if who_ == c.player.avatar else who_.position), (c.player.body_yaw if who_ == c.player.avatar else who_.rotation.y), k): return
 	var col := ground(p)
 	if col.a > 0.0 and who_.is_inside_tree(): pops.dust((view.loc(p) if who_ == c.player.avatar else who_.position) + Vector3(0, 0.08, 0), col, 2 if k < 1.0 else int(3.0 + k * 1.6), 0.1 + 0.03 * k)
 
@@ -219,6 +228,11 @@ func _dust(at: Vector3, k: float, a: Dictionary) -> void:
 	var n: Beast = a.node
 	if n.position.distance_squared_to(view.cam.position) > 24.0 * 24.0: return
 	var p: Array = a.pos
+	if nature:
+		var hoof: bool = a.kind in nature.HOOFED
+		var there := n.transform * at
+		var o := there - n.position
+		if nature.foot(a, [p[0] + o.x, p[1], p[2] + o.z], there, a.yaw, 0.35 + 0.35 * k, clampf(float(Data.animals[a.kind].size[0]) * 0.75, 0.3, 1.5), 2 if hoof else 1): return
 	var col := ground(p)
 	if col.a > 0.0: pops.dust(n.transform * at + Vector3(0, 0.06, 0), col, 2 if k > 0.5 else 1, clampf(float(Data.animals[a.kind].size[1]) * 0.1, 0.07, 0.24) * (0.6 + 0.4 * k))
 
@@ -338,7 +352,7 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 		var t := ray_box(o, d, p + Vector3(-r, 0, -r), p + Vector3(r, float(s[1]), r))
 		if t >= 0 and t < best:
 			best = t
-			out = {"kind": "animal", "id": id, "name": Data.animals[a.kind].name}
+			out = {"kind": "animal", "id": id, "name": Data.animals[a.kind].name, "dist": t}
 	for id in ships:
 		if ships[id].b != view.body: continue
 		var p: Vector3 = ships[id].node.position
@@ -347,7 +361,7 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 		var t := ray_box(turn * (o - p), turn * d, Vector3(-z.half * 0.8, 0, -z.long), Vector3(z.half * 0.8, z.high, z.long))
 		if t >= 0 and t < best:
 			best = t
-			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name}
+			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name, "dist": t}
 	return out
 
 func nearest_ship(l: Vector3, r: float) -> String:

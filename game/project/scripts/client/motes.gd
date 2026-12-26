@@ -22,9 +22,8 @@ const FALL := {
 }
 const LIFE := {
 	"pollen": {"box": Vector3(22, 10, 22), "drift": Vector3(0.25, 0.05, 0.1), "size": Vector2(0.06, 0.06), "sway": 0.7, "shapes": [CORE, CORE, PLUS, CORE], "a": Color(1, 0.94, 0.62, 0.95), "b": Color(1, 1, 0.88, 0.95), "n": 0.22},
-	"leaves": {"box": Vector3(26, 14, 26), "drift": Vector3(1.0, -0.9, 0.4), "size": Vector2(0.24, 0.24), "sway": 1.3, "spin": 1.4, "shapes": [LEAF, LEAF2, LEAF, PETAL], "a": Color(0.94, 0.5, 0.16), "b": Color(0.98, 0.76, 0.24), "n": 0.16},
-	"green": {"box": Vector3(26, 14, 26), "drift": Vector3(1.0, -0.9, 0.4), "size": Vector2(0.2, 0.2), "sway": 1.3, "spin": 1.4, "shapes": [LEAF, LEAF2, LEAF, LEAF], "a": Color(0.42, 0.72, 0.24), "b": Color(0.62, 0.84, 0.32), "n": 0.05},
-	"petals": {"box": Vector3(26, 14, 26), "drift": Vector3(0.9, -0.7, 0.3), "size": Vector2(0.17, 0.17), "sway": 1.2, "spin": 1.4, "shapes": [PETAL, LEAF2, PETAL, PETAL], "a": Color(1, 0.78, 0.89), "b": Color(1, 0.62, 0.8), "n": 0.3},
+	"leaves": {"box": Vector3(26, 14, 26), "drift": Vector3(1.0, -0.9, 0.4), "size": Vector2(0.24, 0.24), "sway": 1.3, "spin": 1.4, "shapes": [LEAF, LEAF2, LEAF, PETAL], "a": Color(0.94, 0.5, 0.16), "b": Color(0.98, 0.76, 0.24), "n": 0.05},
+	"petals": {"box": Vector3(26, 14, 26), "drift": Vector3(0.9, -0.7, 0.3), "size": Vector2(0.17, 0.17), "sway": 1.2, "spin": 1.4, "shapes": [PETAL, LEAF2, PETAL, PETAL], "a": Color(1, 0.78, 0.89), "b": Color(1, 0.62, 0.8), "n": 0.1},
 	"flies": {"box": Vector3(26, 7, 26), "drift": Vector3(0.05, 0.02, 0.05), "size": Vector2(0.13, 0.13), "sway": 1.5, "spin": 0.0, "glow": 1.0, "shapes": [PLUS, CORE, PLUS, CORE], "a": Color(0.86, 1.0, 0.4), "b": Color(1.0, 0.9, 0.4), "n": 0.16},
 	"spores": {"box": Vector3(24, 12, 24), "drift": Vector3(0.1, 0.3, 0.05), "size": Vector2(0.12, 0.12), "sway": 0.9, "spin": 0.3, "glow": 0.8, "shapes": [CORE, PLUS, CORE, STAR], "a": Color(0.86, 0.5, 1.0), "b": Color(0.5, 0.9, 1.0), "n": 0.28},
 	"embers": {"box": Vector3(24, 14, 24), "drift": Vector3(0.5, 1.2, 0.2), "size": Vector2(0.1, 0.1), "sway": 0.9, "glow": 1.0, "shapes": [CORE, SQUARE, CORE, PLUS], "a": Color(1.0, 0.5, 0.14), "b": Color(1.0, 0.78, 0.3), "n": 0.3},
@@ -137,7 +136,6 @@ func _life(id: String, biome: String, day: float, wet: bool) -> String:
 			if day < 0.35: return "flies" if biome in ["grassland", "temperate_forest", "flower_meadow", "wetland", "rainforest", "mangrove", "cherry_grove"] else ""
 			if biome == "cherry_grove": return "petals"
 			if biome == "autumn_forest": return "leaves"
-			if biome in ["rainforest", "temperate_forest", "redwood_forest", "karst_forest", "mangrove"]: return "green"
 			return "pollen" if biome not in ["desert", "ice_cap", "tundra", "salt_flat", "mountains"] else ""
 		"oruna": return "spores" if day < 0.5 or biome in ["bloom_thicket", "glow_marsh", "violet_highlands", "mushroom_forest", "crimson_grove", "blackwood", "purple_swamp", "blue_moss"] else "pollen"
 		"ashka": return "embers"

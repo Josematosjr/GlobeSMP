@@ -70,6 +70,8 @@ class GlobeWorld : public godot::RefCounted {
 	std::unordered_map<uint64_t, std::unordered_set<uint32_t>> grown; // parts of trees that grew from saplings: changes that still count as nature
 	std::unordered_set<uint64_t> grown_dirty;
 	bool last_natural = false;
+	mutable uint64_t origin_key = 0; // the column origin() looked at last, as the land was made
+	mutable ColPtr origin_col;
 	// Stored land that replaces the generator's result (see kept.h). It outlives unload(), like edits do.
 	using KeptPtr = std::shared_ptr<const std::vector<uint8_t>>;
 	std::unordered_map<uint64_t, KeptPtr> kept;
@@ -192,6 +194,7 @@ public:
 	godot::PackedByteArray shore(int64_t x, int64_t z, int n) const;
 	godot::PackedFloat32Array plumes(double x, double z, double r) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
+	godot::PackedInt32Array spots(int64_t x, int y, int64_t z, int r, int h, const godot::PackedByteArray &kinds, int luck) const;
 	int pocket(double x, double y, double z, int most) const;
 	godot::PackedInt32Array forage(double x, double y, double z, int r, const godot::PackedInt32Array &ids) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;
@@ -199,6 +202,7 @@ public:
 	int links_at(int64_t x, int y, int64_t z) const;
 	godot::Dictionary raycast(int64_t ox, int64_t oz, godot::Vector3 from, godot::Vector3 dir, float len, bool liquids) const;
 	bool natural(int64_t x, int y, int64_t z) const;
+	int origin(int64_t x, int y, int64_t z) const;
 	bool was_natural() const { return last_natural; } // the block that set_block() last replaced
 	void set_grown(int cx, int cz, const godot::PackedInt32Array &list);
 	godot::PackedInt32Array get_grown(int cx, int cz) const;
