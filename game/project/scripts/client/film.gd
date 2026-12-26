@@ -72,9 +72,10 @@ func _ready() -> void:
 			"beast": # beast sheep 1.5 -4 0.3 [look] [speed]: an animal beside the player, look 1 is shorn
 				var kind := -1
 				for i in Data.animals.size(): if Data.animals[i].id == a[1]: kind = i
-				var n := Beast.new(kind, cast.size())
+				var n := Beast.make(kind, cast.size())
 				c.view.add_child(n)
 				n.dress(int(a[5]) if a.size() > 5 else 0, true)
+				if n is PersonBeast: n.arms(Data.animals[kind].get("arms", [""])[0], Data.animals[kind].get("offs", [""])[-1])
 				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
 				for h in 12: # down to the ground, or up out of it
 					var b: int = c.player.world().get_block(c.view.ox + int(floor(to.x)), int(floor(to.y + 6 - h)), c.view.oz + int(floor(to.z)))
