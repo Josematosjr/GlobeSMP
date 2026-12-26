@@ -14,7 +14,7 @@ const LEAF := "...##/.####/.###./####./#...."
 const LEAF2 := "..#../.###./#####/.###./..#.."
 const PETAL := ".##../####./#####/.####/..##."
 const FALL := {
-	"rain": {"box": Vector3(26, 20, 26), "drift": Vector3(1.6, -17, 0.6), "size": Vector2(0.032, 0.62), "stretch": 1.0, "sway": 0.0, "splash": 0.3, "a": Color(0.72, 0.84, 1.0, 0.7), "b": Color(0.56, 0.72, 1.0, 0.6)},
+	"rain": {"box": Vector3(20, 15, 20), "drift": Vector3(1.6, -17, 0.6), "size": Vector2(0.032, 0.62), "stretch": 1.0, "sway": 0.0, "splash": 0.3, "a": Color(0.72, 0.84, 1.0, 0.7), "b": Color(0.56, 0.72, 1.0, 0.6)},
 	"snow": {"box": Vector3(20, 13, 20), "drift": Vector3(1.9, -1.7, 0.7), "size": Vector2(0.17, 0.17), "sway": 0.8, "spin": 0.6, "shapes": [FLAKE, CORE, PLUS, CORE], "a": Color(1, 1, 1), "b": Color(0.88, 0.94, 1)},
 	"dust": {"box": Vector3(20, 10, 20), "drift": Vector3(17, -0.5, 5), "size": Vector2(0.05, 0.34), "stretch": 1.0, "sway": 0.8, "shapes": [SQUARE, SQUARE, CORE, DOT], "a": Color(1.0, 0.84, 0.58), "b": Color(0.96, 0.74, 0.5)},
 	"bubbles": {"box": Vector3(18, 12, 18), "drift": Vector3(0, 1.1, 0), "size": Vector2(0.13, 0.13), "sway": 0.3, "spin": 0.0, "shapes": [RING, RING, CORE, RING], "a": Color(0.86, 1, 1, 0.85), "b": Color(0.62, 0.92, 1, 0.75), "n": 0.1},
@@ -105,6 +105,7 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -
 	for k in ["rain", "snow", "dust", "ash"]:
 		if w[k] > most: kind = k; most = w[k]
 	if v.underwater: kind = "bubbles"; most = FALL.bubbles.n
+	if kind == "dust": lit = lit.lerp(Vector3(0.22, 0.14, 0.07), 1.0 - v.day) # sand stays sand at night
 	_use(fall, kind, FALL.get(kind, {}), most if kind != "" else 0.0, lit)
 	var at := Vector2i(v.ox + int(eye.x), v.oz + int(eye.z))
 	var l := _life(pl.id, v.biome, v.day, v.underwater)
