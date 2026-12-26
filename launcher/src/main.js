@@ -225,7 +225,8 @@ app.whenReady().then(async () => {
   });
   session.defaultSession.setPermissionRequestHandler((_w, permission, done) => done(permission === 'clipboard-sanitized-write'));
 
-  session.defaultSession.setSpellCheckerEnabled(false); // otherwise it fetches dictionaries from Google
+  session.defaultSession.setSpellCheckerLanguages([]); // otherwise it fetches dictionaries from Google
+  session.defaultSession.setSpellCheckerEnabled(false);
   await loadSettings();
   const data = app.getPath('userData');
   account = new Account({
