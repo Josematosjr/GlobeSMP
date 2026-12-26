@@ -4,8 +4,8 @@ extends Control
 ## Choices are the layers of a Look. The finished picture can also be painted by hand in any image editor.
 
 signal finished
-const FILE := "user://character.png"
-const MINE := "user://character_painted.png" ## the last hand-painted picture, kept safe while trying other things
+const FILE := "character.png" ## in the folder of Split.store
+const MINE := "character_painted.png" ## the last hand-painted picture, kept safe while trying other things
 var pages := ["Species", "Body", "Face", "Eyes", "Markings", "Hair", "Outfit", "Accessories", "Name", "Paint it"]
 const FACE := Vector3(0, 1.46, 4.4) ## height the camera looks at and how far away it is
 const BODY := Vector3(0, 0.98, 6.6)
@@ -227,7 +227,7 @@ func _fill() -> void:
 			for t in ["Top left: colour", "Top right: height, white sticks out", "Bottom left: shine. Red is metal, green is gloss, blue is glow", "Bottom right: colours of hair, clothes and accessories"]: side.add_child(Kit.label(t, 13, Kit.DIM, true))
 			side.add_child(Kit.button("Open in my image editor", _paint, true))
 			side.add_child(Kit.button("Load a picture", _load))
-			if not custom and FileAccess.file_exists(MINE): side.add_child(Kit.button("Bring back my painted picture", func(): use_file(MINE)))
+			if not custom and FileAccess.file_exists(mine()): side.add_child(Kit.button("Bring back my painted picture", func(): use_file(mine())))
 
 func _part(title: String, n: Control) -> void: side.add_child(Kit.col([Kit.label(title, 14, Kit.TEXT), n] if title else [n], 7))
 
@@ -323,13 +323,16 @@ func _picture() -> Image:
 func _show() -> void: avatar.set_skin(_picture().save_png_to_buffer())
 
 func _paint() -> void:
-	_picture().save_png(FILE)
+	_picture().save_png(file())
 	custom = true
-	OS.shell_open(ProjectSettings.globalize_path(FILE))
+	OS.shell_open(ProjectSettings.globalize_path(file()))
 	note.text = "The picture opened in your image editor. Save it there and come back."
 
+static func file() -> String: return Split.store(FILE)
+static func mine() -> String: return Split.store(MINE)
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_IN and custom and note and FileAccess.file_exists(FILE): use_file(FILE)
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and custom and note and FileAccess.file_exists(file()): use_file(file())
 
 func _load() -> void:
 	DisplayServer.file_dialog_show("Choose a character picture", "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, PackedStringArray(["*.png ; PNG pictures"]), func(ok, paths, _f): if ok and paths.size(): use_file(paths[0]))
@@ -348,14 +351,14 @@ func use_file(path: String) -> void:
 	custom = true
 	var inside := SkinArt.read(im)
 	if not inside.is_empty(): look = inside
-	im.save_png(MINE)
+	im.save_png(mine())
 	_show()
 	_fill()
 
 func _done() -> void:
 	c.opt.look = look
 	c.opt.custom_skin = custom
-	_picture().save_png(FILE)
+	_picture().save_png(file())
 	c.save_options()
 	Net.act("skin", [img.save_png_to_buffer()])
 	finished.emit()
