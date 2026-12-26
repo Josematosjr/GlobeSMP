@@ -137,21 +137,28 @@ func show(p: Dictionary) -> void:
 
 func _show(w: GlobeWorld, at: Vector3i, grade: String, out: PackedInt32Array) -> void:
 	var id := Places.placed(w, at.x, at.y, at.z) # an admin may have taken it away or put another one here
-	if id < 0 and grade != "": id = Data.bid("loot_" + grade)
+	if id < 0 and w.is_loaded(at.x, at.z): id = w.get_block(at.x, at.y, at.z)
+	elif id < 0 and grade != "": id = Data.bid("loot_" + grade)
 	if id > 0 and Data.blocks[id].get("use") == "loot": out.append_array([at.x, at.y, at.z, opened(Data.blocks[id])])
 
 # ------------------------------------------------------------------ saving
-func read(p: Dictionary) -> void:
-	for r in s.store.db.query("SELECT chest, at, slots FROM loot WHERE player=?", [p.id]):
+## late: the same player as they left a moment ago, if that is not on the disk yet.
+func join(p: Dictionary, id: String, late: Dictionary) -> void:
+	for r in s.store.db.query("SELECT chest, at, slots FROM loot WHERE player=?", [id]):
 		var sl = str_to_var(r.slots)
 		if not sl is Array: sl = []
 		sl.resize(SLOTS)
 		p.loot[r.chest] = {"at": int(r.at), "slots": sl}
+	for key in late.get("loot_new", {}):
+		p.loot[key] = late.loot[key]
+		p.loot_new[key] = true
 
-## Goes into the same transaction as the player's bag, so a sudden stop can neither double nor lose anything.
+## Part of the save that also holds the player's bag, so a sudden stop can neither double nor lose anything.
+## What was written is only forgotten in saved(), after the whole save succeeded.
 func save(p: Dictionary) -> void:
 	for key in p.loot_new:
-		s.store.db.query("INSERT INTO loot VALUES(?,?,?,?) ON CONFLICT(player,chest) DO UPDATE SET slots=excluded.slots", [p.id, key, p.loot[key].at, var_to_str(p.loot[key].slots) if p.loot[key].slots.any(func(q): return q != null) else "[]"])
+		var c: Dictionary = p.loot[key]
+		s.store.write("INSERT INTO loot VALUES(?,?,?,?) ON CONFLICT(player,chest) DO UPDATE SET slots=excluded.slots", [p.id, key, c.at, var_to_str(c.slots) if c.slots.any(func(q): return q != null) else "[]"])
 func saved(p: Dictionary) -> void: p.loot_new.clear()
 
 func reset(p: Dictionary) -> int:

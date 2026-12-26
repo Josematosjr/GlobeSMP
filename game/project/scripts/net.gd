@@ -6,6 +6,7 @@ signal failed(reason: String)
 signal message(kind: String, data: Variant)
 signal states(data: Array)
 signal blocks(body: int, data: PackedInt32Array)
+signal kept_land(body: int, cx: int, cz: int, data: PackedByteArray)
 signal column(body: int, cx: int, cz: int, data: PackedInt32Array)
 
 const PORT := 24565
@@ -62,3 +63,7 @@ func _s_states(d: Array) -> void: states.emit(d)
 func _s_blocks(body: int, d: PackedInt32Array) -> void: blocks.emit(body, d)
 @rpc("authority", "call_remote", "reliable", 0)
 func _s_column(body: int, cx: int, cz: int, d: PackedInt32Array) -> void: column.emit(body, cx, cz, d)
+## Stored ground that replaces what this version would make (server/land.gd). Calls are numbered by name, so a
+## name that sorts last keeps the numbers of the others: older games still understand "update needed".
+@rpc("authority", "call_remote", "reliable", 0)
+func _t_land(body: int, cx: int, cz: int, d: PackedByteArray) -> void: kept_land.emit(body, cx, cz, d)

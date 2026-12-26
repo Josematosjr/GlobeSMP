@@ -203,8 +203,13 @@ func item_name(id: String) -> String:
 
 ## Builds the terrain generator for one planet or station.
 func make_world(planet: String) -> GlobeWorld:
-	var p: Dictionary = planets[planet_index[planet]]
 	var w := GlobeWorld.new()
+	w.configure(world_settings(planet))
+	return w
+
+## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
+func world_settings(planet: String) -> Dictionary:
+	var p: Dictionary = planets[planet_index[planet]]
 	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
 		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice"),
@@ -242,8 +247,7 @@ func make_world(planet: String) -> GlobeWorld:
 		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "biomes": mask})
 	cfg.ores = ores
 	cfg.sites = sites[planet]
-	w.configure(cfg)
-	return w
+	return cfg
 
 func biome_info(planet: String, i: int) -> Dictionary:
 	var b: Array = planets[planet_index[planet]].get("biomes", [])

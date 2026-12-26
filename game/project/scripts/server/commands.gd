@@ -179,7 +179,11 @@ func run(p: Dictionary, line: String) -> String:
 		"save":
 			s.save_all(true)
 			return "Saved."
-		"backup": return "Backup written to " + s.store.backup("manual")
+		"backup":
+			if s.managed: return "Type backup in the server window. It copies the accounts too."
+			s.save_all(true)
+			var path: String = s.store.backup("manual")
+			return "Backup written and checked: " + path if path != "" else "The backup failed. Is the disk full?"
 		"status":
 			var out := ["%d players, %.0f updates per second%s" % [s.by_id.size(), Engine.get_frames_per_second(), _memory()]]
 			for b in s.worlds.size():

@@ -199,4 +199,6 @@ func saved(id: String) -> void:
 	for p in s.players.values(): if p.nation == id: p.dirty = true
 func claim_saved(k: String) -> void:
 	s.mark("claim", k)
+	var a := k.split(":")
+	if claims.has(k): s.land.need(Data.planets[int(a[0])].id, Vector2i(int(a[1]), int(a[2])))
 	s.broadcast("claim", [k, claims.get(k)])
