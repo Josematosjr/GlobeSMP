@@ -127,7 +127,7 @@ BIOMES = [
 b("wild_leaves", "Elderwood Leaves", "#58b09c", "leaves", .2, None, 0, D(("stick", 1, .1)), transparent=True)
 UP, DOWN = [q["id"] for q in BIOMES if "below" not in q], [q["id"] for q in BIOMES if "below" in q]
 def o(block, lo, hi, vein, n, biomes=None): return dict(block=block, min_y=lo, max_y=hi, vein=vein, per_chunk=n, biomes=biomes, **({"hosts": HOST[block]} if block in HOST else {}))
-PLANET = dict(id="aeris", name="Aeris", kind="planet", floating=True, parent=None, width=163840, depth=81920, gravity=.7, breathable=True, day_minutes=24,
+PLANET = dict(id="aeris", name="Aeris", kind="planet", floating=True, seed=13193, parent=None, width=163840, depth=81920, gravity=.7, breathable=True, day_minutes=24,
   sky=dict(day="#a9b4ee", horizon="#f6d3e4", sunset="#ff9fae", night="#1b1640"), fog="#ecd6ea", water_color="#5fb6e8", liquid=None, height_map=None, biome_map=None, biomes=BIOMES,
   ores=[o("iron_ore", 96, 230, 9, 9), o("copper_ore", 96, 230, 9, 7), o("coal_ore", 96, 230, 12, 7), o("silver_ore", 96, 230, 7, 3.5), o("quartz_ore", 96, 230, 8, 5), o("liftstone", 98, 170, 6, 2.2), o("liftstone", 98, 215, 8, 6, ["liftstone_reach"]), o("stormglass", 100, 230, 6, 5, ["crystal_heights"]),
         o("iron_ore", 4, 84, 9, 8), o("gold_ore", 4, 84, 8, 6), o("titanium_ore", 4, 84, 8, 6), o("diamond_ore", 4, 50, 6, 3), o("stormglass", 4, 84, 7, 4)],

@@ -10,7 +10,8 @@ const BEND_LO := 1300.0
 const BEND_HI := 4600.0
 const SUN := Vector3(-0.8, 0.0, 0.6)
 const STATION_RANGE := 700.0
-const POS := {
+const BELT_RANGE := 300.0 ## how far the space of a belt reaches past its rocks
+static var POS := {
 	"earth": [0.0, 0.0, 0.0],
 	"meridian": [-18000.0, 9000.0, 66500.0],
 	"luna": [150000.0, 24000.0, 170000.0],
@@ -20,16 +21,29 @@ const POS := {
 	"aeris": [620000.0, 140000.0, 760000.0],
 }
 
+## The station and the asteroid belts: boxes that lie in space as they are. They don't turn, bend or wrap around.
+static func flat(p: Dictionary) -> bool: return p.kind == "station" or p.kind == "belt"
+static func belt(b: int) -> bool: return b >= 0 and Data.planets[b].kind == "belt"
+## The height in blocks that lies on a flat body's place in space.
+static func middle(p: Dictionary) -> float: return 100.0 if p.kind == "station" else 128.0
+## Radius of the ball a body fills, seen from outside.
+static func size(p: Dictionary) -> float: return 240.0 if p.kind == "station" else float(p.radius)
+## How far a point is outside of the space that belongs to a flat body, 0 inside. Ships there use the body's coordinates.
+static func outside(p: Dictionary, s: Array) -> float:
+	if p.kind == "station": return maxf(0.0, dist(s, POS[p.id]) - STATION_RANGE)
+	var d := diff(s, POS[p.id])
+	return Vector3(maxf(0.0, absf(d.x) - p.width / 2.0 - BELT_RANGE), maxf(0.0, absf(d.y) - 128.0 - BELT_RANGE), maxf(0.0, absf(d.z) - p.depth / 2.0 - BELT_RANGE)).length()
+
 static func planet(id: String) -> Dictionary: return Data.planets[Data.planet_index[id]]
 
 static func spin(p: Dictionary, time: float) -> float:
-	return 0.0 if p.kind == "station" else fposmod(TAU * time / (float(p.day_minutes) * 60.0), TAU)
+	return 0.0 if flat(p) else fposmod(TAU * time / (float(p.day_minutes) * 60.0), TAU)
 
 static func lat(p: Dictionary, z: float) -> float: return PI * (0.5 - z / float(p.depth))
 
 ## Axes east, up, south at a point on a planet, in space.
 static func basis(p: Dictionary, x: float, z: float, time: float) -> Basis:
-	if p.kind == "station": return Basis()
+	if flat(p): return Basis()
 	var l := TAU * x / float(p.width) + spin(p, time)
 	var f := lat(p, z)
 	var e := Vector3(-sin(l), 0, -cos(l))
@@ -38,7 +52,7 @@ static func basis(p: Dictionary, x: float, z: float, time: float) -> Basis:
 
 static func to_space(p: Dictionary, x: float, y: float, z: float, time: float) -> Array:
 	var c: Array = POS[p.id]
-	if p.kind == "station": return [c[0] + x - p.width / 2.0, c[1] + y - 100.0, c[2] + z - p.depth / 2.0]
+	if flat(p): return [c[0] + x - p.width / 2.0, c[1] + y - middle(p), c[2] + z - p.depth / 2.0]
 	var l := TAU * x / float(p.width) + spin(p, time)
 	var f := lat(p, z)
 	var r: float = p.radius + y - SEA
@@ -49,7 +63,7 @@ static func to_flat(p: Dictionary, s: Array, time: float) -> Array:
 	var dx: float = s[0] - c[0]
 	var dy: float = s[1] - c[1]
 	var dz: float = s[2] - c[2]
-	if p.kind == "station": return [dx + p.width / 2.0, dy + 100.0, dz + p.depth / 2.0]
+	if flat(p): return [dx + p.width / 2.0, dy + middle(p), dz + p.depth / 2.0]
 	var r := sqrt(dx * dx + dy * dy + dz * dz)
 	var l := atan2(-dz, dx) - spin(p, time)
 	return [fposmod(l / TAU, 1.0) * p.width, r - p.radius + SEA, (0.5 - asin(clampf(dy / r, -1, 1)) / PI) * p.depth]
@@ -64,7 +78,7 @@ static func diff(a: Array, b: Array) -> Vector3: return Vector3(a[0] - b[0], a[1
 
 ## Height above a body's surface for a point in space.
 static func altitude(p: Dictionary, s: Array) -> float:
-	return dist(s, POS[p.id]) - (240.0 if p.kind == "station" else float(p.radius))
+	return dist(s, POS[p.id]) - size(p)
 
 static func nearest(s: Array) -> Dictionary:
 	var best := {}
@@ -77,11 +91,11 @@ static func nearest(s: Array) -> Dictionary:
 	return best
 
 static func wrap_dx(p: Dictionary, dx: float) -> float:
-	if p.kind == "station": return dx
+	if flat(p): return dx
 	return fposmod(dx + p.width / 2.0, p.width) - p.width / 2.0
 
 static func bend_amount(p: Dictionary, y: float) -> float:
-	return 0.0 if p.kind == "station" else smoothstep(BEND_LO, BEND_HI, y)
+	return 0.0 if flat(p) else smoothstep(BEND_LO, BEND_HI, y)
 
 ## Same formula as bend.gdshaderinc, for things that are not terrain. d is relative to the anchor at y = 0.
 static func bend(p: Dictionary, anchor_z: float, d: Vector3, t: float) -> Vector3:

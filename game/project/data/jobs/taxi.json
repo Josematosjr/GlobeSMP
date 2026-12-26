@@ -5,7 +5,8 @@
 "icon": "taxi",
 "color": "#ffa63d",
 "about": "Pick up passengers and take them to their destination safely.",
-"points": ["Use a Meridian Taxi while you are on shift", "Earn credits for every ride", "Never the same list of passengers", "Local routes first, other worlds later", "Tips for a smooth and quick flight"],
+"head": ["Taxi job", "Passenger transport"],
+"points": [["taxi", "Use a Meridian Taxi (for the shift)"], ["trade", "Earn credits for every trip"], ["people", "Always other passengers"], ["map", "Local and interstellar routes"], ["star", "Reputation and tips"]],
 "words": {"one": "ride", "many": "rides", "ask": "Taxi request", "go": "Pick up {who}", "ride": "Take {who} to {to}", "done": "{who} paid {n} credits"},
 "board": 4.5,
 "off": 3.0,
@@ -13,11 +14,11 @@
 "first": 4,
 "pay": {"start": 20, "far": 44, "near": 36, "system": 62, "tip": 0.2, "bonus": 0.2, "rough": 0.15},
 "ranks": [
-	{"name": "Trainee", "at": 0, "scope": ["local"], "pay": 1.0},
-	{"name": "Licensed driver", "at": 5, "scope": ["local", "near"], "pay": 1.05},
-	{"name": "Interstellar driver", "at": 18, "scope": ["local", "near", "far"], "pay": 1.12},
-	{"name": "Senior driver", "at": 45, "scope": ["local", "near", "far"], "pay": 1.2},
-	{"name": "Meridian Captain", "at": 110, "scope": ["local", "near", "far"], "pay": 1.3}
+	{"name": "Trainee", "opens": "Rides on the world you are on", "at": 0, "scope": ["local"], "pay": 1.0},
+	{"name": "Licensed driver", "opens": "To the station and moons, +5% pay", "at": 5, "scope": ["local", "near"], "pay": 1.05},
+	{"name": "Interstellar driver", "opens": "To the other system, +12% pay", "at": 18, "scope": ["local", "near", "far"], "pay": 1.12},
+	{"name": "Senior driver", "opens": "The Liner for groups, +20% pay", "at": 45, "scope": ["local", "near", "far"], "pay": 1.2},
+	{"name": "Meridian Captain", "opens": "The best fares there are, +30% pay", "at": 110, "scope": ["local", "near", "far"], "pay": 1.3}
 ],
 "counts": {"local": 1, "near": 2, "far": 3},
 "vehicles": [

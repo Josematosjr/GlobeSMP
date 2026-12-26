@@ -5,13 +5,13 @@ const PROTOCOL := 1
 const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.8.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "meals"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "rocks", "aeris", "arena", "games", "jobs", "meals"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3, "below": 5}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4, "below": 8}
 const FORMS := {"bush": 6, "crop": 7} ## plants that fill their block: a leafy box with twigs, and rows like a hash sign
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is anything that is not a full block, see pieces.gd
-const KINDS := {"planet": 0, "moon": 1, "station": 2}
+const KINDS := {"planet": 0, "moon": 1, "station": 2, "belt": 3}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
 	"jungle": 10, "redwood": 11, "cherry": 12, "maple": 13, "bamboo": 14, "mangrove": 15, "cypress": 16, "bush": 17, "log": 18, "puff": 19, "flat": 20,
 	"boulder": 21, "hoodoo": 22, "coral": 23, "tubes": 24, "vent": 25, "berg": 26, "icespike": 27, "shards": 28, "fanpile": 29,
@@ -22,7 +22,7 @@ const WONDERS := {"region": 0, "peak": 1, "volcano": 2, "crater": 3, "table": 4,
 	"arches": 19, "tower": 20, "hall": 21, "home": 22, "wreck": 23, "crash": 24, "mine": 25, "pool": 26, "city": 27} ## enum FeatKind
 const FALLING := ["sand", "red_sand", "black_sand", "gravel", "ash", "regolith", "silver_dust", "dark_dust", "cinder"]
 ## Widths are the design files' source of truth only up to launch; the game rounds nothing.
-const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 512, "aeris": 163840}
+const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 512, "quarry": 4096, "lantern": 4096, "cinder": 4096, "frostfall": 4096, "drift": 4096, "aeris": 163840} ## in the order of the numbers that saves use: new ones at the end
 
 var blocks: Array = [] ## index = block number
 var block_id := {} ## name -> number
@@ -31,6 +31,8 @@ const SORTS := {"_chair": "#chairs", "_table": "#tables", "_door": "#doors", "_f
 var groups := {} ## "#planks" -> [ids]
 var recipes: Array = []
 var recipe_by_id := {}
+var belts := {} ## data/belts.json
+var turns := {} ## belt id -> how often it has drifted on, which makes other rocks. The server says so.
 var models := [""] ## names of the shapes in client/models_*.gd, by the number the C++ core has for them
 var planets: Array = []
 var planet_index := {}
@@ -236,14 +238,20 @@ func _load_items() -> void:
 
 func _load_planets() -> void:
 	planets = read_json("planets").planets
+	belts = read_json("belts")
+	for q in belts.belts: # asteroid belts are bodies too, see data/belts.json
+		q.merge({"kind": "belt", "breathable": false, "gravity": 0.3, "day_minutes": 20, "biomes": [], "ores": [], "liquid": null, "fog": "#0a0c14", "radius": 2300.0})
+		planets.append(q)
+	planets.sort_custom(func(a, b): return SIZES.keys().find(a.id) < SIZES.keys().find(b.id))
 	wonders = read_json("places").places
 	var cs: Dictionary = read_json("crash_sites")
 	for i in planets.size():
 		var p: Dictionary = planets[i]
 		p.width = SIZES[p.id]
-		p.depth = p.width if p.kind == "station" else p.width / 2
+		p.depth = p.width if Space.flat(p) else p.width / 2
 		p.index = i
-		p.radius = p.width / TAU
+		if p.kind != "belt": p.radius = p.width / TAU
+		else: Space.POS[p.id] = p.at.map(func(v): return float(v))
 		planet_index[p.id] = i
 		var s := PackedInt32Array()
 		for q in cs.sites.get(p.id, []):
@@ -318,7 +326,9 @@ func item_name(id: String) -> String:
 ## Builds the terrain generator for one planet or station.
 func make_world(planet: String) -> GlobeWorld:
 	var w := GlobeWorld.new()
-	w.configure(world_settings(planet))
+	var cfg := world_settings(planet)
+	cfg.seed += int(turns.get(planet, 0)) * 7919
+	w.configure(cfg)
 	return w
 
 ## Does this rock give something that stone tools and furnaces can be made of?
@@ -328,10 +338,13 @@ func _is_cobble(id: String) -> bool:
 ## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
 func world_settings(planet: String) -> Dictionary:
 	var p: Dictionary = planets[planet_index[planet]]
-	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": 3 if p.get("floating", false) else KINDS[p.kind], "seed": 7331 + p.index * 977,
+	var cfg := {"width": p.width, "depth": p.depth, "wrap": not Space.flat(p), "kind": 4 if p.get("floating", false) else KINDS[p.kind], "seed": int(p.get("seed", 7331 + p.index * 977)),
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
 		"water": bid("water") if p.get("liquid") == "water" or p.get("floating", false) else 0, "sea_rgb": Color(p.get("water_color", "#2b62ae")).to_rgba32() >> 8, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
 	if p.kind == "station": cfg.merge({"layout": Station.layout(), "layout_blocks": Station.block_ids()})
+	if p.kind == "belt": cfg.merge({"rock_fill": p.rocks.fill, "rock_min": p.rocks.size[0], "rock_max": p.rocks.size[1], "rock_kinds": p.rocks.kinds.map(func(k): return {"share": float(k.share),
+		"rock": bid(k.rock), "vein": bid(k.vein), "crust": bid(k.crust), "gem": bid(k.get("gem")), "gems": k.get("gems", 0.0), "hollow": k.get("hollow", 0.0),
+		"ores": k.ores.map(func(o): return {"block": bid(o[0]), "share": o[1], "size": o[2], "deep": o[3] if o.size() > 3 else 0.0})})})
 	if planet == "earth": cfg.merge({"s_iron": bid("iron_ore"), "s_copper": bid("copper_ore"), "s_coal": bid("coal_ore"), "s_log": bid("oak_log"), "s_leaves": bid("oak_leaves"), "s_food": bid("berry_bush")})
 	if planet == "oruna": cfg.merge({"s_iron": bid("violet_iron_ore"), "s_copper": bid("violet_copper_ore"), "s_coal": bid("ember_ore"), "s_log": bid("goldleaf_log"), "s_leaves": bid("goldleaf_leaves"), "s_food": bid("ember_bush")})
 	var path := "res://data/%s.map" % planet

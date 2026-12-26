@@ -11,7 +11,7 @@ cmd tutorial skip
 cmd time 13
 # Falls through the clouds of Aeris in survival, finds the rising wind and rides it back up. Run by tools/test_aeris.sh.
 cmd tp aeris 42250 42263
-until v.body == 6 and c.playing()
+until data.planets[v.body].id == 'aeris' and c.playing()
 cmd weather clear
 cmd tp 42250.5 190 42263.5
 until p.l.y > 180 and c.part("aeris").vents.size() > 0

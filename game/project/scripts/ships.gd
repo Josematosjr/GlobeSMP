@@ -26,7 +26,7 @@ static func radius(item: String) -> float:
 static func floor_at(w: GlobeWorld, pl: Dictionary, x: int, z: int, from := 999.0) -> float:
 	var isles: bool = pl.get("floating", false)
 	var t := w.floor_y(x, int(from) + 12, z) if isles and from < 240.0 else w.top_y(x, z)
-	if t < 0: return -1.0
+	if t < 0 or t == 0 and pl.get("kind", "") == "belt": return -1.0 # nothing below, between the rocks of a belt
 	if not isles and not pl.get("liquid"): return t + 1.0
 	if t < 254 and Data.watery(w.get_block(x, t + 1, z)): # a sea, or a lake in the hills
 		var y := maxi(t + 1, 0 if isles else int(Space.SEA))
@@ -98,7 +98,7 @@ static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, u
 			var h := floor_at(w, pl, cx, cz, from)
 			if h < 0 or Space.sunk(pl, h) != Space.sunk(pl, from): return -1.0 # never through the clouds
 			if Space.sunk(pl, h) and w.top_y(cx, cz) > 78: return -1.0 # and never under an island, it could not go straight up again
-			if h > w.height_at(cx, cz, from) + 3.0 and (h > Space.SEA + 1 or pl.get("floating", false)) and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
+			if pl.kind != "belt" and h > w.height_at(cx, cz, from) + 3.0 and (h > Space.SEA + 1 or pl.get("floating", false)) and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
 			if not wet and (pl.get("liquid") and h < Space.SEA + 0.95 or h - floorf(h) > 0.5): return -1.0
 			lo = minf(lo, h)
 			hi = maxf(hi, h)

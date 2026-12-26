@@ -305,6 +305,6 @@
 "text": "You can put a finger on the place you came from. Most visitors do."
 }
 ]
-}
-]
+},
+{"id": "peoples", "name": "Forgotten peoples", "path": "explorer", "color": "#d8a8ff", "at": [297.5, 150.0, 256.0], "yaw": 4.712, "pieces": [{"id": "keystone", "name": "Signed Keystone", "item": "keystone", "n": 1, "pay": 18, "text": "The Ribwrights put their thumb into the last stone of every arch. Put yours in. It fits, more or less."}, {"id": "page_nine", "name": "Page Nine", "item": "page_nine", "n": 1, "pay": 18, "text": "Everybody has pages one to eight. The First Flyers took this one along to read on the way."}, {"id": "ship_bell", "name": "Ship's Bell", "item": "ship_bell", "n": 1, "pay": 18, "text": "The Long Fleet could sail to the edge of the map. Spelling was another matter."}, {"id": "lent_book", "name": "Lent Book", "item": "lent_book", "n": 1, "pay": 18, "text": "On loan from the Dusk Readers. We have decided to tell nobody that we have it."}, {"id": "noon_dial", "name": "Noon Dial", "item": "noon_dial", "n": 1, "pay": 18, "text": "The Sun Court needed only one hour. The other twenty-three were for people without a palace."}, {"id": "wedding_tile", "name": "Wedding Tile", "item": "wedding_tile", "n": 1, "pay": 18, "text": "Fired by the Kiln People in one piece. The two names have not cracked apart since."}]}]
 }

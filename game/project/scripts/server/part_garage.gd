@@ -62,6 +62,9 @@ func place(p: Dictionary, item: String) -> void:
 	if pl.kind == "station":
 		s.tell(p, "The %s can't be used on the station." % name_, "#ffd27a")
 		return
+	if pl.kind == "belt":
+		s.tell(p, "The %s needs solid ground and more weight than an asteroid gives." % name_, "#ffd27a")
+		return
 	var wet: bool = Data.item(item).vehicle.kind == "submersible"
 	var pad := _water(p, item) if wet else _ground(p, item)
 	if pad.has("why"):

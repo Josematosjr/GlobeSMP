@@ -52,11 +52,16 @@ func report(p: Dictionary) -> Variant:
 	var pos: Array = p.seat.pos.duplicate()
 	var turn := Quaternion(p.seat.q[0], p.seat.q[1], p.seat.q[2], p.seat.q[3])
 	turn = turn.normalized() if turn.length() > 0.01 else Quaternion.IDENTITY
-	var world: bool = not p.seat.space and pl.kind != "station"
+	var world: bool = not p.seat.space and not Space.flat(pl)
 	if not p.seat.space:
 		pos = Space.to_space(pl, pos[0], pos[1], pos[2], 0.0)
 		for i in 3: pos[i] -= Space.POS[pl.id][i]
 	if world: turn = (Space.basis(pl, p.seat.pos[0], p.seat.pos[2], 0.0) * Basis(turn)).get_rotation_quaternion()
+	if pl.kind == "belt": # the launcher does not know belts, it gets the closest world
+		var at := []
+		for i in 3: at.append(pos[i] + Space.POS[pl.id][i])
+		for q in Data.planets: if q.kind != "belt" and (pl.kind == "belt" or Space.altitude(q, at) < Space.altitude(pl, at)): pl = q
+		for i in 3: pos[i] = at[i] - Space.POS[pl.id][i]
 	return {"item": p.seat.item, "name": Data.item_name(p.seat.item), "near": pl.id, "frame": "world" if world else "space", "pos": pos, "q": [turn.x, turn.y, turn.z, turn.w]}
 
 # ------------------------------------------------------------------ leaving
@@ -113,7 +118,7 @@ func _same_place(ship: Dictionary, seat: Dictionary) -> bool:
 
 func _on_foot(p: Dictionary, seat: Dictionary) -> void:
 	var b: int = Data.planet_index.get(seat.near, -1)
-	if seat.space or b < 0 or Data.planets[b].kind == "station":
+	if seat.space or b < 0 or Space.flat(Data.planets[b]):
 		p.b = Data.planet_index["meridian"]
 		p.pos = Station.spawn()
 	else:

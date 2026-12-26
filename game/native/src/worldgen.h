@@ -61,7 +61,13 @@ struct CaveDef {
 };
 // A hollow stone ball under the ground, lined with crystal.
 struct GeodeDef { uint16_t shell = 0, lining = 0; int min_y = 10, max_y = 80; float chance = 0; };
-enum Kind { PLANET, MOON, STATION, SKY };
+enum Kind { PLANET, MOON, STATION, BELT, SKY };
+// What floats in an asteroid belt, see rocks.h.
+struct RockOre { uint16_t block = 0; float share = 0, size = 1.5f, deep = 0; };
+struct RockKind { uint16_t rock = 0, vein = 0, crust = 0, gem = 0; float share = 1, gems = 0, hollow = 0; std::vector<RockOre> ores; };
+struct Rock {
+	struct Gem { float a[3], b[3], r; }; // a tall crystal: foot, tip, how thick
+	std::vector<Gem> gems; float x = 0, y = 0, z = 0, r = 0, rx = 0, ry = 0, rz = 0, flat = 0, pit[6][4]; int kind = 0; uint32_t seed = 0; bool hollow = false; };
 enum TreeKind { T_OAK, T_BIRCH, T_SPRUCE, T_PALM, T_ACACIA, T_CACTUS, T_MUSHROOM, T_CRYSTAL, T_SPIRE, T_DEAD,
 	T_JUNGLE, T_REDWOOD, T_CHERRY, T_MAPLE, T_BAMBOO, T_MANGROVE, T_CYPRESS, T_BUSH, T_LOG, T_PUFF, T_FLAT,
 	T_BOULDER, T_HOODOO, T_CORAL, T_TUBES, T_VENT, T_BERG, T_ICESPIKE, T_SHARDS, T_FANPILE,
@@ -159,6 +165,8 @@ inline Surface sky_shape(const Generator &g, int x, int z);
 inline int sky_biome(const Generator &g, int x, int z, bool low);
 inline float sky_ground(const Generator &g, int x, int z); // the land under the clouds
 inline int sky_far(const Generator &g, int x, int z, float &h, uint8_t *rgb, uint8_t *side);
+inline void rock_column(const Generator &g, int cx, int cz, uint16_t *out); // rocks.h
+inline void place_rocks(Generator &g);
 inline float secret_reach(const Feat &f); // these four: secrets.h
 inline void secret_ground(const Generator &g, const Feat &f, float dx, float dz, float d, double fx, double fz, float &h, Surface &s);
 template <class S> void secret_blocks(const Generator &g, std::vector<uint16_t> &b, const Feat &f, int bx, int bz, S surf);
@@ -169,6 +177,11 @@ struct Generator {
 	int W = 4096, D = 2048;
 	bool wrap = true;
 	Kind kind = PLANET;
+	bool empty() const { return kind == STATION || kind == BELT; } // no ground, only what floats
+	std::vector<RockKind> rock_kinds;
+	std::vector<Rock> rocks;
+	std::vector<int16_t> rock_grid;
+	float rock_fill = 0.3f, rock_min = 14, rock_max = 60;
 	uint32_t seed = 1;
 	int mw = 0, mh = 0;
 	int bands = 1; // moons: the first so many biomes share the ground, the rest only come with named regions
@@ -307,7 +320,8 @@ struct Generator {
 			sky_arches = std::max(sky_arches, b.arches);
 			sky_zone[std::min(4, std::max(0, b.zone))].push_back(uint8_t(&b - &biomes[0]));
 		}
-		if (kind == STATION) return;
+		if (kind == BELT) place_rocks(*this);
+		if (empty()) return;
 		int gw = W / 512, gd = D / 512 + 1;
 		site_grid.assign(size_t(gw) * gd, -1);
 		for (size_t i = 0; i < sites.size(); i++)
@@ -717,7 +731,7 @@ struct Generator {
 	Surface shape(int x, int z) const {
 		Surface s;
 		double fx = x + 0.5, fz = z + 0.5;
-		if (kind == STATION) return s;
+		if (empty()) return s;
 		if (kind == SKY) return sky_shape(*this, x, z);
 		float d8 = n2(fx, fz, 8, 3), d32 = n2(fx, fz, 32, 2), d64 = n2(fx, fz, 64, 1), d256 = n2(fx, fz, 256, 7);
 		float detail = d256 * 0.5f + d64 * 0.32f + d32 * 0.14f + d8 * 0.04f;
@@ -1115,6 +1129,8 @@ struct Generator {
 		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
 		if (kind == STATION) {
 			station_column(*this, cx, cz, b.data());
+		} else if (kind == BELT) {
+			rock_column(*this, cx, cz, b.data());
 		} else if (kind == SKY)
 			sky_land(*this, b, cx * CS, cz * CS);
 		else

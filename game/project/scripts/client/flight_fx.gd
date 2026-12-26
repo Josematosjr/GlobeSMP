@@ -177,7 +177,7 @@ func step(dt: float) -> void:
 	var space: bool = p.view.body < 0
 	var hi := float(info.get("speed_high", 1500))
 	var pl: Dictionary = p.planet()
-	var station: bool = not space and pl.kind == "station"
+	var station: bool = not space and Space.flat(pl)
 	var alt: float = p.l.y - Space.SEA
 	# ---- how strong everything is
 	var w := smoothstep(hi * 1.5, hi * 9.0, sp) if space else 0.0

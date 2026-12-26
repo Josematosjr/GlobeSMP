@@ -29,7 +29,14 @@ class Game_ extends RefCounted:
 	var home := {}
 	var opt := {"invert": 1.0}
 	func playing() -> bool: return true
-	func get_node_or_null(_n): return null
+	var jobs = null
+	func get_node_or_null(n): return jobs if n == "part_jobs" else null
+class Ride extends RefCounted: ## stands in for client/part_jobs.gd: a passenger at a place
+	var at := []
+	var slow := INF
+	func goal() -> Dictionary: return {"b": 0, "pos": at, "name": "Somewhere"}
+	func landing(p, reach: float) -> Dictionary: return {"pos": at, "yaw": 0.0, "b": 0} if p.view.body == 0 and p.view.loc(at).distance_to(p.l) < reach + 200.0 else {}
+	func cap() -> float: return slow
 
 static var _worlds := {}
 
@@ -76,6 +83,7 @@ static func run(ok: Callable, only := "") -> void:
 	if only in ["", "autopilot"]: _autopilot(ok)
 	if only in ["", "hold"]: _hold(ok)
 	if only in ["", "landing"]: _landing(ok)
+	if only in ["", "landing"]: _taxi(ok)
 	_worlds.clear()
 
 ## Holding R never takes the speed away, the ship gets out of the station from every side, and it arrives.
@@ -157,6 +165,32 @@ static func _hold(ok: Callable) -> void:
 			if p.speed < p.flight.top * 0.8: bad.append("%s: W brings only %d of %d" % [how, p.speed, p.flight.top])
 			done(p)
 	ok.call("R keeps the speed, S and W change it", bad.is_empty(), str(bad))
+
+## A taxi flies to its passenger and lands beside them by itself. Falling rocks slow it down.
+static func _taxi(ok: Callable) -> void:
+	var bad := []
+	for start in [[0, [204592.0, 150.0, 38110.0]], [0, [212300.0, 150.0, 38110.0]], [-1, [Space.POS.earth[0] + Space.planet("earth").radius * 1.6, Space.POS.earth[1], Space.POS.earth[2]]]]:
+		var p := pilot(start[0], start[1], "taxi_cab")
+		p.c.jobs = Ride.new()
+		land_at(_worlds.earth, 212592.0, 38110.0, 100.0)
+		p.c.jobs.at = [212592.5, float(Ships.floor_at(_worlds.earth, Space.planet("earth"), 212592, 38110)), 38110.5]
+		p.flight.auto.go(Autopilot.JOB)
+		fly(p, 200.0, func(_t: float) -> bool: return p.flight.mode == Flight.GROUND)
+		var off := p.view.loc(p.c.jobs.at) - p.l if p.view.body == 0 else Vector3.INF
+		if p.flight.mode != Flight.GROUND or Vector2(off.x, off.z).length() > 4.0: bad.append("from %s: %s, mode %d" % [start[1], off, p.flight.mode])
+		done(p)
+	ok.call("a taxi lands beside its passenger by itself", bad.is_empty(), str(bad))
+	var q := pilot(-1, [Space.POS.earth[0] + Space.planet("earth").radius * 3.0, Space.POS.earth[1], Space.POS.earth[2]], "taxi_cab")
+	q.c.jobs = Ride.new()
+	q.c.jobs.at = [212592.0, 110.0, 38110.0]
+	point(q, Vector3.RIGHT)
+	q.keys = {KEY_W: true}
+	fly(q, 6.0)
+	var free := q.speed
+	q.c.jobs.slow = 420.0
+	fly(q, 6.0)
+	ok.call("rocks on the way slow it down", free > 600.0 and q.speed < 440.0, "%d, then %d" % [free, q.speed])
+	done(q)
 
 ## F close to the ground: down, not up first.
 static func _landing(ok: Callable) -> void:

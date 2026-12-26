@@ -52,6 +52,7 @@ func recall(p: Dictionary) -> void:
 		if s.has_method("station_recall"): s.station_recall(p)
 		else: s.tell(p, "Ships can't be called inside the station.", "#ffd27a")
 		return
+	if pl.kind == "belt" and ship.pilot == 0 and not busy(ship.id): return s.part("rocks").fetch(p, ship)
 	if busy(ship.id):
 		s.tell(p, "Your ship is on its way.", "#9ff0b0")
 		return
@@ -180,7 +181,7 @@ func _any_spot(b: int, x: float, z: float, item: String, id: String, y := 999.0)
 func bring_down(ship: Dictionary) -> void:
 	if ship.b < 0 or ship.pilot != 0 or busy(ship.id): return
 	var pl: Dictionary = Data.planets[ship.b]
-	if pl.kind == "station" or not Ships.is_ship(ship.item): return
+	if Space.flat(pl) or not Ships.is_ship(ship.item): return
 	load_near(ship.b, ship.pos[0], ship.pos[2], 14.0)
 	var w: GlobeWorld = s.world(ship.b)
 	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) < 1.6: return
@@ -207,7 +208,7 @@ func tick() -> void:
 			ferries.erase(id)
 			s.broadcast("ship", s.ships[id])
 			var own: Dictionary = s.by_id.get(s.ships[id].owner, {})
-			if not own.is_empty(): s.tell(own, "The %s has landed." % Data.item_name(plan.item), "#9ff0b0")
+			if not own.is_empty() and not plan.get("quiet", false): s.tell(own, "The %s has landed." % Data.item_name(plan.item), "#9ff0b0")
 		elif o.part == 4 and plan.hold < 10.0: # someone stands on the landing spot: wait above, up to 10 seconds
 			for q in people(plan.b):
 				if Vector2(Space.wrap_dx(Data.planets[plan.b], q[0] - plan.to[0]), q[1] - plan.to[2]).length() < Ships.radius(plan.item) - 0.5:
@@ -281,7 +282,7 @@ func board(p: Dictionary, a: Array) -> void:
 		s.tell(p, "Wait until it has landed.", "#ffd27a")
 		return
 	if Vector3(Space.wrap_dx(Data.planets[p.b], ship.pos[0] - p.pos[0]), ship.pos[1] - p.pos[1], ship.pos[2] - p.pos[2]).length() > 6.0 + Ships.radius(ship.item): return
-	if ship.get("stored", false): # there is no way to fly out of the hangar's hall
+	if ship.get("stored", false) or ship.get("yard", "") != "": # there is no way to fly out of the hangar's hall
 		s.station.launch(p, ship.id)
 		return
 	if not may_fly(p, ship):

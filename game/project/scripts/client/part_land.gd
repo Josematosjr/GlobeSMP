@@ -74,7 +74,7 @@ func msg(kind: String, d: Variant) -> bool:
 
 func step(dt: float) -> void:
 	var v: View = c.view
-	var here: bool = v.body >= 0 and Data.planets[v.body].kind != "station" and c.player.l.y < 900
+	var here: bool = v.body >= 0 and not Space.flat(Data.planets[v.body]) and c.player.l.y < 900
 	flags.visible = here
 	lines.visible = here
 	if not here:

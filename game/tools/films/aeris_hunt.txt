@@ -12,7 +12,7 @@ cmd time 13
 # Below the clouds something comes for you, at noon as well. Run by tools/test_aeris.sh.
 cmd enemies fierce
 cmd tp aeris 42016 41860
-until v.body == 6 and c.playing()
+until data.planets[v.body].id == 'aeris' and c.playing()
 cmd weather clear
 cmd tp 42016 52 41860
 until p.l.y < 80 and p.l.y > 1

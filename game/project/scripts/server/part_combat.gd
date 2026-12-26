@@ -14,11 +14,13 @@ var npc: Fighters ## creatures with a person's body and weapons
 var life ## server/part_creatures.gd
 var ill := {} ## "p" + player id or "b" + animal -> {"b", "of": player or animal number, "fx": {effect: {"until", "by", "next"}}}
 var blows: Array = [] ## swings on their way: they land a moment after the click
+var onlookers: Array = [] ## parts that want to know what happens in a fight
 var deciders: Array = [] ## parts with an opinion on who may hurt whom
 var told := {} ## player id -> whom they may hurt, as their game knows it
 
 func start() -> void:
 	deciders = s.having("versus")
+	onlookers = s.having("clashed")
 	shots.s = s
 	shots.c = self
 	shots.start()
@@ -110,6 +112,36 @@ func around(b: int, pos: Array, r: float, by: Dictionary, own := false, ask := t
 		var k: Dictionary = Data.animals[q[1].kind]
 		out.append({"beast": q[0], "a": q[1], "size": Vector2(Creatures.half(k), Creatures.tall(k))})
 	return _boxes(out)
+## The same, but only who could get into the way of something that flies from pos along dir in the next moment.
+func ahead(b: int, pos: Array, dir: Vector3, far: float, by: Dictionary) -> Array:
+	var out := []
+	const STEP := 2.6 ## what somebody can move in that time, and half of their height
+	var wide: float = Data.planets[b].width
+	var reach := far * 0.5 + STEP
+	var mid := [pos[0] + dir.x * far * 0.5, pos[1] + dir.y * far * 0.5, pos[2] + dir.z * far * 0.5]
+	var mine_: String = by.get("player", "")
+	for q in s.nearby.people(b, mid, reach):
+		var at: Array = q.pos
+		var dz: float = at[2] - mid[2]
+		if absf(dz) > reach: continue
+		var dx: float = at[0] - mid[0]
+		if absf(dx) > wide * 0.5: dx -= signf(dx) * wide
+		if absf(dx) > reach: continue
+		var to := Vector3(dx, at[1] + 0.9 - mid[1], dz)
+		if (to - dir * clampf(to.dot(dir), -far * 0.5, far * 0.5)).length_squared() > STEP * STEP: continue
+		if q.ready and q.started and q.b == b and q.veh == "" and q.id != mine_: out.append({"p": q, "size": Vector3(0.3, 1.8, 0.3)})
+	if by.has("beast") or by.get("only", "") == "players": return out
+	for id in s.nearby.beasts(b, mid, reach):
+		var a: Dictionary = s.beasts[b][id]
+		var dz: float = a.z - mid[2]
+		var dx: float = a.x - mid[0]
+		if absf(dx) > wide * 0.5: dx -= signf(dx) * wide
+		if absf(dz) > reach + 6.0 or absf(dx) > reach + 6.0: continue # most are much farther away
+		var k: Dictionary = Data.animals[a.kind]
+		var half := Creatures.half(k)
+		var to := Vector3(dx, a.y + Creatures.tall(k) * 0.5 - mid[1], dz)
+		if (to - dir * clampf(to.dot(dir), -far * 0.5, far * 0.5)).length() < half + Creatures.tall(k) * 0.5 + 1.7: out.append({"beast": id, "a": a, "size": Vector3(half, Creatures.tall(k), half)})
+	return out
 func _boxes(l: Array) -> Array:
 	for e in l: e.size = Vector3(e.size.x, e.size.y, e.size.x)
 	return l
@@ -138,6 +170,7 @@ func strike(b: int, e: Dictionary, n: float, why: String, by: Dictionary, o: Dic
 		left_ = harm(b, e.beast, n, by, o if how in ["hit", "broken"] else {})
 		full = e.a.full
 	var p: Dictionary = s.by_id.get(by.get("player", ""), {})
+	if p and how in ["hit", "broken"] and not (e.has("p") and e.p.id == p.id) and o.has("way"): for q in onlookers: q.clashed(p, how, o)
 	if p and not (e.has("p") and e.p.id == p.id):
 		s.send(p, "struck", [e.beast if e.has("beast") else -e.p.peer, n, maxf(0.0, left_), full, o.get("full", true), how, o.get("head", false)])
 	if e.has("p") and how in ["hit", "broken"] and left_ > 0:
@@ -179,6 +212,12 @@ func spend(p: Dictionary, n: float) -> bool:
 	s.send(p, "wind", p.fight.wind)
 	return true
 
+## All strength back at once.
+func rested(p: Dictionary) -> void:
+	wind(p)
+	p.fight.wind = Arms.WIND
+	s.send(p, "wind", Arms.WIND)
+
 func _guard(p: Dictionary, on: bool) -> void:
 	var f := state(p)
 	if on == (f.up > 0): return
@@ -204,7 +243,9 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 			if p: state(p).gave = s.time
 	if not by.has("way"): return [n, "hit"]
-	if f.dodge > s.time and by.way != "blast": return [0.0, "dodged"]
+	if f.dodge > s.time and by.way != "blast":
+		for x in onlookers: x.clashed(q, "dodged", by)
+		return [0.0, "dodged"]
 	if f.up <= 0 or not by.has("pos"): return [n, "hit"]
 	var g := Arms.guard(held(q), off(q))
 	if g.is_empty() or (not g.shield and by.way != "melee"): return [n, "hit"]
@@ -212,6 +253,7 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 	if Vector2(from.x, from.z).normalized().dot(Vector2(-sin(q.yaw), -cos(q.yaw))) < Arms.FRONT: return [n, "hit"]
 	if g.shield and by.way != "blast" and f.get("fresh", false) and s.time - f.up < Arms.PARRY + 0.05:
 		_clash(q, "parried", by)
+		for x in onlookers: x.clashed(q, "parried", by)
 		if by.way == "melee":
 			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
 			if p: afflict(q.b, p, "stun", 0.9, {"player": q.id})
@@ -235,7 +277,7 @@ func _wear_off(q: Dictionary) -> void: s.wear(q, Game.SLOT_OF.off)
 ## Everybody near sees and hears it: [whose peer, how, from where]
 func _clash(q: Dictionary, how: String, by := {}) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how, _list(by.pos) if by.has("pos") else []])
 func near(b: int, pos: Array, r: float, kind: String, d: Variant) -> void:
-	for p in s.nearby.people(b, pos, r): if p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r: s.send(p, kind, d)
+	s.send_to(s.nearby.people(b, pos, r).filter(func(p): return p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r).map(func(p): return p.peer), kind, d)
 
 ## The last one who hurt them, if that was a moment ago.
 func culprit(q: Dictionary, by: Dictionary) -> Dictionary:
@@ -317,7 +359,7 @@ func _land(w: Dictionary) -> void:
 			var face := Vector2(sin(e.a.yaw), cos(e.a.yaw)) if e.has("a") else Vector2(-sin(e.p.yaw), -cos(e.p.yaw))
 			if face.dot(Vector2(push.x, push.z).normalized()) > 0.5: n *= st.back
 		if e.has("p") and has(e.p, "stun"): n *= 1.2
-		strike(p.b, e, n, "fight", by, {"way": "melee", "what": w.it.get("id", ""), "pos": p.pos, "push": push + Vector3(0, 2.0, 0), "breaks": float(w.it.get("breaks", 1.0)) * float(m.get("breaks", 1.0)) * (1.0 if w.full else 0.5), "full": w.full, "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
+		strike(p.b, e, n, "fight", by, {"way": "melee", "what": w.it.get("id", ""), "move": w.move, "pos": p.pos, "push": push + Vector3(0, 2.0, 0), "breaks": float(w.it.get("breaks", 1.0)) * float(m.get("breaks", 1.0)) * (1.0 if w.full else 0.5), "full": w.full, "stun": float(m.get("stun", 0.0)), "slow": float(m.get("slow", 0.0))})
 
 # ------------------------------------------------------------------ bows, blasters, throwing
 func _eye(p: Dictionary) -> Array: return [p.pos[0], p.pos[1] + Game.EYE - (0.2 if p.anim == 5 else 0.0), p.pos[2]]
@@ -538,11 +580,21 @@ func step(_dt: float) -> void: if ill: _sick()
 
 ## Each game hears whom its player may hurt, when that changes: it aims at them and shows it.
 func slow(_dt: float) -> void:
+	var free := {} ## who has switched it on and stands on free land
+	var special := {} ## for whom something else may count: a match, a bounty
+	for p in s.players.values():
+		if not p.ready or p.b < 0 or p.veh != "": continue
+		if mine(p).get("pvp", false) and p.mode != "creative" and _open(p): free[p.id] = true
+		if deciders.any(func(d): return d.has_say(p)): special[p.id] = true
 	for p in s.players.values():
 		if not p.ready or not p.started: continue
 		var l := []
 		if p.b >= 0 and p.veh == "":
-			for q in s.nearby.people(p.b, p.pos, 90.0): if q.ready and q.b == p.b and q.id != p.id and q.veh == "" and shots.gap(p.b, p.pos, q.pos).length() < 90 and may({"player": p.id}, q): l.append(q.peer)
+			var by := {"player": p.id}
+			if special or free.has(p.id): for q in s.nearby.people(p.b, p.pos, 90.0):
+				if q.id == p.id or not q.ready or q.b != p.b or q.veh != "": continue
+				var ask: bool = special.has(p.id) or special.has(q.id)
+				if (ask or free.has(p.id) and free.has(q.id)) and shots.gap(p.b, p.pos, q.pos).length() < 90 and (not ask or may(by, q)): l.append(q.peer)
 		if told.get(p.id, []) == l: continue
 		told[p.id] = l
 		s.send(p, "foes", l)

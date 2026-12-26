@@ -59,6 +59,22 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
 	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
 	for (int i = 0; i < lay_ids.size(); i++) g->layout_ids.push_back(uint16_t(lay_ids[i]));
+	g->rock_fill = c.get("rock_fill", 0.3); g->rock_min = c.get("rock_min", 14.0); g->rock_max = c.get("rock_max", 60.0);
+	Array rk = c.get("rock_kinds", Array());
+	for (int i = 0; i < rk.size(); i++) {
+		Dictionary d = rk[i];
+		RockKind k;
+		k.rock = U(d, "rock"); k.vein = U(d, "vein"); k.crust = U(d, "crust"); k.gem = U(d, "gem");
+		k.share = d.get("share", 1.0); k.gems = d.get("gems", 0.0); k.hollow = d.get("hollow", 0.0);
+		Array os = d.get("ores", Array());
+		for (int j = 0; j < os.size(); j++) {
+			Dictionary o = os[j];
+			RockOre q;
+			q.block = U(o, "block"); q.share = o.get("share", 0.1); q.size = o.get("size", 1.5); q.deep = o.get("deep", 0.0);
+			k.ores.push_back(q);
+		}
+		g->rock_kinds.push_back(k);
+	}
 	g->starters = std::make_shared<StarterPlans>();
 	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
 	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);

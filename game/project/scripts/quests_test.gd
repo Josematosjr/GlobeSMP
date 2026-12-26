@@ -72,6 +72,8 @@ static func wrong(q: Dictionary) -> Array:
 	for k in ["id", "title", "text", "goals"]: if not q.has(k): return ["it has no " + k]
 	var f: String = q.get("from", "radio")
 	if f.begins_with("place:") and Quests.place(f.substr(6)).is_empty(): out.append("no place " + f)
+	for k in [f, q.get("to", "")] + q.goals.map(func(g): return g.get("to", "")): if k.begins_with("person:") and k.contains("/") and Quests.person(k).is_empty(): out.append("nobody is " + k)
+	if "@" in str(q).replace("job:", "") and not q.id.begins_with("job:"): out.append("a name was not filled in")
 	if q.title.length() > 44: out.append("the title is too long")
 	if q.goals.is_empty(): out.append("no goals")
 	for g in q.goals:
@@ -86,8 +88,10 @@ static func wrong(q: Dictionary) -> Array:
 				"catch": fine = Fishes.by_id.has(w)
 				"museum": fine = Museum.pieces.has(w)
 				"slay": fine = Data.animal_by_id.has(w)
+				"talk": fine = not Quests.person(w).is_empty()
+				"meal", "round", "room": fine = not Towns.of(w).is_empty()
 				"visit": fine = not Quests.place(w.trim_prefix("place:")).is_empty()
-				"discover": fine = w.begins_with("biome:") and w.count(":") == 2 or w.begins_with("planet:") or not Quests.place(w.trim_prefix("place:")).is_empty()
+				"discover": fine = w.begins_with("biome:") and w.count(":") == 2 or w.begins_with("planet:") or w.begins_with("hidden:") or not Quests.place(w.trim_prefix("place:")).is_empty()
 			if not fine: out.append("%s %s does not exist" % [g.do, w])
 		if g.do == "find" and Quests.place(g.get("where", {}).get("near", "")).is_empty(): out.append("find where?")
 		var near: String = g.get("where", {}).get("near", "")

@@ -16,6 +16,7 @@
 {"id":"trade_magenta_awning","in":[{"item":"magenta_wool","count":1},{"item":"wool","count":1},{"item":"stick","count":1}],"out":{"item":"magenta_awning","count":4},"station":"crafting_table","time":0,"family":"awning"},
 {"id":"trade_pink_awning","in":[{"item":"pink_wool","count":1},{"item":"wool","count":1},{"item":"stick","count":1}],"out":{"item":"pink_awning","count":4},"station":"crafting_table","time":0,"family":"awning"},
 {"id":"trade_market_counter","in":[{"item":"#planks","count":3},{"item":"stick","count":1}],"out":{"item":"market_counter","count":2},"station":"crafting_table","time":0},
+{"id":"trade_trade_counter","in":[{"item":"#planks","count":4},{"item":"#wool","count":1},{"item":"gold_ingot","count":1}],"out":{"item":"trade_counter","count":1},"station":"crafting_table","time":0},
 {"id":"trade_anvil","in":[{"item":"iron_ingot","count":5}],"out":{"item":"anvil","count":1},"station":"crafting_table","time":0},
 {"id":"trade_grindstone","in":[{"item":"#stones","count":2},{"item":"#planks","count":2}],"out":{"item":"grindstone","count":1},"station":"crafting_table","time":0},
 {"id":"trade_barber_chair","in":[{"item":"iron_ingot","count":3},{"item":"leather","count":2},{"item":"#wool","count":1}],"out":{"item":"barber_chair","count":1},"station":"crafting_table","time":0},

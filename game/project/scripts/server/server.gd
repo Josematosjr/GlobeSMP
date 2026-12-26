@@ -203,6 +203,16 @@ func world(b: int) -> GlobeWorld:
 		beasts[b] = {}
 	return worlds[b]
 
+## This body is another one from now on, with nothing in it: every change that was made there is dropped. See part_rocks.gd.
+func forget_body(b: int) -> void:
+	worlds[b] = null
+	versions[b] = {}
+	held.erase(b)
+	changes += 1
+	for u in unsaved.keys(): if u[0] == b: unsaved.erase(u)
+	for p in players.values(): for k in p.sent.keys(): if k[0] == b: p.sent.erase(k)
+	store.db.query("DELETE FROM chunks WHERE body=?", [Data.planets[b].id])
+
 func mark(kind: String, id: String) -> void: dirty[kind + "|" + id] = true
 func new_id() -> String:
 	next_id += 1
@@ -423,12 +433,13 @@ func settle(p: Dictionary) -> void:
 	elif p.b >= Data.planets.size(): return
 	elif Data.planets[p.b].kind == "station":
 		station.check_player(p)
+	elif Space.belt(p.b): part("rocks").settle(p)
 	elif p.ground != Land.current():
 		var w := world(p.b)
 		var k := Vector2i(int(floor(p.pos[0])) >> 5, int(floor(p.pos[2])) >> 5)
 		if not land.have[Data.planets[p.b].id].has(k) or _stuck(w, p): p.pos[1] = ground(p.b, p.pos[0], p.pos[2])
 	var s: Dictionary = ships.get(p.ship, {})
-	if p.ground != Land.current() and not s.is_empty() and s.pilot == 0 and s.b >= 0 and Data.planets[s.b].kind != "station" and not land.have[Data.planets[s.b].id].has(Vector2i(int(floor(s.pos[0])) >> 5, int(floor(s.pos[2])) >> 5)):
+	if p.ground != Land.current() and not s.is_empty() and s.pilot == 0 and s.b >= 0 and not Space.flat(Data.planets[s.b]) and not land.have[Data.planets[s.b].id].has(Vector2i(int(floor(s.pos[0])) >> 5, int(floor(s.pos[2])) >> 5)):
 		s.pos[1] = ground(s.b, s.pos[0], s.pos[2]) + 0.1
 		mark("ship", s.id)
 	p.ground = Land.current()
@@ -636,7 +647,7 @@ func states() -> Array: # [player, [time, people, animals]], packed as in report
 	var text := PackedByteArray()
 	var ends := PackedInt32Array()
 	var arms: ServerPart = part("combat")
-	var wide := Data.planets.map(func(q): return 0 if q.kind == "station" else q.width)
+	var wide := Data.planets.map(func(q): return 0 if Space.flat(q) else q.width)
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var riding: bool = p.veh != ""
@@ -766,7 +777,7 @@ func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	lights.changed(b, x, z, id)
 	for q in parts: q.changed(b, x, y, z, id)
 	var pl: Dictionary = Data.planets[b]
-	if pl.kind != "station": x = posmod(x, pl.width)
+	if not Space.flat(pl): x = posmod(x, pl.width)
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
 	return true
 
@@ -820,6 +831,9 @@ func _views() -> void:
 func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 	if pl.kind == "station":
 		see(p, "place:meridian", pl.name, pl.get("discover_text", ""), "station")
+		return
+	if pl.kind == "belt":
+		see(p, "place:" + pl.id, pl.name, pl.discover_text, "place")
 		return
 	if p.pos[1] > 900: return
 	see(p, "planet:" + pl.id, pl.name, pl.get("discover_text", ""), "planet")
@@ -880,7 +894,7 @@ func _regrow() -> void:
 			if worlds[b].is_loaded(s[i], s[i + 1]) and not part("tutorial").sites.has([b, i]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
 
 # ------------------------------------------------------------------ survival
-const LOST := {"ship": "lost their ship for a moment", "fall": "fell too far", "air": "ran out of air", "void": "drifted away", "hunger": "starved", "animal": "lost to wildlife", "burn": "burned", "poison": "was poisoned", "blast": "was caught in a blast", "lightning": "was struck by lightning"}
+const LOST := {"ship": "lost their ship for a moment", "fall": "fell too far", "air": "ran out of air", "void": "drifted away", "hunger": "starved", "animal": "lost to wildlife", "burn": "burned", "poison": "was poisoned", "blast": "was caught in a blast", "spark": "was struck by a storm crystal", "lightning": "was struck by lightning"}
 ## Every loss of health goes through here. by: who did it and how, see CONTRACTS.md section 7.
 ## Returns "hit", or what stopped it: "blocked", "parried", "dodged", "broken" (through a shield), "" (nothing happened).
 func hurt(p: Dictionary, n: float, why: String, by := {}) -> String:
@@ -1237,7 +1251,7 @@ func near_world(p: Dictionary, x: int, y: int, z: int) -> GlobeWorld:
 
 ## Remembers the last firm ground a player walked on before they fell in somewhere. Asked for every few blocks they move.
 func footing(p: Dictionary) -> void:
-	if p.b < 0 or p.veh != "" or Data.planets[p.b].kind == "station": return
+	if p.b < 0 or p.veh != "" or Space.flat(Data.planets[p.b]): return
 	var f: Dictionary = p.get("footing", {})
 	if f.get("b", -1) == p.b and Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - f.pos[0]), p.pos[1] - f.pos[1], p.pos[2] - f.pos[2]).length() < 3.0: return
 	var w := world(p.b)
@@ -1272,7 +1286,7 @@ func _climb_place(p: Dictionary, place: Dictionary) -> Array:
 
 ## Out of a cave or a hole that a player can't dig out of: on protected ground, or while they are still learning.
 func act_climb(p: Dictionary, _a: Array) -> void:
-	if p.b < 0 or p.veh != "" or Data.planets[p.b].kind == "station": return
+	if p.b < 0 or p.veh != "" or Space.flat(Data.planets[p.b]): return
 	var now := Time.get_ticks_msec()
 	if now - p.get("climbed", -60000) < 20000: return
 	var x := int(floor(p.pos[0]))
@@ -1612,7 +1626,7 @@ func _on_state(peer: int, s: Array) -> void:
 		p.b = ship.get("b", p.b)
 		p.pos = ship.get("pos", p.pos).duplicate()
 		return
-	if b >= 0 and Data.planets[b].kind != "station": pos[0] = fposmod(pos[0], Data.planets[b].width)
+	if b >= 0 and not Space.flat(Data.planets[b]): pos[0] = fposmod(pos[0], Data.planets[b].width)
 	if b == p.b and p.tut >= 0 and p.veh == "" and Data.tutorial[p.tut].goal.type == "move" and Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length() > 0.05:
 		p.move_acc = p.get("move_acc", 0.0) + Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length()
 		if p.move_acc >= 1.0:
