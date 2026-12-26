@@ -47,8 +47,9 @@ static func open_above(w: GlobeWorld, pos: Array, yaw: float, item: String) -> b
 	return clear(w, pos[0], pos[1], pos[2], yaw, item, 1.4, 256.0 - pos[1]) if pos[1] < 254 else true
 
 ## Level ground near a point where a craft fits whichever way it faces. Avoids buildings, water when there is land,
-## crash sites and the circles in taken ([x, z, radius]). Returns [x, y, z], or [] when there is none.
-static func find_spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, item: String, rmin: float, rmax: float, first := 0.0, taken := []) -> Array:
+## crash sites and the circles in taken ([x, z, radius]). A landing platform somebody built counts as ground
+## when it is about as high as `level`. Returns [x, y, z], or [] when there is none.
+static func find_spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, item: String, rmin: float, rmax: float, first := 0.0, taken := [], level := -99.0) -> Array:
 	var r := radius(item)
 	var near := []
 	for q in taken: if Vector2(Space.wrap_dx(pl, q[0] - x), q[1] - z).length() < rmax + r + q[2]: near.append(q)
@@ -65,11 +66,14 @@ static func find_spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, item: S
 		d += 3.0
 	for step in [[1.0, false], [2.0, false], [1.0, true]]: # how uneven, water allowed
 		for t: Vector2 in tries:
-			var y := _spot(w, pl, floorf(t.x) + 0.5, floorf(t.y) + 0.5, r, step[0], step[1], near)
+			var y := _spot(w, pl, floorf(t.x) + 0.5, floorf(t.y) + 0.5, r, step[0], step[1], near, level)
 			if y > 0: return [fposmod(floorf(t.x) + 0.5, pl.width), y, floorf(t.y) + 0.5]
 	return []
 
-static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, uneven: float, wet: bool, near: Array) -> float:
+static func _tree(id: int) -> bool:
+	return id > 0 and (Data.blocks[id].id.ends_with("_leaves") or Data.blocks[id].id.ends_with("_log"))
+
+static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, uneven: float, wet: bool, near: Array, level: float) -> float:
 	if z < r + 2 or z > pl.depth - r - 2: return -1.0
 	for q in near: if Vector2(Space.wrap_dx(pl, q[0] - x), q[1] - z).length() < r + q[2]: return -1.0
 	var lo := 1e9
@@ -83,7 +87,7 @@ static func _spot(w: GlobeWorld, pl: Dictionary, x: float, z: float, r: float, u
 			var cz := int(floor(z)) + o.y
 			var h := floor_at(w, pl, cx, cz)
 			if h < 0: return -1.0
-			if h > w.height(cx, cz) + 3.0 and h > Space.SEA + 1: return -1.0 # a roof or a tree
+			if h > w.height(cx, cz) + 3.0 and h > Space.SEA + 1 and (absf(h - level) > 3.0 or _tree(w.get_block(cx, int(h) - 1, cz))): return -1.0 # a roof or a tree
 			if not wet and pl.get("liquid") and h < Space.SEA + 0.95: return -1.0
 			lo = minf(lo, h)
 			hi = maxf(hi, h)

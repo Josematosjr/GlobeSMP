@@ -117,7 +117,7 @@ func land() -> void:
 	var taken := []
 	for s in p.c.ents.ships.values(): if s.b == p.view.body and s.id != p.veh: taken.append([s.pos[0], s.pos[2], Ships.radius(s.item)])
 	for q in p.c.ents.people.values(): if q.b == p.view.body and q.veh == "": taken.append([q.pos[0], q.pos[2], 1.5])
-	var to := Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 66.0, 0.0, taken)
+	var to := Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height)
 	if to.is_empty():
 		p.c.ui.tip("No level, open ground here. Try another place.")
 		return

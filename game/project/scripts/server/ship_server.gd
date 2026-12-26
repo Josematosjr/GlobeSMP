@@ -58,7 +58,10 @@ func recall(p: Dictionary) -> void:
 		return
 	# the ground here has to be loaded to choose a place
 	load_near(p.b, p.pos[0], p.pos[2], 52.0)
-	var to := Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, Ships.radius(ship.item) + 4.0, 48.0, p.yaw, others(p.b, ship.id) + people(p.b))
+	var to := Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, Ships.radius(ship.item) + 4.0, 48.0, p.yaw, others(p.b, ship.id) + people(p.b), p.pos[1])
+	if to.is_empty(): # in a forest: the nearest clearing
+		load_near(p.b, p.pos[0], p.pos[2], 124.0)
+		to = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, 51.0, 114.0, p.yaw, others(p.b, ship.id) + people(p.b))
 	if to.is_empty():
 		s.tell(p, "There is no level, open ground here to land on. Try a clearer place.", "#ffd27a")
 		return
@@ -85,7 +88,7 @@ func _start(id: String, k: Dictionary) -> void:
 	var pl: Dictionary = Data.planets[b]
 	var w: GlobeWorld = s.world(b)
 	load_near(b, k.to[0], k.to[2], 52.0)
-	k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b)) # still free?
+	k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1]) # still free?
 	if k.to.is_empty():
 		s.tell(p, "The landing place was blocked, so your ship turned back.", "#ffd27a")
 		p.recall = 0
@@ -206,7 +209,7 @@ func place(p: Dictionary, x: int, y: int, z: int) -> void:
 		pos = [p.pos[0] - sin(yaw) * 4.0, p.pos[1] + 0.1, p.pos[2] - cos(yaw) * 4.0]
 	elif v.kind == "ship":
 		load_near(p.b, p.pos[0], p.pos[2], 42.0)
-		pos = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], it[0], Ships.radius(it[0]) + 1.0, 30.0, yaw, others(p.b) + people(p.b))
+		pos = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], it[0], Ships.radius(it[0]) + 1.0, 30.0, yaw, others(p.b) + people(p.b), p.pos[1])
 		if pos.is_empty():
 			s.tell(p, "The %s needs level, open ground. Try a clearer place." % Data.item_name(it[0]), "#ffd27a")
 			return
