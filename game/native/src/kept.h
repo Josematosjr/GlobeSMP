@@ -1,5 +1,5 @@
 // Kept land: the original ground of a column, stored in the save, so new terrain never moves land under buildings.
-// Bytes: 1 (format), palette size u16, palette of save numbers u16, then runs of (length varint, palette index varint),
+// Bytes: 1 (format), palette size u16, palette of block numbers u16 (in saves: the save numbers), then runs of (length varint, palette index varint),
 // going up each of the 1024 block stacks in turn. Little endian. Never change format 1: saves contain it.
 #pragma once
 #include <cstdint>

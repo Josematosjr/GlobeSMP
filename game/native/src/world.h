@@ -118,7 +118,7 @@ public:
 	godot::PackedInt32Array get_edits(int cx, int cz, bool saved_ids) const;
 	int edit_count(int cx, int cz) const;
 	godot::PackedInt32Array take_dirty();
-	bool set_kept(int cx, int cz, const godot::PackedByteArray &bytes);
+	bool set_kept(int cx, int cz, const godot::PackedByteArray &bytes, bool saved_ids);
 	godot::PackedByteArray get_kept(int cx, int cz) const;
 	godot::PackedByteArray land(int cx, int cz) const;
 	static bool kept_ok(const godot::PackedByteArray &bytes);

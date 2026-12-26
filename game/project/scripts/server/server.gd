@@ -106,6 +106,7 @@ func _read_stdin() -> void:
 		stdin_lock.lock()
 		stdin_lines.append(l.strip_edges())
 		stdin_lock.unlock()
+		if l.strip_edges() == "stop" and not managed: break # waiting for another line would keep the program from ending
 
 func say(t: String) -> void:
 	var line := "[%s] %s" % [Time.get_time_string_from_system(), t]
@@ -318,7 +319,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
 		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "seq": p.seq, "dev": dev})
-	land.send_to(p)
+	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
 		if q.ready and q.peer != p.peer:
 			send(p, "who", card(q))
@@ -583,7 +584,7 @@ func _views() -> void:
 					want[b][Vector2i(posmod(x, nc), z)] = true
 					w.request(x, z)
 		_send_columns(p, b, w)
-		land.send_to(p)
+		land.send_to(p, w)
 		_discover(p, pl, w)
 	for b in worlds.size():
 		if worlds[b] == null: continue

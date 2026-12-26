@@ -112,7 +112,7 @@ func _insert(body: String, k: Vector2i, bytes: PackedByteArray) -> void:
 
 # ------------------------------------------------------------------ while the server runs
 func load_into(w: GlobeWorld, body: String) -> void:
-	for r in store.db.query("SELECT cx, cz, data FROM kept WHERE body=? AND differs=1", [body]): w.set_kept(int(r.cx), int(r.cz), unpack(r.data))
+	for r in store.db.query("SELECT cx, cz, data FROM kept WHERE body=? AND differs=1", [body]): w.set_kept(int(r.cx), int(r.cz), unpack(r.data), true)
 
 func differs(body: String, k: Vector2i) -> bool: return have[body].get(k, false)
 
@@ -141,8 +141,7 @@ func saved(columns_: Array) -> void: # after a successful commit
 	for c in columns_: if not is_station(c[0]) and not have[c[0]].has(c[1]): have[c[0]][c[1]] = false
 
 ## Sends a player the stored ground near them that their game would make differently. Nearest first.
-func send_to(p: Dictionary, n := PER_SEND) -> void:
-	if p.b < 0: return
+func send_to(p: Dictionary, w: GlobeWorld, n := PER_SEND) -> void:
 	var body: String = Data.planets[p.b].id
 	var h: Dictionary = other[body]
 	if h.is_empty(): return
@@ -159,4 +158,4 @@ func send_to(p: Dictionary, n := PER_SEND) -> void:
 	else: close.sort_custom(func(a, b): return a[0] < b[0])
 	for e in close.slice(0, n):
 		p.land[[p.b, e[1]]] = true
-		Net._t_land.rpc_id(p.peer, p.b, e[1].x, e[1].y, store.db.query("SELECT data FROM kept WHERE body=? AND cx=? AND cz=?", [body, e[1].x, e[1].y])[0].data)
+		Net._t_land.rpc_id(p.peer, p.b, e[1].x, e[1].y, pack(w.get_kept(e[1].x, e[1].y)))

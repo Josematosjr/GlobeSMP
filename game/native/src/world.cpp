@@ -213,7 +213,7 @@ bool GlobeWorld::set_block(int64_t x64, int y, int64_t z64, int id) {
 ColPtr GlobeWorld::make_base(const Generator &g, int cx, int cz, const KeptPtr &kp) {
 	if (kp) {
 		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
-		if (kept::decode(kp->data(), kp->size(), [&](int i, uint16_t id) { b[i] = id < REG.from_save.size() ? REG.from_save[id] : 0; })) return g.finish(b);
+		if (kept::decode(kp->data(), kp->size(), [&](int i, uint16_t id) { b[i] = id < REG.d.size() ? id : 0; })) return g.finish(b);
 	}
 	return g.generate(cx, cz, nullptr);
 }
@@ -224,11 +224,22 @@ ColPtr GlobeWorld::with_edits(const ColPtr &c, const std::unordered_map<uint32_t
 	return gen->finish(b);
 }
 // Empty bytes go back to generated land. Returns false, and changes nothing, if the bytes are damaged.
-bool GlobeWorld::set_kept(int cx, int cz, const PackedByteArray &bytes) {
+// saved: the block numbers are those of the save. Without it they are those of this version, as players are sent.
+bool GlobeWorld::set_kept(int cx, int cz, const PackedByteArray &bytes, bool saved) {
 	if (!bytes.is_empty() && !kept_ok(bytes)) return false;
 	uint64_t k = ck(cx, cz);
 	if (bytes.is_empty()) kept.erase(k);
-	else kept[k] = std::make_shared<const std::vector<uint8_t>>(bytes.ptr(), bytes.ptr() + bytes.size());
+	else {
+		auto v = std::make_shared<std::vector<uint8_t>>(bytes.ptr(), bytes.ptr() + bytes.size());
+		if (saved)
+			for (size_t i = 0, n = (*v)[1] | size_t((*v)[2]) << 8; i < n; i++) {
+				uint8_t *q = &(*v)[3 + i * 2];
+				size_t id = q[0] | size_t(q[1]) << 8;
+				uint16_t to = id < REG.from_save.size() ? REG.from_save[id] : 0;
+				q[0] = uint8_t(to); q[1] = uint8_t(to >> 8);
+			}
+		kept[k] = v;
+	}
 	if (asked.count(k)) kept_late.insert(k);
 	if (cols.erase(k)) {
 		ensure(cx, cz);
@@ -997,7 +1008,7 @@ void GlobeWorld::_bind_methods() {
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);
 	B(current, "x", "y", "z"); B(remote_block, "x", "y", "z", "id"); B(set_edits, "cx", "cz", "pairs");
-	B(set_kept, "cx", "cz", "bytes"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
+	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z");
