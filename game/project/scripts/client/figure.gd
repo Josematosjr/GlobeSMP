@@ -28,6 +28,8 @@ const COVERS := {
 static var WORN := RaiderFigure.COVERS.merged(BoneFigure.COVERS).merged(DeadFigure.COVERS) ## what creatures with a person's body wear, not items
 
 var far := false ## the light version for people 40 blocks away and more: no small pieces, no soft edges
+const FAR_MOST := 600 ## triangles of the light version, see _lighten()
+var _parts := [] # of the light version: [first index, end, how much of it one sees]
 var bevel := 0.0
 var only_arm := false ## just the right arm, for the first-person view
 var covered := {}
@@ -80,7 +82,7 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 		for z in COVERS.get({3: "backpack", 4: "tech", 7: "mantle"}.get(int(o.back), ""), []): covered[z] = true
 	for i in 3:
 		for z in COVERS.get(gear_kind(gear[i]), WORN.get(gear[i], [])): covered[z] = true
-	if not covered.has("body"): _body()
+	if not covered.has("body") and not (far and RaiderFigure.COVERS.has(gear[1])): _body() # armour hides all of it
 	if layers:
 		_hair()
 		_face_gear()
@@ -91,6 +93,7 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 		RaiderFigure.draw(self, id)
 		BoneFigure.draw(self, id)
 		DeadFigure.draw(self, id)
+	if far: _lighten()
 	return self
 
 ## Gear is universal: any wearable item becomes one of these shapes.
@@ -147,6 +150,7 @@ func tube(rings: Array, faces: Array, col: Color, xf := Transform3D.IDENTITY, be
 	if zone != "" and covered.has(zone): return
 	if only_arm and rings[0][5] != ARM_R and rings[0][5] != FORE_R: return
 	var last := rings.size() - 1
+	var first := _i.size()
 	if far and zone != "":
 		var s := [rings[0][1] * 2.0, rings[0][2] * 2.0, absf(rings[0][0] - rings[last][0])]
 		s.sort()
@@ -237,6 +241,18 @@ func tube(rings: Array, faces: Array, col: Color, xf := Transform3D.IDENTITY, be
 			_vert(xf * pts[k][j][1], ns[j], ts[j], ub, edge, r)
 			if e == 0: _i.append(c0); _i.append(c1); _i.append(c1 + 1)
 			else: _i.append(c0); _i.append(c1 + 1); _i.append(c1)
+	if far:
+		var s := [rings[0][1] * 2.0, rings[0][2] * 2.0, span]
+		s.sort()
+		_parts.append([first, _i.size(), s[1] * s[2] * (20.0 if col.b > 0.5 else 1.0)]) # what glows is seen from afar
+
+## The light version keeps its biggest pieces, as many as fit.
+func _lighten() -> void:
+	if _i.size() <= FAR_MOST * 3: return
+	_parts.sort_custom(func(a, b): return a[2] > b[2])
+	var out := PackedInt32Array()
+	for q in _parts: if out.size() + q[1] - q[0] <= FAR_MOST * 3: out.append_array(_i.slice(q[0], q[1]))
+	_i = out
 
 static func shine(patch: String) -> Color:
 	var s: Array = SHINE.get(patch, [0.0, 0.12, 0.0])

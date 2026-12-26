@@ -297,13 +297,17 @@ func _roster() -> void:
 		if k.id.begins_with("t_") or not k.has("attacks"): continue
 		for l in k.biomes: if l != "*" and l not in lands[k.planet]: wrong.append("%s: %s" % [k.id, l])
 		for q in k.drops: if not (Data.items.has(q.item) or not Data.item(q.item).is_empty()): wrong.append("%s: %s" % [k.id, q.item])
-		if not k.has("glare") and not k.has("colors"): continue
-		if k.temper != "shy" and k.group != "herd" and k.drops.is_empty(): wrong.append("%s leaves nothing" % k.id)
 		if k.body == "person":
-			var man_ := Figure.new().setup(PersonBeast.look_of(k, 0), k.wear, true)
-			if man_._i.size() / 3 > 2200: heavy.append("%s %d" % [k.id, man_._i.size() / 3])
+			for n in 12: # hair and clothes differ from one to the next
+				var man_ := Figure.new().setup(PersonBeast.look_of(k, n), k.wear, true)
+				var off := Figure.new()
+				off.far = true
+				off.setup(PersonBeast.look_of(k, n), k.wear, true)
+				if man_._i.size() / 3 > 2000 or off._i.size() / 3 > 600: heavy.append("%s %d: %d, far %d" % [k.id, n, man_._i.size() / 3, off._i.size() / 3])
 			for q in k.arms + k.get("offs", []) + k.get("bag", []): if q != "" and Data.item(q).is_empty(): wrong.append("%s: %s" % [k.id, q])
 			continue
+		if not k.has("glare") and not k.has("colors"): continue
+		if k.temper != "shy" and k.group != "herd" and k.drops.is_empty(): wrong.append("%s leaves nothing" % k.id)
 		var worst := 0.0 # health a second, for somebody who just stands there
 		for a in k.attacks:
 			worst = maxf(worst, float(a.hit) / (float(a.wind) + float(a.rest)))
@@ -315,7 +319,6 @@ func _roster() -> void:
 	for pl in ["earth", "oruna", "luna", "ashka", "mirel"]: if Data.animals.filter(func(k): return k.get("planet") == pl and Creatures.enemy(k)).size() < 2: same.append(pl)
 	ok.call("every world has enemies of its own", same.is_empty(), ", ".join(same))
 
-## The ones with a person's body: they fight with their heads.
 ## Aeris is peaceful above its clouds, and raiders come in the land below them.
 func _below() -> void:
 	clean()
@@ -339,6 +342,7 @@ func _below() -> void:
 	w = home[1]
 	X = home[2]
 
+## The ones with a person's body: they fight with their heads.
 func _raiders() -> void:
 	clean()
 	X = X - 10 # inside the stone floor
