@@ -77,7 +77,7 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 		for z in COVERS.get({1: "scarf", 2: "shawl", 7: "bow"}.get(int(o.neck), ""), []): covered[z] = true
 		for z in COVERS.get({3: "backpack", 4: "tech"}.get(int(o.back), ""), []): covered[z] = true
 	for i in 3:
-		for z in COVERS.get(gear_kind(gear[i]), []): covered[z] = true
+		for z in COVERS.get(gear_kind(gear[i]), RaiderFigure.COVERS.get(gear[i], [])): covered[z] = true
 	_body()
 	if layers:
 		_hair()
@@ -85,11 +85,13 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 		_clothes()
 		_accessories()
 	_gear(gear)
+	for id in gear: RaiderFigure.draw(self, id)
 	return self
 
 ## Gear is universal: any wearable item becomes one of these shapes.
 static func gear_kind(id: String) -> String:
 	if id == "": return ""
+	if RaiderFigure.COVERS.has(id): return id
 	var it: Dictionary = Data.item(id)
 	if id.contains("hat"): return "hat"
 	if it.has("gear"): return it.gear

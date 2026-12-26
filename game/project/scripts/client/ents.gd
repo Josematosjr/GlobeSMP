@@ -123,7 +123,7 @@ func states(d: Array) -> void: # time, players, animals
 	for a in d[2]:
 		var x: Dictionary = beasts.get(a[0], {})
 		if x.is_empty():
-			x = {"node": Beast.new(a[1], a[0]), "wait": 0.0, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "sp": 0.0, "hurt": 0.0}
+			x = {"node": Beast.make(a[1], a[0]), "wait": 0.0, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "sp": 0.0, "hurt": 0.0}
 			x.node.visible = false
 			x.node.on_step = _dust.bind(x)
 			add_child(x.node)
@@ -136,6 +136,7 @@ func states(d: Array) -> void: # time, players, animals
 			if x.node.visible: pops.star(x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0), clampf(float(big[1]) * 0.26, 0.2, 0.45))
 		x.hurt = a[6]
 		x.look = int(a[7]) if a.size() > 7 else 0 # see Beast: shorn, eating, young
+		if a.size() > 11 and x.node is PersonBeast: x.node.arms(a[8], a[9], a[10], a[11])
 		x.b = view.body
 		x.seen = c.now
 
@@ -204,6 +205,7 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	a.yaw = yaw
 	a.climb = lerpf(a.get("climb", 0.0), go.y, 0.1)
 	n.transform = view.appear(a.b, a.pos) * Transform3D(Basis(Vector3.UP, a.yaw), Vector3.ZERO)
+	if n is PersonBeast: n.step_v = n.step_v.lerp(go.rotated(Vector3.UP, -a.yaw) * Vector3(-1, 1, -1), 1.0 - exp(-10.0 * dt)) # they also walk sideways
 	var off := n.position.distance_squared_to(eye)
 	if n.far != (off > FAR * FAR): n.set_far(not n.far)
 	a.wait += dt
