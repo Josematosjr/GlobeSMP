@@ -53,6 +53,7 @@ var cave_col := Color(0.1, 0.05, 0.03) ## of the air in there
 var _cave_to := 0.0
 var _cave_col := cave_col
 var open_sky := true ## no roof overhead
+var indoors := Indoors.new() ## in a house or a cave: weather stays outside
 var _weather_to := Weather.NONE
 var _weather_old := 0.0
 var motes := Motes.new()
@@ -549,12 +550,13 @@ func _weather(pl: Dictionary, outer: bool, eye: Vector3, dt: float) -> void:
 		_cave_to = 1.0 if not open_sky and not underwater and eye.y < here().height(x, z) - 4.0 else 0.0
 		if _cave_to > 0.0: _cave_col = _cave_colour(pl, here().cave_at(x, int(eye.y), z))
 		_weather_to = Weather.NONE if outer else Weather.at(pl, biome, ox + eye.x, eye.y, oz + eye.z, time, forced)
+	indoors.look(self, eye, outer, _cave_to, dt)
 	var to: Array = Air.land(biome)
 	var step := 1.0 if wish else minf(1.0, dt * 0.5)
 	if to[2] == 0.0: to[0] = land[0]; to[1] = land[1]
 	elif land[2] < 0.01: land[0] = to[0]; land[1] = to[1]
 	for i in 4: land[i] = lerp(land[i], to[i], step)
-	cave = lerpf(cave, _cave_to, step if wish else minf(1.0, dt * 1.6))
+	cave = lerpf(cave, _cave_to * (1.0 - indoors.home), step if wish else minf(1.0, dt * 1.6))
 	cave_col = cave_col.lerp(_cave_col, step)
 	if wish: _weather_to = wish if not outer else Weather.NONE
 	for k in Weather.NONE: weather[k] = _weather_to[k] if wish else move_toward(weather[k], _weather_to[k], dt * 0.12)
@@ -611,7 +613,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var under: float = air * (1.0 - smoothstep(300.0, 430.0, eye.y))
 	var gloom: float = clampf(weather.storm * 0.28 + weather.rain * 0.6 + weather.snow * 0.3 + weather.fog * 0.15, 0.0, 0.85) * under
 	var dusty: float = weather.dust * under
-	env.tonemap_exposure = EXPOSURE * (1.0 - (0.14 * weather.rain + 0.2 * weather.storm) * under)
+	env.tonemap_exposure = EXPOSURE * (1.0 - (0.14 * weather.rain + 0.2 * weather.storm) * under * (1.0 - 0.6 * indoors.home)) # eyes get used to the room
 	if gloom > 0.0 or dusty > 0.0:
 		var grey: Color = m.shade
 		var dull: Color = grey.lerp(Color(1, 1, 1) * grey.get_luminance(), 0.2) * lerpf(0.9, 0.27 - 0.13 * weather.storm, clampf(weather.rain * 1.4, 0.0, 1.0))
@@ -631,7 +633,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		rs.global_shader_parameter_set("g_mist", Vector4(0, 0.1, 96.0, 0))
 	else:
 		rs.global_shader_parameter_set("g_haze", Vector4(thick * air, 1.0 / float(m.haze_top), 96.0, 0.985))
-		rs.global_shader_parameter_set("g_mist", Vector4((m.mist * 0.0035 + weather.fog * 0.02) * air, 1.0 / (13.0 + 22.0 * weather.fog), 97.0, 0.0))
+		rs.global_shader_parameter_set("g_mist", Vector4((m.mist * 0.0035 + weather.fog * 0.02) * air, 1.0 / (13.0 + 22.0 * weather.fog), 97.0, Indoors.CLEAR * indoors.inside))
 	sky_mat.set_shader_parameter("sun", sd)
 	mats[3].set_shader_parameter("sun", sd)
 	sky_mat.set_shader_parameter("air", 1.0 if underwater else air)
@@ -691,21 +693,22 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var deep_sea := Color(sea_now if sea_now else "#000000").srgb_to_linear()
 	sky_mat.set_shader_parameter("under", Vector4(deep_sea.r * amb.x, deep_sea.g * amb.y, deep_sea.b * amb.z, 0.0 if outer or underwater or sea_now == "" else 1.0 - vac))
 	rs.global_shader_parameter_set("g_cave", Vector4(cave_col.r, cave_col.g, cave_col.b, cave))
-	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.45 + Vector3(0.25, 0.255, 0.285), cave))
+	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.45 + Vector3(0.25, 0.255, 0.285), cave) + Vector3(0.085, 0.052, 0.022) * indoors.home)
 	rs.global_shader_parameter_set("g_white", v3.call(m.white))
 	rs.global_shader_parameter_set("g_sun_vis", vis)
 	if simple:
 		rs.global_shader_parameter_set("g_sun_dir", dir)
 		var lit := sun.light_color.srgb_to_linear() * sun.light_energy
 		rs.global_shader_parameter_set("g_sun_light", Vector3(lit.r, lit.g, lit.b))
-	env.ambient_light_color = Color(amb.x, amb.y, amb.z).linear_to_srgb()
+	var soft := indoors.soft(amb)
+	env.ambient_light_color = Color(soft.x, soft.y, soft.z).linear_to_srgb()
 	env.ambient_light_energy = 1.0
 	# the engine's own haze is only for things that don't use air.gdshaderinc: people, animals, ships
 	env.fog_enabled = underwater or (not outer and vac < 0.9)
 	if env.fog_enabled:
 		env.fog_light_color = (m.hor as Color).lerp(cave_col, cave).linear_to_srgb()
 		env.fog_sky_affect = 0.0
-		env.fog_depth_begin = 0.0
+		env.fog_depth_begin = 0.0 if underwater else Indoors.CLEAR * indoors.inside
 		env.fog_depth_end = 90.0 if underwater else lerpf(2.2 / maxf(0.00002, thick), 130.0, cave)
 		env.fog_depth_curve = 0.8
 		env.fog_density = 1.0 if underwater else air

@@ -94,9 +94,11 @@ static func parts(name: String) -> Array:
 			var path := "res://scripts/client/models_%s.gd" % p
 			if ResourceLoader.exists(path): makers.append(load(path).new())
 	var m := Maker.new()
+	var call_ := name.split("@") # "lasagna@4" is func lasagna(m, 4): one shape in several sizes
 	for q in makers:
-		if q.has_method(name):
-			q.call(name, m)
+		if q.has_method(call_[0]):
+			if call_.size() > 1: q.call(call_[0], m, int(call_[1]))
+			else: q.call(name, m)
 			made[name] = m.parts.filter(func(d): return not d.pos.is_empty())
 			return made[name]
 	if name != "": push_error("No shape named " + name)
@@ -185,7 +187,7 @@ static func _cut(b: Dictionary, links: int, out: Dictionary) -> void:
 					out.col.append(Color(c.r * SHADE[f], c.g * SHADE[f], c.b * SHADE[f]))
 
 ## Neighbours to show in a picture, so a fence is not just a post.
-static func _links(b: Dictionary) -> int: return 3 if b.has("join") and (b.get("tall", false) or b.join == "pane") else 0
+static func _links(b: Dictionary) -> int: return 3 if b.has("join") and (b.get("tall", false) or b.join in ["pane", "energy_barrier"]) else 0
 
 static func icon(id: int, size := 64) -> Texture2D:
 	var s := solid(id, _links(Data.blocks[id]))
