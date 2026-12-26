@@ -33,13 +33,17 @@ The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its
 | Platform Nine: oil platform and what lies under it | 84 | earth_oil_platform | 4 |
 | Dry Canyon Dam: turbine hall, stair inside the wall, stranded boats | 90 | earth_canyon_dam | 4 |
 | The Boneyard: desert airport and its aircraft graveyard | 89 | earth_desert_airfield | 4 |
+| Cloudrest Monastery: three terraces, prayer wheels, golden roofs | 74 | earth_mountain_monastery | 4 |
+| Kaltenhorn: ski town, grand hotel, cable car to the ridge | 68 | earth_ski_town | 4 |
+| Ksar Zarif: mud houses up a hillside, market, caravan inn, granary fort | 71 | earth_caravan_town | 4 |
+| The Cold Library: arctic outpost and a seed vault under a hill | 72, 92 | earth_arctic_outpost | 4 |
+
+## Done: varied small sites
+146 sites, one or two within 1,000 blocks of 99 of the 100 crash sites, in 26 families (`earth/wayside.py`): towers, cabins, camps, standing stones, chapels, windmills, radio masts, crashed aircraft, water towers, filling stations, mines, shipwrecks, lighthouses, piers, small temples, tree houses, mud homesteads, aqueducts, shelters, farms, trains, walled gardens, observatories, things that fell from orbit, stone giants, shrines. Every one has its own plan, name and line of text. About half have something to loot. Where they stand: `earth/_wayside.json`.
 
 ## Next: own drawings
-- Towns: 61 mountain village (Appalachians), 64 Caribbean island, 65 Dominican mountain village, 68 ski settlement, 69 savanna trading village, 70 Amazon river settlement, 71 caravan town, 72 Arctic outpost, 73 mining town, 74 Himalayan monastery, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
-- Industry and science: 82 space research center, 83 solar megafarm, 85 bunker, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 92 weather station, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
+- Towns: 61 mountain village (Appalachians), 64 Caribbean island, 65 Dominican mountain village, 69 savanna trading village, 70 Amazon river settlement, 73 mining town, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
+- Industry and science: 82 space research center, 83 solar megafarm, 86 nuclear research, 87 mountain radar, 88 underground railway, 91 underground observatory, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
 - Cities: 2 Washington, 3 Los Angeles, 4 San Francisco, 5 Chicago, 6 Miami, 7 Orlando, 8 Las Vegas, 9 Seattle, 10 Boston, 13 Rome, 14 Berlin, 15 Moscow, 16 Tokyo, 17 Osaka, 18 Seoul, 19 Beijing, 20 Shanghai
-
-## Next: varied small sites
-Wayside ruins, watchtowers, camps, wells, shipwrecks, radio masts, crashed aircraft, roadside stations: small, some with a crate, most without.
 
 41 to 60 are natural wonders and live in `places.json`.
