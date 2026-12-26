@@ -23,7 +23,7 @@
  "grocer":["travel_meal","chest","potato","lantern"],"fisher":["barrel","bread","iron_ingot"],"farmer":["bucket","iron_hoe","red_sofa"],"miner":["travel_meal","cooked_meat","iron_pickaxe"],
  "gems":["raw_gold","raw_silver","quartz"],"scholar":["bookcase","desk","fruit_salad"],"mechanic":["steel_ingot","titanium_ingot","rubber","circuit"],"outfitter":["travel_meal","leather","wool","cooked_fish"]}},
 "services":{
- "orders":{"name":"Orders","text":"What this shop and the town need today. Everybody can bring a part of it."},
+ "orders":{"name":"Town orders","text":"What this shop and the town need today. Everybody can bring a part of it."},
  "repair":{"name":"Repair what I carry","text":"Makes a worn tool as good as new."},
  "hair":{"name":"Hair and beard","text":"Cut, style and colour.","prices":{"hair":30,"hair_c":25,"beard":15,"brows":10,"lips":10}},
  "fitting":{"name":"Try on clothes","text":"See it on yourself before you buy."},

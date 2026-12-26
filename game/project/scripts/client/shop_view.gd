@@ -213,6 +213,7 @@ func _orders() -> void:
 	var full := ProgressBar.new()
 	full.show_percentage = false
 	full.custom_minimum_size.y = 6
+	full.modulate = Kit.WARM
 	full.max_value = o[1]
 	full.value = stand.had[0]
 	sell.add_child(full)
@@ -229,7 +230,7 @@ func _orders() -> void:
 	for q in board.get("stalls", []): if Data.items.has(q[1]): sell.add_child(_need(q[1], str(q[0]), int(q[2])))
 
 func _need(id: String, note: String, price: int) -> Control:
-	var r := Kit.row([Kit.icon(Tex.icon(id), 28), Kit.col([Kit.label(Data.item_name(id), 15), Kit.label(note, 12, Kit.DIM)], 0), Kit.space(), Kit.label("%s each" % Kit.money(price), 15, Kit.WARM)], 10)
+	var r := Kit.row([Kit.icon(Tex.icon(id), 28), Kit.col([Kit.label(Data.item_name(id), 15), Kit.label(note, 12, Kit.DIM)], 0), Kit.space(), Kit.label("%s each" % Kit.money(price), 15, Kit.WARM), Control.new()], 10)
 	r.set_meta("item", id)
 	return r
 
