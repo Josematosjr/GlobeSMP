@@ -98,6 +98,7 @@ Planets keep their order and their size; new ones are added at the end of the li
 Player data has to survive every update without anyone touching files.
 - `world.db` carries its format in `PRAGMA user_version`. A change to the tables is a new step at the end of `UPGRADES` in `server/store.gd`; steps that shipped are never edited. All steps of an update run in one transaction, after a backup that was opened and checked. A save from a newer version is refused.
 - What belongs together is written together: use `store.write()` between `store.begin()` and `store.commit()` (or a dictionary listed in `KEEP`), never a write of its own.
+- Changed land leaves the save only through `store.clear_land()`. It counts the records under `cleared` in `meta`. An update starts the new version once to try it and refuses it when land is missing afterwards that was not counted (`server/update.go`), so deleting from `chunks` any other way can stop everybody's next update.
 - `src/land_v1/`, `data/land_v1.map` and the format in `src/kept.h` belong to old saves and are never changed.
 - `Globe --headless -- --check --data <folder>` opens and upgrades a save, checks it and prints `GLOBE-CHECK {json}`; exit code 0 means it is fine. Anything new that is saved adds its count there.
 - Players save `seat`: the craft they left the game in and where it was, measured from the closest world or station (`server/aloft.gd`). A ship in flight with nobody aboard has `b` -2 and its place in `away`; it is not in the world until somebody who was aboard comes back or its owner calls it.

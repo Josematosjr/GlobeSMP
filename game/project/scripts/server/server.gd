@@ -211,7 +211,9 @@ func forget_body(b: int) -> void:
 	changes += 1
 	for u in unsaved.keys(): if u[0] == b: unsaved.erase(u)
 	for p in players.values(): for k in p.sent.keys(): if k[0] == b: p.sent.erase(k)
-	store.db.query("DELETE FROM chunks WHERE body=?", [Data.planets[b].id])
+	store.begin()
+	store.clear_land("body=?", [Data.planets[b].id])
+	store.commit()
 
 func mark(kind: String, id: String) -> void: dirty[kind + "|" + id] = true
 func new_id() -> String:
@@ -237,7 +239,7 @@ func save_all(everything := false) -> bool:
 		var body: String = Data.planets[u[0]].id
 		var k: Vector2i = u[1]
 		var e := w.get_edits(k.x, k.y, true)
-		if e.is_empty(): store.write("DELETE FROM chunks WHERE body=? AND cx=? AND cz=?", [body, k.x, k.y])
+		if e.is_empty(): store.clear_land("body=? AND cx=? AND cz=?", [body, k.x, k.y])
 		else:
 			store.write("INSERT INTO chunks VALUES(?,?,?,?) ON CONFLICT(body,cx,cz) DO UPDATE SET data=excluded.data", [body, k.x, k.y, e.to_byte_array()])
 			land.save_column(w, body, k)
