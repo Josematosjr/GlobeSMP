@@ -495,9 +495,9 @@ a("crab", "Crab", "earth", ["beach"], [.5, .3, .4], "#e0593a", "#f4b08a", "crab"
 a("salmon", "Salmon", "earth", ["ocean"], [.2, .3, .7], "#e88a72", "#8a9aa8", "fish", 2.2, 3, F, "water", prio=1)
 a("tuna", "Tuna", "earth", ["deep_ocean"], [.4, .6, 1.5], "#3d5f86", "#d4dde4", "fish", 3.6, 8, D(("raw_fish", 3, 1.0)), "water")
 a("clownfish", "Clownfish", "earth", ["coral_reef"], [.15, .2, .3], "#ff7f2a", "#ffffff", "fish", 1.6, 2, F, "water")
-a("dolphin", "Dolphin", "earth", ["ocean"], [.6, .7, 2.0], "#7c93a8", "#dfe7ec", "fish", 4.2, 14, [], "water", flees=False)
-a("sea_turtle", "Sea Turtle", "earth", ["ocean", "coral_reef"], [1.0, .5, 1.1], "#5a7a4a", "#c9b87a", "fish", 1.2, 14, [], "water")
-a("blue_whale", "Blue Whale", "earth", ["deep_ocean"], [3.2, 3.0, 14.0], "#4a6f92", "#a9bfd0", "fish", 1.6, 120, [], "water", flees=False)
+a("dolphin", "Dolphin", "earth", ["ocean"], [.6, .7, 2.0], "#7c93a8", "#dfe7ec", "shark", 4.2, 14, [], "water", flees=False)
+a("sea_turtle", "Sea Turtle", "earth", ["ocean", "coral_reef"], [1.0, .5, 1.1], "#5a7a4a", "#c9b87a", "turtle", 1.2, 14, [], "water")
+a("blue_whale", "Blue Whale", "earth", ["deep_ocean"], [3.2, 3.0, 14.0], "#4a6f92", "#a9bfd0", "shark", 1.6, 120, [], "water", flees=False)
 a("amber_deer", "Amber Deer", "oruna", ["amber_plains", "goldleaf_forest"], [.7, 1.8, 1.5], "#d99a56", "#7fe6e0", q, 3.8, 10, ML(), like="deer", prio=1)
 a("lilac_sheep", "Lilac Sheep", "oruna", ["amber_plains"], [.8, 1.1, 1.3], "#b79ae0", "#3d2b52", q, 1.6, 8, D(("lilac_wool", 2, 1.0), ("raw_meat", 1, 1.0)), like="sheep", prio=1)
 a("shale_boar", "Shale Boar", "oruna", ["goldleaf_forest"], [.9, 1.0, 1.4], "#5d4679", "#c65cff", q, 2.0, 12, M(3), like="pig", prio=1)
@@ -507,7 +507,7 @@ a("shale_goat", "Shale Goat", "oruna", ["violet_highlands"], [.7, 1.2, 1.3], "#5
 a("dune_camel", "Dune Camel", "oruna", ["rust_desert"], [1.0, 2.4, 2.3], "#c4502a", "#f0dcc8", q, 2.8, 16, ML(), like="camel", prio=1)
 a("glass_crab", "Glass Crab", "oruna", ["salt_shore"], [.6, .4, .5], "#a8f0ea", "#f0dcc8", "crab", 1.2, 4, [], like="crab")
 a("lantern_salmon", "Lantern Salmon", "oruna", ["shallow_sea"], [.2, .3, .7], "#35b5ab", "#fff07a", "fish", 2.2, 3, F, "water", like="salmon", prio=1)
-a("sail_ray", "Sail Ray", "oruna", ["shallow_sea", "teal_deep"], [2.2, .3, 2.0], "#1c6f78", "#ff8a3a", "fish", 2.0, 14, [], "water", flees=False)
+a("sail_ray", "Sail Ray", "oruna", ["shallow_sea", "teal_deep"], [2.2, .3, 2.0], "#1c6f78", "#ff8a3a", "ray", 2.0, 14, [], "water", flees=False)
 
 a("reef_shark", "Reef Shark", "earth", ["coral_reef", "ocean", "sea_shelf"], [.7, .8, 2.4], "#7f8f9c", "#e8eef2", "shark", 3.4, 18, D(("raw_fish", 2, 1.0)), "water", flees=False)
 a("manta_ray", "Manta Ray", "earth", ["sea_shelf", "deep_ocean", "coral_reef"], [2.6, .3, 2.0], "#2c3a4a", "#e6edf2", "ray", 2.0, 14, [], "water")
@@ -519,6 +519,7 @@ a("bison", "Bison", "earth", ["steppe", "grassland"], [1.1, 1.8, 2.2], "#4a3322"
 a("panda", "Panda", "earth", ["karst_forest"], [1.0, 1.2, 1.5], "#f2f0ea", "#22222a", q, 1.2, 18, [], prio=1)
 a("glow_jelly", "Lantern Jelly", "oruna", ["teal_deep", "glow_reef", "shallow_sea"], [.9, 1.2, .9], "#6ff0e0", "#d35cff", "jelly", .5, 5, [], "water", prio=1)
 a("ember_eel", "Ember Eel", "oruna", ["teal_deep", "glow_reef"], [.3, .3, 2.6], "#5a2030", "#ff8a3a", "squid", 2.6, 10, F, "water")
+for id, g in {"glow_jelly": .75, "lantern_salmon": .4, "ember_eel": .5, "jellyfish": .25}.items(): next(x for x in A if x["id"] == id)["glow"] = g  # shines by itself
 for p in PL:
     for q_ in p["biomes"]: q_["animals"] = [x["id"] for x in A if x["planet"] == p["id"] and q_["id"] in x["biomes"]]
 

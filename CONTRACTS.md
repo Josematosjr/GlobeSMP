@@ -63,7 +63,7 @@ Planets keep their order and their size; new ones are added at the end of the li
 
 **crash_sites.json**: 100 per planet as `{"earth":[{"u":0.123,"v":0.456}]}` under `sites`. The game protects 24 blocks around each.
 
-**animals.json** `animals[]`: `{"id":"deer","name":"Deer","planet":"earth","biomes":["temperate_forest"],"size":[w,h,l],"color":"#...","color2":"#...","body":"quadruped|bird|fish|biped|crab","speed":2.0,"health":10,"habitat":"land|water|air","drops":[...],"flees":true}`
+**animals.json** `animals[]`: `{"id":"deer","name":"Deer","planet":"earth","biomes":["temperate_forest"],"size":[w,h,l],"color":"#...","color2":"#...","body":"quadruped|bird|fish|biped|crab|turtle|shark|ray|jelly|squid","speed":2.0,"health":10,"habitat":"land|water|air","drops":[...],"flees":true}`
 
 **tutorial.json** `steps[]`: `{"id":"wood","title":"...","text":"...","goal":{"type":"collect|craft|place|enter_ship|reach_space|talk|move","item":"#logs","count":4},"reward":[{"item":"...","count":1}]}`. Aim for 10 minutes or less in total; the last step hands over the first ship.
 
