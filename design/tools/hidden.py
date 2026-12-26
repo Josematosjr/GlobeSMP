@@ -1,0 +1,96 @@
+"""Hidden places: rare natural ones that stand on no map. One list per world: what kind, how often (the chance in each square of
+1024 blocks that has no other wonder), where, of which blocks, and what they are called. The shapes are in native/src/secrets.h,
+the names are put together in game/project/scripts/hidden.gd.
+
+New entries go at the end of a world's list: what players found is remembered by its number.
+
+  giant   a hollow tree with steps inside     a wood, b leaves, c lights
+  sink    a shaft with a path down its wall   a path, b what lies at the bottom, c what shines; sharp: under the sea
+  garden  a hall with a hole in its roof      biome: whose plants, grows: whose trees, b pond, c lights in the roof
+  heart   a ball of crystal in the rock       a and c crystals, b shell
+  bones   something very large, long ago      a bone, c a light in the skull
+  star    a stone that fell                   a stone, b burnt ground, c what it brought
+  ring    things standing in a circle         grows: what stands, b ground, c lights
+"""
+def h(kind, chance, r, tall, biomes, names, say, box="loot_chest", **k):
+    grows = k.pop("grows", None)
+    return dict(kind=kind, chance=chance, r=list(r), h=list(tall), biomes=biomes, names=names, say=say, box=box, **({"grows": dict(zip(("kind", "log", "leaves"), grows))} if grows else {}), **k)
+FOREST = ["temperate_forest", "grassland", "flower_meadow", "wetland", "mountains"]
+WILD = ["temperate_forest", "grassland", "flower_meadow", "taiga", "autumn_forest", "redwood_forest", "karst_forest", "rainforest", "cherry_grove", "scrubland", "mountains"]
+DRY = ["desert", "savanna", "red_outback", "canyonlands", "steppe", "scrubland"]
+COLD = ["tundra", "taiga", "ice_cap"]
+TREE = ["%s's Oak", "The %s Tree", "Old %s", "Grandmother %s"]
+SHAFT = ["%s's Well", "The %s Stair", "%s Deep", "The Long Way Down"]
+GARDEN = ["%s's Garden", "The Sunken Garden of %s", "The %s Glade", "The Garden Nobody Planted"]
+HEART = ["The Heart of %s", "%s's Lantern", "The %s Heart"]
+BONES = ["The Bones of %s", "Sleeping %s", "Big %s", "Here Lies %s"]
+STAR = ["%s's Star", "The Star That Missed %s", "The %s Stone"]
+RING = ["The %s Ring", "%s's Circle", "The Council of %s"]
+SAY = dict(
+    giant=["There is a door at the foot, and steps inside. Someone thought of everything.", "It was here before the hill was.", "From up there you can see tomorrow's weather."],
+    sink=["The path goes down. So far, it also goes up again.", "Drop a stone and count. Then stop counting.", "The bottom is closer than it looks, and wetter."],
+    hole=["The sea has a pocket, and this is what it keeps in it.", "Blue, then darker blue, then no blue at all."],
+    garden=["The roof fell in one day, and the forest moved downstairs.", "Rain falls here through a hole in the ground above.", "Somebody ought to water it. Somebody does."],
+    heart=["The mountain has been keeping this to itself.", "Every wall is looking at you, in a friendly way.", "It hums, if you don't."],
+    bones=["It must have needed a very large breakfast.", "Whatever it was running from, it stopped.", "The skull has the best view."],
+    star=["It came a long way to make this hole.", "Still warm. Best not to ask.", "Somebody's wish, slightly off target."],
+    ring=["Nobody saw them sit down.", "Step inside and the wind stops.", "They were talking a moment ago."])
+WORDS = dict(
+    earth=["Alder", "Wren", "Marrow", "Hollis", "Bramble", "Odette", "Juniper", "Tamsin", "Fennick", "Quill", "Isolde", "Barnaby", "Sorrel", "Maud", "Thistle", "Linnet", "Corbin", "Hazel", "Ferris", "Yarrow", "Ottoline", "Perrin", "Rook", "Sable", "Tobias", "Willa", "Ansel", "Briony", "Clover", "Dunstan", "Elspeth", "Gorse", "Harrow", "Ivo", "Jessamy", "Kestrel", "Lark", "Merrit", "Nettle", "Orrin"],
+    oruna=["Oruvel", "Tishka", "Amberlo", "Quenna", "Sivu", "Marrakel", "Ollin", "Vesh", "Ninuel", "Korro", "Issaly", "Hadu", "Pellume", "Yrsa", "Zemmi", "Tolu", "Ravenni", "Ashoko", "Umbri", "Wessel", "Lanuru", "Dovrei", "Ekko", "Farrun", "Ghili", "Ombra"],
+    luna=["Selka", "Tranquil", "Halden", "Mira", "Osric", "Pale Anna", "Quiet", "Copernica", "Dust", "Echo", "Far", "Grey Tom", "Hush", "Lumen", "Nine", "Orbit"],
+    ashka=["Cinder", "Brand", "Ember", "Old Smoke", "Scorra", "Vulka", "Tinder", "Kiln", "Soot", "Pyrra", "Ashmere", "Coal Mary", "Flint", "Grate", "Ignes", "Slag"],
+    mirel=["Isbrand", "Frostine", "Kelda", "Nix", "Halvard", "Winterly", "Snowdrop", "Eira", "Glace", "Rime", "Solveig", "Tindra", "Ullr", "White Agnes", "Yule", "Zima"])
+def hidden():
+    H = dict(
+        earth=[
+            h("giant", .135, (22, 27), (50, 60), FOREST, TREE, "giant", a="oak_log", b="oak_leaves", c="amber_crystal"),
+            h("giant", .16, (20, 25), (40, 50), ["cherry_grove", "flower_meadow"], ["%s's Cherry", "The %s Blossom", "Old %s"], "giant", a="cherry_log", b="cherry_leaves", c="amethyst_crystal"),
+            h("giant", .180, (21, 25), (46, 56), ["autumn_forest"], ["%s's Maple", "The %s Tree", "Old %s"], "giant", a="maple_log", b="maple_leaves", c="amber_crystal"),
+            h("giant", .180, (23, 28), (56, 66), ["rainforest", "karst_forest"], ["The %s Tree", "%s's Tower", "Mother %s"], "giant", a="rubber_log", b="oak_leaves", c="amber_crystal"),
+            h("sink", .120, (15, 20), (30, 46), WILD, SHAFT, "sink", a="moss_block", b="water", c="glowworm_rock", grows=("oak", "oak_log", "vines")),
+            h("sink", .180, (14, 19), (28, 44), DRY, SHAFT, "sink", a="sandstone", b="water", c="citrine", grows=("palm", "palm_log", "vines")),
+            h("sink", .10, (17, 24), (40, 60), ["ocean", "coral_reef"], ["%s's Eye", "The Blue Hole of %s", "%s Blue"], "hole", a="limestone", c="glow_sponge", sharp=True, box="loot_vault"),
+            h("garden", .090, (21, 27), (18, 22), WILD, GARDEN, "garden", biome="cherry_grove", b="water", c="glowworm_rock", grows=("cherry", "cherry_log", "cherry_leaves")),
+            h("garden", .150, (21, 27), (18, 22), COLD + ["desert", "red_outback"], GARDEN, "garden", biome="rainforest", b="water", c="glowworm_rock", grows=("birch", "birch_log", "birch_leaves")),
+            h("heart", .090, (10, 13), (0, 0), WILD, HEART, "heart", a="amethyst_crystal", b="slate", c="rose_quartz"),
+            h("heart", .105, (10, 13), (0, 0), DRY + COLD, HEART, "heart", a="citrine", b="basalt", c="amber_crystal"),
+            h("bones", .150, (24, 32), (0, 0), DRY + ["tundra", "ice_cap", "wetland"], BONES, "bones", a="bone_block", c="amber_block"),
+            h("star", .075, (14, 19), (6, 9), WILD + DRY + COLD, STAR, "star", a="obsidian", b="basalt", c="helion_crystal", box=None),
+            h("ring", .105, (10, 13), (0, 0), WILD, ["The %s Ring", "%s's Dance Floor", "The Council of %s"], "ring", b="moss_block", c="glowworm_rock", grows=("mushroom", "mushroom_stem", "red_mushroom_block"), box="loot_crate"),
+            h("ring", .105, (10, 13), (0, 0), ["tundra", "ice_cap"], RING, "ring", b="packed_snow", c="frost_crystal", grows=("icespike", "blue_ice", "packed_snow"), box="loot_crate")],
+        oruna=[
+            h("giant", .14, (22, 27), (48, 58), ["goldleaf_forest", "amber_plains", "lantern_meadow"], ["The %s Tree", "Golden %s", "Old %s"], "giant", a="goldleaf_log", b="goldleaf_leaves", c="amber_crystal"),
+            h("giant", .14, (22, 27), (46, 56), ["crimson_grove"], ["Red %s", "The %s Tree", "%s's Parasol"], "giant", a="crimson_log", b="crimson_leaves", c="ember_glass"),
+            h("giant", .14, (22, 27), (48, 58), ["pale_forest", "glassleaf_wood", "blue_moss"], ["White %s", "The %s Tree", "Whispering %s"], "giant", a="glowcap_log", b="glassleaf_leaves", c="lumen_rock"),
+            h("giant", .14, (22, 27), (46, 56), ["bloom_thicket", "blackwood", "violet_highlands", "purple_swamp"], ["Violet %s", "The %s Tree", "Mother %s"], "giant", a="duskwood_log", b="duskwood_leaves", c="amethyst_crystal"),
+            h("sink", .09, (15, 21), (32, 50), OG + ["amber_plains"], SHAFT, "sink", a="blue_moss_turf", b="water", c="lumen_rock", grows=("oak", "glowcap_log", "glow_vine")),
+            h("sink", .10, (15, 20), (30, 46), ODRY, SHAFT, "sink", a="ochre_rock", b="magma_rock", c="amber_crystal"),
+            h("sink", .10, (17, 24), (40, 60), ["shallow_sea", "teal_deep", "glow_reef"], ["%s's Eye", "The Violet Hole of %s", "%s Below"], "hole", a="pale_rock", c="lumen_coral", sharp=True, box="loot_vault"),
+            h("garden", .09, (21, 27), (18, 22), OG + ODRY, GARDEN, "garden", biome="bloom_thicket", b="water", c="lumen_rock", grows=("puff", "duskwood_log", "duskwood_leaves")),
+            h("heart", .07, (10, 14), (0, 0), OG + ODRY + ["amber_plains"], HEART, "heart", a="azure_crystal", b="deep_violet", c="peridot"),
+            h("bones", .10, (24, 34), (0, 0), ODRY + ["amber_plains", "salt_shore"], BONES, "bones", a="bone_block", c="azure_crystal"),
+            h("star", .05, (14, 19), (6, 9), OG + ODRY + ["amber_plains"], STAR, "star", a="obsidian", b="hexstone", c="helion_crystal", box=None),
+            h("ring", .08, (10, 13), (0, 0), OG + ["amber_plains"], RING, "ring", b="blue_moss_turf", c="lumen_rock", grows=("coil", "glowcap_log", "glassleaf_leaves"), box="loot_crate"),
+            h("ring", .06, (10, 13), (0, 0), ODRY, RING, "ring", b="pale_rock", c="amber_crystal", grows=("shards", "azure_crystal", "amethyst_crystal"), box="loot_crate")],
+        luna=[
+            h("sink", .10, (15, 22), (34, 52), None, ["%s's Well", "The %s Stair", "The Dry Sea of %s"], "sink", a="moon_basalt", c="helion_crystal"),
+            h("heart", .12, (11, 15), (0, 0), None, HEART, "heart", a="moon_glass", b="moon_basalt", c="helion_crystal"),
+            h("star", .10, (15, 21), (7, 10), None, STAR, "star", a="obsidian", b="moon_basalt", c="amber_crystal", box=None),
+            h("ring", .08, (10, 13), (0, 0), None, RING, "ring", b="moon_basalt", c="moon_glass", grows=("shards", "azure_crystal", "clear_ice"), box="loot_crate")],
+        ashka=[
+            h("giant", .08, (20, 25), (44, 54), None, ["The %s Tree", "Black %s", "What Is Left of %s"], "giant", a="petrified_log", c="ember_glass"),
+            h("sink", .10, (15, 21), (32, 48), None, ["%s's Chimney", "The %s Stair", "%s's Kettle"], "sink", a="obsidian", b="magma_rock", c="ember_glass"),
+            h("heart", .09, (10, 14), (0, 0), None, HEART, "heart", a="fire_opal_block", b="basalt", c="amber_crystal"),
+            h("bones", .09, (24, 34), (0, 0), None, BONES, "bones", a="bone_block", c="ember_glass"),
+            h("ring", .07, (10, 13), (0, 0), None, RING, "ring", b="ash_rock", c="ember_glass", grows=("spire", "obsidian", "amethyst_crystal"), box="loot_crate")],
+        mirel=[
+            h("giant", .08, (21, 26), (46, 56), None, ["White %s", "The %s Tree", "Frozen %s"], "giant", a="petrified_log", b="frost_leaves", c="frost_crystal"),
+            h("sink", .10, (15, 22), (32, 50), None, SHAFT, "sink", a="packed_snow", b="clear_ice", c="frost_crystal"),
+            h("garden", .10, (21, 27), (18, 22), None, GARDEN, "garden", biome="frozen_forest", a="blue_moss_turf", b="water", c="glow_moss_block", grows=("spruce", "petrified_log", "frost_leaves")),
+            h("heart", .09, (10, 14), (0, 0), None, HEART, "heart", a="violet_ice", b="rime_rock", c="frost_crystal"),
+            h("bones", .08, (24, 34), (0, 0), None, BONES, "bones", a="bone_block", c="azure_crystal"),
+            h("ring", .07, (10, 13), (0, 0), None, RING, "ring", b="packed_snow", c="frost_crystal", grows=("icespike", "blue_ice", "clear_ice"), box="loot_crate")])
+    return {w: [{**q, "say": SAY[q["say"]]} for q in l] for w, l in H.items()}
+OG = ["goldleaf_forest", "bloom_thicket", "crimson_grove", "violet_highlands", "glassleaf_wood", "blue_moss", "pale_forest", "blackwood", "lantern_meadow"]
+ODRY = ["rust_desert", "mesa_lands", "hex_barrens", "glass_desert", "ember_fields", "domelands", "petrified_forest", "copper_highlands", "sulfur_basin"]

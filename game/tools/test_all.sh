@@ -10,6 +10,7 @@ t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
+t hidden timeout 120 $G --headless --path ../project -- --selftest hidden || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
 t saves python3 ./test_saves.py & b=$!
 t station timeout 100 $G --headless --path ../project -- --selftest station & d=$!

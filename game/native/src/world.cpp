@@ -517,13 +517,27 @@ int GlobeWorld::cave_at(int64_t x, int y, int64_t z) const {
 	const int wx = wrapx(x);
 	for (uint16_t i : gen->feat_at.at(wx, int(z))) { // the great halls first
 		const Feat &f = gen->feats[i];
-		if (f.kind != F_CAVERN || std::abs(float(y - f.y)) > f.H + 8) continue;
+		if ((f.kind != F_CAVERN && f.kind != F_GARDEN && f.kind != F_HEART) || std::abs(float(y - f.y)) > (f.kind == F_HEART ? f.r : f.H) + 8) continue;
 		const float dx = float(std::remainder(double(wx - f.x), double(gen->W))), dz = float(z - f.z);
 		if (dx * dx + dz * dz < f.r * f.r * 1.2f) return f.c ? f.c : f.a;
 	}
 	const CaveDef *c = gen->cave_style(wx, int(z));
 	if (!c || y < c->lo || y > c->hi) return 0;
 	return c->floor ? c->floor : (c->ceil ? c->ceil : (c->floor2 ? c->floor2 : c->ceil2));
+}
+// The hidden places (see secrets.h) within r blocks: which one of the world's list, x, y, z, size, for each.
+PackedInt32Array GlobeWorld::hidden_near(int64_t x, int64_t z, int r) const {
+	PackedInt32Array out;
+	if (gen->kind == STATION) return out;
+	auto add = [&](const Feat &f) {
+		const double dx = std::remainder(double(wrapx(x) - f.x), double(gen->W)), dz = double(z - f.z);
+		if (f.kind < F_GIANT || dx * dx + dz * dz > double(r) * r) return;
+		const int parts[5] = { f.hidden, f.x, f.y ? f.y : int(f.base), f.z, int(f.r) };
+		for (int v : parts) out.push_back(v);
+	};
+	if (r <= 64) { for (uint16_t i : gen->feat_at.at(wrapx(x), int(z))) add(gen->feats[i]); } // everything reaches its own cell and its neighbours
+	else for (const Feat &f : gen->feats) add(f);
+	return out;
 }
 int GlobeWorld::top_y(int64_t x, int64_t z) const {
 	const Column *c = col(wrapx(x), int(z));
@@ -1352,7 +1366,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");

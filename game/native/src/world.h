@@ -187,6 +187,7 @@ public:
 	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
+	godot::PackedInt32Array hidden_near(int64_t x, int64_t z, int r) const;
 	int cave_at(int64_t x, int y, int64_t z) const; // the block that gives the cave here its colour, 0 in plain rock
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;

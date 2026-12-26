@@ -570,6 +570,10 @@ func _spots() -> Array:
 		if not c.seen.has("place:" + q.id): continue
 		var kind: String = q.get("kind", "")
 		spots.append({"x": float(q.x), "z": float(q.z), "name": q.name, "text": q.get("text", ""), "what": WORDS.get(kind, "Place"), "icon": Glyph.tex(KIND.get(kind, "m_nature" if q.get("natural", false) else "m_works")), "col": Kit.TEXT})
+	for key in c.seen:
+		if not str(key).begins_with("hidden:%s:" % planet): continue
+		var h := Hidden.about(key)
+		if not h.is_empty(): spots.append({"x": float(h.x), "z": float(h.z), "name": h.title, "text": h.text, "what": "Hidden place", "icon": Glyph.tex("m_nature"), "col": Kit.TEXT})
 	return spots
 
 ## Everything with a sign on this world, the most important first.
