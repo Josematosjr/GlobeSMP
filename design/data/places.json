@@ -586,7 +586,7 @@
    "r": 3600,
    "h": 0,
    "text": "A whole country the colour of late afternoon.",
-   "x": 4427,
+   "x": 2117,
    "z": 19750
   },
   {
@@ -598,8 +598,8 @@
    "r": 3000,
    "h": 0,
    "text": "The sand moves when you are not looking.",
-   "x": 269846,
-   "z": 89204
+   "x": 248748,
+   "z": 89358
   },
   {
    "id": "oruna_the_obsidian_highlands",
@@ -611,8 +611,8 @@
    "h": 0,
    "text": "Black glass, all the way up.",
    "biome": "obsidian_highlands",
-   "x": 88126,
-   "z": 41233
+   "x": 210864,
+   "z": 36921
   },
   {
    "id": "oruna_the_violet_forest",
@@ -623,8 +623,8 @@
    "r": 2200,
    "h": 0,
    "text": "The leaves were never green.",
-   "x": 235196,
-   "z": 64256
+   "x": 275467,
+   "z": 47085
   },
   {
    "id": "oruna_the_crystal_expanse",
@@ -636,8 +636,8 @@
    "h": 0,
    "text": "It rings, very softly, all night.",
    "biome": "crystal_fields",
-   "x": 22445,
-   "z": 88742
+   "x": 29914,
+   "z": 88973
   },
   {
    "id": "oruna_the_twin_canyons",
@@ -651,8 +651,8 @@
    "len": 1900,
    "ux": 1.0,
    "uz": 0.0,
-   "x": 9047,
-   "z": 59097,
+   "x": 28143,
+   "z": 54400,
    "y": 168
   },
   {
@@ -667,8 +667,8 @@
    "len": 1900,
    "ux": 1.0,
    "uz": 0.0,
-   "x": 9047,
-   "z": 59737,
+   "x": 28143,
+   "z": 55040,
    "y": 168,
    "hidden": true
   },
@@ -681,8 +681,8 @@
    "r": 3000,
    "h": 0,
    "text": "Walk a day. It will still be there.",
-   "x": 306575,
-   "z": 18133
+   "x": 274851,
+   "z": 22060
   },
   {
    "id": "oruna_the_glass_desert",
@@ -694,8 +694,8 @@
    "h": 0,
    "text": "Something very hot happened here, once.",
    "biome": "glass_desert",
-   "x": 286632,
-   "z": 69954
+   "x": 234041,
+   "z": 83660
   },
   {
    "id": "oruna_the_sulfur_basin",
@@ -710,8 +710,8 @@
    "b": "ochre_rock",
    "c": "magma_rock",
    "biome": "sulfur_basin",
-   "x": 245206,
-   "z": 79733
+   "x": 272079,
+   "z": 61099
   },
   {
    "id": "oruna_the_floating_mesas",
@@ -723,8 +723,8 @@
    "h": 0,
    "text": "The cliffs let go of the ground.",
    "biome": "sky_isles",
-   "x": 27373,
-   "z": 50396
+   "x": 28836,
+   "z": 42619
   },
   {
    "id": "oruna_the_redstone_mountains",
@@ -736,8 +736,8 @@
    "h": 0,
    "text": "Rust, piled up to the clouds.",
    "biome": "redstone_mountains",
-   "x": 313736,
-   "z": 124624
+   "x": 61638,
+   "z": 65411
   },
   {
    "id": "oruna_the_silent_plateau",
@@ -748,7 +748,7 @@
    "r": 620,
    "h": 58,
    "text": "No wind, no birds, no answer.",
-   "x": 234195,
+   "x": 233579,
    "z": 18826
   },
   {
@@ -773,7 +773,7 @@
    "r": 1800,
    "h": 0,
    "text": "Night never quite arrives.",
-   "x": 54169,
+   "x": 54092,
    "z": 90821
   },
   {
@@ -785,7 +785,7 @@
    "r": 2000,
    "h": 0,
    "text": "Old water, taking its time.",
-   "x": 220412,
+   "x": 219565,
    "z": 139100
   },
   {
@@ -798,8 +798,8 @@
    "h": 0,
    "text": "The hills have gone green at the edges.",
    "biome": "copper_highlands",
-   "x": 62793,
-   "z": 80965
+   "x": 310502,
+   "z": 112997
   },
   {
    "id": "oruna_the_pale_forest",
@@ -811,8 +811,8 @@
    "h": 0,
    "text": "White trunks, and somebody whispering.",
    "biome": "pale_forest",
-   "x": 204935,
-   "z": 86894
+   "x": 200315,
+   "z": 76576
   },
   {
    "id": "oruna_the_ember_fields",
@@ -824,8 +824,8 @@
    "h": 0,
    "text": "Warm underfoot. Then warmer.",
    "biome": "ember_fields",
-   "x": 252213,
-   "z": 64102
+   "x": 225879,
+   "z": 74189
   },
   {
    "id": "oruna_the_bluewater_basin",
@@ -838,8 +838,8 @@
    "text": "Nobody has explained the colour.",
    "a": "azure_crystal",
    "b": "pale_rock",
-   "x": 226880,
-   "z": 21059
+   "x": 187148,
+   "z": 135481
   },
   {
    "id": "oruna_the_twilight_valley",
@@ -853,8 +853,8 @@
    "len": 1300,
    "ux": 0.7071,
    "uz": 0.7071,
-   "x": 295410,
-   "z": 116308
+   "x": 240740,
+   "z": 65026
   },
   {
    "id": "oruna_the_giant_mushroom_forest",
@@ -866,8 +866,8 @@
    "h": 0,
    "text": "You are the small thing here.",
    "biome": "mushroom_forest",
-   "x": 276314,
-   "z": 46700
+   "x": 54400,
+   "z": 40309
   },
   {
    "id": "oruna_the_glowing_jungle",
@@ -879,8 +879,8 @@
    "h": 0,
    "text": "It lights up when you step on it.",
    "biome": "mushroom_forest",
-   "x": 126164,
-   "z": 93285
+   "x": 132093,
+   "z": 103449
   },
   {
    "id": "oruna_the_glass_leaf_wood",
@@ -892,8 +892,8 @@
    "h": 0,
    "text": "The wind sounds like somebody washing up.",
    "biome": "glassleaf_wood",
-   "x": 315276,
-   "z": 92130
+   "x": 1578,
+   "z": 91822
   },
   {
    "id": "oruna_the_purple_swamp",
@@ -905,8 +905,8 @@
    "h": 0,
    "text": "Roots like fingers, water like wine.",
    "biome": "purple_swamp",
-   "x": 242203,
-   "z": 101601
+   "x": 54708,
+   "z": 57788
   },
   {
    "id": "oruna_the_lantern_meadow",
@@ -918,7 +918,7 @@
    "h": 0,
    "text": "Someone left all the lights on.",
    "biome": "lantern_meadow",
-   "x": 242973,
+   "x": 223800,
    "z": 19519
   },
   {
@@ -930,8 +930,8 @@
    "r": 1600,
    "h": 0,
    "text": "The rain here falls through red.",
-   "x": 302571,
-   "z": 42157
+   "x": 41079,
+   "z": 76345
   },
   {
    "id": "oruna_the_blue_moss",
@@ -943,8 +943,8 @@
    "h": 0,
    "text": "Soft, blue and a little too quiet.",
    "biome": "blue_moss",
-   "x": 196850,
-   "z": 59482
+   "x": 198313,
+   "z": 58712
   },
   {
    "id": "oruna_the_blackwood",
@@ -956,8 +956,8 @@
    "h": 0,
    "text": "Dark at noon.",
    "biome": "blackwood",
-   "x": 148109,
-   "z": 118772
+   "x": 210248,
+   "z": 89974
   },
   {
    "id": "oruna_the_petrified_forest",
@@ -969,8 +969,8 @@
    "h": 0,
    "text": "It was a forest. It is still standing.",
    "biome": "petrified_forest",
-   "x": 307653,
-   "z": 99522
+   "x": 6352,
+   "z": 99291
   },
   {
    "id": "oruna_the_giant_crystal_caves",
@@ -984,8 +984,8 @@
    "y": 50,
    "a": "deep_violet",
    "c": "lumite_crystal",
-   "x": 155809,
-   "z": 113690
+   "x": 159967,
+   "z": 114152
   },
   {
    "id": "oruna_the_hidden_lake",
@@ -1000,8 +1000,8 @@
    "a": "hexstone",
    "b": "water",
    "c": "amber_crystal",
-   "x": 278778,
-   "z": 134249
+   "x": 232809,
+   "z": 109917
   },
   {
    "id": "oruna_the_underground_river",
@@ -1016,8 +1016,8 @@
    "a": "violet_stone",
    "b": "water",
    "c": "azure_crystal",
-   "x": 218487,
-   "z": 32532
+   "x": 209786,
+   "z": 76961
   },
   {
    "id": "oruna_the_glowing_lake",
@@ -1032,8 +1032,8 @@
    "a": "glow_coral",
    "b": "water",
    "c": "azure_crystal",
-   "x": 62254,
-   "z": 91745
+   "x": 62408,
+   "z": 91591
   },
   {
    "id": "oruna_the_great_cavern",
@@ -1047,8 +1047,8 @@
    "y": 52,
    "a": "rust_rock",
    "c": "amber_crystal",
-   "x": 297951,
-   "z": 56402
+   "x": 204935,
+   "z": 56248
   },
   {
    "id": "oruna_the_lava_tunnels",
@@ -1063,8 +1063,8 @@
    "a": "hexstone",
    "b": "magma_rock",
    "c": "amber_crystal",
-   "x": 138561,
-   "z": 93593
+   "x": 86355,
+   "z": 93516
   },
   {
    "id": "oruna_the_impact_basin",
@@ -1077,8 +1077,8 @@
    "text": "Something came down hard.",
    "sharp": true,
    "a": "plum_rock",
-   "x": 84507,
-   "z": 18672
+   "x": 265303,
+   "z": 21521
   },
   {
    "id": "oruna_the_quiet_crater",
@@ -1090,8 +1090,8 @@
    "h": 62,
    "text": "There is something in the middle.",
    "a": "hexstone",
-   "x": 284091,
-   "z": 121929
+   "x": 246977,
+   "z": 122006
   },
   {
    "id": "oruna_the_metal_mountain",
@@ -1103,8 +1103,8 @@
    "h": 104,
    "text": "Compasses give up here.",
    "biome": "copper_highlands",
-   "x": 299491,
-   "z": 100985
+   "x": 306344,
+   "z": 100446
   },
   {
    "id": "oruna_the_great_arch",
@@ -1117,8 +1117,8 @@
    "text": "A door, with no wall.",
    "ux": 0.0,
    "uz": 1.0,
-   "x": 260375,
-   "z": 89512
+   "x": 275159,
+   "z": 89281
   },
   {
    "id": "oruna_the_horizon",
@@ -1129,8 +1129,8 @@
    "r": 260,
    "h": 88,
    "text": "Two moons rise. Sit down for this.",
-   "x": 207861,
-   "z": 34303
+   "x": 82120,
+   "z": 47855
   },
   {
    "id": "oruna_the_seven_falls",
@@ -1143,8 +1143,8 @@
    "text": "Amber leaves, white water.",
    "ux": 1.0,
    "uz": 0.0,
-   "x": 35227,
-   "z": 65488
+   "x": 179448,
+   "z": 67028
   },
   {
    "id": "oruna_the_ember_peak",
@@ -1156,8 +1156,8 @@
    "h": 124,
    "text": "It mutters.",
    "biome": "ember_fields",
-   "x": 254754,
-   "z": 77654
+   "x": 69338,
+   "z": 122160
   },
   {
    "id": "luna_sea_of_tranquility",

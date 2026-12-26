@@ -10,6 +10,7 @@ var nations: Nations
 var friends: Friends
 var commands: Commands
 var loot: Loot
+var lights: NightLights ## what players built, as seen from space at night
 var backend: Backend
 var yard: ShipServer ## ships: placing, calling, boarding
 var station: StationServer ## landing pads, storage hangar, transit
@@ -85,6 +86,7 @@ func _ready() -> void:
 	station = StationServer.new(self)
 	yard.aloft.start()
 	loot = Loot.new(self)
+	lights = NightLights.new(self)
 	backend = Backend.new()
 	backend.server = self
 	add_child(backend)
@@ -330,6 +332,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
 		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back})
+	send(p, "lights", lights.everything())
 	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
 		if q.ready and q.peer != p.peer:
@@ -608,6 +611,7 @@ func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
 
 func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	if not world(b).set_block(x, y, z, id): return false
+	lights.changed(b, x, z, id)
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
@@ -732,6 +736,7 @@ func breath_seconds(p: Dictionary) -> float:
 
 func _slow(dt: float) -> void:
 	station.tick(dt)
+	lights.tick(dt)
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		p.played += dt

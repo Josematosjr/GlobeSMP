@@ -145,7 +145,7 @@
     "id": 22,
     "u": 0.31897,
     "v": 0.705811,
-    "biome": "grassland"
+    "biome": "temperate_forest"
    },
    {
     "id": 23,
@@ -295,7 +295,7 @@
     "id": 47,
     "u": 0.546509,
     "v": 0.243896,
-    "biome": "temperate_forest"
+    "biome": "autumn_forest"
    },
    {
     "id": 48,
@@ -325,7 +325,7 @@
     "id": 52,
     "u": 0.571899,
     "v": 0.266357,
-    "biome": "temperate_forest"
+    "biome": "scrubland"
    },
    {
     "id": 53,
@@ -343,7 +343,7 @@
     "id": 55,
     "u": 0.585083,
     "v": 0.226807,
-    "biome": "grassland"
+    "biome": "temperate_forest"
    },
    {
     "id": 56,
@@ -535,7 +535,7 @@
     "id": 87,
     "u": 0.82605,
     "v": 0.325928,
-    "biome": "cherry_grove"
+    "biome": "temperate_forest"
    },
    {
     "id": 88,
@@ -559,7 +559,7 @@
     "id": 91,
     "u": 0.848999,
     "v": 0.243408,
-    "biome": "autumn_forest"
+    "biome": "grassland"
    },
    {
     "id": 92,
@@ -571,7 +571,7 @@
     "id": 93,
     "u": 0.865601,
     "v": 0.576904,
-    "biome": "savanna"
+    "biome": "canyonlands"
    },
    {
     "id": 94,
@@ -729,7 +729,7 @@
     "id": 19,
     "u": 0.17981,
     "v": 0.748779,
-    "biome": "amber_plains"
+    "biome": "domelands"
    },
    {
     "id": 20,
@@ -921,7 +921,7 @@
     "id": 51,
     "u": 0.670532,
     "v": 0.432861,
-    "biome": "goldleaf_forest"
+    "biome": "domelands"
    },
    {
     "id": 52,
@@ -1023,7 +1023,7 @@
     "id": 68,
     "u": 0.793823,
     "v": 0.721924,
-    "biome": "bloom_thicket"
+    "biome": "domelands"
    },
    {
     "id": 69,
@@ -1119,7 +1119,7 @@
     "id": 84,
     "u": 0.896362,
     "v": 0.328857,
-    "biome": "bloom_thicket"
+    "biome": "domelands"
    },
    {
     "id": 85,

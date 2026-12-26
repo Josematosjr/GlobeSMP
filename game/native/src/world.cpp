@@ -618,6 +618,78 @@ PackedByteArray GlobeWorld::map_image(int w, int h) const {
 	for (auto &t : ts) t.join();
 	return out;
 }
+// The planet from space, four pictures one after the other: colours (3 bytes a pixel), height, what shines by
+// itself in nature, and the lamps of built places. Light that players place comes from the server, see lights.gd.
+PackedByteArray GlobeWorld::sky_image(int w, int h) const {
+	PackedByteArray out;
+	const size_t n = size_t(w) * h;
+	out.resize(int64_t(n) * 6);
+	uint8_t *o = out.ptrw();
+	auto g = gen;
+	std::vector<std::thread> ts;
+	std::atomic<int> row{ 0 };
+	for (int t = std::max(1, int(std::thread::hardware_concurrency()) - 1); t > 0; t--)
+		ts.emplace_back([&] {
+			for (int y; (y = row++) < h;)
+				for (int x = 0; x < w; x++) {
+					float hh;
+					size_t i = size_t(y) * w + x;
+					int l = g->far_sample(int(int64_t(x) * g->W / w), int(int64_t(y) * g->D / h), 0, hh, o + i * 3);
+					o[n * 3 + i] = uint8_t(clampf(hh, 1, 255));
+					o[n * 4 + i] = uint8_t(std::min(255, l * 17));
+				}
+		});
+	for (auto &t : ts) t.join();
+	std::vector<float> sum(n, 0.0f);
+	for (const auto &b : g->builders)
+		b->lights(*g, [&](int x, int z, int l) { if (z >= 0 && z < g->D) sum[size_t(int64_t(z) * h / g->D) * w + size_t(int64_t(x) * w / g->W)] += l; });
+	for (size_t i = 0; i < n; i++) o[n * 5 + i] = uint8_t(255.0f * (1.0f - std::exp(-sum[i] / 90.0f)));
+	return out;
+}
+// Pixels from a sky_image and the light players placed (brightness << 21 | pixel):
+// "ground" RGBA with height in alpha, "glow" RGB on black, "night" RG8 for the globe shader: lamps, nature.
+PackedByteArray GlobeWorld::sky_pixels(const PackedByteArray &sky, const PackedInt32Array &placed, const String &kind) {
+	const bool ground = kind == "ground", glow = kind == "glow";
+	const size_t n = size_t(sky.size()) / 6;
+	const uint8_t *s = sky.ptr();
+	PackedByteArray out;
+	const int bpp = ground ? 4 : glow ? 3 : 2;
+	out.resize(int64_t(n * bpp));
+	uint8_t *o = out.ptrw();
+	if (ground) {
+		for (size_t i = 0; i < n; i++) { memcpy(o + i * 4, s + i * 3, 3); o[i * 4 + 3] = s[n * 3 + i]; }
+		return out;
+	}
+	std::vector<uint8_t> lamp(s + n * 5, s + n * 6);
+	for (int64_t k = 0; k < placed.size(); k++) {
+		const uint32_t v = uint32_t(placed[k]);
+		const size_t i = v & 0x1fffff;
+		if (i < n) lamp[i] = uint8_t(255 - (255 - lamp[i]) * (255 - int(v >> 21)) / 255);
+	}
+	for (size_t i = 0; i < n; i++) {
+		const int l = lamp[i], g = s[n * 4 + i];
+		if (glow) {
+			static const int AMBER[3] = { 255, 190, 105 };
+			for (int k = 0; k < 3; k++) o[i * 3 + k] = uint8_t(std::min(255, l * AMBER[k] / 255 + g * s[i * 3 + k] / 255));
+		} else { o[i * 2] = uint8_t(l); o[i * 2 + 1] = uint8_t(g); }
+	}
+	return out;
+}
+// How much light players have placed in a column where it can be seen from above. Lamps deep in a mine don't count.
+int GlobeWorld::lamps(int cx, int cz) const {
+	auto it = edits.find(ck(cx, cz));
+	if (it == edits.end()) return 0;
+	int sum = 0;
+	for (auto &e : it->second) {
+		const int l = REG[e.second].light;
+		if (l < 6) continue;
+		float h;
+		uint8_t rgb[3];
+		gen->far_sample(wrap_col(cx) * CS + int(e.first & 31), cz * CS + int((e.first >> 5) & 31), 0, h, rgb);
+		if (int(e.first >> 10) >= int(h) - 5) sum += l;
+	}
+	return sum;
+}
 PackedByteArray GlobeWorld::map_tile(int cx, int cz) const {
 	PackedByteArray out;
 	out.resize(768);
@@ -750,6 +822,7 @@ void GlobeWorld::set_edits(int cx, int cz, const PackedInt32Array &p) {
 void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_blocks", "defs"), &GlobeWorld::set_blocks);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_save_ids", "ids"), &GlobeWorld::set_save_ids);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("sky_pixels", "sky", "placed", "kind"), &GlobeWorld::sky_pixels);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("process_memory"), &GlobeWorld::process_memory);
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
@@ -760,7 +833,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
-	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(map_tile, "cx", "cz");
+	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
 	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
 #ifdef GLOBE_DEV

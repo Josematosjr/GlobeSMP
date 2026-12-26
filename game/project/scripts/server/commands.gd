@@ -140,6 +140,7 @@ func run(p: Dictionary, line: String) -> String:
 					w.ensure(x >> 5, z >> 5)
 					for y in range(maxi(1, lo.y), mini(255, hi.y) + 1):
 						if w.set_block(x, y, z, id): ch.append_array(PackedInt32Array([x, y, z, id]))
+					s.lights.changed(p.b, x, z, id)
 			s.send_blocks(p.b, ch)
 			return "Changed %d blocks." % (ch.size() / 4)
 		"tutorial":

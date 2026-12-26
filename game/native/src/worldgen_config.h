@@ -51,6 +51,8 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	g->deep = U(c, "deep"); g->gravel = U(c, "gravel"); g->clay = U(c, "clay"); g->cave_pool = U(c, "cave_pool");
 	g->pool_y = c.get("pool_y", 14);
 	g->has_liquid = g->water != 0;
+	const int sea = c.get("sea_rgb", 0x2b62ae);
+	for (int k = 0; k < 3; k++) g->sea_rgb[k] = float((sea >> (16 - 8 * k)) & 255);
 	PackedByteArray lay = c.get("layout", PackedByteArray());
 	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
 	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
