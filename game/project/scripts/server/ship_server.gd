@@ -90,7 +90,6 @@ const LOAD_TIME := 2500 ## ms to wait for the land along the way. Where it isn't
 
 ## Asks for the land around both ends of the flight and along the way it comes in, all at once and off the main thread.
 func _load_way(k: Dictionary, ship: Dictionary, b: int) -> void:
-	var w: GlobeWorld = s.world(b)
 	var pl: Dictionary = Data.planets[b]
 	var want := {}
 	for e in [[k.to, Ferry.LOAD]] + ([[ship.pos, Ferry.LOAD_FROM]] if ship.b == b else []):
@@ -106,8 +105,7 @@ func _load_way(k: Dictionary, ship: Dictionary, b: int) -> void:
 			var at: Vector2 = Vector2(k.to[0], k.to[2]) + lane / far * d + lane.orthogonal() / far * side
 			want[Vector2i(int(floor(at.x)) >> 5, int(floor(at.y)) >> 5)] = true
 		d += 16.0
-	k.land = want.keys().filter(func(c: Vector2i) -> bool: return c.y >= 0 and c.y < int(pl.depth) >> 5 and not w.is_loaded(c.x << 5, c.y << 5))
-	for c: Vector2i in k.land: w.request(c.x, c.y)
+	k.land = s.hold_land(b, want.keys())
 
 func _loaded(k: Dictionary, b: int) -> bool:
 	if b < 0 or Time.get_ticks_msec() - k.since > LOAD_TIME: return true

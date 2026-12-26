@@ -45,8 +45,8 @@ func _status() -> String:
 		Flight.GROUND: return "LANDED"
 		Flight.LIFT: return "LIFTING OFF"
 		Flight.LAND: return "LANDING"
-	if f.auto.on: return ("ARRIVING AT " if f.auto.stopping else "FLYING TO ") + Space.planet(f.auto.to).name.to_upper()
-	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON OR THE STATION"
+	if f.auto.on: return ("ARRIVING AT " if f.auto.stopping else "FLYING " if f.auto.to == Autopilot.HOME else "FLYING TO ") + Autopilot.title(f.auto.to).to_upper()
+	if f.auto.holding: return "LOCKING ON" if f.auto.seen != "" else "AIM AT A PLANET, A MOON, THE STATION OR HOME"
 	if f.warned > 0.4: return "TERRAIN"
 	if p.fx.warp > 0.35: return "WARP"
 	if p.fx.heat > 0.3: return "ENTERING THE ATMOSPHERE" if p.vel.y < 0 else "LEAVING THE ATMOSPHERE"
@@ -119,6 +119,7 @@ func _draw() -> void:
 			for e in [-0.2, 0.2]: draw_line(o + Vector2.from_angle(s + e) * r, o + Vector2.from_angle(s + e) * (r - 9), Color(LINE, 0.55), 2.0, true)
 		_reticle()
 		if p.pilot:
+			_home()
 			_target()
 			_pad()
 	# what the ship is doing
@@ -148,19 +149,38 @@ func _reticle() -> void:
 	var s: Vector2 = p.flight.stick
 	if s.length() > 0.05: draw_circle(o + Vector2(s.x, -s.y) * r * 1.4, 3.0, Color(WARM, 0.8))
 
+## The little house that says where home is. Aim at it and hold the key to fly there.
+func _home() -> void:
+	if p.flight.mode != Flight.FLY: return
+	var a: Autopilot = p.flight.auto
+	var at := _on_screen(a.mark())
+	if at == Vector2.INF: return
+	var k := 1.0 if a.seen == Autopilot.HOME or a.to == Autopilot.HOME else 0.8
+	draw_circle(at, 21.0, Color(0.04, 0.063, 0.14, 0.62 * k))
+	draw_arc(at, 21.0, 0, TAU, 32, Color(LINE, 0.5 * k), 1.5, true)
+	draw_texture_rect(Glyph.tex("home"), Rect2((at - Vector2(13.5, 16)).round(), Vector2(27, 33)), false, Color(1, 1, 1, k))
+	_word(Vector2(at.x - 80, at.y + 39), Ui.dist_text(a.home_far()), 13, Color(TEXT, k), HORIZONTAL_ALIGNMENT_CENTER, 160)
+
+## Where a direction is on the screen, INF when it is behind.
+func _on_screen(dir: Vector3) -> Vector2:
+	var cam: Camera3D = p.view.cam
+	var at: Vector3 = cam.position + dir * 1000.0
+	return Vector2.INF if dir == Vector3.ZERO or cam.is_position_behind(at) else cam.unproject_position(at)
+
 ## A place the ship can fly to by itself: brackets around it, and a ring that fills while R is held.
 func _target() -> void:
 	var a: Autopilot = p.flight.auto
 	var id: String = a.to if a.on else a.seen
 	if id == "" or p.flight.mode != Flight.FLY: return
 	var cam: Camera3D = p.view.cam
-	var pl: Dictionary = Space.planet(id)
-	var rel := Space.diff(Space.POS[id], p.view.eye_space)
-	var dist := rel.length()
-	var at: Vector3 = cam.position + p.view.to_local.basis * (rel / dist) * 1000.0
-	if cam.is_position_behind(at): return
-	var o := cam.unproject_position(at)
-	var wide := tan(asin(clampf(Autopilot.size(pl) / dist, 0.0, 0.99))) / tan(deg_to_rad(cam.fov) / 2) * size.y / 2
+	var o := _on_screen(a.mark())
+	var wide := 16.0
+	if id != Autopilot.HOME:
+		var rel := Space.diff(Space.POS[id], p.view.eye_space)
+		var dist := rel.length()
+		o = _on_screen(p.view.to_local.basis * (rel / dist))
+		wide = tan(asin(clampf(Autopilot.size(Space.planet(id)) / dist, 0.0, 0.99))) / tan(deg_to_rad(cam.fov) / 2) * size.y / 2
+	if o == Vector2.INF: return
 	var r := clampf(wide + 14.0, 30.0, size.y * 0.36)
 	var c := WARM if a.holding or a.on else LINE
 	var turn := Time.get_ticks_msec() * 0.0006 if a.on else 0.0
@@ -172,8 +192,8 @@ func _target() -> void:
 			var d := Vector2.from_angle(i * PI / 2 + PI / 4 + (1.0 - a.lock) * 1.2)
 			draw_line(o + d * (r + 16.0 + 50.0 * (1.0 - a.lock)), o + d * (r + 30.0 + 50.0 * (1.0 - a.lock)), Color(WARM, a.lock), 3.0, true)
 	if not a.on and not a.holding:
-		var y := minf(o.y + r + 30.0, size.y - 90.0)
-		var t := "Hold to fly to %s" % pl.name
+		var y := minf(o.y + r + (48.0 if id == Autopilot.HOME else 30.0), size.y - 90.0)
+		var t := "Hold to fly %s" % ("home" if id == Autopilot.HOME else "to " + Autopilot.title(id))
 		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var x := o.x - (w + 34.0) / 2
 		x += Keys.draw(self, Vector2(x, y - 17), "R", 24.0, 1.0) + 8.0
