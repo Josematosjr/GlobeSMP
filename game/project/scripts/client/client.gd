@@ -37,7 +37,7 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
 var tuner := Tuner.new()
@@ -91,6 +91,7 @@ func _ready() -> void:
 		join(Main.arg("--join"))
 	else: main_menu()
 	if "--bench" in OS.get_cmdline_user_args(): bench()
+	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
 
 # ------------------------------------------------------------------ settings

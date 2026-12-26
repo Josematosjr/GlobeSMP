@@ -2,7 +2,9 @@
 uniform sampler2DArray tex : source_color, filter_nearest_mipmap, repeat_enable;
 global uniform vec3 g_ambient;
 global uniform float g_sun_vis;
+global uniform float g_ambient_side;
 global uniform float g_time;
+#include "res://shaders/air.gdshaderinc"
 #include "res://shaders/held.gdshaderinc"
 #ifdef SIMPLE // all light is worked out at the corners
 global uniform vec3 g_sun_dir;
@@ -12,6 +14,11 @@ varying vec3 lit;
 varying flat float layer;
 varying vec2 uvc;
 varying vec3 shade; // corner, sky, lamp
+varying vec4 hz; // air in front of it: colour and amount
+varying vec3 amb; // soft light from the sky, by the way a face looks
+#ifndef SIMPLE
+varying vec3 wp;
+#endif
 const vec3 N[8] = vec3[](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1), vec3(0,1,0), vec3(0,1,0));
 
 void unpack_block(vec3 v, vec4 c0, out vec3 n, out int face, out float la, out vec2 u, out vec3 sh) {
@@ -25,6 +32,16 @@ void unpack_block(vec3 v, vec4 c0, out vec3 n, out int face, out float la, out v
 	else if (face < 6) u = vec2(face == 4 ? v.x : -v.x, -v.y);
 	else u = vec2(face == 7 ? 1.0 : 0.0, -v.y);
 }
+// Air and soft light, worked out at the corners. w: position in the view's frame, n: normal
+vec3 soft_light(vec3 n) {
+	float to = max(dot(n, normalize(vec3(g_sun.x, 0.15, g_sun.z))), 0.0);
+	return g_ambient * (0.86 + 0.2 * n.y) + (g_side + g_hor) * 0.1 * to * g_ambient_side;
+}
+#ifdef SIMPLE
+#define SURROUND(w, n) hz = air_between(w - CAMERA_POSITION_WORLD, CAMERA_POSITION_WORLD.y); amb = soft_light(n);
+#else
+#define SURROUND(w, n) hz = air_between(w - CAMERA_POSITION_WORLD, CAMERA_POSITION_WORLD.y); amb = soft_light(n); wp = w;
+#endif
 // How much a pixel shines by itself is kept in its alpha: 1 is not at all, 0.5 is fully.
 float shine(float a) { return clamp(2.0 - a * 2.0 - 0.02, 0.0, 1.0); }
 #ifndef SIMPLE
@@ -53,11 +70,12 @@ vec4 natural(float far) {
 #endif
 vec3 indirect() {
 	float s = shade.y * shade.y;
-	return (g_ambient * s + lamp_light(shade.z) + vec3(0.031, 0.035, 0.050)) * mix(0.42, 1.0, shade.x);
+	return (amb * s + lamp_light(shade.z) + vec3(0.031, 0.035, 0.050)) * mix(0.42, 1.0, shade.x);
 }
 #ifdef SIMPLE
-vec3 sunshine(vec3 n, float soft) {
-	return mix(max(dot(n, g_sun_dir), 0.0), 0.75, soft) * smoothstep(0.75, 1.0, shade.y) * mix(0.7, 1.0, shade.x) * g_sun_light;
+vec3 sunshine(vec3 n, float soft, float sunny) {
+	return mix(max(dot(n, g_sun_dir), 0.0), 0.75, soft) * smoothstep(0.75, 1.0, shade.y) * mix(0.7, 1.0, shade.x) * g_sun_light * sunny;
 }
-vec3 all_light(vec3 n, float soft) { return indirect() + sunshine(n, soft); }
+vec3 all_light(vec3 n, float soft) { return indirect() + sunshine(n, soft, 1.0); }
+vec3 all_light_at(vec3 n, float soft, vec3 w) { return indirect() + sunshine(n, soft, cloud_shade(w)); }
 #endif

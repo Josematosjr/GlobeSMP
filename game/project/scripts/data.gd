@@ -2,7 +2,7 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 3 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.3.0"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
@@ -339,7 +339,9 @@ func world_settings(planet: String) -> Dictionary:
 		if o.get("biomes") != null:
 			mask = 0
 			for b in o.biomes: mask |= 1 << int(bi[b])
-		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "biomes": mask})
+		var hosts := {}
+		for h in o.get("hosts", {}): hosts[bid(h)] = bid(o.hosts[h])
+		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "wall": float(o.get("wall", 0.0)), "hosts": hosts, "biomes": mask})
 	cfg.ores = ores
 	cfg.sites = sites[planet]
 	cfg.bands = bs.size() - bs.filter(func(b): return b.get("only", false)).size()

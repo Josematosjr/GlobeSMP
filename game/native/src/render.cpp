@@ -34,6 +34,8 @@ void Pool::step_back() {
 
 // Positions become 16 bit numbers inside a fixed box. 51 divides 65535, so whole blocks land exactly on a step.
 static const AABB NEAR_BOX(Vector3(-9, -9, -9), Vector3(51, 51, 51));
+constexpr int ROOT = 128; // blocks per cell of the largest distant tiles
+constexpr int COARSE = 256; // the same tiles with a quarter of the cells
 static AABB lod_box(int step) { return AABB(Vector3(-9.0f * step, -386, -9.0f * step), Vector3(51.0f * step, 771, 51.0f * step)); }
 static void pack_geo(const Geo &g, const AABB &box, PackedByteArray &v, PackedByteArray &a, PackedByteArray &ix, Vector3 &lo, Vector3 &hi) {
 	const size_t n = g.pos.size() / 3;
@@ -398,7 +400,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 		n.tris = r.s.indices / 3;
 		if (!r.s.indices) continue;
 		n.mesh = rs->mesh_create();
-		upload(n.mesh, r.s, lod_box(n.step), mats[3]);
+		upload(n.mesh, r.s, lod_box(std::min(n.step, ROOT)), mats[3]);
 		n.inst = rs->instance_create2(n.mesh, scenario);
 		rs->instance_set_layer_mask(n.inst, GROUND_LAYER);
 		rs->instance_geometry_set_cast_shadows_setting(n.inst, RenderingServer::SHADOW_CASTING_SETTING_OFF);
@@ -468,16 +470,19 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 			for (LodDraw &d : lod_list) d.n->used = frame - 1;
 			std::vector<LodDraw> before;
 			before.swap(lod_list);
-			const int root = 128, size = LN * root;
+			const int root = ROOT, size = LN * root;
 			int r = int(lod_radius / size) + 1;
 			int rx = int(std::floor(double(pax) / size)), rz = int(std::floor(double(paz) / size));
 			float alt = std::max(0.0f, p.y - 120.0f);
+			const bool high = alt > size * 4.5f * lod_detail; // from here on, a quarter of the pieces looks the same
 			for (int z = -r; z <= r; z++)
 				for (int x = -r; x <= r; x++) {
 					double cx = (rx + x + 0.5) * size - double(pax), cz = (rz + z + 0.5) * size - double(paz);
 					if (rz + z < 0 || int64_t(rz + z) * size >= gen->D) continue;
 					if (cx * cx + cz * cz > (lod_radius + size * 0.7) * (lod_radius + size * 0.7)) continue;
-					lod_visit(root, rx + x, rz + z, pax, paz, alt);
+					if (lod_visit(high ? COARSE : root, rx + x, rz + z, pax, paz, alt)) continue;
+					auto other = lods.find(lod_key(high ? root : COARSE, imod(rx + x, gen->W / size), rz + z)); // until it is made, what is there stays
+					if (other != lods.end() && other->second.ready) lod_visit(high ? root : COARSE, rx + x, rz + z, pax, paz, high ? 1e5f : alt);
 				}
 			std::unordered_set<LodR *> now;
 			for (LodDraw &d : lod_list) now.insert(d.n);
@@ -498,7 +503,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 
 // ---------------------------------------------------------------- distant terrain
 bool GlobeWorld::lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, float alt) {
-	const int size = LN * step;
+	const int size = LN * std::min(step, ROOT);
 	uint64_t key = lod_key(step, imod(tx, gen->W / size), tz);
 	LodR &n = lods[key];
 	n.used = frame;
@@ -513,8 +518,8 @@ bool GlobeWorld::lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, f
 			Geo o;
 			LodResult r;
 			r.key = key;
-			mesh_lod(*g, ax, tz, step, o, r.lo, r.hi);
-			pack_lod(o, step, r.s);
+			mesh_lod(*g, ax, tz, std::min(step, ROOT), o, r.lo, r.hi, step == COARSE ? LN / 2 : LN);
+			pack_lod(o, std::min(step, ROOT), r.s);
 			std::lock_guard<std::mutex> l(s->m);
 			s->lods.push_back(std::move(r));
 		});
@@ -524,7 +529,7 @@ bool GlobeWorld::lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, f
 	double dx = std::max(0.0, std::fabs(double(tx) * size + size / 2 - double(pax)) - size / 2);
 	double dz = std::max(0.0, std::fabs(double(tz) * size + size / 2 - double(paz)) - size / 2);
 	double d = std::sqrt(dx * dx + dz * dz + double(alt) * alt);
-	bool split = step > 4 && d < size * 1.6 * lod_detail;
+	bool split = step > 4 && step != COARSE && d < size * 1.6 * lod_detail;
 	if (split) {
 		bool ok = true;
 		for (int k = 0; k < 4; k++) {

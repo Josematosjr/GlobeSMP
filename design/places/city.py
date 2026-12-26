@@ -294,6 +294,21 @@ class Ground:
         self.lay(self.walk, pave); self.lay(self.road, block)
         self.taken |= self.road | self.walk
 
+    def relief(self, hills, xs, zs, half=6, soft=26):
+        """Raises hills under the city. xs, zs: the middles of the streets, which stay level across and take the slope along them. hills(x, z) -> height."""
+        def snap(q, roads):
+            px, py = [-20.0], [-20.0]
+            for c in roads: px += [c - half, c + half]; py += [c, c + 0.01]
+            return np.interp(q, px + [q.max() + 60], py + [q.max() + 60])
+        up = np.clip((self.rim - 8) / soft, 0, 1)
+        self.H = H = np.where(self.town, np.round(hills(snap(self.X, xs), snap(self.Z, zs)) * up), 0).astype(int) + self.S
+        for y in range(self.S, H.max() + 1): self.a.v[:, y][self.town & (H > y)] = self.p.num("stone"); self.a.v[:, y][self.town & (H == y)] = self.p.num("grass_block")
+        return H
+
+    def top(self, mask, name, up=0):
+        """Like lay, on a city with hills."""
+        i, k = np.nonzero(mask & self.town); self.a.v[i, self.H[i, k] + up, k] = self.p.num(name)
+
     def take(self, x, z, w, d, m=1): self.taken[max(0, x - m):x + w + m, max(0, z - m):z + d + m] = True
 
     def free(self, x, z, w, d): return x > 1 and z > 1 and x + w < self.W - 1 and z + d < self.D - 1 and not self.taken[x:x + w, z:z + d].any()
@@ -315,3 +330,19 @@ class Ground:
             draw(x, z, q, t, f[0] if f else "s", n); self.take(x, z, q, t, gap); n += 1
             if n >= most: break
         return n
+
+
+def mounds(*list_):
+    """Round hills for Ground.relief, each (x, z, height, radius)."""
+    def f(x, z):
+        h = 0
+        for cx, cz, t, q in list_: h = np.maximum(h, t * (0.5 + 0.5 * np.cos(np.pi * np.clip(np.hypot(x - cx, z - cz) / q, 0, 1))))
+        return h
+    return f
+
+
+def front(a, x, z, w, d, face):
+    """Lets a house be drawn once and look any way: box(u0, y0, v0, u1, y1, v1, name) with u along the street and v into the plot. Also returns the turn itself."""
+    T = {"n": lambda u, v: (x + u, z + v), "s": lambda u, v: (x + w - 1 - u, z + d - 1 - v), "w": lambda u, v: (x + v, z + w - 1 - u), "e": lambda u, v: (x + d - 1 - v, z + u)}[face]
+    def box(u0, y0, v0, u1, y1, v1, name): p, q = T(u0, v0), T(u1, v1); a.box(min(p[0], q[0]), y0, min(p[1], q[1]), max(p[0], q[0]), y1, max(p[1], q[1]), name)
+    return box, T
