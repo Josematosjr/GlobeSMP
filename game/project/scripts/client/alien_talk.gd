@@ -77,6 +77,7 @@ func _ask() -> void:
 		"bounty": if part.c.part("bounty"): o.append(["I want to put a price on somebody.", func(): var q = part.c.part("bounty"); close(); q.open(), true])
 		"shop": o.append(["What do you buy and sell?", _trade, true])
 		"way": o.append(["Which way is...", _places, true])
+		"around": o.append(["What is worth seeing around here?", _around, true])
 		"dance": o.append(["Play something loud!", _loud, true])
 	for i in card.ask.size(): if not asked.has(i): o.append([card.ask[i][0], _answer.bind(i)])
 	for q in part.c.parts: for l in q.ask(part.info(who.who)): o.append([l[0], _more.bind(l[1])] + l.slice(2))
@@ -98,7 +99,7 @@ func _answer(i: int) -> void:
 func _trade() -> void:
 	var i: int = who.who.i
 	close()
-	Net.act("aliens_trade", [i])
+	Net.act("aliens_trade", [i, who.who.where])
 
 func _shop() -> Node: ## the wardrobe part, if this version has it
 	var w: Node = part.c.get_node_or_null("part_wardrobe")
@@ -114,6 +115,28 @@ func _places() -> void:
 	for id in ["concourse", "market", "promenade", "deck", "atrium", "transit", "workshops"]:
 		var p := Station.place(id)
 		o.append([p.name, func(): _show(id)])
+	o.append(["Never mind.", func(): say("Ask any time."); _ask()])
+	_options(o)
+
+## A guide in a town: the shops, and the closest places outside.
+func _around() -> void:
+	var at: Dictionary = part.info(who.who)
+	var p: Dictionary = Data.planets[at.b]
+	var list := []
+	for q in Data.places[p.id]:
+		if q.id == at.where or Data.places_off.has(q.id): continue
+		var d := Vector2(Space.wrap_dx(p, q.x - at.pos.x), q.z - at.pos.z)
+		list.append([d.length(), q, d])
+	list.sort_custom(func(x, y): return x[0] < y[0])
+	say("Plenty, if you like walking. Pick one and I will show you the way.")
+	var o := []
+	for l in list.slice(0, 4):
+		var d: Vector2 = l[2]
+		var side: String = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][posmod(roundi(atan2(d.y, d.x) / (PI / 4)), 8)]
+		o.append(["%s, %s %s" % [l[1].name, Ui.dist_text(l[0]), side], func():
+			part.point_at(l[1].name, [float(l[1].x), at.pos.y + 10.0, float(l[1].z)])
+			say("%s. %s" % [l[1].name, l[1].text if str(l[1].get("text", "")) != "" else "You will know it when you see it."])
+			_ask()])
 	o.append(["Never mind.", func(): say("Ask any time."); _ask()])
 	_options(o)
 
