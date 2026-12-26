@@ -8,6 +8,7 @@ class Quiet: ## the real server, but it writes down what it would send
 	var sent := []
 	func send(p: Dictionary, k: String, d: Variant = null) -> void: sent.append([p.peer, k, d])
 	func broadcast(k: String, d: Variant) -> void: sent.append([0, k, d])
+	func send_to(to: Array, k: String, d: Variant) -> void: for q in to: sent.append([q, k, d])
 
 var s: Quiet
 var life: ServerPart
@@ -427,7 +428,7 @@ static func _finds(ok: Callable) -> void:
 	var kinds := {}
 	for k in Data.animals:
 		if k.id.begins_with("t_"): continue
-		if k.drops.is_empty(): bad.append(k.id + " leaves nothing")
+		if k.drops.is_empty() and not k.biomes.is_empty(): bad.append(k.id + " leaves nothing") # rare guests of an event live nowhere: they are there to be seen, not hunted
 		if k.drops.size() > (5 if k.body == "person" else 3): bad.append("%s leaves %d kinds" % [k.id, k.drops.size()])
 		for q in k.drops: kinds[q.item] = true
 	ok.call("every creature leaves something, and never a heap", bad.is_empty(), str(bad))
