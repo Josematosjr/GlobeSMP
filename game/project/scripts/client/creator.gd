@@ -38,7 +38,7 @@ func setup(client, done_text: String) -> void:
 	_stage()
 	menu = Kit.col([], 4)
 	var left := Kit.panel(12)
-	left.add_child(Kit.sized(Kit.col([Kit.head("YOUR CHARACTER", 15), menu, Kit.label("Drag to turn, scroll to zoom", 12, Kit.DIM)], 14), 190))
+	left.add_child(Kit.sized(Kit.col([Kit.head("YOUR CHARACTER", 15), menu, KeyText.make("[pad:rs] Turn and zoom" if Controls.pad else "Drag to turn, scroll to zoom", 12, Kit.DIM)], 14), 190))
 	head = Kit.head("", 17)
 	side = Kit.col([], 14)
 	note = Kit.label("", 13, Kit.DIM, true)
@@ -55,6 +55,7 @@ func setup(client, done_text: String) -> void:
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.add_child(line)
 	add_child(frame)
+	menu.set_meta("turn", func(by: int): _open(pages[posmod(pages.find(page) + by, pages.size())]))
 	_open(page)
 	_show()
 
@@ -117,8 +118,16 @@ func _process(dt: float) -> void:
 	cam.h_offset = 0.056 * at.z # between the two panels
 	avatar.rotation.y = lerp_angle(avatar.rotation.y, spin, 1.0 - exp(-14.0 * dt))
 	# the eyes follow the mouse a little
-	var m := get_local_mouse_position() / size - Vector2(0.43, 0.4)
+	var m := Controls.mouse(self) / size - Vector2(0.43, 0.4)
 	avatar.animate(dt, Avatar.STAND, clampf(-m.y * 0.5, -0.3, 0.3), {"head": clampf(-m.x * 0.7 - wrapf(spin, -PI, PI) * 0.35, -0.7, 0.7)})
+
+## The right stick turns the person and goes closer.
+func pad_sticks(_ls: Vector2, rs: Vector2, dt: float) -> bool:
+	spin += rs.x * dt * 3.2
+	zoom = clampf(zoom + rs.y * dt, 0.55, 1.7)
+	return false
+
+func pad_help() -> String: return "[pad:rs] Turn"
 
 func _close_up() -> bool: return page in ["Species", "Face", "Eyes", "Markings", "Hair"]
 

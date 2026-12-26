@@ -50,6 +50,15 @@ func closed(_p: Dictionary, _key: String) -> void: pass ## and no longer does, a
 func burning(_key: String, _on: bool) -> void: pass ## a furnace starts or stops smelting. After a start of the server it is called once for every furnace, so a picture that was saved while it burned can be put right. s.lit knows them all.
 func dress(_p: Dictionary, _png: PackedByteArray) -> bool: return true ## the game sent this character picture. False: the player keeps the one they have. A new player (not p.started) chooses freely.
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.
+func serve(_p: Dictionary, _stand: Trade.Stand, _what: String, _args: Array) -> bool: return false ## a player asks for a service of the shop they stand at (its "does"). They are near and the shop offers it. Money: s.part("trade").charge(p, cost, why). True: it was yours.
 func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
 func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
+func versus(_p: Dictionary, _q: Dictionary) -> int: return 0 ## may player p hurt player q? 0 no opinion, 1 yes (a bounty), -1 no; 2 and -2 only for matches, they win over everything. One no beats one yes. With no opinion both must have switched it on and stand on free land. Keep it fast.
+func soften(_p: Dictionary, n: float, _why: String, _by: Dictionary) -> float: return n ## what is left of this damage, after shield and armor. 0: nothing happens.
+func downed(_p: Dictionary, _by: Dictionary, _why: String) -> bool: return false ## no health left. True: this part takes care of it, they keep standing where they are with full health and nobody counts it.
+func felled(_p: Dictionary, _by: Dictionary, _why: String) -> void: pass ## and nobody did, so they lose and wake up elsewhere. They are still where it happened. by: see CONTRACTS.md, {} when nobody was to blame.
+func frame(_dt: float) -> void: pass ## every frame of the server, only for things that fly. Everything else belongs in step or slow.
+func in_way(_b: int, _from: Array, _dir: Vector3, _far: float, _shot: Dictionary) -> Dictionary: return {} ## does a shot meet something of this part within far blocks? {"dist", "what"}: then shot_hit(what, ...) is called. Asked 20 times a second for every shot. b is -1 in space.
+func shot_hit(_what: Variant, _shot: Dictionary, _at: Array) -> void: pass ## shot.hit is the damage, shot.by who, shot.kind what
+func boom(_b: int, _pos: Array, _r: float, _what: String, _by: Dictionary) -> void: pass ## something burst: "fire", "plasma", "pulse" (stops machines for 5 seconds) or "smoke". Players and creatures are taken care of.
 func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd
