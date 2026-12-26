@@ -169,6 +169,13 @@ for k in range(700):
     elif k % 4 == 0: a.palm(x, S + 1, z, 9, k)
     elif k % 4 == 1: a.cyl(x, S + 1, z, 1.3, S + 2, "oak_leaves"); a.cone(x, S + 3, z, 1.6, S + 6, "oak_leaves", 0.3)
     else: a.tree(x, S + 1, z, 0.8 + r.random() * 0.4, "oak_log", "oak_leaves", k)
+jg = (np.hypot((X - 60) / 52, (Z - 176) / 62) < 1) & ~water & ~path & g.town                                    # the jungle round the river, planted thick
+for k in range(900):
+    x, z = int(r.integers(12, 110)), int(r.integers(116, 238))
+    if not jg[x, z] or a.v[x, S, z] != V("grass_block") or a.v[x, S + 1, z] > 1 or 54 < x < 66 and 168 < z < 208: continue
+    if k % 5 == 0 and not (a.v[x - 1:x + 2, S + 1:S + 14, z - 1:z + 2] > 1).any(): (a.palm(x, S + 1, z, int(r.integers(9, 15)), k) if k % 2 else a.tree(x, S + 1, z, 0.9 + r.random() * 0.7, "mangrove_log", "mangrove_leaves", k))
+    elif k % 5 == 1: a.cyl(x, S + 1, z, 1.2 + r.random(), S + 1 + k % 2, "mangrove_leaves") if not path[x - 3:x + 4, z - 3:z + 4].any() and not water[x - 3:x + 4, z - 3:z + 4].any() and (a.v[x - 3:x + 4, S + 1:S + 3, z - 3:z + 4] < 2).all() else None
+    else: a.box(x, S + 1, z, x, S + 1, z, "big_fern" if k % 3 else "tall_grass")
 bed = g.town & (hub > 47) & (hub < 51) & ~path & (a.v[:, S] == V("grass_block")) & (a.v[:, S + 1] < 2); n = np.broadcast_to(((ang * 14).astype(int)) % 5, bed.shape)
 for i, f_ in enumerate(("tulip", "poppy", "lavender", "daisy", "bluebell")): a.v[:, S + 1][bed & (n == i)] = V(f_)
 a.swap("path_stones", "grass_block", 0.10, 6, 3, (slice(0, W), slice(S, S + 1), slice(0, D))); a.vines(0.004, 5, 8, (slice(0, W), slice(S + 1, S + 40), slice(0, D)))
