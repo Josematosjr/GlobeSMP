@@ -3,9 +3,11 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Account, ApiError, checkBackendUrl, testAddress } from './account.js';
+import { SIMPLE, afterwards, noted, noteFile } from './safestart.js';
 import { Updater, UpdateError, hashFile, newer, writeAtomic } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +25,7 @@ if (!app.requestSingleInstanceLock()) app.exit(0);
 
 let win = null, account, game, launcherUpdate, child = null, job = null, launcherReady = null, quitting = false;
 let update = { phase: 'checking' };
+let notice = null; // how the game ended last time, if it ended badly
 const send = (channel, value) => { if (win && !win.isDestroyed()) win.webContents.send(channel, value); };
 const setUpdate = (u) => { update = u; send('update', u); };
 
@@ -77,13 +80,13 @@ async function checkForUpdate() {
   try {
     const latest = await game.latest();
     if (job) return;
-    if (!latest) return setUpdate({ phase: have ? 'ready' : 'none', installed: describe(have) });
-    if (have && latest.manifest.build === have.build) return setUpdate({ phase: 'ready', installed: describe(have) });
+    if (!latest) return setUpdate({ phase: have ? 'ready' : 'none', installed: describe(have), message: notice });
+    if (have && latest.manifest.build === have.build) return setUpdate({ phase: 'ready', installed: describe(have), message: notice });
     setUpdate({ phase: 'available', installed: describe(have), next: describe(latest.manifest) });
     if (have) install(); // updates are automatic; the first download waits for a click because it's big
   } catch (e) {
     const message = e instanceof UpdateError ? e.message : "Can't check for updates right now.";
-    setUpdate({ phase: have ? 'ready' : 'error', installed: describe(have), message, offline: !(e instanceof UpdateError) });
+    setUpdate({ phase: have ? 'ready' : 'error', installed: describe(have), message: notice ?? message, offline: !(e instanceof UpdateError) });
   }
 }
 
@@ -130,6 +133,11 @@ function gameEnv() {
   return env;
 }
 
+// The build that crashed before its own code ran, most likely in the graphics driver. An update gets a normal start again.
+const simpleFile = () => path.join(app.getPath('userData'), 'simple-graphics.json');
+const simpleBuild = async () => { try { return JSON.parse(await fs.readFile(simpleFile(), 'utf8')).build; } catch { return null; } };
+const setSimple = (build) => (build ? writeAtomic(simpleFile(), JSON.stringify({ build })) : fs.rm(simpleFile(), { force: true })).catch((e) => console.error('simple graphics:', e.message));
+
 async function play() {
   if (child || job) throw new ApiError(0, 'busy', 'Globe is already starting.');
   const m = await game.installed();
@@ -142,15 +150,21 @@ async function play() {
     }
     const p = await account.call('POST', '/v1/play', {});
     const exe = game.exePath(m);
-    child = spawn(exe, [], {
+    const simple = (await simpleBuild()) === m.build, started = Date.now(), env = gameEnv();
+    notice = null;
+    child = spawn(exe, simple ? SIMPLE : [], {
       cwd: game.versionDir(m), stdio: 'ignore', detached: true,
-      env: { ...gameEnv(), GLOBE_LAUNCHED: '1', GLOBE_SERVER: p.address, GLOBE_SERVER_ID: p.server_id, GLOBE_PLAY_TOKEN: p.play_token,
+      env: { ...env, GLOBE_LAUNCHED: '1', GLOBE_SERVER: p.address, GLOBE_SERVER_ID: p.server_id, GLOBE_PLAY_TOKEN: p.play_token,
         GLOBE_PLAYER_ID: p.player_id, GLOBE_PLAYER_NAME: p.username, GLOBE_BUILD: String(m.build) },
     });
-    const started = Date.now();
-    const ended = (message) => { child = null; send('game', { running: false, message }); win?.restore(); checkForUpdate(); };
+    const ended = (message) => { child = null; notice = message; send('game', { running: false, message }); win?.restore(); checkForUpdate(); };
     child.once('error', (e) => ended(`Globe couldn't start (${e.code ?? e.message}). Try repairing the files in Settings.`));
-    child.once('exit', (code) => ended(code ? (Date.now() - started < 15000 ? "Globe closed while starting. Try repairing the files in Settings." : 'Globe closed unexpectedly.') : null));
+    child.once('exit', async (code, signal) => {
+      const ms = Date.now() - started, ran = await noted(noteFile(platform, env, os.homedir()), started - 1000);
+      const next = afterwards({ code, signal, ms, ran, simple });
+      if (next.simple !== simple) await setSimple(next.simple && m.build);
+      ended(next.message);
+    });
     child.once('spawn', () => { send('game', { running: true }); win?.minimize(); });
     child.unref();
   } finally { job = null; }

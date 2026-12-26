@@ -22,6 +22,7 @@ const RUNS := [
 ]
 const PLACES := [[72820.0, 41600.0], [190300.0, 47700.0], [165100.0, 43300.0], [120000.0, 60000.0], [256.5, 283.0], [72820.0, 41600.0], [92857.0, 43336.0]] # the last: an avenue in New York
 const FOREST := 5
+const CITY := 6
 
 var c ## the client
 var quick := false
@@ -79,6 +80,8 @@ func _input(e: InputEvent) -> void:
 func _one(r: Array, vp: RID) -> void:
 	var v: View = c.view
 	var place: Array = PLACES[r[2]]
+	var at := preload("res://scripts/main.gd").arg("--bench-at") # `--bench-only City --bench-at 159706,36044` looks at Paris instead
+	if r[2] == CITY and at != "": place = Array(at.split_floats(","))
 	if r[2] == FOREST: place = _forest(v.core(r[1]), r[1], place)
 	var b: int = Data.planet_index[r[1]] if r[1] != "" else -1
 	var pos: Array

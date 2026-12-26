@@ -1121,6 +1121,9 @@ func footing(p: Dictionary) -> void:
 	if f.get("b", -1) == p.b and Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - f.pos[0]), p.pos[1] - f.pos[1], p.pos[2] - f.pos[2]).length() < 3.0: return
 	var w := world(p.b)
 	if absf(p.pos[1] - roundf(p.pos[1])) > 0.02 or w.get_block(int(floor(p.pos[0])), int(roundf(p.pos[1])) - 1, int(floor(p.pos[2]))) <= 0: return
+	var now := Time.get_ticks_msec()
+	if now - p.get("felt", -9999) < 500: return # someone who is stuck would be looked at again with every message
+	p.felt = now
 	if Places.stuck(w, p.b, p.pos): return
 	p.footing = {"b": p.b, "pos": p.pos.duplicate()}
 
