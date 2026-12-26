@@ -64,6 +64,10 @@ static func _shape(item: String) -> Array:
 	match item:
 		"ship_heron": k.merge({"w": 1.14, "top": 0.7, "mid": 2}, true)
 		"ship_pelican": k.merge({"w": 1.3, "top": 0.72, "sill": -0.24, "mid": 2}, true)
+		"post_courier", "medic_ambulance", "repair_tug", "survey_scout":
+			var hue: Color = {"post_courier": Color("4a76b8"), "medic_ambulance": Color("3c9a74"), "repair_tug": Color("b98f34"), "survey_scout": Color("7d5bb0")}[item]
+			k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": hue.darkened(0.25), "strip": hue.lightened(0.3)}, true)
+		"post_freighter": k.merge({"w": 1.24, "top": 0.72, "sill": -0.25, "mid": 2, "edge": Color("385a8d"), "strip": Color("7fa8e0")}, true)
 		"taxi_cab": k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"taxi_liner": k.merge({"w": 1.24, "top": 0.72, "sill": -0.25, "mid": 2, "edge": Color("8d6b4f")}, true)
 		"rover": k.merge({"w": 1.05, "top": 0.58, "sill": -0.3, "mid": 1, "shell": Color("56535c"), "edge": Color("8e8a94")}, true)

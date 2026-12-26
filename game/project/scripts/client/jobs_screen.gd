@@ -34,6 +34,26 @@ func job() -> Dictionary: return part.job() if not part.shift.is_empty() else jo
 func points(j: Dictionary) -> float: return float(part.me.get("points", {}).get(j.id, 0.0))
 func color(j: Dictionary) -> Color: return Color(j.color)
 
+## The professions side by side, each with its sign, and the keys Q and E for the one before and after.
+func _choice() -> Control:
+	var l := jobs()
+	var out := Kit.row([], 6)
+	if l.size() < 2 or not part.shift.is_empty(): return out
+	out.add_child(_cap("Q"))
+	for i in l.size():
+		var b := Kit.button(l[i].title, _pick.bind(i), i == pick)
+		b.icon = Glyph.tex(l[i].icon)
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 20)
+		out.add_child(Kit.grow(Kit.sized(b, 0, 36)))
+	out.add_child(_cap("E"))
+	return out
+func _pick(i: int) -> void:
+	pick = posmod(i, jobs().size())
+	car = 0
+	c.sfx.play("click", -10)
+	fresh()
+
 func fresh() -> void:
 	if not is_instance_valid(body): return
 	if hall and is_instance_valid(hall) and hall.get_parent(): hall.get_parent().remove_child(hall) # the hall stays, the words around it change
@@ -49,6 +69,7 @@ func no(text: String) -> void:
 func key(k: Key) -> bool:
 	if not is_instance_valid(body): return false
 	if k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]: _main()
+	elif k in [KEY_Q, KEY_E] and part.shift.is_empty() and part.last.is_empty(): _pick(pick + (1 if k == KEY_E else -1))
 	elif office and k >= KEY_1 and k <= KEY_9 and part.shift.is_empty(): _car(k - KEY_1)
 	elif office and k == KEY_R and not part.shift.is_empty(): _back(true)
 	elif not office and k in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]: _where(1 if k in [KEY_DOWN, KEY_S] else -1)
@@ -107,6 +128,7 @@ func _counter() -> void:
 	var j := job()
 	var head := Kit.row([Kit.icon(Glyph.tex(j.icon), 32), Kit.head(j.head[0], 21, color(j)), Kit.head(j.head[1], 21), Kit.space(), Kit.label(Kit.money(int(c.stats.get("credits", 0))), 16, Kit.WARM), c.ui._esc()], 12)
 	body.add_child(head)
+	if part.last.is_empty() and part.shift.is_empty(): body.add_child(_choice())
 	var left := Kit.col([], 10)
 	left.custom_minimum_size.x = 310
 	if not part.last.is_empty(): _over(left, part.last)
@@ -136,7 +158,7 @@ func _counter() -> void:
 			foot.add_child(Kit.space())
 			if part.shift.office != office: foot.add_child(Kit.row([_cap("R"), Kit.button("Hand it over and ride back to where I began", _back.bind(true))], 8))
 			foot.add_child(_cap("Enter"))
-			foot.add_child(Kit.sized(Kit.button("Hand the taxi back" if j.id == "taxi" else "End the shift", _back.bind(false), true), 190, 44))
+			foot.add_child(Kit.sized(Kit.button("Hand the %s back" % Jobs.word(j, "car"), _back.bind(false), true), 190, 44))
 		side.add_child(foot)
 	side.add_child(note)
 	body.add_child(Kit.row([left, Kit.grow(side)], 18))
@@ -158,9 +180,9 @@ func _car(i: int) -> void:
 
 func _over(left: VBoxContainer, d: Dictionary) -> void:
 	var j := Jobs.of(d.job)
-	var rows := [Kit.label("Shift complete", 19, Kit.GOOD), Kit.label("Thank you for driving with Meridian. Your own ship is where you left it.", 15, Kit.TEXT, true), _rule(),
-		_sum("seat", str(j.words.many).capitalize(), str(int(d.rides))), _sum("trade", "Earned", Kit.money(int(d.pay)))]
-	if int(d.more) != 0: rows.append(_sum("taxi", "Taxi brought back" if int(d.more) > 0 else "Taxi fetched", ("+" if int(d.more) > 0 else "-") + Kit.money(absi(int(d.more)))))
+	var rows := [Kit.label("Shift complete", 19, Kit.GOOD), Kit.label("Thank you for working with Meridian. Your own ship is where you left it.", 15, Kit.TEXT, true), _rule(),
+		_sum(j.icon, str(j.words.many).capitalize(), str(int(d.rides))), _sum("trade", "Earned", Kit.money(int(d.pay)))]
+	if int(d.more) != 0: rows.append(_sum(j.icon, Jobs.word(j, "car").capitalize() + (" brought back" if int(d.more) > 0 else " fetched"), ("+" if int(d.more) > 0 else "-") + Kit.money(absi(int(d.more)))))
 	left.add_child(_box(rows, 310.0, Kit.GOOD))
 	left.add_child(_box([_rank(j)], 310.0))
 
@@ -170,16 +192,16 @@ func _sum(icon: String, name_: String, value: String) -> Control: return Kit.row
 func _running(left: VBoxContainer, j: Dictionary, here: bool) -> void:
 	var sh: Dictionary = part.shift
 	var t: Dictionary = part.trip()
-	var rows := [Kit.label("On duty", 19, color(j)), _sum("taxi", Data.item_name(sh.item), sh.plate), _sum("seat", str(j.words.many).capitalize(), str(int(sh.rides))), _sum("trade", "Earned this shift", Kit.money(int(sh.pay))), _rule()]
+	var rows := [Kit.label("On duty", 19, color(j)), _sum("durability", Data.item_name(sh.item), sh.plate), _sum(j.icon, str(j.words.many).capitalize(), str(int(sh.rides))), _sum("trade", "Earned this shift", Kit.money(int(sh.pay))), _rule()]
 	if t.is_empty(): rows.append(Kit.label("The next request comes by radio.", 14, Kit.DIM, true))
 	else:
-		rows.append(_line("people", "%s, to %s" % [t.who.name, t.to.name]))
+		rows.append(_line("people", t.who.name + (", " + t.from.name if t.get("stay", false) else ", to " + t.to.name)))
 		rows.append(_line("trade", Kit.money(int(t.pay))))
-	if here: rows.append(Kit.label("Bring the taxi close to the office and there is something extra for it: a tenth of the shift, up to %s." % Kit.money(int(Jobs.book.back_most)), 13, Kit.DIM, true))
+	if here: rows.append(Kit.label("Bring the %s close to the office and there is something extra for it: a tenth of the shift, up to %s." % [Jobs.word(j, "car"), Kit.money(int(Jobs.book.back_most))], 13, Kit.DIM, true))
 	left.add_child(_box(rows, 310.0, color(j)))
 	left.add_child(_box([_rank(j)], 310.0))
 
-# ------------------------------------------------------------------ the hall with the taxi
+# ------------------------------------------------------------------ the hall with the ship
 func _hall(j: Dictionary) -> Control:
 	var item: String = part.shift.item if not part.shift.is_empty() else j.vehicles[car].item
 	if hall == null or not is_instance_valid(hall): _build()
@@ -189,7 +211,7 @@ func _hall(j: Dictionary) -> Control:
 		stage.add_child(model)
 		model.rotation.y = 0.62
 		model.position = Vector3(0.9, 0, 0)
-		model.scale = Vector3.ONE * (1.0 if item == j.vehicles[0].item else 0.72)
+		model.scale = Vector3.ONE * (1.0 if float(Ships.spec(item).long) < 7.0 else 0.72)
 	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return hall
 
@@ -239,6 +261,7 @@ func _build() -> void:
 func _work() -> void:
 	var j := job()
 	body.add_child(c.ui.title("Work"))
+	if part.shift.is_empty(): body.add_child(_choice())
 	var left := Kit.col([], 10)
 	left.custom_minimum_size.x = 310
 	if part.shift.is_empty(): left.add_child(_box([Kit.label(j.title, 19, color(j)), Kit.label(j.about, 14, Kit.TEXT, true), _rule(), _rank(j)], 310.0))
@@ -257,7 +280,7 @@ func _work() -> void:
 
 func _duty(right: VBoxContainer, j: Dictionary) -> void:
 	right.add_child(Kit.head("End the shift", 15))
-	right.add_child(Kit.label("Bring the taxi to any Meridian office for something extra. Or end the shift right here: land, get out, and Meridian fetches the taxi for %s." % Kit.money(int(Jobs.book.fetch)), 14, Kit.TEXT, true))
+	right.add_child(Kit.label("Bring the %s to any Meridian office for something extra. Or end the shift right here: land, get out, and Meridian fetches it for %s." % [Jobs.word(j, "car"), Kit.money(int(Jobs.book.fetch))], 14, Kit.TEXT, true))
 	var foot := Kit.row([_cap("Enter"), Kit.button("End the shift here", _main)], 10)
 	if not part.trip().is_empty():
 		foot.add_child(_cap("X"))
@@ -272,7 +295,7 @@ func _near(right: VBoxContainer) -> void:
 	right.add_child(Kit.head("Meridian offices", 15))
 	var here: Array = part.offices().slice(0, 3)
 	for q in here:
-		right.add_child(Kit.row([Kit.icon(Glyph.tex("taxi"), 18), Kit.grow(Kit.col([Kit.label(q.o.name, 14), Kit.label(q.o.region + (", " + Ui.dist_text(q.far) if q.far >= 0.0 else ""), 12, Kit.DIM)], 0)), Kit.button("Show the way", func():
+		right.add_child(Kit.row([Kit.icon(Glyph.tex("home"), 18), Kit.grow(Kit.col([Kit.label(q.o.name, 14), Kit.label(q.o.region + (", " + Ui.dist_text(q.far) if q.far >= 0.0 else ""), 12, Kit.DIM)], 0)), Kit.button("Show the way", func():
 			part.show_way(q.o)
 			c.ui.close())], 10))
 

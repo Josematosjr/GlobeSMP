@@ -1,0 +1,47 @@
+{
+"id": "mechanic",
+"name": "Meridian Repairs",
+"title": "Mechanic",
+"icon": "tool",
+"color": "#ffd24a",
+"about": "Fly out to what is broken, get out, and make it work again with your own hands.",
+"head": ["Repair job", "Things that broke"],
+"points": [["tool", "Use a Meridian Tug (for the shift)"], ["pin", "Masts, pumps, beacons, power"], ["hands", "Real work on foot at every site"], ["box", "Later: fetch the right part first"], ["star", "Bigger machines, better pay"]],
+"words": {"car": "tug", "one": "repair", "many": "repairs", "ask": "Something broke", "title": "Repair complete", "go": "Fly to {who}", "ride": "Bring the parts to {to}", "board": "{who} loads the parts", "work": "Repair: {what}", "crew": "Reported by", "from": "Where", "to": "Broken at", "pay": "Repair", "tip": "Clean work", "fine": "It hums again. I had forgotten how it hums!", "so_so": "It works. That is all we wanted.", "bad": "It works. Don't touch that side, though.", "lost": "Another mechanic finishes this one.", "dropped": "Another mechanic takes this one.", "waits": "The work waits for you. Come back within {min} minutes and it goes on."},
+"load": "cargo",
+"board": 4.0,
+"off": 2.5,
+"rest": [6, 14],
+"first": 4,
+"pay": {"start": 14, "far": 34, "near": 34, "system": 56, "work": 9, "tip": 0.3, "bonus": 0.2, "rough": 0.15},
+"ranks": [
+	{"name": "Helper", "opens": "Small repairs on the world you are on", "at": 0, "scope": ["local"], "pay": 1.0},
+	{"name": "Mechanic", "opens": "Repairs with parts, +5% pay", "at": 5, "scope": ["local"], "pay": 1.05},
+	{"name": "Field engineer", "opens": "The moons, and power stations, +12% pay", "at": 16, "scope": ["local", "near"], "pay": 1.12},
+	{"name": "Master mechanic", "opens": "The other system, +20% pay", "at": 42, "scope": ["local", "near", "far"], "pay": 1.2},
+	{"name": "Chief engineer", "opens": "Whatever nobody else can fix, +30% pay", "at": 105, "scope": ["local", "near", "far"], "pay": 1.3}
+],
+"counts": {"local": 1, "near": 2, "far": 3},
+"vehicles": [
+	{"item": "repair_tug", "rank": 0, "seats": 3, "text": "A crane, a winch and a drawer for everything. Slower than others, stronger than all of them."}
+],
+"people": {
+	"mast": {"name": "Radio mast", "weight": 5, "from": ["settlement", "town", "landmark", "monument", "#sights"], "pay": 1.0, "work": {"main": 1, "count": [2, 3], "set": [["mast", "The radio mast", "Tune the mast", "gauge"], ["box", "The cable box", "Connect the cables", "cables"], ["box", "The fuse box", "Switch the fuses on", "lights"], ["generator", "The generator", "Start it again", "code"]]}, "text": ["The mast at {from} is silent. No music, no weather, no gossip. It is unbearable.", "We lost {from} on the radio. Probably the mast. Probably the wind.", "Somebody parked in the mast at {from}. They say it was the mast's fault."]},
+	"water": {"name": "Water pump", "weight": 5, "from": ["settlement", "town", "mine", "industrial"], "pay": 1.0, "work": {"main": 1, "count": [2, 3], "set": [["pump", "The water pump", "Bring up the pressure", "gauge"], ["pipe", "A leaking pipe", "Close the valve", "leak"], ["pipe", "The other pipe", "Close the valve", "leak"], ["box", "The control box", "Enter the start code", "code"]]}, "text": ["The pump at {from} coughs. Yesterday it was brown, today it is nothing.", "{from} has no water, and it is laundry day. Please hurry.", "It leaks at {from}. We put a bucket under it. We need more buckets."]},
+	"beacon": {"name": "Landing beacon", "weight": 4, "from": ["city", "town", "industrial", "science", "#sights"], "pay": 1.05, "work": {"main": 1, "count": [2, 3], "set": [["beacon", "The landing beacon", "Point it the right way", "course"], ["box", "The cable box", "Connect the cables", "cables"], ["solar", "The solar panel", "Turn it to the sun", "leak"], ["generator", "The generator", "Start it again", "code"]]}, "text": ["The beacon at {from} blinks in the wrong rhythm. Ships land in the garden.", "The landing light at {from} is out. It is a matter of time and vegetables."]},
+	"part": {"name": "Machine part", "weight": 4, "to": ["industrial", "mine", "science", "settlement"], "rank": 1, "load": "cargo", "pay": 1.1, "work": {"at": "to", "main": 1, "count": [2, 3], "set": [["generator", "The big generator", "Fit the new part", "cables"], ["box", "The control box", "Enter the start code", "code"], ["pipe", "The cooling pipe", "Close the valve", "leak"], ["mast", "The warning mast", "Tune the mast", "gauge"]]}, "text": ["I have the part, {to} has the hole where it goes. Could you bring them together?", "They wait for this gear at {to}. Fetch it here, fit it there.", "The new valve for {to}. The old one is in the ceiling."]},
+	"power": {"name": "Power station", "weight": 4, "from": ["city", "industrial", "science"], "rank": 2, "pay": 1.3, "work": {"main": 2, "count": [4, 4], "set": [["generator", "The first generator", "Start it again", "code"], ["generator", "The second generator", "Start it again", "gauge"], ["box", "The main switch", "Switch the lines on", "lights"], ["box", "The cable box", "Connect the cables", "cables"], ["solar", "The solar panel", "Turn it to the sun", "leak"]]}, "text": ["Half of {from} is dark. The other half laughs, but not for long.", "The power at {from} comes and goes. Mostly it goes."]}
+},
+"events": [
+	{"id": "part_moves", "weight": 3, "kinds": ["part"], "title": "The part rolls about", "text": ["Something heavy rolls from left to right behind you. Now from right to left."], "answers": [{"say": "Fly level", "tell": "It lies still. It looks at you.", "clock": 45, "comfort": 10}, {"say": "It will find its place", "tell": "It has. It is where the lamp was.", "comfort": -8}]},
+	{"id": "wrong", "weight": 3, "kinds": ["part"], "title": "The other site", "text": ["Meridian Repairs here. The same machine has stopped at {to}, and they are worse off. Can you go there first?"], "to": ["industrial", "mine", "settlement"], "answers": [{"say": "On my way there", "tell": "They say you are their favourite already.", "turn": true, "pay": 0.3}, {"say": "One after the other", "tell": "Orderly. I like that."}]},
+	{"id": "hint", "weight": 2, "kinds": ["part"], "title": "Good advice", "text": ["Repairs here. The last mechanic says: kick it on the left. The left of what, they didn't say."], "answers": [{"say": "Write it down", "tell": "Left. Kick. Noted.", "comfort": 6}, {"say": "I bring a manual", "tell": "There is a manual?"}]},
+	{"id": "distress", "weight": 2, "title": "A distress signal", "text": ["A distress signal, and you have a crane. Just so you know."], "answers": [{"say": "We go and help", "tell": "They will be glad to see that crane.", "call": true, "comfort": 8}, {"say": "Others are closer", "tell": "Then on with the part."}]},
+	{"id": "rocks", "weight": 4, "where": "space", "hazard": "rocks", "seconds": 26, "title": "Meteor shower", "text": ["Meridian Control to all tugs: small rocks on your way. Speed is limited until you are through. Fly around the big ones."], "pay": 0.15, "tell": "Clear. A tug doesn't mind a rock or two."},
+	{"id": "storm", "weight": 6, "where": "weather", "hazard": "storm", "seconds": 30, "title": "Rough air", "text": ["Meridian Control: heavy weather on your route. Keep it level, the parts are heavy and they are not tied down well."], "pay": 0.15, "tell": "Through. Everything is where it should be, or near it."}
+],
+"regulars": [
+	{"id": "ferro", "name": "Ferro", "species": 5, "gender": 0, "kind": "mast", "rides": [{"text": "I run the radio at {from}. A one-person show. Now it is a no-person show.", "tell": "We are on the air! The first song is for you. It is the only song I have."}, {"text": "{from} again. Somebody asked for a second song and I pressed everything.", "tell": "Two songs now. People call in. Three people!"}, {"text": "The mast at {from}, one more time. We want to reach the moon with it.", "tell": "The moon wrote back. They want a third song.", "pay": 0.4}]},
+	{"id": "nettie", "name": "Nettie Garrow", "species": 0, "gender": 1, "kind": "water", "rides": [{"text": "I have a garden at {from}, and a pump that hates me.", "tell": "Look at it run. The beans will be so proud."}, {"text": "The pump at {from} again. I gave it a name. It didn't help.", "tell": "It likes you better than me. I'm not jealous. A little."}, {"text": "Last time, I promise. I bought a second pump for {from}, and now they fight.", "tell": "Peace at last. Here, beans. All of the beans.", "pay": 0.3}]}
+]
+}

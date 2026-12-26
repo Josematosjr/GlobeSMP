@@ -407,7 +407,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	p.last = Time.get_ticks_msec()
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
-		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "land": nations.welcome(p), "off": Data.places_off, "seq": p.seq, "dev": dev, "back": p.back, "sky": sky})
+		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "land": nations.welcome(p), "off": Data.places_off, "courses_off": Race.off, "seq": p.seq, "dev": dev, "back": p.back, "sky": sky})
 	send(p, "lights", lights.everything())
 	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
@@ -1200,6 +1200,10 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, fine := fa
 	var place := Places.at(b, x, z)
 	if not place.is_empty() and not fine and not nations.claimed(b, x, z): # land claimed before the place was added stays its owner's
 		if not quiet: tell(p, Places.KEEP % place.name, "#ffd27a")
+		return false
+	var road := Race.road(b, x, z)
+	if road != "" and not nations.claimed(b, x, z):
+		if not quiet: tell(p, "%s is raced here. Build a little further away." % road, "#ffd27a")
 		return false
 	if not nations.may_build(p, b, x, z):
 		if not quiet: tell(p, "This land belongs to %s." % nations.owner_name(b, x, z), "#ffd27a")

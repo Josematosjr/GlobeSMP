@@ -35,7 +35,7 @@ func spot(ship: Dictionary) -> Dictionary:
 func note(p: Dictionary) -> void:
 	if not p.ready: return # they are leaving: what was noted then counts
 	var ship: Dictionary = s.ships.get(p.veh, {}) if p.veh != "" else {}
-	if ship.is_empty() or ship.b < -1:
+	if ship.is_empty() or ship.b < -1 or p.veh.begins_with("game:"): # what a race lends is no seat to come back to
 		p.seat = {}
 		return
 	p.seat = spot(ship)

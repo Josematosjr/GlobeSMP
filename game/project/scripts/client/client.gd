@@ -407,6 +407,7 @@ func _msg(k: String, d: Variant) -> void:
 		"lights": view.more_lights(d)
 		"welcome":
 			if Data.leave_out(d.off): _forget_land()
+			Race.leave_out(d.courses_off)
 			me = d.you; my_id = d.id; my_name = d.name; role = d.role
 			view.time = d.time
 			view.forced = d.get("sky", "")

@@ -19,7 +19,26 @@ static func prepare(store: Store) -> String:
 	store.set_meta_value("places_known", JSON.stringify(known.keys()))
 	store.set_meta_value("places_off", JSON.stringify(off.keys()))
 	Data.leave_out(off)
+	_courses(store, used)
 	return store.trouble
+
+## The same for the courses of races: on their ground nobody may claim or build, so a course that is new to a save and
+## touches the plot of anything players made is left out in that world for good. Their land stays as free as it was.
+static func _courses(store: Store, used: Dictionary) -> void:
+	var known := _list(store, "courses_known")
+	var off := _list(store, "courses_off")
+	for q in Race.all():
+		if known.has(q.id): continue
+		if used.is_empty(): used = _used(store)
+		known[q.id] = true
+		var wide: int = Data.planets[Data.planet_index[q.world]].width
+		var plots := {}
+		for r in used[q.world]:
+			for x in [r.position.x, r.end.x - 1]: for z in [r.position.y, r.end.y - 1]: plots[Vector2i(posmod(x, wide) >> 6, z >> 6)] = true
+		if Race.squares(q).keys().any(func(k): return plots.has(Vector2i(posmod(k.x * 16, wide) >> 6, k.y >> 2))): off[q.id] = true
+	store.set_meta_value("courses_known", JSON.stringify(known.keys()))
+	store.set_meta_value("courses_off", JSON.stringify(off.keys()))
+	Race.leave_out(off)
 
 static func _list(store: Store, key: String) -> Dictionary:
 	var out := {}

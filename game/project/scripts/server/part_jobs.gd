@@ -10,7 +10,12 @@ extends ServerPart
 ## A trip: {"who", "from", "to": stops, "state", "pay", "limit", "left", "bonus", "comfort", "text"}. States: "go" (on the
 ## way to the passenger), "board", "ride", "off". A stop: {"place", "name", "b", "x", "z"} and, once somebody was near it,
 ## "at": where to land, "man": where the passenger waits.
+## With more than one stop: "more", the stops still to come, "all" how many there are, and each stop's "who" receives it.
+## With work by hand: "work": {"at": "from" or "to", "list": [{"kind", "name", "hint", "task", "x", "y", "z", "done"}]}, and
+## the state "work" while it is done. "stay": there is nowhere to go afterwards. The places to work at are things of
+## part_spots.gd which only this player sees.
 
+const SPOTS := preload("res://scripts/server/part_spots.gd")
 const NEAR := 9.0 ## blocks from the counter
 const REACH := 34.0 ## a taxi that stands this close to its stop is there
 const SHOW := 1400.0 ## from here on the land around a stop is looked at
@@ -18,6 +23,8 @@ const ASK := 28.0 ## seconds a request can be answered
 const CALLING := 300.0 ## seconds a player's own call for a taxi stays open
 const STEP_OUT := 90.0 ## seconds a player who rides along may stay outside before the ride is over
 const LOST := 150.0 ## and how long their seat is kept when they lose the connection
+const SITE := 58.0 ## blocks around a stop that are looked at before anything is put there
+const QUICK := 1.2 ## seconds: nobody does a piece of work faster
 
 var desks := {} ## office id -> {"b", "pos", "yaw", "stand"}
 var out := {} ## ids of vehicles that are lent
@@ -26,13 +33,15 @@ var asks := {} ## player id -> the trip they are asked about, and "until"
 var moments := {} ## player id -> the event they are asked about
 var loads := {} ## "player or office" -> {"cols", "since", "turn"}: land that is on its way
 var fares := {} ## player id -> their own call for a taxi: {"to", "pay", "until", "driver", "out"}
+var hands := {} ## player id -> [which piece of work they are at, since when]
 var bumped := {} ## player id -> when they last hit something
 var still := {} ## vehicle id -> where it was half a second ago, near its stop
+var only := "" ## admins may ask for one kind of job
 var acc := 0.0
 var dice := RandomNumberGenerator.new()
 
 func fresh() -> Dictionary: return {"points": {}, "rides": {}, "earned": 0, "day": 0, "today": 0.0, "regs": {}, "heard": [], "shift": {}}
-func acts() -> Dictionary: return {"jobs_open": 0, "jobs_start": 3, "jobs_end": 1, "jobs_drop": 0, "jobs_bump": 1, "jobs_hail": 1, "jobs_unhail": 0}
+func acts() -> Dictionary: return {"jobs_open": 0, "jobs_start": 3, "jobs_end": 1, "jobs_drop": 0, "jobs_bump": 1, "jobs_worked": 2, "jobs_hail": 1, "jobs_unhail": 0}
 
 func start() -> void:
 	Jobs.start()
@@ -49,6 +58,7 @@ func shift(p: Dictionary) -> Dictionary: return mine(p).shift
 func on(p: Dictionary) -> bool: return not mine(p).shift.is_empty()
 func job(p: Dictionary) -> Dictionary: return Jobs.of(mine(p).shift.get("job", ""))
 func _points(p: Dictionary, id: String) -> float: return float(mine(p).points.get(id, 0.0))
+func _word_of(p: Dictionary, id: String) -> String: return Jobs.word(job(p), id)
 func _say(p: Dictionary, text: String, color := "#ffd27a") -> void: s.tell(p, text, color)
 func _no(p: Dictionary, text: String) -> void:
 	_say(p, text)
@@ -82,7 +92,9 @@ func _open(o: Dictionary, b: int, at: Array, yaw: float, stand: Array) -> void:
 	desks[o.id] = {"b": b, "pos": at, "yaw": yaw, "stand": stand}
 	s.part("spots").add({"id": "office:" + o.id, "kind": "office", "from": name, "b": b, "x": at[0], "y": at[1], "z": at[2], "yaw": yaw, "name": o.name, "hint": "Sign on for a shift", "see": 260, "reach": NEAR - 3.0})
 
-func spot(p: Dictionary, o: Dictionary) -> void: show(p, o.id.get_slice(":", 1))
+func spot(p: Dictionary, o: Dictionary) -> void:
+	if o.id.begins_with("office:"): show(p, o.id.get_slice(":", 1))
+	else: at_work(p, int(o.n))
 
 func at_desk(p: Dictionary, id: String) -> bool:
 	return desks.has(id) and p.veh == "" and p.b == desks[id].b and _far(p.b, p.pos, desks[id].pos) < NEAR
@@ -130,10 +142,95 @@ func find_stand(st: Dictionary, item: String) -> void:
 
 func _look(p: Dictionary, st: Dictionary, item: String) -> void:
 	if st.has("at") or st.place == "station" or p.b != int(st.b) or _flat(p.b, p.pos, st) > SHOW: return
-	if not _land(p.id, st, 60.0): return
+	if not _land(p.id, st, SITE): return
 	find_stand(st, item)
+	var t: Dictionary = shift(p).trip
+	if _site(t) == st: _place(p, t, st, item)
 	p.dirty = true
 	tell(p)
+
+# ------------------------------------------------------------------ work by hand
+## The stop where there is something to do on foot, {} when there is none.
+func _site(t: Dictionary) -> Dictionary: return {} if not t.has("work") else (t.from if t.work.at == "from" else t.to)
+
+## Finds level ground for each piece of work, all around the place to land.
+func _place(p: Dictionary, t: Dictionary, st: Dictionary, item: String) -> void:
+	var b := int(st.b)
+	var w: GlobeWorld = s.world(b)
+	var pl: Dictionary = Data.planets[b]
+	var near := Ships.radius(item) + 3.0
+	var used := [[st.at[0], st.at[2], near], [st.man[0], st.man[2], 2.5]]
+	var turn := dice.randf() * TAU
+	var n: int = t.work.list.size()
+	for i in n:
+		var best := []
+		var least := INF
+		for k in 10:
+			var a := turn + (i + (k % 5) * 0.19) * TAU / n
+			var far := near + 3.0 + dice.randf_range(0.0, 14.0)
+			var at: Array = SPOTS.level(w, b, st.at[0] + sin(a) * far, st.at[2] + cos(a) * far, k)
+			if at.is_empty() or used.any(func(u): return Vector2(Space.wrap_dx(pl, at[0] - u[0]), at[2] - u[1]).length() < u[2]): continue
+			var bad: float = float(at[3]) + absf(at[1] - st.at[1]) * 1.5
+			if bad < least:
+				least = bad
+				best = at
+			if bad < 8.0: break
+		if best.is_empty(): best = [fposmod(st.at[0] + sin(turn + i * TAU / n) * (near + 3.0), pl.width), 0.0, clampf(st.at[2] + cos(turn + i * TAU / n) * (near + 3.0), 2.0, pl.depth - 2.0)]
+		if best[1] == 0.0: best[1] = Ships.floor_at(w, pl, int(floor(best[0])), int(floor(best[2])), st.at[1] + 8.0)
+		used.append([best[0], best[2], 5.0])
+		t.work.list[i].merge({"x": best[0], "y": best[1], "z": best[2], "yaw": atan2(Space.wrap_dx(pl, st.at[0] - best[0]), st.at[2] - best[2])}, true)
+	_show(p, t)
+
+func _spot(p: Dictionary, i: int) -> String: return "work:%s:%d" % [p.id, i]
+func _show(p: Dictionary, t: Dictionary) -> void:
+	if not t.has("work") or not t.work.list[0].has("x"): return
+	var q: ServerPart = s.part("spots")
+	for i in t.work.list.size():
+		var o: Dictionary = t.work.list[i]
+		var id := _spot(p, i)
+		var kind := "job:%s%s:%d" % [o.kind, str(i) if o.kind == "hurt" else "", 1 if o.get("done", false) else 0]
+		var ready_: bool = t.state == "work" and not o.get("done", false)
+		var it: Dictionary = q.things.get(id, {})
+		if it.is_empty(): it = q.add({"id": id, "kind": kind, "from": name, "to": p.id, "n": i, "b": int(_site(t).b), "x": o.x, "y": o.y, "z": o.z, "yaw": o.yaw, "name": o.name, "see": 170, "reach": 4.2})
+		elif it.kind == kind and it.has("hint") == ready_: continue
+		it.kind = kind
+		if ready_: it.hint = o.hint
+		else: it.erase("hint")
+		q.again(id)
+
+func _tidy(p: Dictionary) -> void:
+	hands.erase(p.id)
+	for i in 6: s.part("spots").drop(_spot(p, i))
+
+func _at_work(p: Dictionary, t: Dictionary) -> void:
+	_turn(p, t, "work")
+	_show(p, t)
+
+## The player stands at one of them: their screen shows what to do.
+func at_work(p: Dictionary, i: int) -> void:
+	if not on(p): return
+	var t: Dictionary = shift(p).trip
+	if not t or t.state != "work" or i >= t.work.list.size() or t.work.list[i].get("done", false) or p.veh != "": return
+	hands[p.id] = [i, s.time]
+	s.send(p, "jobs_work", i)
+
+## They say it is done. slips: how often they went wrong.
+func worked(p: Dictionary, i: int, slips: int) -> void:
+	if not on(p) or not hands.has(p.id) or hands[p.id][0] != i or s.time - hands[p.id][1] < QUICK: return
+	var t: Dictionary = shift(p).trip
+	if not t or t.state != "work" or i >= t.work.list.size() or t.work.list[i].get("done", false) or p.veh != "": return
+	var it: Dictionary = s.part("spots").things.get(_spot(p, i), {})
+	if it.is_empty() or not s.part("spots").reach(p, it): return
+	hands.erase(p.id)
+	t.work.list[i].done = true
+	t.comfort = maxf(0.0, t.comfort - clampi(slips, 0, 5) * 5.0)
+	p.dirty = true
+	_show(p, t)
+	if t.work.list.any(func(o): return not o.get("done", false)): return tell(p)
+	if t.get("stay", false) or t.work.at == "to":
+		if t.get("stay", false): t.to = t.from
+		return _turn(p, t, "off", float(job(p).off))
+	_turn(p, t, "board", float(job(p).board) if t.load == "person" else 1.0) # somebody comes along, or only the driver gets back in
 
 ## Does the vehicle stand at its stop?
 func there(ship: Dictionary, st: Dictionary) -> bool:
@@ -152,8 +249,9 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 		"jobs_open": tell(p)
 		"jobs_start": if a[0] is String and a[1] is String and a[2] is String: begin(p, a[0], a[1], a[2])
 		"jobs_end": if a[0] is String: end(p, a[0], a.size() > 1 and a[1] is bool and a[1])
-		"jobs_drop": if on(p) and shift(p).trip: _drop(p, "Your passenger takes the next one.")
+		"jobs_drop": if on(p) and shift(p).trip: _drop(p, _word_of(p, "dropped"))
 		"jobs_bump": if a[0] is int or a[0] is float: bump(p, float(a[0]))
+		"jobs_worked": if (a[0] is int or a[0] is float) and (a[1] is int or a[1] is float): worked(p, int(a[0]), int(a[1]))
 		"jobs_hail": if a[0] is String: hail(p, a[0])
 		"jobs_unhail": unhail(p, "You called the taxi off.")
 
@@ -165,7 +263,7 @@ func begin(p: Dictionary, where: String, id: String, item: String) -> void:
 	if on(p): return _no(p, "You are on a shift already.")
 	if s.part("tutorial").learning(p): return _no(p, "Finish the tutorial first. The job will still be here.")
 	for q in s.parts: if q.tied(p) != "": return _no(p, q.tied(p))
-	if fares.has(p.id): return _no(p, "You are waiting for a taxi yourself.")
+	if fares.has(p.id): return _no(p, "You are waiting for a taxi.")
 	if Jobs.vehicles(j, _points(p, id)).all(func(v): return v.item != item): return _no(p, "This one is for drivers with more experience.")
 	var d: Dictionary = desks[where]
 	var ship := {"id": s.new_id(), "item": item, "owner": p.id, "owner_name": p.name, "lent": Jobs.LENT, "plate": "M-%03d" % dice.randi_range(1, 999), "b": d.b, "pos": [], "q": [0.0, 0.0, 0.0, 1.0], "cargo": [], "pilot": 0, "crew": [], "seen": int(Time.get_unix_time_from_system())}
@@ -176,7 +274,7 @@ func begin(p: Dictionary, where: String, id: String, item: String) -> void:
 	else:
 		s.yard.load_near(d.b, d.stand[0], d.stand[2], 60.0)
 		ship.pos = Ships.find_spot(s.world(d.b), Data.planets[d.b], d.stand[0], d.stand[2], item, 0.0, 45.0, 0.0, s.yard.others(d.b) + s.yard.people(d.b) + [[d.pos[0], d.pos[2], 5.0]], d.stand[1])
-		if ship.pos.is_empty(): return _no(p, "There is no room for the taxi here. Something stands in its place.")
+		if ship.pos.is_empty(): return _no(p, "There is no room for a ship here. Something stands in its place.")
 		var q := Quaternion(Vector3.UP, d.yaw + PI / 2)
 		ship.q = [q.x, q.y, q.z, q.w]
 		s.ships[ship.id] = ship
@@ -197,8 +295,8 @@ func end(p: Dictionary, where: String, home := false) -> void:
 	var sh := shift(p)
 	var ship: Dictionary = s.ships.get(sh.ship, {})
 	if p.veh != "": return _no(p, "Land and get out first.")
-	if not ship.is_empty() and (ship.pilot != 0 or not ship.crew.is_empty()): return _no(p, "Somebody is still in the taxi.")
-	if sh.trip and sh.trip.state in ["ride", "off"]: return _no(p, "You have a passenger. Bring them where they want to go first.")
+	if not ship.is_empty() and (ship.pilot != 0 or not ship.crew.is_empty()): return _no(p, "Somebody is still aboard.")
+	if sh.trip and sh.trip.state in ["ride", "off"]: return _no(p, "Finish this %s first." % Jobs.word(job(p), "one"))
 	var back: bool = at_desk(p, where) and (ship.is_empty() or ship.b == p.b and (desks[where].stand.is_empty() or _far(p.b, ship.pos, p.pos) < 150.0))
 	var more := 0
 	if back: more = mini(int(Jobs.book.back_most), int(ceil(sh.pay * float(Jobs.book.back))))
@@ -218,6 +316,7 @@ func _close(p: Dictionary, more: int, why: String) -> void:
 	var sh: Dictionary = m.shift
 	if sh.is_empty(): return
 	if sh.trip: _forget(p, sh.trip)
+	_tidy(p)
 	m.shift = {}
 	_remove(sh.ship)
 	p.ship = sh.own if s.ships.has(sh.own) else ""
@@ -268,7 +367,7 @@ func _run(p: Dictionary, sh: Dictionary, dt: float) -> void:
 	if sh.trip: return _ride(p, sh, sh.trip, ship, dt)
 	sh.idle += dt
 	if sh.idle > float(Jobs.book.idle) and p.veh == "" and ship.pilot == 0 and ship.crew.is_empty():
-		_say(p, "You haven't taken a request for a while, so Meridian has fetched the taxi. Your shift is over.")
+		_say(p, "You haven't taken a request for a while, so Meridian has fetched the %s. Your shift is over." % _word_of(p, "car"))
 		return _close(p, 0, "idle")
 	if asks.has(p.id):
 		if s.time < asks[p.id].until: return
@@ -281,21 +380,26 @@ func offer(p: Dictionary, sh: Dictionary) -> void:
 	var j := job(p)
 	for id in fares: # another player waits for a taxi
 		var f: Dictionary = fares[id]
-		if f.driver == "" and not f.no.has(p.id) and _reaches(p, j, f):
+		if j.id == "taxi" and f.driver == "" and not f.no.has(p.id) and _reaches(p, j, f):
 			f.no[p.id] = true
 			var q: Dictionary = s.by_id[id]
 			return _ask(p, j, {"who": {"kind": "player", "name": q.name, "player": id}, "from": _by(q), "to": f.to, "state": "go", "comfort": 100.0, "load": "person", "text": "I need a ride to %s." % f.to.name, "pay": float(f.pay), "limit": Jobs.seconds(_by(q), f.to) * 2.0, "left": Jobs.seconds(_by(q), f.to) * 2.0, "bonus": 0.0})
 	var here := _by(p)
 	var m := mine(p)
-	var t := Jobs.request(j, {"points": _points(p, j.id), "seats": Data.item(sh.item).vehicle.seats, "b": here.b, "x": here.x, "z": here.z, "first": Jobs.office(sh.office).get("place", "station") if sh.first else "", "regs": m.regs, "rides": int(m.rides.get(j.id, 0))}, dice)
+	var t := Jobs.request(j, {"points": _points(p, j.id), "seats": Data.item(sh.item).vehicle.seats, "b": here.b, "x": here.x, "z": here.z, "first": Jobs.office(sh.office).get("place", "station") if sh.first else "", "regs": m.regs, "rides": int(m.rides.get(j.id, 0)), "only": only}, dice)
 	_ask(p, j, t)
 
 func _ask(p: Dictionary, j: Dictionary, t: Dictionary) -> void:
 	asks[p.id] = {"trip": t, "until": s.time + ASK + 1.0}
 	var far: String = {"local": "", "near": ", " + Data.planets[int(t.to.b)].name, "far": " (Interstellar)"}[Jobs.scope(Jobs.world_of(t.from), Jobs.world_of(t.to))]
-	var rows := [["people", "Passenger", "%s, %s" % [t.who.name, str(j.people.get(t.who.kind, {}).get("name", "Player")).to_lower()]], ["home", "Waits at", _away(p, t)], ["pin", "Destination", t.to.name + far], ["trade", "Payment", "%s credits" % Kit.commas(int(t.pay)), "#ffa63d"]]
+	var kind := str(j.people.get(t.who.kind, {}).get("name", "Player"))
+	var rows := [["people", Jobs.word(j, "crew"), "%s, %s" % [t.who.name, kind.to_lower()] if t.load == "person" else t.who.name], ["home", Jobs.word(j, "from"), _away(p, t)]]
+	if not t.get("stay", false): rows.append(["pin", Jobs.word(j, "to"), t.to.name + far])
+	if t.has("all"): rows.append(["map", "Stops", str(int(t.all))])
+	if t.has("work"): rows.append(["hands", "Work on foot", "%s (%d)" % [kind, t.work.list.size()]])
+	rows.append(["trade", "Payment", "%s credits" % Kit.commas(int(t.pay)), j.color])
 	if t.bonus > 0.0: rows.append(["time", "Time limit", "%s (Bonus +%d%%)" % [Jobs.clock(t.limit), roundi(t.bonus * 100)]])
-	var d := {"id": "jobs:offer", "title": j.words.ask, "text": t.text, "icon": j.icon, "color": j.color, "seconds": ASK, "answers": ["Accept Job", "Decline"], "from": name, "rows": rows}
+	var d := {"id": "jobs:offer", "title": Jobs.word(j, "ask"), "text": t.text, "icon": j.icon, "color": j.color, "seconds": ASK, "answers": ["Accept Job", "Decline"], "from": name, "rows": rows}
 	if t.who.has("species"): d.who = t.who
 	s.part("news").alert(p, d)
 	s.send(p, "jobs_ask", t)
@@ -343,11 +447,17 @@ func _ride(p: Dictionary, sh: Dictionary, t: Dictionary, ship: Dictionary, dt: f
 	match t.state:
 		"go":
 			_look(p, t.from, sh.item)
-			if there(ship, t.from): _turn(p, t, "board", float(job(p).board))
+			if there(ship, t.from):
+				if t.has("work") and t.work.at == "from": _at_work(p, t)
+				else: _turn(p, t, "board", float(job(p).board))
 		"board":
 			t.wait -= dt
-			if not there(ship, t.from): _turn(p, t, "go")
+			if t.has("work") and t.work.at == "from":
+				if t.wait <= 0.0: _off(p, t) # all that goes along is in their hands already
+			elif not there(ship, t.from): _turn(p, t, "go")
 			elif t.wait <= 0.0: _off(p, t)
+		"work":
+			if not s.part("calls").busy(p): t.left -= dt
 		"ride":
 			if not s.part("calls").busy(p): t.left -= dt
 			t.rode += dt
@@ -355,11 +465,16 @@ func _ride(p: Dictionary, sh: Dictionary, t: Dictionary, ship: Dictionary, dt: f
 			if there(ship, t.to):
 				moments.erase(p.id)
 				s.part("news").drop(p, "jobs:event")
+				if t.has("work") and t.work.at == "to": return _at_work(p, t)
 				return _turn(p, t, "off", float(job(p).off))
 			_way(p, sh, t, ship, dt)
 		"off":
 			t.wait -= dt
-			if t.wait <= 0.0: _pay(p, sh, t)
+			if t.wait > 0.0: return
+			if not t.get("more", []): return _pay(p, sh, t)
+			t.to = t.more.pop_front() # the next stop of the round
+			_turn(p, t, "ride")
+			_say(p, "Next stop: %s. %s waits there." % [t.to.name, t.to.who.name] if t.to.has("who") else "Next stop: %s." % t.to.name, "#9ff0b0")
 
 func _turn(p: Dictionary, t: Dictionary, state: String, wait := 0.0) -> void:
 	t.state = state
@@ -374,10 +489,12 @@ func _off(p: Dictionary, t: Dictionary) -> void:
 	if int(m.rides.get(shift(p).job, 0)) > 0 and dice.randf() < 0.7: # not on the very first one
 		var e := _event(p, t)
 		if not e.is_empty(): t.next = {"id": e.id, "in": dice.randf_range(12.0, maxf(20.0, t.limit * 0.25))}
+	if t.has("work"): _leave(p)
 	_turn(p, t, "ride")
 
 func _event(p: Dictionary, t: Dictionary) -> Dictionary:
 	var j := job(p)
+	if t.get("stay", false): return {}
 	if Jobs.scope(Jobs.world_of(t.from), Jobs.world_of(t.to)) != "local" and dice.randf() < 0.45:
 		for e in j.events: if e.get("where", "") == "space": return e
 	var l: Array = j.events.filter(func(e): return Jobs.event_fits(e, t, mine(p).heard))
@@ -454,24 +571,35 @@ func admin(p: Dictionary, a: Array) -> String:
 			return "%s: %s" % [p.name, j.ranks[Jobs.rank(j, _points(p, j.id))].name]
 		"event":
 			var e := moment(j, v) if v else _event(p, shift(p).trip)
-			if e.is_empty() or not shift(p).trip or shift(p).trip.state != "ride": return "Nothing happens. You need a passenger."
+			if e.is_empty() or not shift(p).trip or shift(p).trip.state != "ride": return "Nothing happens. You have to be on your way."
 			happen(p, e)
 			return ""
 		"ask":
-			if shift(p).trip: return "You have a passenger."
+			if shift(p).trip: return "You have something to do."
+			if j.people.has(v): # one of this kind
+				only = v
+				v = ""
 			offer(p, shift(p))
-			if v and asks.has(p.id):
+			only = ""
+			if v and asks.has(p.id) and not asks[p.id].trip.get("stay", false):
 				var t: Dictionary = asks[p.id].trip
 				var to := Jobs.station() if v == "station" else Jobs.stop(Quests.place(v)) if Quests.place(v) else {}
 				if to.is_empty(): return "There is no such place."
+				if t.to.has("who"): to.who = t.to.who
 				t.to = to
-				t.pay = roundf(Jobs.fare(j, t.from, to))
-				t.limit = roundf(Jobs.seconds(t.from, to) * 2.0 / 15.0) * 15.0
-				t.left = t.limit
-				t.text = "I need a ride to %s." % to.name
+				Jobs.price(j, t, Jobs.rank(j, _points(p, j.id)))
+				if j.id == "taxi": t.text = "I need a ride to %s." % to.name
 				_ask(p, j, t)
 			return ""
-	return "job event [name] | points <n> | ask [place]"
+		"walk": # on foot, to the next piece of work
+			var t: Dictionary = shift(p).trip
+			if not t or t.state != "work" or p.veh != "": return "Get out where there is work to do."
+			for o in t.work.list: if not o.get("done", false):
+				var at := Vector2(sin(o.yaw + 0.4), cos(o.yaw + 0.4)) * 3.4
+				s.teleport(p, int(_site(t).b), [o.x + at.x, s.ground(int(_site(t).b), o.x + at.x, o.z + at.y, o.y + 4.0) + 0.1, o.z + at.y])
+				break
+			return ""
+	return "job event [name] | points <n> | ask [place or kind] | walk"
 
 func _choose(p: Dictionary, sh: Dictionary, n: int) -> void:
 	var o: Dictionary = moments.get(p.id, {})
@@ -480,6 +608,7 @@ func _choose(p: Dictionary, sh: Dictionary, n: int) -> void:
 	var t: Dictionary = sh.trip
 	var a: Dictionary = o.e.answers[n]
 	if a.get("turn", false):
+		if t.to.has("who"): o.to.who = t.to.who
 		t.to = o.to
 		t.left = roundf(Jobs.seconds(_by(p), o.to) * 2.0 + 30.0)
 		t.limit = maxf(t.limit, t.left)
@@ -524,7 +653,7 @@ func _pay(p: Dictionary, sh: Dictionary, t: Dictionary) -> void:
 	m.today += all
 	s.pay("globe", p.id, n, "job")
 	b.got = n
-	var words := "Thank you. That was a good flight." if t.comfort > 70.0 else ("We are here. I will feel better in an hour." if t.comfort < 35.0 else "Here we are. Thank you.")
+	var words := Jobs.word(j, "fine" if t.comfort > 70.0 else ("bad" if t.comfort < 35.0 else "so_so"))
 	if t.who.has("reg"):
 		var k := int(m.regs.get(t.who.reg, 0))
 		for r in j.regulars: if r.id == t.who.reg and k < r.rides.size(): words = r.rides[k].tell
@@ -547,7 +676,15 @@ func _count(p: Dictionary, sh: Dictionary, t: Dictionary, n: int) -> void:
 	var now := Jobs.rank(j, _points(p, j.id))
 	if now > was: s.part("news").alert(p, {"id": "jobs:rank", "title": j.ranks[now].name, "text": "Meridian has promoted you. Longer routes and better pay from now on.", "icon": "star", "color": "#e3b04b", "seconds": 10})
 
+## What was repaired stays to be seen for a while.
+func _leave(p: Dictionary) -> void:
+	hands.erase(p.id)
+	for i in 6:
+		var it: Dictionary = s.part("spots").things.get(_spot(p, i), {})
+		if it: it.until = s.time + 90.0
+
 func _over(p: Dictionary, sh: Dictionary, t: Dictionary, b: Dictionary) -> void:
+	if t.has("work"): _leave(p)
 	sh.trip = {}
 	sh.idle = 0.0
 	rest[p.id] = dice.randf_range(job(p).rest[0], job(p).rest[1])
@@ -559,6 +696,7 @@ func _over(p: Dictionary, sh: Dictionary, t: Dictionary, b: Dictionary) -> void:
 func _drop(p: Dictionary, words: String) -> void:
 	var sh := shift(p)
 	_forget(p, sh.trip)
+	_tidy(p)
 	sh.trip = {}
 	for q in [moments, loads]: q.erase(p.id)
 	s.part("news").drop(p, "jobs:event")
@@ -580,7 +718,7 @@ func _forget(p: Dictionary, t: Dictionary) -> void:
 ## A player calls a taxi to where they are. What it costs is set aside until they are there.
 func hail(p: Dictionary, place: String) -> void:
 	if fares.has(p.id): return _no(p, "You have called one already.")
-	if on(p): return _no(p, "You drive one yourself.")
+	if on(p): return _no(p, "You are on a shift yourself.")
 	if s.part("tutorial").learning(p) or p.b < 0: return
 	for q in s.parts: if q.tied(p) != "": return _no(p, q.tied(p))
 	var at := Quests.place(place)
@@ -688,30 +826,30 @@ func stops(p: Dictionary, kind: String, a: Array) -> bool:
 			if _lent(id):
 				if s.ships[id].owner == p.id: return false
 				if rides(p, s.ships[id]): return false
-				_say(p, "This taxi is on duty. Call one yourself in the Work screen." if not fares.get(p.id, {}).get("driver", "") == s.ships[id].owner else "Wait until your driver sits at the controls.")
+				_say(p, "This ship is on duty. You can call a taxi in the Work screen." if not fares.get(p.id, {}).get("driver", "") == s.ships[id].owner else "Wait until your driver sits at the controls.")
 				return true
 			if on(p) and s.ships.has(id) and Ships.is_ship(s.ships[id].item):
-				_say(p, "You are on a shift. Take the taxi, or end the shift first.")
+				_say(p, "You are on a shift. Take the %s, or end the shift first." % _word_of(p, "car"))
 				return true
 		"station":
 			if str(a[0]) == "launch" and on(p):
 				var q: Dictionary = s.station.own_ship(p)
 				if not q.is_empty() and q.id != shift(p).ship:
-					_say(p, "You are on a shift, and your taxi is elsewhere. Press [key:G] to have it brought here.")
+					_say(p, "You are on a shift, and your %s is elsewhere. Press [key:G] to have it brought here." % _word_of(p, "car"))
 					return true
 		"pack", "hold":
 			if _lent(str(a[0])):
-				_say(p, "This belongs to Meridian." if kind == "pack" else "A taxi has no hold.")
+				_say(p, "This belongs to Meridian." if kind == "pack" else "This one has no hold for your things.")
 				return true
 		"space_fire": return _lent(p.veh)
 		"trade_serve":
 			if a.size() > 1 and a[1] is Array and a[1].any(func(v): return v is String and _lent(v)):
-				_say(p, "Meridian looks after its own taxis.")
+				_say(p, "Meridian looks after its own ships.")
 				return true
 	return false
 
 func felled(p: Dictionary, _by_: Dictionary, _why: String) -> void:
-	if on(p) and shift(p).trip and shift(p).trip.state != "go": _drop(p, "Meridian sends another taxi for your passenger. Nobody was hurt.")
+	if on(p) and shift(p).trip and shift(p).trip.state != "go": _drop(p, _word_of(p, "lost"))
 	if fares.has(p.id):
 		var d: Dictionary = s.by_id.get(fares[p.id].driver, {})
 		if not d.is_empty() and on(d) and shift(d).trip: _drop(d, "Your passenger had an accident.")
@@ -719,7 +857,7 @@ func felled(p: Dictionary, _by_: Dictionary, _why: String) -> void:
 
 # ------------------------------------------------------------------ coming and going
 func left(p: Dictionary) -> void:
-	for q in [asks, moments, loads, rest, bumped]: q.erase(p.id)
+	for q in [asks, moments, loads, rest, bumped, hands]: q.erase(p.id)
 	if on(p):
 		shift(p).seen = int(Time.get_unix_time_from_system())
 		p.dirty = true
@@ -756,8 +894,8 @@ func midway(p: Dictionary) -> Dictionary:
 		var t: Dictionary = shift(p).trip
 		var min_ := int(Jobs.book.away) / 60
 		if t and t.who.has("player"): return {"text": "%s gets their money back, and your shift is kept for %d minutes." % [t.who.name, min_]}
-		if t and t.state != "go": return {"text": "%s stays in the taxi. Come back within %d minutes and the ride goes on." % [t.who.name, min_]}
-		return {"text": "Your shift is kept for %d minutes. After that Meridian fetches the taxi." % min_}
+		if t and t.state != "go": return {"text": _word_of(p, "waits").format({"who": t.who.name, "min": min_})}
+		return {"text": "Your shift is kept for %d minutes. After that Meridian fetches the %s." % [min_, _word_of(p, "car")]}
 	if not fares.has(p.id): return {}
 	if s.ships.has(p.veh) and _lent(p.veh): return {"slow": true, "text": "Your seat is kept for a moment, then the taxi flies on and half of the fare comes back to you."}
 	return {"text": "The taxi is called off and you have your money back."}
@@ -769,7 +907,7 @@ func joined(p: Dictionary) -> void:
 	if not fares.has(p.id) and s.purse("pot:ride:" + p.id) > 0: _refund(p.id, "The taxi you called never came. You have your money back.")
 	if p.has("jobs_over"):
 		s.send(p, "jobs_done", p.jobs_over)
-		_say(p, "Your shift ended while you were away. Meridian has fetched the taxi.")
+		_say(p, "Your shift ended while you were away. Meridian has fetched its ship.")
 		p.erase("jobs_over")
 	if on(p):
 		var ship: Dictionary = s.ships[shift(p).ship]
@@ -780,6 +918,7 @@ func joined(p: Dictionary) -> void:
 			s.broadcast("ship", ship)
 			s.yard.bring_down(ship)
 		rest[p.id] = 8.0
+		if shift(p).trip: _show(p, shift(p).trip)
 	tell(p)
 
 # ------------------------------------------------------------------ what the player sees
@@ -793,10 +932,19 @@ func tell(p: Dictionary) -> void:
 	if not t:
 		s.part("news").track(p, name, {"title": j.name, "text": "On duty. The next request comes by radio.", "icon": j.icon, "color": j.color})
 		return
-	var st: Dictionary = t.from if t.state in ["go", "board"] else t.to
-	var d := {"title": j.name, "icon": j.icon, "color": j.color, "mark": t.who.name if t.state == "go" else st.name, "at": [int(st.b)] + _point(st),
-		"text": {"go": str(j.words.go).format({"who": t.who.name}) + ("" if t.who.has("player") else ", " + st.name), "board": t.who.name + " is getting in", "ride": str(j.words.ride).format({"who": t.who.name, "to": st.name}), "off": t.who.name + " is getting out"}[t.state]}
-	if t.state == "ride" and t.left > 0.0 and t.bonus > 0.0: d.seconds = int(t.left)
+	var st := Jobs.now_at(t)
+	var words := {"who": st.get("who", t.who).name, "to": st.name, "from": t.from.name, "what": ""}
+	var d := {"title": j.name, "icon": j.icon, "color": j.color, "mark": t.who.name if t.state == "go" and not Jobs.silent(j, t) else st.name, "at": [int(st.b)] + _point(st)}
+	if t.has("all") and t.state in ["ride", "off"]: d.title += "   %d/%d" % [int(t.all) - t.more.size(), int(t.all)]
+	if t.state == "work":
+		var l: Array = t.work.list.filter(func(o): return not o.get("done", false))
+		words.what = l[0].name if l else ""
+		d.erase("at") # each place has a mark of its own, see client/part_jobs.gd
+		d.have = t.work.list.size() - l.size()
+		d.count = t.work.list.size()
+	d.text = Jobs.word(j, "after" if t.state == "off" and t.has("work") and Jobs.at_end(t) else t.state).format(words)
+	if t.state == "go" and not t.who.has("player") and not d.text.contains(st.name): d.text += ", " + st.name
+	if t.state in ["ride", "work"] and t.left > 0.0 and t.bonus > 0.0: d.seconds = int(t.left)
 	s.part("news").track(p, name, d)
 
 func _point(st: Dictionary) -> Array:
