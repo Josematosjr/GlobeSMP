@@ -14,6 +14,8 @@ var lights: NightLights ## what players built, as seen from space at night
 var backend: Backend
 var yard: ShipServer ## ships: placing, calling, boarding
 var station: StationServer ## landing pads, storage hangar, transit
+var framers: Array = [] ## parts with something to do every frame
+var named := {} ## name -> part
 var parts: Array = [] ## features in their own files, see part.gd
 var worlds: Array = [] ## by planet index, made on first visit
 var versions := [] ## by planet index: {column: how often it changed}. Players hold the version they were last sent.
@@ -90,6 +92,7 @@ func _ready() -> void:
 	loot = Loot.new(self)
 	lights = NightLights.new(self)
 	parts = ServerPart.all(self)
+	framers = having("frame")
 	for q in parts: q.start()
 	backend = Backend.new()
 	backend.server = self
@@ -489,6 +492,7 @@ func _process(dt: float) -> void:
 		_tick(acc.tick)
 		for q in parts: q.step(acc.tick)
 		acc.tick = 0.0
+	for q in framers: q.frame(dt)
 	if acc.half >= 0.5:
 		_slow(acc.half)
 		acc.half = 0.0
@@ -531,7 +535,7 @@ func states() -> Array: # [player, what they are told]
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var s: Dictionary = ships.get(p.veh, {})
-		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings, p.get("eats", false)])
+		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings, p.get("eats", false), part("combat").bits(p)])
 	var herds := _herds() if ticks != told else {}
 	told = ticks
 	var out := []
@@ -752,19 +756,38 @@ func _regrow() -> void:
 			if worlds[b].is_loaded(s[i], s[i + 1]) and not part("tutorial").sites.has([b, i]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
 
 # ------------------------------------------------------------------ survival
-func hurt(p: Dictionary, n: float, why: String) -> void:
-	if p.mode == "creative" or n <= 0 or not p.started: return
+const LOST := {"fall": "fell too far", "air": "ran out of air", "void": "drifted away", "hunger": "starved", "animal": "lost to wildlife", "burn": "burned", "poison": "was poisoned", "blast": "was caught in a blast"}
+## Every loss of health goes through here. by: who did it and how, see CONTRACTS.md section 7.
+## Returns "hit", or what stopped it: "blocked", "parried", "dodged", "broken" (through a shield), "" (nothing happened).
+func hurt(p: Dictionary, n: float, why: String, by := {}) -> String:
+	if p.mode == "creative" or n <= 0 or not p.started: return ""
+	var fight = part("combat")
+	var how: Array = fight.guarded(p, n, by)
+	n = how[0]
+	if n <= 0: return how[1]
 	var suit = p.inv[37]
 	if suit and why != "air": n *= 1.0 - 0.04 * float(Data.item(suit[0]).get("armor", 0))
+	for q in parts: n = q.soften(p, n, why, by)
+	if n <= 0: return ""
 	p.hp -= n
 	p.hurt = Time.get_ticks_msec()
 	p.stat_dirty = true
 	send(p, "hurt", why)
-	if p.hp > 0: return
+	if p.hp > 0: return how[1]
+	by = fight.culprit(p, by)
 	p.hp = 20.0
 	p.food = maxf(p.food, 12.0)
 	p.air = 1.0
-	announce("%s %s" % [p.name, {"fall": "fell too far", "air": "ran out of air", "void": "drifted away", "animal": "lost to wildlife"}.get(why, "died")], "#ffb4a8")
+	for q in parts:
+		if q.downed(p, by, why):
+			fight.woke(p)
+			return how[1]
+	for q in parts: q.felled(p, by, why)
+	var winner: Dictionary = by_id.get(by.get("player", ""), {})
+	if winner and winner.id != p.id:
+		announce("%s was beaten by %s" % [p.name, winner.name], "#ffb4a8")
+		did(winner, "beat", p.id)
+	else: announce("%s %s" % [p.name, "lost to a " + by.name if by.has("name") else LOST.get(why, "died")], "#ffb4a8")
 	var sp: Dictionary = p.spawn
 	var pos: Array = sp.pos.duplicate()
 	var bed := waking(p)
@@ -774,7 +797,9 @@ func hurt(p: Dictionary, n: float, why: String) -> void:
 	elif Data.planets[sp.b].kind == "station": pos = Station.spawn()
 	else: pos[1] = ground(sp.b, pos[0], pos[2])
 	teleport(p, sp.b, pos)
+	fight.woke(p)
 	send(p, "died", why)
+	return how[1]
 
 ## Where a part of the server lets this player come back, such as beside their bed. {} is where they started from.
 func waking(p: Dictionary) -> Dictionary:
@@ -966,29 +991,7 @@ func _animals(b: int, dt: float) -> void:
 			set_[next_id] = {"kind": Data.animals.find(k), "x": x + i * 0.8, "y": y, "z": z, "yaw": 0.0, "t": 0.0, "go": false, "hp": float(k.health), "hurt": 0.0, "angry": 0.0,
 				"who": p.peer, "dist": 0.0, "wait": 0.0, "still": false}
 
-func act_hit(p: Dictionary, a: Array) -> void:
-	if p.b < 0 or not beasts.has(p.b) or not beasts[p.b].has(int(a[0])): return
-	var an: Dictionary = beasts[p.b][int(a[0])]
-	if Vector3(an.x - p.pos[0], an.y - p.pos[1], an.z - p.pos[2]).length() > Game.REACH + 3: return
-	var t := Time.get_ticks_msec()
-	if t - p.hit < 90: return
-	p.hit = t
-	var held = p.inv[p.slot]
-	var it: Dictionary = Data.item(held[0]) if held else {}
-	var ready := Game.charge(it, (t - p.struck) / 1000.0 + Game.HIT_GRACE)
-	p.struck = t
-	var dmg := Game.hit_damage(it, ready)
-	an.hp -= dmg
-	an.hurt = 6.0
-	an.angry = 12.0
-	wear(p)
-	send(p, "struck", [int(a[0]), dmg, maxf(0.0, an.hp), float(Data.animals[an.kind].health), ready >= 1.0])
-	if an.hp > 0: return
-	var k: Dictionary = Data.animals[an.kind]
-	beasts[p.b].erase(int(a[0]))
-	send(p, "poof", [an.x, an.y, an.z])
-	did(p, "slay", k.id)
-	for d in k.drops: if randf() <= float(d.get("chance", 1)): give(p, d.item, int(d.count))
+func act_hit(p: Dictionary, a: Array) -> void: part("combat").act(p, "combat_hit", [1, int(a[0]), 0, 0, Arms.ONE])
 
 # ------------------------------------------------------------------ inventory
 func give(p: Dictionary, id: String, n: int, dur := -1) -> int:
@@ -1170,7 +1173,11 @@ func may_place(p: Dictionary, x: int, y: int, z: int, id: int, quiet := false) -
 func may_break(p: Dictionary, x: int, y: int, z: int, id: int, quiet := false) -> bool:
 	return allowed(p, "break", x, y, z, id) or can_build(p, p.b, x, z, quiet, Places.may_take(world(p.b), x, y, z))
 
-func part(id: String) -> ServerPart: return parts.filter(func(q): return q.name == id)[0]
+func part(id: String) -> ServerPart: ## null when there is none
+	if named.is_empty(): for q in parts: named[q.name] = q
+	return named.get(id)
+## The parts that have this function themselves, so the others are not asked every time.
+func having(what: String) -> Array: return parts.filter(func(q): return q.get_script().get_script_method_list().filter(func(m): return m.name == what).size() > 1) # once in ServerPart, once in its own
 
 ## Did a part of the server allow this, whatever the rules say?
 func allowed(p: Dictionary, what: String, x: int, y: int, z: int, id: int) -> bool:
@@ -1581,6 +1588,7 @@ func on_state(peer: int, s: Array) -> void:
 	p.body_yaw = float(s[10]) if s.size() > 10 and s[10] is float and is_finite(s[10]) else p.yaw
 	if s.size() > 11 and s[11] is int: p.swings = s[11] & 255
 	p.eats = s.size() > 12 and s[12] is bool and s[12]
+	p.stance = s[13] if s.size() > 13 and s[13] is int else 0
 	p.slot = clampi(int(s[8]), 0, 8)
 	p.moved = true
 	footing(p)
