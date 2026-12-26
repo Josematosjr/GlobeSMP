@@ -38,6 +38,8 @@ var detail: Dictionary = Quality.DETAIL[2]
 var weather := {"rain": 0.0, "snow": 0.0, "dust": 0.0, "fog": 0.0, "storm": 0.0, "wind": 0.35, "cover": -1.0}
 var wish := {} ## weather set by hand, for pictures and tests
 var motes: Motes
+const CLOUDS := [[8, 2.0], [16, 1.0], [26, 1.0], [40, 1.0]] ## per graphics level: cells a line of sight may cross, size of a cell
+var shafts := MeshInstance3D.new() ## beams of light, from Medium up
 var puffs: ImageTexture
 var _made := {} ## pictures made at the start by worker threads: name -> [task, box]
 var _covers := {} ## planet id -> cloud cover picture
@@ -63,7 +65,7 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.18
-	env.tonemap_agx_contrast = 1.32
+	env.tonemap_agx_contrast = 1.42
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.24
 	env.adjustment_contrast = 1.03
@@ -84,6 +86,14 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("g_puffs", puffs)
 	_later("deep", Air.deep)
 	for p in Data.planets: if p.kind != "station" and p.breathable: _later(p.id, Air.weather.bind(p.id))
+	shafts.mesh = QuadMesh.new()
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/shafts.gdshader")
+	sm.render_priority = 40
+	shafts.material_override = sm
+	shafts.extra_cull_margin = 16000.0
+	shafts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shafts)
 	motes = Motes.new()
 	add_child(motes)
 	clouds.material_override = cloud_mat
@@ -108,7 +118,7 @@ func _collect() -> void:
 		if n == "deep": sky_mat.set_shader_parameter("deep", _tex(im))
 		else:
 			_covers[n] = {"im": im, "tex": _tex(im.duplicate())}
-			if globes.has(n): globes[n].mat.set_shader_parameter("clouds", _covers[n].tex)
+			if globes.has(n): globes[n].shell.set_shader_parameter("clouds", _covers[n].tex)
 
 ## A flat round sheet of one block radius, rings closer together towards the middle, facing up.
 static func disc() -> ArrayMesh:
@@ -152,7 +162,7 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	detail = d
 	radius = int(opt.view)
 	shadows = opt.shadows and not opt.simple
-	clouds_on = opt.clouds
+	clouds_on = opt.clouds or simple # Low gets simpler clouds, not none
 	simple = opt.simple
 	env.glow_enabled = opt.bloom
 	for i in GROUND.size():
@@ -209,13 +219,12 @@ func _make_globes() -> void:
 		var mt := ShaderMaterial.new()
 		mt.shader = preload("res://shaders/globe.gdshader")
 		mt.set_shader_parameter("glow", Color(Air.MOODS[p.id].hor[4]))
-		mt.set_shader_parameter("puffs", puffs)
-		mt.set_shader_parameter("dusk", Color(Air.MOODS[p.id].side[2]))
 		mt.set_shader_parameter("haze", 1.0 if p.breathable else 0.15)
 		m.material_override = mt
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(m)
 		var am: ShaderMaterial = null
+		var shm: ShaderMaterial = null
 		if p.breathable:
 			var a := MeshInstance3D.new()
 			a.mesh = globe_meshes[0]
@@ -227,8 +236,20 @@ func _make_globes() -> void:
 			a.material_override = am
 			a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(a)
+			var sh := MeshInstance3D.new()
+			sh.mesh = globe_meshes[0]
+			sh.scale = Vector3.ONE * 1.008
+			shm = ShaderMaterial.new()
+			shm.shader = preload("res://shaders/shell.gdshader")
+			shm.set_shader_parameter("puffs", puffs)
+			shm.set_shader_parameter("glow", Color(Air.MOODS[p.id].zen[4]).lerp(Color(Air.MOODS[p.id].hor[4]), 0.4))
+			shm.set_shader_parameter("dusk", Color(Air.MOODS[p.id].side[2]))
+			shm.set_shader_parameter("tone", Color(Air.MOODS[p.id].lit))
+			sh.material_override = shm
+			sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(sh)
 		add_child(root)
-		globes[p.id] = {"node": root, "mat": mt, "atmo": am, "map": null, "sky": PackedByteArray(), "lights": null, "job": -1, "stale": false, "at": -100.0}
+		globes[p.id] = {"shell": shm, "node": root, "mat": mt, "atmo": am, "map": null, "sky": PackedByteArray(), "lights": null, "job": -1, "stale": false, "at": -100.0}
 
 ## Planet pictures are made from the same generator as the ground, off the main thread.
 var map_jobs := {}
@@ -422,6 +443,7 @@ func render(dt: float, eye: Vector3) -> void:
 		_night_map(id, g)
 		g.mat.set_shader_parameter("sun", sun_dir)
 		if g.atmo: g.atmo.set_shader_parameter("sun", sun_dir)
+		if g.shell: g.shell.set_shader_parameter("sun", sun_dir)
 	var srel := Space.diff(Space.POS.meridian, eye_space)
 	station_proxy.follow(self, station, to_local.basis * srel, dt)
 	_light(pl, space, station, sun_dir, eye, dt)
@@ -504,7 +526,10 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		var g: Dictionary = globes[id]
 		g.mat.set_shader_parameter("veil", Vector3(veil.r, veil.g, veil.b))
 		g.mat.set_shader_parameter("veil_k", air if not outer and (pl.breathable or pl.id != "luna") else 0.0)
-		g.mat.set_shader_parameter("time", time)
+		if g.shell:
+			var own: bool = not outer and pl.id == id
+			g.shell.set_shader_parameter("fade", smoothstep(0.55, 0.95, vac) if own else 1.0 - 0.75 * air)
+			g.shell.set_shader_parameter("amount", 1.0 if clouds_on else 0.0)
 		if g.atmo: g.atmo.set_shader_parameter("dim", 1.0 - air * day)
 	if not outer and pl.get("water_color", "") != sea_now:
 		sea_now = pl.get("water_color", "")
@@ -557,9 +582,22 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		cloud_mat.set_shader_parameter("fade", 1.0 - smoothstep(0.55, 0.95, vac))
 		cloud_mat.set_shader_parameter("lit", ((m.lit as Color) * (sun_col * power * vis * 0.95 + Color(amb.x, amb.y, amb.z) * 0.75)).linear_to_srgb())
 		cloud_mat.set_shader_parameter("dark", ((m.lit as Color) * (Color(amb.x, amb.y, amb.z) * 0.95 + (m.hor as Color) * 0.22) * (1.0 - 0.45 * weather.storm)).linear_to_srgb())
-		cloud_mat.set_shader_parameter("steps", detail.get("cloud_steps", 28))
-		cloud_mat.set_shader_parameter("cell", detail.get("cloud_cell", 1.0))
-	if Engine.get_process_frames() % 50 == 0: print("clouds ", clouds.visible, clouds_on, " cover ", cover, " ", weather, " pos ", clouds.position, clouds.scale, " made ", _made.keys(), _covers.keys())
+		cloud_mat.set_shader_parameter("steps", CLOUDS[Quality.level][0])
+		cloud_mat.set_shader_parameter("cell", CLOUDS[Quality.level][1])
+	var beam := 0.0
+	var ahead := -cam.global_basis.z.dot(sd)
+	if underwater: beam = 0.55 * day * (1.0 - 0.8 * gloom)
+	elif not outer: beam = float(m.shine) * 0.3 * smoothstep(-0.02, 0.06, up) * smoothstep(0.15, 0.5, ahead) * air * (1.0 - gloom)
+	shafts.visible = beam > 0.01 and Quality.level > 0 and not old_gpu
+	if shafts.visible:
+		var size := get_viewport().get_visible_rect().size
+		var sm: ShaderMaterial = shafts.material_override
+		shafts.position = eye - cam.global_basis.z
+		sm.set_shader_parameter("under", int(underwater))
+		sm.set_shader_parameter("strength", beam)
+		sm.set_shader_parameter("at", cam.unproject_position(eye + sd * 1000.0) / size if ahead > 0.05 else Vector2(0.5, 0.5))
+		sm.set_shader_parameter("colour", Vector3(0.35, 0.85, 0.95) if underwater else v3.call(m.side.lerp(m.sun, 0.5)))
+		sm.set_shader_parameter("home", Vector3(fposmod(ox, 2542.0) + eye.x, eye.y, fposmod(oz, 2542.0) + eye.z))
 	motes.follow(self, pl, m, eye, outer)
 
 ## Northern lights near the poles of Earth, everywhere on the frozen moon.

@@ -31,7 +31,8 @@ vec4 air_between(vec3 to, float eye) {
 	vec3 d = to / len;
 	float a = 0.0;
 	float dy = to.y;
-	float x = dy * g_haze.y;
+	if (g_haze.x + g_mist.x <= 0.0) return vec4(0.0);
+	float x = clamp(dy * g_haze.y, -30.0, 30.0);
 	a += g_haze.x * len * exp(-max(eye - g_haze.z, -40.0) * g_haze.y) * (abs(x) > 0.001 ? (1.0 - exp(-x)) / x : 1.0);
 	x = dy * g_mist.y;
 	float m = g_mist.x * len * exp(-clamp((eye - g_mist.z) * g_mist.y, -3.0, 30.0)) * (abs(x) > 0.001 ? (1.0 - exp(-clamp(x, -30.0, 30.0))) / x : 1.0);

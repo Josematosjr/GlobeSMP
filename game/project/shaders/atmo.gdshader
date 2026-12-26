@@ -8,8 +8,8 @@ uniform float dim = 1.0;
 varying vec3 wn;
 void vertex() { wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
-	float k = clamp(dot(-NORMAL, VIEW), 0.0, 1.0); // 0 at the outside of the shell, about 0.36 where the ground begins
-	float h = clamp(k / 0.36, 0.0, 1.0);
+	float k = clamp(dot(-NORMAL, VIEW), 0.0, 1.0); // 0 at the outside of the shell, about 0.24 where the ground begins
+	float h = clamp(k / 0.24, 0.0, 1.0);
 	float s = dot(wn, sun);
 	float day = smoothstep(-0.3, 0.35, s);
 	vec3 c = mix(glow.rgb, dusk, (1.0 - smoothstep(-0.12, 0.3, s)) * 0.8);

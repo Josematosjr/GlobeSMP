@@ -56,6 +56,8 @@ void fragment() {
 	// seen as a globe, nothing goes on past the poles
 	float pole = here.y + flatpos.y * here.w;
 	if (g_bend.w > 0.99 && here.w > 0.0 && (pole < 0.0 || pole > 1.0)) discard;
+	float up_ = g_bend.w;
+	vec3 cl = mix(col, mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.8) * 0.82, up_);
 	float far = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	vec2 lamp = texture(lights, here.xy + flatpos * here.zw).rg;
 	float away = length(flatpos);
@@ -73,13 +75,13 @@ void fragment() {
 		vec3 h = normalize(g_sun - to);
 		mirror = air_color(r) * fr * 0.85 + g_glow.rgb * g_glow.a * pow(max(h.y, 0.0), 180.0) * 1.6;
 	}
-	vec3 around = own + col * 0.92 * dark * (1.0 - 0.5 * sea) + mirror * sea * (1.0 - 0.8 * night * g_bend.w);
+	vec3 around = own + cl * 0.92 * dark * (1.0 - 0.5 * sea) + mirror * sea * (1.0 - 0.8 * night * g_bend.w);
 #ifdef SIMPLE
-	ALBEDO = col * facing * shadow * g_sun_light + around;
+	ALBEDO = cl * facing * shadow * g_sun_light + around;
 	FOG = hz;
 }
 #else
-	ALBEDO = col * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
+	ALBEDO = cl * cloud_shade(wp); // only the sun reaches ALBEDO, soft light is in EMISSION
 	EMISSION = around;
 	FOG = hz;
 }
