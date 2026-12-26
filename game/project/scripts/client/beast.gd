@@ -188,7 +188,8 @@ func move(dt: float, speed: float, spin: float, see: Variant = null, climb := 0.
 		"crab": _crab(dt)
 		"turtle": _turtle(dt, climb)
 		"fish": _fish(dt, climb)
-		"ray": _ray(dt, climb)
+		"ray": SeaMoves.ray(self, dt, climb)
+		"swim": SeaMoves.swim(self, dt, climb)
 		"jelly": _jelly(dt)
 		"squid": _squid(dt, climb)
 		"eel": _eel(dt, climb)
@@ -479,18 +480,6 @@ func _fish(dt: float, climb: float) -> void:
 	for i in 2: _rot(S.W_FIN + i, sin(p * 0.6 + 0.8) * 0.15, 0, (1.0 - 2.0 * i) * (f if flat else f * 0.7 - 0.15))
 
 func _blink_side(b: int) -> void: skel.set_bone_pose_scale(b, Vector3(1, 0.12 if flash > 0.0 else 1.0, 1))
-
-func _ray(dt: float, climb: float) -> void:
-	var S := BeastShapes
-	phase += dt * (1.3 + go * 0.8)
-	var a := sin(phase + 0.3 * sin(phase)) * 0.5 + 0.06
-	var b := sin(phase - 1.0) * 0.66 + 0.1
-	_rot(S.R_BODY, -climb, 0, -clampf(turn * 0.35, -0.6, 0.6))
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, -sin(phase) * 0.06, 0))
-	_rot(S.R_WING, 0, 0, a); _rot(S.R_WINGL, 0, 0, -a)
-	_rot(S.R_TIP, 0, 0, b); _rot(S.R_TIPL, 0, 0, -b)
-	_rot(S.R_TAIL, sin(phase - 0.6) * 0.08, -turn * 0.25 + sin(time * 0.9) * 0.08)
-	_rot(S.R_TAIL2, sin(phase - 1.4) * 0.12, -turn * 0.3 + sin(time * 0.9 - 1.0) * 0.16)
 
 func _jelly(dt: float) -> void:
 	var S := BeastShapes

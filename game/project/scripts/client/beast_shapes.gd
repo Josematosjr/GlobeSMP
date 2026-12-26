@@ -92,9 +92,9 @@ func build(kind: Dictionary, bald := false, coat := 0) -> BeastShapes:
 		"crab": _crab()
 		"turtle": _turtle()
 		"fish": _fish()
-		"shark", "whale", "dolphin": _swimmer()
+		"shark", "whale", "dolphin": SeaShapes.whale(self) if float(k.size[2]) > 6.0 else SeaShapes.swimmer(self)
 		"seal": _seal()
-		"ray": _ray()
+		"ray": SeaShapes.ray(self)
 		"jelly": _jelly()
 		"squid": _eel() if k.id.contains("eel") else _squid()
 		_: _quad()
@@ -774,19 +774,21 @@ func _fish() -> void:
 		_scale(22.0, 2)
 		_water(7.0, 22.0, Vector3(3.4, 6.0, 3.0), Vector3(0, 8.6, 8.4))
 		var white: Color = p[1]
-		b(flat(c), 0, 3.6, -4.6, 5.0, 6.8, 4.4, W_BACK)
-		b(flat(white), 0, 3.0, -2.0, 5.8, 8.0, 2.4, W_MID)
-		b(flat(c), 0, 2.4, 1.2, 6.6, 9.4, 4.4, W_MID)
-		b(flat(white), 0, 2.2, 4.4, 7.2, 9.8, 2.8, W_HEAD)
-		b(flat(c), 0, 3.0, 7.8, 6.8, 8.2, 4.6, W_HEAD)
-		b(flat(c.darkened(0.08), {"fine": 2.0, "marks": [["e", 0.8, 1.0, -0.8, 1.6, p[2]]]}), 0, 4.0, 10.6, 4.8, 4.2, 1.6, W_HEAD)
-		b(flat(white), 0, 4.4, -7.4, 3.6, 5.0, 1.8, W_TAIL)
+		var line: Color = p[2]
+		var st := flat(c, {"fine": 1.6, "bands": [[0.0, 0.09, white], [0.09, 0.115, line], [0.3, 0.325, line], [0.325, 0.445, white], [0.445, 0.47, line], [0.62, 0.645, line], [0.645, 0.775, white], [0.775, 0.8, line]]})
+		var rows := [[0, 7.0, -8.0, 2.0, 4.4, W_TAIL, W_BACK, 0.4], [0, 7.0, -4.0, 4.4, 7.0, W_BACK], [0, 7.0, 0.6, 6.2, 9.4, W_MID, W_BACK, 0.2], [0, 7.0, 5.2, 7.0, 9.8, W_HEAD, W_MID, 0.4], [0, 7.0, 8.6, 6.4, 8.2, W_HEAD], [0, 6.6, 11.2, 4.4, 5.0, W_HEAD]]
+		taper(st, rows, {"bev": 0.45})
+		detail(func() -> void:
+			plate(flat(c.lightened(0.1)), rows, "r", 3.6, 0.4, -0.36, 0.4, 0.35, 0.1)
+			b(flat(c.darkened(0.12)), 2.9, 9.9, 8.6, 1.0, 0.7, 2.6, W_HEAD, {"twin": 1, "turn": Vector3(-0.1, -0.1, 0)})
+		)
+		b(flat(c.darkened(0.08), {"fine": 2.0, "marks": [["e", 0.8, 1.0, -0.8, 1.6, p[2]]]}), 0, 5.0, 11.4, 3.2, 2.6, 1.2, W_HEAD)
 		b(flat(c, {"base": p[2], "base1": 0.2}), 0, 3.0, -9.6, 1.8, 8.0, 3.2, W_TAIL)
 		b(flat(c, {"marks": [["rl", 0, -0.9, 0, 0, p[2]]]}), 0, 11.4, 1.0, 1.6, 2.8, 4.8, W_MID)
 		b(flat(c, {"marks": [["rl", 0, -0.9, 0, 0, p[2]]]}), 0, 10.0, -4.0, 1.5, 2.4, 3.4, W_BACK)
 		b(flat(c), 0, 0.8, -1.0, 1.4, 2.4, 3.6, W_MID)
 		b(flat(c, {"base": p[2], "base1": 0.22}), 4.2, 4.0, 1.4, 1.2, 4.0, 4.0, W_FIN, {"twin": 1, "turn": Vector3(0, -0.45, 0)})
-		eyes("s", 3.52, 8.8, 8.2, 2.4, 2.4, W_EYES)
+		eyes("s", 3.42, 8.6, 8.2, 2.4, 2.4, W_EYES)
 		return
 	var tuna := id == "tuna"
 	var glow_ := id == "lantern_salmon"
@@ -794,10 +796,17 @@ func _fish() -> void:
 	_water(7.0, 34.0, Vector3(2.6, 5.0, 7.0), Vector3(0, 8.6, 11.6))
 	var skin := coat(c, {"tone": 0.05, "under": p[2] if not tuna else p[1], "low": 0.34, "back": p[1] if not tuna and not glow_ else (p[2] if tuna else c.darkened(0.12)), "high": 0.74})
 	if glow_: skin.marks = [["rl", 4, 4.6, 6, 5.8, p[1]], ["rl", 9, 4.2, 11, 5.4, p[1]], ["rl", 14, 4.6, 16, 5.8, p[1]]]
-	taper(skin, [[0, 7, -13.4, 1.6, 2.6, W_TAIL], [0, 7, -8.0, 3.0, 4.6, W_BACK, W_TAIL, 0.3]], {"caps": "end"})
-	taper(skin, [[0, 7, -8.4, 3.2, 4.8, W_BACK], [0, 7, -1.0, 5.4, 8.6, W_MID, W_BACK, 0.4]], {"caps": "end"})
-	taper(skin, [[0, 7, -1.4, 5.6, 8.8, W_MID], [0, 7, 7.4, 5.6, 8.8, W_HEAD, W_MID, 0.4]], {"caps": "none"})
-	taper(skin, [[0, 7, 7.2, 5.6, 8.8, W_HEAD], [0, 7, 12.0, 5.0, 7.0, W_HEAD], [0, 6.8, 16.0, 3.4, 4.2, W_HEAD]], {"caps": "end"})
+	var rows := [[0, 7, -13.4, 1.4, 2.6, W_TAIL], [0, 7, -8.2, 3.0, 4.6, W_BACK, W_TAIL, 0.3], [0, 7, -1.2, 5.4, 8.4, W_MID, W_BACK, 0.4], [0, 7, 3.4, 5.8, 9.2, W_MID], [0, 7, 7.4, 5.6, 8.6, W_HEAD, W_MID, 0.4], [0, 7, 12.0, 4.8, 6.6, W_HEAD], [0, 6.8, 16.4, 2.8, 3.4, W_HEAD]]
+	taper(skin, rows, {"bev": 0.4})
+	detail(func() -> void:
+		var scale_ := coat(skin.back.lerp(c, 0.3), {"tone": 0.05})
+		plate(scale_, rows, "t", 8.6, 1.4, -0.56, 0.56, 0.5, 0.3)
+		plate(coat(skin.back), rows, "t", 2.0, -6.0, -0.56, 0.56, 0.5, 0.2, 2)
+		plate(coat(c.lerp(p[2] if not tuna else p[1], 0.35)), rows, "r", 6.4, 0.6, -0.3, 0.44, 0.4, 0.1)
+		plate(coat(c.lerp(p[2] if not tuna else p[1], 0.25)), rows, "r", 1.0, -5.8, -0.3, 0.4, 0.4, 0.05)
+		plate(flat(c.darkened(0.12)), rows, "r", 10.2, 6.8, -0.62, 0.5, 0.15, 0.6) # gill cover, standing out behind
+		if tuna: for i in 4: b(flat(Color("#ffd24a")), 0, 9.6 - i * 0.5, -6.4 - i * 1.7, 0.8, 1.2, 0.9, W_BACK if i < 2 else W_TAIL, {"turn": Vector3(-0.5, 0, 0)})
+	)
 	b(flat(DARK.lerp(Color("#a04848"), 0.7)), 0, 6.0, 14.6, 3.9, 0.7, 3.0, W_HEAD)
 	eyes("s", 2.72, 8.6, 11.4, 2.4, 2.4, W_EYES, {"eye": Color("#ffe06a") if glow_ else WHITE})
 	var fc: Color = p[1] if not tuna else p[2]
@@ -808,35 +817,6 @@ func _fish() -> void:
 	for sg in [1.0, -1.0]: b(fin, 0, 7.0 + sg * 2.4 - 1.4, -15.0, 1.2, 2.8, 4.4, W_TAIL, {"turn": Vector3(sg * 0.75, 0, 0)})
 	for sg in [1.0, -1.0]: b(fin, 0, 7.0 + sg * 5.0 - 1.2, -17.0, 1.1, 2.4, 3.6, W_TAIL, {"turn": Vector3(sg * 0.95, 0, 0)})
 	b(fin, 3.6, 1.6, 5.4, 1.0, 4.6, 3.0, W_FIN, {"twin": 1, "turn": Vector3(0.5, 0, 0.45)})
-
-## Sharks, dolphins and whales.
-func _swimmer() -> void:
-	var id: String = k.id
-	if float(k.size[2]) > 6.0: return SeaShapes.whale(self)
-	var dolphin := id == "dolphin"
-	var c := p[0] as Color
-	info = {"leg": 0.5, "side": not dolphin, "fast": k.size[2], "size": k.size[1]}
-	var fin := flat(p[2])
-	_scale(42.0, 2)
-	_water(7.0, 42.0, Vector3(4.0, 4.6, 7.0), Vector3(0, 8.8, 13.4))
-	var skin := coat(c, {"tone": 0.04, "under": p[1], "low": 0.36})
-	taper(skin, [[0, 7.4, -17.6, 1.8, 2.0, W_TAIL], [0, 7.2, -11.0, 3.6, 4.4, W_BACK, W_TAIL, 0.4]], {"caps": "end"})
-	taper(skin, [[0, 7.2, -11.4, 3.8, 4.6, W_BACK], [0, 7.0, -2.0, 7.6, 8.6, W_MID, W_BACK, 0.4]], {"caps": "end"})
-	taper(skin, [[0, 7.0, -2.4, 7.8, 8.8, W_MID], [0, 7.2, 8.0, 7.8, 8.8, W_HEAD, W_MID, 0.4]], {"caps": "none"})
-	if dolphin:
-		taper(skin, [[0, 7.2, 7.8, 7.8, 8.8, W_HEAD], [0, 7.4, 13.6, 6.6, 7.2, W_HEAD], [0, 7.0, 16.6, 4.4, 4.6, W_HEAD]], {"caps": "end"})
-		b(flat(c, {"marks": [["rlt", 0, 0, 0, 0, c], ["rl", 0, 0, 0, 1.3, p[1]], ["b", 0, 0, 0, 0, p[1]], ["rl", 0, 1.3, 0, 1.7, p[2]]], "fine": 2.0}), 0, 4.8, 18.4, 3.4, 2.8, 4.6, W_HEAD)
-	else:
-		taper(skin, [[0, 7.2, 7.8, 7.8, 8.8, W_HEAD], [0, 7.6, 14.6, 6.4, 6.8, W_HEAD], [0, 8.6, 20.6, 3.0, 2.8, W_HEAD]], {"caps": "end"})
-		b(flat(Color("#7c3440"), {"fine": 2.0, "marks": [["rl", 0, 1.0, 0, 0, WHITE], ["e", 0, 1.0, 0, 0, WHITE]]}), 0, 4.4, 14.4, 5.0, 1.6, 4.4, W_HEAD)
-		for i in 3: s.plate(flat(p[2].darkened(0.2)), v(3.98, 7.2, 5.4 - i * 1.5), Vector3.RIGHT, Vector3.UP, 0.6 * px, 3.6 * px, W_MID, 1)
-	eyes("s", 3.72, 8.8, 13.2 if not dolphin else 12.4, 2.2, 2.0, W_EYES)
-	taper(fin, [[0, 11.0, 2.6, 1.6, 5.6, W_MID], [0, 15.6, -2.0, 1.1, 2.4, W_MID]], {"caps": "end", "up": Vector3.BACK})
-	taper(fin, [[3.2, 4.4, 6.6, 4.4, 1.6, W_FIN], [8.6, 1.8, 2.4, 2.4, 1.0, W_FIN]], {"twin": 1, "caps": "end"})
-	if dolphin: taper(fin, [[0.4, 7.4, -17.6, 4.0, 1.5, W_TAIL], [6.0, 7.4, -20.6, 2.2, 1.0, W_TAIL]], {"twin": 1, "caps": "end"})
-	else:
-		b(fin, 0, 4.4, -9.0, 1.1, 2.4, 2.4, W_BACK)
-		for q in [[13.6, -21.4], [2.6, -20.4]]: taper(fin, [[0, 7.4, -17.4, 1.5, 3.4, W_TAIL], [0, q[0], q[1], 1.0, 1.8, W_TAIL]], {"caps": "end", "up": Vector3.BACK})
 
 func _seal() -> void:
 	info = {"leg": 0.5, "side": false, "fast": k.size[2], "size": k.size[1]}
@@ -854,30 +834,6 @@ func _seal() -> void:
 	var fin := flat(p[2])
 	b(fin, 6.0, 2.0, 4.6, 5.0, 1.5, 4.6, W_FIN, {"twin": 1, "turn": Vector3(0, 0.5, -0.35)})
 	b(fin, 2.6, 4.2, -14.4, 3.4, 1.4, 4.4, W_TAIL, {"twin": 1, "turn": Vector3(0, -0.45, 0)})
-
-enum {R_BODY, R_EYES, R_TAIL, R_TAIL2, R_WING, R_WINGL, R_TIP, R_TIPL}
-func _ray() -> void:
-	plan = "ray"
-	s.first_twin = R_WING
-	_scale(40.0, 0)
-	var c := p[0] as Color
-	var y := 3.0
-	bones([[Vector3(0, y, 0), -1], [Vector3(0, y + 1.4, 7.6), R_BODY], [Vector3(0, y, -7.0), R_BODY], [Vector3(0, y, -14.0), R_TAIL]])
-	pair(Vector3(4.6, y, 0), R_BODY)
-	pair(Vector3(12.0, y, -1.0), R_WING, 1)
-	info = {"leg": 0.5, "size": k.size[2]}
-	var skin := coat(c, {"tone": 0.05, "under": p[1], "low": 0.4})
-	var wing := coat(c, {"tone": 0.05, "under": p[1], "low": 0.4, "marks": [] if not alien else [["t", -2.0, 0, 0, 0, c.lightened(0.25)]]})
-	taper(skin, [[0, y, -8.0, 4.0, 2.4, R_BODY], [0, y, -4.0, 9.4, 4.8, R_BODY], [0, y, 6.4, 9.6, 5.0, R_BODY], [0, y, 9.4, 7.0, 3.4, R_BODY]])
-	b(coat(c.lightened(0.05)), 0, y + 2.0, 0.6, 5.0, 1.4, 7.6, R_BODY)
-	taper(wing, [[3.4, y, 0.6, 14.4, 3.2, R_WING], [12.6, y, -1.4, 9.4, 2.2, R_WING]], {"twin": 1, "caps": "end"})
-	taper(wing, [[12.0, y, -1.2, 9.6, 2.3, R_TIP], [18.0, y + 0.3, -4.0, 4.8, 1.6, R_TIP], [21.4, y + 0.8, -6.4, 1.6, 0.9, R_TIP]], {"twin": 1, "caps": "end"})
-	if alien: b(flat(p[2]), 0, y + 3.0, -1.8, 1.4, 4.0, 4.4, R_BODY, {"turn": Vector3(-0.3, 0, 0)})
-	else: b(flat(p[2]), 3.2, y - 1.4, 11.0, 1.5, 2.4, 4.4, R_BODY, TW)
-	b(flat(DARK), 0, y - 0.7, 9.0, 4.4, 0.8, 1.4, R_BODY)
-	eyes("s", 4.72, y + 1.3, 7.0, 2.4, 2.0, R_EYES)
-	b(flat(p[2]), 0, y - 0.6, -10.8, 1.6, 1.4, 7.4, R_TAIL)
-	b(flat(p[2]), 0, y - 0.4, -17.4, 1.0, 1.0, 7.4, R_TAIL2)
 
 enum {J_BELL, J_RIM, J_ARMS, J_ARMS2}
 func _jelly() -> void:
