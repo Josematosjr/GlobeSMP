@@ -333,6 +333,17 @@ struct Generator {
 		}
 		return false;
 	}
+	// How much cave is allowed: none under a crash site, where nobody can dig their way out, all of it further away.
+	float cave_share(int x, int z) const {
+		float best = 1e9f;
+		for (auto &s : sites) {
+			int dx = std::abs(s.first - x);
+			if (wrap) dx = std::min(dx, W - dx);
+			int dz = std::abs(s.second - z);
+			if (dx < 80 && dz < 80) best = std::min(best, std::sqrt(float(dx * dx + dz * dz)));
+		}
+		return smooth(36.0f, 56.0f, best);
+	}
 	void top_blocks(const Surface &s, int h, uint16_t &top, uint16_t &under) const {
 		const BiomeDef &b = biomes[s.biome];
 		top = b.top;
@@ -513,10 +524,12 @@ struct Generator {
 				const float *q = p + G * G;
 				return lerpf(lerpf(lerpf(p[0], p[1], tx), lerpf(p[G], p[G + 1], tx), tz), lerpf(lerpf(q[0], q[1], tx), lerpf(q[G], q[G + 1], tx), tz), ty);
 			};
+			bool site_near = near_site(bx + 16, bz + 16, 80);
 			for (int z = 0; z < CS; z++)
 				for (int x = 0; x < CS; x++) {
 					const Surface &s = surf[x + z * CS];
 					int h = int(s.h);
+					const float share = site_near ? cave_share(bx + x, bz + z) : 1.0f;
 					uint16_t top, under, rock = biomes[s.biome].rock ? biomes[s.biome].rock : stone;
 					top_blocks(s, h, top, under);
 					bool wet = has_liquid && h < SEA + 2;
@@ -525,9 +538,9 @@ struct Generator {
 						uint16_t id = y == h ? top : (y > h - soil ? under : rock);
 						if (y < 2 || (y < 4 && (hash3(bx + x, y, bz + z, seed) & 1))) id = bedrock;
 						else if (y < h - (wet ? 8 : 0)) {
-							float lim = 0.085f + (y < 50 ? 0.03f : 0.0f);
+							float lim = (0.085f + (y < 50 ? 0.03f : 0.0f)) * share;
 							if (std::fabs(tri(c1, x, y, z)) < lim && std::fabs(tri(c2, x, y, z)) < lim) id = 0;
-						} else if (y == h && !wet) {
+						} else if (y == h && !wet && share >= 1.0f) {
 							// let some tunnels break the surface
 							if (std::fabs(tri(c1, x, y, z)) < 0.05f && std::fabs(tri(c2, x, y, z)) < 0.05f) id = 0;
 						}

@@ -6,7 +6,7 @@ const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worl
 const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
-const PARTS := ["station", "ships", "characters", "ui"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
@@ -182,8 +182,13 @@ func item_name(id: String) -> String:
 
 ## Builds the terrain generator for one planet or station.
 func make_world(planet: String) -> GlobeWorld:
-	var p: Dictionary = planets[planet_index[planet]]
 	var w := GlobeWorld.new()
+	w.configure(world_settings(planet))
+	return w
+
+## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
+func world_settings(planet: String) -> Dictionary:
+	var p: Dictionary = planets[planet_index[planet]]
 	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
 		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
@@ -220,8 +225,7 @@ func make_world(planet: String) -> GlobeWorld:
 		ores.append({"block": bid(o.block), "min_y": int(o.min_y), "max_y": int(o.max_y), "vein": int(o.vein), "per_chunk": float(o.per_chunk), "biomes": mask})
 	cfg.ores = ores
 	cfg.sites = sites[planet]
-	w.configure(cfg)
-	return w
+	return cfg
 
 func biome_info(planet: String, i: int) -> Dictionary:
 	var b: Array = planets[planet_index[planet]].get("biomes", [])

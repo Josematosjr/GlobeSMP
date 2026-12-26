@@ -88,6 +88,20 @@ func anim() -> int:
 	var h := Vector2(vel.x, vel.z).length()
 	return 0 if h < 0.4 else (2 if h > 5.0 else 1)
 
+var flow := Vector3.ZERO ## how the water around the player moves, blocks per second
+var flow_t := 0.0
+
+## Water carries whatever floats in it. Looked up a few times a second and smoothed in between.
+func current(dt: float, at: Vector3, wet: bool) -> Vector3:
+	flow_t -= dt
+	if not wet: flow = flow.lerp(Vector3.ZERO, 1.0 - exp(-6 * dt))
+	elif flow_t <= 0:
+		flow_t = 0.12
+		flow_want = world().current(view.ox + int(floor(at.x)), int(floor(at.y)), view.oz + int(floor(at.z)))
+	if wet: flow = flow.lerp(flow_want, 1.0 - exp(-3 * dt))
+	return flow
+var flow_want := Vector3.ZERO
+
 func liquid(p: Vector3) -> bool:
 	if view.body < 0: return false
 	var id := world().get_block(view.ox + int(floor(p.x)), int(floor(p.y)), view.oz + int(floor(p.z)))
