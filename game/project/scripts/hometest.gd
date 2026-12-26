@@ -75,7 +75,7 @@ func one_ann() -> void:
 	await put("oak_door", 1, 0, 0, 0, 1)
 	ok("a second one has its hinge on the other side", await now(1, 0, 0, "oak_door~flip"), see(1, 0, 0))
 	use(0, 1, 0)
-	ok("both open together, whichever half is used", await now(0, 0, 0, "oak_door~on") and see(1, 1, 0) == "oak_door~part1-on-flip", see(1, 1, 0))
+	ok("both open together, whichever half is used", await now(0, 0, 0, "oak_door~on") and await now(1, 1, 0, "oak_door~part1-on-flip"), see(1, 1, 0))
 	ok("and swing on the screen first", swung == 1)
 	print("SCENE door open")
 	ok("Ben closes them", await wait(func(): return see(0, 0, 0) == "oak_door", 20))
@@ -120,7 +120,7 @@ func one_ann() -> void:
 	# lamps
 	await put("floor_lamp", 4, 0, 4)
 	use(4, 1, 4)
-	ok("a lamp switches on", await now(4, 0, 4, "floor_lamp~on") and see(4, 1, 4) == "floor_lamp~part1-on", see(4, 1, 4))
+	ok("a lamp switches on", await now(4, 0, 4, "floor_lamp~on") and await now(4, 1, 4, "floor_lamp~part1-on"), see(4, 1, 4))
 	# a piece never goes where there is no room
 	cmd("setblock %d %d %d stone" % [at.x - 5, at.y + 1, at.z + 3])
 	await rest(0.3)

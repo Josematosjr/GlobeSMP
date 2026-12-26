@@ -4,7 +4,7 @@ extends RefCounted
 ## name in NAMES and needs no line in server.gd. Every function here may be left out; the comments say when
 ## each is called. CONTRACTS.md section 6 has the rules.
 
-const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "nature"]
+const NAMES := ["tutorial", "farm", "drops", "home", "garage", "combat", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature"] ## a name without a file on one side is fine
 
 var s ## the server
 var name := ""
@@ -44,4 +44,8 @@ func broken(_p: Dictionary, _x: int, _y: int, _z: int, _id: int, _held: Dictiona
 func let_go(_p: Dictionary, _item: String, _n: int, _wear: int) -> bool: return false ## a player lets this fall. True: it lies in the world now.
 func spill(_p: Dictionary, _item: String, _n: int, _wear: int) -> bool: return false ## there was no room for this in the bag. True: it lies in the world now.
 func placed(_p: Dictionary, _x: int, _y: int, _z: int, _id: int) -> void: pass
+func opened(_p: Dictionary, _key: String) -> void: pass ## a player looks into this chest, furnace or hold. key: "body:x:y:z", "ship:<id>" or Loot.PRE + its key
+func closed(_p: Dictionary, _key: String) -> void: pass ## and no longer does, also when they leave the game
+func burning(_key: String, _on: bool) -> void: pass ## a furnace starts or stops smelting. After a start of the server it is called once for every furnace, so a picture that was saved while it burned can be put right. s.lit knows them all.
+func dress(_p: Dictionary, _png: PackedByteArray) -> bool: return true ## the game sent this character picture. False: the player keeps the one they have. A new player (not p.started) chooses freely.
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.

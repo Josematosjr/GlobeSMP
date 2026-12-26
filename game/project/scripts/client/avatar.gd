@@ -218,7 +218,7 @@ func hold(id: String) -> void:
 	_hangs = ToolArt.kind_of(id) == "bucket"
 	hand.rotation.x = 0.0
 	for c in hand.get_children(): c.queue_free()
-	if id != "": hand.add_child(held_mesh(id, 0.26))
+	if id != "": hand.add_child(held_mesh(id, 0.35 if ToolArt.has(id) else 0.26)) # tools are bold, blocks fit the hand
 
 ## Anything that can be held or lie on the ground. size: edge of a block; tools keep their own proportions.
 ## Meshes and materials are shared by everybody who holds the same thing.

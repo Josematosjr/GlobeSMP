@@ -236,7 +236,7 @@ func _mover(who: Variant, at: Vector3, speed: Vector3, tall: float, wide: float,
 		m.ring -= dt * (1.0 + flat * 0.9)
 		if m.ring <= 0.0:
 			m.ring = 1.25
-			ring(at - Vector3(speed.x, 0, speed.z) * 0.08, m.top, clampf(wide * 2.2 + flat * 0.22, 0.6, 5.0))
+			ring(at - Vector3(speed.x, 0, speed.z) * 0.08, m.top, clampf(wide * 1.9 + flat * 0.16, 0.6, 5.0))
 			if flat > 2.0: drops(at + Vector3(speed.x, 0, speed.z).normalized() * 0.35, m.top, 2 if flat < 4.0 else 4, Vector3(speed.x, 0, speed.z) * 0.6)
 		return
 	m.air -= dt
@@ -272,7 +272,7 @@ func foot(who: Variant, p: Array, at: Vector3, yaw: float, hard: float, size := 
 		_side[who] = -_side.get(who, 1)
 		var on := Vector3(at.x, cell.y + 1.0, at.z) + (Basis(Vector3.UP, yaw) * Vector3(_side[who] * 0.13 * size, 0, 0) if form == 0 else Vector3.ZERO)
 		if _side.size() > 200: _side.clear()
-		f.step_on(cell, on, yaw, form, col.darkened(0.2 if s != MUD else 0.3), clampf(0.46 * size, 0.16, 0.8))
+		f.step_on(cell, on, yaw, form, col.lerp(Color("#7f9bd4"), 0.4) if s == SNOW else col.darkened(0.2 if s != MUD else 0.3), clampf(0.46 * size, 0.16, 0.8))
 	if s == MUD: return hard < 0.6
 	var pale := col.lightened(0.45 if s == SAND else 0.0)
 	for i in 1 + int(hard * 3.0): f.add(Flecks.PUFF, at + Vector3(randf_range(-0.15, 0.15), 0.08, randf_range(-0.15, 0.15)) * size, pale, b, randf_range(0.12, 0.2) * sqrt(size) * (0.8 + hard * 0.4), 0.0, Vector3(randf_range(-1, 1), randf_range(0.5, 1.2), randf_range(-1, 1)) * (0.6 + hard * 0.5), 0.0, randf_range(0.4, 0.65))

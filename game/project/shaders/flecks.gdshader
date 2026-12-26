@@ -70,6 +70,7 @@ void vertex() {
 			}
 		}
 	} else at = vec3(0.0, -9e5, 0.0);
+	if (kind != 3) size *= smoothstep(0.2, 0.8, distance(at, CAMERA_POSITION_WORLD)); // never a wall of colour in front of the eyes
 	left = 1.0 - k;
 	wide = size * 16.0;
 	at += (right * VERTEX.x + up * VERTEX.y) * size;
@@ -90,8 +91,7 @@ void fragment() {
 	} else if (kind == 1) {
 		vec2 q = floor((uv - 0.5) * wide) + 0.5;
 		float r = length(q) / (wide * 0.5);
-		float thick = mix(0.07, 0.24, left);
-		if (abs(r - 0.86) > thick * 0.6) discard;
+		if (abs(r - 0.9) * wide * 0.5 > 0.55 + 0.5 * left) discard; // one or two pixels wide, however large it is
 		if (left < 0.45 && fract(sin(dot(q, vec2(12.9, 78.2))) * 43758.5) > left * 2.2) discard; // breaks up into dots
 	} else if (kind == 2) {
 		vec2 q = floor(uv * 7.0) - 3.0;

@@ -17,6 +17,7 @@ def painters(m):
 
     def wavy(T, amp, cols, wide=3.0):
         """One or two stepped bands across a flat block, as in stone that was once soft."""
+        m.patches(T, 0.2 * amp, 3, 4, 1.6); marks(T, 3, DASH, -0.45 * amp, 1)
         up = np.array([0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 0, 0, 0])
         for k, (_, c) in enumerate(cols): q = (Y + up[(X + 7 * k) % 16] - (3, 11)[k % 2]) % 16; T.put(q < (3, 2)[k % 2], soft(T, c, .55), 0)
         if not cols: T.t[(Y + up - 4) % 16 < 2] = -0.4 * amp; T.t[(Y + up - 12) % 16 < 2] = 0.4 * amp
@@ -31,7 +32,7 @@ def painters(m):
                 if y % 4 == 1: x += d
                 if y % 8 == 5: x += d
 
-    def holes(T, n=9, amp=0.7): marks(T, max(3, n // 3), SPOT, -1.1 * amp, 1)
+    def holes(T, n=9, amp=0.7): m.patches(T, 0.25); marks(T, 3, CLOD[3:4], -0.9 * amp, 1); marks(T, max(3, n // 3), SPOT, -1.1 * amp, 1)
 
     def pebbles(T, cols, base=-1.5):
         ids, seam = cells(T.r, 4, 4, 0.8, 1.15); which = tones(T.r, 16, range(len(cols) + 1))[ids]
@@ -39,7 +40,7 @@ def painters(m):
         T.over[seam] = np.nan; T.t[seam] = -1.0
 
     def facets(T, amp=1.0):
-        ids, seam = cells(T.r, 2, 2, 0.95, 0.9); T.t += tones(T.r, 4, [-0.35, 0, 0.35, 0])[ids] * amp; T.t[seam] = 0.8 * amp
+        ids, seam = cells(T.r, 3, 3, 0.95, 0.9); T.t += tones(T.r, 9, [-0.45, 0, 0.4, 0.15, -0.2])[ids] * amp; T.t[seam & (tones(T.r, 9, [1, 1, 0])[ids] > 0)] = 0.9 * amp
 
     def rings(T, col, spots, glow=None):
         for x, y, q in spots[:1]:
@@ -55,10 +56,11 @@ def painters(m):
         marks(T, 2, CLOD[3:5], 0, 3, m.rgb(dots), glow * .5) if dots else None; m.turf(T, 0, 1.0)
 
     def cap(T, spot=None):
+        m.patches(T, 0.4); marks(T, 4, CLOD, -0.55, 1); marks(T, 3, DASH[3:4], 0.6, 1)
         if spot:
             for x, y, w, h in ((2, 2, 4, 3), (10, 5, 4, 4), (4, 10, 4, 4)): T.put((X >= x) & (X < x + w) & (Y >= y) & (Y < y + h), spot)
 
-    def concrete(T): T.t[15] = -0.45
+    def concrete(T): m.patches(T, 0.13); marks(T, 3, DASH[3:4], -0.3, 2); T.t[0] = 0.3; T.t[15] = -0.55; T.depth = 0.5
 
     def carve(T, disc=True):
         polished(T); f = EDGE == 2; T.t[f] -= 1.5; T.t[EDGE == 3] += 0.5
@@ -99,13 +101,13 @@ def painters(m):
         "rhyolite": lambda T: wavy(T, 0.8, [(2, "#d8aa9c"), (4, "#8f6860")]), "gneiss": lambda T: wavy(T, 0.9, [(1, "#5d585c"), (3, "#c9beb4")], 2.7), "shale": thin, "chalk": lambda T: smooth(T, 0.7),
         "tuff": lambda T: (soil(T, 0.7), blobs(T, "#5e584c", 5, ((1, 1), (2, 1)), 0)), "quartzite": facets, "serpentine": lambda T: (stone(T, 0.9, 0.2), vein(T, "#8fd09a", 2), vein(T, "#2c4f3e", 1)), "conglomerate": lambda T: pebbles(T, ["#b9a68c", "#6e6a66", "#a0705a"]),
         "rose_marble": lambda T: (stone(T, 0.35, 0.0, 3, 3), vein(T, "#f6e2dc", 2), vein(T, "#b0766e", 1)), "black_marble": lambda T: (stone(T, 0.5, 0.0, 3, 3), vein(T, "#d8d4dc", 2)), "jadestone": lambda T: (stone(T, 0.8, 0.1, 3, 3), vein(T, "#a8ecc8", 2), bevel(T, 0.5)), "pumice": holes,
-        "dripstone": lambda T: marks(T, 6, m.GRAIN, -0.6, 1), "flowstone": lambda T: wavy(T, 0.8, [(2, "#f1e2c0"), (5, "#c0a478")], 2.4),
+        "dripstone": lambda T: (m.bark(T), setattr(T, "t", T.t * 0.6)), "flowstone": lambda T: wavy(T, 0.8, [(2, "#f1e2c0"), (5, "#c0a478")], 2.4),
         "teal_rock": lambda T: boulder(T, 0.9, -1.3), "ribbon_stone": lambda T: wavy(T, 1.0, [(1, "#d8864a"), (4, "#5c3a78")], 2.6), "whorl_stone": lambda T: marks(T, 5, m.drawn("XXXX/X..X/XX.X", "XXX/X.X/X.."), 0.6, 1), "bubble_rock": lambda T: holes(T, 12, 0.9),
         "anorthosite": lambda T: facets(T, 0.6), "breccia": lambda T: pebbles(T, ["#c2c1c6", "#5e5c64"], -1.0), "scoria": lambda T: holes(T, 13, 0.8), "brimstone": lambda T: (boulder(T, 0.9, -1.3), blobs(T, "#ecd23c", 7, ((2, 1), (1, 2), (2, 2)), 0.2)), "iron_crust": lambda T: (boulder(T, 1.0, -1.4), blobs(T, "#c0683c", 6)),
         "frost_rock": lambda T: (stone(T, 0.8, 0.35), blobs(T, "#eef8ff", 6, ((3, 1), (2, 1), (2, 2)), 0.2)), "malachite": lambda T: (stone(T, 0.5, 0.0), rings(T, "#6fe0a8", ((5, 5, 5), (13, 12, 4))), rings(T, "#1c6f50", ((5, 5, 4),))), "azurite": lambda T: (facets(T, 1.0), blobs(T, "#7fb0ff", 6, ((1, 1), (2, 1)), 0.3)),
         "banded_iron": lambda T: (thin(T, 0.5), T.put((Y % 6 == 1) | (Y % 6 == 2), "#4a4a54", np.where(Y % 6 == 1, 0.5, -0.4))), "fossil_rock": fossil,
         "shell_sand": lambda T: (sand(T), blobs(T, "#fff4ec", 5, ((2, 2), (2, 1)), 0.2, None, 0.8), blobs(T, "#e8a898", 3, ((2, 1), (1, 1)))), "river_stones": lambda T: pebbles(T, ["#a7a49c", "#6d727a"]), "peat": lambda T: (soil(T, 0.9), blobs(T, "#6b5138", 6, ((3, 1), (2, 1)))),
-        "silt": lambda T: wavy(T, 0.5, [], 3.0), "cracked_mud": lambda T: boulder(T, 0.35, -2.0), "permafrost": lambda T: (soil(T, 0.8), blobs(T, "#cfe6f4", 6, ((2, 1), (3, 1), (1, 1)), 0.2)), "leaf_litter": lambda T: litter(T, ["#c87c30", "#d8a23c", "#8f4a28", "#b45a2a"]), "pine_litter": lambda T: litter(T, ["#96703c", "#544028", "#7f8a44"], True),
+        "silt": sand, "cracked_mud": lambda T: boulder(T, 0.35, -2.0), "permafrost": lambda T: (soil(T, 0.8), blobs(T, "#cfe6f4", 6, ((2, 1), (3, 1), (1, 1)), 0.2)), "leaf_litter": lambda T: litter(T, ["#c87c30", "#d8a23c", "#8f4a28", "#b45a2a"]), "pine_litter": lambda T: litter(T, ["#96703c", "#544028", "#7f8a44"], True),
         "golden_moss": moss, "red_moss": moss, "star_moss": lambda T: moss(T, "#bfe4ff", 0.8), "spore_soil": lambda T: (soil(T, 1.0), blobs(T, "#d89ae0", 7, ((1, 1), (2, 1)), 0.2)), "titan_dust": lambda T: m.craters(T, 2), "sparkle_snow": lambda T: (snow(T), blobs(T, "#ffffff", 7, ((1, 1),), 0.8, 0.25), blobs(T, "#c4def4", 4, ((1, 1), (2, 1)))),
         "red_clay": smooth, "white_clay": smooth, "blue_clay": smooth,
         "lichen_rock": lambda T: (stone(T, 0.8, 0.3), blobs(T, "#a8b06a", 7, ((2, 2), (3, 2), (2, 1)), 0.1), blobs(T, "#d0a850", 3, ((2, 1), (1, 1)))), "glow_moss_block": lambda T: moss(T, "#c0ffdc", 0.9), "glowworm_rock": lambda T: (marks(T, 1, CLOD[:3], 0, 2, "#5ce6f0", 0.45), m.ROCK["slate"](T)), "lumen_rock": lambda T: dots_glow(T, "#ffd884", 14, lambda T: boulder(T, 0.9, -1.3)),
@@ -128,7 +130,7 @@ def painters(m):
     P["concrete"] = concrete
     def cut(T):
         """Whole walls are made of these, so: few, large faces."""
-        ids, seam = cells(T.r, 2, 2, 0.95, 0.75); lv = tones(T.r, 4, [-0.6, 0, 0.5, 0]); T.t += lv[ids]; T.t[seam] = 0.9
+        ids, seam = cells(T.r, 3, 3, 0.95, 0.75); lv = tones(T.r, 9, [-0.8, 0, 0.55, 0.2, -0.35]); T.t += lv[ids]; T.t[~seam & np.roll(seam, -1, 0)] -= 0.3; seam &= tones(T.r, 9, [1, 1, 0])[ids] > 0; T.t[seam] = 1.1
         T.glow[:] = np.clip(0.06 + lv[ids] * 0.05 + seam * 0.15, 0.02, 1)
     for k in ("rose_quartz", "citrine", "peridot", "smoky_crystal", "amber_block", "ember_glass", "moon_glass"): P[k] = cut
     return P

@@ -136,7 +136,7 @@ def recipes(r, h, t, f):
 
 # ================= WHERE IT LIES =================
 def M(top, share, size=32, under=None, rock=False): return dict(top=top, share=share, size_blocks=size, **(dict(under=under) if under else {}), **(dict(rock=True) if rock else {}))
-CLIFF = [M("lichen_rock", .07, 32, None, True)]
+CLIFF = [M("lichen_rock", .10, 24, None, True)]
 MIX = dict(
     earth=dict(
         ocean=[M("shell_sand", .14, 64), M("gravel", .16, 64), M("sea_moss_rock", .08), M("silt", .10, 128)], deep_ocean=[M("vent_rock", .12, 64), M("silt", .22, 128), M("barnacle_rock", .10), M("banded_iron", .05)],
@@ -176,9 +176,9 @@ GEODES = dict(earth=[G("geode_shell", "amethyst_crystal", 12, 90, .05), G("geode
 
 
 def calm(mix):
-    """Two other kinds of ground and one other rock are enough for one landscape, and in large patches."""
-    ground = [dict(m, share=round(m["share"] * .75, 3), size_blocks=max(32, m["size_blocks"])) for m in mix if not m.get("rock")][:2]
-    return ground + [dict(m, share=round(m["share"] * .7, 3), size_blocks=32) for m in mix if m.get("rock")][:1]
+    """Up to three other kinds of ground and two other rocks in one landscape, in patches large enough to read as places."""
+    ground = [dict(m, size_blocks=max(24, m["size_blocks"])) for m in mix if not m.get("rock")][:3]
+    return ground + [dict(m, share=round(m["share"] * .85, 3), size_blocks=32) for m in mix if m.get("rock")][:2]
 
 
 def spread(planets, o, T):

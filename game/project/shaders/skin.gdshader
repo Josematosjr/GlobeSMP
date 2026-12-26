@@ -43,7 +43,7 @@ void fragment() {
 }
 // Sun and lamps fall in the same few steps as on the land, with one small clean gleam on polished parts
 void light() {
-	DIFFUSE_LIGHT += sun_step(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += (LIGHT_IS_DIRECTIONAL ? sun_share() : 1.0) * sun_step(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI;
 	float shine = 1.0 - ROUGHNESS;
 	SPECULAR_LIGHT += shine * step(0.93, dot(NORMAL, normalize(LIGHT + VIEW))) * ATTENUATION * LIGHT_COLOR * 0.12;
 }

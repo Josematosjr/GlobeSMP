@@ -25,6 +25,7 @@ void vertex() {
 		}
 		float grow = min(t / 0.12, 1.0);
 		size = b.y * grow * (1.0 + 0.7 * sin(grow * PI) * (1.0 - grow * 0.5)) * (1.0 - smoothstep(0.62, 1.0, k));
+		size *= smoothstep(0.25, 1.0, distance(at, CAMERA_POSITION_WORLD)); // never a wall of colour in front of the eyes
 		float a = c.z * (1.0 - exp(-t * 2.5)) * 5.0;
 		mat3 r = mat3(vec3(cos(a), 0.0, -sin(a)), vec3(0.0, 1.0, 0.0), vec3(sin(a), 0.0, cos(a)));
 		mat3 q = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(a * 0.7), sin(a * 0.7)), vec3(0.0, -sin(a * 0.7), cos(a * 0.7)));
