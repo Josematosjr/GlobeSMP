@@ -77,7 +77,11 @@ func _news(k: String, d: Dictionary) -> void:
 		c.ui.hud.add_child(view)
 		view.setup()
 		if Games.info(d.game).get("where", "") == "table": c.ui.open("games")
-		elif c.ui.name_ == "games": c.ui.close()
+		else:
+			if c.ui.name_ == "games": c.ui.close()
+			c.cine.queue.clear() # the names of lands come another time
+			c.cine.titles.clear()
+			c.cine.title_t = maxf(c.cine.title_t, 5.0)
 	else:
 		view.d = d
 		view.setup()
