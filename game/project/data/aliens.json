@@ -213,7 +213,7 @@
    },
    "hello": [
     "Jackets, coats, shirts. All of it survives a crash landing. Mine did.",
-    "Try it on. The mirror is free.",
+    "Try it on. The wardrobe beside me is free.",
     "Pockets on the inside. You will thank me one day."
    ],
    "ask": [
@@ -223,7 +223,7 @@
     ],
     [
      "What sells best?",
-     "Orange. Nobody plans to buy orange. Then they see themselves in the mirror."
+     "Orange. Nobody plans to buy orange. Then they see themselves wearing it."
     ]
    ],
    "does": "clothes"

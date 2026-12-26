@@ -155,8 +155,8 @@ func step(dt: float) -> void:
 	near = null
 	var best := 0.80
 	var front := -v.cam.basis.z
-	var dress := c.get_node_or_null("part_wardrobe") as Node # at a mirror F is for clothes
-	var may: bool = talk == null and not (dress and dress.get("glass")) and c.player.veh == "" and c.playing_hud() and c.ui.name_ == "" and (_station() == null or station.offer.is_empty())
+	var dress := c.get_node_or_null("part_wardrobe") as Node # at the wardrobe of a shop F is for clothes
+	var may: bool = talk == null and not (dress and dress.get("fitting")) and c.player.veh == "" and c.playing_hud() and c.ui.name_ == "" and (_station() == null or station.offer.is_empty())
 	for b in order:
 		var n := b.node
 		if not n.built(): continue
