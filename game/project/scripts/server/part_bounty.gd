@@ -215,9 +215,10 @@ func versus(p: Dictionary, q: Dictionary) -> int:
 	if a[1] != "hunter" and b[1] != "hunter": return -1 # the target and those who guard them
 	return -1 if hunts[a[0]].grace > 0 or safe(p) or safe(q) else 1
 
-## q has gone down, by is who did it or {}.
+## q has gone down, by is {"player": id} when somebody did it.
 func felled(q: Dictionary, by: Dictionary, _why: String) -> void:
 	var b: Array = part_in.get(q.id, [])
+	by = s.by_id.get(by.get("player", ""), {})
 	if b.is_empty() or by.is_empty(): return
 	var a: Array = part_in.get(by.id, [])
 	if a.is_empty() or a[0] != b[0] or hunts[a[0]].grace > 0: return

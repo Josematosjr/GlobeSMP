@@ -75,11 +75,20 @@ func _ask() -> void:
 		"trade": o.append(["Show me what you buy and sell.", _trade, true])
 		"clothes", "accessories": if _shop(): o.append(["Let me try something on.", func(): var s = _shop(); var kind: String = card.does; close(); s.shop(kind), true])
 		"bounty": if part.c.part("bounty"): o.append(["I want to put a price on somebody.", func(): var q = part.c.part("bounty"); close(); q.open(), true])
+		"shop": o.append(["What do you buy and sell?", _trade, true])
 		"way": o.append(["Which way is...", _places, true])
 		"dance": o.append(["Play something loud!", _loud, true])
 	for i in card.ask.size(): if not asked.has(i): o.append([card.ask[i][0], _answer.bind(i)])
+	for q in part.c.parts: for l in q.ask(part.info(who.who)): o.append([l[0], _more.bind(l[1])] + l.slice(2))
 	o.append(["Goodbye.", close])
 	_options(o)
+
+## A line that another part of the game added. What it returns is said.
+func _more(f: Callable) -> void:
+	var text = f.call()
+	if part == null: return
+	if text is String and text != "": say(text)
+	_ask()
 
 func _answer(i: int) -> void:
 	asked[i] = true

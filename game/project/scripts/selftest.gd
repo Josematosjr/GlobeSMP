@@ -1,5 +1,5 @@
 extends Node
-## Automatic checks, run with `-- --selftest [world|ships|traffic|station|loot|start|starter|ui|home|looks|aliens|bounty|creatures|play]`. `play` needs a server on 127.0.0.1.
+## Automatic checks, run with `-- --selftest [world|ships|traffic|station|loot|start|starter|ui|home|looks|aliens|bounty|trade|creatures|play]`. `play` needs a server on 127.0.0.1.
 
 var fails := 0
 var got := {}
@@ -30,6 +30,7 @@ func _ready() -> void:
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
 	elif m == "bounty": BountyTest.run(ok)
+	elif m == "trade": TradeTest.run(ok)
 	elif m == "aliens": await AliensTest.run(ok, get_tree())
 	elif m == "creatures": CreatureTest.run(self, ok)
 	else: world()

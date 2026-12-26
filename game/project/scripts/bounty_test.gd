@@ -119,7 +119,7 @@ static func run(ok: Callable) -> void:
 	ok.call("a friend may guard", part.hunts.tar.guards.has("pal"))
 	# who may hurt whom
 	ok.call("no fight in the first minute", part.versus(_p("h1"), _p("tar")) == -1)
-	part.felled(_p("tar"), _p("h1"), "")
+	part.felled(_p("tar"), {"player": "h1"}, "")
 	ok.call("nothing can be collected in the first minute", part.hunts.has("tar"))
 	_wait(62)
 	var v := func(a: String, b: String) -> int: return part.versus(_p(a), _p(b))
@@ -139,9 +139,9 @@ static func run(ok: Callable) -> void:
 	s.nations.own = ""
 	# falling
 	part.felled(_p("tar"), {}, "fall")
-	part.felled(_p("tar"), _p("h6"), "")
+	part.felled(_p("tar"), {"player": "h6"}, "")
 	ok.call("an accident or a stranger ends nothing", part.hunts.has("tar"))
-	part.felled(_p("h2"), _p("tar"), "")
+	part.felled(_p("h2"), {"player": "tar"}, "")
 	part.join(_p("h2"), "tar", "hunter")
 	ok.call("a hunter who goes down is out for good", not part.hunts.tar.hunters.has("h2") and v.call("h2", "tar") == 0)
 	# leaving the game
@@ -158,7 +158,7 @@ static func run(ok: Callable) -> void:
 	ok.call("it goes on when they are back, with time to look around", part.hunts.tar.away == 0 and v.call("h1", "tar") == -1 and part.hunts.tar.hunters.has("h1"))
 	_wait(32)
 	var c := _p("h1").credits as int
-	part.felled(_p("tar"), _p("h1"), "")
+	part.felled(_p("tar"), {"player": "h1"}, "")
 	ok.call("who fells the target gets four fifths", _p("h1").credits == c + 800 and part.hunts.is_empty() and s.last("h1", "bounty_end").won == 800 and s.last("h1", "track").is_empty() and s.pots["pot:bounty:tar"] == 0)
 	ok.call("afterwards they can't hurt each other", v.call("h1", "tar") == 0)
 	ok.call("money only became less", _money() == all - 350 - 18900 + 18900, "%d" % (all - _money()))
