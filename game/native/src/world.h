@@ -82,6 +82,7 @@ class GlobeWorld : public godot::RefCounted {
 	uint64_t frame = 0, away_since = 0;
 	int inflight = 0, lod_inflight = 0, gen_inflight = 0;
 	float near_r = 0;
+	int near_gap = 0; // every column nearer than this, in columns squared from the player's, is drawn for real
 	bool near_on = true, force_place = false, stale = true, busy = true, lod_stale = true;
 	int last_cx = 0, last_cz = 0, last_sy = 0;
 	godot::Vector3 lod_at;
@@ -172,6 +173,7 @@ public:
 	void set_origin(int64_t x, int64_t z);
 	void set_camera(const godot::Array &frustum, float detail, int deep_columns);
 	void set_bend(const godot::Vector4 &bend, const godot::Vector3 &anchor, const godot::Transform3D &out);
+	int near_columns() const { return near_gap; }
 	double update_view(godot::Vector3 pos, int radius, float lod_radius, bool near, int budget_us);
 	void clear_render();
 	godot::Dictionary stats() const;

@@ -82,9 +82,8 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 	else: transform = Transform3D(v.to_local.basis, v.anchor + rel) * Transform3D(Basis(), Vector3(-256, -100, -256))
 	far_far.visible = d >= FAR_LOD
 	far_near.visible = not far_far.visible and not (here and v.near_r > Vector2(rel.x, rel.z).length() + 262.0) # all of it is there for real
-	# exactly the columns of blocks that are drawn for real, see scan() in the core
-	var r2 := pow((v.near_r + 34.0) / 32.0, 2.0) - 0.01 if v.near_r < v.near_radius() * 32 else float(v.near_radius() * v.near_radius())
-	far_mats[0].set_shader_parameter("near", Vector3(floorf((v.anchor.x + v.ox) / 32.0), floorf((v.anchor.z + v.oz) / 32.0), r2 if here and v.near_r > 0.0 else -1.0))
+	# exactly the columns of blocks that are drawn for real
+	far_mats[0].set_shader_parameter("near", Vector3(floorf((v.anchor.x + v.ox) / 32.0), floorf((v.anchor.z + v.oz) / 32.0), v.near_gap - 0.5 if here else -1.0))
 	if inside:
 		inside.visible = here
 		if here:
