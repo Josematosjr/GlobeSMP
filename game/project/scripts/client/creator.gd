@@ -6,7 +6,7 @@ extends Control
 signal finished
 const FILE := "user://character.png"
 const MINE := "user://character_painted.png" ## the last hand-painted picture, kept safe while trying other things
-const PAGES := ["Species", "Body", "Face", "Eyes", "Markings", "Hair", "Outfit", "Accessories", "Name", "Paint it"]
+var pages := ["Species", "Body", "Face", "Eyes", "Markings", "Hair", "Outfit", "Accessories", "Name", "Paint it"]
 const FACE := Vector3(0, 1.46, 4.4) ## height the camera looks at and how far away it is
 const BODY := Vector3(0, 0.98, 6.6)
 
@@ -121,10 +121,10 @@ func _process(dt: float) -> void:
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed: return
-	var i := PAGES.find(page)
+	var i := pages.find(page)
 	match e.keycode:
-		KEY_UP: _open(PAGES[posmod(i - 1, PAGES.size())])
-		KEY_DOWN: _open(PAGES[(i + 1) % PAGES.size()])
+		KEY_UP: _open(pages[posmod(i - 1, pages.size())])
+		KEY_DOWN: _open(pages[(i + 1) % pages.size()])
 		KEY_LEFT: spin -= 0.35
 		KEY_RIGHT: spin += 0.35
 		KEY_ENTER, KEY_KP_ENTER: if not e.echo: _done()
@@ -136,7 +136,7 @@ func _open(p: String) -> void:
 	if p != page: zoom = 1.0
 	page = p
 	Kit.clear(menu)
-	for k in PAGES:
+	for k in pages:
 		var b := Kit.button(k, _open.bind(k))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if k == page: _mark(b)
@@ -154,9 +154,10 @@ func _fill() -> void:
 	var kin: Dictionary = Look.SPECIES[look.species]
 	match page:
 		"Species":
-			_cards("", Look.SPECIES.map(func(s): return s.name), look.species, func(i): return Look.of(i), func(i): _become(i), 112)
+			_cards("", Look.GENDERS, look.gender, func(i): return Look.turned(look, i), func(i): _set_all(Look.turned(look, i)), 170)
+			_cards("Species", Look.SPECIES.map(func(s): return s.name), look.species, func(i): return Look.of(i, look.gender), func(i): _become(i), 112)
 			side.add_child(Kit.label(kin.info, 14, Kit.DIM, true))
-			_cards("Presets", ["", "", ""], -1, func(i): return Look.random(look.species * 100 + i + 1, look.species), func(i): _set_all(Look.random(look.species * 100 + i + 1, look.species)), 112)
+			_cards("Presets", ["", "", ""], -1, func(i): return Look.random(look.species * 100 + i + 1, look.species, look.gender), func(i): _set_all(Look.random(look.species * 100 + i + 1, look.species, look.gender)), 112)
 			_dots("Skin tone", "tone", kin.tones)
 		"Body":
 			_words("Build", "body", Look.BODIES)
@@ -171,7 +172,8 @@ func _fill() -> void:
 			_pick("Brows", "brows", Look.BROWS)
 			_pick("Mouth", "mouth", Look.MOUTHS)
 			_pick("Ears", "ears", Look.EARS)
-			_pick("Beard", "beard", Look.BEARDS)
+			_words("Lips", "lips", Look.LIPS)
+			if not look.gender or look.beard: _pick("Beard", "beard", Look.BEARDS)
 		"Eyes":
 			_dots("Eye colour", "eyes", Look.EYES)
 			_pick("Brows", "brows", Look.BROWS)
@@ -180,17 +182,22 @@ func _fill() -> void:
 			_dots("Marking colour", "mark_c", Look.MARK_C)
 		"Hair":
 			_dots("Hair colour", "hair_c", Look.HAIR_C)
-			_pick("Style", "hair", Look.HAIRS)
+			var first: Array = Look.HAIR_FIRST[look.gender]
+			_pick("Style", "hair", Look.HAIRS, false, false, first)
+			_pick("More styles", "hair", Look.HAIRS, false, false, range(Look.HAIRS.size()).filter(func(i): return i not in first))
 		"Outfit":
-			_cards("Clothes", Look.OUTFITS, look.outfit, func(i): return _worn({}, i), func(i): Look.dress(look, i); _redo(), 86, true)
+			side.add_child(Kit.label("These are yours to keep. Shops at Meridian Station sell more, and a wardrobe is where you change.", 13, Kit.DIM, true))
+			var have := _free("outfit")
+			_cards("Clothes", have.map(func(i): return Look.OUTFITS[i]), have.find(look.outfit), func(i): return _worn({}, have[i]), func(i): Look.dress(look, have[i]); _redo(), 86, true)
 			for q in [["Main colour", "c1"], ["Second colour", "c2"], ["Accent", "c3"]]: _dots(q[0], q[1], Look.DYES)
 			_words("Badge", "emblem", Look.EMBLEMS)
 		"Accessories":
 			side.add_child(Kit.label("Helmets, suits and hats go on top. You find or craft those in the game.", 13, Kit.DIM, true))
 			_pick("Head", "head", Look.HEADS)
+			if Wear.dyes("head", look.head) == ["head_c"]: _dots("Its colour", "head_c", Look.DYES)
 			_pick("Ears", "ear_gear", Look.EAR_GEAR)
 			_pick("Neck", "neck", Look.NECKS, true)
-			if look.neck: _dots("Neck colour", "neck_c", Look.DYES)
+			if Wear.dyes("neck", look.neck): _dots("Neck colour", "neck_c", Look.DYES)
 			_pick("Back", "back", Look.BACKS, true, true)
 			if look.back or look.head == 4: _dots("Back colour", "back_c", Look.DYES)
 			_pick("Shoulders", "shoulder", Look.SHOULDERS, true)
@@ -247,8 +254,11 @@ func _words(title: String, key: String, names: Array) -> void:
 	_part(title, f)
 
 ## Little portraits to choose from, each showing this person with that choice.
-func _pick(title: String, key: String, names: Array, whole := false, behind := false) -> void:
-	_cards(title, names, look[key], func(i): return _worn({key: i}), func(i): look[key] = i; _redo(), 86, whole, behind)
+## only: which of them to offer, otherwise all that aren't kept for the shops.
+func _pick(title: String, key: String, names: Array, whole := false, behind := false, only: Array = _free(key)) -> void:
+	_cards(title, only.map(func(i): return names[i]), only.find(look[key]), func(i): return _worn({key: only[i]}), func(i): look[key] = only[i]; _redo(), 86, whole, behind)
+
+static func _free(key: String) -> Array: return range(Look.options(key)).filter(func(i): return i not in Look.SHOP_ONLY.get(key, []))
 
 func _worn(change: Dictionary, outfit := -1) -> Dictionary:
 	var o := look.duplicate()
@@ -280,13 +290,13 @@ func _cards(title: String, names: Array, now: int, person: Callable, choose: Cal
 
 # ------------------------------------------------------------------ changes
 func _become(species: int) -> void:
-	if species != look.species: _set_all(Look.of(species))
+	if species != look.species: _set_all(Look.of(species, look.gender))
 
 func _set_all(o: Dictionary) -> void:
 	look = o
 	_redo()
 
-func _surprise() -> void: _set_all(Look.random(randi()))
+func _surprise() -> void: _set_all(Look.random(randi(), -1, look.gender))
 
 func _redo(all := true) -> void:
 	custom = false

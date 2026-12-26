@@ -14,31 +14,31 @@ vec3 station_light(vec3 p, vec3 n, float corner, float sky, float lamp) {
 	vec3 c = p - vec3(256.0, 0.0, 256.0);
 	float r = length(c.xz);
 	// open space: cool fill, and blue light thrown back by the planet below
-	vec3 l = s * (vec3(0.105, 0.115, 0.17) + vec3(0.06, 0.17, 0.36) * max(dot(n, EARTH_DIR), 0.0) + vec3(0.03, 0.05, 0.10) * max(-n.y, 0.0));
-	vec3 warm = vec3(1.0, 0.60, 0.30);
-	l += warm * (0.52 * pow(lamp, 2.0) + 0.75 * pow(lamp, 6.0));
+	vec3 l = s * (vec3(0.16, 0.17, 0.27) + vec3(0.08, 0.20, 0.42) * max(dot(n, EARTH_DIR), 0.0) + vec3(0.03, 0.05, 0.10) * max(-n.y, 0.0));
+	vec3 warm = vec3(1.0, 0.66, 0.36);
+	l += warm * (0.60 * lamp * lamp + 0.70 * pow(lamp, 6.0));
 	float room = 1.0 - s;
-	vec3 fill = vec3(0.040, 0.037, 0.056);
+	vec3 fill = vec3(0.105, 0.098, 0.165); // the shade: soft blue violet, never grey or black
 	if (r < 46.0) {
-		if (p.y < 98.0) fill = vec3(0.085, 0.062, 0.05) + vec3(0.05, 0.10, 0.2) * smoothstep(0.0, 46.0, c.x);
+		if (p.y < 98.0) fill = vec3(0.21, 0.145, 0.115) + vec3(0.05, 0.14, 0.28) * smoothstep(0.0, 46.0, c.x);
 		else if (p.y < 147.0) {
 			vec3 d = vec3(256.0, 121.5, 256.0) - p;
-			fill = vec3(0.042, 0.042, 0.07) + vec3(0.08, 0.34, 0.92) * falloff(d, 13.0) * facing(d, n) * 1.0;
+			fill = vec3(0.10, 0.105, 0.19) + vec3(0.10, 0.42, 1.05) * falloff(d, 13.0) * facing(d, n) * 1.0;
 		} else {
 			vec3 d = vec3(256.0, 176.0, 256.0) - p;
 			vec3 w = vec3(p.x, 151.0, p.z) - vec3(256.0, 151.0, 256.0);
-			fill = vec3(0.045, 0.042, 0.085) + vec3(0.42, 0.20, 0.92) * falloff(d, 17.0) * facing(d, n) * 0.75 + vec3(0.05, 0.35, 0.55) * falloff(w, 12.0) * smoothstep(158.0, 150.0, p.y) * 0.6;
+			fill = vec3(0.13, 0.115, 0.22) + vec3(0.50, 0.26, 1.00) * falloff(d, 17.0) * facing(d, n) * 0.75 + vec3(0.05, 0.35, 0.55) * falloff(w, 12.0) * smoothstep(158.0, 150.0, p.y) * 0.6;
 			room = max(room, 0.8);
 		}
 	} else if (r > 150.0 && r < 200.0) {
 		// the ring: pink market in the east, green homes, blue transit hall, amber promenade
 		vec2 d = c.xz / r;
-		fill += vec3(0.075, 0.028, 0.075) * smoothstep(0.6, 1.0, dot(d, vec2(0.707, -0.707))) + vec3(0.02, 0.05, 0.025) * max(dot(d, vec2(0.707, 0.707)), 0.0)
-			+ vec3(0.015, 0.045, 0.10) * max(dot(d, vec2(-0.5, 0.866)), 0.0) + vec3(0.085, 0.045, 0.012) * max(dot(d, vec2(-0.707, -0.707)), 0.0);
-		fill *= 0.85 + 0.25 * n.y;
+		fill += vec3(0.20, 0.055, 0.15) * smoothstep(0.6, 1.0, dot(d, vec2(0.707, -0.707))) + vec3(0.045, 0.15, 0.03) * smoothstep(0.3, 1.0, dot(d, vec2(0.707, 0.707)))
+			+ vec3(0.01, 0.11, 0.24) * smoothstep(0.3, 1.0, dot(d, vec2(-0.5, 0.866))) + vec3(0.22, 0.105, 0.0) * smoothstep(0.3, 1.0, dot(d, vec2(-0.707, -0.707)));
+		fill *= 0.9 + 0.2 * n.y;
 	}
 	l += fill * room;
-	return l * mix(0.40, 1.0, corner);
+	return l * mix(0.55, 1.0, corner) * (0.94 + 0.06 * n.y - 0.05 * abs(n.x));
 }
 // Sunlight only where the sky is open.
 float sun_open(float sky) { return smoothstep(0.8, 1.0, sky); }
