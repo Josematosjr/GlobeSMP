@@ -2,7 +2,7 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 4 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 5 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.3.1"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat"] ## extra data files, read after the main one
@@ -363,7 +363,7 @@ func world_settings(planet: String) -> Dictionary:
 	cfg.beds = _bids(p.get("beds", []))
 	cfg.deep_beds = _bids(p.get("deep_beds", []))
 	cfg.geodes = p.get("geodes", []).map(func(q): return {"shell": bid(q.shell), "lining": bid(q.lining), "min_y": int(q.min_y), "max_y": int(q.max_y), "chance": float(q.chance)})
-	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "floor": bid(c.floor), "ceil": bid(c.ceil), "floor2": bid(c.get("floor2")), "ceil2": bid(c.get("ceil2")), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
+	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "wall": bid(c.get("wall")), "floor": bid(c.floor), "ceil": bid(c.ceil), "floor2": bid(c.get("floor2")), "ceil2": bid(c.get("ceil2")), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
 	var scatter := []
 	for q in p.get("scatter", []):
 		var f := _wonder(q, bi)

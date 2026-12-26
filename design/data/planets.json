@@ -117,23 +117,13 @@
      "mix": [
       {
        "top": "shell_sand",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 64
       },
       {
        "top": "gravel",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 64
-      },
-      {
-       "top": "sea_moss_rock",
-       "share": 0.08,
-       "size_blocks": 32
-      },
-      {
-       "top": "silt",
-       "share": 0.1,
-       "size_blocks": 128
       }
      ],
      "patches": [
@@ -244,23 +234,13 @@
      "mix": [
       {
        "top": "vent_rock",
-       "share": 0.12,
+       "share": 0.09,
        "size_blocks": 64
       },
       {
        "top": "silt",
-       "share": 0.22,
+       "share": 0.165,
        "size_blocks": 128
-      },
-      {
-       "top": "barnacle_rock",
-       "share": 0.1,
-       "size_blocks": 32
-      },
-      {
-       "top": "banded_iron",
-       "share": 0.05,
-       "size_blocks": 32
       }
      ],
      "patches": []
@@ -404,18 +384,13 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.28,
+       "share": 0.21,
        "size_blocks": 64
       },
       {
        "top": "pink_sand",
-       "share": 0.15,
+       "share": 0.112,
        "size_blocks": 32
-      },
-      {
-       "top": "sea_moss_rock",
-       "share": 0.08,
-       "size_blocks": 16
       }
      ],
      "patches": [
@@ -495,23 +470,18 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.28,
+       "share": 0.21,
        "size_blocks": 128
       },
       {
        "top": "shell_sand",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
-       "top": "river_stones",
-       "share": 0.05,
-       "size_blocks": 16
-      },
-      {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -626,28 +596,18 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.24,
+       "share": 0.18,
        "size_blocks": 32
       },
       {
        "top": "bloom_grass",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
-       "top": "coarse_dirt",
-       "share": 0.035,
-       "size_blocks": 16
-      },
-      {
-       "top": "river_stones",
-       "share": 0.015,
-       "size_blocks": 16
-      },
-      {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -785,28 +745,18 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.22,
+       "share": 0.165,
        "size_blocks": 32
       },
       {
        "top": "leaf_litter",
-       "share": 0.16,
-       "size_blocks": 16
-      },
-      {
-       "top": "moss_block",
-       "share": 0.09,
-       "size_blocks": 16
-      },
-      {
-       "top": "coarse_dirt",
-       "share": 0.04,
-       "size_blocks": 16
+       "share": 0.12,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -926,28 +876,18 @@
      "mix": [
       {
        "top": "pine_litter",
-       "share": 0.22,
-       "size_blocks": 16
-      },
-      {
-       "top": "moss_block",
-       "share": 0.1,
-       "size_blocks": 16
-      },
-      {
-       "top": "lush_grass",
-       "share": 0.06,
+       "share": 0.165,
        "size_blocks": 32
       },
       {
-       "top": "coarse_dirt",
-       "share": 0.05,
-       "size_blocks": 16
+       "top": "moss_block",
+       "share": 0.075,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1041,23 +981,18 @@
      "mix": [
       {
        "top": "permafrost",
-       "share": 0.13,
+       "share": 0.098,
        "size_blocks": 32
       },
       {
        "top": "golden_moss",
-       "share": 0.07,
-       "size_blocks": 16
-      },
-      {
-       "top": "sparkle_snow",
-       "share": 0.16,
+       "share": 0.053,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1124,18 +1059,18 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.25,
+       "share": 0.188,
        "size_blocks": 64
       },
       {
        "top": "striped_ice",
-       "share": 0.06,
+       "share": 0.045,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1232,23 +1167,18 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 128
       },
       {
        "top": "cracked_mud",
-       "share": 0.05,
+       "share": 0.038,
        "size_blocks": 32
       },
       {
-       "top": "red_sand",
-       "share": 0.07,
-       "size_blocks": 64
-      },
-      {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1354,28 +1284,18 @@
      "mix": [
       {
        "top": "steppe_grass",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.05,
-       "size_blocks": 16
-      },
-      {
-       "top": "red_clay",
-       "share": 0.06,
+       "share": 0.038,
        "size_blocks": 32
       },
       {
-       "top": "coarse_dirt",
-       "share": 0.07,
-       "size_blocks": 16
-      },
-      {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1504,28 +1424,18 @@
      "mix": [
       {
        "top": "moss_block",
-       "share": 0.16,
-       "size_blocks": 16
-      },
-      {
-       "top": "leaf_litter",
-       "share": 0.1,
-       "size_blocks": 16
-      },
-      {
-       "top": "lush_grass",
-       "share": 0.18,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
-       "top": "red_clay",
-       "share": 0.04,
-       "size_blocks": 16
+       "top": "leaf_litter",
+       "share": 0.075,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1637,28 +1547,18 @@
      "mix": [
       {
        "top": "peat",
-       "share": 0.22,
+       "share": 0.165,
        "size_blocks": 32
       },
       {
        "top": "moss_block",
-       "share": 0.16,
-       "size_blocks": 16
-      },
-      {
-       "top": "silt",
        "share": 0.12,
        "size_blocks": 32
       },
       {
-       "top": "lush_grass",
-       "share": 0.14,
-       "size_blocks": 16
-      },
-      {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1750,35 +1650,24 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "bloom_grass",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
-       "top": "coarse_dirt",
-       "share": 0.07,
-       "size_blocks": 16
-      },
-      {
        "top": "andesite",
-       "share": 0.14,
-       "size_blocks": 32,
-       "rock": true
-      },
-      {
-       "top": "diorite",
-       "share": 0.08,
+       "share": 0.098,
        "size_blocks": 32,
        "rock": true
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -1868,28 +1757,18 @@
      "mix": [
       {
        "top": "red_clay",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       },
       {
-       "top": "orange_claystone",
-       "share": 0.05,
-       "size_blocks": 16
-      },
-      {
-       "top": "steppe_grass",
-       "share": 0.08,
-       "size_blocks": 16
-      },
-      {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2000,23 +1879,18 @@
      "mix": [
       {
        "top": "bloom_grass",
-       "share": 0.24,
-       "size_blocks": 32
-      },
-      {
-       "top": "lush_grass",
        "share": 0.18,
        "size_blocks": 32
       },
       {
-       "top": "moss_block",
-       "share": 0.07,
-       "size_blocks": 16
+       "top": "lush_grass",
+       "share": 0.135,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2137,23 +2011,18 @@
      "mix": [
       {
        "top": "leaf_litter",
-       "share": 0.28,
-       "size_blocks": 16
+       "share": 0.21,
+       "size_blocks": 32
       },
       {
        "top": "moss_block",
-       "share": 0.06,
-       "size_blocks": 16
-      },
-      {
-       "top": "coarse_dirt",
-       "share": 0.05,
-       "size_blocks": 16
+       "share": 0.045,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2255,23 +2124,18 @@
      "mix": [
       {
        "top": "pine_litter",
-       "share": 0.28,
-       "size_blocks": 16
+       "share": 0.21,
+       "size_blocks": 32
       },
       {
        "top": "moss_block",
-       "share": 0.16,
-       "size_blocks": 16
-      },
-      {
-       "top": "root_block",
-       "share": 0.03,
-       "size_blocks": 8
+       "share": 0.12,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2374,23 +2238,18 @@
      "mix": [
       {
        "top": "moss_block",
-       "share": 0.16,
-       "size_blocks": 16
-      },
-      {
-       "top": "lush_grass",
-       "share": 0.18,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
-       "top": "leaf_litter",
-       "share": 0.06,
-       "size_blocks": 16
+       "top": "lush_grass",
+       "share": 0.135,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2492,23 +2351,18 @@
      "mix": [
       {
        "top": "red_clay",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.1,
-       "size_blocks": 32
-      },
-      {
-       "top": "sand",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2582,23 +2436,18 @@
      "mix": [
       {
        "top": "peat",
-       "share": 0.22,
+       "share": 0.165,
        "size_blocks": 32
       },
       {
        "top": "silt",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 32
       },
       {
-       "top": "moss_block",
-       "share": 0.1,
-       "size_blocks": 16
-      },
-      {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2656,36 +2505,26 @@
      "plants": [
       {
        "block": "lavender",
-       "density": 0.16,
+       "density": 0.07,
        "clump": true
       },
       {
        "block": "poppy",
-       "density": 0.12,
+       "density": 0.06,
        "clump": true
       },
       {
        "block": "tulip",
-       "density": 0.12,
-       "clump": true
-      },
-      {
-       "block": "bluebell",
-       "density": 0.12,
-       "clump": true
-      },
-      {
-       "block": "sunflower",
-       "density": 0.03,
+       "density": 0.05,
        "clump": true
       },
       {
        "block": "daisy",
-       "density": 0.08
+       "density": 0.02
       },
       {
        "block": "tall_grass",
-       "density": 0.14
+       "density": 0.1
       }
      ],
      "animals": [
@@ -2697,18 +2536,18 @@
      "mix": [
       {
        "top": "bloom_grass",
-       "share": 0.36,
+       "share": 0.27,
        "size_blocks": 32
       },
       {
        "top": "lush_grass",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2772,23 +2611,18 @@
      "mix": [
       {
        "top": "black_sand",
-       "share": 0.1,
-       "size_blocks": 16
+       "share": 0.075,
+       "size_blocks": 32
       },
       {
        "top": "moss_block",
-       "share": 0.1,
-       "size_blocks": 16
-      },
-      {
-       "top": "tuff",
-       "share": 0.08,
+       "share": 0.075,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2868,28 +2702,18 @@
      "mix": [
       {
        "top": "tuff",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "pumice",
-       "share": 0.1,
-       "size_blocks": 32
-      },
-      {
-       "top": "char_sand",
-       "share": 0.14,
-       "size_blocks": 32
-      },
-      {
-       "top": "scoria",
-       "share": 0.08,
+       "share": 0.075,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -2987,17 +2811,12 @@
      "mix": [
       {
        "top": "kelp_mat",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "barnacle_rock",
-       "share": 0.14,
-       "size_blocks": 32
-      },
-      {
-       "top": "river_stones",
-       "share": 0.12,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -3082,23 +2901,18 @@
      "mix": [
       {
        "top": "savanna_grass",
-       "share": 0.22,
+       "share": 0.165,
        "size_blocks": 32
       },
       {
        "top": "coarse_dirt",
-       "share": 0.07,
-       "size_blocks": 16
-      },
-      {
-       "top": "bloom_grass",
-       "share": 0.05,
+       "share": 0.053,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -3207,28 +3021,18 @@
      "mix": [
       {
        "top": "savanna_grass",
-       "share": 0.2,
-       "size_blocks": 16
-      },
-      {
-       "top": "red_clay",
-       "share": 0.06,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
-       "top": "chalk",
-       "share": 0.05,
-       "size_blocks": 16
-      },
-      {
-       "top": "steppe_grass",
-       "share": 0.14,
+       "top": "red_clay",
+       "share": 0.045,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -3315,18 +3119,13 @@
      "mix": [
       {
        "top": "river_stones",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "silt",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 64
-      },
-      {
-       "top": "barnacle_rock",
-       "share": 0.1,
-       "size_blocks": 32
       }
      ],
      "patches": []
@@ -3414,18 +3213,18 @@
      "mix": [
       {
        "top": "lush_grass",
-       "share": 0.24,
-       "size_blocks": 16
+       "share": 0.18,
+       "size_blocks": 32
       },
       {
        "top": "sand",
-       "share": 0.12,
-       "size_blocks": 16
+       "share": 0.09,
+       "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -3481,18 +3280,18 @@
      "mix": [
       {
        "top": "white_sand",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.05,
+       "share": 0.038,
        "size_blocks": 32
       },
       {
        "top": "lichen_rock",
-       "share": 0.16,
-       "size_blocks": 16,
+       "share": 0.07,
+       "size_blocks": 32,
        "rock": true
       }
      ],
@@ -3615,23 +3414,13 @@
      "mix": [
       {
        "top": "shell_sand",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 64
       },
       {
        "top": "white_sand",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 64
-      },
-      {
-       "top": "kelp_mat",
-       "share": 0.06,
-       "size_blocks": 16
-      },
-      {
-       "top": "sea_moss_rock",
-       "share": 0.08,
-       "size_blocks": 32
       }
      ],
      "patches": [
@@ -3653,112 +3442,112 @@
      "block": "malachite",
      "min_y": 20,
      "max_y": 130,
-     "vein": 14,
-     "per_chunk": 0.6,
+     "vein": 18,
+     "per_chunk": 0.21,
      "biomes": null
     },
     {
      "block": "azurite",
      "min_y": 20,
      "max_y": 130,
-     "vein": 12,
-     "per_chunk": 0.5,
+     "vein": 16,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
      "block": "banded_iron",
      "min_y": 20,
      "max_y": 160,
-     "vein": 24,
-     "per_chunk": 0.8,
+     "vein": 31,
+     "per_chunk": 0.27999999999999997,
      "biomes": null
     },
     {
      "block": "fossil_rock",
      "min_y": 40,
      "max_y": 170,
-     "vein": 18,
-     "per_chunk": 0.9,
+     "vein": 23,
+     "per_chunk": 0.315,
      "biomes": null
     },
     {
      "block": "rock_salt",
      "min_y": 30,
      "max_y": 120,
-     "vein": 22,
-     "per_chunk": 0.7,
+     "vein": 29,
+     "per_chunk": 0.24499999999999997,
      "biomes": null
     },
     {
      "block": "amber_block",
      "min_y": 60,
      "max_y": 150,
-     "vein": 6,
-     "per_chunk": 0.5,
+     "vein": 8,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
      "block": "jadestone",
      "min_y": 8,
      "max_y": 80,
-     "vein": 16,
-     "per_chunk": 0.5,
+     "vein": 21,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
      "block": "serpentine",
      "min_y": 20,
      "max_y": 120,
-     "vein": 24,
-     "per_chunk": 0.6,
+     "vein": 31,
+     "per_chunk": 0.21,
      "biomes": null
     },
     {
      "block": "red_clay",
      "min_y": 85,
      "max_y": 140,
-     "vein": 20,
-     "per_chunk": 0.8,
+     "vein": 26,
+     "per_chunk": 0.27999999999999997,
      "biomes": null
     },
     {
      "block": "white_clay",
      "min_y": 80,
      "max_y": 130,
-     "vein": 18,
-     "per_chunk": 0.5,
+     "vein": 23,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
      "block": "blue_clay",
      "min_y": 70,
      "max_y": 100,
-     "vein": 18,
-     "per_chunk": 0.5,
+     "vein": 23,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
      "block": "dripstone",
      "min_y": 20,
      "max_y": 110,
-     "vein": 26,
-     "per_chunk": 1.2,
+     "vein": 34,
+     "per_chunk": 0.42,
      "biomes": null
     },
     {
      "block": "bone_block",
      "min_y": 50,
      "max_y": 120,
-     "vein": 7,
-     "per_chunk": 0.25,
+     "vein": 9,
+     "per_chunk": 0.0875,
      "biomes": null
     },
     {
      "block": "glowworm_rock",
      "min_y": 10,
      "max_y": 80,
-     "vein": 9,
-     "per_chunk": 0.9,
+     "vein": 12,
+     "per_chunk": 0.315,
      "biomes": null
     },
     {
@@ -4099,38 +3888,25 @@
    ],
    "discover_text": "Earth. The old songs were right.",
    "beds": [
-    null,
     "andesite",
-    null,
     "diorite",
     "shale",
-    null,
     "granite",
     "tuff",
-    null,
     "gneiss",
     "chalk",
-    null,
     "rhyolite",
-    null,
     "conglomerate",
     "limestone",
-    null,
     "quartzite",
     "marble",
-    null,
-    "rose_marble",
-    null
+    "rose_marble"
    ],
    "deep_beds": [
-    null,
     "gneiss",
-    null,
     "black_marble",
-    null,
     "serpentine",
-    "basalt",
-    null
+    "basalt"
    ],
    "geodes": [
     {
@@ -4138,28 +3914,28 @@
      "lining": "amethyst_crystal",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.05
+     "chance": 0.025
     },
     {
      "shell": "geode_shell",
      "lining": "rose_quartz",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.04
+     "chance": 0.02
     },
     {
      "shell": "geode_shell",
      "lining": "citrine",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.035
+     "chance": 0.0175
     },
     {
      "shell": "geode_shell",
      "lining": "smoky_crystal",
      "min_y": 12,
      "max_y": 70,
-     "chance": 0.03
+     "chance": 0.015
     }
    ],
    "scatter": [
@@ -4362,67 +4138,94 @@
    ],
    "caves": [
     {
-     "share": 0.14,
+     "share": 0.16,
      "floor": "moss_block",
-     "ceil": "moss_block",
+     "ceil": null,
      "grows": [
       {
        "block": "big_fern",
-       "density": 0.12
+       "density": 0.04
       },
       {
        "block": "fern",
-       "density": 0.14
-      },
-      {
-       "block": "glow_moss",
-       "density": 0.08
+       "density": 0.03
       },
       {
        "block": "brown_mushroom",
-       "density": 0.04
+       "density": 0.01
       }
      ],
      "hangs": [
       {
        "block": "vines",
-       "density": 0.25,
-       "tall": 5
+       "density": 0.08,
+       "tall": 6
       },
       {
        "block": "roots",
-       "density": 0.06
+       "density": 0.03
       }
      ],
      "min_y": 40,
      "max_y": 255,
-     "floor2": "glow_moss_block",
-     "ceil2": "root_block"
+     "floor2": "glow_moss_block"
     },
     {
-     "share": 0.22,
+     "share": 0.24,
      "floor": null,
      "ceil": null,
      "grows": [
       {
        "block": "stalagmite",
-       "density": 0.1
-      },
-      {
-       "block": "pebbles",
-       "density": 0.05
+       "density": 0.02
       }
      ],
      "hangs": [
       {
        "block": "stalactite",
-       "density": 0.16
+       "density": 0.04
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.16,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "stalagmite",
+       "density": 0.03
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.06
       }
      ],
      "min_y": 0,
      "max_y": 255,
-     "floor2": "dripstone",
-     "ceil2": "dripstone"
+     "wall": "limestone",
+     "ceil2": "flowstone"
+    },
+    {
+     "share": 0.1,
+     "floor": null,
+     "ceil": null,
+     "grows": [],
+     "hangs": [
+      {
+       "block": "glow_vine",
+       "density": 0.015,
+       "tall": 4
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255,
+     "wall": "slate",
+     "ceil2": "glowworm_rock"
     },
     {
      "share": 0.12,
@@ -4431,130 +4234,50 @@
      "grows": [
       {
        "block": "glow_shroom",
-       "density": 0.14
+       "density": 0.03
       },
       {
        "block": "brown_mushroom",
-       "density": 0.1
-      },
-      {
-       "block": "red_mushroom",
-       "density": 0.08
+       "density": 0.03
       }
      ],
      "hangs": [
       {
        "block": "roots",
-       "density": 0.12
-      }
-     ],
-     "min_y": 0,
-     "max_y": 90,
-     "floor2": "root_block",
-     "ceil2": "root_block"
-    },
-    {
-     "share": 0.1,
-     "floor": null,
-     "ceil": null,
-     "grows": [
-      {
-       "block": "crystal_cluster",
-       "density": 0.12
-      }
-     ],
-     "hangs": [
-      {
-       "block": "stalactite",
        "density": 0.04
       }
      ],
      "min_y": 0,
-     "max_y": 70
-    },
-    {
-     "share": 0.1,
-     "floor": "dripstone",
-     "ceil": "dripstone",
-     "grows": [
-      {
-       "block": "stalagmite",
-       "density": 0.22
-      }
-     ],
-     "hangs": [
-      {
-       "block": "stalactite",
-       "density": 0.3
-      }
-     ],
-     "min_y": 0,
-     "max_y": 255,
-     "floor2": "flowstone",
-     "ceil2": "flowstone"
+     "max_y": 90
     },
     {
      "share": 0.08,
-     "floor": null,
-     "ceil": "glowworm_rock",
-     "grows": [
-      {
-       "block": "pebbles",
-       "density": 0.08
-      }
-     ],
-     "hangs": [
-      {
-       "block": "glow_vine",
-       "density": 0.03,
-       "tall": 3
-      }
-     ],
-     "min_y": 0,
-     "max_y": 255,
-     "floor2": "river_stones",
-     "ceil2": "stone"
-    },
-    {
-     "share": 0.07,
-     "floor": "mushroom_stem",
+     "floor": "rock_salt",
      "ceil": null,
      "grows": [
       {
-       "block": "red_mushroom",
-       "density": 0.12
-      },
-      {
-       "block": "brown_mushroom",
-       "density": 0.12
-      }
-     ],
-     "hangs": [
-      {
-       "block": "roots",
-       "density": 0.04
-      }
-     ],
-     "min_y": 0,
-     "max_y": 80,
-     "floor2": "brown_mushroom_block",
-     "ceil2": "red_mushroom_block"
-    },
-    {
-     "share": 0.05,
-     "floor": "rock_salt",
-     "ceil": "rock_salt",
-     "grows": [
-      {
        "block": "crystal_cluster",
-       "density": 0.06
+       "density": 0.02
       }
      ],
      "hangs": [],
      "min_y": 0,
      "max_y": 80,
-     "floor2": "white_sand",
-     "ceil2": "rose_quartz"
+     "wall": "limestone"
+    },
+    {
+     "share": 0.1,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.05
+      }
+     ],
+     "hangs": [],
+     "min_y": 0,
+     "max_y": 70
     }
    ],
    "ground": {
@@ -4678,18 +4401,13 @@
      "mix": [
       {
        "top": "teal_sand",
-       "share": 0.24,
+       "share": 0.18,
        "size_blocks": 64
       },
       {
        "top": "violet_sand",
-       "share": 0.12,
+       "share": 0.09,
        "size_blocks": 32
-      },
-      {
-       "top": "bubble_rock",
-       "share": 0.05,
-       "size_blocks": 16
       }
      ],
      "patches": [
@@ -4790,17 +4508,12 @@
      "mix": [
       {
        "top": "teal_rock",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 64
       },
       {
        "top": "violet_sand",
-       "share": 0.16,
-       "size_blocks": 32
-      },
-      {
-       "top": "vent_rock",
-       "share": 0.06,
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -4869,12 +4582,12 @@
      "mix": [
       {
        "top": "teal_sand",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 64
       },
       {
        "top": "pink_sand",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -4979,18 +4692,13 @@
      "mix": [
       {
        "top": "goldleaf_turf",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "rose_turf",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
-      },
-      {
-       "top": "spore_soil",
-       "share": 0.04,
-       "size_blocks": 16
       }
      ],
      "patches": [
@@ -5104,18 +4812,13 @@
      "mix": [
       {
        "top": "amber_turf",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 32
       },
       {
        "top": "leaf_litter",
-       "share": 0.14,
-       "size_blocks": 16
-      },
-      {
-       "top": "golden_moss",
-       "share": 0.14,
-       "size_blocks": 16
+       "share": 0.105,
+       "size_blocks": 32
       }
      ],
      "patches": [
@@ -5209,18 +4912,13 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "spore_soil",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
-      },
-      {
-       "top": "star_moss",
-       "share": 0.1,
-       "size_blocks": 16
       }
      ],
      "patches": [
@@ -5307,12 +5005,12 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "violet_sand",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -5408,17 +5106,12 @@
      "mix": [
       {
        "top": "violet_sand",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 64
       },
       {
        "top": "scoria",
-       "share": 0.06,
-       "size_blocks": 32
-      },
-      {
-       "top": "cracked_mud",
-       "share": 0.07,
+       "share": 0.045,
        "size_blocks": 32
       }
      ],
@@ -5516,12 +5209,12 @@
      "mix": [
       {
        "top": "rose_turf",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "crimson_turf",
-       "share": 0.12,
+       "share": 0.09,
        "size_blocks": 32
       }
      ],
@@ -5591,16 +5284,11 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.22,
+       "share": 0.165,
        "size_blocks": 64
       },
       {
        "top": "violet_ice",
-       "share": 0.08,
-       "size_blocks": 32
-      },
-      {
-       "top": "striped_ice",
        "share": 0.06,
        "size_blocks": 32
       }
@@ -5696,12 +5384,12 @@
      "mix": [
       {
        "top": "red_clay",
-       "share": 0.12,
+       "share": 0.09,
        "size_blocks": 32
       },
       {
        "top": "whorl_stone",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -5804,18 +5492,13 @@
      "mix": [
       {
        "top": "rose_turf",
-       "share": 0.26,
-       "size_blocks": 16
+       "share": 0.195,
+       "size_blocks": 32
       },
       {
        "top": "spore_soil",
-       "share": 0.1,
-       "size_blocks": 16
-      },
-      {
-       "top": "star_moss",
-       "share": 0.07,
-       "size_blocks": 16
+       "share": 0.075,
+       "size_blocks": 32
       }
      ],
      "patches": [
@@ -5919,18 +5602,13 @@
      "mix": [
       {
        "top": "glow_turf",
-       "share": 0.3,
-       "size_blocks": 16
+       "share": 0.225,
+       "size_blocks": 32
       },
       {
        "top": "star_moss",
-       "share": 0.12,
-       "size_blocks": 16
-      },
-      {
-       "top": "peat",
-       "share": 0.1,
-       "size_blocks": 16
+       "share": 0.09,
+       "size_blocks": 32
       }
      ],
      "patches": [
@@ -6019,18 +5697,13 @@
      "mix": [
       {
        "top": "glow_turf",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "rose_turf",
-       "share": 0.08,
-       "size_blocks": 16
-      },
-      {
-       "top": "star_moss",
-       "share": 0.1,
-       "size_blocks": 16
+       "share": 0.06,
+       "size_blocks": 32
       }
      ],
      "patches": [
@@ -6109,12 +5782,12 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
       }
      ],
@@ -6213,13 +5886,13 @@
      "mix": [
       {
        "top": "rose_turf",
-       "share": 0.1,
-       "size_blocks": 16
+       "share": 0.075,
+       "size_blocks": 32
       },
       {
        "top": "red_moss",
-       "share": 0.24,
-       "size_blocks": 16
+       "share": 0.18,
+       "size_blocks": 32
       }
      ],
      "patches": [
@@ -6347,18 +6020,13 @@
      "mix": [
       {
        "top": "teal_sand",
-       "share": 0.26,
+       "share": 0.195,
        "size_blocks": 32
       },
       {
        "top": "violet_sand",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
-      },
-      {
-       "top": "tide_stone",
-       "share": 0.08,
-       "size_blocks": 16
       }
      ],
      "patches": []
@@ -6437,12 +6105,12 @@
      "mix": [
       {
        "top": "char_sand",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "whorl_stone",
-       "share": 0.05,
+       "share": 0.038,
        "size_blocks": 32
       }
      ],
@@ -6506,12 +6174,12 @@
      "mix": [
       {
        "top": "pink_sand",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "violet_sand",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -6579,13 +6247,13 @@
      "mix": [
       {
        "top": "brimstone",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "golden_moss",
-       "share": 0.08,
-       "size_blocks": 16
+       "share": 0.06,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -6667,12 +6335,12 @@
      "mix": [
       {
        "top": "iron_crust",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 32
       },
       {
        "top": "red_clay",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -6752,18 +6420,13 @@
      "mix": [
       {
        "top": "malachite",
-       "share": 0.06,
-       "size_blocks": 16
-      },
-      {
-       "top": "teal_rock",
-       "share": 0.12,
+       "share": 0.045,
        "size_blocks": 32
       },
       {
-       "top": "golden_moss",
-       "share": 0.1,
-       "size_blocks": 16
+       "top": "teal_rock",
+       "share": 0.09,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -6838,18 +6501,13 @@
      "mix": [
       {
        "top": "white_clay",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "sparkle_snow",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
-      },
-      {
-       "top": "star_moss",
-       "share": 0.07,
-       "size_blocks": 16
       }
      ],
      "patches": []
@@ -6925,12 +6583,12 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       }
      ],
@@ -7021,18 +6679,13 @@
      "mix": [
       {
        "top": "spore_soil",
-       "share": 0.2,
-       "size_blocks": 16
-      },
-      {
-       "top": "glow_turf",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
-       "top": "star_moss",
-       "share": 0.1,
-       "size_blocks": 16
+       "top": "glow_turf",
+       "share": 0.15,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -7104,13 +6757,13 @@
      "mix": [
       {
        "top": "star_moss",
-       "share": 0.16,
-       "size_blocks": 16
+       "share": 0.12,
+       "size_blocks": 32
       },
       {
        "top": "golden_moss",
-       "share": 0.14,
-       "size_blocks": 16
+       "share": 0.105,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -7184,18 +6837,13 @@
      "mix": [
       {
        "top": "spore_soil",
-       "share": 0.24,
-       "size_blocks": 16
+       "share": 0.18,
+       "size_blocks": 32
       },
       {
        "top": "peat",
-       "share": 0.14,
-       "size_blocks": 16
-      },
-      {
-       "top": "glow_turf",
-       "share": 0.1,
-       "size_blocks": 16
+       "share": 0.105,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -7272,12 +6920,12 @@
      "mix": [
       {
        "top": "golden_moss",
-       "share": 0.18,
-       "size_blocks": 16
+       "share": 0.135,
+       "size_blocks": 32
       },
       {
        "top": "rose_turf",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -7350,13 +6998,13 @@
      "mix": [
       {
        "top": "star_moss",
-       "share": 0.26,
+       "share": 0.195,
        "size_blocks": 32
       },
       {
        "top": "glow_turf",
-       "share": 0.1,
-       "size_blocks": 16
+       "share": 0.075,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -7431,18 +7079,13 @@
      "mix": [
       {
        "top": "spore_soil",
-       "share": 0.2,
-       "size_blocks": 16
+       "share": 0.15,
+       "size_blocks": 32
       },
       {
        "top": "star_moss",
-       "share": 0.12,
-       "size_blocks": 16
-      },
-      {
-       "top": "root_block",
-       "share": 0.03,
-       "size_blocks": 8
+       "share": 0.09,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -7529,17 +7172,12 @@
      "mix": [
       {
        "top": "ochre_rock",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
       },
       {
        "top": "cracked_mud",
-       "share": 0.12,
-       "size_blocks": 32
-      },
-      {
-       "top": "whorl_stone",
-       "share": 0.05,
+       "share": 0.09,
        "size_blocks": 32
       }
      ],
@@ -7551,48 +7189,48 @@
      "block": "azurite",
      "min_y": 20,
      "max_y": 130,
-     "vein": 12,
-     "per_chunk": 0.6,
+     "vein": 16,
+     "per_chunk": 0.21,
      "biomes": null
     },
     {
      "block": "malachite",
      "min_y": 20,
      "max_y": 130,
-     "vein": 12,
-     "per_chunk": 0.5,
+     "vein": 16,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
      "block": "lumen_rock",
      "min_y": 10,
      "max_y": 120,
-     "vein": 9,
-     "per_chunk": 1.4,
+     "vein": 12,
+     "per_chunk": 0.48999999999999994,
      "biomes": null
     },
     {
      "block": "rock_salt",
      "min_y": 40,
      "max_y": 140,
-     "vein": 22,
-     "per_chunk": 1.0,
+     "vein": 29,
+     "per_chunk": 0.35,
      "biomes": null
     },
     {
      "block": "jadestone",
      "min_y": 8,
      "max_y": 80,
-     "vein": 14,
-     "per_chunk": 0.5,
+     "vein": 18,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
      "block": "fossil_rock",
      "min_y": 50,
      "max_y": 150,
-     "vein": 14,
-     "per_chunk": 0.5,
+     "vein": 18,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
@@ -7800,27 +7438,18 @@
    ],
    "discover_text": "Oruna. Two moons, and room for everyone.",
    "beds": [
-    null,
     "teal_rock",
-    null,
     "ribbon_stone",
-    null,
     "whorl_stone",
     "pale_rock",
-    null,
     "ochre_rock",
     "bubble_rock",
-    null,
-    "plum_rock",
-    null
+    "plum_rock"
    ],
    "deep_beds": [
-    null,
     "ribbon_stone",
-    null,
     "teal_rock",
-    "hexstone",
-    null
+    "hexstone"
    ],
    "geodes": [
     {
@@ -7828,28 +7457,28 @@
      "lining": "peridot",
      "min_y": 12,
      "max_y": 100,
-     "chance": 0.05
+     "chance": 0.025
     },
     {
      "shell": "geode_shell",
      "lining": "azure_crystal",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.045
+     "chance": 0.0225
     },
     {
      "shell": "whorl_stone",
      "lining": "rose_quartz",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.045
+     "chance": 0.0225
     },
     {
      "shell": "teal_rock",
      "lining": "citrine",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.03
+     "chance": 0.015
     }
    ],
    "scatter": [
@@ -8058,141 +7687,60 @@
    "caves": [
     {
      "share": 0.24,
-     "floor": "blue_moss_turf",
+     "floor": "star_moss",
      "ceil": null,
      "grows": [
       {
        "block": "glow_shroom",
-       "density": 0.12
-      },
-      {
-       "block": "star_bloom",
-       "density": 0.06
-      },
-      {
-       "block": "sky_grass",
-       "density": 0.14
-      }
-     ],
-     "hangs": [
-      {
-       "block": "glow_vine",
-       "density": 0.16,
-       "tall": 6
-      }
-     ],
-     "min_y": 0,
-     "max_y": 255,
-     "floor2": "star_moss",
-     "ceil2": "lumen_rock"
-    },
-    {
-     "share": 0.18,
-     "floor": "deep_violet",
-     "ceil": "deep_violet",
-     "grows": [
-      {
-       "block": "crystal_cluster",
-       "density": 0.18
-      }
-     ],
-     "hangs": [
-      {
-       "block": "stalactite",
-       "density": 0.03
-      }
-     ],
-     "min_y": 0,
-     "max_y": 255,
-     "floor2": "ribbon_stone",
-     "ceil2": "lumen_rock"
-    },
-    {
-     "share": 0.14,
-     "floor": "hexstone",
-     "ceil": null,
-     "grows": [
-      {
-       "block": "ember_moss",
-       "density": 0.18
-      },
-      {
-       "block": "ember_vent",
-       "density": 0.03
-      }
-     ],
-     "hangs": [
-      {
-       "block": "stalactite",
-       "density": 0.08
-      }
-     ],
-     "min_y": 0,
-     "max_y": 70,
-     "floor2": "scoria"
-    },
-    {
-     "share": 0.14,
-     "floor": "marsh_turf",
-     "ceil": null,
-     "grows": [
-      {
-       "block": "bulb_stem",
-       "density": 0.08,
-       "tall": 3,
-       "tip": "bulb_flower"
-      },
-      {
-       "block": "glow_moss",
-       "density": 0.12
-      }
-     ],
-     "hangs": [
-      {
-       "block": "glow_vine",
-       "density": 0.08,
-       "tall": 3
-      }
-     ],
-     "min_y": 0,
-     "max_y": 255,
-     "floor2": "spore_soil",
-     "ceil2": "lumen_rock"
-    },
-    {
-     "share": 0.1,
-     "floor": "teal_sand",
-     "ceil": "tide_stone",
-     "grows": [
-      {
-       "block": "crystal_cluster",
        "density": 0.05
       },
       {
-       "block": "glow_moss",
-       "density": 0.1
+       "block": "star_bloom",
+       "density": 0.02
+      },
+      {
+       "block": "sky_grass",
+       "density": 0.08
       }
      ],
      "hangs": [
       {
        "block": "glow_vine",
        "density": 0.06,
-       "tall": 4
+       "tall": 6
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.16,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.06
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.03
       }
      ],
      "min_y": 0,
      "max_y": 255,
-     "floor2": "violet_sand",
-     "ceil2": "lumen_rock"
+     "wall": "deep_violet"
     },
     {
-     "share": 0.1,
-     "floor": "whorl_stone",
+     "share": 0.12,
+     "floor": "hexstone",
      "ceil": null,
      "grows": [
       {
-       "block": "star_bloom",
-       "density": 0.08
+       "block": "ember_moss",
+       "density": 0.05
       }
      ],
      "hangs": [
@@ -8202,9 +7750,68 @@
       }
      ],
      "min_y": 0,
+     "max_y": 70
+    },
+    {
+     "share": 0.14,
+     "floor": "red_moss",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "bulb_stem",
+       "density": 0.04,
+       "tall": 3,
+       "tip": "bulb_flower"
+      },
+      {
+       "block": "glow_moss",
+       "density": 0.04
+      }
+     ],
+     "hangs": [
+      {
+       "block": "glow_vine",
+       "density": 0.03,
+       "tall": 3
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255
+    },
+    {
+     "share": 0.1,
+     "floor": "teal_sand",
+     "ceil": null,
+     "grows": [
+      {
+       "block": "crystal_cluster",
+       "density": 0.02
+      }
+     ],
+     "hangs": [],
+     "min_y": 0,
      "max_y": 255,
-     "floor2": "peridot",
-     "ceil2": "bubble_rock"
+     "ceil2": "lumen_rock"
+    },
+    {
+     "share": 0.1,
+     "floor": null,
+     "ceil": null,
+     "grows": [
+      {
+       "block": "star_bloom",
+       "density": 0.04
+      }
+     ],
+     "hangs": [
+      {
+       "block": "stalactite",
+       "density": 0.05
+      }
+     ],
+     "min_y": 0,
+     "max_y": 255,
+     "wall": "plum_rock"
     }
    ],
    "ground": {
@@ -8291,12 +7898,12 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 64
       },
       {
        "top": "anorthosite",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -8356,19 +7963,19 @@
      "mix": [
       {
        "top": "silver_dust",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 64
       },
       {
-       "top": "anorthosite",
-       "share": 0.14,
-       "size_blocks": 32,
-       "rock": true
+       "top": "breccia",
+       "share": 0.075,
+       "size_blocks": 32
       },
       {
-       "top": "breccia",
-       "share": 0.1,
-       "size_blocks": 32
+       "top": "anorthosite",
+       "share": 0.098,
+       "size_blocks": 32,
+       "rock": true
       }
      ],
      "patches": [
@@ -8432,12 +8039,12 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 64
       },
       {
        "top": "breccia",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -8497,12 +8104,12 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.28,
+       "share": 0.21,
        "size_blocks": 128
       },
       {
        "top": "moon_basalt",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -8551,12 +8158,12 @@
      "mix": [
       {
        "top": "anorthosite",
-       "share": 0.12,
+       "share": 0.09,
        "size_blocks": 32
       },
       {
        "top": "regolith",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 64
       }
      ],
@@ -8606,19 +8213,19 @@
      "mix": [
       {
        "top": "anorthosite",
-       "share": 0.22,
+       "share": 0.165,
        "size_blocks": 64
       },
       {
-       "top": "anorthosite",
-       "share": 0.22,
-       "size_blocks": 64,
-       "rock": true
+       "top": "breccia",
+       "share": 0.075,
+       "size_blocks": 32
       },
       {
-       "top": "breccia",
-       "share": 0.1,
-       "size_blocks": 32
+       "top": "anorthosite",
+       "share": 0.154,
+       "size_blocks": 32,
+       "rock": true
       }
      ],
      "patches": []
@@ -8661,7 +8268,7 @@
      "mix": [
       {
        "top": "silver_dust",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 128
       }
      ],
@@ -8716,13 +8323,13 @@
      "mix": [
       {
        "top": "titan_dust",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 32
       },
       {
        "top": "moon_glass",
-       "share": 0.06,
-       "size_blocks": 16
+       "share": 0.045,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -8783,12 +8390,12 @@
      "mix": [
       {
        "top": "striped_ice",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
       },
       {
        "top": "titan_dust",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 64
       }
      ],
@@ -8800,16 +8407,16 @@
      "block": "moon_glass",
      "min_y": 20,
      "max_y": 180,
-     "vein": 10,
-     "per_chunk": 1.0,
+     "vein": 13,
+     "per_chunk": 0.35,
      "biomes": null
     },
     {
      "block": "titan_dust",
      "min_y": 30,
      "max_y": 160,
-     "vein": 24,
-     "per_chunk": 1.0,
+     "vein": 31,
+     "per_chunk": 0.35,
      "biomes": null
     },
     {
@@ -8866,19 +8473,13 @@
    ],
    "discover_text": "Luna. Earth's quiet neighbour.",
    "beds": [
-    null,
     "anorthosite",
-    null,
     "breccia",
-    null,
-    "moon_basalt",
-    null
+    "moon_basalt"
    ],
    "deep_beds": [
-    null,
     "breccia",
-    "titan_dust",
-    null
+    "titan_dust"
    ],
    "geodes": [
     {
@@ -8886,14 +8487,14 @@
      "lining": "moon_glass",
      "min_y": 12,
      "max_y": 110,
-     "chance": 0.05
+     "chance": 0.025
     },
     {
      "shell": "geode_shell",
      "lining": "azure_crystal",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.04
+     "chance": 0.02
     }
    ],
    "scatter": [
@@ -8982,57 +8583,50 @@
    ],
    "caves": [
     {
-     "share": 0.14,
+     "share": 0.24,
      "floor": null,
      "ceil": null,
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.08
+       "density": 0.04
       },
       {
        "block": "pebbles",
-       "density": 0.08
+       "density": 0.04
       }
      ],
      "hangs": [],
      "min_y": 0,
-     "max_y": 255,
-     "floor2": "breccia"
+     "max_y": 255
     },
     {
-     "share": 0.12,
+     "share": 0.14,
      "floor": "blue_ice",
      "ceil": null,
      "grows": [
       {
        "block": "frost_bloom",
-       "density": 0.03
+       "density": 0.02
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.12
+       "density": 0.08
       }
      ],
      "min_y": 0,
-     "max_y": 48
+     "max_y": 60
     },
     {
-     "share": 0.12,
+     "share": 0.14,
      "floor": "titan_dust",
-     "ceil": "anorthosite",
-     "grows": [
-      {
-       "block": "crystal_cluster",
-       "density": 0.05
-      }
-     ],
+     "ceil": null,
+     "grows": [],
      "hangs": [],
      "min_y": 0,
      "max_y": 255,
-     "floor2": "moon_glass",
      "ceil2": "moon_glass"
     }
    ],
@@ -9112,12 +8706,12 @@
      "mix": [
       {
        "top": "char_sand",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "scoria",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -9185,18 +8779,13 @@
      "mix": [
       {
        "top": "char_sand",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 64
       },
       {
        "top": "scoria",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
-      },
-      {
-       "top": "ember_glass",
-       "share": 0.02,
-       "size_blocks": 16
       }
      ],
      "patches": [
@@ -9262,12 +8851,12 @@
      "mix": [
       {
        "top": "iron_crust",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
       },
       {
        "top": "tuff",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -9337,13 +8926,13 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "ember_glass",
-       "share": 0.03,
-       "size_blocks": 8
+       "share": 0.022,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -9399,12 +8988,12 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.28,
+       "share": 0.21,
        "size_blocks": 32
       },
       {
        "top": "iron_crust",
-       "share": 0.1,
+       "share": 0.075,
        "size_blocks": 32
       }
      ],
@@ -9416,7 +9005,7 @@
      "map_color": "#7a2c18",
      "top": "cinder",
      "under": "ash_rock",
-     "rock": "lava_crust",
+     "rock": "ash_rock",
      "land": {
       "rough": 0.8,
       "alp": 1,
@@ -9431,19 +9020,19 @@
       },
       {
        "kind": "boulder",
-       "log": "lava_crust",
+       "log": "ash_rock",
        "leaves": "ash_iron_ore",
        "density": 0.004
       },
       {
        "kind": "boulder",
-       "log": "lava_crust",
+       "log": "ash_rock",
        "leaves": "ash_ember_ore",
        "density": 0.004
       },
       {
        "kind": "boulder",
-       "log": "lava_crust",
+       "log": "ash_rock",
        "leaves": "tungsten_ore",
        "density": 0.0025
       }
@@ -9461,12 +9050,12 @@
      "mix": [
       {
        "top": "scoria",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "iron_crust",
-       "share": 0.2,
+       "share": 0.14,
        "size_blocks": 32,
        "rock": true
       }
@@ -9517,12 +9106,12 @@
      "mix": [
       {
        "top": "pumice",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -9579,12 +9168,12 @@
      "mix": [
       {
        "top": "brimstone",
-       "share": 0.3,
+       "share": 0.225,
        "size_blocks": 32
       },
       {
        "top": "scoria",
-       "share": 0.08,
+       "share": 0.06,
        "size_blocks": 32
       }
      ],
@@ -9653,12 +9242,12 @@
      "mix": [
       {
        "top": "ribbon_stone",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "char_sand",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -9668,7 +9257,7 @@
      "id": "red_glass_plains",
      "name": "Red Glass Plains",
      "map_color": "#c8352f",
-     "top": "lava_crust",
+     "top": "ash",
      "under": "obsidian",
      "rock": "obsidian",
      "land": {
@@ -9708,12 +9297,12 @@
      "mix": [
       {
        "top": "ember_glass",
-       "share": 0.04,
-       "size_blocks": 8
+       "share": 0.03,
+       "size_blocks": 32
       },
       {
        "top": "scoria",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -9725,16 +9314,16 @@
      "block": "ember_glass",
      "min_y": 6,
      "max_y": 160,
-     "vein": 10,
-     "per_chunk": 1.4,
+     "vein": 13,
+     "per_chunk": 0.48999999999999994,
      "biomes": null
     },
     {
      "block": "brimstone",
      "min_y": 20,
      "max_y": 180,
-     "vein": 24,
-     "per_chunk": 1.0,
+     "vein": 31,
+     "per_chunk": 0.35,
      "biomes": null
     },
     {
@@ -9825,22 +9414,15 @@
    ],
    "discover_text": "Ashka. Oruna's bad-tempered moon.",
    "beds": [
-    null,
     "scoria",
-    null,
     "tuff",
     "iron_crust",
-    null,
     "basalt",
-    "brimstone",
-    null
+    "brimstone"
    ],
    "deep_beds": [
-    null,
     "scoria",
-    null,
-    "obsidian",
-    null
+    "obsidian"
    ],
    "geodes": [
     {
@@ -9848,14 +9430,14 @@
      "lining": "ember_glass",
      "min_y": 12,
      "max_y": 120,
-     "chance": 0.06
+     "chance": 0.03
     },
     {
      "shell": "geode_shell",
      "lining": "amethyst_crystal",
      "min_y": 12,
      "max_y": 90,
-     "chance": 0.04
+     "chance": 0.02
     }
    ],
    "scatter": [
@@ -10007,25 +9589,24 @@
    ],
    "caves": [
     {
-     "share": 0.25,
-     "floor": "lava_crust",
+     "share": 0.26,
+     "floor": null,
      "ceil": null,
      "grows": [
       {
        "block": "ember_vent",
-       "density": 0.08
+       "density": 0.015
       }
      ],
      "hangs": [
       {
        "block": "stalactite",
-       "density": 0.08
+       "density": 0.04
       }
      ],
      "min_y": 0,
      "max_y": 255,
-     "floor2": "scoria",
-     "ceil2": "ember_glass"
+     "floor2": "lava_crust"
     },
     {
      "share": 0.18,
@@ -10034,22 +9615,21 @@
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.16
+       "density": 0.06
       }
      ],
      "hangs": [],
      "min_y": 0,
-     "max_y": 255,
-     "floor2": "iron_crust"
+     "max_y": 255
     },
     {
-     "share": 0.12,
+     "share": 0.14,
      "floor": "sulfur_block",
      "ceil": null,
      "grows": [
       {
        "block": "ember_vent",
-       "density": 0.05
+       "density": 0.02
       }
      ],
      "hangs": [
@@ -10059,23 +9639,16 @@
       }
      ],
      "min_y": 0,
-     "max_y": 255,
-     "floor2": "brimstone"
+     "max_y": 255
     },
     {
      "share": 0.12,
      "floor": "char_sand",
-     "ceil": "iron_crust",
-     "grows": [
-      {
-       "block": "ember_vent",
-       "density": 0.04
-      }
-     ],
+     "ceil": null,
+     "grows": [],
      "hangs": [],
      "min_y": 0,
      "max_y": 255,
-     "floor2": "ember_glass",
      "ceil2": "ember_glass"
     }
    ],
@@ -10150,12 +9723,12 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.3,
+       "share": 0.225,
        "size_blocks": 128
       },
       {
        "top": "packed_snow",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -10216,17 +9789,12 @@
      "mix": [
       {
        "top": "striped_ice",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 64
       },
       {
        "top": "teal_ice",
-       "share": 0.1,
-       "size_blocks": 32
-      },
-      {
-       "top": "sparkle_snow",
-       "share": 0.12,
+       "share": 0.075,
        "size_blocks": 32
       }
      ],
@@ -10293,12 +9861,12 @@
      "mix": [
       {
        "top": "teal_ice",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       },
       {
        "top": "sparkle_snow",
-       "share": 0.18,
+       "share": 0.135,
        "size_blocks": 32
       }
      ],
@@ -10359,12 +9927,12 @@
      "mix": [
       {
        "top": "violet_ice",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "frost_rock",
-       "share": 0.14,
+       "share": 0.105,
        "size_blocks": 32
       }
      ],
@@ -10416,12 +9984,12 @@
      "mix": [
       {
        "top": "striped_ice",
-       "share": 0.3,
+       "share": 0.225,
        "size_blocks": 64
       },
       {
        "top": "teal_ice",
-       "share": 0.12,
+       "share": 0.09,
        "size_blocks": 32
       }
      ],
@@ -10487,18 +10055,13 @@
      "mix": [
       {
        "top": "teal_ice",
-       "share": 0.14,
-       "size_blocks": 16
+       "share": 0.105,
+       "size_blocks": 32
       },
       {
        "top": "violet_ice",
-       "share": 0.14,
-       "size_blocks": 16
-      },
-      {
-       "top": "star_moss",
-       "share": 0.07,
-       "size_blocks": 16
+       "share": 0.105,
+       "size_blocks": 32
       }
      ],
      "patches": []
@@ -10546,15 +10109,15 @@
      "only": true,
      "mix": [
       {
-       "top": "frost_rock",
-       "share": 0.2,
-       "size_blocks": 32,
-       "rock": true
+       "top": "sparkle_snow",
+       "share": 0.15,
+       "size_blocks": 64
       },
       {
-       "top": "sparkle_snow",
-       "share": 0.2,
-       "size_blocks": 64
+       "top": "frost_rock",
+       "share": 0.14,
+       "size_blocks": 32,
+       "rock": true
       }
      ],
      "patches": []
@@ -10604,12 +10167,12 @@
      "mix": [
       {
        "top": "violet_ice",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       },
       {
        "top": "teal_ice",
-       "share": 0.16,
+       "share": 0.12,
        "size_blocks": 32
       }
      ],
@@ -10670,18 +10233,13 @@
      "mix": [
       {
        "top": "sparkle_snow",
-       "share": 0.2,
+       "share": 0.15,
        "size_blocks": 32
       },
       {
        "top": "frost_rock",
-       "share": 0.06,
+       "share": 0.045,
        "size_blocks": 32
-      },
-      {
-       "top": "amber_ice",
-       "share": 0.04,
-       "size_blocks": 16
       }
      ],
      "patches": []
@@ -10692,24 +10250,24 @@
      "block": "amber_ice",
      "min_y": 20,
      "max_y": 180,
-     "vein": 14,
-     "per_chunk": 0.8,
+     "vein": 18,
+     "per_chunk": 0.27999999999999997,
      "biomes": null
     },
     {
      "block": "violet_ice",
      "min_y": 20,
      "max_y": 180,
-     "vein": 22,
-     "per_chunk": 1.0,
+     "vein": 29,
+     "per_chunk": 0.35,
      "biomes": null
     },
     {
      "block": "rock_salt",
      "min_y": 20,
      "max_y": 140,
-     "vein": 16,
-     "per_chunk": 0.5,
+     "vein": 21,
+     "per_chunk": 0.175,
      "biomes": null
     },
     {
@@ -10782,21 +10340,14 @@
    ],
    "discover_text": "Mirel. Small, bright and very cold.",
    "beds": [
-    null,
     "frost_rock",
-    null,
     "striped_ice",
     "teal_ice",
-    null,
-    "violet_ice",
-    null
+    "violet_ice"
    ],
    "deep_beds": [
-    null,
     "frost_rock",
-    null,
-    "slate",
-    null
+    "slate"
    ],
    "geodes": [
     {
@@ -10804,14 +10355,14 @@
      "lining": "frost_crystal",
      "min_y": 12,
      "max_y": 120,
-     "chance": 0.06
+     "chance": 0.03
     },
     {
      "shell": "violet_ice",
      "lining": "azure_crystal",
      "min_y": 12,
      "max_y": 100,
-     "chance": 0.04
+     "chance": 0.02
     }
    ],
    "scatter": [
@@ -10947,20 +10498,18 @@
      "grows": [
       {
        "block": "frost_bloom",
-       "density": 0.06
+       "density": 0.03
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.22,
+       "density": 0.14,
        "tall": 2
       }
      ],
      "min_y": 0,
-     "max_y": 255,
-     "floor2": "sparkle_snow",
-     "ceil2": "striped_ice"
+     "max_y": 255
     },
     {
      "share": 0.2,
@@ -10969,63 +10518,55 @@
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.1
+       "density": 0.05
       },
       {
        "block": "frost_bloom",
-       "density": 0.06
+       "density": 0.02
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.1
+       "density": 0.06
       }
      ],
      "min_y": 0,
-     "max_y": 255,
-     "floor2": "teal_ice",
-     "ceil2": "violet_ice"
+     "max_y": 255
     },
     {
      "share": 0.14,
-     "floor": "blue_moss_turf",
+     "floor": "star_moss",
      "ceil": null,
      "grows": [
       {
        "block": "glow_shroom",
-       "density": 0.12
-      },
-      {
-       "block": "glow_moss",
-       "density": 0.12
+       "density": 0.05
       }
      ],
      "hangs": [
       {
        "block": "icicle",
-       "density": 0.06
+       "density": 0.04
       }
      ],
      "min_y": 0,
-     "max_y": 60,
-     "floor2": "star_moss"
+     "max_y": 60
     },
     {
-     "share": 0.12,
+     "share": 0.14,
      "floor": "teal_ice",
-     "ceil": "violet_ice",
+     "ceil": null,
      "grows": [
       {
        "block": "crystal_cluster",
-       "density": 0.1
+       "density": 0.03
       }
      ],
      "hangs": [],
      "min_y": 0,
      "max_y": 255,
-     "floor2": "violet_ice",
-     "ceil2": "amber_ice"
+     "ceil2": "violet_ice"
     }
    ],
    "ground": {

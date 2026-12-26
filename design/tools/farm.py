@@ -71,6 +71,7 @@ it("shears", "Shears", "#d9dbe0", "shears", 1, tool="shears", tier=1, speed=6, d
 it("bucket", "Bucket", "#c3c8d0", "bucket", 16, apply="liquid", info="Takes water with you."); r("bucket", 1, "crafting_table", ("iron_ingot", 3))
 it("water_bucket", "Water Bucket", "#c3c8d0", "bucket", 1, info="Pour it out where you need water, such as beside a field.")
 
-for f, l in (("blocks", B), ("items", I), ("recipes", R)):
+import palette
+for f, l in (("blocks", palette.blocks(B)), ("items", I), ("recipes", R)):
     json.dump({f: l}, open(f"{OUT}/{f}.farm.json", "w"), separators=(",", ":"), sort_keys=True)
 print(len(B), "blocks", len(I), "items", len(R), "recipes")

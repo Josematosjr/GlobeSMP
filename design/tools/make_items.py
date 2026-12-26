@@ -22,12 +22,11 @@ class Model:
             self.c[x, y, z] = shade(rgb(c) if isinstance(c, str) else c, np.array(t)); self.on[x, y, z] = True
 
     def box(self, x, y, z, w, h, d, c, t=0.0, worn=0.25):
-        """A box with lighter upper edges and small worn patches."""
+        """A box in one flat colour with a lighter top and a darker foot."""
         for i in range(w):
             for j in range(h):
                 for k in range(d):
-                    p = [0, 0, worn, -worn][int(self.r.integers(4))] if worn and (i // 2 + j // 2 + k // 2) % 2 else 0
-                    self.cell(x + i, y + j, z + k, c, t + p + (0.5 if j == h - 1 and h > 1 else 0) - (0.4 if j == 0 and h > 2 else 0))
+                    self.cell(x + i, y + j, z + k, c, t + (0.5 if j == h - 1 and h > 1 else 0) - (0.4 if j == 0 and h > 2 else 0))
 
     def cut(self, x, y, z, w, h, d): self.on[x:x + w, y:y + h, z:z + d] = False
 
@@ -43,13 +42,13 @@ class Model:
                 for z in range(z0, z0 + d): self.cell(ox + i, N - 1 - oy - j, z, c, t - (0.35 if z == z0 and d > 2 else 0))
 
     def ball(self, cx, cy, cz, rx, ry, rz, c, soft=0.35, lumpy=0.0):
-        ph = self.r.random(3) * 6; lv = self.r.choice([0, 0, 1, -1], (6, 6, 6))
+        ph = self.r.random(3) * 6
         for x in range(N):
             for y in range(N):
                 for z in range(N):
                     u, v, w = (x + .5 - cx) / rx, (y + .5 - cy) / ry, (z + .5 - cz) / rz
                     if u * u + v * v + w * w < 1 + lumpy * np.sin(x * 0.75 + ph[0]) * np.sin(y * 0.8 + ph[1]) * np.sin(z * 0.7 + ph[2]):
-                        self.cell(x, y, z, c, np.round((v * 0.9 - u * 0.3 + soft * lv[x // 3, y // 3, z // 3]) * 2) / 2)
+                        self.cell(x, y, z, c, 0.7 if v - u * 0.4 > 0.45 else (-0.7 if v - u * 0.4 < -0.5 else 0))   # three flat steps
 
     def faces(self):
         """Outside faces: (side, x, y, z, length, colour), joined in rows where the colour is the same."""
@@ -331,10 +330,10 @@ def pal(c, wood="#8a5f36", accent="#e0a33a"):
 
 
 def lump(m, c, n=5):
-    m.ball(8, 6, 8, 5.4, 4.6, 5, c, 0.7, 0.55)
+    m.ball(8, 6, 8, 5.4, 4.6, 5, c, 0.7, 0.3)
 
 def rawore(m, c):
-    m.ball(8, 6.5, 8, 5.6, 4.8, 5, "#77727f", 0.7, 0.5)
+    m.ball(8, 6.5, 8, 5.6, 4.8, 5, "#85808e", 0.7, 0.25)
     pts = np.argwhere(m.on)
     for x, y, z in ((10, 9, 11), (5, 8, 11), (8, 4, 12), (12, 6, 9), (6, 10, 8), (3, 5, 8), (9, 10, 6), (11, 3, 10)):
         p = pts[np.argmin(((pts - (x, y, z)) ** 2).sum(1))]

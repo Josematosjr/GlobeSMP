@@ -122,7 +122,7 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	for (int i = 0; i < cs.size(); i++) {
 		Dictionary d = cs[i];
 		CaveDef v;
-		v.floor = U(d, "floor"); v.ceil = U(d, "ceil");
+		v.wall = U(d, "wall"); v.floor = U(d, "floor"); v.ceil = U(d, "ceil");
 		v.floor2 = U(d, "floor2"); v.ceil2 = U(d, "ceil2");
 		v.grows = plant_list(d, "grows"); v.hangs = plant_list(d, "hangs");
 		v.share = d.get("share", 0.2);

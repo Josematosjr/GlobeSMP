@@ -18,7 +18,7 @@
   {
    "id": "bedrock",
    "name": "Bedrock",
-   "color": "#2b2b30",
+   "color": "#33333a",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -32,7 +32,7 @@
   {
    "id": "stone",
    "name": "Stone",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -75,7 +75,7 @@
   {
    "id": "dirt",
    "name": "Dirt",
-   "color": "#7a5638",
+   "color": "#7e5737",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -95,7 +95,7 @@
   {
    "id": "grass_block",
    "name": "Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -111,13 +111,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#5e8c3a",
-   "color_side": "#7a5638"
+   "color_top": "#65aa29",
+   "color_side": "#7e5737"
   },
   {
    "id": "sand",
    "name": "Sand",
-   "color": "#e3d29a",
+   "color": "#e6d394",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -140,7 +140,7 @@
   {
    "id": "red_sand",
    "name": "Red Sand",
-   "color": "#c4703c",
+   "color": "#c66e37",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -163,7 +163,7 @@
   {
    "id": "red_rock",
    "name": "Red Rock",
-   "color": "#a8502c",
+   "color": "#ab4f29",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -186,7 +186,7 @@
   {
    "id": "gravel",
    "name": "Gravel",
-   "color": "#8a8480",
+   "color": "#8e8783",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -206,7 +206,7 @@
   {
    "id": "clay",
    "name": "Clay",
-   "color": "#9aa3b0",
+   "color": "#9ea8b7",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -226,7 +226,7 @@
   {
    "id": "mud",
    "name": "Mud",
-   "color": "#4f4436",
+   "color": "#534738",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -260,7 +260,7 @@
   {
    "id": "ice",
    "name": "Ice",
-   "color": "#a8d4f0",
+   "color": "#a1d2f2",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -300,7 +300,7 @@
   {
    "id": "coral_block",
    "name": "Coral",
-   "color": "#ef6f8d",
+   "color": "#f06a89",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -320,7 +320,7 @@
   {
    "id": "oak_log",
    "name": "Oak Log",
-   "color": "#6b4f2f",
+   "color": "#6f512e",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -343,7 +343,7 @@
   {
    "id": "oak_leaves",
    "name": "Oak Leaves",
-   "color": "#3f7034",
+   "color": "#46842f",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -373,7 +373,7 @@
   {
    "id": "oak_planks",
    "name": "Oak Planks",
-   "color": "#b58d57",
+   "color": "#b88d54",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -396,7 +396,7 @@
   {
    "id": "birch_log",
    "name": "Birch Log",
-   "color": "#ded9cc",
+   "color": "#e1dccd",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -419,7 +419,7 @@
   {
    "id": "birch_leaves",
    "name": "Birch Leaves",
-   "color": "#7fb24d",
+   "color": "#7abf3d",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -449,7 +449,7 @@
   {
    "id": "birch_planks",
    "name": "Birch Planks",
-   "color": "#d8c48f",
+   "color": "#dcc589",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -472,7 +472,7 @@
   {
    "id": "spruce_log",
    "name": "Spruce Log",
-   "color": "#4a3421",
+   "color": "#4e3621",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -495,7 +495,7 @@
   {
    "id": "spruce_leaves",
    "name": "Spruce Leaves",
-   "color": "#38653f",
+   "color": "#3c7a39",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -525,7 +525,7 @@
   {
    "id": "spruce_planks",
    "name": "Spruce Planks",
-   "color": "#7d5a36",
+   "color": "#815b34",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -548,7 +548,7 @@
   {
    "id": "palm_log",
    "name": "Palm Log",
-   "color": "#8f7248",
+   "color": "#937447",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -571,7 +571,7 @@
   {
    "id": "palm_leaves",
    "name": "Palm Leaves",
-   "color": "#58a83f",
+   "color": "#57b72e",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -601,7 +601,7 @@
   {
    "id": "palm_planks",
    "name": "Palm Planks",
-   "color": "#cda466",
+   "color": "#cfa462",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -624,7 +624,7 @@
   {
    "id": "acacia_log",
    "name": "Acacia Log",
-   "color": "#6e6257",
+   "color": "#726559",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -647,7 +647,7 @@
   {
    "id": "acacia_leaves",
    "name": "Acacia Leaves",
-   "color": "#8a9a35",
+   "color": "#83aa29",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -677,7 +677,7 @@
   {
    "id": "acacia_planks",
    "name": "Acacia Planks",
-   "color": "#b5613a",
+   "color": "#b85f35",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -700,7 +700,7 @@
   {
    "id": "cherry_log",
    "name": "Cherry Log",
-   "color": "#6b3d44",
+   "color": "#6f3d45",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -723,7 +723,7 @@
   {
    "id": "cherry_leaves",
    "name": "Cherry Leaves",
-   "color": "#f0a8c8",
+   "color": "#f1a3c6",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -753,7 +753,7 @@
   {
    "id": "cherry_planks",
    "name": "Cherry Planks",
-   "color": "#e7b1a4",
+   "color": "#e8afa2",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -776,7 +776,7 @@
   {
    "id": "maple_log",
    "name": "Maple Log",
-   "color": "#7a6250",
+   "color": "#7e6451",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -799,7 +799,7 @@
   {
    "id": "maple_leaves",
    "name": "Maple Leaves",
-   "color": "#cc5f30",
+   "color": "#d06131",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -829,7 +829,7 @@
   {
    "id": "maple_planks",
    "name": "Maple Planks",
-   "color": "#c98a58",
+   "color": "#cb8954",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -852,7 +852,7 @@
   {
    "id": "redwood_log",
    "name": "Redwood Log",
-   "color": "#7d4028",
+   "color": "#813f25",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -875,7 +875,7 @@
   {
    "id": "redwood_leaves",
    "name": "Redwood Leaves",
-   "color": "#3c6b3f",
+   "color": "#437f3c",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -905,7 +905,7 @@
   {
    "id": "redwood_planks",
    "name": "Redwood Planks",
-   "color": "#a8543a",
+   "color": "#ab5236",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -928,7 +928,7 @@
   {
    "id": "mangrove_log",
    "name": "Mangrove Log",
-   "color": "#6a4a3e",
+   "color": "#6e4b3e",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -951,7 +951,7 @@
   {
    "id": "mangrove_leaves",
    "name": "Mangrove Leaves",
-   "color": "#3f7f3a",
+   "color": "#469233",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -981,7 +981,7 @@
   {
    "id": "mangrove_planks",
    "name": "Mangrove Planks",
-   "color": "#8a4136",
+   "color": "#8e3f34",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -1004,7 +1004,7 @@
   {
    "id": "cypress_log",
    "name": "Cypress Log",
-   "color": "#8a7a68",
+   "color": "#8e7d69",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -1027,7 +1027,7 @@
   {
    "id": "cypress_leaves",
    "name": "Cypress Leaves",
-   "color": "#3b6640",
+   "color": "#417b3d",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1057,7 +1057,7 @@
   {
    "id": "cypress_planks",
    "name": "Cypress Planks",
-   "color": "#cdb98c",
+   "color": "#cfba8a",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -1080,7 +1080,7 @@
   {
    "id": "bamboo_log",
    "name": "Bamboo",
-   "color": "#8fae3c",
+   "color": "#84b531",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -1103,7 +1103,7 @@
   {
    "id": "bamboo_leaves",
    "name": "Bamboo Leaves",
-   "color": "#6fae3f",
+   "color": "#6bbc2d",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1133,7 +1133,7 @@
   {
    "id": "bamboo_planks",
    "name": "Bamboo Planks",
-   "color": "#d9c25e",
+   "color": "#ddc352",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -1156,7 +1156,7 @@
   {
    "id": "goldleaf_log",
    "name": "Goldleaf Log",
-   "color": "#e6d8c4",
+   "color": "#e7d8c3",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -1179,7 +1179,7 @@
   {
    "id": "goldleaf_leaves",
    "name": "Goldleaf Leaves",
-   "color": "#e3ad3a",
+   "color": "#e5ad37",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1209,7 +1209,7 @@
   {
    "id": "goldleaf_planks",
    "name": "Goldleaf Planks",
-   "color": "#e9cf9a",
+   "color": "#eacf97",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -1232,7 +1232,7 @@
   {
    "id": "duskwood_log",
    "name": "Duskwood Log",
-   "color": "#3d2b52",
+   "color": "#422c5d",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -1255,7 +1255,7 @@
   {
    "id": "duskwood_leaves",
    "name": "Duskwood Leaves",
-   "color": "#7b4ba0",
+   "color": "#7f40b0",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1285,7 +1285,7 @@
   {
    "id": "duskwood_planks",
    "name": "Duskwood Planks",
-   "color": "#6d4d8f",
+   "color": "#704a98",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -1308,7 +1308,7 @@
   {
    "id": "crimson_log",
    "name": "Crimsonwood Log",
-   "color": "#c8692e",
+   "color": "#ca6a2e",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -1331,7 +1331,7 @@
   {
    "id": "crimson_leaves",
    "name": "Crimsonwood Leaves",
-   "color": "#b0343f",
+   "color": "#b52c38",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1361,7 +1361,7 @@
   {
    "id": "crimson_planks",
    "name": "Crimsonwood Planks",
-   "color": "#c7703e",
+   "color": "#c96d39",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -1384,7 +1384,7 @@
   {
    "id": "glowcap_log",
    "name": "Glowcap Stem",
-   "color": "#e8dcc8",
+   "color": "#e9dcc7",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -1407,7 +1407,7 @@
   {
    "id": "glowcap_leaves",
    "name": "Glowcap",
-   "color": "#2f98ae",
+   "color": "#2da3bc",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -1437,7 +1437,7 @@
   {
    "id": "glowcap_planks",
    "name": "Glowcap Planks",
-   "color": "#b9c8d8",
+   "color": "#b9cadc",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -1460,7 +1460,7 @@
   {
    "id": "rubber_log",
    "name": "Rubber Tree Log",
-   "color": "#8c7a5e",
+   "color": "#907c5e",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -1488,7 +1488,7 @@
   {
    "id": "amber_turf",
    "name": "Amber Turf",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -1504,13 +1504,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#d99a56",
-   "color_side": "#9c5a34"
+   "color_top": "#dc974d",
+   "color_side": "#9f5930"
   },
   {
    "id": "goldleaf_turf",
    "name": "Golden Turf",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -1526,13 +1526,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#d9a93a",
-   "color_side": "#9c5a34"
+   "color_top": "#dca935",
+   "color_side": "#9f5930"
   },
   {
    "id": "oruna_soil",
    "name": "Rust Soil",
-   "color": "#9c5a34",
+   "color": "#9f5930",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -1552,7 +1552,7 @@
   {
    "id": "violet_stone",
    "name": "Violet Stone",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1615,7 +1615,7 @@
   {
    "id": "salt_block",
    "name": "Salt",
-   "color": "#f0dcc8",
+   "color": "#f1dcc7",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -1655,7 +1655,7 @@
   {
    "id": "regolith",
    "name": "Moon Dust",
-   "color": "#a9abb0",
+   "color": "#b0b2b7",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -1678,7 +1678,7 @@
   {
    "id": "moonstone",
    "name": "Moonstone",
-   "color": "#80838b",
+   "color": "#888b95",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1701,7 +1701,7 @@
   {
    "id": "ash",
    "name": "Ash",
-   "color": "#4a4446",
+   "color": "#4e484a",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -1721,7 +1721,7 @@
   {
    "id": "ash_rock",
    "name": "Ash Rock",
-   "color": "#3a3335",
+   "color": "#3e3638",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1764,7 +1764,7 @@
   {
    "id": "blue_ice",
    "name": "Blue Ice",
-   "color": "#78b0dc",
+   "color": "#6faee0",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -1784,7 +1784,7 @@
   {
    "id": "granite",
    "name": "Granite",
-   "color": "#a8897c",
+   "color": "#ab8a7c",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1807,7 +1807,7 @@
   {
    "id": "marble",
    "name": "Marble",
-   "color": "#e4e2dc",
+   "color": "#e7e5df",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1830,7 +1830,7 @@
   {
    "id": "basalt",
    "name": "Basalt",
-   "color": "#35343c",
+   "color": "#3d3c46",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1853,7 +1853,7 @@
   {
    "id": "limestone",
    "name": "Limestone",
-   "color": "#cfc7ae",
+   "color": "#d4cbae",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1876,7 +1876,7 @@
   {
    "id": "slate",
    "name": "Slate",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1899,7 +1899,7 @@
   {
    "id": "sandstone",
    "name": "Sandstone",
-   "color": "#d9b26a",
+   "color": "#dbb266",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1922,7 +1922,7 @@
   {
    "id": "red_sandstone",
    "name": "Red Sandstone",
-   "color": "#b5623a",
+   "color": "#b86035",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1945,7 +1945,7 @@
   {
    "id": "obsidian",
    "name": "Obsidian",
-   "color": "#211a2c",
+   "color": "#271d35",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -1965,7 +1965,7 @@
   {
    "id": "mossy_stone",
    "name": "Mossy Stone",
-   "color": "#6f7f5a",
+   "color": "#74895d",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2008,7 +2008,7 @@
   {
    "id": "red_claystone",
    "name": "Red Claystone",
-   "color": "#b4532e",
+   "color": "#b7522c",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2031,7 +2031,7 @@
   {
    "id": "orange_claystone",
    "name": "Orange Claystone",
-   "color": "#d07a3a",
+   "color": "#d27734",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2054,7 +2054,7 @@
   {
    "id": "cream_claystone",
    "name": "Cream Claystone",
-   "color": "#e6c79a",
+   "color": "#e7c797",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2077,7 +2077,7 @@
   {
    "id": "umber_claystone",
    "name": "Brown Claystone",
-   "color": "#7c4030",
+   "color": "#803f2e",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2100,7 +2100,7 @@
   {
    "id": "savanna_grass",
    "name": "Dry Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2116,13 +2116,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#b5a646",
-   "color_side": "#7a5638"
+   "color_top": "#c2af33",
+   "color_side": "#7e5737"
   },
   {
    "id": "jungle_grass",
    "name": "Jungle Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2138,13 +2138,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#3f8238",
-   "color_side": "#7a5638"
+   "color_top": "#45952f",
+   "color_side": "#7e5737"
   },
   {
    "id": "cold_grass",
    "name": "Cold Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2160,13 +2160,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#7fa07a",
-   "color_side": "#7a5638"
+   "color_top": "#89b07e",
+   "color_side": "#7e5737"
   },
   {
    "id": "autumn_grass",
    "name": "Autumn Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2182,13 +2182,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#b08a3a",
-   "color_side": "#7a5638"
+   "color_top": "#b58b32",
+   "color_side": "#7e5737"
   },
   {
    "id": "steppe_grass",
    "name": "Steppe Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2204,13 +2204,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#a9ab58",
-   "color_side": "#7a5638"
+   "color_top": "#b7b94d",
+   "color_side": "#7e5737"
   },
   {
    "id": "forest_floor",
    "name": "Forest Floor",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2226,13 +2226,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#6b5230",
-   "color_side": "#7a5638"
+   "color_top": "#73562e",
+   "color_side": "#7e5737"
   },
   {
    "id": "moss_block",
    "name": "Moss",
-   "color": "#5f8a3a",
+   "color": "#5f9435",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2252,7 +2252,7 @@
   {
    "id": "coarse_dirt",
    "name": "Coarse Dirt",
-   "color": "#80603e",
+   "color": "#84623d",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2272,7 +2272,7 @@
   {
    "id": "black_sand",
    "name": "Black Sand",
-   "color": "#2f2d33",
+   "color": "#38353d",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -2295,7 +2295,7 @@
   {
    "id": "packed_snow",
    "name": "Packed Snow",
-   "color": "#dfeaf5",
+   "color": "#deeaf6",
    "pattern": "snow",
    "shape": "cube",
    "solid": true,
@@ -2315,7 +2315,7 @@
   {
    "id": "blue_coral",
    "name": "Blue Coral",
-   "color": "#3a7be0",
+   "color": "#377ae3",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2335,7 +2335,7 @@
   {
    "id": "yellow_coral",
    "name": "Yellow Coral",
-   "color": "#f2c53a",
+   "color": "#f3c63a",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2355,7 +2355,7 @@
   {
    "id": "purple_coral",
    "name": "Purple Coral",
-   "color": "#9a4fd0",
+   "color": "#9742d5",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2375,7 +2375,7 @@
   {
    "id": "red_coral",
    "name": "Red Coral",
-   "color": "#d83a4a",
+   "color": "#da3445",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2395,7 +2395,7 @@
   {
    "id": "orange_coral",
    "name": "Orange Coral",
-   "color": "#f0803a",
+   "color": "#f1803a",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2415,7 +2415,7 @@
   {
    "id": "pale_coral",
    "name": "Pale Coral",
-   "color": "#c9c0b0",
+   "color": "#cbc2b1",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2435,7 +2435,7 @@
   {
    "id": "sponge",
    "name": "Sponge",
-   "color": "#dcc04a",
+   "color": "#e0c03b",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2455,7 +2455,7 @@
   {
    "id": "glow_coral",
    "name": "Glow Coral",
-   "color": "#3fd0ff",
+   "color": "#3dd0ff",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -2495,7 +2495,7 @@
   {
    "id": "bloom_turf",
    "name": "Bloom Turf",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2511,13 +2511,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#7d5396",
-   "color_side": "#9c5a34"
+   "color_top": "#854da7",
+   "color_side": "#9f5930"
   },
   {
    "id": "crimson_turf",
    "name": "Crimson Turf",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2533,13 +2533,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#a8483a",
-   "color_side": "#9c5a34"
+   "color_top": "#ae4333",
+   "color_side": "#9f5930"
   },
   {
    "id": "sky_turf",
    "name": "Sky Moss",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2555,13 +2555,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#3f9484",
-   "color_side": "#9c5a34"
+   "color_top": "#33a590",
+   "color_side": "#9f5930"
   },
   {
    "id": "marsh_turf",
    "name": "Marsh Turf",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2577,13 +2577,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#3f7a78",
-   "color_side": "#9c5a34"
+   "color_top": "#3b8d8b",
+   "color_side": "#9f5930"
   },
   {
    "id": "ochre_rock",
    "name": "Ochre Rock",
-   "color": "#d08a48",
+   "color": "#d28843",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2606,7 +2606,7 @@
   {
    "id": "rust_rock",
    "name": "Rust Rock",
-   "color": "#a4553a",
+   "color": "#a75336",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2629,7 +2629,7 @@
   {
    "id": "plum_rock",
    "name": "Plum Rock",
-   "color": "#6b3a4e",
+   "color": "#6f3a50",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2652,7 +2652,7 @@
   {
    "id": "pale_rock",
    "name": "Pale Rock",
-   "color": "#e8c490",
+   "color": "#e9c38d",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2675,7 +2675,7 @@
   {
    "id": "hexstone",
    "name": "Hexstone",
-   "color": "#4a4660",
+   "color": "#504b6b",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2698,7 +2698,7 @@
   {
    "id": "deep_violet",
    "name": "Deep Violet Stone",
-   "color": "#3a2c52",
+   "color": "#3f2d5d",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2781,7 +2781,7 @@
   {
    "id": "copper_rock",
    "name": "Copper Rock",
-   "color": "#b8734a",
+   "color": "#bb7246",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2804,7 +2804,7 @@
   {
    "id": "verdigris",
    "name": "Verdigris",
-   "color": "#6aa88f",
+   "color": "#68b093",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -2847,7 +2847,7 @@
   {
    "id": "blue_moss_turf",
    "name": "Blue Moss",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -2863,13 +2863,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#3f6fa8",
-   "color_side": "#9c5a34"
+   "color_top": "#2e6cb7",
+   "color_side": "#9f5930"
   },
   {
    "id": "petrified_log",
    "name": "Petrified Wood",
-   "color": "#a08a78",
+   "color": "#a38c79",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -2889,7 +2889,7 @@
   {
    "id": "pale_leaves",
    "name": "Pale Leaves",
-   "color": "#e9dff0",
+   "color": "#eadef3",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -2914,7 +2914,7 @@
   {
    "id": "glassleaf_leaves",
    "name": "Glassleaf Leaves",
-   "color": "#9fe8f0",
+   "color": "#91e9f3",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -2939,7 +2939,7 @@
   {
    "id": "black_leaves",
    "name": "Blackwood Leaves",
-   "color": "#2f2646",
+   "color": "#37295b",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -2964,7 +2964,7 @@
   {
    "id": "frost_leaves",
    "name": "Frost Leaves",
-   "color": "#d8f0ff",
+   "color": "#d0edff",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -2989,7 +2989,7 @@
   {
    "id": "moon_basalt",
    "name": "Moon Basalt",
-   "color": "#4a4c55",
+   "color": "#525560",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -3012,7 +3012,7 @@
   {
    "id": "silver_dust",
    "name": "Silver Dust",
-   "color": "#d5d8df",
+   "color": "#d8dbe2",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -3035,7 +3035,7 @@
   {
    "id": "dark_dust",
    "name": "Dark Moon Dust",
-   "color": "#6a6c74",
+   "color": "#72757e",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -3083,7 +3083,7 @@
   {
    "id": "cinder",
    "name": "Cinder",
-   "color": "#2c2627",
+   "color": "#30292a",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -3103,7 +3103,7 @@
   {
    "id": "sulfur_block",
    "name": "Sulfur Crust",
-   "color": "#cfb648",
+   "color": "#d4b73a",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -3123,7 +3123,7 @@
   {
    "id": "lava_crust",
    "name": "Lava Crust",
-   "color": "#46302c",
+   "color": "#4a322d",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -3143,7 +3143,7 @@
   {
    "id": "rime_rock",
    "name": "Rime Rock",
-   "color": "#8fa8c8",
+   "color": "#8ca9cd",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -3166,7 +3166,7 @@
   {
    "id": "clear_ice",
    "name": "Clear Ice",
-   "color": "#9fd8f5",
+   "color": "#96d6f6",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -3206,7 +3206,7 @@
   {
    "id": "coal_ore",
    "name": "Coal Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3227,7 +3227,7 @@
   {
    "id": "iron_ore",
    "name": "Iron Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3248,7 +3248,7 @@
   {
    "id": "copper_ore",
    "name": "Copper Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3269,7 +3269,7 @@
   {
    "id": "gold_ore",
    "name": "Gold Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3290,7 +3290,7 @@
   {
    "id": "bauxite_ore",
    "name": "Bauxite",
-   "color": "#a35f42",
+   "color": "#a65e3f",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3311,7 +3311,7 @@
   {
    "id": "ember_ore",
    "name": "Emberstone Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3332,7 +3332,7 @@
   {
    "id": "violet_iron_ore",
    "name": "Violet Iron Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3353,7 +3353,7 @@
   {
    "id": "violet_copper_ore",
    "name": "Violet Copper Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3374,7 +3374,7 @@
   {
    "id": "titanium_ore",
    "name": "Titanium Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3395,7 +3395,7 @@
   {
    "id": "lumite_ore",
    "name": "Lumite Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3416,7 +3416,7 @@
   {
    "id": "helion_ore",
    "name": "Helion Ore",
-   "color": "#80838b",
+   "color": "#888b95",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3437,7 +3437,7 @@
   {
    "id": "tungsten_ore",
    "name": "Tungsten Ore",
-   "color": "#3a3335",
+   "color": "#3e3638",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3458,7 +3458,7 @@
   {
    "id": "frostglass_ore",
    "name": "Frostglass Ore",
-   "color": "#78b0dc",
+   "color": "#6faee0",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3479,7 +3479,7 @@
   {
    "id": "tin_ore",
    "name": "Tin Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3500,7 +3500,7 @@
   {
    "id": "silver_ore",
    "name": "Silver Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3521,7 +3521,7 @@
   {
    "id": "quartz_ore",
    "name": "Quartz Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3542,7 +3542,7 @@
   {
    "id": "ruby_ore",
    "name": "Ruby Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3563,7 +3563,7 @@
   {
    "id": "sapphire_ore",
    "name": "Sapphire Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3584,7 +3584,7 @@
   {
    "id": "emerald_ore",
    "name": "Emerald Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3605,7 +3605,7 @@
   {
    "id": "diamond_ore",
    "name": "Diamond Ore",
-   "color": "#7d7d80",
+   "color": "#87878a",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3626,7 +3626,7 @@
   {
    "id": "sunstone_ore",
    "name": "Sunstone Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3647,7 +3647,7 @@
   {
    "id": "violet_quartz_ore",
    "name": "Violet Quartz Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3668,7 +3668,7 @@
   {
    "id": "violet_tin_ore",
    "name": "Violet Tin Ore",
-   "color": "#5d4679",
+   "color": "#624683",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3689,7 +3689,7 @@
   {
    "id": "moon_iron_ore",
    "name": "Moon Iron Ore",
-   "color": "#80838b",
+   "color": "#888b95",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3710,7 +3710,7 @@
   {
    "id": "moon_silver_ore",
    "name": "Moon Silver Ore",
-   "color": "#80838b",
+   "color": "#888b95",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3731,7 +3731,7 @@
   {
    "id": "moon_quartz_ore",
    "name": "Moon Quartz Ore",
-   "color": "#80838b",
+   "color": "#888b95",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3752,7 +3752,7 @@
   {
    "id": "ash_iron_ore",
    "name": "Ash Iron Ore",
-   "color": "#3a3335",
+   "color": "#3e3638",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3773,7 +3773,7 @@
   {
    "id": "ash_ember_ore",
    "name": "Ash Emberstone Ore",
-   "color": "#3a3335",
+   "color": "#3e3638",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3794,7 +3794,7 @@
   {
    "id": "fire_opal_ore",
    "name": "Fire Opal Ore",
-   "color": "#3a3335",
+   "color": "#3e3638",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3815,7 +3815,7 @@
   {
    "id": "ash_sulfur_ore",
    "name": "Ash Sulfur Ore",
-   "color": "#3a3335",
+   "color": "#3e3638",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3836,7 +3836,7 @@
   {
    "id": "ice_copper_ore",
    "name": "Ice Copper Ore",
-   "color": "#78b0dc",
+   "color": "#6faee0",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3857,7 +3857,7 @@
   {
    "id": "ice_silver_ore",
    "name": "Ice Silver Ore",
-   "color": "#78b0dc",
+   "color": "#6faee0",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3878,7 +3878,7 @@
   {
    "id": "ice_sapphire_ore",
    "name": "Ice Sapphire Ore",
-   "color": "#78b0dc",
+   "color": "#6faee0",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3899,7 +3899,7 @@
   {
    "id": "slate_coal_ore",
    "name": "Slate Coal Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3920,7 +3920,7 @@
   {
    "id": "slate_iron_ore",
    "name": "Slate Iron Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3941,7 +3941,7 @@
   {
    "id": "slate_copper_ore",
    "name": "Slate Copper Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3962,7 +3962,7 @@
   {
    "id": "slate_tin_ore",
    "name": "Slate Tin Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -3983,7 +3983,7 @@
   {
    "id": "slate_silver_ore",
    "name": "Slate Silver Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4004,7 +4004,7 @@
   {
    "id": "slate_gold_ore",
    "name": "Slate Gold Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4025,7 +4025,7 @@
   {
    "id": "slate_ruby_ore",
    "name": "Slate Ruby Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4046,7 +4046,7 @@
   {
    "id": "slate_sapphire_ore",
    "name": "Slate Sapphire Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4067,7 +4067,7 @@
   {
    "id": "slate_diamond_ore",
    "name": "Slate Diamond Ore",
-   "color": "#4c5058",
+   "color": "#545963",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4088,7 +4088,7 @@
   {
    "id": "sandstone_coal_ore",
    "name": "Sandstone Coal Ore",
-   "color": "#d9b26a",
+   "color": "#dbb266",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4109,7 +4109,7 @@
   {
    "id": "sandstone_iron_ore",
    "name": "Sandstone Iron Ore",
-   "color": "#d9b26a",
+   "color": "#dbb266",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4130,7 +4130,7 @@
   {
    "id": "sandstone_copper_ore",
    "name": "Sandstone Copper Ore",
-   "color": "#d9b26a",
+   "color": "#dbb266",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4151,7 +4151,7 @@
   {
    "id": "sandstone_gold_ore",
    "name": "Sandstone Gold Ore",
-   "color": "#d9b26a",
+   "color": "#dbb266",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4172,7 +4172,7 @@
   {
    "id": "red_coal_ore",
    "name": "Red Coal Ore",
-   "color": "#a8502c",
+   "color": "#ab4f29",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4193,7 +4193,7 @@
   {
    "id": "red_iron_ore",
    "name": "Red Iron Ore",
-   "color": "#a8502c",
+   "color": "#ab4f29",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4214,7 +4214,7 @@
   {
    "id": "red_copper_ore",
    "name": "Red Copper Ore",
-   "color": "#a8502c",
+   "color": "#ab4f29",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4235,7 +4235,7 @@
   {
    "id": "red_gold_ore",
    "name": "Red Gold Ore",
-   "color": "#a8502c",
+   "color": "#ab4f29",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4256,7 +4256,7 @@
   {
    "id": "limestone_coal_ore",
    "name": "Limestone Coal Ore",
-   "color": "#cfc7ae",
+   "color": "#d4cbae",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4277,7 +4277,7 @@
   {
    "id": "limestone_iron_ore",
    "name": "Limestone Iron Ore",
-   "color": "#cfc7ae",
+   "color": "#d4cbae",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4298,7 +4298,7 @@
   {
    "id": "limestone_copper_ore",
    "name": "Limestone Copper Ore",
-   "color": "#cfc7ae",
+   "color": "#d4cbae",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4319,7 +4319,7 @@
   {
    "id": "limestone_tin_ore",
    "name": "Limestone Tin Ore",
-   "color": "#cfc7ae",
+   "color": "#d4cbae",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4340,7 +4340,7 @@
   {
    "id": "rust_ember_ore",
    "name": "Rust Emberstone Ore",
-   "color": "#a4553a",
+   "color": "#a75336",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4361,7 +4361,7 @@
   {
    "id": "rust_iron_ore",
    "name": "Rust Iron Ore",
-   "color": "#a4553a",
+   "color": "#a75336",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4382,7 +4382,7 @@
   {
    "id": "rust_copper_ore",
    "name": "Rust Copper Ore",
-   "color": "#a4553a",
+   "color": "#a75336",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4403,7 +4403,7 @@
   {
    "id": "rust_titanium_ore",
    "name": "Rust Titanium Ore",
-   "color": "#a4553a",
+   "color": "#a75336",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4424,7 +4424,7 @@
   {
    "id": "rust_lumite_ore",
    "name": "Rust Lumite Ore",
-   "color": "#a4553a",
+   "color": "#a75336",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -4445,7 +4445,7 @@
   {
    "id": "tall_grass",
    "name": "Tall Grass",
-   "color": "#74ad4a",
+   "color": "#71bb3b",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4485,7 +4485,7 @@
   {
    "id": "wildflower",
    "name": "Wildflower",
-   "color": "#f2d24b",
+   "color": "#f5d13b",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4505,7 +4505,7 @@
   {
    "id": "fern",
    "name": "Fern",
-   "color": "#4f8f4a",
+   "color": "#56a144",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4525,7 +4525,7 @@
   {
    "id": "dead_bush",
    "name": "Dry Bush",
-   "color": "#94723f",
+   "color": "#9b743b",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4545,7 +4545,7 @@
   {
    "id": "seaweed",
    "name": "Seaweed",
-   "color": "#3b8a55",
+   "color": "#319c38",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4566,7 +4566,7 @@
   {
    "id": "berry_bush",
    "name": "Berry Bush",
-   "color": "#b8324a",
+   "color": "#bd2d47",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4594,7 +4594,7 @@
   {
    "id": "wild_wheat",
    "name": "Wild Wheat",
-   "color": "#dcbf5a",
+   "color": "#e3bf42",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4619,7 +4619,7 @@
   {
    "id": "wheat_sprout",
    "name": "Wheat Sprout",
-   "color": "#8fb050",
+   "color": "#89be41",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4643,7 +4643,7 @@
   {
    "id": "wheat_crop",
    "name": "Wheat",
-   "color": "#e4c455",
+   "color": "#e9c23a",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4672,7 +4672,7 @@
   {
    "id": "amber_grass",
    "name": "Amber Grass",
-   "color": "#eda04c",
+   "color": "#ee9b3f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4702,7 +4702,7 @@
   {
    "id": "lantern_flower",
    "name": "Lantern Flower",
-   "color": "#7fe6e0",
+   "color": "#6debe3",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4722,7 +4722,7 @@
   {
    "id": "sea_lantern_weed",
    "name": "Glowweed",
-   "color": "#48e0c0",
+   "color": "#37e6c1",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4771,7 +4771,7 @@
   {
    "id": "sungrain_sprout",
    "name": "Sungrain Sprout",
-   "color": "#d0903a",
+   "color": "#d38f33",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4795,7 +4795,7 @@
   {
    "id": "sungrain_crop",
    "name": "Sungrain",
-   "color": "#ffcf4a",
+   "color": "#ffcc3d",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4824,7 +4824,7 @@
   {
    "id": "reeds",
    "name": "Reeds",
-   "color": "#8aa850",
+   "color": "#86b744",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4844,7 +4844,7 @@
   {
    "id": "cattail",
    "name": "Cattail",
-   "color": "#8a5a34",
+   "color": "#915a2f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4864,7 +4864,7 @@
   {
    "id": "lavender",
    "name": "Lavender",
-   "color": "#9a7fe0",
+   "color": "#906ee6",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4884,7 +4884,7 @@
   {
    "id": "poppy",
    "name": "Poppy",
-   "color": "#e0402f",
+   "color": "#e2412f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4904,7 +4904,7 @@
   {
    "id": "daisy",
    "name": "Daisy",
-   "color": "#f7f3e6",
+   "color": "#f9f5e7",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4924,7 +4924,7 @@
   {
    "id": "tulip",
    "name": "Tulip",
-   "color": "#f08aa0",
+   "color": "#f1829a",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4944,7 +4944,7 @@
   {
    "id": "bluebell",
    "name": "Bluebell",
-   "color": "#5a7af0",
+   "color": "#3d64f3",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4964,7 +4964,7 @@
   {
    "id": "orchid",
    "name": "Orchid",
-   "color": "#e07ad0",
+   "color": "#e668d2",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -4984,7 +4984,7 @@
   {
    "id": "sunflower_stem",
    "name": "Sunflower Stem",
-   "color": "#5f9a3a",
+   "color": "#5eaa2b",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5004,7 +5004,7 @@
   {
    "id": "sunflower",
    "name": "Sunflower",
-   "color": "#f7c52f",
+   "color": "#f9c62f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5024,7 +5024,7 @@
   {
    "id": "red_mushroom",
    "name": "Red Mushroom",
-   "color": "#d8362f",
+   "color": "#db3730",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5044,7 +5044,7 @@
   {
    "id": "brown_mushroom",
    "name": "Brown Mushroom",
-   "color": "#a87a50",
+   "color": "#ae7a4b",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5064,7 +5064,7 @@
   {
    "id": "big_fern",
    "name": "Big Fern",
-   "color": "#3f8a3a",
+   "color": "#449c2f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5084,7 +5084,7 @@
   {
    "id": "agave",
    "name": "Agave",
-   "color": "#7fa08a",
+   "color": "#84b087",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5104,7 +5104,7 @@
   {
    "id": "dry_grass",
    "name": "Dry Grass Tuft",
-   "color": "#c9b45a",
+   "color": "#d3b847",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5129,7 +5129,7 @@
   {
    "id": "snow_grass",
    "name": "Frosted Grass",
-   "color": "#c4d8d4",
+   "color": "#c6dfda",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5149,7 +5149,7 @@
   {
    "id": "vines",
    "name": "Vines",
-   "color": "#4a8a34",
+   "color": "#4c9c27",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5169,7 +5169,7 @@
   {
    "id": "roots",
    "name": "Hanging Roots",
-   "color": "#8a6a48",
+   "color": "#916d46",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5189,7 +5189,7 @@
   {
    "id": "stalagmite",
    "name": "Stalagmite",
-   "color": "#8a857e",
+   "color": "#918b83",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5209,7 +5209,7 @@
   {
    "id": "stalactite",
    "name": "Stalactite",
-   "color": "#8a857e",
+   "color": "#918b83",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5229,7 +5229,7 @@
   {
    "id": "icicle",
    "name": "Icicle",
-   "color": "#bfe6ff",
+   "color": "#b2e1ff",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5249,7 +5249,7 @@
   {
    "id": "glow_shroom",
    "name": "Glow Mushroom",
-   "color": "#5ce1ff",
+   "color": "#3ddbff",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5269,7 +5269,7 @@
   {
    "id": "glow_vine",
    "name": "Glow Vine",
-   "color": "#ffc46b",
+   "color": "#ffbf5f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5289,7 +5289,7 @@
   {
    "id": "crystal_cluster",
    "name": "Crystal Cluster",
-   "color": "#b78cff",
+   "color": "#a975ff",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5309,7 +5309,7 @@
   {
    "id": "cherry_petals",
    "name": "Cherry Petals",
-   "color": "#f7b8d2",
+   "color": "#f8b3d0",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5330,7 +5330,7 @@
   {
    "id": "fallen_leaves",
    "name": "Fallen Leaves",
-   "color": "#c8702e",
+   "color": "#cc722f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5351,7 +5351,7 @@
   {
    "id": "lily_pad",
    "name": "Lily Pad",
-   "color": "#4f9a3f",
+   "color": "#51aa32",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5372,7 +5372,7 @@
   {
    "id": "pebbles",
    "name": "Pebbles",
-   "color": "#9a958e",
+   "color": "#a09b93",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5393,7 +5393,7 @@
   {
    "id": "clover",
    "name": "Clover",
-   "color": "#5fa84a",
+   "color": "#60b73c",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5414,7 +5414,7 @@
   {
    "id": "glow_moss",
    "name": "Glow Moss",
-   "color": "#4fd8a0",
+   "color": "#36df9a",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5435,7 +5435,7 @@
   {
    "id": "kelp",
    "name": "Kelp",
-   "color": "#5f7a2c",
+   "color": "#608d22",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5456,7 +5456,7 @@
   {
    "id": "kelp_tip",
    "name": "Kelp Tip",
-   "color": "#7f9a38",
+   "color": "#79aa29",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5477,7 +5477,7 @@
   {
    "id": "sea_grass",
    "name": "Sea Grass",
-   "color": "#4a9a58",
+   "color": "#44aa40",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5498,7 +5498,7 @@
   {
    "id": "pink_fan",
    "name": "Pink Sea Fan",
-   "color": "#ff8fb8",
+   "color": "#ff86b2",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5519,7 +5519,7 @@
   {
    "id": "blue_fan",
    "name": "Blue Sea Fan",
-   "color": "#5a9af0",
+   "color": "#3d8af3",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5540,7 +5540,7 @@
   {
    "id": "gold_fan",
    "name": "Golden Sea Fan",
-   "color": "#f7c04a",
+   "color": "#f8bc3c",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5561,7 +5561,7 @@
   {
    "id": "anemone",
    "name": "Anemone",
-   "color": "#ff9a70",
+   "color": "#ff9265",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5582,7 +5582,7 @@
   {
    "id": "glow_kelp",
    "name": "Glow Kelp",
-   "color": "#2f9aa0",
+   "color": "#2aa9b0",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5603,7 +5603,7 @@
   {
    "id": "glow_kelp_tip",
    "name": "Glow Kelp Tip",
-   "color": "#6ff0e0",
+   "color": "#56f3df",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5624,7 +5624,7 @@
   {
    "id": "violet_fan",
    "name": "Violet Sea Fan",
-   "color": "#b06af0",
+   "color": "#a550f3",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5645,7 +5645,7 @@
   {
    "id": "ribbon_grass",
    "name": "Ribbon Grass",
-   "color": "#a05ad0",
+   "color": "#9d45d9",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5670,7 +5670,7 @@
   {
    "id": "coil_fern",
    "name": "Coil Fern",
-   "color": "#d8503a",
+   "color": "#db4c35",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5690,7 +5690,7 @@
   {
    "id": "star_bloom",
    "name": "Star Bloom",
-   "color": "#ffe07a",
+   "color": "#ffda5f",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5710,7 +5710,7 @@
   {
    "id": "glass_reed",
    "name": "Glass Reed",
-   "color": "#8fe8f0",
+   "color": "#7de9f3",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5730,7 +5730,7 @@
   {
    "id": "bulb_stem",
    "name": "Bulb Stem",
-   "color": "#5a8a80",
+   "color": "#5b9c8e",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5750,7 +5750,7 @@
   {
    "id": "bulb_flower",
    "name": "Bulb Flower",
-   "color": "#ffb04a",
+   "color": "#ffaa3d",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5770,7 +5770,7 @@
   {
    "id": "sky_grass",
    "name": "Sky Grass",
-   "color": "#52b09a",
+   "color": "#44bea1",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5790,7 +5790,7 @@
   {
    "id": "dusk_petals",
    "name": "Dusk Petals",
-   "color": "#a86ae0",
+   "color": "#a155e6",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5811,7 +5811,7 @@
   {
    "id": "ember_moss",
    "name": "Ember Moss",
-   "color": "#f0803a",
+   "color": "#f1803a",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5852,7 +5852,7 @@
   {
    "id": "frost_bloom",
    "name": "Frost Bloom",
-   "color": "#d8f8ff",
+   "color": "#d0f7ff",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -5976,7 +5976,7 @@
   {
    "id": "torch",
    "name": "Torch",
-   "color": "#ffc65a",
+   "color": "#ffc14d",
    "pattern": "leaves",
    "shape": "cross",
    "solid": false,
@@ -6723,7 +6723,7 @@
   {
    "id": "marble_pillar",
    "name": "Marble Pillar",
-   "color": "#e9e6df",
+   "color": "#eae7e0",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -7143,7 +7143,7 @@
   {
    "id": "bookshelf",
    "name": "Bookshelf",
-   "color": "#a9743f",
+   "color": "#ac743b",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -7527,7 +7527,7 @@
   {
    "id": "andesite",
    "name": "Andesite",
-   "color": "#85898c",
+   "color": "#8e9296",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7590,7 +7590,7 @@
   {
    "id": "diorite",
    "name": "Diorite",
-   "color": "#c6c4be",
+   "color": "#cccac3",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7653,7 +7653,7 @@
   {
    "id": "rhyolite",
    "name": "Rhyolite",
-   "color": "#b88b80",
+   "color": "#bb8b7f",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7716,7 +7716,7 @@
   {
    "id": "gneiss",
    "name": "Gneiss",
-   "color": "#968a86",
+   "color": "#9a8d88",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7779,7 +7779,7 @@
   {
    "id": "shale",
    "name": "Shale",
-   "color": "#59606a",
+   "color": "#606975",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7802,7 +7802,7 @@
   {
    "id": "chalk",
    "name": "Chalk",
-   "color": "#e9e4d4",
+   "color": "#ebe6d4",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7865,7 +7865,7 @@
   {
    "id": "tuff",
    "name": "Tuff",
-   "color": "#7d7665",
+   "color": "#817967",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7888,7 +7888,7 @@
   {
    "id": "quartzite",
    "name": "Quartzite",
-   "color": "#d9c6bf",
+   "color": "#dbc7bf",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -7951,7 +7951,7 @@
   {
    "id": "serpentine",
    "name": "Serpentine",
-   "color": "#4a7a5c",
+   "color": "#4b8450",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8014,7 +8014,7 @@
   {
    "id": "conglomerate",
    "name": "Conglomerate",
-   "color": "#8d7b66",
+   "color": "#917d67",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8037,7 +8037,7 @@
   {
    "id": "rose_marble",
    "name": "Rose Marble",
-   "color": "#dfb3ab",
+   "color": "#e0b2aa",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8100,7 +8100,7 @@
   {
    "id": "black_marble",
    "name": "Black Marble",
-   "color": "#34323c",
+   "color": "#3c3946",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8163,7 +8163,7 @@
   {
    "id": "jadestone",
    "name": "Jadestone",
-   "color": "#5cb088",
+   "color": "#56b789",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8226,7 +8226,7 @@
   {
    "id": "pumice",
    "name": "Pumice",
-   "color": "#c6bba8",
+   "color": "#c8bda9",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8249,7 +8249,7 @@
   {
    "id": "dripstone",
    "name": "Dripstone",
-   "color": "#b08a66",
+   "color": "#b38b64",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8312,7 +8312,7 @@
   {
    "id": "flowstone",
    "name": "Flowstone",
-   "color": "#dbc49a",
+   "color": "#dcc498",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8335,7 +8335,7 @@
   {
    "id": "teal_rock",
    "name": "Teal Rock",
-   "color": "#3b7b80",
+   "color": "#37848a",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8398,7 +8398,7 @@
   {
    "id": "ribbon_stone",
    "name": "Ribbon Stone",
-   "color": "#8a5488",
+   "color": "#945491",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8461,7 +8461,7 @@
   {
    "id": "whorl_stone",
    "name": "Whorl Stone",
-   "color": "#c4879a",
+   "color": "#c6869a",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8524,7 +8524,7 @@
   {
    "id": "bubble_rock",
    "name": "Bubble Rock",
-   "color": "#cf9ec4",
+   "color": "#d49cc7",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8547,7 +8547,7 @@
   {
    "id": "anorthosite",
    "name": "Anorthosite",
-   "color": "#c6c8ce",
+   "color": "#cbcdd3",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8610,7 +8610,7 @@
   {
    "id": "breccia",
    "name": "Moon Breccia",
-   "color": "#87858a",
+   "color": "#908e94",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8633,7 +8633,7 @@
   {
    "id": "scoria",
    "name": "Scoria",
-   "color": "#6e342a",
+   "color": "#723328",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8696,7 +8696,7 @@
   {
    "id": "brimstone",
    "name": "Brimstone",
-   "color": "#8e7630",
+   "color": "#977b28",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8759,7 +8759,7 @@
   {
    "id": "iron_crust",
    "name": "Iron Crust",
-   "color": "#8a4430",
+   "color": "#8e432d",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8782,7 +8782,7 @@
   {
    "id": "frost_rock",
    "name": "Frost Rock",
-   "color": "#b2cae6",
+   "color": "#aec9e9",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8845,7 +8845,7 @@
   {
    "id": "malachite",
    "name": "Malachite",
-   "color": "#2f9f70",
+   "color": "#28a772",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8865,7 +8865,7 @@
   {
    "id": "azurite",
    "name": "Azurite",
-   "color": "#2f5cc8",
+   "color": "#305ecd",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8885,7 +8885,7 @@
   {
    "id": "banded_iron",
    "name": "Banded Iron",
-   "color": "#8c4a38",
+   "color": "#904936",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8908,7 +8908,7 @@
   {
    "id": "fossil_rock",
    "name": "Fossil Rock",
-   "color": "#c2b394",
+   "color": "#c4b494",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -8931,7 +8931,7 @@
   {
    "id": "white_sand",
    "name": "White Sand",
-   "color": "#f1e8d6",
+   "color": "#f2e8d5",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -8955,7 +8955,7 @@
   {
    "id": "pink_sand",
    "name": "Pink Sand",
-   "color": "#ecc0b0",
+   "color": "#edbfae",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -8979,7 +8979,7 @@
   {
    "id": "shell_sand",
    "name": "Shell Sand",
-   "color": "#e6d6b6",
+   "color": "#e7d6b5",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -9003,7 +9003,7 @@
   {
    "id": "violet_sand",
    "name": "Violet Sand",
-   "color": "#a582c4",
+   "color": "#a67eca",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -9027,7 +9027,7 @@
   {
    "id": "teal_sand",
    "name": "Teal Sand",
-   "color": "#7cc0b4",
+   "color": "#78c6b8",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -9051,7 +9051,7 @@
   {
    "id": "char_sand",
    "name": "Char Sand",
-   "color": "#40332f",
+   "color": "#443631",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -9075,7 +9075,7 @@
   {
    "id": "river_stones",
    "name": "River Stones",
-   "color": "#8b8f94",
+   "color": "#94989d",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9095,7 +9095,7 @@
   {
    "id": "red_clay",
    "name": "Red Clay",
-   "color": "#b0573c",
+   "color": "#b35438",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9115,7 +9115,7 @@
   {
    "id": "white_clay",
    "name": "White Clay",
-   "color": "#dcd7cd",
+   "color": "#ddd8ce",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9135,7 +9135,7 @@
   {
    "id": "blue_clay",
    "name": "Blue Clay",
-   "color": "#6d86aa",
+   "color": "#6b88b2",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9155,7 +9155,7 @@
   {
    "id": "peat",
    "name": "Peat",
-   "color": "#45362a",
+   "color": "#49382b",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9175,7 +9175,7 @@
   {
    "id": "silt",
    "name": "Silt",
-   "color": "#93866f",
+   "color": "#978970",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9195,7 +9195,7 @@
   {
    "id": "cracked_mud",
    "name": "Cracked Mud",
-   "color": "#a08360",
+   "color": "#a3845f",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9215,7 +9215,7 @@
   {
    "id": "permafrost",
    "name": "Permafrost",
-   "color": "#737a86",
+   "color": "#798290",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9235,7 +9235,7 @@
   {
    "id": "leaf_litter",
    "name": "Leaf Litter",
-   "color": "#a26c34",
+   "color": "#a56c30",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9255,7 +9255,7 @@
   {
    "id": "pine_litter",
    "name": "Pine Litter",
-   "color": "#6d5433",
+   "color": "#715632",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9275,7 +9275,7 @@
   {
    "id": "golden_moss",
    "name": "Golden Moss",
-   "color": "#b9a236",
+   "color": "#c0a62e",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9295,7 +9295,7 @@
   {
    "id": "red_moss",
    "name": "Red Moss",
-   "color": "#a94c3c",
+   "color": "#ac4938",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9315,7 +9315,7 @@
   {
    "id": "star_moss",
    "name": "Star Moss",
-   "color": "#4558a8",
+   "color": "#3d53b0",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9335,7 +9335,7 @@
   {
    "id": "spore_soil",
    "name": "Spore Soil",
-   "color": "#744c80",
+   "color": "#7c4c8a",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9355,7 +9355,7 @@
   {
    "id": "titan_dust",
    "name": "Blue Moon Dust",
-   "color": "#66718a",
+   "color": "#697694",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9399,7 +9399,7 @@
   {
    "id": "lush_grass",
    "name": "Lush Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -9415,13 +9415,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#4c8a34",
-   "color_side": "#7a5638"
+   "color_top": "#4e9c27",
+   "color_side": "#7e5737"
   },
   {
    "id": "bloom_grass",
    "name": "Blooming Grass",
-   "color": "#7a5638",
+   "color": "#815836",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -9437,13 +9437,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#74a048",
-   "color_side": "#7a5638"
+   "color_top": "#73b03c",
+   "color_side": "#7e5737"
   },
   {
    "id": "rose_turf",
    "name": "Rose Turf",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -9459,13 +9459,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#c4607a",
-   "color_side": "#9c5a34"
+   "color_top": "#c85a77",
+   "color_side": "#9f5930"
   },
   {
    "id": "glow_turf",
    "name": "Glow Turf",
-   "color": "#9c5a34",
+   "color": "#a2582d",
    "pattern": "grass",
    "shape": "cube",
    "solid": true,
@@ -9481,13 +9481,13 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#35a58c",
-   "color_side": "#9c5a34"
+   "color_top": "#2bb495",
+   "color_side": "#9f5930"
   },
   {
    "id": "lichen_rock",
    "name": "Lichen Rock",
-   "color": "#878c78",
+   "color": "#8d967e",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -9507,7 +9507,7 @@
   {
    "id": "glow_moss_block",
    "name": "Glowing Moss",
-   "color": "#35b482",
+   "color": "#2dbb83",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9527,7 +9527,7 @@
   {
    "id": "glowworm_rock",
    "name": "Glowworm Rock",
-   "color": "#454c58",
+   "color": "#545963",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -9547,7 +9547,7 @@
   {
    "id": "root_block",
    "name": "Tangled Roots",
-   "color": "#745538",
+   "color": "#785737",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9567,7 +9567,7 @@
   {
    "id": "bone_block",
    "name": "Bone Block",
-   "color": "#e2d9c0",
+   "color": "#e5dbbf",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -9587,7 +9587,7 @@
   {
    "id": "red_mushroom_block",
    "name": "Red Mushroom Cap",
-   "color": "#c8382f",
+   "color": "#ca3930",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9607,7 +9607,7 @@
   {
    "id": "brown_mushroom_block",
    "name": "Brown Mushroom Cap",
-   "color": "#a07850",
+   "color": "#a3794e",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9627,7 +9627,7 @@
   {
    "id": "mushroom_stem",
    "name": "Mushroom Stem",
-   "color": "#e4dac6",
+   "color": "#e5dbc6",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -9647,7 +9647,7 @@
   {
    "id": "lumen_rock",
    "name": "Lumen Rock",
-   "color": "#a87a48",
+   "color": "#ab7a45",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -9667,7 +9667,7 @@
   {
    "id": "geode_shell",
    "name": "Geode Shell",
-   "color": "#5c5866",
+   "color": "#656071",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -9847,7 +9847,7 @@
   {
    "id": "brain_coral",
    "name": "Brain Coral",
-   "color": "#e47898",
+   "color": "#e57495",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9887,7 +9887,7 @@
   {
    "id": "turquoise_coral",
    "name": "Turquoise Coral",
-   "color": "#2cc4b4",
+   "color": "#2dcab9",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9907,7 +9907,7 @@
   {
    "id": "lime_coral",
    "name": "Lime Coral",
-   "color": "#a4d43c",
+   "color": "#96d834",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9927,7 +9927,7 @@
   {
    "id": "white_coral",
    "name": "White Coral",
-   "color": "#efe9de",
+   "color": "#f0e9de",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9947,7 +9947,7 @@
   {
    "id": "lumen_coral",
    "name": "Lumen Coral",
-   "color": "#ffdc58",
+   "color": "#ffd846",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9967,7 +9967,7 @@
   {
    "id": "veil_coral",
    "name": "Veil Coral",
-   "color": "#da58d0",
+   "color": "#de4bd2",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -9987,7 +9987,7 @@
   {
    "id": "tide_stone",
    "name": "Tide Stone",
-   "color": "#4d8c86",
+   "color": "#4b968e",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -10010,7 +10010,7 @@
   {
    "id": "barnacle_rock",
    "name": "Barnacle Rock",
-   "color": "#7c827e",
+   "color": "#868c86",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -10033,7 +10033,7 @@
   {
    "id": "sea_moss_rock",
    "name": "Sea Moss Rock",
-   "color": "#4b7250",
+   "color": "#507d4d",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -10056,7 +10056,7 @@
   {
    "id": "shell_block",
    "name": "Shell Block",
-   "color": "#f0d6c8",
+   "color": "#f1d5c7",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -10076,7 +10076,7 @@
   {
    "id": "vent_rock",
    "name": "Vent Rock",
-   "color": "#4c3b3a",
+   "color": "#503d3c",
    "pattern": "stone",
    "shape": "cube",
    "solid": true,
@@ -10099,7 +10099,7 @@
   {
    "id": "kelp_mat",
    "name": "Kelp Mat",
-   "color": "#50692c",
+   "color": "#517429",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -10119,7 +10119,7 @@
   {
    "id": "striped_ice",
    "name": "Striped Ice",
-   "color": "#8dc2ea",
+   "color": "#84bfec",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -10139,7 +10139,7 @@
   {
    "id": "teal_ice",
    "name": "Teal Ice",
-   "color": "#6cd4c8",
+   "color": "#63d8cb",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -10159,7 +10159,7 @@
   {
    "id": "violet_ice",
    "name": "Violet Ice",
-   "color": "#aca4ee",
+   "color": "#a69df0",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -10179,7 +10179,7 @@
   {
    "id": "amber_ice",
    "name": "Amber Ice",
-   "color": "#eec474",
+   "color": "#efc36f",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -11328,7 +11328,7 @@
   {
    "id": "quartz_pillar",
    "name": "Quartz Pillar",
-   "color": "#efe6de",
+   "color": "#f0e6de",
    "pattern": "log",
    "shape": "cube",
    "solid": true,
@@ -11608,7 +11608,7 @@
   {
    "id": "parquet",
    "name": "Parquet",
-   "color": "#b07c48",
+   "color": "#b37c45",
    "pattern": "planks",
    "shape": "cube",
    "solid": true,
@@ -11648,7 +11648,7 @@
   {
    "id": "glow_sponge",
    "name": "Glowing Sponge",
-   "color": "#ffe07a",
+   "color": "#ffdd6b",
    "pattern": "noise",
    "shape": "cube",
    "solid": true,
@@ -11753,7 +11753,7 @@
   {
    "id": "cactus",
    "name": "Cactus",
-   "color": "#4f9a4a",
+   "color": "#54aa40",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,

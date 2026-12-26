@@ -47,7 +47,7 @@ float shine(float a) { return clamp(2.0 - a * 2.0 - 0.02, 0.0, 1.0); }
 uniform ivec4 loose[8]; // one bit per layer: may this face be slid and mirrored from block to block?
 bool is_loose(float la) { int i = int(la); return ((loose[i >> 7][(i >> 5) & 3] >> (i & 31)) & 1) != 0; }
 varying flat vec2 play; // how much of that this face allows: sideways and mirrored, also upright
-// The same picture never sits twice side by side: each block slides, mirrors and tints it by its own place.
+// The same picture never sits twice side by side: each block slides and mirrors it by its own place, with barely another tint.
 // The size to read is worked out before that, or seams would show between blocks.
 vec4 natural(float la, float far) {
 	vec2 cell = floor(uvc), u = uvc;
@@ -63,7 +63,7 @@ vec4 natural(float la, float far) {
 		u += floor(vec2(k * 0.25, k * 0.5)) * 0.25 * play;
 	}
 	vec4 c = textureLod(tex, vec3(u, la), lod);
-	c.rgb *= 1.0 + (r - 0.5) * 0.14 * (1.0 - smoothstep(30.0, 90.0, far));
+	c.rgb *= 1.0 + (r - 0.5) * 0.04 * (1.0 - smoothstep(30.0, 90.0, far));
 	return c;
 }
 vec3 indirect() {

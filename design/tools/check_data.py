@@ -103,7 +103,7 @@ def reach(planets, start=("pod_core",)):
                 for q in b["plants"]: src[q["block"]] = src[q.get("tip", q["block"])] = 1
             for o in p["ores"]: src[o["block"]] = 1
             for c in p.get("caves", []):
-                for k in [c["floor"], c["ceil"], c.get("floor2"), c.get("ceil2")] + [q["block"] for q in c["grows"] + c["hangs"]] + [q["tip"] for q in c["grows"] if "tip" in q]:
+                for k in [c.get("wall"), c["floor"], c["ceil"], c.get("floor2"), c.get("ceil2")] + [q["block"] for q in c["grows"] + c["hangs"]] + [q["tip"] for q in c["grows"] if "tip" in q]:
                     if k: src[k] = 1
             for k in p.get("beds", []) + p.get("deep_beds", []) + [q[k] for q in p.get("geodes", []) for k in ("shell", "lining")]:
                 if k: src[k] = 1
