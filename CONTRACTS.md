@@ -232,3 +232,21 @@ Every loss of health of a player goes through `s.hurt`, everything that flies th
 - Changing blocks: `s.set_block()` for one, for several the world first and then `s.send_blocks(b, list)` once.
 - **Two games on one computer**: `--share 2` goes to both games (and the game passes it to the server it starts). `Quality.share()` says how many there are.
 - Limits for drawing, people, shots and everything else: `LIMITS.md` in the toolchain folder.
+
+## 10. Group games: lobbies, rounds, spectators, results
+One system for everything that is played in rounds: card games, races, arenas. Server: `server/part_games.gd` (the hub) and `server/round.gd` (one game from lobby to results). Client: `client/part_games.gd`, `client/games_menu.gd` (screen on [B]) and `client/game_view.gd`. Test: `--selftest games`, `game/tools/test_games.sh`.
+
+A new game is one entry and two files, nothing else is edited:
+1. `data/games.<part>.json` (or `games.json`): `{"games": [{id, name, tag, color, icon, text, how: [lines], min, max, fill, where, watch, late, bots, options, stakes, split, reward}]}`. `where`: "table" (on a screen, people stay where they are) or "stage" (they are taken somewhere). `fill`: places filled by the crew at the start. `late`: whoever loses the connection keeps the place for 90 seconds. `options`: `[{id, name, list: [[value, label]], use: index of the usual one}]`. `stakes`: bets that can be chosen, `split`: how the pot is shared by place, `[0.6, 0.3, 0.1]`. `reward`: `{play, win}` credits, halved without other people and capped by `daily`.
+2. `server/round_<id>.gd`, `extends Round`. Write what is listed there under "for each game": `ready_up` (countdown starts: build, lend, place people), `begin`, `tick` (five times a second), `act(seat, what, a)`, `facts(p)` (all one player may know, sent at the start, to watchers and after coming back: never put secrets of others in it), `gone`, `back`, `watch`, `finished`, `over`. End it with `finish([{id, place, note}])`. Bets, rewards, results, `s.did(p, "play" or "win", id)` and the next lobby follow by themselves.
+3. `client/game_<id>.gd`, `extends GameView`: `setup`, `news(k, d)` for what the server says with `tell()` and `say()`, `table()` for a game on a screen, `key`, `marks`, `done`.
+
+Belongings. Never touch `p.inv` of somebody in a game: `lend(p, {b, pos, yaw, inv: [[item, count]], worn: {place: item}, fly, creative, unseen})` keeps what they own and where they were, saved in the same moment, and gives them something else. It comes back by itself: at the end, when they leave, when the connection breaks, after a sudden stop of the server. `p.lent` is the id of the game while it lasts. Whatever such a player asks for (`place`, `break`, `craft`, chests, trade...) is refused unless the round's `allows(p, kind, a)` says yes. `leave()` of the hub is always possible.
+
+Bets lie in one pot for each player, `pot:game:<round>:<player>`, and go back when the server stops in the middle.
+
+Hooks in `server/part.gd` that came with it: `loaded(p)` (a player was read from the save, before anything else looks at them), `stops(p, kind, a) -> bool` (this request must not happen now), `tied(p) -> String` (why nobody may move this player now, "" when they are free). Anything that teleports people on somebody's wish, or starts a fight with them, asks `tied` of all parts first. `s.unseen[peer]`: nobody is told where this player is.
+
+Fighting inside a game: `versus`, `soften` and `downed` of the hub ask the round, so arenas set their own rules there and people in different games can never hurt each other.
+
+Speed: nothing runs while nobody plays. A game sends events and plans, not places: whatever moves on a path is worked out from the server's clock on both sides.
