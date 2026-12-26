@@ -688,8 +688,23 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 		send(p, "disc", [pl.id, fresh])
 		backend.discovered(p, pl.id, fresh)
 	if p.pos[1] < 330:
+		var q := Places.at(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
+		if not q.is_empty(): # its name comes first, the land around it can wait
+			see(p, "place:" + q.id, q.name, q.get("text", ""), "place")
+			return
 		var bi: Dictionary = Data.biome_info(pl.id, w.biome(int(floor(p.pos[0])), int(floor(p.pos[2]))))
 		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
+	for q in Data.places[pl.id]:
+		var dx := absi(int(p.pos[0]) - q.x)
+		if q.r + 60 < mini(dx, pl.width - dx) or absi(int(p.pos[2]) - q.z) > q.r + 60 or p.seen.has("place:" + q.id) or Data.places_off.has(q.id): continue
+		if _at_place(p, q, w, Vector2(mini(dx, pl.width - dx), p.pos[2] - q.z).length()): see(p, "place:" + q.id, q.name, q.get("text", ""), "place")
+
+## Has the player really found this place, not only flown past high above it?
+func _at_place(p: Dictionary, q: Dictionary, w: GlobeWorld, far: float) -> bool:
+	match q.kind:
+		"cavern": return far < q.r and p.pos[1] < q.y + q.h + 3 and p.pos[1] > q.y - 6 # it has to be entered
+		"region": return far < q.r * 0.8 and p.pos[1] < 330
+	return far < q.r + 40 and p.pos[1] < maxf(w.height(int(floor(p.pos[0])), int(floor(p.pos[2]))), 96.0) + 160.0
 
 func see(p: Dictionary, key: String, title: String, text: String, kind: String) -> void:
 	if p.seen.has(key): return
@@ -1106,6 +1121,9 @@ func footing(p: Dictionary) -> void:
 	if f.get("b", -1) == p.b and Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - f.pos[0]), p.pos[1] - f.pos[1], p.pos[2] - f.pos[2]).length() < 3.0: return
 	var w := world(p.b)
 	if absf(p.pos[1] - roundf(p.pos[1])) > 0.02 or w.get_block(int(floor(p.pos[0])), int(roundf(p.pos[1])) - 1, int(floor(p.pos[2]))) <= 0: return
+	var now := Time.get_ticks_msec()
+	if now - p.get("felt", -9999) < 500: return # someone who is stuck would be looked at again with every message
+	p.felt = now
 	if Places.stuck(w, p.b, p.pos): return
 	p.footing = {"b": p.b, "pos": p.pos.duplicate()}
 

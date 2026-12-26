@@ -220,9 +220,9 @@ class Building:
             a.v[solid & fl & inner & (noise3(w, h, d, 3, (self.seed, k, 2)) > 0.36)] = self.p.num("old_concrete")
         a.settle()
         for n, m in (("old_concrete", "mossy_concrete"), ("dark_concrete", "mossy_concrete"), ("red_brick_old", "mossy_brick_old"), ("gothic_stone", "mossy_ashlar")):
-            if n in self.p.pal and (a.v == self.p.num(n)).any(): a.swap(n, m, 0.10 + ruin * 0.12, 8, self.seed)
+            if n in self.p.pal and (a.v == self.p.num(n)).any(): a.swap(n, m, 0.10 + ruin * 0.12, 8, self.seed, rough=0.08)
         a.vines(0.035 + ruin * 0.04, self.seed, 10)
-        a.grow(0.10 + ruin * 0.18, self.seed, min_y=3)
+        a.grow(0.08 + ruin * 0.14, self.seed, min_y=3, fill=1.0)
         if ruin > 0.3 and r.random() < 0.5:
             x, z = int(r.integers(5, max(6, w - 5))), int(r.integers(5, max(6, d - 5)))
             col = np.nonzero(a.v[x, :, z] > 1)[0]

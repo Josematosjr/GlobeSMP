@@ -308,8 +308,8 @@ func _air(v: Dictionary, dt: float) -> void:
 	var tilt := clampf(rise * fast + nose, -1, 1) * 0.8 + stick.y * 0.35
 	if absf(tilt) < 0.02 and absf(p.pitch) < 0.14: tilt = -p.pitch * 1.4 # nearly level: finish it
 	tilt -= p.pitch * (1.0 - fast) * 1.6 # hovering ships stay flat
-	if absf(rise * fast + nose) > 0.1 or absf(stick.y) > 0.05: lifted = 0.0 # the pilot decides
-	elif lifted > 0 and warned < 0.4: # past the hill: back to where the pilot had the nose
+	if absf(rise * fast + nose) > 0.1: lifted = 0.0 # the pilot decides
+	elif lifted > 0 and warned < 0.4 and absf(stick.y) < 0.05: # past the hill: back to where the pilot had the nose
 		var d := minf(lifted, 0.7 * dt)
 		lifted -= d
 		p.pitch -= d

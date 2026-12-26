@@ -63,13 +63,23 @@ Planets keep their order and their size; new ones are added at the end of the li
 
 **crash_sites.json**: 100 per planet as `{"earth":[{"u":0.123,"v":0.456}]}` under `sites`. The game protects 24 blocks around each.
 
-**animals.json** `animals[]`: `{"id":"deer","name":"Deer","planet":"earth","biomes":["temperate_forest"],"size":[w,h,l],"color":"#...","color2":"#...","body":"quadruped|bird|fish|biped|crab","speed":2.0,"health":10,"habitat":"land|water|air","drops":[...],"flees":true}`
+**animals.json** `animals[]`: `{"id":"deer","name":"Deer","planet":"earth","biomes":["temperate_forest"],"size":[w,h,l],"color":"#...","color2":"#...","body":"quadruped|bird|fish|biped|crab|turtle|shark|ray|jelly|squid","speed":2.0,"health":10,"habitat":"land|water|air","drops":[...],"flees":true}`
 
 **tutorial.json** `steps[]`: `{"id":"wood","title":"...","text":"...","goal":{"type":"collect|craft|place|enter_ship|reach_space|talk|move","item":"#logs","count":4},"reward":[{"item":"...","count":1}]}`. Aim for 10 minutes or less in total; the last step hands over the first ship.
 
 **rules.json**: nation and currency numbers (`starting_credits`, `nation_create_cost`, `claim_cost`, `claim_size` = 32, `claims_per_member`, `tax_max_percent`, `sell_prices` {item: credits}, `buy_prices` {item: credits}).
 
 **intro.json** (version 2) `lines[]`: `{"t":43.0,"dur":4.0,"title":"THE ESCAPE","text":"..."}`, times in seconds on the clock of the film; `title` makes a chapter heading with `text` under it, without it `text` is a caption. Lines with `"part":"crash"` count from the start of the crash. Hold Space skips; the names on screen come only from here.
+
+### Pictures of blocks and items, wonders, night lights
+- All pictures come from programs, never from hand-edited files. In `design/tools/`: `make_textures.py` paints every block face (`plant_art.py` plants, `town_art.py` blocks of built places), `make_items.py` shapes items out of small voxels and takes their picture. A new block gets a look from its `pattern`; give it its own drawing where that is too plain. The results are `design/maps/{blocks,items}.art`, copied by `game/tools/import_design.py`. A block without a painted face falls back to the older drawings.
+- In a texture alpha 1 means no shine, 0.5 full shine, 0 a hole.
+- `wonders.py` holds the 200 natural places at their real positions. They end up in `places.json` (`kind`: region, peak, volcano, crater, table, falls, springs, arch, lake, rift, spires, cavern).
+- `make_maps.py` keeps the crash sites where they are. `--new-sites` picks new ones, only before anyone has played.
+- Order: `build_data.py`, `make_textures.py`, `make_items.py`, `check_data.py`, then `game/tools/import_design.py ../design project`.
+- `animals.json`: `glow` 0 to 1 makes an animal shine by itself.
+- Night lights: `server/lights.gd` keeps how much light players placed in each of 1536 x 768 cells per world. Nothing is saved, it is worked out from the saved blocks when the server starts. Players get message `lights` `{world index: [brightness << 21 | cell]}`, all cells on joining and changes every 5 seconds. The launcher gets `PUT .../orbit` (height in alpha) and `.../glow` from `backend.gd`, made by `NightLights.ground_png` and `NightLights.glow_png`.
+- A player who reaches a natural or built place gets the message `discover` with `kind` `place` and key `place:<id>`, once.
 
 ## 4. v2 additions
 - Maps are 4096x2048. One pixel is 77 blocks; the game blends heights between pixels and adds its own noise and coast detail.

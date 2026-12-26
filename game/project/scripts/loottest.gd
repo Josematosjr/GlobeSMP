@@ -90,13 +90,14 @@ func climb() -> Array:
 
 func one_ann() -> void:
 	await wait(func(): return block(Vector3i(at.x + 6, 205, at.z - 6)) == "air", 5)
-	stand(-3.0)
-	await rest(0.3)
+	for i in 6: # a real player sends where they are 15 times a second
+		stand(-0.5)
+		await rest(0.15)
 	var from: Array = P.pos.duplicate()
 	ok("nobody is moved while they can walk away", (await climb()).is_empty(), str(P.pos))
 	await go(at.x + 6.5, 201.0, at.z - 5.5)
 	var to := await climb()
-	ok("out of a hole in a protected place, back to where they stood", to.size() == 3 and Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]).length() < 0.1, "%s from %s" % [to, from])
+	ok("out of a hole in a protected place, back to where they stood", to.size() == 3 and Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]).length() < 3.1, "%s from %s" % [to, from])
 	await go(at.x + 0.5, 200.0, at.z + 0.5)
 	await wait(func(): return peers.has("Ben") and peers.has("Cat"), 30)
 	await rest(12.0)

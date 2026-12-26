@@ -1,6 +1,6 @@
 """Built places of Ashka, first set: the Black Works of the Namers' smiths, and the kiln of the Domewrights. Drawings in _ashka.py."""
 from worlds._fit import fit
-from worlds import _ashka as d, _ashka2 as e
+from worlds import _ashka as d, _ashka2 as e, _ashka3 as f
 
 fit("ashka_the_foundry", "The Foundry", "ashka", 44352, 10645, d.the_foundry(), "industrial",
     "The smiths came for tungsten and heat, and stopped writing home.", lights=3,
@@ -24,3 +24,9 @@ fit("ashka_breathing_house", "The Breathing House", "ashka", 76285, 25759, e.bre
     chests=[((38, 1, 4), "industrial", "chest"), ((50, 1, 38), "settlement", "crate")])
 fit("ashka_procession", "The Procession", "ashka", 71320, 8460, e.procession(), "ruin",
     "Nine of them, walking toward the fire. The last is whole. The first is only feet.")
+fit("ashka_last_stop", "Last Stop", "ashka", 45403, 12765, f.last_stop(), "industrial",
+    "The ore line ended here. One engine still has its lamp on and waits for a signal.", lights=2,
+    chests=[((8, 2, 27), "city", "chest"), ((3, 3, 1), "industrial", "crate"), ((-20, 1, -29), "settlement", "crate")])
+fit("ashka_the_bell", "The Bell", "ashka", 19460, 25786, f.the_bell(), "industrial",
+    "Lowered on four chains to see what the fire is standing on. It came back up empty.", lights=1,
+    chests=[((3, -8, 1), "science", "chest"), ((-33, 1, 8), "industrial", "crate"), ((31, 1, 8), "settlement", "crate")])

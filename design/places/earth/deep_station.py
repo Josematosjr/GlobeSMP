@@ -15,7 +15,7 @@ R = np.sqrt((X - c0[0]) ** 2 + ((Z - c0[1]) * 1.05) ** 2)
 n1, n2_ = noise2(W, D, 20, "f"), noise2(W, D, 6, "f2")
 g = G + np.round((n1 - 0.5) * 5 + (n2_ - 0.5) * 2 + np.clip((R - 78) / 5, 0, 5)).astype(int)
 disc = R < 97 + n2_ * 6
-for y in range(0, SURF + 1):
+for y in range(0, SURF):
     a.v[:, y][disc & (g >= y)] = V("sand"); a.v[:, y][disc & (g < y)] = V("water")
 for y in range(0, 3): a.v[:, y][disc] = V("sandstone")
 gy = lambda x, z: int(g[int(x), int(z)])

@@ -266,7 +266,11 @@ func want_map(id: String) -> Image:
 		map_jobs[id][1].clear()
 		var im := Image.create_from_data(NightLights.W, NightLights.H, false, Image.FORMAT_RGB8, raw.slice(0, NightLights.W * NightLights.H * 3))
 		g.map = im
-		g.sky = raw
+		var n := NightLights.W * NightLights.H
+		var lit := PackedByteArray() # only what shines is kept, packed to a few kilobytes
+		lit.resize(n * 4)
+		lit.append_array(raw.slice(n * 4))
+		g.sky = lit.compress(FileAccess.COMPRESSION_ZSTD)
 		g.stale = true
 		var mip: Image = im.duplicate()
 		mip.generate_mipmaps()
@@ -298,7 +302,8 @@ func _night_map(id: String, g: Dictionary) -> void:
 	g.at = time
 	var list := PackedInt32Array(placed.get(id, {}).values())
 	g.job = WorkerThreadPool.add_task(func():
-		var im := Image.create_from_data(NightLights.W, NightLights.H, false, Image.FORMAT_RG8, GlobeWorld.sky_pixels(g.sky, list, "night"))
+		var sky: PackedByteArray = g.sky.decompress(NightLights.W * NightLights.H * 6, FileAccess.COMPRESSION_ZSTD)
+		var im := Image.create_from_data(NightLights.W, NightLights.H, false, Image.FORMAT_RG8, GlobeWorld.sky_pixels(sky, list, "night"))
 		im.generate_mipmaps()
 		g.made = im)
 
