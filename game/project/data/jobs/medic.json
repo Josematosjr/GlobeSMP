@@ -1,0 +1,50 @@
+{
+"id": "medic",
+"name": "Meridian Medical",
+"title": "Medic",
+"icon": "heart",
+"color": "#6fe0a0",
+"about": "Bring patients to help, quickly and gently, or bring the help to them.",
+"head": ["Medic job", "Help from the air"],
+"points": [["heart", "Use a Meridian Ambulance (for the shift)"], ["time", "Every minute counts, every bump too"], ["people", "Treat people where they are"], ["map", "From lonely places to the towns"], ["star", "Reputation as a guardian"]],
+"words": {"car": "ambulance", "one": "call", "many": "calls", "ask": "Emergency call", "title": "Call complete", "go": "Fly to {who}", "ride": "Bring {who} to {to}", "work": "{what}", "crew": "Patient", "from": "Waits at", "to": "Bring to", "pay": "Call", "tip": "Gentle flight", "fine": "I hardly noticed we were flying. Thank you.", "so_so": "Good, we are here. Thank you.", "bad": "I think I need a second doctor now. For the flight.", "lost": "Another ambulance looks after your patient. Nobody is worse off.", "dropped": "Another ambulance takes this call.", "waits": "{who} is looked after aboard. Come back within {min} minutes and the flight goes on."},
+"load": "person",
+"board": 5.0,
+"off": 3.5,
+"rest": [8, 18],
+"first": 4,
+"pay": {"start": 20, "far": 36, "near": 36, "system": 56, "work": 10, "tip": 0.35, "bonus": 0.3, "rough": 0.15},
+"ranks": [
+	{"name": "First aider", "opens": "Patients on the world you are on", "at": 0, "scope": ["local"], "pay": 1.0},
+	{"name": "Medic", "opens": "Treat people on the spot, station and moons, +5% pay", "at": 4, "scope": ["local", "near"], "pay": 1.05},
+	{"name": "Flight medic", "opens": "Serious cases and the other system, +12% pay", "at": 16, "scope": ["local", "near", "far"], "pay": 1.12},
+	{"name": "Senior medic", "opens": "Accidents with several people, +20% pay", "at": 40, "scope": ["local", "near", "far"], "pay": 1.2},
+	{"name": "Chief medic", "opens": "The hardest calls, +30% pay", "at": 100, "scope": ["local", "near", "far"], "pay": 1.3}
+],
+"counts": {"local": 1, "near": 2, "far": 3},
+"vehicles": [
+	{"item": "medic_ambulance", "rank": 0, "seats": 3, "text": "Two beds, soft landing gear, and a light on the roof that everybody respects."}
+],
+"people": {
+	"ache": {"name": "Patient", "weight": 5, "to": ["city", "town"], "walk": "trudge", "pay": 1.0, "text": ["I fell off a roof. A low one. Can you bring me to {to}?", "My back. Don't ask. To {to}, and slowly round the corners.", "I ate a blue mushroom. The other blue. To {to}, please.", "It is only the ankle. It is also the other ankle. {to}, please."]},
+	"urgent": {"name": "Emergency", "weight": 4, "to": ["city", "town", "science"], "walk": "trudge", "pay": 1.25, "hurry": 0.6, "bonus": 0.45, "text": ["Please hurry. The doctor in {to} knows what to do.", "A sting, and the arm is getting numb. They have the medicine in {to}.", "The baby is coming. To {to}. Now would be good."]},
+	"climber": {"name": "Lost climber", "weight": 3, "from": ["#sights"], "to": ["town", "settlement", "city"], "walk": "trudge", "pay": 1.15, "text": ["Two nights up here. I have eaten my map. {to}, please.", "I can see {to} from here. I can't walk there, though.", "The view was worth it. The way down wasn't. To {to}?"]},
+	"visit": {"name": "House call", "weight": 4, "from": ["town", "settlement", "landmark", "mine", "industrial"], "rank": 1, "radio": false, "pay": 1.0, "work": {"count": [2, 3], "set": [["hurt", "A worker with a cut hand", "Put on a bandage", "leak"], ["hurt", "Somebody with a fever", "Take the temperature", "gauge"], ["hurt", "A child with a cough", "Listen to the breathing", "course"], ["hurt", "Somebody who saw stars", "Check the pulse", "gauge"], ["cabinet", "The medicine cabinet", "Sort the medicine", "sort"]]}, "text": ["A few people at {from} can't travel. Can you see to them there?", "The doctor of {from} is on holiday. The first one in nine years. Could you?", "It goes round at {from}. Nothing bad, but they all want to be first."]},
+	"accident": {"name": "Accident", "weight": 4, "from": ["mine", "industrial", "#sights", "ruin"], "rank": 3, "to": ["city", "town"], "walk": "trudge", "pay": 1.0, "hurry": 0.85, "bonus": 0.3, "work": {"at": "from", "count": [3, 3], "set": [["hurt", "Somebody under a beam", "Stop the bleeding", "leak"], ["hurt", "A dazed digger", "Check the pulse", "gauge"], ["hurt", "Somebody with a broken arm", "Put on a splint", "code"], ["hurt", "A dusty climber", "Listen to the breathing", "course"]]}, "text": ["A wall came down at {from}. See to everybody, then one has to go to {to}.", "Three people hurt at {from}. The worst one needs a bed in {to}."]},
+	"medicine": {"name": "Medicine", "weight": 2, "to": ["settlement", "town", "mine"], "load": "cargo", "pay": 1.05, "hurry": 0.75, "text": ["Medicine for {to}. It has to stay cold and it has to be quick.", "{to} has run out of bandages. How does one run out of bandages?"]}
+},
+"events": [
+	{"id": "worse", "weight": 3, "kinds": ["ache", "climber", "accident"], "title": "It gets worse", "text": ["It hurts more now. Can we be there in {clock}?"], "answers": [{"say": "Hold on, we hurry", "tell": "I am holding on. To everything.", "hurry": 0.6, "pay": 0.25}, {"say": "Gently is better", "tell": "You are the medic.", "comfort": 10}]},
+	{"id": "talk", "weight": 3, "kinds": ["ache", "urgent", "climber", "accident"], "title": "Keep them talking", "text": ["Tell me something. Anything. I would rather not think about it."], "answers": [{"say": "Tell them a flying story", "tell": "Ha. Ow. Don't make me laugh. Go on.", "comfort": 14}, {"say": "Try to sleep", "tell": "In this? Well. I will close my eyes."}]},
+	{"id": "window", "weight": 2, "kinds": ["ache", "urgent", "climber", "accident"], "title": "Turned pale", "text": ["Could you fly a bit slower? Everything is going round."], "answers": [{"say": "Slowly, then", "tell": "Better. Much better.", "clock": 60, "comfort": 12}, {"say": "Look at the horizon", "tell": "Which one? There are three.", "comfort": -4}]},
+	{"id": "pay", "weight": 2, "kinds": ["ache", "climber"], "title": "I can't pay for this", "text": ["I should have said it before. I have no money for an ambulance."], "answers": [{"say": "Nobody asked you", "tell": "Then I will tell everybody your name.", "pay": -0.25, "rep": ["guardian", 5], "comfort": 10}, {"say": "Meridian writes a bill", "tell": "In small pieces, I hope."}]},
+	{"id": "better", "weight": 4, "kinds": ["ache", "urgent", "accident"], "title": "The other doctor", "text": ["Meridian Medical here. The doctor who knows this best is in {to} today. Can you go there?"], "to": ["city", "town", "science"], "answers": [{"say": "Change course", "tell": "They are getting the bed ready.", "turn": true, "pay": 0.3}, {"say": "The first one is closer", "tell": "Your decision. It is a good one, too."}]},
+	{"id": "distress", "weight": 2, "title": "A distress signal", "text": ["Another call, quite close. Your patient says it is all right, if you want to go."], "answers": [{"say": "We go and help", "tell": "They wait for you. Your patient will help, they say.", "call": true, "comfort": 8}, {"say": "Others are closer", "tell": "We send somebody else. Fly on."}]},
+	{"id": "rocks", "weight": 4, "where": "space", "hazard": "rocks", "seconds": 26, "title": "Meteor shower", "text": ["Meridian Control to all ambulances: small rocks on your way. Speed is limited until you are through. Fly around the big ones."], "pay": 0.15, "tell": "Clear. Your patient would like to know if that is always so."},
+	{"id": "storm", "weight": 6, "where": "weather", "hazard": "storm", "seconds": 30, "title": "Rough air", "text": ["Meridian Control: heavy weather on your route. Keep it level, your patient feels every turn."], "pay": 0.15, "tell": "Through it. Still two patients aboard if we count you."}
+],
+"regulars": [
+	{"id": "pip", "name": "Pip Arlen", "species": 0, "gender": 0, "kind": "ache", "rides": [{"text": "I jumped from a tree into a lake. There was less lake than I thought. {to}, please?", "tell": "Doctor says two weeks. I said one. We will see."}, {"text": "Hello again. A different tree. {to}?", "tell": "They have a bed there with my name on it now. A real sign!"}, {"text": "No accident today, I promise. I start work at {to}. I am going to be a medic!", "tell": "First day. I already know where everything is. Thank you, for all the flights.", "pay": 0.5}]},
+	{"id": "mave", "name": "Old Mave", "species": 5, "gender": 1, "kind": "ache", "rides": [{"text": "My heart is slow. It always was. But they want to look at it in {to}.", "tell": "They looked. They called others to look. It has two rhythms, they say. I could have told them."}, {"text": "{to} again. They want to write it down this time.", "tell": "It has a melody, the young one says. She wrote it down in notes."}, {"text": "One more time, to {to}. They play it tonight, with instruments. My heart!", "tell": "It was a bit fast in the middle. But then, so was my life.", "pay": 0.4}]}
+]
+}

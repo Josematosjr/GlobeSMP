@@ -44,6 +44,8 @@ class HandRig extends Node3D:
 	var kind := "" ## empty, tool kinds, block, food, thing
 	var worn := "?"
 	var tool_id := ""
+	var shine := Color.TRANSPARENT ## the light of the weapon, if it isn't that of its metal
+	var shine_long := false
 	var thing: MeshInstance3D ## what is held
 	var base := Transform3D() ## its place in the fist
 	var bow: BowRig
@@ -186,6 +188,10 @@ class HandRig extends Node3D:
 			m.transform = Transform3D(Basis.from_euler(Vector3(-0.1 if plant else 0.15, 0.2 if m.mesh is QuadMesh else (0.6 if plant else 2.15), 0)) * Basis.from_scale(m.scale), Vector3.ZERO)
 			var low: float = (m.transform * m.mesh.get_aabb()).position.y
 			m.position = Vector3(-0.01, -low + (-0.05 if plant else 0.06), -0.02)
+		if shine.a > 0.0 and Game.is_weapon(it):
+			var band := FightTrail.ribbon(shine)
+			_mark(band)
+			m.add_child(band)
 		_mark(m)
 		item.add_child(m)
 		thing = m
@@ -282,14 +288,15 @@ class HandRig extends Node3D:
 		var im: ImmediateMesh = trail.mesh
 		im.clear_surfaces()
 		var w := FightMoves.wind(arm_kind, move)
-		trail.visible = Arms.strikes(move) and thing != null and t > w * 0.65 and t < w + 0.16
+		var stay := 0.27 if shine_long else 0.15
+		trail.visible = Arms.strikes(move) and thing != null and t > w * 0.65 and t < w + stay + 0.01
 		if not trail.visible: return
 		var top: float = thing.mesh.get_aabb().end.y * thing.basis.get_scale().y
-		var from := maxf(w * 0.62, t - 0.15)
-		var fade := clampf((w + 0.16 - t) / 0.1, 0.0, 1.0)
+		var from := maxf(w * 0.62, t - stay)
+		var fade := clampf((w + stay + 0.01 - t) / 0.1, 0.0, 1.0)
 		var back := transform.affine_inverse()
 		trail.material_override = FightTrail.glow()
-		var glow := FightTrail.tint(tool_id).srgb_to_linear()
+		var glow := (shine if shine.a > 0.0 and Game.is_weapon(Data.item(tool_id)) else FightTrail.tint(tool_id)).srgb_to_linear()
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in 11:
 			var q := i / 10.0

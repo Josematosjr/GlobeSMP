@@ -341,6 +341,7 @@ func stops(p: Dictionary, kind: String, a: Array) -> bool:
 			s.undo(p, int(a[0]), int(a[1]), int(a[2]))
 			s.tell(p, "People are playing here.", "#ffd27a")
 			return true
+	if kind == "board" and a.size() and str(a[0]).begins_with("game:"): return true # lent to somebody who races
 	if not inside(p) or kind in FREE: return false
 	var r := round_of(p)
 	if r and r.allows(p, kind, a): return false

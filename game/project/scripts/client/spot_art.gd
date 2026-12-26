@@ -6,7 +6,7 @@ extends RefCounted
 const D := 1.0 / 16.0
 const WOOD := "#a8703c"
 const DARK := "#6b4426"
-const BIG := {"stand": 1.5, "peril": 1.5, "song": 1.45, "rune": 1.3, "gate": 1.8, "courier": 6.5, "salvager": 3.4, "survivor": 1.25, "hut": 3.0, "dome": 2.8, "heart": 1.7, "page": 1.6, "derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
+const BIG := {"job": 1.25, "stand": 1.5, "peril": 1.5, "song": 1.45, "rune": 1.3, "gate": 1.8, "courier": 6.5, "salvager": 3.4, "survivor": 1.25, "hut": 3.0, "dome": 2.8, "heart": 1.7, "page": 1.6, "derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
 static var _made := {}
 
 ## [mesh, material], shared by all of a kind
@@ -49,6 +49,7 @@ static func banner(h: Hull, at: Vector3, w: float, high: float) -> void:
 static func _shape(s: Shaper, kind: String) -> bool:
 	if kind.begins_with("peril:"): return PerilArt.shape(s, kind.trim_prefix("peril:"))
 	if kind.begins_with("song:"): return SongArt.shape(s, kind.trim_prefix("song:"))
+	if kind.begins_with("job:"): return JobArt.shape(s, kind.trim_prefix("job:"))
 	if kind.begins_with("fish:"): # fish:<colour>
 		var c := Color(kind.substr(5))
 		_b(s, _c("#" + c.to_html(false)), 0, 0, 0, 5, 9, 18)

@@ -147,9 +147,12 @@ func _lobby() -> void:
 	for i in int(g.max): seats.add_child(_seat(r, r.seats[i] if i < r.seats.size() else {}, g))
 	var right := Kit.col([], 10)
 	right.custom_minimum_size.x = 330
-	for o in g.get("options", []): right.add_child(_choice(o.name, o.list, r.options.get(o.id), func(v): Net.act("game", ["option", o.id, v])))
+	for o in g.get("options", []): right.add_child(_choice(o.name, Games.choices(o), r.options.get(o.id), func(v): Net.act("game", ["option", o.id, v])))
 	right.add_child(_choice("Bet of each player", g.get("stakes", [0]).map(func(n): return [n, "For fun" if int(n) == 0 else Kit.money(int(n))]), r.stake, func(v): Net.act("game", ["stake", int(v)])))
-	if int(r.stake) > 0: right.add_child(Kit.label(("The winner gets 70 percent, the other one in the final the rest." if r.options.get("mode", "") == "cup" and r.seats.size() > 3 else "The winner gets it all.") + " Whoever leaves early loses their bet.", 13, Kit.WARM, true))
+	var who := "The winner gets it all."
+	if r.options.get("mode", "") == "cup" and r.seats.size() > 3: who = "The winner gets 70 percent, the other one in the final the rest."
+	elif g.get("split", [1]).size() > 2: who = "The first three share it."
+	if int(r.stake) > 0: right.add_child(Kit.label(who + " Whoever leaves early loses their bet.", 13, Kit.WARM, true))
 	body.add_child(Kit.row([Kit.scroll(seats, 560, 380), Kit.grow(right)], 24))
 	body.add_child(Kit.space())
 	var me: Dictionary = {}
