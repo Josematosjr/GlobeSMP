@@ -79,7 +79,41 @@ func may(p: Dictionary, what: String, b: int, x: int, z: int) -> bool:
 	return standing_with(p, o) >= need(o, rec(o), what)
 
 ## May this player look into the chest, furnace or other box at this block? Asks the land, and the lock if it has one.
-func may_open(p: Dictionary, b: int, x: int, _y: int, z: int) -> bool: return may(p, "open", b, x, z)
+## A lock counts and not the land: a private chest stays private on the land of a nation.
+func may_open(p: Dictionary, b: int, x: int, y: int, z: int) -> bool:
+	var box := _box(b, x, y, z)
+	return opens(p, box) if box.has("lock") else may(p, "open", b, x, z)
+
+## Does this lock open for them? The box carries "lock" ("me", "friends", "nation" or "key"), "owner", "by" (their
+## name), and "nation" or "number".
+func opens(p: Dictionary, box: Dictionary) -> bool:
+	if _free(p): return true
+	match box.lock:
+		"nation": return p.nation == box.nation if s.nations.all.has(box.nation) else p.id == box.owner
+		"key": return p.inv.any(func(i): return i != null and i[0] == "chest_key" and i[2] == box.number)
+	return trusts(box.owner, p, box.lock)
+
+## May they take this box away? Land comes first, this is only about the lock. An empty one goes like any other block.
+func may_take(p: Dictionary, b: int, x: int, y: int, z: int) -> bool:
+	var box := _box(b, x, y, z)
+	if not box.has("lock") or _free(p) or box.slots.all(func(i): return i == null): return true
+	if box.lock == "nation" and s.nations.all.has(box.nation):
+		if p.nation == box.nation: return s.nations.rank(p) >= 1
+	elif p.id == box.owner: return true
+	# somebody left and their chest still stands on this land: whoever runs the land may clear it away
+	var o: String = s.nations.plots.owner(b, x, z)
+	if o == "" or standing_with(p, o) < OFFICER: return false
+	if box.lock == "nation": return o != "n:" + box.nation
+	return rank(o, rec(o), box.owner, s.nations.member.get(box.owner, ""), o[0] == "p" and rec(o).get("friends", false) and s.friends.ok(o.substr(2), box.owner), int(Time.get_unix_time_from_system())) < need(o, rec(o), "build")
+
+func _box(b: int, x: int, y: int, z: int) -> Dictionary: return s.boxes.get("%d:%d:%d:%d" % [b, posmod(x, Data.planets[b].width), y, z], {})
+static func lock_says(box: Dictionary) -> String: ## who a lock opens for, in words
+	match box.get("lock", ""):
+		"me": return "Only %s can open it." % box.by
+		"friends": return "%s and friends of theirs can open it." % box.by
+		"nation": return "People of %s can open it." % box.get("nation_name", "one nation")
+		"key": return "Opens with key number %d." % box.number
+	return ""
 
 ## For turrets, detectors and alarms. 0: leave them alone. 1: they may not be here, warn and report.
 ## 2: an enemy of the holder, or somebody without leave on land with active defense.

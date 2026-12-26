@@ -1142,6 +1142,9 @@ func may_place(p: Dictionary, x: int, y: int, z: int, id: int, quiet := false) -
 	if no != "" and not quiet: tell(p, no, "#ffd27a")
 	return no == ""
 func may_break(p: Dictionary, x: int, y: int, z: int, id: int, quiet := false) -> bool:
+	if Data.blocks[id].has("lock") and not access.may_take(p, p.b, x, y, z):
+		if not quiet: tell(p, "This chest is locked and not empty.", "#ffd27a")
+		return false
 	return allowed(p, "break", x, y, z, id) or can_build(p, p.b, x, z, quiet, Places.may_take(world(p.b), x, y, z))
 
 func part(id: String) -> ServerPart: ## null when there is none

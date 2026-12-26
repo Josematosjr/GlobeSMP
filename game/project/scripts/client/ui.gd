@@ -562,7 +562,7 @@ func _bag() -> void:
 	var right: Control
 	var redraw_right := Callable()
 	if box_key != "":
-		var t: String = {"chest": "Chest", "furnace": "Furnace", "ship": "Hold"}.get(box.type, "")
+		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Furnace", "ship": "Hold"}.get(box.type, "")
 		if box.type == "furnace":
 			var prog := Control.new()
 			prog.custom_minimum_size = Vector2(90, 40)
@@ -594,6 +594,10 @@ func _bag() -> void:
 		else:
 			var g := grid(100, box.slots.size(), 9, slots)
 			right = Kit.col([title(t), Kit.scroll(g, 520, minf(420, ceil(box.slots.size() / 9.0) * 57 + 4))], 12)
+			if box.has("lock"): # whose it is, see access.gd
+				var says := Kit.row([Kit.icon(Glyph.tex({"me": "lock", "friends": "people", "nation": "flag", "key": "key"}[box.lock]), 18), Kit.grow(Kit.label({"me": "Only you can open it.", "friends": "You and your friends can open it."}.get(box.lock if box.owner == c.my_id else "", Access.lock_says(box)), 14, Kit.DIM, true))], 8)
+				if box.lock == "key": says.add_child(Kit.button("Cut another key", func(): Net.act("home_key", [])))
+				right.add_child(says)
 	else:
 		var list := Kit.col([], 5)
 		var detail := PanelContainer.new()

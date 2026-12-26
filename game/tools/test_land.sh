@@ -4,6 +4,8 @@
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24601}
 serve() { $G --headless --path . -- --server --port $2 --data $D/$1 > $D/server-$3.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server-$3.log && break; sleep 0.2; done; }
 bot() { timeout 240 $G --headless --path . -- --landtest --who $1 --part $2 --port $3 > $D/$2-$1.log 2>&1; }
+( serve locks $((PORT + 2)) 5 # chests with a lock, beside the rest
+bot Ann locks $((PORT + 2)) & A=$!; bot Ben locks $((PORT + 2)) & B=$!; bot Cat locks $((PORT + 2)); wait $A; wait $B; kill $S ) & LOCKS=$!
 serve new $PORT 1
 bot Ann one $PORT & A=$!; bot Ben one $PORT & B=$!; bot Cat one $PORT & C=$!; wait $A; wait $B; wait $C
 kill -9 $S; wait $S 2>/dev/null
@@ -40,6 +42,7 @@ n = d["counts"]
 good = d["ok"] and n["land"] == 12 and n["things"].get("claim", 0) == 0 and n["things"].get("land", 0) == 2
 print("ok the save holds the land: 5 old quarters are 3 whole plots" if good else "FAIL the save after the upgrade: %s" % json.dumps(n))
 PY
+wait $LOCKS
 grep -h "^ok\|^FAIL\|^RESULT\|SCRIPT ERROR" $D/*.log | cut -c1-260
 grep -h -A2 "ERROR" $D/server*.log | head -20
-! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 8 ] && echo "LAND PASSED" || { echo "LAND FAILED ($D)"; exit 1; }
+! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 11 ] && echo "LAND PASSED" || { echo "LAND FAILED ($D)"; exit 1; }

@@ -267,3 +267,100 @@ func old_ben() -> void:
 	ok("he gives it up", r.contains("free again") and L.held("p:" + me) == 0, r)
 	say("ben gave up")
 	await rest(2.0)
+
+# ------------------------------------------------------------------ chests with a lock
+const BOX := {"private": Vector3i(-4, 0, -3), "friends": Vector3i(-2, 0, -3), "nation": Vector3i(1, 0, -3), "keyed": Vector3i(3, 0, -3)}
+func box(k: String) -> Vector3i: return C + BOX[k]
+func takes(k: String) -> bool:
+	Net.act("break", [box(k).x, box(k).y, box(k).z])
+	return await becomes(box(k), "air", 1.5)
+func which() -> String: ## the chests that open for this player
+	var out := []
+	for k in BOX: if await opens(box(k)): out.append(k)
+	return " ".join(out)
+func keys() -> Array: return inv.filter(func(i): return i != null and i[0] == "chest_key").map(func(i): return i[2])
+
+func locks_ann() -> void:
+	cmd("credits Ann 3000")
+	await here()
+	cmd("fill %d 199 %d %d 199 %d stone" % [C.x - 5, C.z - 5, C.x + 5, C.z + 5])
+	await nat(["create", "Auria", "AUR", "Republic", 2, 10, 0])
+	for n in nations.values(): if n.name == "Auria": nid = n.id
+	await nat(["set", "join", "open"])
+	await wait(func(): return peers.has("Ben") and peers.has("Cat"), 60)
+	for k in BOX: cmd("give Ann chest_%s 1" % k)
+	cmd("give Ann blank_key 1")
+	cmd("give Ann dirt 8")
+	await rest(1.0)
+	Net.act("friend", ["local_ben", true])
+	say("ready")
+	await heard("ben is in")
+	for k in BOX:
+		await put("chest_" + k, box(k))
+		ok("the %s chest stands" % k, await becomes(box(k), "chest_" + k, 3), block(box(k)))
+		await opens(box(k)) # closes again
+		Net.act("use", [box(k).x, box(k).y, box(k).z])
+		await wait(func(): return got.has("box"), 1.5)
+		await rest(0.2)
+		var at := -1
+		for i in inv.size(): if at < 0 and inv[i] != null and inv[i][0] == "dirt": at = i
+		Net.act("move", [at, 100, 1])
+		await rest(0.4)
+		if k == "keyed":
+			ok("its key comes with a key chest", keys().size() == 1 and keys()[0] > 0, str(keys()))
+			Net.act("home_key", [])
+			ok("a blank key becomes a second one", await wait(func(): return keys().size() == 2 and keys()[0] == keys()[1], 3), str(keys()))
+			Net.act("home_key", [])
+			await rest(0.4)
+			ok("but not without a blank one", keys().size() == 2)
+		Net.act("close", [])
+	ok("their owner opens all of them", await which() == "private friends nation keyed")
+	say("chests stand")
+	await heard("ben tried")
+	await heard("cat tried")
+	for i in inv.size():
+		if inv[i] != null and inv[i][0] == "chest_key": # lets Cat have one
+			Net.act("drop", [i, 1])
+			break
+	await go(C.x + 0.5, 200.0, C.z - 1.3) # beside where it fell
+	cmd("bring Cat")
+	say("key dropped")
+	await heard("cat has the key")
+	ok("one key is left, and it still opens", keys().size() == 1 and await opens(box("keyed")), str(keys()))
+	ok("the owner takes a full chest away", await takes("private"))
+	cmd("save")
+	await rest(1.0)
+	say("end")
+
+func locks_ben() -> void:
+	await here()
+	await common()
+	await heard("ready")
+	Net.act("friend", ["local_ann", true])
+	for n in nations.values(): if n.name == "Auria": nid = n.id
+	await nat(["ask", nid])
+	ok("in the nation", await wait(func(): return nations[nid].members.has(me), 10))
+	say("ben is in")
+	await heard("chests stand")
+	var all := await which()
+	ok("a friend and citizen opens the chests of friends and of the nation", all == "friends nation", all)
+	ok("and is told whose the others are", chat.any(func(t): return t.contains("Only Ann can open it")), str(chat.slice(-2)))
+	for k in BOX: ok("a citizen can't take the full %s chest away" % k, not await takes(k), block(box(k)))
+	await go(C.x + 40.0, 200.0, C.z + 40.0) # or they would pick up the key
+	say("ben tried")
+	await heard("end", 90)
+
+func locks_cat() -> void:
+	await here()
+	await common()
+	await heard("chests stand")
+	var all := await which()
+	ok("a stranger opens none of them", all == "", all)
+	for k in BOX: ok("nor takes the full %s chest away" % k, not await takes(k), block(box(k)))
+	say("cat tried")
+	await heard("key dropped")
+	ok("a key lies on the ground and is picked up", await wait(func(): return keys().any(func(n): return n > 0), 10), str(keys()))
+	all = await which()
+	ok("whoever has the key opens the key chest, and nothing else", all == "keyed", all)
+	say("cat has the key")
+	await heard("end", 60)

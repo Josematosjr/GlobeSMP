@@ -36,6 +36,8 @@ const ART := {
 	"m_ruin": ["ggggggggg", " GGGGGGG ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " G G G G ", " GGGGGGG ", "ggggggggg"],
 	"m_works": ["      cc ", "  c   cc ", " cc c cc ", " cccc cc ", "ccccccccc", "ccccccccc", "ceccecece", "ccccccccc", "ccccccccc"],
 	"m_cave": ["   ggg   ", "  ggggg  ", " ggggggg ", " ggeeegg ", "ggeeeeegg", "ggeeeeegg", "geeeeeeeg", "geeeeeeeg", "geeeeeeeg"],
+	"lock": ["   gggg   ", "  gg  gg  ", "  g    g  ", "  g    g  ", " yyyyyyyy ", " yyyyyyyy ", " yyyOOyyy ", " yyyOOyyy ", " yyyyyyyy ", " yyyyyyyy "],
+	"key": ["  yyy     ", " yy yy    ", " y   y    ", " yy yyyyyy", "  yyy  y y", "       y y", "          "],
 	"pass": ["GGGGGGGGGG", "G nn     G", "G nn ggg G", "GnnnnggggG", "GnnnnggggG", "G        G", "G gggggy G", "G gggg yyG", "G      y G", "GGGGGGGGGG"],
 	"hands": ["          ", "  gg  GG  ", " gggggGGG ", "gggggGGGGG", "ggggGGGGGG", " ggggGgGG ", "  gGgGgG  ", "   GgGg   ", "    gG    ", "          "],
 	"trade": ["    yy    ", "  yyyyyy  ", " yy yy yy ", " yy yy    ", "  yyyyyy  ", "    yy yy ", " yy yy yy ", "  yyyyyy  ", "    yy    ", "          "],
