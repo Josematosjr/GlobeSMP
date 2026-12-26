@@ -11,6 +11,7 @@ func _ready() -> void:
 	elif "--savetest" in a: add_child(load("res://scripts/savetest.gd").new())
 	elif "--lint" in a: add_child(load("res://scripts/lint.gd").new())
 	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
+	elif "--reel" in a: add_child(load("res://scripts/client/intro/render.gd").new())
 	elif "--selftest" in a:
 		var s: Node = load("res://scripts/selftest.gd").new()
 		add_child(s)
