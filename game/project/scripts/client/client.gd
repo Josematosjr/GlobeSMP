@@ -89,8 +89,10 @@ func apply_options() -> void:
 
 func skin_image() -> Image:
 	var im := Image.new()
-	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == 128: return im
-	return SkinArt.paint(opt.get("look", SkinArt.DEFAULT))
+	if FileAccess.file_exists(Creator.FILE) and im.load(Creator.FILE) == OK and im.get_width() == im.get_height():
+		# pictures from the first versions are painted again in the new style, unless they were made by hand
+		if im.get_width() == SkinArt.W or (im.get_width() in [64, 128] and opt.custom_skin): return im
+	return SkinArt.paint(opt.get("look", Look.DEFAULT))
 
 # ------------------------------------------------------------------ menus
 func show_menu(n: Control) -> void:

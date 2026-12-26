@@ -1,139 +1,210 @@
 class_name Avatar
 extends Node3D
-## A blocky person: six limbs, one 128x128 picture. The colour part uses the familiar 64x64 layout,
-## so people can paint skins the way they already know.
+## A person on screen: one skinned mesh made by Figure, one picture made by SkinArt, moved by formulas instead of clips
+## so that feet match any speed and every state blends into the next. Forward is -z, the origin is between the feet.
 
-const PARTS := { # size in 1/16 blocks (w, h, d), uv corner, joint height, x offset, box offset from joint
-	"head": [Vector3(8, 8, 8), Vector2(0, 0), 24.0, 0.0, Vector3(0, 4, 0)],
-	"torso": [Vector3(8, 12, 4), Vector2(16, 16), 12.0, 0.0, Vector3(0, 6, 0)],
-	"arm_r": [Vector3(4, 12, 4), Vector2(40, 16), 22.0, -6.0, Vector3(0, -4, 0)],
-	"arm_l": [Vector3(4, 12, 4), Vector2(32, 48), 22.0, 6.0, Vector3(0, -4, 0)],
-	"leg_r": [Vector3(4, 12, 4), Vector2(0, 16), 12.0, -2.0, Vector3(0, -6, 0)],
-	"leg_l": [Vector3(4, 12, 4), Vector2(16, 48), 12.0, 2.0, Vector3(0, -6, 0)],
+const PARTS := { # picture layout: size in 1/16 blocks (w, h, d) and uv corner
+	"head": [Vector3(8, 8, 8), Vector2(0, 0)],
+	"torso": [Vector3(8, 12, 4), Vector2(16, 16)],
+	"arm_r": [Vector3(4, 12, 4), Vector2(40, 16)],
+	"arm_l": [Vector3(4, 12, 4), Vector2(32, 48)],
+	"leg_r": [Vector3(4, 12, 4), Vector2(0, 16)],
+	"leg_l": [Vector3(4, 12, 4), Vector2(16, 48)],
 }
-const S := 1.8 / 32.0
-var limb := {}
+const S := Figure.S
+enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY} ## the numbers sent over the network
+const NEAR := 40.0 ## blocks; further away the light mesh is drawn
+const PIVOT := Vector3(0, 0.95, 0) ## the body tips around this point when swimming and flying
+
+var look := {}
+var layers := true ## false for pictures painted before layers existed
+var gear := ["", "", ""]
 var mat: ShaderMaterial
-var phase := 0.0
-var swing := 0.0
-var gear := {}
-var hand: Node3D
+var skel := Skeleton3D.new()
+var near_mesh := MeshInstance3D.new()
+var far_mesh := MeshInstance3D.new()
+var visor: MeshInstance3D
+var hand := Node3D.new()
 var hand_id := "-"
-static var meshes := {}
+var fig: Figure
+var extra := {} ## bone name -> Vector3 of angles added on top, for acted scenes
+var swing := 0.0
+var distance := 0.0 ## from the viewer, set by whoever moves this person; far people move in fewer steps
+var _picture := ""
+var _mood := "calm"
+var background := false ## builds in another thread and changes clothes when it is ready; for other players
+var _png := PackedByteArray()
+var _job := ""
+static var _jobs := {}
+
+static var _figures := {}
+static var _pictures := {}
+static var _glass: StandardMaterial3D
 
 func _init() -> void:
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://shaders/skin.gdshader")
-	for k in PARTS:
-		var p: Array = PARTS[k]
-		var j := Node3D.new()
-		j.position = Vector3(p[3], p[2], 0) * S
-		add_child(j)
-		var m := MeshInstance3D.new()
-		if not meshes.has(k): meshes[k] = box(p[0], p[1])
-		m.mesh = meshes[k]
+	add_child(skel)
+	for i in Figure.BONES:
+		skel.add_bone(Figure.NAMES[i])
+		if Figure.PARENT[i] >= 0: skel.set_bone_parent(i, Figure.PARENT[i])
+	for m in [near_mesh, far_mesh]:
 		m.material_override = mat
-		m.position = p[4] * S
-		j.add_child(m)
-		limb[k] = j
-	hand = Node3D.new()
-	hand.position = Vector3(0, -9.5, -3) * S
-	limb.arm_r.add_child(hand)
-	set_skin(PackedByteArray())
+		skel.add_child(m)
+		m.skeleton = NodePath("..")
+	near_mesh.visibility_range_end = NEAR
+	far_mesh.visibility_range_begin = NEAR
+	far_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var at := BoneAttachment3D.new()
+	skel.add_child(at)
+	at.bone_name = "fore_r"
+	at.add_child(hand)
+	_blink = randf() * 5.0
+	_time = randf() * 60.0
+	_p.resize(Figure.BONES)
+	_s.resize(Figure.BONES)
 
-static func box(d: Vector3, uv: Vector2) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var e := d * 0.5 * S
-	var w := d.x; var h := d.y; var z := d.z
-	# faces: normal, top-left, top-right, bottom-right, bottom-left as seen from outside, uv rect. Front is -Z.
-	var f := [
-		[Vector3(0, 0, -1), Vector3(e.x, e.y, -e.z), Vector3(-e.x, e.y, -e.z), Vector3(-e.x, -e.y, -e.z), Vector3(e.x, -e.y, -e.z), Rect2(uv.x + z, uv.y + z, w, h)],
-		[Vector3(0, 0, 1), Vector3(-e.x, e.y, e.z), Vector3(e.x, e.y, e.z), Vector3(e.x, -e.y, e.z), Vector3(-e.x, -e.y, e.z), Rect2(uv.x + z * 2 + w, uv.y + z, w, h)],
-		[Vector3(1, 0, 0), Vector3(e.x, e.y, e.z), Vector3(e.x, e.y, -e.z), Vector3(e.x, -e.y, -e.z), Vector3(e.x, -e.y, e.z), Rect2(uv.x, uv.y + z, z, h)],
-		[Vector3(-1, 0, 0), Vector3(-e.x, e.y, -e.z), Vector3(-e.x, e.y, e.z), Vector3(-e.x, -e.y, e.z), Vector3(-e.x, -e.y, -e.z), Rect2(uv.x + z + w, uv.y + z, z, h)],
-		[Vector3(0, 1, 0), Vector3(e.x, e.y, e.z), Vector3(-e.x, e.y, e.z), Vector3(-e.x, e.y, -e.z), Vector3(e.x, e.y, -e.z), Rect2(uv.x + z, uv.y, w, z)],
-		[Vector3(0, -1, 0), Vector3(e.x, -e.y, -e.z), Vector3(-e.x, -e.y, -e.z), Vector3(-e.x, -e.y, e.z), Vector3(e.x, -e.y, e.z), Rect2(uv.x + z + w, uv.y, w, z)],
-	]
-	for q in f:
-		var r: Rect2 = q[5]
-		var uvs := [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]
-		for i in [0, 1, 2, 0, 2, 3]:
-			st.set_normal(q[0])
-			st.set_uv(uvs[i] / 64.0)
-			st.add_vertex(q[1 + i])
-	st.generate_tangents()
-	return st.commit()
+# ------------------------------------------------------------------ looks
+## Dresses this person from a Look. People with the same look share one mesh and one picture.
+func wear(o: Dictionary) -> void:
+	look = Look.fix(o)
+	layers = true
+	_mood = "calm"
+	_png = PackedByteArray()
+	if background and not _pictures.has(_look_key()): return _order(_png)
+	_paint()
+	_build()
 
+## A character picture: the look inside it brings the layers, older pictures are shown as painted.
 func set_skin(png: PackedByteArray) -> void:
-	var im := Image.new()
-	if png.is_empty() or im.load_png_from_buffer(png) != OK or im.get_width() != 128 or im.get_height() != 128: im = SkinArt.paint(SkinArt.random_look(7))
-	var t := ImageTexture.create_from_image(im)
-	mat.set_shader_parameter("skin", t)
-	mat.set_shader_parameter("skin_raw", t)
+	var key := str(hash(png))
+	_png = png
+	if key == _picture and not look.is_empty(): return
+	if background and png and not _pictures.has(key): return _order(png)
+	if not _pictures.has(key):
+		var r := SkinArt.open(png)
+		_keep(_pictures, key, [ImageTexture.create_from_image(r[0]), r[1], r[2]])
+	_show_picture(key)
+	look = _pictures[key][1]
+	layers = _pictures[key][2]
+	_build()
 
+## Changes the expression: calm, worried, sad, shocked, determined, asleep.
+func face(mood: String) -> void:
+	if mood == _mood or not layers: return
+	_mood = mood
+	_paint()
+
+func _look_key() -> String: return Look.bytes(look).hex_encode() + _mood
+
+func _paint() -> void:
+	var key := _look_key()
+	if not _pictures.has(key): _keep(_pictures, key, [ImageTexture.create_from_image(SkinArt.paint(look, _mood)), look, true])
+	_show_picture(key)
+
+func _show_picture(key: String) -> void:
+	_picture = key
+	for k in ["skin", "skin_raw"]: mat.set_shader_parameter(k, _pictures[key][0])
+
+static func _keep(store: Dictionary, key: String, v: Variant) -> void:
+	if store.size() > 80: store.clear() # people on screen keep what they use
+	store[key] = v
+
+## Helmet, suit and tank. Whatever they cover is left out of the mesh.
 func set_gear(head: String, body: String, back: String) -> void:
-	for k in gear: gear[k].queue_free()
-	gear.clear()
-	var solid := func(c: Color, rough := 0.5, alpha := 1.0) -> StandardMaterial3D:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(c, alpha)
-		m.roughness = rough
-		if alpha < 1.0: m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		return m
-	if head == "space_helmet":
-		var m := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = 7.4 * S; s.height = 14.4 * S; s.radial_segments = 20; s.rings = 12
-		m.mesh = s
-		m.material_override = solid.call(Color(0.65, 0.85, 1.0), 0.05, 0.28)
-		m.position = Vector3(0, 4, 0) * S
-		var ring := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.inner_radius = 4.6 * S; t.outer_radius = 6.6 * S
-		ring.mesh = t
-		ring.material_override = solid.call(Color(0.85, 0.87, 0.9))
-		ring.position.y = -4.4 * S
-		m.add_child(ring)
-		limb.head.add_child(m)
-		gear.head = m
-	elif head == "straw_hat":
-		var m := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 7.5 * S; c.bottom_radius = 8 * S; c.height = 1.0 * S
-		m.mesh = c
-		m.material_override = solid.call(Color(0.86, 0.72, 0.38), 1.0)
-		m.position.y = 8.2 * S
-		var top := MeshInstance3D.new()
-		var c2 := CylinderMesh.new()
-		c2.top_radius = 3.6 * S; c2.bottom_radius = 4.6 * S; c2.height = 4 * S
-		top.mesh = c2
-		top.material_override = m.material_override
-		top.position.y = 2 * S
-		m.add_child(top)
-		limb.head.add_child(m)
-		gear.head = m
-	if body == "space_suit":
-		var i := 0
-		for k in ["torso", "arm_r", "arm_l", "leg_r", "leg_l"]:
-			var m := MeshInstance3D.new()
-			var b := BoxMesh.new()
-			b.size = (PARTS[k][0] + Vector3(0.9, 0.2, 0.9)) * S
-			m.mesh = b
-			m.material_override = solid.call(Color(0.74, 0.77, 0.82) if i else Color(0.66, 0.69, 0.75), 0.7)
-			m.position = PARTS[k][4] * S
-			limb[k].add_child(m)
-			gear[k] = m
-			i += 1
-	if back == "oxygen_tank":
-		var m := MeshInstance3D.new()
-		var c := CapsuleMesh.new()
-		c.radius = 2.4 * S; c.height = 10 * S
-		m.mesh = c
-		m.material_override = solid.call(Color(0.95, 0.6, 0.2), 0.35)
-		m.position = Vector3(0, 6, 4.4) * S
-		limb.torso.add_child(m)
-		gear.back = m
+	if gear == [head, body, back] and fig: return
+	gear = [head, body, back]
+	if background and look.is_empty(): return # the picture comes next and brings the rest
+	_build()
+
+## Has a picture and a mesh made in another thread. People who look the same share one order.
+func _order(png: PackedByteArray) -> void:
+	_job = "%s|%s" % [hash(png) if png else Look.bytes(look).hex_encode() + str(layers), ",".join(gear)]
+	if _jobs.has(_job): return
+	var j := {"png": png, "look": look, "layers": layers, "gear": gear.duplicate()}
+	if _png.is_empty() and layers and not _pictures.has(_look_key()): j.paint = _look_key(); j.mood = _mood
+	j.task = WorkerThreadPool.add_task(Avatar._prepare.bind(j))
+	_jobs[_job] = j
+
+static func _prepare(j: Dictionary) -> void:
+	if j.png: j.picture = SkinArt.open(j.png)
+	elif j.has("paint"): j.picture = [SkinArt.paint(j.look, j.mood), j.look, true]
+	var o: Dictionary = j.picture[1] if j.png else j.look
+	var on: bool = j.picture[2] if j.png else j.layers
+	var a := Figure.new().setup(o, j.gear, on)
+	var b := Figure.new()
+	b.far = true
+	b.setup(o, j.gear, on)
+	j.key = "%s|%s|%s" % [Look.bytes(o).hex_encode(), ",".join(j.gear), on]
+	j.made = [a, a.arrays(), b.arrays()]
+
+func _collect() -> void:
+	for k in _jobs.keys():
+		var j: Dictionary = _jobs[k]
+		if not WorkerThreadPool.is_task_completed(j.task): continue
+		WorkerThreadPool.wait_for_task_completion(j.task)
+		_jobs.erase(k)
+		if j.has("picture"): _keep(_pictures, j.get("paint", str(hash(j.png))), [ImageTexture.create_from_image(j.picture[0]), j.picture[1], j.picture[2]])
+		_keep(_figures, j.key, [j.made[0], Figure.make(j.made[1]), Figure.make(j.made[2]), j.made[0].glass() if Figure.gear_kind(j.gear[0]) == "helmet" else null])
+	if _jobs.has(_job): return
+	_job = ""
+	if _png and str(hash(_png)) != _picture: set_skin(_png)
+	elif _png: _build()
+	else: wear(look)
+
+func _build() -> void:
+	if look.is_empty(): look = Look.DEFAULT.duplicate()
+	var key := "%s|%s|%s" % [Look.bytes(look).hex_encode(), ",".join(gear), layers]
+	if background and not _figures.has(key): return _order(PackedByteArray())
+	if not _figures.has(key):
+		var a := Figure.new().setup(look, gear, layers)
+		var b := Figure.new()
+		b.far = true
+		b.setup(look, gear, layers)
+		_keep(_figures, key, [a, a.mesh(), b.mesh(), a.glass() if Figure.gear_kind(gear[0]) == "helmet" else null])
+	var f: Array = _figures[key]
+	fig = f[0]
+	for i in Figure.BONES:
+		var p: Vector3 = fig.rest[i] - (fig.rest[Figure.PARENT[i]] if Figure.PARENT[i] >= 0 else Vector3.ZERO)
+		skel.set_bone_rest(i, Transform3D(Basis(), p * S))
+		skel.set_bone_pose_position(i, p * S)
+	skel.scale = Vector3.ONE * fig.d.tall
+	near_mesh.mesh = f[1]
+	far_mesh.mesh = f[2]
+	var sk := skel.create_skin_from_rest_transforms()
+	near_mesh.skin = sk
+	far_mesh.skin = sk
+	hand.position = Vector3(0, -fig.d.al * (1.0 - Figure.ELBOW) + 1.2, -fig.d.ad * 0.5) * S
+	if visor:
+		visor.get_parent().queue_free()
+		visor = null
+	if f[3]:
+		var at := BoneAttachment3D.new()
+		skel.add_child(at)
+		at.bone_name = "head"
+		visor = MeshInstance3D.new()
+		visor.mesh = f[3]
+		if _glass == null:
+			_glass = StandardMaterial3D.new()
+			_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_glass.albedo_color = Color(0.25, 0.5, 0.75, 0.22)
+			_glass.roughness = 0.05
+			_glass.rim_enabled = true
+			_glass.rim = 0.6
+		visor.material_override = _glass
+		visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		at.add_child(visor)
+
+## The right arm on its own with its sleeve, for the first-person view. The shoulder is at the origin.
+func arm() -> MeshInstance3D:
+	var f := Figure.new()
+	f.only_arm = true
+	f.setup(look, gear, layers)
+	var m := MeshInstance3D.new()
+	m.mesh = f.mesh()
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
 
 func hold(id: String) -> void:
 	if id == hand_id: return
@@ -171,19 +242,253 @@ static func held_mesh(id: String, size: float) -> MeshInstance3D:
 	m.material_override = mt
 	return m
 
-## anim: 0 stand, 1 walk, 2 run, 3 swim, 4 sit
-func animate(dt: float, anim: int, pitch: float) -> void:
-	var sp: float = [0.0, 8.5, 12.0, 6.0, 0.0][clampi(anim, 0, 4)]
-	phase += dt * sp
-	swing = maxf(0.0, swing - dt * 4.0)
-	var k := minf(1.0, dt * 12.0)
-	var a := sin(phase) * (0.65 if anim == 1 else (0.95 if anim == 2 else 0.4)) if sp > 0 else 0.0
-	var idle := sin(Time.get_ticks_msec() * 0.0015) * 0.03
-	var t := {"leg_r": a, "leg_l": -a, "arm_r": -a + idle, "arm_l": a - idle}
-	if anim == 4: t = {"leg_r": 1.45, "leg_l": 1.45, "arm_r": 0.9, "arm_l": 0.9}
-	elif hand_id not in ["", "-"]: t.arm_r = t.arm_r * 0.5 + 0.35
-	if swing > 0: t.arm_r += sin(swing * PI) * 1.5
-	for n in t: limb[n].rotation.x = lerp_angle(limb[n].rotation.x, t[n], k)
-	limb.arm_r.rotation.z = -0.04 - absf(idle)
-	limb.arm_l.rotation.z = 0.04 + absf(idle)
-	limb.head.rotation.x = lerpf(limb.head.rotation.x, clampf(pitch, -1.2, 1.2), k)
+# ------------------------------------------------------------------ movement
+# Angles: +x swings a hanging limb forward, -x leans a standing body forward, +z moves a hanging limb to the person's right.
+var phase := 0.0
+var _time := 0.0
+var _blink := 0.0
+var _p := PackedVector3Array() ## angles on land
+var _s := PackedVector3Array() ## angles in water
+var _move := 0.0
+var _run := 0.0
+var _air := 0.0
+var _swim := 0.0
+var _sit := 0.0
+var _crouch := 0.0
+var _fly := 0.0
+var _prone := 0.0
+var _tilt := 0.0
+var _dive := 0.0
+var _vel := Vector3.ZERO
+var _head := Vector2.ZERO
+var _turn := 0.0
+var _dip := 0.0
+var _step := 0.0
+var _hold := 0.0
+var _cape := Vector2.ZERO ## swing angle and speed of whatever hangs down the back
+var _side := Vector2.ZERO
+var _owed := 0.0
+var _skip := 0
+
+static func near(a: float, b: float, rate: float, dt: float) -> float: return lerpf(a, b, 1.0 - exp(-rate * dt))
+
+## anim is one of the numbers above. more: vel, speed in this body's own frame; head, how far the head is turned from the
+## body; turn, how fast the body turns.
+func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
+	if _job: _collect()
+	if fig == null: return
+	_owed += dt
+	_skip += 1
+	if distance > 40.0 and _skip % (2 if distance < 70.0 else 4): return
+	dt = minf(_owed, 0.1)
+	_owed = 0.0
+	_time += dt
+	var v: Vector3 = more.get("vel", [Vector3.ZERO, Vector3(0, 0, -4.4), Vector3(0, 0, -6), Vector3(0, 0, -2.6), Vector3.ZERO, Vector3.ZERO, Vector3(0, -2, 0), Vector3(0, 0, -3), Vector3.ZERO][clampi(anim, 0, 8)])
+	var fell := _vel.y
+	_vel = _vel.lerp(v, 1.0 - exp(-14.0 * dt))
+	var flat := Vector2(_vel.x, _vel.z)
+	var speed := flat.length()
+	var wet := anim in [SWIM, DIVE]
+	var land := anim in [STAND, WALK, RUN, CROUCH]
+	if land and _air > 0.5 and fell < -4.0: _dip = clampf(-fell * 0.055, 0.25, 0.9)
+	_dip = near(_dip, 0.0, 7.0, dt)
+	_move = near(_move, clampf(speed / 1.6, 0, 1) if land else 0.0, 12, dt)
+	_run = near(_run, smoothstep(4.7, 5.8, speed) if land else 0.0, 7, dt)
+	_air = near(_air, 1.0 if anim == AIR else 0.0, 13, dt)
+	_swim = near(_swim, 1.0 if wet else 0.0, 6, dt)
+	_sit = near(_sit, 1.0 if anim == SIT else 0.0, 14, dt)
+	_crouch = near(_crouch, 1.0 if anim == CROUCH else 0.0, 13, dt)
+	_fly = near(_fly, 1.0 if anim == FLY else 0.0, 7, dt)
+	_hold = near(_hold, 0.0 if hand_id in ["", "-"] else 1.0, 12, dt)
+	_turn = near(_turn, more.get("turn", 0.0), 12, dt)
+	_head = Vector2(near(_head.x, clampf(pitch, -1.35, 1.35), 22, dt), near(_head.y, clampf(more.get("head", 0.0), -1.35, 1.35), 22, dt))
+	_p.fill(Vector3.ZERO)
+	var lift := 0.0 # whole body, in units
+	var back := 0.0
+	var on_land := 1.0 - _air
+	var dirf := 1.0
+	if speed > 0.3: dirf = clampf(-_vel.z / speed * 1.4, -1, 1)
+	var dirs := clampf(_vel.x / maxf(speed, 0.3), -1, 1) * _move
+
+	# ---- walking and running: one cycle is two steps, and its length follows the speed
+	var long := lerpf(lerpf(1.15, 2.1, clampf(speed / 4.4, 0, 1)), 3.0, _run)
+	phase = fposmod(phase + speed * dt / long * TAU * (1.0 if dirf > -0.2 else -1.0), TAU * 4.0)
+	var gait := _move * (1.0 - _air * 0.75)
+	var amp := lerpf(lerpf(0.4, 0.62, clampf(speed / 4.4, 0, 1)), 0.92, _run) * gait * lerpf(1.0, 0.7, _crouch)
+	for i in 2:
+		var leg := Figure.LEG_R if i == 0 else Figure.LEG_L
+		var arm_ := Figure.ARM_R if i == 0 else Figure.ARM_L
+		var out := 1.0 if i == 0 else -1.0
+		var a := phase + (0.0 if i == 0 else PI)
+		var s := sin(a)
+		var c := cos(a)
+		var bend := maxf(0.0, c) # the leg that is moving forward lifts its foot
+		_p[leg] = Vector3(s * amp * absf(dirf) + 0.12 * _run * gait, 0, s * amp * 0.55 * dirs + out * 0.02)
+		_p[leg + 1].x = -(0.08 + bend * lerpf(0.85, 1.65, _run) + maxf(0.0, -s) * 0.25 * _run) * gait
+		_p[arm_] = Vector3(-s * lerpf(0.5, 0.95, _run) * gait + sin(_time * 0.9 + i) * 0.025, 0, out * (0.09 + sin(_time * 1.7) * 0.012 + 0.05 * _run))
+		_p[arm_ + 1].x = 0.12 + lerpf(0.2 + 0.25 * maxf(0.0, -s), 1.45 + 0.2 * -s, _run) * gait
+	var sw := sin(phase) * gait
+	_p[Figure.HIPS] = Vector3(0, sw * 0.1, cos(phase) * 0.035 * gait + sin(_time * 0.45) * 0.012)
+	_p[Figure.TORSO] = Vector3(-0.03 * gait - 0.2 * _run * dirf + sin(_time * 1.7) * 0.012, -sw * 0.24, -dirs * 0.06 - cos(phase) * 0.03 * gait)
+	# little steps while turning on the spot
+	var turning := clampf(absf(_turn) * 0.35, 0, 1) * (1.0 - _move) * on_land
+	_step += dt * 11.0 * signf(_turn if _turn != 0 else 1.0)
+	for i in 2:
+		var u := maxf(0.0, sin(_step + i * PI)) * turning
+		_p[Figure.LEG_R + i * 2].x += u * 0.42
+		_p[Figure.SHIN_R + i * 2].x -= u * 0.8
+	# ---- crouching and landing
+	var low := maxf(_crouch, _dip * on_land * 0.8)
+	if low > 0.001:
+		for i in 2:
+			_p[Figure.LEG_R + i * 2].x += 1.0 * low
+			_p[Figure.SHIN_R + i * 2].x -= 1.6 * low
+			_p[Figure.ARM_R + i * 2].x += 0.35 * low
+			_p[Figure.FORE_R + i * 2].x += 0.35 * low
+		_p[Figure.TORSO].x -= 0.42 * low
+	# ---- in the air
+	if _air > 0.001:
+		var fall := clampf(-_vel.y / 14.0, -0.6, 1.0)
+		var flap := sin(_time * 13.0) * 0.12 * maxf(0.0, fall)
+		var pose := {Figure.LEG_R: Vector3(lerpf(0.8, 0.3, maxf(0, fall)), 0, 0.06), Figure.SHIN_R: Vector3(lerpf(-1.15, -0.55, maxf(0, fall)), 0, 0), Figure.LEG_L: Vector3(-0.22, 0, -0.08), Figure.SHIN_L: Vector3(-0.5, 0, 0),
+			Figure.ARM_R: Vector3(0.2 - 0.5 * minf(0, fall), 0, 0.4 + 1.15 * maxf(0, fall) + flap), Figure.FORE_R: Vector3(0.45, 0, 0), Figure.ARM_L: Vector3(-0.15 - 0.5 * minf(0, fall), 0, -0.4 - 1.15 * maxf(0, fall) - flap), Figure.FORE_L: Vector3(0.45, 0, 0), Figure.TORSO: Vector3(-0.1, 0, 0)}
+		for b in pose: _p[b] = _p[b].lerp(pose[b], _air)
+	# ---- creative flight
+	if _fly > 0.001:
+		var fast := clampf(speed / 26.0, 0, 1)
+		var pose := {Figure.LEG_R: Vector3(0.12 + sin(_time * 1.3) * 0.05, 0, 0.05), Figure.SHIN_R: Vector3(-0.35, 0, 0), Figure.LEG_L: Vector3(-0.05 - sin(_time * 1.3) * 0.05, 0, -0.05), Figure.SHIN_L: Vector3(-0.15, 0, 0),
+			Figure.ARM_R: Vector3(-0.35 * fast, 0, 0.35 - 0.1 * fast), Figure.FORE_R: Vector3(0.25, 0, 0), Figure.ARM_L: Vector3(-0.35 * fast, 0, -0.35 + 0.1 * fast), Figure.FORE_L: Vector3(0.25, 0, 0), Figure.TORSO: Vector3.ZERO, Figure.HIPS: Vector3.ZERO}
+		for b in pose: _p[b] = _p[b].lerp(pose[b], _fly)
+	# ---- sitting
+	if _sit > 0.001:
+		var pose := {Figure.LEG_R: Vector3(1.5, 0, 0.08), Figure.SHIN_R: Vector3(-1.4, 0, 0), Figure.LEG_L: Vector3(1.5, 0, -0.08), Figure.SHIN_L: Vector3(-1.4, 0, 0), Figure.ARM_R: Vector3(0.6, 0, 0.1), Figure.FORE_R: Vector3(0.85, 0, 0),
+			Figure.ARM_L: Vector3(0.6, 0, -0.1), Figure.FORE_L: Vector3(0.85, 0, 0), Figure.TORSO: Vector3(0.04 + sin(_time * 1.7) * 0.012, 0, 0), Figure.HIPS: Vector3.ZERO}
+		for b in pose: _p[b] = _p[b].lerp(pose[b], _sit)
+	# feet stay on the ground: the hips ride on whichever leg reaches lower
+	var l1: float = fig.d.ll * Figure.ELBOW
+	var l2: float = fig.d.ll - l1
+	var reach := -99.0
+	var fz := 0.0
+	for leg in [Figure.LEG_R, Figure.LEG_L]:
+		var a := _p[leg].x
+		var k := a + _p[leg + 1].x
+		reach = maxf(reach, (l1 * cos(a) + l2 * cos(k)) * cos(_p[leg].z))
+		fz += (l1 * sin(a) + l2 * sin(k)) * 0.5
+	# at a run there is a moment with both feet off the ground instead
+	lift += lerpf(reach - l1 - l2, -0.6 + 1.1 * absf(sin(phase)), _run * _move) * (1.0 - maxf(maxf(_air, _fly), maxf(_swim, _sit)))
+	back += fz * low * (1.0 - _swim) * (1.0 - _sit)
+	lift = lerpf(lift, 8.0 - l1 - l2, _sit)
+
+	# ---- holding and swinging
+	swing = maxf(0.0, swing - dt * 4.5)
+	_p[Figure.ARM_R].x = lerpf(_p[Figure.ARM_R].x, _p[Figure.ARM_R].x * 0.55 + 0.28, _hold * (1.0 - _sit))
+	_p[Figure.FORE_R].x += 0.45 * _hold * (1.0 - _run) * (1.0 - _sit)
+
+	# ---- swimming
+	var tip := -clampf(speed / 30.0, 0, 1) * 1.1 * _fly * dirf
+	var rollz := 0.0
+	if _swim > 0.001:
+		var go := _vel.length()
+		var ahead := -_vel.z > -0.4 or _vel.y > 1.0
+		_dive = near(_dive, 1.0 if anim == DIVE else 0.0, 5, dt)
+		_prone = near(_prone, smoothstep(0.7, 2.2, maxf(speed, _vel.y)) if ahead else 0.0, 4.5, dt)
+		var climb := atan2(_vel.y, maxf(speed, 0.4)) if _dive > 0.5 else 0.12
+		_tilt = near(_tilt, -(PI * 0.5 - clampf(climb, -1.3, 1.45)) * _prone - 0.12 * (1.0 - _prone), 6, dt)
+		tip = lerpf(tip, _tilt, _swim)
+		rollz = _water(dt, go) * _swim
+	else:
+		_prone = 0.0
+		_tilt = 0.0
+
+	# ---- head and shoulders share a look to the side
+	var ph := _head.x - _p[Figure.TORSO].x * (1.0 - _swim) - tip
+	_p[Figure.TORSO].y += _head.y * 0.22
+	_s[Figure.TORSO].y += _head.y * 0.1
+	var hx := clampf(ph, -1.3, 1.15)
+	_p[Figure.HEAD] = Vector3(hx, _head.y * 0.78 + sw * 0.14, 0)
+	_s[Figure.HEAD] = Vector3(hx, _head.y * 0.9, 0)
+
+	# ---- whatever hangs loose lags behind
+	var hang := clampf(0.05 + speed * 0.13 * maxf(0.0, dirf) - _vel.y * 0.07 * (_air + _swim * 0.6), -0.05, 2.1) + sin(_time * 1.3) * 0.02
+	hang = lerpf(hang, 0.35 + sin(_time * 1.9) * 0.14, _swim)
+	if _sit > 0.5: hang = 0.0
+	var n := ceili(dt / 0.02)
+	for i in n:
+		var h := dt / n
+		_cape.y += ((hang + absf(sw) * 0.05 - _cape.x) * 70.0 - _cape.y * 10.0) * h
+		_cape.x += _cape.y * h
+		_side.y += ((clampf(_turn * 0.09, -0.5, 0.5) - _side.x) * 60.0 - _side.y * 9.0) * h
+		_side.x += _side.y * h
+	var lean := _p[Figure.TORSO].x * (1.0 - _swim)
+	var loose := {Figure.CAPE: Vector3(-_cape.x * 0.75 - lean, 0, _side.x), Figure.CAPE2: Vector3(-_cape.x * 0.5 + _cape.y * 0.05, 0, _side.x * 0.7),
+		Figure.HAIR: Vector3(-_cape.x * 0.45 - minf(0.0, hx + lean) * 0.75, 0, _side.x * 0.9 - _p[Figure.HEAD].y * 0.05), Figure.HAIR2: Vector3(-_cape.x * 0.3 + _cape.y * 0.05, 0, _side.x * 0.7)}
+	for b in loose:
+		_p[b] = loose[b]
+		_s[b] = loose[b]
+	for leg in 2: # coat tails are pushed by the thighs
+		_p[Figure.COAT_R + leg].x = maxf(_p[Figure.LEG_R + leg * 2].x, -0.1) * 0.85 - _cape.x * 0.1
+		_s[Figure.COAT_R + leg].x = maxf(_s[Figure.LEG_R + leg * 2].x, -0.1) * 0.85 - _cape.x * 0.1
+	_p[Figure.COAT_B].x = minf(minf(_p[Figure.LEG_R].x, _p[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
+	_s[Figure.COAT_B].x = minf(minf(_s[Figure.LEG_R].x, _s[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
+
+	# ---- write it to the skeleton
+	for b in Figure.BONES:
+		var q := Quaternion.from_euler(_p[b])
+		if _swim > 0.001: q = q.slerp(Quaternion.from_euler(_s[b]), _swim)
+		if not extra.is_empty() and extra.has(Figure.NAMES[b]): q *= Quaternion.from_euler(extra[Figure.NAMES[b]])
+		if swing > 0.0:
+			var hit := sin(swing * PI)
+			if b == Figure.ARM_R: q = Quaternion.from_euler(Vector3(hit * 1.35, 0, -hit * 0.25)) * q
+			elif b == Figure.FORE_R: q *= Quaternion(Vector3.RIGHT, hit * 0.35)
+			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, sin(swing * TAU) * 0.16)
+		skel.set_bone_pose_rotation(b, q)
+	var hip: Vector3 = fig.rest[Figure.HIPS]
+	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
+	var tb := Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz)
+	var bob := Vector3(0, sin(_time * 2.1) * 0.05 * (1.0 - _prone) * _swim + sin(_time * 1.4) * 0.06 * _fly, 0)
+	skel.transform = Transform3D(tb.scaled(Vector3.ONE * fig.d.tall), PIVOT - tb * PIVOT + bob + Vector3(0, 0.12 * _swim * _prone * (1.0 - _dive), 0))
+
+	# ---- eyes
+	_blink -= dt
+	if _blink < 0.0: _blink = 2.2 + randf() * 3.6
+	mat.set_shader_parameter("blink", clampf(1.0 - absf(_blink - 0.09) / 0.09, 0, 1) if layers and _mood != "asleep" and distance < 12.0 else 0.0)
+
+## Smooth path through angles spread evenly over one stroke.
+static func keys(k: Array, t: float) -> float:
+	var n := k.size()
+	var x := fposmod(t, 1.0) * n
+	var i := int(x)
+	return cubic_interpolate(k[i % n], k[(i + 1) % n], k[(i + n - 1) % n], k[(i + 2) % n], x - i)
+
+var _stroke := 0.0
+## Fills _s: treading water, front crawl at the surface, breaststroke below it, and dolphin kicks at a sprint.
+func _water(dt: float, go: float) -> float:
+	_s.fill(Vector3.ZERO)
+	var fast := smoothstep(4.0, 5.0, go) * _dive * _prone
+	_stroke = fposmod(_stroke + dt * lerpf(0.62, lerpf(0.42 + go * 0.12, lerpf(0.34 + go * 0.07, 1.25, fast), _dive), _prone), 1000.0)
+	var t := _stroke
+	var a := t * TAU
+	for i in 2:
+		var out := 1.0 if i == 0 else -1.0
+		var leg := Figure.LEG_R + i * 2
+		var arm_ := Figure.ARM_R + i * 2
+		var h := a + i * PI
+		# treading: hands scull in flat circles, legs pedal
+		var tread := [Vector3(0.45 + 0.3 * cos(a * 1.5 + i * 0.6), 0, out * (0.85 + 0.28 * sin(a * 1.5))), Vector3(0.75 + 0.25 * sin(a * 1.5), 0, 0), Vector3(0.5 + 0.4 * sin(h), 0, out * 0.2), Vector3(-0.95 - 0.5 * cos(h), 0, 0)]
+		# crawl: one arm reaches while the other pulls, legs flutter
+		var pull := fposmod(h, TAU)
+		var kick := sin(a * 3.0 + i * PI)
+		var crawl := [Vector3(PI - pull, 0, out * 0.1 * sin(pull)), Vector3(0.12 + 1.15 * maxf(0.0, -sin(pull)) + 0.35 * maxf(0.0, sin(pull)), 0, 0), Vector3(0.05 + 0.3 * kick, 0, out * 0.04), Vector3(-0.18 - 0.22 * maxf(0.0, -kick), 0, 0)]
+		# breaststroke: glide, pull, tuck, kick
+		var breast := [Vector3(keys([3.0, 3.0, 2.3, 1.2, 0.95, 2.3], t), 0, out * keys([0.03, 0.08, 0.85, 0.95, 0.2, 0.05], t)), Vector3(keys([0.05, 0.05, 0.25, 0.9, 1.9, 0.9], t), 0, 0),
+			Vector3(keys([0.0, 0.0, 0.02, 0.3, 0.95, 0.4], t), 0, out * keys([0.03, 0.03, 0.05, 0.25, 0.55, 0.5], t)), Vector3(keys([-0.05, -0.05, -0.1, -0.8, -1.75, -0.5], t), 0, 0)]
+		var wave := sin(a - 1.1)
+		var dolphin := [Vector3(3.02 + 0.08 * sin(a), 0, -out * 0.1), Vector3(0.05, 0, 0), Vector3(0.05 + 0.38 * wave, 0, out * 0.02), Vector3(-0.3 - 0.35 * sin(a - 2.0), 0, 0)]
+		var bones := [arm_, arm_ + 1, leg, leg + 1]
+		for j in 4:
+			# whole turns are mixed as rotations, so an arm never spins the long way round
+			var q := Quaternion.from_euler(crawl[j]).slerp(Quaternion.from_euler(breast[j]).slerp(Quaternion.from_euler(dolphin[j]), fast), _dive)
+			_s[bones[j]] = Quaternion.from_euler(tread[j]).slerp(q, _prone).get_euler()
+	_s[Figure.TORSO].x = 0.12 * sin(a) * fast * _prone + 0.08 * _prone
+	_s[Figure.HIPS].x = -0.12 * sin(a - 0.6) * fast * _prone
+	return sin(a) * 0.34 * _prone * (1.0 - _dive)
