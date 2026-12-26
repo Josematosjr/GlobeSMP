@@ -1156,6 +1156,11 @@ PackedByteArray GlobeWorld::sky_image(int w, int h) const {
 					size_t i = size_t(y) * w + x;
 					int l = g->far_sample(int(int64_t(x) * g->W / w), int(int64_t(y) * g->D / h), 0, hh, o + i * 3);
 					o[n * 3 + i] = uint8_t(clampf(hh, 1, 255));
+					if (g->kind == SKY && hh > CLOUD_HI) { // its woods in the colour of their crowns
+						const BiomeDef &b = g->biomes[globe::sky_biome(*g, int(int64_t(x) * g->W / w), int(int64_t(y) * g->D / h), false)];
+						const float woods = std::min(0.88f, b.giant * 0.6f + b.canopy * 13.0f);
+						if (b.giant_leaves && woods > 0.15f) { const BlockDef &l = REG[b.giant_leaves]; const float leaf[3] = { float(l.r), float(l.g), float(l.b) }; for (int j = 0; j < 3; j++) o[i * 3 + j] = uint8_t(lerpf(o[i * 3 + j], leaf[j] * 0.95f, woods)); }
+					}
 					o[n * 4 + i] = uint8_t(std::min(255, l * 17));
 					if (g->kind == SKY && hh <= CLOUD_HI) { // the sea of clouds, in wide soft bands of lavender and rose
 						const float u = 6.2831853f * x / w, v = 3.1415927f * y / h;
@@ -1167,6 +1172,26 @@ PackedByteArray GlobeWorld::sky_image(int w, int h) const {
 				}
 		});
 	for (auto &t : ts) t.join();
+	if (g->kind == SKY) { // a pixel stands for a hundred blocks: without this every pond and grove becomes a speck
+		const std::vector<uint8_t> was(o, o + n * 4);
+		auto land = [&](size_t i) { return was[n * 3 + i] > CLOUD_HI; };
+		for (int y = 1; y < h - 1; y++)
+			for (int x = 0; x < w; x++) {
+				const size_t i = size_t(y) * w + x;
+				int sum[3] = {}, many = 0, same = 0, high = 0;
+				const int me = land(i);
+				for (int k = 0; k < 9; k++) same += land(size_t(y + k / 3 - 1) * w + imod(x + k % 3 - 1, w)) == me;
+				const int want = same <= 3 ? !me : me; // the odd one out joins the others
+				for (int k = 0; k < 9; k++) {
+					const size_t j = size_t(y + k / 3 - 1) * w + imod(x + k % 3 - 1, w);
+					if (land(j) != want) continue;
+					many++; high += was[n * 3 + j];
+					for (int c = 0; c < 3; c++) sum[c] += was[j * 3 + c];
+				}
+				for (int c = 0; c < 3; c++) o[i * 3 + c] = uint8_t(sum[c] / many);
+				o[n * 3 + i] = uint8_t(high / many);
+			}
+	}
 	std::vector<float> sum(n, 0.0f);
 	for (const auto &b : g->builders)
 		b->lights(*g, [&](int x, int z, int l) { if (z >= 0 && z < g->D) sum[size_t(int64_t(z) * h / g->D) * w + size_t(int64_t(x) * w / g->W)] += l; });

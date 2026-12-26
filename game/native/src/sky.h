@@ -51,7 +51,7 @@ struct SkyCol {
 // ---------------------------------------------------------------- the upper land
 inline float sky_raw(const Generator &g, double x, double z) {
 	const float pole = 1.0f - smooth(300.0f, 1500.0f, float(std::min(z, g.D - z))); // open clouds at both ends of the world
-	return g.n2(x, z, 8192, 1601) * 0.85f + g.n2(x, z, 2048, 1602) * 0.40f + g.n2(x, z, 512, 1603) * 0.13f + g.n2(x, z, 128, 1604) * 0.040f + g.n2(x, z, 32, 1605) * 0.010f + 0.17f - pole * 1.5f;
+	return g.n2(x, z, 32768, 2230) * 0.75f + g.n2(x, z, 8192, 1601) * 0.85f + g.n2(x, z, 2048, 1602) * 0.40f + g.n2(x, z, 512, 1603) * 0.13f + g.n2(x, z, 128, 1604) * 0.040f + g.n2(x, z, 32, 1605) * 0.010f + 0.17f - pole * 1.5f;
 }
 // Here and there a wide shaft goes right through the land, down to the clouds. At most one per cell of SKY_WELL blocks, well inside it.
 struct SkyWell { bool on = false; double x = 0, z = 0; float R = 0; };
@@ -100,11 +100,18 @@ inline SkyMix sky_pick(const std::vector<uint8_t> &list, float at) {
 	else if (f > 0.85f && i < n - 1) { m.b = list[i + 1]; m.to = 0.5f - (1 - f) / 0.3f; }
 	return m;
 }
+// Whole regions of the world lean to one kind of landscape. What runs over the end of the list comes back in, so no kind gets more than its share.
+// These numbers and the one of the coast are chosen so that the land around the ruins (41000 to 43000, 40800 to 44700) stays as it was drawn.
+inline float sky_region(const Generator &g, double x, double z, uint32_t salt, float at) {
+	at = clampf(at, 0.0f, 0.999f) + g.n2(x, z, 32768, salt) * 1.1f;
+	at = std::fabs(at);
+	return at > 0.999f ? std::max(0.0f, 1.998f - at) : at;
+}
 inline SkyMix sky_lowland(const Generator &g, double x, double z) {
 	const double wx = x + g.n2(x, z, 128, 1645) * 50.0, wz = z + g.n2(x, z, 128, 1646) * 50.0;
-	return sky_pick(g.sky_zone[SZ_LOWLAND], g.n2(wx, wz, 4096, 1641) * 0.95f + g.n2(wx, wz, 1024, 1642) * 0.35f + 0.5f);
+	return sky_pick(g.sky_zone[SZ_LOWLAND], sky_region(g, wx, wz, 2554, g.n2(wx, wz, 4096, 1641) * 0.95f + g.n2(wx, wz, 1024, 1642) * 0.35f + 0.5f));
 }
-inline SkyMix sky_highland(const Generator &g, double x, double z) { return sky_pick(g.sky_zone[SZ_HIGHLAND], g.n2(x, z, 4096, 1643) * 1.3f + g.n2(x, z, 512, 1644) * 0.15f + 0.5f); }
+inline SkyMix sky_highland(const Generator &g, double x, double z) { return sky_pick(g.sky_zone[SZ_HIGHLAND], sky_region(g, x, z, 1944, g.n2(x, z, 4096, 1643) * 1.3f + g.n2(x, z, 512, 1644) * 0.15f + 0.5f)); }
 inline void sky_blend(const Generator &g, const SkyMix &m, float w, float *L) {
 	if (w <= 0) return;
 	for (int k = 0; k < L_N; k++) L[k] += w * lerpf(g.biomes[m.a].land[k], g.biomes[m.b].land[k], m.to);
@@ -343,9 +350,9 @@ inline void sky_low(const Generator &g, int x, int z, SkyCol &c) {
 	if (g.sky_zone[SZ_BELOW].empty()) return;
 	const float base = sky_deep(g, fx, fz), n64 = g.n2(fx, fz, 64, 1207), n32 = g.n2(fx, fz, 32, 1208);
 	const double wx = fx + g.n2(fx, fz, 128, 1203) * 50.0, wz = fz + g.n2(fx, fz, 128, 1204) * 50.0;
-	const float rise = 1.0f - std::fabs(g.n2(wx, wz, 4096, 1703) * 0.78f + g.n2(wx, wz, 1024, 1704) * 0.36f) * 3.6f;
+	const float rise = 1.0f - std::fabs(g.n2(wx, wz, 4096, 1703) * 0.78f + g.n2(wx, wz, 1024, 1704) * 0.36f) * 4.7f;
 	const float range = g.sky_zone[SZ_BELOW_RANGE].empty() ? 0 : smooth(0.2f, 0.85f, rise), shore = g.sky_zone[SZ_BELOW_SHORE].empty() ? 0 : (1 - smooth(27.0f, 32.0f, base + n64 * 2)) * (1 - range);
-	const SkyMix m = sky_pick(g.sky_zone[SZ_BELOW], g.n2(wx, wz, 4096, 1201) * 0.95f + g.n2(wx, wz, 1024, 1202) * 0.35f + 0.5f);
+	const SkyMix m = sky_pick(g.sky_zone[SZ_BELOW], sky_region(g, wx, wz, 2447, g.n2(wx, wz, 4096, 1201) * 0.95f + g.n2(wx, wz, 1024, 1202) * 0.35f + 0.5f));
 	c.low_biome = uint8_t(range > 0.4f ? g.sky_zone[SZ_BELOW_RANGE][0] : (shore > 0.5f ? g.sky_zone[SZ_BELOW_SHORE][0] : m.a));
 	float L[L_N] = {};
 	sky_blend(g, m, std::max(0.0f, 1 - range - shore), L);
