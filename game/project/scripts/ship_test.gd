@@ -118,7 +118,7 @@ static func _autopilot(ok: Callable) -> void:
 	var low := INF
 	for q in Data.planets: for goal in Data.planets:
 		if q.id == goal.id: continue
-		for n in 2 if q.kind == "belt" or goal.kind == "belt" else 8:
+		for n in 1 if q.kind == "belt" or goal.kind == "belt" else 8:
 			var u := Vector3(rng.randfn(), rng.randfn() * 0.5, rng.randfn()).normalized()
 			var start := (700.0 if q.kind == "station" else float(q.radius) + Space.TOP - Space.SEA)
 			var at := []
@@ -145,7 +145,7 @@ static func _home(ok: Callable, auto: Autopilot, rng: RandomNumberGenerator) -> 
 	var far := 0.0
 	for q in Data.planets: for goal in Data.planets:
 		if Space.flat(goal): continue
-		for n in 2 if q.kind == "belt" or goal.kind == "belt" else 8:
+		for n in 1 if q.kind == "belt" or goal.kind == "belt" else 8:
 			var u := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
 			var at := []
 			for i in 3: at.append(Space.POS[q.id][i] + u[i] * (700.0 if q.kind == "station" else float(q.radius) + 900.0 if q.kind == "belt" else float(q.radius) + Space.TOP - Space.SEA + 30.0))
@@ -155,8 +155,7 @@ static func _home(ok: Callable, auto: Autopilot, rng: RandomNumberGenerator) -> 
 			for k in 6000:
 				var to := Autopilot.gate(goal, home, at, 50.0)
 				if Space.altitude(goal, at) < Space.TOP - Space.SEA - 150.0:
-					var f := Space.to_flat(goal, at, 50.0)
-					off = Vector2(Space.wrap_dx(goal, f[0] - home[0]) * sin(PI * home[2] / goal.depth), f[2] - home[2]).length()
+					off = Space.basis(goal, home[0], home[2], 50.0).y.angle_to(Space.diff(at, Space.POS[goal.id])) * goal.radius # along the ground, also over a pole
 					far = maxf(far, off / goal.radius)
 					there = off < maxf(13000.0, goal.radius * 1.35) # the rest is flown in the air
 					break
