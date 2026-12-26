@@ -278,6 +278,13 @@ func _roster() -> void:
 	for pl in Data.planets: lands[pl.id] = pl.get("biomes", []).map(func(o): return o.id)
 	var wrong := []
 	var heavy := []
+	for k in Data.animals: # 700 triangles, 900 with a plain form for far away, one giant of the sea 1,300 (LIMITS.md)
+		if k.id.begins_with("t_"): continue
+		var sh: BeastShapes = MonsterShapes.of(k).build(k)
+		var far: int = sh.s.far_tris()
+		var giant: bool = k.id == "blue_whale"
+		var most: int = 4000 if Creatures.huge(k) else 700 if far == sh.s.tris else 1300 if giant else 900
+		if sh.s.tris > most or (far < sh.s.tris and far > (800 if Creatures.huge(k) else 400 if giant else 350)): heavy.append("%s %d, far %d" % [k.id, sh.s.tris, far])
 	var quick := []
 	var same := []
 	for k in Data.animals:
@@ -286,8 +293,6 @@ func _roster() -> void:
 		for q in k.drops: if not (Data.items.has(q.item) or not Data.item(q.item).is_empty()): wrong.append("%s: %s" % [k.id, q.item])
 		if not k.has("glare") and not k.has("colors"): continue
 		if k.temper != "shy" and k.group != "herd" and k.drops.is_empty(): wrong.append("%s leaves nothing" % k.id)
-		var sh: BeastShapes = MonsterShapes.of(k).build(k)
-		if sh.s.tris > (4000 if Creatures.huge(k) else 700): heavy.append("%s %d" % [k.id, sh.s.tris])
 		var worst := 0.0 # health a second, for somebody who just stands there
 		for a in k.attacks:
 			worst = maxf(worst, float(a.hit) / (float(a.wind) + float(a.rest)))
