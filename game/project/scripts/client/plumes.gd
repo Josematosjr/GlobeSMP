@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_to_group("quality")
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/plume.gdshader")
+	m.shader = preload("res://shaders/puffs.gdshader")
 	m.render_priority = 5
 	material_override = m
 	custom_aabb = AABB(Vector3.ONE * -1e6, Vector3.ONE * 2e6) # moved by the shader
