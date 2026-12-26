@@ -24,8 +24,16 @@ static func run(ok: Callable, tree: SceneTree) -> void:
 	ok.call("every shot does something that exists", bad.is_empty(), str(bad))
 	for k in FightMoves.ROWS:
 		if not FightMoves.STANCE.has(k): bad.append(k)
-		for m in range(Arms.ONE, Arms.SWEEP + 1): if not FightMoves.BLOWS.has(FightMoves.blow(k, m)) or not FightMoves.OWN.has(FightMoves.blow(k, m)) or FightMoves.long(k, m) <= FightMoves.wind(k, m): bad.append("%s %d" % [k, m])
-	ok.call("every kind of weapon has a stance and six blows", bad.is_empty(), str(bad))
+		for m in range(Arms.ONE, Arms.SWEEP + 1) + [Arms.HEAVY]: if not FightMoves.BLOWS.has(FightMoves.blow(k, m)) or not FightMoves.OWN.has(FightMoves.blow(k, m)) or FightMoves.long(k, m) <= FightMoves.wind(k, m): bad.append("%s %d" % [k, m])
+	ok.call("every kind of weapon has a stance and seven blows", bad.is_empty(), str(bad))
+	for k in Arms.HEAVIES: # never better than striking twice in the same time
+		var h: Dictionary = Arms.HEAVIES[k]
+		for id in Data.items:
+			var it: Dictionary = Data.items[id]
+			if Arms.kind(it) != k or not Game.is_weapon(it): continue
+			if float(h.hit) / (1.0 / Game.pace(it) + float(h.draw)) > 1.12 * Game.pace(it): bad.append(id)
+	ok.call("no heavy blow is worth more than light ones", bad.is_empty(), str(bad))
+	ok.call("a guard tires, rest gives strength back", Arms.wind_after(50, 4, true) == 30.0 and Arms.wind_after(50, 1, false) == 74.0 and Arms.wind_after(3, 9, true) == 0.0)
 	var from := Vector3(0.5, 60, 0.5)
 	var v := Vector3(3, 14, -9)
 	var one := Arms.at(from, v, 12.0, 0.7)
@@ -49,7 +57,7 @@ static func _sheet(path: String, tree: SceneTree, page: String) -> void:
 			if FightMoves.AIMING.has(k): cells.append_array([[id, "aim"], [id, "aim_up"]])
 			if Arms.melee(Data.item(id) if id != "fist" else {}):
 				cells.append_array([[id, "guard"], [id, "shield"], [id, "run"]])
-				for m in range(Arms.ONE, Arms.SWEEP + 1): for q in 3: cells.append([id, m, q])
+				for m in range(Arms.ONE, Arms.SWEEP + 1) + [Arms.HEAVY]: for q in 3: cells.append([id, m, q])
 			elif k in ["throw", "bomb"]: for q in 3: cells.append([id, Arms.THROW, q])
 	var wide: int = {"things": 8, "show": 4}.get(page, 9)
 	var cell: Vector2i = {"things": Vector2i(170, 170), "show": Vector2i(420, 420)}.get(page, Vector2i(200, 200))

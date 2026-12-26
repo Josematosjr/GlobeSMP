@@ -53,6 +53,10 @@ const BLOWS := {
 	"rise": [{"t": Vector3(-0.45, -0.7, 0), "ar": Vector3(0.1, -0.5, 0), "fr": Vector3(0.2, 0, 0), "al": Vector3(0.6, -0.6, 0), "b": 0.35, "crouch": 0.7}, {"t": Vector3(-0.05, 0.2, 0), "ar": Vector3(1.45, 0.05, 0), "fr": Vector3(0.12, 0, 0), "al": Vector3(1.35, -0.4, 0), "b": 1.8}, {"t": Vector3(0.25, 0.6, 0), "ar": Vector3(2.6, 0.3, 0), "fr": Vector3(0.2, 0, 0), "al": Vector3(2.3, -0.3, 0), "b": 3.3}],
 	"spin": [{"t": Vector3(-0.1, -0.9, 0), "ar": Vector3(1.35, -1.0, 0), "fr": Vector3(0.4, 0, 0), "b": 1.7, "spin": -0.5}, {"t": Vector3(-0.15, -0.2, 0), "ar": Vector3(1.5, -0.6, 0), "fr": Vector3(0.05, 0, 0), "b": 1.6, "spin": 5.2}, {"t": Vector3(-0.15, 0.5, 0), "ar": Vector3(1.35, 0.3, 0), "fr": Vector3(0.2, 0, 0), "b": 1.5, "spin": 6.283}],
 	"low": [{"t": Vector3(-0.45, -1.0, 0), "ar": Vector3(0.75, -1.2, 0), "fr": Vector3(0.5, 0, 0), "b": 2.0, "crouch": 1}, {"t": Vector3(-0.7, 0.1, 0), "ar": Vector3(0.9, 0, 0), "fr": Vector3(0.05, 0, 0), "b": 1.95, "crouch": 1}, {"t": Vector3(-0.55, 0.95, 0), "ar": Vector3(0.8, 1.0, 0), "fr": Vector3(0.2, 0, 0), "b": 1.9, "crouch": 1}],
+	"reap": [{"t": Vector3(-0.35, -0.9, 0), "ar": Vector3(-0.35, -0.3, 0.45), "fr": Vector3(1.7, 0, 0), "al": Vector3(1.2, 0.5, 0), "fl": Vector3(0.7, 0, 0), "b": 1.9, "crouch": 0.7}, {"t": Vector3(-0.4, 0.75, 0), "ar": Vector3(1.6, -0.3, 0), "fr": Vector3(0.05, 0, 0), "al": Vector3(-0.9, 0, -0.5), "b": 1.6, "deep": 1.6}, {"t": Vector3(-0.3, 0.9, 0), "ar": Vector3(1.35, 0.7, 0), "fr": Vector3(0.2, 0, 0), "al": Vector3(-0.6, 0, -0.6), "b": 1.4, "deep": 1.2}],
+	"cleave": [{"t": Vector3(0.25, -0.85, 0.1), "ar": Vector3(2.7, -0.55, 0.1), "fr": Vector3(0.95, 0, 0), "al": Vector3(2.35, -0.85, 0), "fl": Vector3(0.8, 0, 0), "b": 4.5}, {"t": Vector3(-0.45, 0.25, 0), "ar": Vector3(1.4, 0.2, 0), "fr": Vector3(0.1, 0, 0), "al": Vector3(1.35, -0.4, 0), "fl": Vector3(0.12, 0, 0), "b": 1.6, "deep": 0.9}, {"t": Vector3(-0.75, 0.8, 0), "ar": Vector3(0.6, 0.75, 0), "fr": Vector3(0.1, 0, 0), "al": Vector3(0.7, 0.2, 0), "fl": Vector3(0.3, 0, 0), "b": 1.2, "crouch": 0.5, "deep": 0.8}],
+	"impale": [{"t": Vector3(-0.05, -1.2, 0), "ar": Vector3(-0.8, -0.1, 0.25), "fr": Vector3(1.9, 0, 0), "al": Vector3(1.0, -0.6, 0), "fl": Vector3(0.9, 0, 0), "b": 1.62, "crouch": 0.45}, {"t": Vector3(-0.42, 0.65, 0), "ar": Vector3(1.58, -0.5, 0), "fr": Vector3(0.0, 0, 0), "al": Vector3(1.1, -0.5, 0), "fl": Vector3(0.3, 0, 0), "b": 1.57, "deep": 1.7}, {"t": Vector3(-0.35, 0.5, 0), "ar": Vector3(1.45, -0.35, 0), "fr": Vector3(0.15, 0, 0), "al": Vector3(1.0, -0.4, 0), "fl": Vector3(0.5, 0, 0), "b": 1.6, "deep": 1.4}],
+	"quake": [{"t": Vector3(0.42, 0.0, 0), "ar": Vector3(3.0, 0.3, 0), "fr": Vector3(0.6, 0, 0), "al": Vector3(3.0, -0.3, 0), "fl": Vector3(0.6, 0, 0), "b": 4.75}, {"t": Vector3(-0.7, 0.0, 0), "ar": Vector3(1.2, 0.3, 0), "fr": Vector3(0.05, 0, 0), "al": Vector3(1.2, -0.35, 0), "fl": Vector3(0.05, 0, 0), "b": 1.45, "crouch": 1.0, "deep": 0.5}, {"t": Vector3(-0.85, 0.0, 0), "ar": Vector3(0.9, 0.3, 0), "fr": Vector3(0.05, 0, 0), "al": Vector3(0.9, -0.35, 0), "fl": Vector3(0.05, 0, 0), "b": 1.3, "crouch": 1.2, "deep": 0.5}],
 	"jab_r": [{"t": Vector3(-0.05, -0.8, 0), "ar": Vector3(0.1, -0.2, 0.15), "fr": Vector3(2.2, 0, 0)}, {"t": Vector3(-0.22, 0.55, 0), "ar": Vector3(1.55, -0.35, 0), "fr": Vector3(0.03, 0, 0)}, {"t": Vector3(-0.15, 0.2, 0), "ar": Vector3(1.1, -0.2, 0), "fr": Vector3(1.1, 0, 0)}],
 	"jab_l": [{"t": Vector3(-0.05, 0.3, 0), "al": Vector3(0.2, 0.2, -0.15), "fl": Vector3(2.2, 0, 0)}, {"t": Vector3(-0.2, -0.75, 0), "al": Vector3(1.55, 0.6, 0), "fl": Vector3(0.03, 0, 0)}, {"t": Vector3(-0.12, -0.5, 0), "al": Vector3(1.1, 0.3, 0), "fl": Vector3(1.1, 0, 0)}],
 	"hook": [{"t": Vector3(-0.35, -0.9, 0), "ar": Vector3(-0.1, -0.3, 0.2), "fr": Vector3(1.5, 0, 0), "crouch": 0.6}, {"t": Vector3(0.05, 0.6, 0), "ar": Vector3(1.4, 0.1, 0), "fr": Vector3(1.5, 0, 0)}, {"t": Vector3(0.2, 0.9, 0), "ar": Vector3(2.4, 0.3, 0), "fr": Vector3(1.1, 0, 0)}],
@@ -69,6 +73,10 @@ const OWN := {
 	"rise": [[Vector3(0.05, -0.3, 0.04), Vector3(-2.0, -0.2, -0.4)], [Vector3(-0.2, 0.05, -0.28), Vector3(-0.85, 0.2, 0.1)], [Vector3(-0.2, 0.34, 0.0), Vector3(0.5, 0.3, 0.2)]],
 	"spin": [[Vector3(0.2, 0.0, 0.1), Vector3(-0.6, -1.3, -1.0)], [Vector3(-0.22, 0.06, -0.24), Vector3(-1.0, 0.1, 1.0)], [Vector3(-0.66, 0.0, 0.05), Vector3(-1.0, 1.6, 1.3)]],
 	"low": [[Vector3(0.12, -0.1, 0.05), Vector3(-1.1, -1.0, -0.9)], [Vector3(-0.24, -0.1, -0.24), Vector3(-1.4, 0.2, 0.9)], [Vector3(-0.56, -0.14, 0.0), Vector3(-1.4, 1.2, 1.2)]],
+	"reap": [[Vector3(0.14, -0.12, 0.2), Vector3(-0.6, -0.9, -0.7)], [Vector3(-0.24, 0.1, -0.5), Vector3(-0.8, 0.1, 0.3)], [Vector3(-0.5, 0.08, -0.3), Vector3(-0.8, 1.0, 0.9)]],
+	"cleave": [[Vector3(0.04, 0.32, 0.12), Vector3(0.9, -0.4, -0.35)], [Vector3(-0.26, 0.04, -0.28), Vector3(-1.15, 0.2, 0.4)], [Vector3(-0.5, -0.26, -0.1), Vector3(-1.8, 0.8, 0.8)]],
+	"impale": [[Vector3(0.06, 0.05, 0.3), Vector3(-0.45, -0.15, 0.1)], [Vector3(-0.22, 0.12, -0.58), Vector3(-0.72, 0.0, 0.1)], [Vector3(-0.2, 0.1, -0.44), Vector3(-0.68, 0.0, 0.1)]],
+	"quake": [[Vector3(-0.1, 0.2, 0.0), Vector3(0.75, 0.1, 0.1)], [Vector3(-0.3, -0.08, -0.34), Vector3(-1.5, 0.05, 0.1)], [Vector3(-0.3, -0.34, -0.2), Vector3(-1.95, 0.05, 0.1)]],
 	"jab_r": [[Vector3(0.04, -0.02, 0.16), V], [Vector3(-0.26, 0.16, -0.42), Vector3(-0.35, 0.35, 0)], [Vector3(-0.1, 0.05, -0.1), V]],
 	"jab_l": [[Vector3(0.06, 0.0, 0.1), V], [Vector3(-0.3, 0.12, -0.36), Vector3(-0.2, 0.6, 0.4)], [Vector3(-0.1, 0.03, -0.1), V]],
 	"hook": [[Vector3(0.08, -0.2, 0.12), Vector3(-0.3, 0, 0)], [Vector3(-0.3, 0.14, -0.34), Vector3(0.2, 0.6, 0)], [Vector3(-0.3, 0.32, -0.12), Vector3(0.5, 0.6, 0)]],
@@ -84,13 +92,17 @@ const ROWS := {
 	"hammer": ["side", "rise", "smash", "side", "smash", "low", 0.85],
 	"throw": ["cut_r", "cut_l", "over", "stab", "over", "low", 0.42],
 }
+## The heavy blow of each: which one, and how long it takes once it is let go.
+const HARD := {"dagger": ["reap", 0.5], "sword": ["spin", 0.62], "axe": ["cleave", 0.75], "spear": ["impale", 0.65], "hammer": ["quake", 0.95]}
 static func row(kind: String) -> Array: return ROWS.get(kind, ["over", "over", "over", "stab", "smash", "low", 0.32])
 static func blow(kind: String, move: int) -> String:
 	if move == Arms.THROW: return "throw"
+	if move == Arms.HEAVY: return HARD.get(kind, HARD.sword)[0]
 	return row(kind)[clampi(move, Arms.ONE, Arms.SWEEP) - 1]
 static func long(kind: String, move: int) -> float:
 	match move:
 		Arms.THROW: return 0.42
+		Arms.HEAVY: return HARD.get(kind, HARD.sword)[1]
 		Arms.SHOOT: return {"cannon": 0.7, "rifle": 0.5, "bow": 0.35}.get(kind, 0.2)
 		Arms.DODGE: return 0.42
 		Arms.RELOAD: return 9.0
@@ -105,7 +117,7 @@ static func moment(kind: String, move: int, t: float) -> Array:
 	var w := wind(kind, move)
 	var end := long(kind, move)
 	var back := w * 0.6
-	if t < back: return [0, 0.0, smoothstep(0.0, 1.0, t / back)]
+	if t < back: return [0, 0.0, smoothstep(0.0, 1.0, t / back) if move != Arms.HEAVY else 1.0] # a heavy one is drawn back already
 	if t < w: return [0, pow((t - back) / (w - back), 1.4), 1.0]
 	var follow := minf(w + 0.1, end)
 	if t < follow: return [1, 1.0 - pow(1.0 - (t - w) / (follow - w), 2.0), 1.0]
@@ -146,6 +158,12 @@ static func pose(p: PackedVector3Array, f: Dictionary, pitch: float, still: floa
 		p[Figure.ARM_R].x += up
 		p[Figure.ARM_L].x += up
 		if AIMING[kind].has("b"): weapon = AIMING[kind].b
+	elif aim > 0.001 and HARD.has(kind): # a heavy blow is coming
+		var o: Dictionary = BLOWS[HARD[kind][0]][0]
+		_mix(p, o, aim)
+		_mix(p, LEGS, aim * still)
+		weapon = lerpf(weapon if weapon > -9 else 2.2, o.get("b", 2.2), aim)
+		low = float(o.get("crouch", 0.0)) * aim
 	var guard: float = f.guard
 	if guard > 0.001:
 		var g: Dictionary = SHIELD_UP if f.off else WEAPON_UP
@@ -163,7 +181,7 @@ static func pose(p: PackedVector3Array, f: Dictionary, pitch: float, still: floa
 	var move: int = f.move
 	var t: float = f.t
 	if move == Arms.NONE or t > long(kind, move): return [weapon, spin, low, roll]
-	if (move >= Arms.ONE and move <= Arms.SWEEP) or move == Arms.THROW:
+	if Arms.strikes(move) or move == Arms.THROW:
 		var m := moment(kind, move, t)
 		var o: Array = BLOWS[blow(kind, move)]
 		var a: Dictionary = o[m[0]]
@@ -181,7 +199,7 @@ static func pose(p: PackedVector3Array, f: Dictionary, pitch: float, still: floa
 		if m[0] < 2: spin *= m[2]
 		elif a.has("spin"): spin = 0.0 # all the way round is where it began
 		low = maxf(low, lerpf(a.get("crouch", 0.0), b.get("crouch", 0.0), m[1]) * m[2])
-		var deep: float = lerpf(a.get("deep", 0.0), b.get("deep", 0.0), m[1]) * m[2] * still * (1.0 if move == Arms.LUNGE or kind == "spear" else 0.6)
+		var deep: float = lerpf(a.get("deep", 0.0), b.get("deep", 0.0), m[1]) * m[2] * still * (1.0 if move in [Arms.LUNGE, Arms.HEAVY] or kind == "spear" else 0.6)
 		if deep > 0.0: _mix(p, DEEP, deep)
 		return [weapon, spin, low, roll]
 	var k := t / long(kind, move)

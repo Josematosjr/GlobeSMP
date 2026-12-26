@@ -32,7 +32,7 @@ func setup(client) -> void:
 	ball.radial_segments = 9
 	ball.rings = 5
 	var fm := ShaderMaterial.new()
-	fm.shader = preload("res://shaders/smoke.gdshader")
+	fm.shader = preload("res://shaders/fog_bomb.gdshader")
 	ball.material = fm
 	for q in [[bolts, box, SEEN[-1] * 2], [fog, ball, PUFFS[-1] * CLOUDS]]:
 		var mm := MultiMesh.new()
@@ -190,6 +190,15 @@ func _flash(at: Vector3, col: Color, strong: float) -> void:
 ## Smoke around the eyes hides everything, others' eyes too.
 func inside(at: Vector3) -> bool:
 	for m in smoke: if m.b == view.body and _place(m.b, m.pos).distance_to(at) < m.r * 0.8: return true
+	return false
+
+## Is there smoke between the eyes and this place?
+func clouded(at: Vector3) -> bool:
+	var from := view.cam.position
+	for m in smoke:
+		if m.b != view.body: continue
+		var mid: Vector3 = _place(m.b, m.pos)
+		if Geometry3D.get_closest_point_to_segment(mid, from, at).distance_to(mid) < m.r * 0.8: return true
 	return false
 
 func sound(at: Vector3, what: String, vol: float, pitch := 1.0) -> void:

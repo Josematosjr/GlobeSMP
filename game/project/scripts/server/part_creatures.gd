@@ -62,7 +62,7 @@ func _to(pl: Dictionary, a: Dictionary, pos: Array) -> Vector3: return Vector3(S
 
 # ------------------------------------------------------------------ for other parts
 ## Puts a creature into the world for an arena, a trap or a quest. o: target (peer it goes for), only (peers it may hurt at all),
-## home ([pos, radius] it never leaves), power and health (factors), loot (false: leaves nothing), gone (Callable(id, by) when it
+## home ([pos, radius] it never leaves), power and health (factors), loot (false: leaves nothing), held and off (what a person's body carries), gone (Callable(id, by) when it
 ## dies or vanishes, by {} when nobody did it). It stays until remove() or its end, and no land is closed to it. Returns its number.
 func spawn(kind: String, b: int, pos: Array, o := {}) -> int:
 	var i := Data.animals.find(Data.animal_by_id.get(kind))
@@ -75,6 +75,7 @@ func spawn(kind: String, b: int, pos: Array, o := {}) -> int:
 	a.hp *= float(o.get("health", 1.0))
 	a.full = a.hp
 	if o.has("gone"): a.gone = o.gone
+	if o.has("held") or o.has("off"): arm(a, o.get("held", a.get("held", "")), o.get("off", ""))
 	if o.has("target"):
 		a.who = o.target
 		_mood(b, id, a, "hunt")
@@ -117,7 +118,7 @@ func near(b: int, pos: Array, r: float) -> Array:
 	var out := []
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
-	for id in s.beasts[b]:
+	for id in s.nearby.beasts(b, pos, r):
 		var a: Dictionary = s.beasts[b][id]
 		var k := _kind(a)
 		var d := _to(pl, a, pos)
@@ -131,7 +132,7 @@ func ray(b: int, from: Array, dir: Vector3, far: float, fat := 0.1) -> Dictionar
 	if not s.beasts.has(b): return out
 	var pl: Dictionary = Data.planets[b]
 	dir = dir.normalized()
-	for id in s.beasts[b]:
+	for id in s.nearby.beasts(b, [from[0] + dir.x * far * 0.5, from[1], from[2] + dir.z * far * 0.5], far * 0.5 + fat):
 		var a: Dictionary = s.beasts[b][id]
 		var k := _kind(a)
 		var p := -_to(pl, a, from) # its feet, seen from the start of the line

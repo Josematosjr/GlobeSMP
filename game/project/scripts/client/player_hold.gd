@@ -30,6 +30,7 @@ class HandRig extends Node3D:
 	var item := Node3D.new()
 	var trail := MeshInstance3D.new() ## a flat streak behind a fast tool
 	var streak := Color.WHITE
+	var _flat: Material
 	var lean := Basis() ## how the tool stands in the fist
 	var lift := Vector3.ZERO ## a bucket hangs under the fist, so the arm is held higher
 	var fist := Vector3.ZERO
@@ -39,6 +40,7 @@ class HandRig extends Node3D:
 	var _shake := 0.0
 	var kind := "" ## empty, tool kinds, block, food, thing
 	var worn := "?"
+	var tool_id := ""
 	var thing: MeshInstance3D ## what is held
 	var base := Transform3D() ## its place in the fist
 	var bow: BowRig
@@ -59,6 +61,7 @@ class HandRig extends Node3D:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
+		_flat = m
 		trail.material_override = m
 
 	## Only the lamp of the hand shines on this layer.
@@ -133,6 +136,7 @@ class HandRig extends Node3D:
 		hold.basis = Basis.from_euler(Vector3(-0.3, 0.55, 0.14))
 
 	func take(id: String) -> void:
+		tool_id = id
 		for ch in item.get_children(): if ch != hold: ch.queue_free()
 		kind = ToolArt.kind_of(id)
 		lift = Vector3(-0.03, 0.2, -0.06) if kind == "bucket" else Vector3.ZERO
@@ -243,12 +247,14 @@ class HandRig extends Node3D:
 		var im: ImmediateMesh = trail.mesh
 		im.clear_surfaces()
 		var w := FightMoves.wind(arm_kind, move)
-		trail.visible = move > 0 and move <= Arms.SWEEP and thing != null and t > w * 0.65 and t < w + 0.16
+		trail.visible = Arms.strikes(move) and thing != null and t > w * 0.65 and t < w + 0.16
 		if not trail.visible: return
 		var top: float = thing.mesh.get_aabb().end.y * thing.basis.get_scale().y
-		var from := maxf(w * 0.62, t - 0.11)
+		var from := maxf(w * 0.62, t - 0.15)
 		var fade := clampf((w + 0.16 - t) / 0.1, 0.0, 1.0)
 		var back := transform.affine_inverse()
+		trail.material_override = FightTrail.glow()
+		var glow := FightTrail.tint(tool_id).srgb_to_linear()
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in 11:
 			var q := i / 10.0
@@ -256,9 +262,11 @@ class HandRig extends Node3D:
 			o = [o[0] + high[0], o[1] + high[1]]
 			var b := Basis.from_euler((o[1] as Vector3) * 0.3)
 			var place := back * Transform3D(b, SHOULDER - b * SHOULDER + o[0] + lift) * Transform3D(Basis.from_euler((o[1] as Vector3) * 0.8), fist)
-			im.surface_set_color(Color(streak.lerp(Color.WHITE, 0.4), (0.2 + 0.45 * floorf(q * 3.0) / 3.0) * fade))
-			im.surface_add_vertex(place * (lean * Vector3(0, top, 0)))
-			im.surface_add_vertex(place * (lean * Vector3(0, top * lerpf(1.0, 0.5, q), 0)))
+			im.surface_set_color(Color(glow, q * fade))
+			im.surface_set_uv(Vector2(0, 0))
+			im.surface_add_vertex(place * (lean * Vector3(0, top * 1.04, 0)))
+			im.surface_set_uv(Vector2(0, 1))
+			im.surface_add_vertex(place * (lean * Vector3(0, top * 0.45, 0)))
 		im.surface_end()
 
 	## A cell comes from below and goes into the weapon. k: how far, 0 to 1.
@@ -325,6 +333,7 @@ class HandRig extends Node3D:
 		var from := maxf(0.17, k - 0.2 + maxf(0.0, k - 0.42) * 1.2)
 		var to := minf(k, 0.42)
 		if to - from < 0.02: return
+		trail.material_override = _flat
 		var tip: float = 0.79 * BIG.get(kind, 0.9)
 		var back := now.affine_inverse()
 		var fade := clampf((0.6 - k) / 0.16, 0.0, 1.0)
@@ -414,7 +423,13 @@ func _fighting(dt: float) -> Array:
 	if _up > 0.01 and shield == "":
 		place += Vector3(-0.08, 0.13, -0.06) * _up
 		turn += Vector3(0.1, 0.35, 0.62) * _up
-	if _back > 0.01:
+	if fight.move == Arms.HEAVY and fight.draw <= 0.0: _back = 0.0
+	if _back > 0.01 and Arms.heavy(it):
+		var o: Array = FightMoves.OWN[FightMoves.blow(arm, Arms.HEAVY)][0]
+		place += (o[0] as Vector3) * _back
+		turn += (o[1] as Vector3) * _back
+		if _back > 0.97: place += Vector3(sin(c.now * 37.0), cos(c.now * 31.0), 0) * 0.003
+	elif _back > 0.01:
 		place += Vector3(0.05, 0.2, 0.2) * _back
 		turn += Vector3(0.75, -0.1, -0.1) * _back
 	if rig.bow:
@@ -435,6 +450,6 @@ func _fighting(dt: float) -> Array:
 		turn += Vector3(0.35, 0.3, 0.75) * over
 		rig.fill(fight.load.ammo, k)
 	elif rig.cell: rig.fill("", 1.0)
-	var blow: bool = fight.move > 0 and (fight.move <= Arms.SWEEP or fight.move == Arms.THROW) and t < FightMoves.long(arm, fight.move)
+	var blow: bool = fight.move > 0 and (Arms.strikes(fight.move) or fight.move == Arms.THROW) and t < FightMoves.long(arm, fight.move)
 	if not blow and place == Vector3.ZERO and turn == Vector3.ZERO: return []
 	return [arm, fight.move if blow else 0, t, [place, turn]]

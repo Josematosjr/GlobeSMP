@@ -11,6 +11,7 @@ static func run(ok: Callable) -> void:
 	_used(ok)
 	_brands(ok)
 	_texts(ok)
+	_split(ok)
 
 static func _table(ok: Callable) -> void:
 	var bad := []
@@ -41,7 +42,7 @@ static func _used(ok: Callable) -> void:
 	var screens := RegEx.create_from_string("\"key\": *KEY_([A-Z0-9_]+)") # screens of parts are in the ring by themselves
 	var spoken := RegEx.create_from_string("\\[(key|pad|kb):([^\\]%\\\\\"]+)\\]")
 	var pressed := RegEx.create_from_string("\\bKEY_([A-Z0-9_]+)")
-	var own := ["controls.gd", "pointer.gd", "typing.gd", "film.gd", "bench.gd", "controls_test.gd"]
+	var own := ["controls.gd", "pointer.gd", "typing.gd", "film.gd", "bench.gd", "controls_test.gd", "split.gd"]
 	var bad := []
 	var files := _files("res://scripts/client", ".gd")
 	for f in files: for m in screens.search_all(FileAccess.get_file_as_string(f)): known[m.get_string(1)] = true
@@ -78,3 +79,13 @@ static func _texts(ok: Callable) -> void:
 	ok.call("the chat gets words", Controls.plain("[key:F] Talk") == "Y Talk", Controls.plain("[key:F] Talk"))
 	Controls.pad = false
 	Controls.family = "xbox"
+
+static func _split(ok: Callable) -> void:
+	var wide := Rect2i(1920, 0, 2561, 1440)
+	var l := Split.half(wide, 1)
+	var r := Split.half(wide, 2)
+	ok.call("the halves fill the screen without a gap", l.position == wide.position and l.end.x == r.position.x and r.end == wide.end and l.size.y == 1440)
+	ok.call("on an upright screen they are above each other", Split.half(Rect2i(0, 0, 1080, 1920), 2) == Rect2i(0, 960, 1080, 960))
+	ok.call("the other half finds the controller that was pressed at that moment", Split.match_press({0: 1000.0, 1: 5020.0, 2: 4700.0}, {}, 5000.0, "") == 1)
+	ok.call("and none when nothing was pressed then", Split.match_press({0: 1000.0}, {}, 5000.0, "") == -1)
+	ok.call("a controller of another kind is never it", Split.match_press({0: 5000.0, 1: 5100.0}, {0: "xbox", 1: "ps"}, 5000.0, "ps") == 1)

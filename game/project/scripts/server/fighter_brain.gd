@@ -72,6 +72,7 @@ static func fight(life: ServerPart, b: int, id: int, a: Dictionary, k: Dictionar
 	if gap > span.y:
 		if gap < span.y + 1.0 and randf() < 0.3: move = Arms.LUNGE
 		else: return _shield(npc, b, id, a, gap)
+	elif randf() < 0.22: move = Arms.HEAVY # drawn back for all to see
 	elif randf() < 0.12: move = Arms.SWEEP
 	var sec: float = npc.strike(b, id, move)
 	if sec <= 0.0: return

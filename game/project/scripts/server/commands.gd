@@ -13,7 +13,8 @@ const HELP := {
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
-	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"], "cost": ["", "What takes the server's time, over the last ten seconds"],
+	"event": ["[name]", "Something happens near you now"], "call": ["[name] [how it ends]", "Hear a distress call now"],
+	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -231,6 +232,12 @@ func run(p: Dictionary, line: String) -> String:
 			if p.is_empty() or p.b < 0: return "Only on a world."
 			if a.is_empty() or not Data.animal_by_id.has(a[0]): return "Use /summon <creature> [count]. Names look like %s." % ", ".join(Data.animals.filter(func(k): return k.temper != "shy").slice(-8).map(func(k): return k.id))
 			return "Here: %d of %s." % [s.part("creatures").summon(p, a[0], clampi(int(a[1]) if a.size() > 1 else 1, 1, 12)), Data.animal_by_id[a[0]].name]
+		"event":
+			if p.is_empty(): return "Only in the game."
+			return "" if s.part("events").happen(p, a[0] if a else "") else "Nothing can happen here."
+		"call":
+			if p.is_empty(): return "Only in the game."
+			return "" if s.part("calls").call_for(p, a[0] if a else "", int(a[1]) if a.size() > 1 else -1) else "Nobody calls from around here."
 		"calm":
 			if p.is_empty(): return ""
 			var n: int = s.part("creatures").clear(p)

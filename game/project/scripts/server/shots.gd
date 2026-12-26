@@ -85,7 +85,9 @@ func _fly(sh: Dictionary) -> void:
 	# who is in the way
 	if sh.look <= beat:
 		sh.look = beat + 4
-		sh.near = c.around(sh.b, place(sh, a), sh.v.length() * Arms.TICK * 5 + 10.0, sh.by)
+		var half: float = sh.v.length() * Arms.TICK * 2.5 # only along the way until it looks again, and nobody gets far in that time
+		if sh.k.has("fuse"): sh.near = c.around(sh.b, place(sh, a), half * 2.0 + 4.0, sh.by, false, false) # it may turn round
+		else: sh.near = c.around(sh.b, place(sh, Arms.at(sh.p0, sh.v, sh.g, sh.t + Arms.TICK * 2.5)), half + 4.0, sh.by, false, false)
 	var best := far
 	var found := {}
 	for e in sh.near:
@@ -95,6 +97,7 @@ func _fly(sh: Dictionary) -> void:
 		var r: float = float(sh.k.r) + 0.06
 		var d := Arms.box(a, dir, best, at - Vector3(size.x + r, r, size.x + r), at + Vector3(size.x + r, size.y + r, size.x + r))
 		if d >= 0 and (d < best or found.is_empty()):
+			if e.has("p") and not c.may(sh.by, e.p): continue # flies past friends
 			best = d
 			found = {"e": e}
 	for q in askers:

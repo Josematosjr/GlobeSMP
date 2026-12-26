@@ -637,7 +637,11 @@ var _twist := 0.0 ## how far the shoulders are turned by a stance: the head turn
 ## Moves stance, guard and aim along. False when there is nothing of a fight to show.
 func _fight(dt: float, anim: int, _pitch: float) -> bool:
 	var f := fight
+	var before: float = f.t
 	f.t += dt
+	if f.kind == "hammer" and f.move in [Arms.HEAVY, Arms.SLAM] and distance < 60.0:
+		var w := FightMoves.wind(f.kind, f.move)
+		if before < w and f.t >= w: FightRing.burst(get_parent(), global_position, 3.4 if f.move == Arms.HEAVY else 2.6)
 	f.kick = maxf(0.0, f.kick - dt * 7.0)
 	var up: bool = f.kind != "" and not eating
 	f.ready = near(f.ready, 1.0 if up and bits & Arms.READY and anim != FLY else 0.0, 11, dt)
@@ -651,11 +655,11 @@ func _fight(dt: float, anim: int, _pitch: float) -> bool:
 		_drawn = minf(1.0, _drawn + dt / draw_time) if bits & Arms.AIM else 0.0
 		bow.pull(_drawn if f.aim > 0.4 else 0.0, bits & Arms.AIM != 0)
 	var blow: bool = f.move != 0 and f.t < FightMoves.long(f.kind, f.move)
-	if blow and distance < 40.0 and f.move <= Arms.SWEEP and hand.get_child_count():
+	if blow and distance < 40.0 and Arms.strikes(f.move) and hand.get_child_count():
 		if _trail == null:
 			_trail = FightTrail.new()
 			add_child(_trail)
-		_trail.color = ToolArt.streak(hand_id)
+		_trail.color = FightTrail.tint(hand_id)
 		_trail.at(self, f, dt)
 	elif _trail and _trail.visible: _trail.fade(dt)
 	return blow or f.ready > 0.01 or f.guard > 0.01 or f.aim > 0.01 or f.kick > 0.01

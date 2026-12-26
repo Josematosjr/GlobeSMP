@@ -57,7 +57,7 @@ func step(dt: float) -> void:
 	while blows and c.now - blows[0][1] > 0.9: blows.pop_front()
 	if not visible: return
 	# drawn again only when something about it has changed
-	var busy: bool = f.steady() or f.load or no_t > 0 or tired < 0.6 or blows or c.now - word_t < 1.0 or not f.fx.is_empty() or short > 0
+	var busy: bool = f.steady() or not f.lock.is_empty() or f.load or no_t > 0 or tired < 0.6 or blows or c.now - word_t < 1.0 or not f.fx.is_empty() or short > 0
 	var now_ := [busy, p.held().get("id", ""), f.mag().n if p.held().has("ammo") else 0, c.inv.hash() if p.held().has("ammo") else 0, f.me.get("arrow"),snappedf(k, 0.02), full_t < 0.4, Game.is_weapon(p.held()), p.aim_ent.get("id", -1) if p.aim_ent.get("kind") in ["animal", "player"] else -1, cross_t > 0, not foe.is_empty() and c.now - foe.t < SHOWN]
 	if now_ == last and not busy and cross_t <= 0 and not now_[-1] and full_t > 0.4: return
 	last = now_
@@ -86,6 +86,7 @@ func _draw() -> void:
 		for i in 4: draw_line(m + Vector2(4, 4).rotated(i * PI / 2), m + Vector2(4 + r, 4 + r).rotated(i * PI / 2), col, 2.5 if strong else 1.5)
 	if not foe.is_empty() and c.now - foe.t < SHOWN and (not on_foe or p.aim_ent.id == foe.id): _health(m + Vector2(0, 45))
 	_ring(m)
+	_lock()
 	_strength()
 	_ammo(it)
 	_ills()
@@ -129,6 +130,21 @@ func _text(at: Vector2, t: String, big: int, col: Color, side := 0) -> void: # s
 	if side == 0: at.x -= font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x * 0.5
 	draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, big, 5, Color(0, 0, 0, 0.65 * col.a))
 	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, big, col)
+
+## Four corners around whoever the eyes are kept on.
+func _lock() -> void:
+	if f.lock.is_empty(): return
+	var at: Array = f._feet(f.lock)
+	var cam: Camera3D = c.view.cam
+	if at.is_empty() or cam.is_position_behind(at[0]): return
+	var mid := cam.unproject_position(at[0] + Vector3(0, at[1] * 0.55, 0))
+	var tall := absf(cam.unproject_position(at[0] + Vector3(0, at[1] * 1.05, 0)).y - cam.unproject_position(at[0]).y)
+	var r := clampf(tall * 0.5, 14.0, 240.0)
+	var arm := clampf(r * 0.25, 6.0, 20.0)
+	for q in [[4.0, Color(0, 0, 0, 0.4)], [2.0, Kit.WARM]]:
+		for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var o: Vector2 = mid + s * Vector2(r * 0.8, r)
+			draw_polyline(PackedVector2Array([o - Vector2(s.x * arm, 0), o, o - Vector2(0, s.y * arm)]), q[1], q[0])
 
 ## Around the crosshair: how far something is drawn, or a weapon filled.
 func _ring(m: Vector2) -> void:
