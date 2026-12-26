@@ -289,7 +289,11 @@ func _roster() -> void:
 		for q in k.drops: if not (Data.items.has(q.item) or not Data.item(q.item).is_empty()): wrong.append("%s: %s" % [k.id, q.item])
 		if not k.has("glare") and not k.has("colors"): continue
 		if k.temper != "shy" and k.group != "herd" and k.drops.is_empty(): wrong.append("%s leaves nothing" % k.id)
-		if k.body == "person": continue
+		if k.body == "person":
+			var man_ := Figure.new().setup(PersonBeast.look_of(k, 0), k.wear, true)
+			if man_._i.size() / 3 > 2200: heavy.append("%s %d" % [k.id, man_._i.size() / 3])
+			for q in k.arms + k.get("offs", []) + k.get("bag", []): if q != "" and Data.item(q).is_empty(): wrong.append("%s: %s" % [k.id, q])
+			continue
 		var sh: BeastShapes = MonsterShapes.of(k).build(k)
 		if sh.s.tris > (4000 if Creatures.huge(k) else 700): heavy.append("%s %d" % [k.id, sh.s.tris])
 		var worst := 0.0 # health a second, for somebody who just stands there

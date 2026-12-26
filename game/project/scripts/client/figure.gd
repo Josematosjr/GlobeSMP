@@ -25,6 +25,8 @@ const COVERS := {
 	"scarf": ["collar"],
 	"cape": [], "cloak": [], "backpack": ["hair_long"], "tech": ["hair_long"], "bow": ["collar"]}
 
+static var WORN := RaiderFigure.COVERS.merged(BoneFigure.COVERS) ## what creatures with a person's body wear, not items
+
 var far := false ## the light version for people 40 blocks away and more: no small pieces, no soft edges
 var bevel := 0.0
 var only_arm := false ## just the right arm, for the first-person view
@@ -77,21 +79,23 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 		for z in COVERS.get({1: "scarf", 2: "shawl", 7: "bow"}.get(int(o.neck), ""), []): covered[z] = true
 		for z in COVERS.get({3: "backpack", 4: "tech"}.get(int(o.back), ""), []): covered[z] = true
 	for i in 3:
-		for z in COVERS.get(gear_kind(gear[i]), RaiderFigure.COVERS.get(gear[i], [])): covered[z] = true
-	_body()
+		for z in COVERS.get(gear_kind(gear[i]), WORN.get(gear[i], [])): covered[z] = true
+	if not covered.has("body"): _body()
 	if layers:
 		_hair()
 		_face_gear()
 		_clothes()
 		_accessories()
 	_gear(gear)
-	for id in gear: RaiderFigure.draw(self, id)
+	for id in gear:
+		RaiderFigure.draw(self, id)
+		BoneFigure.draw(self, id)
 	return self
 
 ## Gear is universal: any wearable item becomes one of these shapes.
 static func gear_kind(id: String) -> String:
 	if id == "": return ""
-	if RaiderFigure.COVERS.has(id): return id
+	if WORN.has(id): return id
 	var it: Dictionary = Data.item(id)
 	if id.contains("hat"): return "hat"
 	if it.has("gear"): return it.gear

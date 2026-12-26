@@ -191,7 +191,7 @@ func _dies(b: int, id: int, a: Dictionary, by: Dictionary) -> void:
 		for q in s.players.values(): if q.ready and q != by and a.by.get(q.id, 0.0) >= a.full * 0.05: heirs.append(q)
 	for p in heirs:
 		if a.loot: for d in k.drops: if randf() <= float(d.get("chance", 1)): s.give(p, d.item, int(d.count) if not d.has("most") else randi_range(int(d.count), int(d.most)))
-		s.did(p, "slay", k.id)
+		s.did(p, "slay", k.get("kin", k.id))
 	if a.has("gone"): a.gone.call(id, by)
 
 func _vanish(b: int, id: int) -> void:
@@ -645,6 +645,7 @@ func _add(b: int, kind: int, x: float, y: float, z: float, peer := 0) -> int:
 	var k: Dictionary = Data.animals[kind]
 	if k.has("arms"):
 		s.beasts[b][s.next_id].power = Creatures.MODES[mode][1] * float(k.get("power", 1.0))
+		if k.has("ammo"): s.beasts[b][s.next_id].ammo = k.ammo
 		arm(s.beasts[b][s.next_id], _have(k.arms).pick_random(), _have(k.get("offs", [""])).pick_random())
 	return s.next_id
 
@@ -768,7 +769,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 		var ox: float = x + [0.0, 1.5, -1.5, 0.5, -0.5, 2.4][i % 6]
 		var oz: float = z + [0.0, 0.8, 0.8, -1.6, 2.0, 1.8][i % 6]
 		var oy := y
-		if g == "raid" and i > 0: kind = kinds.pick_random() # a squad of all sorts
+		if i > 0 and k.has("kin"): kind = kinds.filter(func(o): return Data.animals[o].get("kin") == k.kin).pick_random() # all sorts of the same people
 		if k.habitat == "land":
 			oy = float(_floor(w, int(floor(ox)), int(y), int(floor(oz)), k, 2, 3))
 			if oy < 0.0: continue

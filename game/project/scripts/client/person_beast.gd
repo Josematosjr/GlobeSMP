@@ -9,6 +9,7 @@ var held := ""
 var off_hand := ""
 var bits := 0 ## what they are doing, the same number as in a player's state
 var pitch := 0.0 ## where they aim, up or down
+var hunch := 0.0
 var step_v := Vector3.ZERO
 
 func _init(of := 0, number := 0) -> void:
@@ -34,6 +35,7 @@ func dress(b := 0, wait := false) -> bool:
 		look = b
 		var k: Dictionary = Data.animals[kind]
 		man.background = not wait
+		hunch = float(k.get("hunch", 0.0))
 		var w: Array = k.get("wear", ["", "", ""])
 		man.gear = [w[0], w[1], w[2]]
 		man.wear(look_of(k, id))
@@ -71,4 +73,6 @@ func move(dt: float, speed: float, spin: float, see: Variant = null, _climb := 0
 	var v := step_v if step_v.length() > 0.3 else Vector3(0, 0, -speed)
 	var to: Vector2 = see if see != null else Vector2(0.0, pitch)
 	man.extra = {"head": Vector3(sin(time * 9.0) * 0.25, 0, sin(time * 7.0) * 0.3)} if daze > 0.3 else {}
+	if hunch > 0.0 and daze <= 0.3: # bent forward, and the head sways
+		man.extra = {"torso": Vector3(-hunch, sin(time * 1.1 + id) * 0.08, 0), "head": Vector3(hunch * 0.8, 0, sin(time * 0.8 + id) * 0.1), "arm_r": Vector3(hunch * 0.9, 0, 0.12), "arm_l": Vector3(hunch * 0.9, 0, -0.12)}
 	man.animate(dt, 0 if speed < 0.25 else (2 if speed > 4.6 else 1), to.y, {"vel": v, "head": to.x, "turn": spin})
