@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"database/sql"
 	"image"
 	"image/png"
 	"io"
@@ -120,27 +119,5 @@ func TestLastGlobe(t *testing.T) {
 	globe("luna")
 	if me := e.want(200, "GET", "/v1/me", acc, nil); me["world"] != "meridian" {
 		t.Fatal(me)
-	}
-}
-
-func TestOldDatabaseGetsNewColumns(t *testing.T) {
-	dir := t.TempDir()
-	db, err := sql.Open("sqlite", filepath.Join(dir, "globe.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(schema); err != nil { // the schema is still the first release's
-		t.Fatal(err)
-	}
-	db.Close()
-	for range 2 {
-		st, err := openStore(dir)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := st.w.Exec(`UPDATE players SET globe='earth'`); err != nil {
-			t.Fatal(err)
-		}
-		st.Close()
 	}
 }

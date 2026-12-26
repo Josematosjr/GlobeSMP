@@ -3,14 +3,17 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -18,10 +21,13 @@ import (
 const usage = `globe-backend [--data folder] <command>
 
   serve [--addr 127.0.0.1:8787] [--trust-proxy]   run the backend (default)
-  release --platform windows|linux --version 0.1.0 --exe Globe.exe --dir folder [--notes "..."] [--product game|launcher]
+  check                                           update and check the accounts, without running the backend
+  release --platform windows|linux --version 0.1.0 --exe Globe.exe --dir folder [--notes "..."] [--product game|launcher] [--build N]
   public-key                                      show the key the launcher must trust
   user list | promote NAME | demote NAME | ban NAME | unban NAME
-  server list | address ID HOST:PORT | new-key ID
+  server list | address ID HOST:PORT | new-key ID | save-new-key ID
+
+serve --managed is for the server program (server/), which stops the backend by closing its input.
 
 News: put files named like 2026-12-25-welcome.md in the data folder's news folder.
 `
@@ -29,6 +35,12 @@ News: put files named like 2026-12-25-welcome.md in the data folder's news folde
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
+		var p *problem
+		if errors.As(err, &p) {
+			b, _ := json.Marshal(p)
+			fmt.Println("GLOBE-ERROR " + string(b))
+			os.Exit(3)
+		}
 		os.Exit(1)
 	}
 }
@@ -49,6 +61,8 @@ func run(args []string) error {
 	switch cmd {
 	case "serve":
 		return serve(*data, rest)
+	case "check":
+		return check(*data)
 	case "release":
 		f := flag.NewFlagSet("release", flag.ExitOnError)
 		o := releaseOpts{}
@@ -59,6 +73,7 @@ func run(args []string) error {
 		f.StringVar(&o.dir, "dir", "", "exported folder")
 		f.StringVar(&o.notes, "notes", "", "what changed")
 		f.StringVar(&o.key, "key", key, "signing key file")
+		f.IntVar(&o.build, "build", 0, "build number, one higher than the last one if left out")
 		f.Parse(rest)
 		m, err := publishRelease(*data, o)
 		if err == nil {
@@ -90,6 +105,7 @@ func serve(data string, args []string) error {
 	f := flag.NewFlagSet("serve", flag.ExitOnError)
 	addr := f.String("addr", "127.0.0.1:8787", "address to listen on")
 	proxy := f.Bool("trust-proxy", false, "read player addresses from X-Forwarded-For (only behind your own proxy)")
+	managed := f.Bool("managed", false, "stop when the input closes")
 	verbose := f.Bool("verbose", false, "log every request")
 	f.Parse(args)
 	if *verbose {
@@ -105,7 +121,12 @@ func serve(data string, args []string) error {
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 2 * time.Minute}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if *managed {
+		go func() { io.Copy(io.Discard, os.Stdin); stop() }()
+	}
+	drained := make(chan struct{})
 	go func() {
+		defer close(drained)
 		<-ctx.Done()
 		c, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -114,6 +135,62 @@ func serve(data string, args []string) error {
 	slog.Info("Globe backend is running", "address", "http://"+*addr, "data", data, "server_key_file", st.keyPath("main"))
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
+	}
+	<-drained // requests that were running are finished and saved
+	return nil
+}
+
+// check opens the accounts as serve would and prints what is in them. Exit code 0 means they are fine.
+func check(data string) error {
+	out := struct {
+		OK      bool           `json:"ok"`
+		Code    string         `json:"code"`
+		Message string         `json:"message"`
+		Format  int            `json:"format"`
+		Counts  map[string]int `json:"counts"`
+		Key     bool           `json:"key"` // whether the game server's key file belongs to these accounts
+	}{Counts: map[string]int{}}
+	st, err := openStore(data)
+	if err == nil {
+		defer st.Close()
+		err = func() error {
+			for _, t := range []string{"players", "sessions", "servers", "worlds", "discoveries", "places"} {
+				var n int
+				if err := st.r.QueryRow("SELECT count(*) FROM " + t).Scan(&n); err != nil {
+					return err
+				}
+				out.Counts[t] = n
+			}
+			var fine string
+			if err := st.r.QueryRow(`PRAGMA integrity_check(1)`).Scan(&fine); err != nil || fine != "ok" {
+				return fmt.Errorf("%s %v", fine, err)
+			}
+			var lost int
+			if err := st.r.QueryRow(`SELECT count(*) FROM pragma_foreign_key_check`).Scan(&lost); err != nil || lost > 0 {
+				return fmt.Errorf("%d rows belong to something that is gone %v", lost, err)
+			}
+			if k, err := os.ReadFile(st.keyPath("main")); err == nil {
+				var n int
+				st.r.QueryRow(`SELECT count(*) FROM servers WHERE id='main' AND key_hash=?`, hashToken(strings.TrimSpace(string(k)))).Scan(&n)
+				out.Key = n == 1
+			}
+			return st.r.QueryRow(`PRAGMA user_version`).Scan(&out.Format)
+		}()
+		if err != nil {
+			err = &problem{"damaged", "The accounts database is damaged: " + err.Error()}
+		}
+	}
+	var p *problem
+	if errors.As(err, &p) {
+		out.Code, out.Message = p.Code, p.Message
+	} else if err != nil {
+		out.Code, out.Message = "no_access", err.Error()
+	}
+	out.OK = err == nil
+	b, _ := json.Marshal(out)
+	fmt.Println("GLOBE-CHECK " + string(b))
+	if err != nil {
+		os.Exit(1)
 	}
 	return nil
 }
@@ -174,14 +251,23 @@ func serverCmd(st *Store, a []string) error {
 			fmt.Println(i, n, d)
 		}
 		return rows.Err()
-	case len(a) == 3 && a[0] == "address", len(a) == 2 && a[0] == "new-key":
+	case len(a) == 3 && a[0] == "address", len(a) == 2 && (a[0] == "new-key" || a[0] == "save-new-key"):
 		q, v := `UPDATE servers SET address=? WHERE id=?`, ""
 		if a[0] == "address" {
 			v = a[2]
 		} else {
 			k := newToken("gsk_")
 			q, v = `UPDATE servers SET key_hash=? WHERE id=?`, hashToken(k)
-			defer fmt.Println("New key:", k)
+			if a[0] == "save-new-key" {
+				if !idRe.MatchString(a[1]) {
+					return fmt.Errorf("no server is called %s", a[1])
+				}
+				if err := os.WriteFile(st.keyPath(a[1]), []byte(k), 0o600); err != nil {
+					return err
+				}
+			} else {
+				defer fmt.Println("New key:", k)
+			}
 		}
 		res, err := st.w.Exec(q, v, a[1])
 		if err != nil {
@@ -193,5 +279,5 @@ func serverCmd(st *Store, a []string) error {
 		fmt.Println("Done.")
 		return nil
 	}
-	return errors.New("use: server list | address ID HOST:PORT | new-key ID")
+	return errors.New("use: server list | address ID HOST:PORT | new-key ID | save-new-key ID")
 }
