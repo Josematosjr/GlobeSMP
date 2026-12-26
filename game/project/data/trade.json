@@ -16,7 +16,14 @@
  "ashka":{"food":1.45,"wood":1.6,"cloth":1.15,"plant":1.5,"metal":0.8,"gem":0.9},
  "mirel":{"food":1.3,"wood":1.4,"cloth":1.4,"plant":1.5,"gem":0.85,"metal":1.15},
  "meridian":{"food":1.2,"wood":1.2}},
+"orders":{"about":"What the people of a town order from whoever can make or dig it, one thing a day for each shop. All players fill an order together. value: about what one is worth in credits, bonus: share on top for everybody who helped once it is full, day: what one player can earn this way in a day.",
+ "value":190,"bonus":0.1,"day":400,"from":{
+ "baker":["wheat","apple","oak_table"],"cook":["vegetable_stew","mushroom_stew","raw_fish","tea_set","oak_chair"],"tavern":["fish_stew","berry_pie","bread","barrel","bar_stool","oak_table"],
+ "smith":["iron_ingot","copper_ingot","coal","bronze_ingot","steel_ingot"],"tailor":["wool","clothes_rail","floor_lamp","leather"],"barber":["mirror","barber_chair","vanity_table","pendant_lamp"],"carpenter":["raw_iron","leather","iron_ingot","quartz"],
+ "grocer":["travel_meal","chest","potato","lantern"],"fisher":["barrel","bread","iron_ingot"],"farmer":["bucket","iron_hoe","red_sofa"],"miner":["travel_meal","cooked_meat","iron_pickaxe"],
+ "gems":["raw_gold","raw_silver","quartz"],"scholar":["bookcase","desk","fruit_salad"],"mechanic":["steel_ingot","titanium_ingot","rubber","circuit"],"outfitter":["travel_meal","leather","wool","cooked_fish"]}},
 "services":{
+ "orders":{"name":"Orders","text":"What this shop and the town need today. Everybody can bring a part of it."},
  "repair":{"name":"Repair what I carry","text":"Makes a worn tool as good as new."},
  "hair":{"name":"Hair and beard","text":"Cut, style and colour.","prices":{"hair":30,"hair_c":25,"beard":15,"brows":10,"lips":10}},
  "fitting":{"name":"Try on clothes","text":"See it on yourself before you buy."},

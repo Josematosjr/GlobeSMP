@@ -99,13 +99,14 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 	var got := {} ## item -> how many this player bought today, of what is limited
 	var off := 0.0 ## less for friends, 0 to 0.1
 	var lodger := false ## the player has a room here
+	var had := [0, 0] ## how much of today's order is here, and how much of it this player brought
 	var _goods: Array = []
 	func key() -> String: return "%s@%s" % [id, place if place else world]
 	func card() -> Dictionary: return Trade.shop(id)
 	func purse_key() -> String: return place if place else key()
 	func purse() -> int: return int(card().get("purse", Trade.rate("purse") if place else Trade.rate("shop_purse")))
 	func left() -> int: return maxi(0, purse() - paid)
-	func to_dict() -> Dictionary: return {"id": id, "name": name, "place": place, "world": world, "at": at, "day": day, "plenty": plenty, "paid": paid, "got": got, "off": off, "lodger": lodger}
+	func to_dict() -> Dictionary: return {"id": id, "name": name, "place": place, "world": world, "at": at, "day": day, "plenty": plenty, "paid": paid, "got": got, "off": off, "lodger": lodger, "had": had}
 	static func from(d: Dictionary) -> Stand:
 		var s := Stand.new()
 		for k in d: s.set(k, d[k])
@@ -193,6 +194,15 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 	func wish() -> String:
 		var list: Array = card().get("buys", []).filter(func(q): return q is String and not q.begins_with("#") and Data.items.has(q) and Trade.worth(q) > 0.0)
 		return "" if place == "" or list.is_empty() else list[posmod(hash("%s wish %d" % [key(), day]), list.size())]
+
+	## What this shop orders today: [item, how many in all, credits for each], [] when it needs nothing. Only in towns.
+	func order() -> Array:
+		var o: Dictionary = Trade.data().orders
+		var list: Array = o.from.get(id, []).filter(func(q): return Data.items.has(q) and Trade.worth(q) >= 1.5)
+		if place == "" or list.is_empty(): return []
+		var item: String = list[posmod(hash("%s order %d" % [key(), day]), list.size())]
+		var one := maxi(1, roundi(Trade.worth(item) * Trade.local(world, place, item) * 1.04))
+		return [item, clampi(roundi(float(o.value) / one), 1, 48), one]
 
 	## [credits, how many] for selling up to n
 	func offer(item: String, n: int) -> Array:
