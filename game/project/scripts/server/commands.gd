@@ -12,7 +12,7 @@ const HELP := {
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
-	"save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"grow": ["[blocks]", "Everything planted around you grows one step"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -110,6 +110,10 @@ func run(p: Dictionary, line: String) -> String:
 			s.time += fposmod(h / 24.0 - Space.local_time(pl, x, s.time), 1.0) * float(pl.day_minutes) * 60.0
 			s.broadcast("time", s.time)
 			return "Time set to %02d:%02d here." % [int(h), int(fmod(h, 1.0) * 60)]
+		"grow":
+			if p.is_empty() or p.b < 0: return "Only in the game."
+			for q in s.parts: if q.has_method("hurry"): return "%d plants grew." % q.hurry(p.b, p.pos[0], p.pos[2], clampf(float(a[0]) if a else 16.0, 1, 64))
+			return ""
 		"heal":
 			var q: Dictionary = me.call(0)
 			if q.is_empty(): return "Player not found."

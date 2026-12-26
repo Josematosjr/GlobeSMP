@@ -17,7 +17,7 @@ constexpr int SECS = 8; // sections per column
 constexpr int WH = CS * SECS; // world height, 256
 constexpr int SEA = 96;
 
-enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID, SHAPE_FLAT }; // flat: a picture lying on the ground
+enum Shape : uint8_t { SHAPE_AIR, SHAPE_CUBE, SHAPE_CROSS, SHAPE_LIQUID, SHAPE_FLAT, SHAPE_MODEL, SHAPE_BUSH, SHAPE_CROP }; // flat: a picture lying on the ground; model: drawn by the client; bush: a leafy box with twigs; crop: rows of plants
 
 struct BlockDef {
 	uint8_t shape = SHAPE_AIR;
@@ -26,6 +26,7 @@ struct BlockDef {
 	bool sky_block = false; // casts sky shadow (opaque blocks and leaves)
 	bool falls = false;
 	bool wet = false; // plants that stand in water: the water goes on around them
+	uint8_t wood = 0; // 1 a tree's trunk, 2 its leaves
 	uint8_t light = 0;
 	uint8_t level = 0; // liquids: 0 source, 1..7 flowing
 	uint16_t top = 0, side = 0, bottom = 0; // texture layers
@@ -39,6 +40,7 @@ struct Registry {
 	const BlockDef &operator[](uint16_t i) const { return d[i < d.size() ? i : 0]; }
 };
 extern Registry REG;
+inline bool plantlike(const BlockDef &b) { return b.shape == SHAPE_CROSS || b.shape == SHAPE_FLAT || b.shape == SHAPE_BUSH || b.shape == SHAPE_CROP; }
 inline bool watery(const BlockDef &b) { return b.shape == SHAPE_LIQUID || b.wet; }
 
 // ---------------------------------------------------------------- storage

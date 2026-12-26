@@ -24,7 +24,6 @@ var ships := {}
 var boxes := {} ## "body:x:y:z" -> chest, furnace
 var fires := {} ## the furnaces that may be working; all others cost nothing
 var beasts := {} ## planet index -> {id: animal}
-var crops := {} ## "body:x:y:z" -> unix time when grown
 var dirty := {} ## [kind, id] pairs to save, as "kind|id"
 var unsaved := {} ## [planet index, column] changed since the last save that worked
 var late := {} ## player id -> players who left and are not on the disk yet
@@ -79,7 +78,6 @@ func _ready() -> void:
 	ships = store.things("ship")
 	boxes = store.things("box")
 	for k in boxes: if boxes[k].type == "furnace": fires[k] = true
-	for k in store.things("crop"): crops[k] = store.things("crop")[k].at
 	nations = Nations.new(self)
 	friends = Friends.new(self)
 	commands = Commands.new(self)
@@ -207,7 +205,6 @@ func save_all(everything := false) -> bool:
 		match kind:
 			"ship": v = ships.get(id)
 			"box": v = boxes.get(id)
-			"crop": v = {"at": crops[id]} if crops.has(id) else null
 			"nation": v = nations.all.get(id)
 			"friend": v = friends.all.get(id)
 			"claim": v = nations.claims.get(id)
@@ -541,7 +538,7 @@ func _herds() -> Dictionary:
 			if (a.still or a.wait > 0) and (ticks + id) % 3: continue
 			var k := Vector2i(posmod(int(floor(a.x)) >> 7, n), int(a.z) >> 7)
 			if not squares.has(k): squares[k] = []
-			squares[k].append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt])
+			squares[k].append([id, a.kind, a.x, a.y, a.z, a.yaw, a.hurt, a.get("look", 0)])
 		out[b] = squares
 	return out
 
@@ -623,14 +620,6 @@ func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
 	send_blocks(b, PackedInt32Array([x, y, z, id]))
-	var key := "%d:%d:%d:%d" % [b, x, y, z]
-	if crops.has(key):
-		crops.erase(key)
-		mark("crop", key)
-	var bl: Dictionary = Data.blocks[id]
-	if bl.has("grows_to"):
-		crops[key] = Time.get_unix_time_from_system() + float(bl.grow_minutes) * 60.0 * (1.35 if pl.id == "oruna" else 1.0)
-		mark("crop", key)
 	return true
 
 func _views() -> void:
@@ -660,18 +649,6 @@ func _views() -> void:
 		if l.size() / 2 > keep.size() + 40:
 			for i in range(0, l.size(), 2):
 				if not keep.has(Vector2i(l[i], l[i + 1])): worlds[b].unload(l[i], l[i + 1], false)
-	var now := Time.get_unix_time_from_system()
-	var ripe := []
-	for k in crops: if crops[k] <= now: ripe.append(k)
-	for k in ripe:
-		var a: PackedStringArray = k.split(":")
-		var w: GlobeWorld = worlds[int(a[0])]
-		if w == null or not w.is_loaded(int(a[1]), int(a[3])): continue
-		var id := w.get_block(int(a[1]), int(a[2]), int(a[3]))
-		var to: String = Data.blocks[id].get("grows_to", "")
-		crops.erase(k)
-		mark("crop", k)
-		if to != "": set_block(int(a[0]), int(a[1]), int(a[2]), int(a[3]), Data.bid(to))
 
 func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 	if pl.kind == "station":
@@ -954,8 +931,16 @@ func give(p: Dictionary, id: String, n: int, dur := -1) -> int:
 	if n - left > 0:
 		send(p, "got", [id, n - left])
 		tut(p, "collect", id, n - left)
-	if left > 0: tell(p, "Your bag is full.", "#ffd27a")
-	return left
+	if left > 0: return spill(p, id, left, dur)
+	return 0
+
+## No room in the bag: the rest lies at the feet. Returns what found no place there either.
+func spill(p: Dictionary, id: String, n: int, dur := -1) -> int:
+	if parts.any(func(q): return q.spill(p, id, n, dur)):
+		tell(p, "Your bag is full. The rest lies on the ground.", "#ffd27a")
+		return 0
+	tell(p, "Your bag is full.", "#ffd27a")
+	return n
 
 func wear(p: Dictionary) -> void:
 	var s = p.inv[p.slot]
@@ -1071,7 +1056,7 @@ func act_craft(p: Dictionary, a: Array) -> void: # recipe, times
 	if times == 0: return
 	for i in r["in"]: Game.take_from(p.inv, i.item, int(i.count) * times)
 	var left := Game.add_to(p.inv, r.out.item, int(r.out.count) * times)
-	if left > 0: tell(p, "Your bag is full, some was lost.", "#ffd27a")
+	if left > 0: spill(p, r.out.item, left)
 	p.inv_dirty = true
 	send(p, "crafted", [r.out.item, int(r.out.count) * times])
 	tut(p, "craft", r.out.item, times)
@@ -1088,11 +1073,15 @@ func act_eat(p: Dictionary, _a: Array) -> void:
 	p.stat_dirty = true
 	send(p, "ate", s[0])
 
-func act_drop(p: Dictionary, a: Array) -> void: # throw away, asked twice on the client
+func act_drop(p: Dictionary, a: Array) -> void: # slot, count: put it on the ground, see part_drops.gd
 	var i := int(a[0])
-	if i < 0 or i >= Game.EQUIP or p.inv[i] == null or Data.item(p.inv[i][0]).get("bound", false): return
-	p.inv[i] = null
-	p.inv_dirty = true
+	var f := slots_for(p, i)
+	if f.is_empty() or f[0][f[1]] == null: return
+	var it: Array = f[0][f[1]]
+	var n := clampi(int(a[1]) if a.size() > 1 else 1, 1, it[1])
+	if not parts.any(func(q): return q.let_go(p, it[0], n, it[2])): return
+	f[0][f[1]] = [it[0], it[1] - n, it[2]] if it[1] > n else null
+	_moved(p, i, i, it[0], n)
 
 # ------------------------------------------------------------------ blocks
 func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, handy := false) -> bool:
@@ -1252,7 +1241,7 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 		return
 	if bl.shape == "cross":
 		var g := w.get_block(x, y - 1, z)
-		if g <= 0 or not Data.blocks[g].solid or (bl.has("grows_to") and Data.blocks[g].get("tool") != "shovel"):
+		if g <= 0 or not Data.blocks[g].solid or not Farm.roots(bl, Data.blocks[g]):
 			undo(p, x, y, z)
 			return
 	if bl.solid and yard.in_way(p.b, x, y, z):

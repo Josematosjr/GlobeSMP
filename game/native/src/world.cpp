@@ -64,6 +64,7 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		b.sky_block = d.get("sky_block", false);
 		b.falls = d.get("falls", false);
 		b.wet = d.get("wet", false);
+		b.wood = uint8_t(int(d.get("wood", 0)));
 		b.light = uint8_t(int(d.get("light", 0)));
 		b.level = uint8_t(int(d.get("level", 0)));
 		b.top = U(d, "top"); b.side = U(d, "side"); b.bottom = U(d, "bottom");
@@ -149,8 +150,11 @@ bool GlobeWorld::set_block(int64_t x64, int y, int64_t z64, int id) {
 	if (!c) return false;
 	if (c->get(x & 31, y, z & 31) == id) return false;
 	uint64_t k = ck(x >> 5, z >> 5);
+	last_natural = natural(x, y, z);
 	edits[k][uint32_t(sidx(x & 31, y, z & 31))] = uint16_t(id);
 	dirty_cols.insert(k);
+	auto g = grown.find(k);
+	if (g != grown.end() && g->second.erase(uint32_t(sidx(x & 31, y, z & 31)))) grown_dirty.insert(k);
 	write(x, y, z, uint16_t(id));
 	wake(x, y, z);
 	return true;
@@ -832,6 +836,8 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
+	B(natural, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
+	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");

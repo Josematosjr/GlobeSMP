@@ -121,7 +121,7 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 	flags.assign(65536, 0);
 	for (size_t i = 0; i < REG.d.size(); i++) {
 		const BlockDef &d = REG.d[i];
-		flags[i] = (d.opaque ? OPAQUE : 0) | (d.shape == SHAPE_CUBE ? CUBE : 0) | (d.shape == SHAPE_CROSS || d.shape == SHAPE_FLAT || watery(d) ? OTHER : 0) | (d.light ? LAMP : 0);
+		flags[i] = (d.opaque ? OPAQUE : 0) | (d.shape == SHAPE_CUBE ? CUBE : 0) | (plantlike(d) || watery(d) ? OTHER : 0) | (d.light ? LAMP : 0);
 	}
 	flags[FLOOR] = OPAQUE;
 	const uint8_t *fl = flags.data();
@@ -360,6 +360,42 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out, bool rough 
 							A[c][3] = uint8_t(std::max(blk[i], d.light) * 17);
 						}
 						out.g[1].quad(P, A, false);
+					}
+				}
+				if ((d.shape == SHAPE_BUSH || d.shape == SHAPE_CROP) && !rough) {
+					const uint8_t s = uint8_t(sky[i] * 17), l = uint8_t(std::max(blk[i], d.light) * 17);
+					// one upright or level sheet: four corners, its picture, its facing (6 is a picture that runs from edge to edge), how dark
+					auto sheet = [&](const float (&P)[4][3], uint16_t la, int face, int ao) {
+						uint8_t A[4][4];
+						for (int c = 0; c < 4; c++) {
+							A[c][0] = uint8_t(la & 255);
+							A[c][1] = uint8_t((la >> 8) | (face == 6 ? 6 + (c == 1 || c == 2) : face) << 2 | ao << 5);
+							A[c][2] = s; A[c][3] = l;
+						}
+						out.g[1].quad(P, A, false);
+					};
+					const float X = float(x), Y = float(y), Z = float(z);
+					if (d.shape == SHAPE_CROP) // four rows, like a hash sign, so a field looks full from every side
+						for (int k = 0; k < 2; k++) {
+							const float o = k ? 0.75f : 0.25f;
+							const float A1[4][3] = { { X, Y, Z + o }, { X + 1, Y, Z + o }, { X + 1, Y + 1, Z + o }, { X, Y + 1, Z + o } };
+							const float B1[4][3] = { { X + o, Y, Z }, { X + o, Y, Z + 1 }, { X + o, Y + 1, Z + 1 }, { X + o, Y + 1, Z } };
+							sheet(A1, d.side, 6, 3); sheet(B1, d.side, 6, 3);
+						}
+					else { // a rounded heap of leaves: a box a little smaller than the block, with twigs sticking out of it
+						const uint32_t r = hash3(x, y0 + y, z, 7);
+						const float a = 0.1f + 0.05f * h01(r), b = 0.9f - 0.05f * h01(mix32(r)), h = Y + 0.74f + 0.1f * h01(mix32(r + 9));
+						const float T1[4][3] = { { X + a, h, Z + a }, { X + a, h, Z + b }, { X + b, h, Z + b }, { X + b, h, Z + a } };
+						const float E1[4][3] = { { X + b, Y, Z + b }, { X + b, Y, Z + a }, { X + b, h, Z + a }, { X + b, h, Z + b } };
+						const float W1[4][3] = { { X + a, Y, Z + a }, { X + a, Y, Z + b }, { X + a, h, Z + b }, { X + a, h, Z + a } };
+						const float S1[4][3] = { { X + a, Y, Z + b }, { X + b, Y, Z + b }, { X + b, h, Z + b }, { X + a, h, Z + b } };
+						const float N1[4][3] = { { X + b, Y, Z + a }, { X + a, Y, Z + a }, { X + a, h, Z + a }, { X + b, h, Z + a } };
+						sheet(T1, d.top, 2, 3); sheet(E1, d.top, 0, 2); sheet(W1, d.top, 1, 2); sheet(S1, d.top, 4, 2); sheet(N1, d.top, 5, 2);
+						for (int k = 0; k < 2; k++) {
+							const float z1 = Z + (k ? 0.98f : 0.02f), z2 = Z + (k ? 0.02f : 0.98f);
+							const float C1[4][3] = { { X + 0.02f, Y, z1 }, { X + 0.98f, Y, z2 }, { X + 0.98f, Y + 1, z2 }, { X + 0.02f, Y + 1, z1 } };
+							sheet(C1, d.side, 6, 3);
+						}
 					}
 				}
 				if (d.shape == SHAPE_FLAT && !rough) { // petals, pads and fallen leaves, at a slightly different height on every block

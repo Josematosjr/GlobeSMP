@@ -351,9 +351,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "oak_leaves",
+     "item": "oak_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -427,9 +427,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "birch_leaves",
+     "item": "birch_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -503,9 +503,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "spruce_leaves",
+     "item": "spruce_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -579,9 +579,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "palm_leaves",
+     "item": "palm_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -655,9 +655,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "acacia_leaves",
+     "item": "acacia_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -731,9 +731,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "cherry_leaves",
+     "item": "cherry_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -807,9 +807,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "maple_leaves",
+     "item": "maple_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -883,9 +883,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "redwood_leaves",
+     "item": "redwood_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -959,9 +959,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "mangrove_leaves",
+     "item": "mangrove_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -1035,9 +1035,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "cypress_leaves",
+     "item": "cypress_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -1111,9 +1111,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "bamboo_leaves",
+     "item": "bamboo_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -1187,9 +1187,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "goldleaf_leaves",
+     "item": "goldleaf_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -1263,9 +1263,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "duskwood_leaves",
+     "item": "duskwood_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -1339,9 +1339,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "crimson_leaves",
+     "item": "crimson_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -1415,9 +1415,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "glowcap_leaves",
+     "item": "glowcap_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -2876,9 +2876,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "pale_leaves",
+     "item": "pale_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -2901,9 +2901,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "glassleaf_leaves",
+     "item": "glassleaf_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -2926,9 +2926,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "black_leaves",
+     "item": "black_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -2951,9 +2951,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "frost_leaves",
+     "item": "frost_sapling",
      "count": 1,
-     "chance": 0.3
+     "chance": 0.06
     },
     {
      "item": "stick",
@@ -3469,6 +3469,26 @@
      "item": "wheat_seeds",
      "count": 1,
      "chance": 0.15
+    },
+    {
+     "item": "carrot",
+     "count": 1,
+     "chance": 0.04
+    },
+    {
+     "item": "potato",
+     "count": 1,
+     "chance": 0.04
+    },
+    {
+     "item": "tomato_seeds",
+     "count": 1,
+     "chance": 0.04
+    },
+    {
+     "item": "corn_seeds",
+     "count": 1,
+     "chance": 0.04
     }
    ]
   },
@@ -3567,11 +3587,19 @@
    "tier": 0,
    "drops": [
     {
+     "item": "berry_bush",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
      "item": "berries",
      "count": 2,
      "chance": 1.0
     }
-   ]
+   ],
+   "form": "bush",
+   "use": "pick",
+   "again": "berry_bush_bare"
   },
   {
    "id": "wild_wheat",
@@ -3617,8 +3645,10 @@
      "chance": 1.0
     }
    ],
-   "grows_to": "wheat_crop",
-   "grow_minutes": 8
+   "form": "crop",
+   "bed": true,
+   "grows_to": "wheat_young",
+   "grow_minutes": 4
   },
   {
    "id": "wheat_crop",
@@ -3643,7 +3673,11 @@
      "count": 2,
      "chance": 1.0
     }
-   ]
+   ],
+   "form": "crop",
+   "bed": true,
+   "use": "pick",
+   "again": "wheat_sprout"
   },
   {
    "id": "amber_grass",
@@ -3667,6 +3701,11 @@
      "item": "sungrain_seeds",
      "count": 1,
      "chance": 0.1
+    },
+    {
+     "item": "glowroot",
+     "count": 1,
+     "chance": 0.05
     }
    ]
   },
@@ -3725,11 +3764,19 @@
    "tier": 0,
    "drops": [
     {
+     "item": "ember_bush",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
      "item": "ember_fruit",
      "count": 2,
      "chance": 1.0
     }
-   ]
+   ],
+   "form": "bush",
+   "use": "pick",
+   "again": "ember_bush_bare"
   },
   {
    "id": "sungrain_sprout",
@@ -3750,8 +3797,10 @@
      "chance": 1.0
     }
    ],
-   "grows_to": "sungrain_crop",
-   "grow_minutes": 12
+   "form": "crop",
+   "bed": true,
+   "grows_to": "sungrain_young",
+   "grow_minutes": 6
   },
   {
    "id": "sungrain_crop",
@@ -3776,7 +3825,11 @@
      "count": 2,
      "chance": 1.0
     }
-   ]
+   ],
+   "form": "crop",
+   "bed": true,
+   "use": "pick",
+   "again": "sungrain_sprout"
   },
   {
    "id": "reeds",

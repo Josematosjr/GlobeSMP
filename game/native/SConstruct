@@ -19,7 +19,7 @@ for f in sorted(glob.glob("src/*.h")) + ["src/world.cpp"]: code.update(open(f, "
 world = env.Clone()
 if ARGUMENTS.get("dev"): world.Append(CPPDEFINES=["GLOBE_DEV"]) # adds dev_view, a quick picture of the land for whoever shapes it
 world.Append(CPPDEFINES=[("LAND_CODE", '\\"%s\\"' % code.hexdigest()[:16])])
-objs = [world.SharedObject(b + "src/world.cpp")] + [env.SharedObject(b + "src/" + f) for f in ["render.cpp", "db.cpp", "land_v1.cpp", "register.cpp"]] + [lite.SharedObject(b + "sqlite/sqlite3.c")]
+objs = [world.SharedObject(b + "src/world.cpp")] + [env.SharedObject(b + "src/" + f) for f in ["render.cpp", "trees.cpp", "db.cpp", "land_v1.cpp", "register.cpp"]] + [lite.SharedObject(b + "sqlite/sqlite3.c")]
 if env["platform"] == "windows":
     env.Append(LINKFLAGS=["-static", "-static-libgcc", "-static-libstdc++"])
 lib = env.SharedLibrary("../project/bin/globe_core.%s.x86_64%s" % (env["platform"], env["SHLIBSUFFIX"]), objs)

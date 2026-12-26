@@ -466,6 +466,10 @@ def face(b, pat):
         else: {"planks": planks, "brick": brick, "glass": glass, "leaves": leaves}[pat](T)
         if "moss" in b: town_art.moss(T, b)
         return T.out()
+    if i.startswith("farmland") or pat == "bush":
+        import farm_art
+        farm_art.field(T, b, pat) if pat != "bush" else farm_art.heap(T, b)
+        return T.out()
     if pat == "stone": (ROCK.get(i) or stone)(T)
     elif pat == "cobble": tiles(T) if i == "path_stones" else cobble(T); (mossy(T) if "mossy" in i else None)
     elif pat == "brick":
@@ -535,7 +539,7 @@ def face(b, pat):
     elif pat == "furnace_top": T = Tile(col, "ft"); polished(T); T.put((EDGE > 4), "#2c2a34", np.where(EDGE == 5, -0.8, 0.3))
     elif pat == "ore": ore(T, b["ore_color"], 0.9 if b.get("light") else 0.0, HOST[b["color"]])
     elif pat == "plant":
-        import plant_art
+        import plant_art, farm_art   # farm_art adds the crops and saplings
         T = plant_art.draw(b, Tile(col, i))
         if T is None: return None
     else: return None
@@ -546,13 +550,13 @@ def faces_of(b):
     """The faces a block has, named as Data._load_blocks asks for them."""
     p = b["pattern"]
     if b["id"] in ("air", "water", "exchange_terminal", "station_window"): return []   # the last two: station_art.gd
-    if b["shape"] == "cross": return ["plant"]
+    if b["shape"] == "cross": return ["plant", "bush"] if b.get("form") == "bush" else ["plant"]
     return {"grass": ["grass_side", "grass_top", "noise"], "log": ["log", "log_top"], "table": ["table", "table_top", "planks"], "furnace": ["furnace", "stone"]}.get(p, [p])
 
 
 # Faces the game may slide and mirror from block to block, so that ground and rock never look stamped.
 LOOSE = {"stone", "noise", "soil", "sand", "snow", "ice", "grass_side", "grass_top", "ore", "leaves", "crystal", "cobble"}
-def loose(b, f): return f in LOOSE and b["id"] not in ("hexstone", "path_stones", "cactus", "furnace", "energy_block")
+def loose(b, f): return f in LOOSE and b["id"] not in ("farmland", "farmland_wet", "hexstone", "path_stones", "cactus", "furnace", "energy_block")
 
 
 def mips(im):
@@ -576,8 +580,14 @@ def town_blocks():
     return [dict(b, town=True) for b in json.load(open(p))["blocks"]] if os.path.exists(p) else []
 
 
+def farm(kind):
+    """What farm.py adds to the blocks or items."""
+    p = os.path.join(os.path.dirname(ROOT), f"game/project/data/{kind}.farm.json")
+    return json.load(open(p))[kind] if os.path.exists(p) else []
+
+
 def main():
-    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks()
+    blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks() + farm("blocks")
     index, turn, raw, pics = [], [], [], []
     for b in blocks:
         for f in faces_of(b):
