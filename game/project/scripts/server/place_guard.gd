@@ -40,6 +40,8 @@ static func _used(store: Store) -> Dictionary:
 	for k in store.things("claim"):
 		var c: PackedStringArray = k.split(":")
 		out[Data.planets[int(c[0])].id].append(Rect2i(int(c[1]) * 32, int(c[2]) * 32, 32, 32))
+	var land := store.things("land") # {holder: {world id: plot numbers}}
+	for o in land: for id in land[o]: if out.has(id): for k in land[o][id]: out[id].append(Rect2i(Plots.at(k), Vector2i.ONE * Plots.SIZE))
 	var ships := store.things("ship")
 	for k in ships:
 		var d: Dictionary = ships[k]

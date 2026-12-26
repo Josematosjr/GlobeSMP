@@ -1,0 +1,37 @@
+{
+"about": "What ships are made of beyond flying. ships: how much a hull and its shield hold, back: seconds until an empty shield is full. blaster: gap (seconds between two shots), heat (share of what the guns stand, for one shot), cool (share a second), again (share at which hot guns work again), rest (kept from the station, blocks). refits: what a shipyard builds in; every step replaces the one before. credits and parts are its price. Read by scripts/refit.gd.",
+"ships": {
+	"ship_wren": {"hull": 240, "shield": 160, "hit": 1.0},
+	"ship_heron": {"hull": 340, "shield": 230, "hit": 1.15},
+	"ship_pelican": {"hull": 560, "shield": 230, "hit": 0.9}
+},
+"blaster": {"gap": 0.17, "heat": 0.1, "cool": 0.35, "again": 0.35, "air": "ship_bolt", "space": "space_bolt", "rest": 2500, "back": 9, "wait": 5},
+"refits": {
+	"guns": {"name": "Blasters", "text": "Harder shots, and more of them before the guns get hot.", "steps": [
+		{"name": "Focused blasters", "says": "35% more damage", "credits": 350, "parts": [["copper_ingot", 8], ["quartz", 6]], "hit": 1.35, "heat": 0.95},
+		{"name": "Cooled blasters", "says": "70% more damage, stay cool longer", "credits": 900, "parts": [["silver_ingot", 8], ["coolant", 1], ["ruby", 3]], "hit": 1.7, "heat": 0.75},
+		{"name": "Sunstone blasters", "says": "Twice the damage, stay cool much longer", "credits": 2200, "parts": [["tungsten_ingot", 8], ["sunstone", 4], ["circuit", 4]], "hit": 2.1, "heat": 0.6}]},
+	"engines": {"name": "Engines", "text": "Faster everywhere, from the ground to open space.", "steps": [
+		{"name": "Tuned engines", "says": "12% faster", "credits": 400, "parts": [["iron_ingot", 12], ["copper_ingot", 6]], "speed": 1.12},
+		{"name": "Titanium engines", "says": "25% faster", "credits": 1000, "parts": [["titanium_ingot", 8], ["fuel_cell", 2]], "speed": 1.25},
+		{"name": "Helion engines", "says": "40% faster", "credits": 2400, "parts": [["tungsten_ingot", 6], ["helion_cell", 2], ["frostglass", 4]], "speed": 1.4}]},
+	"shield": {"name": "Shield", "text": "Takes hits before the hull does, and comes back by itself.", "steps": [
+		{"name": "Double shield", "says": "50% stronger", "credits": 350, "parts": [["tin_ingot", 8], ["quartz", 8]], "shield": 1.5},
+		{"name": "Azure shield", "says": "Twice as strong, back sooner", "credits": 900, "parts": [["silver_ingot", 6], ["sapphire", 4], ["circuit", 2]], "shield": 2.0, "back": 0.75},
+		{"name": "Diamond shield", "says": "Three times as strong, back much sooner", "credits": 2200, "parts": [["titanium_ingot", 8], ["diamond", 4], ["circuit", 4]], "shield": 3.0, "back": 0.5}]},
+	"hold": {"name": "Hold", "text": "More room for what you bring home.", "steps": [
+		{"name": "Larger hold", "says": "9 more slots", "credits": 300, "parts": [["iron_ingot", 16]], "cargo": 9},
+		{"name": "Double floor", "says": "18 more slots", "credits": 800, "parts": [["steel_ingot", 12], ["aluminium_ingot", 6]], "cargo": 18},
+		{"name": "Freight frame", "says": "27 more slots", "credits": 1800, "parts": [["titanium_ingot", 12], ["steel_ingot", 12]], "cargo": 27}]}
+},
+"paints": {
+	"white": {"name": "Factory white", "hull": "#d6d3cf", "mark": "#d9762a", "credits": 60},
+	"night": {"name": "Night watch", "hull": "#3a4152", "mark": "#4fc4ff", "credits": 180},
+	"desert": {"name": "Desert", "hull": "#c9a26a", "mark": "#7a3b22", "credits": 180},
+	"forest": {"name": "Ranger", "hull": "#5e7a55", "mark": "#e8c25a", "credits": 180},
+	"ocean": {"name": "Deep sea", "hull": "#2f6f8c", "mark": "#f2efe6", "credits": 180},
+	"cherry": {"name": "Racing red", "hull": "#b23a35", "mark": "#f2efe6", "credits": 180},
+	"gold": {"name": "Sunrise", "hull": "#e0a93b", "mark": "#2b2f3a", "credits": 260},
+	"plum": {"name": "Nebula", "hull": "#5b4a86", "mark": "#ff8fc0", "credits": 260}
+}
+}

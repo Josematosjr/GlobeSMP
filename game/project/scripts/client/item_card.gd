@@ -66,6 +66,7 @@ func _build(id: String, left: int) -> void:
 		var l := Kit.col([], 3)
 		for s in stats: l.add_child(ItemInfo.line(s))
 		v.add_child(l)
+	if it.get("numbered", false) and left > 0: v.add_child(ItemInfo.line(["key", "Number %d" % left]))
 	var full := int(it.get("durability", 0))
 	if full > 0:
 		if left < 0 or (left == 0 and not it.has("tank")): left = full
