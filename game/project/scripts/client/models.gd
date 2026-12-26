@@ -185,7 +185,7 @@ static func _cut(b: Dictionary, links: int, out: Dictionary) -> void:
 					out.col.append(Color(c.r * SHADE[f], c.g * SHADE[f], c.b * SHADE[f]))
 
 ## Neighbours to show in a picture, so a fence is not just a post.
-static func _links(b: Dictionary) -> int: return 3 if b.has("join") and (b.get("tall", false) or b.join == "pane") else 0
+static func _links(b: Dictionary) -> int: return 3 if b.has("join") and (b.get("tall", false) or b.join in ["pane", "energy_barrier"]) else 0
 
 static func icon(id: int, size := 64) -> Texture2D:
 	var s := solid(id, _links(Data.blocks[id]))

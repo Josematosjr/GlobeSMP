@@ -159,7 +159,7 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 			s.look_into(p, k)
 			s.send(p, "box", [k, s.boxes[k], true])
 		"bed": _bed(p, Pieces.root(at, id))
-		"loot": return false
+		"loot", "defense": return false # other parts
 	return true
 
 # ---------------------------------------------------------------- lids, fires and torches

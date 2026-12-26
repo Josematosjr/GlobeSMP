@@ -25,6 +25,7 @@ var aim_label: Label
 var info: VBoxContainer
 var info_box: PanelContainer
 var info_l := [] ## place, biome, time, land
+var badge: TextureRect ## the emblem beside the land
 var compass: Control
 var name_label: Label
 var flight: KeyText
@@ -121,7 +122,13 @@ func _hud() -> void:
 	for q in [[13, Kit.TEXT], [14, Kit.ACCENT], [13, Kit.DIM], [13, Kit.WARM], [12, Kit.DIM]]:
 		var l := Kit.head("", q[0], q[1]) if info_l.is_empty() else Kit.label("", q[0], q[1])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		info.add_child(l)
+		if info_l.size() == 3: # the land, with the emblem of the nation that holds it
+			badge = Kit.icon(null, 20)
+			badge.visible = false
+			var r := Kit.row([badge, l], 6)
+			r.alignment = BoxContainer.ALIGNMENT_END
+			info.add_child(r)
+		else: info.add_child(l)
 		info_l.append(l)
 	tut_card = Kit.panel(14)
 	hud.add_child(tut_card)
@@ -309,6 +316,9 @@ func _info(t: Array) -> void:
 		last.append("%d, %d, %d" % [q[0], q[1], q[2]])
 	if c.opt.fps: last.append("%d fps" % Engine.get_frames_per_second())
 	t.append("   ".join(last))
+	var o: String = c.land.owner(c.view.body, int(floor(c.player.pos()[0])), int(floor(c.player.pos()[2]))) if c.view.body >= 0 and t[3] != "" else ""
+	badge.visible = o.begins_with("n:")
+	if badge.visible: badge.texture = Crest.tex_of(c.holder(o))
 	for i in 5:
 		var s: String = t[i].to_upper() if i == 0 else t[i]
 		if info_l[i].text != s: info_l[i].text = s
@@ -548,7 +558,7 @@ func _bag() -> void:
 	equip.alignment = BoxContainer.ALIGNMENT_CENTER
 	var money := Kit.label("", 17, Kit.WARM)
 	var body := _portrait()
-	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM)], 6)
+	var side := Kit.col([Kit.head(c.my_name, 15), money, _with_badge(c.my_nation(), Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM))], 6)
 	Kit.grow(side)
 	var belt := grid(0, 9, 9, slots)
 	belt.set_meta("first", true)
@@ -941,7 +951,7 @@ func _players() -> void:
 		body.add_child(title("Players"))
 		var how := {}
 		for f in c.friends: how[f[0]] = f
-		body.add_child(_person(c.my_name, "you", Kit.ACCENT, []))
+		body.add_child(_person(c.my_name, "you", Kit.ACCENT, [], c.my_nation()))
 		var online := {}
 		for q in c.ents.people.values():
 			if not q.has("card"): continue
@@ -953,15 +963,18 @@ func _players() -> void:
 			if not m.is_empty():
 				where = "in space" if m.b < 0 else Data.planets[m.b].name
 				if m.b == c.view.body and m.b >= 0: where += ", " + dist_text(Space.dist([Space.wrap_dx(Data.planets[m.b], m.pos[0] - c.player.pos()[0]), m.pos[1], m.pos[2]], [0.0, c.player.pos()[1], c.player.pos()[2]])) + " away"
-			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _friend_buttons(id, state)))
+			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _friend_buttons(id, state), c.nations.get(q.card.get("nation", ""), {})))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
 		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet.", 13, Kit.DIM, true))
 	refresh.call()
 
-func _person(who: String, where: String, col: Color, buttons: Array) -> Control:
+## The emblem of a nation in front of something, or only that for people without one.
+func _with_badge(n: Dictionary, l: Control, side := 20) -> Control: return l if n.is_empty() else Kit.row([Kit.icon(Crest.tex_of(n), side), l], 7)
+
+func _person(who: String, where: String, col: Color, buttons: Array, n := {}) -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 8, Color(Kit.LINE, 0.4)))
-	p.add_child(Kit.row([Kit.icon(Glyph.tex("people"), 20), Kit.label(who, 16, col), Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
+	p.add_child(Kit.row([Kit.icon(Glyph.tex("people") if n.is_empty() else Crest.tex_of(n), 20), Kit.label(who, 16, col), Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
 	return p
 
 func _friend_buttons(id: String, state: String) -> Array:

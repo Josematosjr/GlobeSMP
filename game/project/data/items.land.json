@@ -1,21 +1,7 @@
-{
- "items": [
-  {
-   "id": "blank_key",
-   "name": "Blank Key",
-   "color": "#b9bec8",
-   "icon": "key",
-   "stack": 99,
-   "info": "Cut it into a key on the screen of a key chest."
-  },
-  {
-   "id": "chest_key",
-   "name": "Chest Key",
-   "color": "#e0b04a",
-   "icon": "key",
-   "stack": 1,
-   "numbered": true, "nobody": true,
-   "info": "Opens the key chest with the same number. Give it to people you trust."
-  }
- ]
-}
+{"items": [
+{"id": "blank_key", "name": "Blank Key", "color": "#b9bec8", "icon": "key", "stack": 99, "info": "Cut it into a key on the screen of a key chest."},
+{"id": "chest_key", "name": "Chest Key", "color": "#e0b04a", "icon": "key", "stack": 1, "numbered": true, "nobody": true, "info": "Opens the key chest with the same number. Give it to people you trust."},
+{"id": "auto_turret", "type": "Defense", "info": "Guards the land it stands on. It shoots at hostile creatures and at enemies of the land, after a warning. Load it with fuel cells.", "stats": [{"icon": "damage", "text": "3 damage, 24 blocks"}, {"icon": "fuel", "text": "30 shots for a fuel cell"}]},
+{"id": "energy_barrier", "type": "Defense", "info": "A wall of light. It opens by itself for everybody you let in and closes behind them. Enough shots switch it off for a while.", "family": "barrier"},
+{"id": "sensor_beacon", "type": "Defense", "info": "Reports who comes to your land without leave, and writes it down.", "stats": [{"icon": "light", "text": "Sees 32 blocks"}]}
+]}
