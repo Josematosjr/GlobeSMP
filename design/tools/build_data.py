@@ -21,7 +21,7 @@ b("bedrock", "Bedrock", "#2b2b30", "stone", -1, drops=[])
 b("stone", "Stone", "#7d7d80", "stone", 1.5, "pickaxe", 1, D(("cobblestone", 1, 1.0)))
 b("cobblestone", "Cobblestone", "#74747a", "cobble", 1.5, "pickaxe", 1, groups=["cobble"])
 b("dirt", "Dirt", "#7a5638", "noise", .5, "shovel")
-b("grass_block", "Grass", "#7a5638", "grass", .6, "shovel", 0, D(("dirt", 1, 1.0)), color_top="#5e8c3a", color_side="#7a5638")
+b("grass_block", "Grass", "#7a5638", "grass", .6, "shovel", 0, D(("dirt", 1, 1.0)), color_top="#689a38", color_side="#7a5638")
 b("sand", "Sand", "#e3d29a", "sand", .5, "shovel", groups=["sand"])
 b("red_sand", "Red Sand", "#c4703c", "sand", .5, "shovel", groups=["sand"])
 b("red_rock", "Red Rock", "#a8502c", "stone", 1.3, "pickaxe", 1, groups=["cobble"])
@@ -341,7 +341,7 @@ earth = [
  bio("karst_forest", "Karst Forest", "jungle_grass", DI, "limestone", dict(rough=.3, river=1, karst=1), [bamboo(.16), oak(.10), cherry(.02), bush("bamboo_leaves", .05, "bamboo_log")], P(fern=.14, tall_grass=.12, orchid=.03) + pads(.35), "Someone stood the mountains on end."),
  bio("canyonlands", "Canyonlands", "red_sand", "orange_claystone", "red_claystone", dict(rough=.25, mesa=.8, canyon=1), [T("hoodoo", "red_claystone", "cream_claystone", .02), T("cactus", "cactus", None, .012), bush("cypress_leaves", .01, "cypress_log")], P(dead_bush=.03, dry_grass=.06, agave=.01), "A river had a very long time and nothing else to do.", strata=CLAY, arches=.16),
  bio("mangrove", "Mangrove", "mud", "mud", S, dict(rough=.03, river=1.8), [mangrove(.3)], P(fern=.08) + tall("reeds", .08, 2, clump=True) + pads(.2), "The trees went for a walk and stopped halfway."),
- bio("flower_meadow", "Flower Meadow", G, DI, S, dict(rough=.25, river=.7), [oak(.01), bush("cherry_leaves", .01, "cherry_log")], patch("lavender", .16) + patch("poppy", .12) + patch("tulip", .12) + patch("bluebell", .12) + patch("sunflower", .03) + P(daisy=.08, tall_grass=.14), "Somebody spilled every colour at once."),
+ bio("flower_meadow", "Flower Meadow", G, DI, S, dict(rough=.25, river=.7), [oak(.01), bush("cherry_leaves", .01, "cherry_log")], patch("lavender", .07) + patch("poppy", .06) + patch("tulip", .05) + patch("sunflower", .015) + P(daisy=.02, tall_grass=.10), "Somebody spilled every colour at once."),
  bio("basalt_coast", "Basalt Coast", "basalt", "basalt", "basalt", dict(rough=.15, hex=1), [bush("oak_leaves", .01, "oak_log")], P(fern=.04, tall_grass=.03), "Somebody very large was paving a road.", "#46505a"),
  bio("volcanic", "Volcanic Land", "black_sand", "basalt", "basalt", dict(rough=.4, volcano=1, hex=.4, crack=.35), [T("dead", "spruce_log", None, .01), rock_("basalt", .03, "obsidian")], P(ember_vent=.01, dead_bush=.02, fern=.03), "The ground is still making up its mind.", lava="magma_rock", crack_fill="magma_rock"),
  bio("kelp_forest", "Kelp Forest", "gravel", "sand", S, dict(rough=.5, step=.3), [rock_("mossy_stone", .05), T("fanpile", "orange_coral", None, .01)], tall("kelp", .28, 24, "kelp_tip", clump=True) + P(sea_grass=.12, seaweed=.06, anemone=.02), "A forest that sways to somebody else's wind.", sea=True),
@@ -417,11 +417,11 @@ PL = [
    bio("basalt_columns", "Basalt Columns", "basalt", "basalt", "basalt", dict(rough=.3, hex=1, crack=.35), [T("spire", "basalt", None, .003)], P(ember_vent=.01), "Six-sided, and warm to the touch.", "#35343c", crack_fill="magma_rock"),
    bio("ember_rifts", "Ember Rifts", "lava_crust", "ash_rock", "ash_rock", dict(rough=.6, crack=1.3, volcano=.8), [T("hoodoo", "ash_rock", "lava_crust", .01), rock_("basalt", .02)], P(ember_vent=.04), "The ground is lit from the wrong side.", "#a8401e", crack_fill="magma_rock", lava="magma_rock", arches=.08),
    bio("cinder_cones", "Cinder Cones", "cinder", "ash_rock", "ash_rock", dict(rough=.5, volcano=1, crack=.4), [rock_("ash_rock", .02, "lava_crust")], P(ember_vent=.02), "Every hill here is loaded.", "#5a2c24", crack_fill="magma_rock", lava="magma_rock"),
-   bio("ember_mountains", "Ember Mountains", "cinder", "ash_rock", "lava_crust", dict(rough=.8, alp=1, crack=.5), [rock_("lava_crust", .02)], P(ember_vent=.02), "They glow a little, from the inside.", "#7a2c18", only=True, crack_fill="magma_rock"),
+   bio("ember_mountains", "Ember Mountains", "cinder", "ash_rock", "ash_rock", dict(rough=.8, alp=1, crack=.5), [rock_("lava_crust", .02)], P(ember_vent=.02), "They glow a little, from the inside.", "#7a2c18", only=True, crack_fill="magma_rock"),
    bio("ash_highlands", "Ash Highlands", "ash", "ash", "ash_rock", dict(rough=1, alp=.5), [T("dead", "petrified_log", None, .02)], (), "Grey hills under a red sky.", "#6a6062", only=True),
    bio("sulfur_plains", "Sulfur Plains", "sulfur_block", "ash_rock", "ash_rock", dict(rough=.2, step=.6, crack=.4), [T("vent", "ash_rock", "sulfur_block", .012)], P(ember_vent=.03), "Yellow as a warning.", "#c8b53a", only=True, crack_fill="magma_rock"),
    bio("violet_veins", "Violet Mountains", "ash_rock", "basalt", "basalt", dict(rough=.7, alp=.8), [T("crystal", "amethyst_crystal", None, .02), T("shards", "amethyst_crystal", None, .05)], P(crystal_cluster=.08), "Violet, all the way through.", "#6b3f9a", only=True, strata=["basalt", "basalt", "obsidian", "basalt", "amethyst_crystal", "basalt"]),
-   bio("red_glass_plains", "Red Glass Plains", "lava_crust", "obsidian", "obsidian", dict(rough=.2, spire=.3), [T("shards", "red_glass", "amber_crystal", .05)], (), "Red light, through red glass.", "#c8352f", only=True)],
+   bio("red_glass_plains", "Red Glass Plains", "ash", "obsidian", "obsidian", dict(rough=.2, spire=.3), [T("shards", "red_glass", "amber_crystal", .05)], (), "Red light, through red glass.", "#c8352f", only=True)],
   ores=[o("tungsten_ore", 6, 160, 7, 11), o("ash_iron_ore", 6, 200, 10, 12), o("ash_ember_ore", 6, 220, 14, 13), o("fire_opal_ore", 4, 120, 6, 6), o("ash_sulfur_ore", 40, 220, 9, 8), o("magma_rock", 8, 70, 14, 4), o("obsidian", 10, 90, 24, 2), o("sulfur_block", 40, 120, 14, 1.5), o("amethyst_crystal", 20, 110, 6, 1)], tagline="The burning moon.", strengths=["Only source of tungsten, for the best tools"], challenges=["No air", "Tungsten needs a titanium pickaxe"], discover_text="Ashka. Oruna's bad-tempered moon."),
  planet(id="mirel", name="Mirel", kind="moon", parent="oruna", width=3072, depth=1536, gravity=.4, breathable=False, day_minutes=32,
   sky=dict(day="#0c1a2e", horizon="#2a5478", sunset="#6fa0c8", night="#040a16"), fog="#16304a", water_color="#78b0dc", liquid=None, height_map=None, biome_map=None,
@@ -598,6 +598,7 @@ RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), 
 LORE = dict(homeworld="Ilvane", people="Ilvani", star="The Lantern", summary="You are one of the Ilvani, the last people of a dead world. An old song named two living worlds around a yellow star, and it was right. Both are empty. Someone named them, built Meridian Station and left, and nobody knows who or why. The pods scattered on the way down, so everyone starts alone and finds each other.",
  open_mysteries=["Who built Meridian Station?", "Who was on Earth before, and where did they go?", "What made the domes on Oruna?"])
 
-dump("blocks", dict(blocks=B)); dump("items", dict(items=I)); dump("recipes", dict(recipes=R)); dump("planets", dict(planets=PL)); dump("animals", dict(animals=A)); dump("places", dict(places=PLACES))
+import palette
+dump("blocks", dict(blocks=palette.blocks(B))); dump("items", dict(items=I)); dump("recipes", dict(recipes=R)); dump("planets", dict(planets=PL)); dump("animals", dict(animals=A)); dump("places", dict(places=PLACES))
 dump("tutorial", dict(steps=TU)); dump("rules", RU); dump("lore", LORE)
 print(len(B), "blocks", len(I), "items", len(R), "recipes", len(A), "animals", sum(x["target_seconds"] for x in TU) / 60, "tutorial minutes")

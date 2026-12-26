@@ -19,7 +19,7 @@ GROUND = [("white_sand", "White Sand", "#f1e8d6", True), ("pink_sand", "Pink San
           ("cracked_mud", "Cracked Mud", "#a08360", False), ("permafrost", "Permafrost", "#737a86", False), ("leaf_litter", "Leaf Litter", "#a26c34", False), ("pine_litter", "Pine Litter", "#6d5433", False), ("golden_moss", "Golden Moss", "#b9a236", False), ("red_moss", "Red Moss", "#a94c3c", False),
           ("star_moss", "Star Moss", "#4558a8", False), ("spore_soil", "Spore Soil", "#744c80", False), ("titan_dust", "Blue Moon Dust", "#66718a", True), ("sparkle_snow", "Sparkling Snow", "#f2f8fe", False)]
 TURFS = [("lush_grass", "Lush Grass", "#4c8a34", "dirt", "#7a5638"), ("bloom_grass", "Blooming Grass", "#74a048", "dirt", "#7a5638"), ("rose_turf", "Rose Turf", "#c4607a", "oruna_soil", "#9c5a34"), ("glow_turf", "Glow Turf", "#35a58c", "oruna_soil", "#9c5a34")]
-CAVE = [("lichen_rock", "Lichen Rock", "#878c78", "stone", 1.5, 0), ("glow_moss_block", "Glowing Moss", "#35b482", "noise", .4, 6), ("glowworm_rock", "Glowworm Rock", "#454c58", "stone", 1.5, 5), ("root_block", "Tangled Roots", "#745538", "noise", .8, 0), ("bone_block", "Bone Block", "#e2d9c0", "log", 1.2, 0),
+CAVE = [("lichen_rock", "Lichen Rock", "#878c78", "stone", 1.5, 0), ("glow_moss_block", "Glowing Moss", "#35b482", "noise", .4, 6), ("glowworm_rock", "Glowworm Rock", "#4c5058", "stone", 1.5, 5), ("root_block", "Tangled Roots", "#745538", "noise", .8, 0), ("bone_block", "Bone Block", "#e2d9c0", "log", 1.2, 0),
         ("red_mushroom_block", "Red Mushroom Cap", "#c8382f", "noise", .5, 0), ("brown_mushroom_block", "Brown Mushroom Cap", "#a07850", "noise", .5, 0), ("mushroom_stem", "Mushroom Stem", "#e4dac6", "log", .6, 0), ("lumen_rock", "Lumen Rock", "#a87a48", "stone", 1.5, 11), ("geode_shell", "Geode Shell", "#5c5866", "stone", 1.6, 0)]
 CRYSTALS = [("rose_quartz", "Rose Quartz", "#f59ab4", 6), ("citrine", "Citrine", "#ffcf48", 6), ("peridot", "Peridot", "#96dc4a", 6), ("smoky_crystal", "Smoky Crystal", "#8c7a78", 3), ("rock_salt", "Rock Salt", "#f2b6a2", 2), ("amber_block", "Amber", "#f29c2c", 4), ("ember_glass", "Ember Glass", "#ff7638", 8), ("moon_glass", "Moon Glass", "#e08a42", 3)]
 SEA = [("brain_coral", "Brain Coral", "#e47898", 0), ("fire_coral", "Fire Coral", "#fb5a2c", 0), ("turquoise_coral", "Turquoise Coral", "#2cc4b4", 0), ("lime_coral", "Lime Coral", "#a4d43c", 0), ("white_coral", "White Coral", "#efe9de", 0), ("lumen_coral", "Lumen Coral", "#ffdc58", 8), ("veil_coral", "Veil Coral", "#da58d0", 5)]
@@ -136,7 +136,7 @@ def recipes(r, h, t, f):
 
 # ================= WHERE IT LIES =================
 def M(top, share, size=32, under=None, rock=False): return dict(top=top, share=share, size_blocks=size, **(dict(under=under) if under else {}), **(dict(rock=True) if rock else {}))
-CLIFF = [M("lichen_rock", .16, 16, None, True)]
+CLIFF = [M("lichen_rock", .07, 32, None, True)]
 MIX = dict(
     earth=dict(
         ocean=[M("shell_sand", .14, 64), M("gravel", .16, 64), M("sea_moss_rock", .08), M("silt", .10, 128)], deep_ocean=[M("vent_rock", .12, 64), M("silt", .22, 128), M("barnacle_rock", .10), M("banded_iron", .05)],
@@ -159,6 +159,7 @@ MIX = dict(
     ashka=dict(obsidian_flats=[M("char_sand", .16), M("scoria", .08)], ash_plains=[M("char_sand", .20, 64), M("scoria", .08), M("ember_glass", .02, 16)], basalt_columns=[M("iron_crust", .10), M("tuff", .08)], ember_rifts=[M("scoria", .20), M("ember_glass", .03, 8)], cinder_cones=[M("scoria", .28), M("iron_crust", .10)], ember_mountains=[M("scoria", .20), M("iron_crust", .20, 32, None, True)], ash_highlands=[M("pumice", .14), M("char_sand", .14)], sulfur_plains=[M("brimstone", .30), M("scoria", .08)], violet_veins=[M("ribbon_stone", .16), M("char_sand", .14)], red_glass_plains=[M("ember_glass", .04, 8), M("scoria", .16)]),
     mirel=dict(snow_dunes=[M("sparkle_snow", .30, 128), M("packed_snow", .14)], ice_flats=[M("striped_ice", .18, 64), M("teal_ice", .10), M("sparkle_snow", .12)], crevasse_fields=[M("teal_ice", .14), M("sparkle_snow", .18)], frost_spires=[M("violet_ice", .16), M("frost_rock", .14)], glacier=[M("striped_ice", .30, 64), M("teal_ice", .12)], aurora_gardens=[M("teal_ice", .14, 16), M("violet_ice", .14, 16), M("star_moss", .07, 16)], white_mountains=[M("frost_rock", .2, 32, None, True), M("sparkle_snow", .2, 64)], glass_peaks=[M("violet_ice", .16), M("teal_ice", .16)], frozen_forest=[M("sparkle_snow", .2), M("frost_rock", .06), M("amber_ice", .04, 16)]))
 N = None
+# Layers of other rock in the ground. One region has one of them, every fourth layer (worldgen.h, bed()).
 BEDS = dict(
     earth=([N, "andesite", N, "diorite", "shale", N, "granite", "tuff", N, "gneiss", "chalk", N, "rhyolite", N, "conglomerate", "limestone", N, "quartzite", "marble", N, "rose_marble", N], [N, "gneiss", N, "black_marble", N, "serpentine", "basalt", N]),
     oruna=([N, "teal_rock", N, "ribbon_stone", N, "whorl_stone", "pale_rock", N, "ochre_rock", "bubble_rock", N, "plum_rock", N], [N, "ribbon_stone", N, "teal_rock", "hexstone", N]),
@@ -174,15 +175,21 @@ GEODES = dict(earth=[G("geode_shell", "amethyst_crystal", 12, 90, .05), G("geode
               luna=[G("breccia", "moon_glass", 12, 110, .05), G("geode_shell", "azure_crystal", 12, 90, .04)], ashka=[G("obsidian", "ember_glass", 12, 120, .06), G("geode_shell", "amethyst_crystal", 12, 90, .04)], mirel=[G("frost_rock", "frost_crystal", 12, 120, .06), G("violet_ice", "azure_crystal", 12, 100, .04)])
 
 
+def calm(mix):
+    """Two other kinds of ground and one other rock are enough for one landscape, and in large patches."""
+    ground = [dict(m, share=round(m["share"] * .75, 3), size_blocks=max(32, m["size_blocks"])) for m in mix if not m.get("rock")][:2]
+    return ground + [dict(m, share=round(m["share"] * .7, 3), size_blocks=32) for m in mix if m.get("rock")][:1]
+
+
 def spread(planets, o, T):
     """Puts the library into the ground of every world."""
     for p in planets:
         w = p["id"]
         if w not in BEDS: continue
-        p["beds"], p["deep_beds"] = BEDS[w]; p["geodes"] = GEODES[w]
-        p["ores"] = [o(*q) for q in LUMPS[w]] + p["ores"]
+        p["beds"], p["deep_beds"] = ([x for x in l if x] for l in BEDS[w]); p["geodes"] = [dict(g, chance=g["chance"] * .5) for g in GEODES[w]]
+        p["ores"] = [o(b, lo, hi, round(n * 1.3), c * .35) for b, lo, hi, n, c in LUMPS[w]] + p["ores"]
         for q in p["biomes"]:
-            q["mix"] = MIX[w].get(q["id"], []) + (CLIFF if w == "earth" and not q.get("sea") else [])
+            q["mix"] = calm(MIX[w].get(q["id"], [])) + (CLIFF if w == "earth" and not q.get("sea") else [])
     bio = {(p["id"], q["id"]): q for p in planets for q in p["biomes"]}
     C = lambda a, b, d: T("coral", a, b, d)
     more = {("earth", "coral_reef"): [C("brain_coral", "rose_marble", .0), C("fire_coral", "orange_coral", .06), C("turquoise_coral", "blue_coral", .06), T("tubes", "lime_coral", "yellow_coral", .04), T("fanpile", "white_coral", None, .02), T("boulder", "brain_coral", None, .03)],
@@ -195,12 +202,15 @@ def spread(planets, o, T):
 
 
 def caves(CAVES, cave, P, tall):
-    """More kinds of caves, and a second floor in the ones there are."""
-    def two(c, floor2=None, ceil2=None): c.update({k: v for k, v in (("floor2", floor2), ("ceil2", ceil2)) if v}); return c
-    e, o, l, a, m = (CAVES[k] for k in ("earth", "oruna", "luna", "ashka", "mirel"))
-    two(e[0], "glow_moss_block", "root_block"); two(e[1], "dripstone", "dripstone"); two(e[2], "root_block", "root_block"); two(o[0], "star_moss", "lumen_rock"); two(o[1], "ribbon_stone", "lumen_rock"); two(o[2], "scoria"); two(o[3], "spore_soil", "lumen_rock"); two(l[0], "breccia"); two(a[0], "scoria", "ember_glass"); two(a[1], "iron_crust"); two(a[2], "brimstone"); two(m[0], "sparkle_snow", "striped_ice"); two(m[1], "teal_ice", "violet_ice"); two(m[2], "star_moss")
-    e += [two(cave(.10, "dripstone", "dripstone", P(stalagmite=.22), P(stalactite=.30)), "flowstone", "flowstone"), two(cave(.08, None, "glowworm_rock", P(pebbles=.08), tall("glow_vine", .03, 3)), "river_stones", "stone"), two(cave(.07, "mushroom_stem", None, P(red_mushroom=.12, brown_mushroom=.12), P(roots=.04), 0, 80), "brown_mushroom_block", "red_mushroom_block"), two(cave(.05, "rock_salt", "rock_salt", P(crystal_cluster=.06), (), 0, 80), "white_sand", "rose_quartz")]
-    o += [two(cave(.10, "teal_sand", "tide_stone", P(crystal_cluster=.05, glow_moss=.10), tall("glow_vine", .06, 4)), "violet_sand", "lumen_rock"), two(cave(.10, "whorl_stone", None, P(star_bloom=.08), P(stalactite=.06)), "peridot", "bubble_rock")]
-    l += [two(cave(.12, "titan_dust", "anorthosite", P(crystal_cluster=.05)), "moon_glass", "moon_glass")]
-    a += [two(cave(.12, "char_sand", "iron_crust", P(ember_vent=.04)), "ember_glass", "ember_glass")]
-    m += [two(cave(.12, "teal_ice", "violet_ice", P(crystal_cluster=.10)), "violet_ice", "amber_ice")]
+    """The kinds of caves. One kind is one place with one calm look: a rock for all its walls (wall), one floor, and at most
+    one accent (floor2 or ceil2) in a few connected patches. What glows is an accent, never a surface (Jose, Dec 26: "this is too much")."""
+    def k(share, wall=None, floor=None, grows=(), hangs=(), floor2=None, ceil2=None, lo=0, hi=255):
+        return dict(cave(share, floor, None, grows, hangs, lo, hi), **{n: v for n, v in (("wall", wall), ("floor2", floor2), ("ceil2", ceil2)) if v})
+    CAVES.update(
+        earth=[k(.16, None, "moss_block", P(big_fern=.04, fern=.03, brown_mushroom=.01), tall("vines", .08, 6) + P(roots=.03), "glow_moss_block", lo=40), k(.24, None, None, P(stalagmite=.02), P(stalactite=.04)), k(.16, "limestone", None, P(stalagmite=.03), P(stalactite=.06), None, "flowstone"),
+               k(.10, "slate", None, (), tall("glow_vine", .015, 4), None, "glowworm_rock"), k(.12, None, "forest_floor", P(glow_shroom=.03, brown_mushroom=.03), P(roots=.04), hi=90), k(.08, "limestone", "rock_salt", P(crystal_cluster=.02), hi=80), k(.10, None, None, P(crystal_cluster=.05), hi=70)],
+        oruna=[k(.24, None, "star_moss", P(glow_shroom=.05, star_bloom=.02, sky_grass=.08), tall("glow_vine", .06, 6)), k(.16, "deep_violet", None, P(crystal_cluster=.06), P(stalactite=.03)), k(.12, None, "hexstone", P(ember_moss=.05), P(stalactite=.06), hi=70), k(.14, None, "red_moss", tall("bulb_stem", .04, 3, "bulb_flower") + P(glow_moss=.04), tall("glow_vine", .03, 3)),
+               k(.10, None, "teal_sand", P(crystal_cluster=.02), (), None, "lumen_rock"), k(.10, "plum_rock", None, P(star_bloom=.04), P(stalactite=.05))],
+        luna=[k(.24, None, None, P(crystal_cluster=.04, pebbles=.04)), k(.14, None, "blue_ice", P(frost_bloom=.02), P(icicle=.08), hi=60), k(.14, None, "titan_dust", (), (), None, "moon_glass")],
+        ashka=[k(.26, None, None, P(ember_vent=.015), P(stalactite=.04), "lava_crust"), k(.18, None, None, P(crystal_cluster=.06)), k(.14, None, "sulfur_block", P(ember_vent=.02), P(stalactite=.05)), k(.12, None, "char_sand", (), (), None, "ember_glass")],
+        mirel=[k(.32, None, "packed_snow", P(frost_bloom=.03), tall("icicle", .14, 2)), k(.20, None, None, P(crystal_cluster=.05, frost_bloom=.02), P(icicle=.06)), k(.14, None, "star_moss", P(glow_shroom=.05), P(icicle=.04), hi=60), k(.14, None, "teal_ice", P(crystal_cluster=.03), (), None, "violet_ice")])

@@ -48,8 +48,9 @@ struct OreDef {
 	}
 };
 struct CaveDef {
+	uint16_t wall = 0; // the rock all around, so that a cave is one calm place. 0: the rock that is there
 	uint16_t floor = 0, ceil = 0;
-	uint16_t floor2 = 0, ceil2 = 0; // in between, about one patch in four
+	uint16_t floor2 = 0, ceil2 = 0; // the accent: a few connected patches
 	std::vector<PlantDef> grows, hangs;
 	float share = 0;
 	int lo = 0, hi = 255;
@@ -262,6 +263,8 @@ struct Generator {
 		rock(stone); rock(deep);
 		for (uint16_t q : beds) rock(q);
 		for (uint16_t q : deep_beds) rock(q);
+		for (const CaveDef &c : caves) rock(c.wall);
+		for (const OreDef &o : ores) if (o.wall <= 0) rock(o.block); // lumps of other rock, not ores
 		for (auto &b : biomes) {
 			rock(b.rock);
 			for (uint16_t s : b.strata) rock(s);
@@ -817,15 +820,14 @@ struct Generator {
 		if (bare) top = under = rock_of(b, x, z, h);
 		mixed(b, x, z, bare, top, under);
 	}
-	// Ground is never one block from end to end: other kinds lie in it in patches with frayed borders.
+	// Ground is never one block from end to end: other kinds lie in it in large patches with round borders.
 	void mixed(const BiomeDef &b, int x, int z, bool bare, uint16_t &top, uint16_t &under) const {
 		for (size_t i = 0; i < b.mix.size(); i++) {
 			const MixDef &m = b.mix[i];
 			if (m.rock != bare) continue;
 			float n = n2(x + 0.5, z + 0.5, m.cell, 460u + uint32_t(i));
-			if (n + 0.42f < m.cut) continue; // the finer noise cannot lift it any more
-			n += 0.45f * n2(x + 0.5, z + 0.5, 8, 480u + uint32_t(i));
-			if (n + (h01(hash2(x, z, seed ^ (490u + uint32_t(i)))) - 0.5f) * 0.16f < m.cut) continue;
+			if (n + 0.2f < m.cut) continue; // the finer noise cannot lift it any more
+			if (n + 0.2f * n2(x + 0.5, z + 0.5, 8, 480u + uint32_t(i)) < m.cut) continue;
 			top = m.top;
 			if (m.under) under = m.under;
 			return;
@@ -834,8 +836,7 @@ struct Generator {
 	// The kind of rock at a height: beds of about 14 blocks that rise and fall, broken by faults.
 	uint16_t bed(const std::vector<uint16_t> &list, int y, int rise, int fault, uint16_t common) const {
 		if (list.empty()) return common;
-		uint16_t q = list[size_t(imod(((y + rise) / 14) * 7 + fault * 5, int(list.size())))];
-		return q ? q : common;
+		return ((y + rise) / 14) % 4 == 1 ? list[size_t(imod(fault, int(list.size())))] : common; // one other rock per region, every fourth layer
 	}
 
 	// ---- domes, floating islands, arches
@@ -1296,7 +1297,7 @@ struct Generator {
 		for (const OreDef &o : ores)
 			if (fits(o) && (pick -= o.wall) < 0) { lode(b, x, y, z, o, std::min(o.vein, 8), Rng{ r.next() }, cave); return; }
 	}
-	bool other(int x, int y, int z) const { return n2(x + 0.5, z + 0.5, 8, 470u + uint32_t(y >> 3)) > 0.2f; }
+	bool other(int x, int y, int z) const { return n2(x + 0.5, z + 0.5, 16, 470u + uint32_t(y >> 4)) > 0.38f; }
 	void geode(std::vector<uint16_t> &b, int ox, int oy, int oz, const GeodeDef &g, int bx, int bz, Rng r) const {
 		const float rad = 4.0f + 2.6f * r.f(), sx = 0.85f + 0.3f * r.f(), sy = 0.85f + 0.3f * r.f();
 		for (int y = std::max(3, oy - 8); y <= oy + 8; y++)
@@ -1312,7 +1313,7 @@ struct Generator {
 	}
 	const CaveDef *cave_style(int x, int z) const {
 		if (caves.empty()) return nullptr;
-		float n = clampf((n2(x + 0.5, z + 0.5, 128, 61) * 0.8f + n2(x + 0.5, z + 0.5, 512, 62) * 0.5f) * 1.1f + 0.5f, 0.0f, 0.999f);
+		float n = clampf((n2(x + 0.5, z + 0.5, 256, 61) * 0.8f + n2(x + 0.5, z + 0.5, 1024, 62) * 0.5f) * 1.1f + 0.5f, 0.0f, 0.999f);
 		for (const CaveDef &c : caves) { if (n < c.share) return &c; n -= c.share; }
 		return nullptr;
 	}
@@ -1327,8 +1328,11 @@ struct Generator {
 				float dx = float(gap_x(wx, f.x)), dz = float(wz - f.z), d = std::sqrt(dx * dx + dz * dz) / f.r;
 				double fx = wx + 0.5, fz = wz + 0.5;
 				const int h = int(surf(x, z).h);
-				if (d < 1.15f && h > SEA - 40) {
+				if (d < 1.3f && h > SEA - 40) {
 					d += n2(fx, fz, 32, 120) * 0.22f + n2(fx, fz, 8, 121) * 0.05f;
+					// the whole hall is cut into one rock: a, unless a shines
+					if (f.a && !REG[f.a].light && d < 1.12f)
+						for (int y = std::max(4, int(low) - 4); y <= std::min(int(cy + f.H * 1.25f) + 3, h - 6); y++) b[sidx(x, y, z)] = f.a;
 					if (d < 1) {
 						float up = std::sqrt(1 - d * d) * f.H;
 						int y1 = std::min(int(cy + up * (0.8f + n2(fx, fz, 16, 122) * 0.35f)), h - 6), y0 = std::max(5, int(low + (d > 0.62f ? (d - 0.62f) * f.H * 1.3f : 0.0f) + n2(fx, fz, 16, 123) * 3));
@@ -1336,17 +1340,15 @@ struct Generator {
 						bool column = d < 0.85f && pillars(fx, fz, 64, 6700, 0.35f, 3, 7, 1, 1, false) > 0.2f;
 						if (!column)
 							for (int y = y0; y <= y1; y++) b[sidx(x, y, z)] = f.b && y <= lake ? f.b : 0;
-						uint32_t q = hash2(wx, wz, seed ^ 6800);
-						if (f.a && y0 > 6 && (n2(fx, fz, 16, 124) > (REG[f.a].light ? 0.42f : 0.1f) || (column && !REG[f.a].light))) {
+						if (f.a && REG[f.a].light && y0 > 6 && n2(fx, fz, 16, 124) > 0.42f) { // what shines lies in a few patches
 							for (int y = y0 - 2; y < y0; y++) b[sidx(x, y, z)] = f.a;
 							if (y1 < h - 7 && y1 > y0) for (int y = y1 + 1; y < y1 + 3; y++) b[sidx(x, y, z)] = f.a;
 						}
 						if (f.c && y1 > y0 + 6 && !column) {
-							float p = pillars(fx, fz, 32, 6900, 0.6f, 2, 5, f.H * 0.2f, f.H * 0.7f, true);
+							float p = pillars(fx, fz, 32, 6900, 0.4f, 2, 5, f.H * 0.2f, f.H * 0.7f, true);
 							for (int k = 0; k < int(p) && y0 + k < y1; k++) b[sidx(x, y0 + k, z)] = f.c;
-							p = pillars(fx, fz, 32, 6901, 0.6f, 2, 5, f.H * 0.15f, f.H * 0.6f, true);
+							p = pillars(fx, fz, 32, 6901, 0.4f, 2, 5, f.H * 0.15f, f.H * 0.6f, true);
 							for (int k = 0; k < int(p) && y1 - k > y0; k++) b[sidx(x, y1 - k, z)] = f.c;
-							if (q % 90 == 0) b[sidx(x, y1, z)] = f.c;
 						}
 					}
 				}
@@ -1432,13 +1434,17 @@ struct Generator {
 				const uint16_t rock0 = bd.rock ? bd.rock : stone;
 				int wob = layered ? int((n2(wx, wz, 256, 41) + 1.0f) * 7.0f) : 0;
 				size_t band = layered ? size_t(wob) / 2 % bd.strata.size() : 0; // goes up by one every second block
-				const int rise = beds.empty() ? 0 : 64 + int(n2(wx + 0.5, wz + 0.5, 128, 52) * 26.0f), fault = beds.empty() ? 0 : int((n2(wx + 0.5, wz + 0.5, 256, 53) + 1.0f) * 5.0f);
+				const int rise = beds.empty() ? 0 : 64 + int(n2(wx + 0.5, wz + 0.5, 128, 52) * 26.0f), fault = beds.empty() ? 0 : int((n2(wx + 0.5, wz + 0.5, 512, 53) + 1.0f) * 11.0f);
 				uint16_t mid = rock0, low = deep;
+				const CaveDef *cave = solid || h < 30 ? nullptr : cave_style(wx, wz);
+				const bool one_rock = cave && (cave->wall || cave->floor || cave->floor2 || cave->ceil2); // no layers of other rock in a cave that has a look of its own
+				const int wall_lo = cave && cave->wall ? std::max(4, cave->lo) : 999, wall_hi = cave && cave->wall ? std::min({ cave->hi, h - 12, SEA + 10 }) : 0;
 				if (!solid) { pillar(c1, x, z, v1); pillar(c2, x, z, v2); pillar(c3, x, z, v3); }
 				for (int y = 0; y <= h; y++) {
 					if (layered && y > 0 && ((y + wob) & 1) == 0 && ++band == bd.strata.size()) band = 0;
-					if (y == 0 || (y + rise) % 14 == 0) { mid = bed(beds, y, rise, fault, rock0); low = bed(deep_beds, y, rise, fault, deep); }
+					if (!one_rock && (y == 0 || (y + rise) % 14 == 0)) { mid = bed(beds, y, rise, fault, rock0); low = bed(deep_beds, y, rise, fault, deep); }
 					uint16_t id = y == h ? top : (y > h - soil ? under : (deep && y < deep_y ? low : (layered && y > SEA - 30 ? bd.strata[band] : mid)));
+					if (y >= wall_lo && y <= wall_hi) id = cave->wall;
 					if (y < 2 || (y < 4 && (hash3(wx, y, wz, seed) & 1))) id = bedrock;
 					else if (solid || (shore && y > 34)) {}
 					else if (y < h - (drowned ? 5 : 0)) {
@@ -1547,7 +1553,8 @@ struct Generator {
 					for (int y = 4; y < h; y++) {
 						uint16_t me = b[i0 + y * CS * CS];
 						if (y >= c->lo && me == 0 && below && below < is_rock.size() && is_rock[below]) {
-							if (uint16_t f = other(bx + x, y, bz + z) && c->floor2 ? c->floor2 : c->floor) b[i0 + (y - 1) * CS * CS] = f;
+							if (uint16_t f = other(bx + x, y, bz + z) && c->floor2 ? c->floor2 : c->floor) // three deep, so that high steps show it too
+								for (int k = 1; k <= 3 && y - k > 3; k++) { uint16_t &u = b[i0 + (y - k) * CS * CS]; if (u && u < is_rock.size() && is_rock[u]) u = f; else break; }
 							int room = 1;
 							while (room < 6 && b[i0 + (y + room) * CS * CS] == 0) room++;
 							grow(b, c->grows, x, y, z, bx + x, bz + z, room - 1, 1, Rng{ hash3(bx + x, y, bz + z, seed ^ 4401) }, false);

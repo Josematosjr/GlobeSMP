@@ -1,8 +1,8 @@
-"""Plants for make_textures.py: 16x16 pictures standing on the lower edge, made of chunky two-pixel leaves and
-square blossoms. Plants that stack (kelp, vines, stems) run from edge to edge so that pieces join."""
+"""Plants for make_textures.py: 16x16 pictures standing on the lower edge, made of bold two-pixel leaves in two flat
+tones and square blossoms. Plants that stack (kelp, vines, stems) run from edge to edge so that pieces join."""
 import numpy as np
 
-GREEN, DARK, WOOD = "#5b9038", "#3f7034", "#6b4a2e"
+GREEN, DARK, WOOD = "#5aa52c", "#3a8030", "#6b4a2e"
 
 
 def draw(b, T):
@@ -16,20 +16,20 @@ def draw(b, T):
 def box(T, x, y, w, h, c, t=0.0, g=None):
     for j in range(h):
         for i in range(w):
-            T.px(x + i, y + j, c, t + (0.6 if j == 0 else (-0.5 if j == h - 1 and h > 1 else 0)) - (0.25 if i == w - 1 and w > 1 else 0), g)
+            T.px(x + i, y + j, c, t * .5 + (0.35 if j == 0 and h > 2 else (-0.55 if j == h - 1 and h > 2 else 0)), g)
 
 def blade(T, x, h, c, lean=0, w=2, t=0.0, g=None, base=16):
     for k in range(h):
         xx = x + round(lean * k / max(h - 1, 1))
         for i in range(w):
             if k == h - 1 and w > 1 and i == (0 if lean > 0 else w - 1): continue     # pointed end
-            T.px(xx + i, base - 1 - k, c, t - 1.3 + 2.1 * k / max(h - 1, 1) - (0.45 if i else 0), g)
+            T.px(xx + i, base - 1 - k, c, t + (0.15 if k > h * .4 else -0.75), g)
 
 def tuft(T, c, hs, w=2, t=0.0, g=None):
     n = len(hs)
     for i, h in enumerate(hs):
         x = 1 + i * (13 / max(n - 1, 1))
-        blade(T, int(x), h, c, int(np.sign(x - 7) * (h > 7)) * 1, w, t + (0.4 if i % 2 else -0.2), g)
+        blade(T, int(x), h, c, int(np.sign(x - 7) * (h > 7)) * 1, w, t + (0.35 if i % 2 else -0.35), g)
 
 def blossom(T, x, y, c, eye="#ffb63d", s=4, t=0.0, g=None):
     """A square flower head, as in the art: big petals, warm middle."""
@@ -39,7 +39,7 @@ def blossom(T, x, y, c, eye="#ffb63d", s=4, t=0.0, g=None):
     if eye: box(T, x + q, y + q, 2 if s % 2 == 0 else 1, 2 if s % 2 == 0 else 1, eye, 0.2, g)
 
 def stem(T, x, y, c=GREEN, leaf=True):
-    for k in range(y, 16): T.px(x, k, c, -0.2 - 0.06 * k)
+    for k in range(y, 16): T.px(x, k, c, -0.4)
     if leaf: T.px(x + 1, 12, c, 0.7); T.px(x + 2, 11, c, 0.9); T.px(x - 1, 13, c, 0.2); T.px(x - 2, 12, c, 0.6)
 
 def flowers(T, c, spots, eye="#ffb63d", s=4, g=None, low=True):
@@ -51,7 +51,7 @@ def spike(T, c, xs, g=None, leafc=GREEN):
     for i, x in enumerate(xs):
         top = 2 + (i * 3) % 5
         stem(T, x, top + 4, leafc, False)
-        for k in range(top, top + 7): T.px(x, k, c, 0.9 - 0.2 * (k - top), g); (T.px(x + (1 if k % 2 else -1), k, c, 0.3 - 0.15 * (k - top), g))
+        for k in range(top, top + 7): T.px(x, k, c, 0.4, g); (T.px(x + (1 if k % 2 else -1), k, c, -0.4, g))
         T.px(x, top - 1, c, 1.3, g)
 
 def bush(T, c, dots=None, dry=False):
@@ -67,8 +67,8 @@ def bush(T, c, dots=None, dry=False):
 
 def crop(T, c, ear):
     for i, (x, h) in enumerate(((1, 12), (4, 14), (7, 12), (10, 15), (13, 13))):
-        for k in range(h): T.px(x, 15 - k, c if k > 5 else GREEN, -0.9 + 0.12 * k)
-        for k in range(ear): T.px(x + (1 if k % 2 else 0), 16 - h + k, c, 0.9 - 0.2 * k); T.px(x - (0 if k % 2 else 1), 16 - h + k, c, 0.1 - 0.2 * k)
+        for k in range(h): T.px(x, 15 - k, c if k > 5 else GREEN, -0.3)
+        for k in range(ear): T.px(x + (1 if k % 2 else 0), 16 - h + k, c, 0.5); T.px(x - (0 if k % 2 else 1), 16 - h + k, c, -0.3)
 
 
 def mushrooms(T, c, spots, cream="#efe3cf", g=None, dots=True):
@@ -142,6 +142,13 @@ def vent(T, c, b):
     for x, y in ((7, 1), (12, 4), (3, 6), (9, 2)): T.px(x, y, "#ffd070", 0, 1.0)
 
 
+def strands(T, c, b=None, dark=None):
+    """Three ribbons that wind down and join from block to block."""
+    for x, turn, t in ((2, 0, 0.3), (7, 3, -0.7), (11, 5, 0.3)):
+        for y in range(16): (T.px(x + (0, 1, 2, 2, 2, 1, 0, 0)[(y + turn) % 8], y, c, t), T.px(x + 1 + (0, 1, 2, 2, 2, 1, 0, 0)[(y + turn) % 8], y, c, t))
+        for y in (1, 9): T.px(x + (3 if turn else 0), (y + turn) % 16, c, t); T.px(x + (4 if turn else -1), (y + turn) % 16, c, t)
+
+
 def grassy(hs, **k): return lambda T, c, b: tuft(T, c, hs, **k)
 def rootsf(T, c, b):
     for x, h in ((2, 11), (5, 15), (8, 9), (10, 14), (13, 10)):
@@ -173,7 +180,24 @@ def tulip(T, c, b):
 
 # Hand-drawn shapes: 1 is the darkest tone and 5 the lightest.
 ART = {
-"fern": """
+"tuft": """
+................
+................
+........5.......
+.......55.......
+.......55...5...
+..5....55..55...
+..5...555..55...
+..55..535..55...
+.555..535..5....
+.553..555.555.5.
+.533.5553.553.5.
+.535.5533.533.55
+.5355553555335.5
+555355535553.555
+5553555355533553
+.55355335553553.
+""", "fern": """
 ................
 ................
 ................
@@ -258,23 +282,6 @@ ART = {
 ...4433..2344...
 .....323.32.....
 ......32.3......
-""", "vines": """
-...3.....3...3..
-..543...53...3..
-..443..5443.543.
-...3...4433.443.
-...3....3....3..
-..53...53..5.3..
-.5443..443.4433.
-.4433...3..43...
-...3....3....3..
-...3...543...3..
-.543...443..543.
-.443....3...443.
-...3....3....3..
-...35..53....3..
-..5443.443.5.3..
-...33...3..433..
 """, "weed": """
 ...4.....5......
 ..43.....45.....
@@ -333,11 +340,11 @@ def art(T, name, c, t=0.0, g=None, dots=None):
     for y, row in enumerate(ART[name].split()):
         for x, ch in enumerate(row):
             if ch == "o": T.px(x, y, "#fff0d0", 0.2, 1.0)
-            elif ch != ".": T.px(x, y, c, (int(ch) - 3.6) * 0.95 + t, g)
+            elif ch != ".": T.px(x, y, c, (0.3 if ch in "45" else -0.75) + t, g)
 
 
 PLANTS = {
-    "tall_grass": grassy([8, 11, 7, 12, 9, 11, 7]), "amber_grass": grassy([7, 10, 12, 8, 11, 7]), "dry_grass": grassy([7, 10, 8, 11, 6], w=1), "snow_grass": grassy([6, 9, 7, 10, 6]),
+    "tall_grass": lambda T, c, b: art(T, "tuft", c), "amber_grass": grassy([7, 10, 12, 8, 11, 7]), "dry_grass": grassy([7, 10, 8, 11, 6], w=1), "snow_grass": grassy([6, 9, 7, 10, 6]),
     "sky_grass": grassy([9, 13, 8, 14, 10, 12], g=0.0), "ribbon_grass": grassy([12, 15, 11, 14, 12]), "glass_reed": lambda T, c, b: shards(T, c, ((1, 6, 2), (4, 1, 3), (8, 4, 2), (11, 2, 3)), 0.45),
     "wheat_sprout": grassy([5, 7, 5, 6, 7, 5]), "sungrain_sprout": grassy([5, 7, 5, 6, 7, 5]), "sea_grass": grassy([10, 14, 9, 13, 11, 14]), "seaweed": lambda T, c, b: art(T, "weed", c),
     "wildflower": lambda T, c, b: flowers(T, c, ((1, 5), (9, 2), (6, 7))), "poppy": lambda T, c, b: flowers(T, c, ((2, 2), (9, 5)), "#3a2028", 5), "daisy": lambda T, c, b: flowers(T, c, ((1, 4), (6, 1), (11, 5)), "#ffc23a", 4),
@@ -350,7 +357,7 @@ PLANTS = {
     "reeds": lambda T, c, b: reeds(T, c), "cattail": lambda T, c, b: reeds(T, "#7a9a4a", c), "agave": lambda T, c, b: art(T, "agave", c),
     "red_mushroom": lambda T, c, b: mushrooms(T, c, ((1, 5, 8), (9, 9, 6))), "brown_mushroom": lambda T, c, b: mushrooms(T, c, ((5, 5, 9), (1, 10, 6)), dots=False),
     "glow_shroom": lambda T, c, b: mushrooms(T, c, ((0, 6, 7), (7, 2, 8), (5, 10, 5)), "#a8d8e8", 0.9),
-    "vines": lambda T, c, b: art(T, "vines", c), "hanging_vines": lambda T, c, b: art(T, "vines", c), "glow_vine": lambda T, c, b: (art(T, "vines", "#5a8a4a", 0, 0.0), [box(T, x, y, 2, 3, c, 0.3, 1.0) for x, y in ((2, 3), (12, 6), (6, 10), (10, 13))]), "roots": rootsf,
+    "vines": strands, "hanging_vines": strands, "glow_vine": lambda T, c, b: (strands(T, "#5a9a40"), [box(T, x, y, 3, 3, c, 0.3, 1.0) for x, y in ((3, 3), (10, 10))]), "roots": rootsf,
     "stalagmite": lambda T, c, b: rockspike(T, c, False), "stalactite": lambda T, c, b: rockspike(T, c, True), "icicle": icicle, "crystal_cluster": lambda T, c, b: shards(T, c, ((0, 9, 4), (4, 2, 6), (11, 6, 4)), 0.6),
     "cherry_petals": lambda T, c, b: flat(T, c, 16, ((2, 1), (1, 2), (2, 2))), "fallen_leaves": lambda T, c, b: flat(T, c, 17, ((2, 2), (3, 2), (2, 1)), (-0.9, 0, 0.8)), "lily_pad": lily,
     "pebbles": lambda T, c, b: flat(T, c, 9, ((2, 2), (3, 2), (1, 1)), (-0.8, 0, 0.5)), "clover": lambda T, c, b: flat(T, c, 26, ((2, 2), (1, 2), (2, 1))), "glow_moss": lambda T, c, b: flat(T, c, 24, ((2, 2), (3, 2), (1, 1)), g=0.6),
