@@ -166,6 +166,8 @@ func play() -> void:
 	W.ensure(int(P.pos[0]) >> 5, int(P.pos[2]) >> 5)
 	var gx := int(P.pos[0]); var gz := int(P.pos[2])
 	var gy := W.top_y(gx, gz) + 1
+	cmd("fill %d %d %d %d %d %d stone" % [gx - 14, gy - 1, gz - 14, gx + 14, gy - 1, gz + 14]) # a level clearing, also in a forest
+	cmd("fill %d %d %d %d %d %d air" % [gx - 14, gy, gz - 14, gx + 14, gy + 20, gz + 14])
 	cmd("tp %d %d %d" % [gx, gy, gz])
 	await rest(0.5)
 	await hold("crafting_table")
@@ -219,6 +221,8 @@ func play() -> void:
 	Net.act("place", [gx - 1, gy, gz])
 	ok("placed the ship", await wait(func(): return got.has("ship"), 3))
 	var ship: Dictionary = got.ship
+	cmd("tp %f %f %f" % [ship.pos[0], ship.pos[1] + 3.0, ship.pos[2]])
+	await rest(0.4)
 	Net.act("board", [ship.id])
 	ok("boarded", await wait(func(): return got.has("aboard") and tut.n >= 12, 3), str(tut))
 	var pl: Dictionary = Data.planets[0]
