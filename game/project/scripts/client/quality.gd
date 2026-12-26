@@ -34,6 +34,10 @@ static var level := 2 ## 0 low, 1 medium, 2 high, 3 ultra
 
 static func detail() -> Dictionary: return DETAIL[level]
 
+## `--share 2`: that many games run on this computer at once (split screen). Each one takes its part of the processor and
+## memory, counts only its own window, and starts one level lower. The launcher gives it to all of them, before anything else runs.
+static func share() -> int: return clampi(int(preload("res://scripts/main.gd").arg("--share", "1")), 1, 4)
+
 # ------------------------------------------------------------------ this computer
 ## kind: "old" without a modern graphics driver, "none" without a graphics chip, "built-in" or "card".
 static func machine() -> Dictionary:
@@ -44,11 +48,11 @@ static func machine() -> Dictionary:
 		RenderingDevice.DEVICE_TYPE_CPU, RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU: kind = "none"
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility": kind = "old"
 	if has(gpu, "llvmpipe|swiftshader|basic render|svga3d|virgl|softpipe"): kind = "none"
-	return {"gpu": gpu, "kind": kind, "gb": OS.get_memory_info().physical / 1073741824.0, "threads": OS.get_processor_count(), "size": screen()}
+	return {"gpu": gpu, "kind": kind, "gb": OS.get_memory_info().physical / 1073741824.0 / share(), "threads": OS.get_processor_count() / share(), "size": screen(), "share": share()}
 
 static func screen() -> Vector2i:
 	var s := DisplayServer.window_get_size()
-	if DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN: s = DisplayServer.screen_get_size()
+	if DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN and share() == 1: s = DisplayServer.screen_get_size()
 	return s if s.x > 0 and s.y > 0 else Vector2i(1920, 1080)
 
 static func has(name: String, pattern: String) -> bool: return RegEx.create_from_string("(?i)" + pattern).search(name) != null
@@ -62,6 +66,7 @@ static func guess(m: Dictionary) -> String:
 	match m.kind:
 		"built-in": i = 1 if has(m.gpu, QUICK_BUILT_IN) else 0
 		"card": i = 1 if has(m.gpu, SLOW_CARD) else 2
+	if m.get("share", 1) > 1: i = maxi(0, i - 1)
 	return NAMES[mini(i, most(m))]
 
 ## The highest level memory and processor allow Automatic to pick. Ultra is only for people who ask for it.
@@ -73,6 +78,7 @@ static func most(m: Dictionary) -> int:
 static func about(m: Dictionary) -> String:
 	var gpu := RegEx.create_from_string("\\((R|TM|C)\\)|\\(.*$").sub(m.gpu, "", true).strip_edges()
 	var what := {"old": "%s with an older driver" % gpu, "none": "no graphics chip"}.get(m.kind, gpu) as String
+	if m.get("share", 1) > 1: what += ", shared by %d games" % m.share
 	return "%s, %d GB of memory, %d x %d screen" % [what, roundi(m.gb), m.size.x, m.size.y]
 
 # ------------------------------------------------------------------ levels

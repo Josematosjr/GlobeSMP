@@ -159,6 +159,19 @@ Rules both sides share: `scripts/farm.gd`. Data: `design/tools/farm.py` (picture
 - **Things on the ground** (`server/part_drops.gd`): `s.spill(p, item, count, wear)` puts what doesn't fit into a bag at the player's feet; `s.give()` does so by itself. Breaking never makes any. Limits: 48 in a column, 4000 in all, 10 minutes. Vehicles and bound items never lie on the ground.
 - **An animal's look** (`a.look` on the server, the eighth value in `herds`): 1 shorn, 2 eating, 4 young.
 
+### Gear for the back and big tools
+
+Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: `tools/test_gear.sh`, `--selftest gear`.
+
+- **The back** is slot 38 and there is only one: tank, parachute, glider and jetpack share it. An item for it has `"slot": "back"` and `"gear"`: `chute` (one is gone each time it opens), `glider` (its wear counts seconds in the air) or `jet`. Space in the air opens it, no extra key. `p.aloft` on the client and `p.gear` on the server say what is open, `""` for nothing.
+- **Big tools** are ordinary tools with `"area"`: `face` (3 by 3), `tunnel` (two high) or `trunk` (a whole natural trunk at that height; stacked logs go one by one). `"tools"` names more kinds of blocks a tool is made for. Sneaking breaks one block. They take 45% of the time the blocks need one by one, and wear once for each.
+- **Fuel**: an item with `"tank": {cell: amount}` stays when it is empty and takes the next cell from the bag. Ask `Gear.working(slot)`, not the item, what a tool can do right now.
+- **Rights**: `act_break` asks `may_break` for every single block, so claims and protected places hold for big tools without extra code. New rules belong into `may_break` or a part's `allow`.
+- **Several blocks at once**: put the changes inside `s.together(b, func(): ...)`. Everybody then gets one message instead of one for each block.
+- **Wind**: a client part may answer `wind(at: Vector3) -> Vector3` (blocks a second). It carries gliders and parachutes, for updrafts or a storm.
+- **How people look in the air**: `anim` 9 glider, 10 parachute, 11 jetpack. The server allows the speed of a glider only while one is open.
+- **Falls**: water poured in the last moment saves the legs, as long as the server lets the water stay.
+
 ### People of the station
 - **Where everybody is**: `game/tools/station/aliens.py` plans one 15-minute round for each person (`data/station_aliens.map`). `AlienRound.go(view.time)` works out place, direction and activity; nothing goes over the network. Run the planner again after walls or furniture of the station changed (40 seconds); `--selftest aliens` fails when somebody would walk through a wall.
 - **Who they are and what they say**: `data/aliens.json`, written by hand. `people` are the regulars (`spot`: kind of place, hall, compass degrees and distance from the middle, activity). `does`: `trade` opens the Exchange, `clothes` and `accessories` call `shop(kind)` of the client part `wardrobe` if it is there, `way` shows places, `dance` makes everybody cheer. `hail` are the hellos by job, `bubble` what is said by itself.
@@ -214,3 +227,11 @@ Every loss of health of a player goes through `s.hurt`, everything that flies th
 - **In texts**: `[key:F]` is drawn as the key or the button in use and changes by itself. `[pad:rs]` is shown only with a controller, `[kb:E]` only without. `Controls.plain(t)` for places that can't draw. The name of a key or button never stands in a text as a word.
 - **Screens** work by themselves: the D-pad and left stick jump between buttons, slots, sliders and fields, fields open letters. Give a control that isn't a button but can be clicked `set_meta("pad", true)`. Helps, all metas: `first` (chosen when it opens), `last` (never chosen by itself, such as Close), `turn` = `func(by)` for pages (LB and RB), `back` = `func()` instead of Esc. For more, a method `pad_sticks(left, right, dt) -> bool` (true: the left stick was used here), and `pad_help()` for the line at the bottom. Nothing may need hovering without a click or a long way with the mouse.
 - **Films and tests**: `pad a`, `pad rt down`, `stick ls 0 -1 0.8`, `choose Settings` (the button with that text).
+
+## 9. What it costs
+- **The cost meter** (`scripts/meter.gd`) is always on and weighs every part by itself: `step`, `slow`, `did` and its requests on the server, `step` in the game. Admins type `/cost` (it shows the last ten seconds), `--cost 10` prints it every ten seconds, for the game too. Weigh something of your own with `var t := Meter.now()` before and `Meter.add("part x: turrets", t)` after.
+- **`tools/test_speed.sh [players] [seconds]`** starts a server and 40 players with real connections who walk, dig, build, fight, craft and talk, and compares with `tools/speed_limits.json`. It belongs to `test_all.sh`. A part without a line of its own may use 10 ms in each second.
+- **Make the 40 players use your part**: `scripts/bots/bot_<part>.gd` with `static func begin(b: BotCrowd.Bot)` and `static func busy(b: BotCrowd.Bot, n: int)` (twice a second). `b.act(kind, values)` sends a request, `b.cmd("give ...")` an admin command. A part that nobody uses in the test is not tested.
+- Changing blocks: `s.set_block()` for one, for several the world first and then `s.send_blocks(b, list)` once.
+- **Two games on one computer**: `--share 2` goes to both games (and the game passes it to the server it starts). `Quality.share()` says how many there are.
+- Limits for drawing, people, shots and everything else: `LIMITS.md` in the toolchain folder.
