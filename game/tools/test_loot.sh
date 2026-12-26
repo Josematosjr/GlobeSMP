@@ -1,6 +1,6 @@
 #!/bin/bash
-# Several players at the same loot chest: everyone gets their own loot, nobody gets it twice, nobody can break,
-# build or claim there, and a server that dies without warning neither loses nor doubles anything.
+# Several players at the same loot chest: everyone gets their own loot, nobody gets it twice, nobody can break
+# it or claim the place, and a server that dies without warning neither loses nor doubles anything.
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24960}
 $G --headless --path . -- --selftest loot > $D/check.log 2>&1 & CHECK=$!
 # a made-up place, 400 blocks from the first crash site

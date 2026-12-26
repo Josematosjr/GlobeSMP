@@ -102,6 +102,9 @@ func spill(p: Dictionary, item: String, n: int, wear: int) -> bool:
 		n -= some
 	return true
 
+## Something that fell down by itself, such as a torch whose wall is gone.
+func lay(b: int, at: Vector3i, item: String, n: int) -> bool: return _put(b, at.x + 0.5, at.y + 0.3, at.z + 0.5, item, n, int(Data.item(item).get("durability", 0)), {"id": ""}, [at.x + 0.5, at.y + 0.5, at.z + 0.5])
+
 func _put(b: int, x: float, y: float, z: float, item: String, n: int, wear: int, p: Dictionary, start_: Array) -> bool:
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = fposmod(x, float(pl.width))

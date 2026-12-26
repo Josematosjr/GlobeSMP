@@ -17,6 +17,9 @@ var outline: MeshInstance3D
 var crack: MeshInstance3D
 var cracks: Array = []
 var dig_sound := 0.0
+var meal_id := "" ## what is being eaten
+var use_now := false ## the right mouse button, now and in the frame before
+var use_was := false
 
 func _setup_hands() -> void:
 	_setup_hold()
@@ -53,8 +56,7 @@ func _setup_hands() -> void:
 	crack.visible = false
 
 ## How far a weapon reaches along a line, through grass and flowers.
-func _past_plants(from: Vector3, d: Vector3, td: float) -> float:
-	var t: Dictionary = target
+func _past_plants(t: Dictionary, from: Vector3, d: Vector3, td: float) -> float:
 	for i in 8:
 		if not t.has("id") or Data.blocks[t.id].shape != "cross": break
 		if td >= Game.REACH - 1.2: return Game.REACH - 1.0
@@ -68,6 +70,8 @@ func charge() -> float: return Game.charge(held(), c.now - struck)
 
 func _aim(dt: float) -> void:
 	was_down = down_now
+	use_was = use_now
+	use_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	down_now = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var id: String = c.inv[slot][0] if c.inv.size() > slot and c.inv[slot] else ""
 	if id != armed:
@@ -82,13 +86,19 @@ func _aim(dt: float) -> void:
 	aim_ent = {}
 	outline.visible = false
 	crack.visible = false
-	if veh != "" or view.body < 0 or not c.playing(): return
+	if veh != "" or view.body < 0 or not c.playing():
+		meal = 0.0
+		return
 	var from := eye()
-	var d := look()
+	var d := _aim_at(from) if third == 1 else look()
 	target = world().raycast(view.ox, view.oz, from, d, Game.REACH - 1.0, false)
 	var td: float = target.dist if target.has("dist") else Game.REACH - 1.0
-	if Game.is_weapon(held()): td = _past_plants(from, d, td) # grass doesn't stop a sword
+	if Game.is_weapon(held()): td = _past_plants(target, from, d, td) # grass doesn't stop a sword
 	aim_ent = c.ents.pick(from, d, td)
+	if meal > 0.0:
+		dig = 0.0
+		_eat(dt)
+		return
 	if not aim_ent.is_empty():
 		_use_entity()
 		return
@@ -101,6 +111,44 @@ func _aim(dt: float) -> void:
 		target.at = o
 	_mine(dt)
 	_use()
+
+## With the camera beside the head, what is under the crosshair is found from the camera and then aimed at from the
+## eyes, so a blow lands where the crosshair is and never reaches further than usual.
+func _aim_at(from: Vector3) -> Vector3:
+	var d := look()
+	var o := view.cam.position
+	o += d * maxf(0.0, (from - o).dot(d)) # nothing behind the player counts
+	var far := Game.REACH - 1.0
+	var t := world().raycast(view.ox, view.oz, o, d, far, false)
+	var td: float = t.dist if t.has("dist") else far
+	if Game.is_weapon(held()): td = _past_plants(t, o, d, td)
+	td = c.ents.pick(o, d, td).get("dist", td)
+	return (o + d * (td + 0.02) - from).normalized() if td > 0.3 else d
+
+func hungry() -> bool: return c.stats.get("food", 20) < 19.9
+
+## Starts eating what is in the hand. It goes on for as long as the button is held.
+func start_meal() -> void:
+	if hungry():
+		meal = 0.001
+		meal_id = armed
+	elif not use_was: c.ui.tip("You are not hungry.")
+
+## Bite by bite while the button is held; only a finished meal counts.
+func _eat(dt: float) -> void:
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or not hungry() or float(held().get("food", 0)) <= 0 or armed != meal_id:
+		meal = 0.0
+		return
+	var was := Meal.bites(meal)
+	meal += dt
+	if Meal.bites(meal) > was:
+		c.sfx.play("eat", -7, randf_range(0.9, 1.15) + was * 0.06)
+		if third == 0: view.bits.pop(view.cam.transform * Vector3(0.0, -0.07, -0.34), Meal.color(armed), 11, "nibble")
+	if meal < Game.MEAL: return
+	meal = 0.0
+	use_wait = 0.12
+	_raise = Vector2(0.8, 0.0) # the next piece comes up
+	Net.act("eat", [])
 
 func _mine(dt: float) -> void:
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -132,6 +180,7 @@ func _mine(dt: float) -> void:
 		c.sfx.play(Sfx.block_sound(bl), -12, 0.75)
 		var face: Vector3 = target.normal
 		if dig > 0.06: view.bits.pop(target.at + Vector3.ONE * 0.5 + face * 0.55, Data.color_of(target.id), 3, "chip", target.at.y if face.y == 0 else INF)
+		if bl.get("pattern", "") == "log": c.ents.nature.shed(target.at, 1)
 	if dig < 1.0:
 		crack.visible = true
 		crack.position = target.at + Vector3.ONE * 0.5
@@ -142,6 +191,7 @@ func _mine(dt: float) -> void:
 	wait = 0.2 if c.creative() else 0.06
 	c.sfx.play(Sfx.block_sound(bl), -3)
 	c.ents.burst(target.at + Vector3.ONE * 0.5, Data.color_of(target.id))
+	c.ents.nature.broke(target.x, target.y, target.z, target.id)
 	world().set_block(target.x, target.y, target.z, Data.after(maxi(0, world().get_block(target.x, target.y, target.z))))
 	Net.act("break", [target.x, target.y, target.z])
 
@@ -168,12 +218,6 @@ func _use() -> void:
 			use_wait = 0.5
 			Net.act("use", [target.x, target.y, target.z])
 			return
-	if float(it.get("food", 0)) > 0 and not it.has("places"):
-		if c.stats.get("food", 20) < 19.9:
-			use_wait = 1.0
-			hand_swing = 1.0
-			Net.act("eat", [])
-		return
 	if it.has("slot"):
 		use_wait = 0.5
 		Net.act("quick", [slot])
@@ -218,6 +262,7 @@ func _use_entity() -> void:
 		hand_swing = 1.0
 		avatar.swing = 1.0
 		Net.act("apply", [aim_ent.id])
+	elif aim_ent.kind == "animal" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0 and float(held().get("food", 0)) > 0: start_meal()
 	if aim_ent.kind == "ship" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and use_wait <= 0:
 		use_wait = 0.6
 		Net.act("board", [aim_ent.id])

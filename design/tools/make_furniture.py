@@ -181,7 +181,7 @@ piece("wall_shelf", "Wall Shelf", "Hangs on a wall and holds a few things.", "3 
 
 piece("kitchen_counter", "Kitchen Counter", "Cupboard below, worktop above.", "2 iron_ingot,2 #planks,1 polished_marble", count=2, boxes=[FULL], turns=4, color="#d6d2cc", **box_of(18))
 piece("kitchen_sink", "Kitchen Sink", "Running water at home.", "3 iron_ingot,2 #planks,1 polished_marble", boxes=[[0, 0, 0, 16, 16, 16]], turns=4, color="#d6d2cc")
-piece("stove", "Stove", "Cooks and smelts like a furnace.", "4 iron_ingot,1 furnace", boxes=[FULL], turns=4, use="furnace", light=6, color="#d6d2cc", tool="pickaxe", hard=1.8, stats=[("fuel", "Works like a furnace")])
+piece("stove", "Stove", "Cooks and smelts like a furnace.", "4 iron_ingot,1 furnace", boxes=[FULL], turns=4, use="furnace", on={"light": 9, "model": "stove_lit"}, color="#d6d2cc", tool="pickaxe", hard=1.8, stats=[("fuel", "Works like a furnace")])
 piece("fridge", "Fridge", "Keeps the food together. Two blocks high.", "5 iron_ingot,1 copper_ingot", boxes=[[0.4, 0, 0, 15.6, 16, 16]], turns=4, cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[0.4, 0, 0, 15.6, 15.4, 16]]}], color="#eceae4", tool="pickaxe", hard=1.5, **box_of(27))
 piece("wall_cabinet", "Wall Cabinet", "Hangs above the counter and lights it.", "2 iron_ingot,2 #planks", count=2, boxes=[[0, 2, 0, 16, 16, 7.4]], light=6, color="#d6d2cc", **WALL, **box_of(18))
 
@@ -250,6 +250,17 @@ for g in ["glass", "red_glass", "yellow_glass", "green_glass", "blue_glass", "pu
 
 # what stands in the place of a door while it swings, never saved
 blocks.append({"id": "home_moving", "name": "Door", "shape": "model", "solid": False, "transparent": True, "light": 0, "color": "#808080", "hardness": -1, "tool": None, "tier": 0, "drops": [], "boxes": [], "model": "", "admin": True})
+
+# Three blocks from build_data.py that are more than a cube. Only what is different is written here, Data puts it on top.
+blocks += [
+    {"id": "torch", "shape": "model", "pattern": "", "piece": True, "model": "torch", "boxes": [[6, 0, 6, 10, 13, 10]], "turns": 4, "wall": True, "hold": True, "weak": True,
+     "flip": {"model": "torch_wall", "boxes": [[6, 3, 0, 10, 15.5, 7.4]]}},
+    {"id": "chest", "shape": "model", "pattern": "", "transparent": True, "piece": True, "model": "chest", "boxes": [[1, 0, 1.4, 15, 13, 14.8]], "turns": 4, "slots": 27,
+     "lid": "chest_lid", "pivot": [8, 8.6, 1.6], "on": {"model": "chest_box"}},
+    {"id": "furnace", "shape": "model", "pattern": "", "transparent": True, "piece": True, "model": "furnace", "boxes": [FULL], "turns": 4, "light": 0,
+     "on": {"light": 10, "model": "furnace_on"}, "flip": {"look": True}},  # flip: one that stands in a town
+]
+items.append({"id": "torch", "type": "Light", "info": "Light for caves and dark evenings. Stands on the ground and hangs on walls."})
 
 # groups that recipes above ask for
 def group(name, ids):

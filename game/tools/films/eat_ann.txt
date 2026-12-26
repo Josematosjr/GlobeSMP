@@ -1,0 +1,70 @@
+# Ann eats by holding the button and fights over the shoulder. Run by tools/test_eat.sh.
+until c.state in ['choose','story']
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 60000
+until abs(v.absolute(p.l)[2] - 60000) < 9 and c.playing()
+cmd fill -9 139 59991 9 139 60009 stone
+cmd fill -9 140 59991 9 146 60009 air
+cmd tp 0.5 140.3 60000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+cmd give Ann apple 5
+until str(c.inv).contains('apple')
+cmd give Ann iron_sword 1
+until str(c.inv).contains('iron_sword')
+cmd gamemode survival
+until c.stats.mode == 'survival'
+# the view over the shoulder
+gd p.set('slot',1)
+gd p.set('third',1)
+until p.shoulder > 0.98
+wait 0.3
+gd print(['FAIL','ok  '][int(ui.cross.visible)], ' the crosshair shows over the shoulder')
+gd print(['FAIL','ok  '][int((v.cam.position - p.eye()).dot(v.cam.basis.x) > 0.7)], ' the camera is to the right of the head')
+look 0.0 -0.75
+wait 0.3
+gd print(['FAIL','ok  '][int(p.target.has('x') and [p.target.x, p.target.y, p.target.z] == [p.world().raycast(v.ox, v.oz, v.cam.position, p.look(), 12.0, false).x, p.world().raycast(v.ox, v.oz, v.cam.position, p.look(), 12.0, false).y, p.world().raycast(v.ox, v.oz, v.cam.position, p.look(), 12.0, false).z])], ' the block under the crosshair is the one that is hit ', p.target)
+look 2.2 -1.0
+wait 0.3
+gd print(['FAIL','ok  '][int(p.target.has('x') and [p.target.x, p.target.y, p.target.z] == [p.world().raycast(v.ox, v.oz, v.cam.position, p.look(), 12.0, false).x, p.world().raycast(v.ox, v.oz, v.cam.position, p.look(), 12.0, false).y, p.world().raycast(v.ox, v.oz, v.cam.position, p.look(), 12.0, false).z])], ' also when looking elsewhere')
+look 0.0 -0.1
+cmd fill 1 140 59998 1 144 60004 stone
+until p.world().get_block(1, 141, 60000) > 0
+wait 0.5
+gd print(['FAIL','ok  '][int(p.world().get_block(int(floor(v.cam.position.x)) + v.ox, int(floor(v.cam.position.y)), int(floor(v.cam.position.z)) + v.oz) == 0)], ' a wall beside the player keeps the camera out')
+gd print(['FAIL','ok  '][int((v.cam.position - p.eye()).dot(v.cam.basis.x) < 0.35)], ' and close to the head')
+gd p.set('slot',0)
+until p.shoulder < 0.02
+gd print(['FAIL','ok  '][int(p.shoulder < 0.02 and not ui.cross.visible)], ' without a weapon the camera goes back behind the player')
+gd p.set('third',0)
+look 0.0 0.3
+# eating
+until c.stats.food < 19.85
+gd c.show_menu(null)
+gd ui.close()
+mouse 2 down
+until p.meal > 0.2
+mouse 2 up
+wait 0.5
+gd print(['FAIL','ok  '][int(p.meal == 0.0 and c.inv[0][1] == 5)], ' a short press eats nothing')
+mouse 2 down
+until c.inv[0][1] < 5
+gd print(['FAIL','ok  '][int(c.inv[0][1] == 4)], ' holding the button eats one')
+until c.stats.food > 19.9
+wait 2.0
+gd print(['FAIL','ok  '][int(c.inv[0][1] == 4 and p.meal == 0.0 and c.stats.food > 19.5)], ' and stops when full ', c.stats.food)
+mouse 2 up
+act eat []
+act eat []
+wait 0.6
+gd print(['FAIL','ok  '][int(c.inv[0][1] == 4)], ' the server gives nothing to somebody who is full')
+gd print('DONE')
+wait 1

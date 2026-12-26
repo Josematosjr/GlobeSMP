@@ -114,13 +114,10 @@ func looter() -> Array:
 	ok("opening it again gives nothing new", await use(vault) == first)
 	return first
 
-func forbidden() -> void:
+func forbidden() -> void: # that the place itself can't be broken is in buildtest.gd, on a real one
 	Net.act("break", [vault.x, vault.y, vault.z])
 	await rest(1.7) # the server ignores hands that are too fast
 	ok("%s can't break the chest" % who, block(vault) == "loot_vault")
-	Net.act("break", [at.x + 1, 199, at.z])
-	await rest(0.7)
-	ok("%s can't break the place" % who, block(Vector3i(at.x + 1, 199, at.z)) == "stone" and chat.any(func(t): return t.contains("is protected")), str(chat.slice(-2)))
 
 func one_ben() -> void:
 	var first := await looter()
@@ -142,18 +139,23 @@ func one_ben() -> void:
 	ok("nothing can be put in or swapped", now[i] == null and now[j] == first[j] and inv[stones] == ["cobblestone", 5, 0], str([now[i], now[j], inv[stones]]))
 	ok("the rest is still there", things(now).size() == things(first).size() - 1)
 	note("left", now)
-	note("bag", things(inv))
 	await forbidden()
-	await hold("cobblestone")
-	Net.act("place", [at.x - 1, 200, at.z])
-	await rest(0.4)
-	ok("Ben can't build in the place", block(Vector3i(at.x - 1, 200, at.z)) == "air" and count("cobblestone") == 5)
 	await hold("torch")
 	var torches := count("torch") # the chest may have held some too
 	Net.act("place", [at.x - 1, 200, at.z])
 	ok("Ben may place a torch", await wait(func(): return block(Vector3i(at.x - 1, 200, at.z)) == "torch", 3))
 	Net.act("break", [at.x - 1, 200, at.z])
 	ok("and take it back", await wait(func(): return block(Vector3i(at.x - 1, 200, at.z)) == "air" and count("torch") == torches, 3), str(count("torch")))
+	await hold("cobblestone")
+	Net.act("place", [at.x - 1, 200, at.z])
+	await rest(0.4)
+	ok("Ben may build in the place", await wait(func(): return block(Vector3i(at.x - 1, 200, at.z)) == "cobblestone" and count("cobblestone") == 4, 3))
+	Net.act("break", [at.x - 1, 200, at.z])
+	ok("and take his stone away", await wait(func(): return block(Vector3i(at.x - 1, 200, at.z)) == "air", 3))
+	var side := vault + Vector3i.UP
+	Net.act("place", [side.x, side.y, side.z])
+	ok("but not on the chest", await wait(func(): return chat.any(func(t): return t.contains("around a loot chest")), 3) and block(side) == "air", block(side))
+	note("bag", things(inv)) # one stone fewer: broken by hand it gives nothing
 	Net.act("nation", ["claim"])
 	await rest(0.4)
 	ok("Ben can't claim the place", chat.any(func(t): return t.contains("Test Ruin belongs to everyone")) and not got.has("claim"), str(chat.slice(-1)))

@@ -5,7 +5,6 @@ class_name Places
 
 const CELL := 512
 const WONDER := 64 ## natural wonders can be huge regions: only their heart is protected
-const HANDY := ["torch"] ## may be put up in a protected place, and taken away again
 
 static var cells := {} ## body -> {cell: [places]}
 
@@ -86,6 +85,33 @@ static func placed(w: GlobeWorld, x: int, y: int, z: int) -> int:
 	for k in range(0, e.size(), 2): if e[k] == i: return e[k + 1]
 	return -1
 
-## May a visitor break this block of a protected place? Only the torches visitors brought.
+## In a protected place everybody may build, and nobody may take away what belongs to it. What was open when the land was
+## made can be built in: air, water and wild plants. Walls, furniture, lamps and the crops of a village are the place's own.
+static func open(id: int) -> bool:
+	id = maxi(0, id)
+	var bl: Dictionary = Data.blocks[id]
+	if bl.shape == "cross": return not (Farm.grows(bl) or bl.has("again") or bl.has("use") or Data.base(id) == "torch")
+	return not Data.fills(id)
+
+## May a visitor put this block here? Water would run through the whole place, so nobody pours it out.
+static func may_put(w: GlobeWorld, x: int, y: int, z: int, id: int) -> bool:
+	var was := w.origin(x, y, z)
+	return Data.blocks[id].shape != "liquid" and open(was if was >= 0 else w.get_block(x, y, z))
+
+## Everybody must get to a loot chest and through the doors of a place, so nothing solid goes right beside them.
+static func in_the_way(w: GlobeWorld, x: int, y: int, z: int, id: int) -> String:
+	if not Data.blocks[id].solid or Data.blocks[id].get("thin", false): return ""
+	for d in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK, Vector3i.DOWN, Vector3i.UP]:
+		var n := w.get_block(x + d.x, y + d.y, z + d.z)
+		if n <= 0: continue
+		var use: String = Data.blocks[n].get("use", "")
+		if use == "loot" and d != Vector3i.UP: return "Leave the space around a loot chest free, so everybody can open it."
+		if use == "door" and d.y == 0 and not may_take(w, x + d.x, y + d.y, z + d.z): return "Leave the doorway free, so everybody can get through."
+	return ""
+
+## May a visitor break this block? Only what people put there.
 static func may_take(w: GlobeWorld, x: int, y: int, z: int) -> bool:
-	return Data.blocks[maxi(0, w.get_block(x, y, z))].id in HANDY and placed(w, x, y, z) >= 0
+	var was := w.origin(x, y, z)
+	return was >= 0 and was != w.get_block(x, y, z) and open(was)
+
+const KEEP := "%s is protected. You can build here, but what belongs to it stays."

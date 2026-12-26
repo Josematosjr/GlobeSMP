@@ -311,6 +311,10 @@ var _cape := Vector2.ZERO ## swing angle and speed of whatever hangs down the ba
 var _side := Vector2.ZERO
 var _owed := 0.0
 var _skip := 0
+var eating := false ## holds what is in the hand to the mouth, see meal.gd
+var _eat := Vector2.ZERO ## how close the hand is to the mouth, and its speed
+var _meal := 0.0
+var on_bite := Callable() ## told where the mouth is with every bite
 var on_step := Callable() ## told how hard a foot came down, at a run or after a fall
 
 static func near(a: float, b: float, rate: float, dt: float) -> float: return lerpf(a, b, 1.0 - exp(-rate * dt))
@@ -359,7 +363,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	var long := lerpf(lerpf(1.15, 2.1, clampf(speed / 4.4, 0, 1)), 3.0, _run)
 	var was := floori(phase / PI)
 	phase = fposmod(phase + speed * dt / long * TAU * (1.0 if dirf > -0.2 else -1.0), TAU * 4.0)
-	if _run > 0.5 and distance < 24.0 and floori(phase / PI) != was and on_step.is_valid(): on_step.call(0.8)
+	if _move > 0.5 and distance < 24.0 and floori(phase / PI) != was and on_step.is_valid(): on_step.call(0.8 if _run > 0.5 else 0.35)
 	var gait := _move * (1.0 - _air * 0.75)
 	var amp := lerpf(lerpf(0.4, 0.62, clampf(speed / 4.4, 0, 1)), 0.92, _run) * gait * lerpf(1.0, 0.7, _crouch)
 	for i in 2:
@@ -478,17 +482,29 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_p[Figure.COAT_B].x = minf(minf(_p[Figure.LEG_R].x, _p[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
 	_s[Figure.COAT_B].x = minf(minf(_s[Figure.LEG_R].x, _s[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
 
+	# ---- eating: the hand comes up, a push and a nod for every bite
+	var was_bites := Meal.bites(_meal)
+	_meal = fposmod(_meal + dt, Game.MEAL) if eating else 0.0
+	_eat = Beast.spring(_eat, 1.0 if eating and _meal < Game.MEAL - 0.1 else 0.0, 16.0, 0.6, dt)
+	var push := Meal.push(_meal) if eating else 0.0
+	if hand.get_child_count(): hand.scale = Vector3.ONE * (1.25 * Meal.left(_meal) if eating else 1.0)
+	if _eat.x > 0.001: _p[Figure.HEAD].x -= (0.05 + 0.16 * push) * _eat.x
 	# ---- write it to the skeleton
 	for b in Figure.BONES:
 		var q := Quaternion.from_euler(_p[b])
 		if _swim > 0.001: q = q.slerp(Quaternion.from_euler(_s[b]), _swim)
 		if not extra.is_empty() and extra.has(Figure.NAMES[b]): q *= Quaternion.from_euler(extra[Figure.NAMES[b]])
-		if swing > 0.0:
+		if _eat.x > 0.001:
+			if b == Figure.ARM_R: q = q.slerp(Quaternion.from_euler(Vector3(0.5 + push * 0.1 + hx * 0.5, 0.95, 0)), minf(_eat.x, 1.15))
+			elif b == Figure.FORE_R: q = q.slerp(Quaternion.from_euler(Vector3(1.42 + push * 0.12, 0, 0)), minf(_eat.x, 1.15))
+		if swing > 0.0 and not eating:
 			var hit := _chop(1.0 - swing)
 			if b == Figure.ARM_R: q = Quaternion.from_euler(Vector3(hit * 1.6, 0, -hit * 0.25)) * q
 			elif b == Figure.FORE_R: q *= Quaternion(Vector3.RIGHT, hit * 0.3)
 			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, hit * 0.2)
 		skel.set_bone_pose_rotation(b, q)
+	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), hand_id)
+	hand.rotation.x = -1.0 * _eat.x # what is eaten stands on the fist
 	if _hangs: hand.rotation.x = -skel.get_bone_pose_rotation(Figure.ARM_R).get_euler().x - skel.get_bone_pose_rotation(Figure.FORE_R).get_euler().x
 	var hip: Vector3 = fig.rest[Figure.HIPS]
 	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
