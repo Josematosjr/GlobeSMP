@@ -46,6 +46,7 @@ var _kin_at := 0 ## how far its colours were scrolled
 var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
 var _painting := false
 var bag_tab := "craft"
+var cooking := false ## the list shows only what is made at a stove
 var hold_name := 0.0
 var ground := Kit.BG ## of the panels of the HUD, with a hint of the land, see tint()
 var edge := Kit.LINE
@@ -422,6 +423,7 @@ func open(n: String) -> void:
 	c.mouse_free(true)
 
 func close(back := true) -> void:
+	cooking = false
 	if screen:
 		screen.queue_free()
 		screen = null
@@ -539,6 +541,11 @@ func open_box(k: String, b: Dictionary, now: bool) -> void:
 		_bag()
 	elif k == box_key and refresh.is_valid(): refresh.call()
 
+## The block whose inside is shown.
+func _box_block() -> int:
+	var q := box_key.split(":")
+	return c.player.world().get_block(int(q[1]), int(q[2]), int(q[3])) if q.size() == 4 and q[1].is_valid_int() else 0
+
 func grid(from: int, n: int, cols: int, all: Array) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = cols
@@ -575,7 +582,7 @@ func _bag() -> void:
 	var right: Control
 	var redraw_right := Callable()
 	if box_key != "":
-		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Furnace", "ship": "Hold"}.get(box.type, "")
+		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Stove" if Data.base(maxi(0, _box_block())) == "stove" else "Furnace", "ship": "Hold"}.get(box.type, "")
 		if box.type == "furnace":
 			var prog := Control.new()
 			prog.custom_minimum_size = Vector2(90, 40)
@@ -590,6 +597,11 @@ func _bag() -> void:
 			kids[1].ghost = "coal"
 			var burn := Kit.label("", 13, Kit.DIM)
 			right = Kit.col([title(t), Kit.row([Kit.col([kids[0], Kit.label("Item", 12, Kit.DIM), kids[1], Kit.label("Fuel", 12, Kit.DIM)], 3), prog, kids[2]], 10), burn, Kit.label("Keeps working while you do other things.", 13, Kit.DIM, true)], 14)
+			if c.view.body >= 0 and Data.base(maxi(0, _box_block())) == "stove":
+				right.add_child(Kit.button("Cook a meal", func():
+					close()
+					cooking = true
+					open("bag"), true))
 			redraw_right = func():
 				prog.queue_redraw()
 				burn.text = "Heat left for %d items" % int(ceil(box.get("burn", 0.0)))
@@ -632,7 +644,7 @@ func _bag() -> void:
 		if c.stats.get("mode") == "creative": tabs = [Kit.button("Recipes", func(): bag_tab = "craft"; fill.call()), Kit.button("All items", func(): bag_tab = "all"; fill.call())]
 		can.toggled.connect(func(v): only_can = v; fill.call())
 		find.text_changed.connect(func(t): search = t; fill.call())
-		right = Kit.col([title("Crafting", tabs), Kit.row([find, Kit.space(), can]), area, detail], 10)
+		right = Kit.col([title("Cooking" if cooking else "Crafting", tabs), Kit.row([find, Kit.space(), can]), area, detail], 10)
 		redraw_right = fill
 	rp.add_child(right)
 	center(Kit.row([lp, rp], 14))
@@ -642,16 +654,8 @@ func _bag() -> void:
 		if redraw_right.is_valid(): redraw_right.call()
 	refresh.call()
 
-func near_bench() -> bool:
-	if c.creative(): return true
-	var p: Player = c.player
-	if c.view.body < 0: return false
-	var id := Data.bid("crafting_table")
-	var q := p.pos()
-	var w := p.world()
-	for y in range(-2, 4): for z in range(-5, 6): for x in range(-5, 6):
-		if w.get_block(int(floor(q[0])) + x, int(floor(q[1])) + y, int(floor(q[2])) + z) == id: return true
-	return false
+func near_bench(block := "crafting_table") -> bool:
+	return c.creative() or (c.view.body >= 0 and Game.station(c.player.world(), c.player.pos(), block) != null)
 
 ## The player as others see them, turning slowly.
 func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
@@ -704,13 +708,15 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 	Kit.clear(list)
 	Kit.clear(detail)
 	var bench := near_bench()
+	var stove := near_bench("stove")
 	var rows := []
 	for r in Data.recipes:
 		var nm := Data.item_name(r.out.item)
 		if search != "" and not nm.to_lower().contains(search.to_lower()): continue
 		if r.station == "furnace" and search == "": continue
+		if cooking and not Data.item(r.out.item).has("serving"): continue
 		var have := Game.has_all(c.inv, r)
-		var ok: bool = have and (r.station == "hand" or (r.station == "crafting_table" and bench))
+		var ok: bool = have and (r.station == "hand" or (r.station == "crafting_table" and bench) or (r.station == "stove" and stove))
 		if only_can and not have: continue
 		rows.append([0 if ok else (1 if have else 2), r, nm, ok])
 	rows.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[2] < b[2])
@@ -763,11 +769,14 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		if i.item.begins_with("#"): box_.tooltip_text = Data.item_name(i.item)
 		else: box_.set_meta("item", i.item)
 		parts.add_child(box_)
-	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "furnace": "Made in a furnace"}[r.station]
+	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "stove": "" if stove else "Needs a stove close by", "furnace": "Made in a furnace"}[r.station]
 	var one := Kit.button("Make", func(): _make(r, 1), true)
 	var ten := Kit.button("x10", func(): _make(r, 10))
 	one.disabled = not chosen[3]
 	ten.disabled = not chosen[3]
+	if r.station == "stove": # one dish at a time, see part_meals.gd
+		one.text = "Cook"
+		ten.visible = false
 	var note: Control = Kit.label(where, 13, Kit.WARM) if where else ItemInfo.row(r.out.item, 12, Kit.DIM)
 	if where == "" and note.get_child_count() == 0: note = Kit.label(ItemInfo.about(r.out.item), 13, Kit.DIM, true)
 	var about := Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14)
@@ -800,6 +809,7 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 func _make(r: Dictionary, n: int) -> void:
 	Net.act("craft", [r.id, n])
 	c.sfx.play("place", -6, 1.3)
+	if r.station == "stove": close() # the pot is on the stove, watch it
 
 ## Pictures of a long list are drawn a few in each frame, from the top, so opening the bag never stalls.
 func _paint() -> void:

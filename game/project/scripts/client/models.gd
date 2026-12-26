@@ -94,9 +94,11 @@ static func parts(name: String) -> Array:
 			var path := "res://scripts/client/models_%s.gd" % p
 			if ResourceLoader.exists(path): makers.append(load(path).new())
 	var m := Maker.new()
+	var call_ := name.split("@") # "lasagna@4" is func lasagna(m, 4): one shape in several sizes
 	for q in makers:
-		if q.has_method(name):
-			q.call(name, m)
+		if q.has_method(call_[0]):
+			if call_.size() > 1: q.call(call_[0], m, int(call_[1]))
+			else: q.call(name, m)
 			made[name] = m.parts.filter(func(d): return not d.pos.is_empty())
 			return made[name]
 	if name != "": push_error("No shape named " + name)

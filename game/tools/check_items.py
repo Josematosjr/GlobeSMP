@@ -40,6 +40,7 @@ def main():
         n = len(have) + len(found)
         found |= {every[i]["places"] for i in have if i in every and "places" in every[i]}
         found |= {i for i in have if i in blocks}
+        if "bucket" in have and "milk" in items: have.add("milk")   # from a cow or a goat, see part_meals.gd
         for b in list(found):
             if b not in blocks: continue
             if "grows_to" in blocks[b]: found.add(blocks[b]["grows_to"])
