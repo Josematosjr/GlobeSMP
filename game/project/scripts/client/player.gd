@@ -65,7 +65,7 @@ func step(dt: float) -> void:
 		send()
 
 func mouse(rel: Vector2) -> void:
-	var k: float = 0.0022 * c.opt.sens
+	var k: float = 0.0022 * c.opt.sens / (maxf(1.0, zoom) if veh == "" else 1.0)
 	if veh != "" and _drive_mouse(rel, k): return
 	yaw = wrapf(yaw - rel.x * k, -PI, PI)
 	pitch = clampf(pitch - rel.y * k * c.opt.invert, -1.55, 1.55)
@@ -77,7 +77,7 @@ func _camera(dt: float) -> void:
 	if shake > 0: e += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * shake
 	view.cam.transform = Transform3D(t.basis.orthonormalized(), e)
 	fov_now = lerpf(fov_now, c.opt.fov + (_drive_fov() if veh != "" else _walk_fov()), 1.0 - exp(-7 * dt))
-	view.cam.fov = fov_now
+	view.cam.fov = fov_now if zoom == 1.0 else rad_to_deg(2.0 * atan(tan(deg_to_rad(fov_now) * 0.5) / zoom))
 	view.underwater = view.body >= 0 and e.y < 256 and liquid(e)
 	_body(dt)
 	_hand(dt)

@@ -30,6 +30,7 @@ const LIST := {
 	# music, always 100 beats a minute, 2.4 seconds are four beats
 	"dance_step": [2.4, true, ""], "dance_arms": [2.4, true, ""], "dance_twist": [2.4, true, ""], "dance_robot": [2.4, true, ""], "dance_spin": [4.8, true, ""], "sing": [4.8, true, "mic"], "sing_big": [2.4, true, "mic"], "strum": [2.4, true, "lute"], "drum": [2.4, true, "sticks_wood"], "keys": [2.4, true, "keys"],
 	# children
+	"aim": [1.4, true, "blaster"], "cower": [1.2, true, ""], # when something hunts near a town
 	"jump": [1.0, true, ""], "tease": [1.4, true, ""], "puff": [1.6, true, ""],
 }
 const RATE := 12.0 ## moments a second
@@ -745,6 +746,20 @@ func _pose(m: String, t: float) -> void:
 			p[T] = Vector3(-0.25, 0, 0.1 * w(t, 2))
 			p[D] = Vector3(0.25, 0, 0.18 * w(t, 2))
 			groove(t, 4.0, 0.25)
+		"aim":
+			stand(t)
+			legs(0.25, -0.3, -0.3, -0.25, 0.12)
+			var k := up(t, 0.08, 0.2, 0.06) # a shot
+			arms(Vector3(1.5 + 0.18 * k, 0, 0.05), Vector3(0.05, 0, 0), Vector3(1.38, 0, 0.42), Vector3(0.35, 0, 0.1))
+			p[T].y = 0.22
+			p[D].y = -0.2
+		"cower":
+			stand(t)
+			legs(1.0, -1.7, 0.9, -1.6, 0.14)
+			back = 2.0
+			p[T].x = -0.55 + 0.03 * w(t, 4)
+			arms(Vector3(2.5, 0, -0.35), Vector3(1.5, 0, 0), Vector3(2.5, 0, 0.35), Vector3(1.5, 0, 0))
+			p[D].x = -0.35
 		"puff": # out of breath, hands on the knees
 			stand(t)
 			legs(0.55, -0.85, 0.55, -0.85, 0.12)

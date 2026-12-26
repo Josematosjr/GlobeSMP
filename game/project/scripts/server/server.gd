@@ -324,7 +324,7 @@ func fresh_player() -> Dictionary:
 		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(), "seat": {}, "more": {},
 		# not saved
 		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "struck": 0, "hit": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0, "back": {},
-		"loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
+		"awake": 0, "loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
 
 # ------------------------------------------------------------------ joining
 func _on_join(peer: int) -> void:
@@ -383,6 +383,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 		elif store.db.error() != "":
 			refuse(p, "The server can't read its save right now. Try again in a minute.")
 			return
+	while p.inv.size() < Game.EQUIP: p.inv.append(null) # saved before there was a place for a shield
 	p.id = who.player_id
 	p.name = who.username
 	if who.role == "admin": p.role = "admin"
@@ -439,7 +440,7 @@ func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
 	return w.overlaps(ox, oz, Vector3(p.pos[0] - ox, p.pos[1] + 0.05, p.pos[2] - oz), 0.29, 1.7)
 
 func card(p: Dictionary) -> Dictionary:
-	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
+	var d := {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else "", "off": p.inv[39][0] if p.inv[39] else ""}
 	for q in parts: q.card(p, d)
 	return d
 
@@ -462,6 +463,7 @@ func _on_leave(peer: int) -> void:
 	if not players.has(peer): return
 	var p: Dictionary = players[peer]
 	players.erase(peer)
+	if peer in multiplayer.get_peers(): Net.deliver(peer) # why they have to go is their last message
 	Net.mail.erase(peer)
 	if not p.ready: return
 	look_into(p, "")
@@ -843,6 +845,8 @@ func _discover(p: Dictionary, pl: Dictionary, w: GlobeWorld) -> void:
 		if not q.is_empty(): # its name comes first, the land around it can wait
 			see(p, "place:" + q.id, q.name, q.get("text", ""), "place")
 			return
+		var h := Hidden.found(p.b, w, p.pos)
+		if not h.is_empty(): see(p, h.key, h.title, h.text, "hidden")
 		var bi: Dictionary = Data.biome_info(pl.id, w.biome(int(floor(p.pos[0])), int(floor(p.pos[2]))))
 		if bi.has("name"): see(p, "biome:%s:%s" % [pl.id, bi.id], bi.name, bi.get("discover_text", ""), "biome")
 	for q in Data.places[pl.id]:
@@ -1038,15 +1042,17 @@ func spill(p: Dictionary, id: String, n: int, dur := -1) -> int:
 	tell(p, "Your bag is full.", "#ffd27a")
 	return n
 
-func wear(p: Dictionary) -> void:
-	var s = p.inv[p.slot]
+func wear(p: Dictionary, at := -1) -> void: # what is in the hand, or in another place of the bag
+	if at < 0: at = p.slot
+	var s = p.inv[at]
 	if s == null or s[2] <= 0 or p.mode == "creative": return
 	s[2] -= 1
 	if s[2] <= 0 and Data.item(s[0]).has("tank"): # an empty tank is no reason to throw a tool away
-		if not Gear.refill(p.inv, p.slot): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
+		if not Gear.refill(p.inv, at): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
 	elif s[2] <= 0:
-		p.inv[p.slot] = null
+		p.inv[at] = null
 		send(p, "broke", s[0])
+		if at >= Game.INV: broadcast("who", card(p))
 	p.inv_dirty = true
 
 func slots_for(p: Dictionary, i: int) -> Array: # [array, index]
@@ -1641,6 +1647,7 @@ func _on_act(peer: int, kind: String, a: Array) -> void:
 		if a.size() == 1 and a[0] is Dictionary: hello(p, a[0])
 		return
 	if not p.ready: return
+	if kind in ["idle_here", "chat", "command"]: p.awake = Time.get_ticks_msec() # somebody is there, see part_idle.gd
 	match kind:
 		"start": if a.size() == 1: start_on(p, str(a[0]))
 		"skin":

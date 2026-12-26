@@ -93,9 +93,11 @@ PackedInt32Array GlobeWorld::falling_logs(int64_t x, int y, int64_t z, int id) c
 	auto fall = [&](uint32_t k) { if (fell.insert(k).second) { out.push_back(wrapx(n.x(k))); out.push_back(Near::y(k)); out.push_back(int(n.z(k))); } };
 	// A trunk one block thick always comes down, even where its branches touch the tree next to it.
 	bool thick = false;
-	for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if ((dx || dz) && is_log(x + dx, y, z + dz)) thick = true;
+	for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if ((dx || dz) && is_log(x + dx, y, z + dz) && is_log(x + dx, y + 1, z + dz)) thick = true; // a root has nothing on top
 	if (!thick) for (int i = y + 1; i < WH && is_log(x, i, z); i++) fall(n.key(x, i, z));
 	const std::unordered_set<uint32_t> run = fell;
+	const BlockDef &foot = REG[uint16_t(std::max(0, get_block(x, y - 1, z)))];
+	const bool ground = foot.solid && !foot.wood; // cut at the foot: its roots go with it
 	std::vector<uint32_t> start{ n.key(x, y, z) };
 	for (uint32_t k : run) start.push_back(k);
 	for (uint32_t s : start)
@@ -118,7 +120,7 @@ PackedInt32Array GlobeWorld::falling_logs(int64_t x, int y, int64_t z, int id) c
 					if (!run.count(k) && !seen.count(k) && is_log(qa, qb, qc)) { seen.insert(k); part.push_back(k); }
 				});
 			}
-			if (hangs && !held) for (uint32_t k : part) fall(k);
+			if (!held && (hangs || (ground && part.size() <= 4))) for (uint32_t k : part) fall(k);
 		});
 	return out;
 }

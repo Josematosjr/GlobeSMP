@@ -10,7 +10,6 @@ var rules: Dictionary = Data.read_json("bounty")
 var hunts := {} ## target id -> {id, name, by, pot, secs, left, grace, hid, hunters: {id: name}, guards: {id: name}, out: [id], away: unix time or 0}
 var fame := {} ## player id -> {name, caught, survived}
 var part_in := {} ## player id -> [target id, "target" | "hunter" | "guard"], only for hunts whose target is here
-var eyes := {} ## player id -> [x, z, yaw, when they last did something]
 var seen := {} ## target id -> seconds until the next sighting
 var last := {} ## target id -> [b, x, y, z] of the last sighting
 var asked := {} ## player id -> what the keys J, K and L mean on the card they have
@@ -43,7 +42,8 @@ func at_board(p: Dictionary) -> bool:
 	var q: Array = Station.data().black.hall
 	return p.b == Station.body() and p.veh == "" and p.pos[0] > q[0] and p.pos[0] < q[3] and p.pos[1] >= q[1] and p.pos[1] < q[4] and p.pos[2] > q[2] and p.pos[2] < q[5]
 
-func idle(p: Dictionary) -> bool: return now() - int(eyes.get(p.id, [0, 0, 0, 0])[3]) > int(rules.idle_seconds)
+func idle(p: Dictionary) -> bool: return s.part("idle").quiet(p) > float(rules.idle_seconds)
+func awake(id: String) -> bool: return s.by_id.has(id) and not idle(s.by_id[id]) ## nothing is won by walking away from the keyboard
 func mates(a: Dictionary, b: Dictionary) -> bool: return s.friends.ok(a.id, b.id) or (a.nation != "" and a.nation == b.nation)
 func safe(p: Dictionary) -> bool: return p.b == Station.body()
 
@@ -234,8 +234,8 @@ func finish(id: String, how: String, by := {}) -> void:
 	match how:
 		"caught": won[by.id] = int(pot * rules.catcher)
 		"survived":
-			won[id] = int(pot * rules.survivor)
-			for g in h.guards: won[g] = int(pot * rules.guard / h.guards.size())
+			if awake(id): won[id] = int(pot * rules.survivor)
+			for g in h.guards: if awake(g): won[g] = int(pot * rules.guard / h.guards.size())
 		"hid": won[h.by] = int(pot * rules.called_off)
 		"gone": won[h.by] = int(pot * rules.never_came_back)
 	hunts.erase(id)
@@ -247,9 +247,9 @@ func finish(id: String, how: String, by := {}) -> void:
 	for w in won: s.pay(from, w, won[w], "bounty on %s, %s" % [h.name, how])
 	s.pay(from, "globe", s.purse(from), "bounty on %s, the brokers' share" % h.name)
 	if how == "caught": s.did(by, "bounty_caught", id)
-	elif how == "survived" and s.by_id.has(id): s.did(s.by_id[id], "bounty_survived", id)
+	elif how == "survived" and awake(id): s.did(s.by_id[id], "bounty_survived", id)
 	if how == "caught": _fame(by, "caught", id)
-	elif how == "survived" and s.by_id.has(id) and not (h.hunters.is_empty() and h.out.is_empty()): _fame(s.by_id[id], "survived", h.by)
+	elif how == "survived" and awake(id) and not (h.hunters.is_empty() and h.out.is_empty()): _fame(s.by_id[id], "survived", h.by)
 	if s.by_id.has(id):
 		mine(s.by_id[id]).rest = now() + 60 * int(rules.rest_minutes)
 		s.by_id[id].dirty = true
@@ -282,7 +282,6 @@ func _fame(p: Dictionary, what: String, other: String) -> void:
 
 # ---------------------------------------------------------------- coming, going, time
 func joined(p: Dictionary) -> void:
-	_look(p)
 	if hunts.has(p.id):
 		var h: Dictionary = hunts[p.id]
 		h.away = 0
@@ -295,7 +294,6 @@ func joined(p: Dictionary) -> void:
 		s.part("news").alert(p, {"id": "bounty:" + p.id, "title": "The bounty on you goes on", "icon": "skull", "color": RED, "text": "The clock waited while you were away. Nobody can touch you for the next %d seconds." % ceili(h.grace)})
 
 func left(p: Dictionary) -> void:
-	eyes.erase(p.id)
 	asked.erase(p.id)
 	var r: Array = part_in.get(p.id, [])
 	if not r.is_empty() and r[1] != "target": # their place is free for somebody else, they may come back to it
@@ -311,10 +309,12 @@ func left(p: Dictionary) -> void:
 		s.part("news").track(s.by_id[w], "bounty", {})
 		s.tell(s.by_id[w], "%s left. The hunt goes on when they come back." % p.name, "#ffd27a")
 
-func _look(p: Dictionary) -> void:
-	var e: Array = eyes.get(p.id, [INF, 0.0, 0.0, 0])
-	if e[0] == p.pos[0] and e[1] == p.pos[2] and e[2] == p.yaw: return
-	eyes[p.id] = [p.pos[0], p.pos[2], p.yaw, now()]
+## Doing nothing is no way out of a hunt: the target stays until it is over, and can be caught. The others make room.
+func midway(p: Dictionary) -> Dictionary:
+	var r: Array = part_in.get(p.id, [])
+	if r.is_empty(): return {}
+	if r[1] == "target": return {"stay": "There is a bounty on you, so you stay in the world until the hunt is over."}
+	return {"text": "You are out of the hunt for %s, and somebody else can take your place." % hunts[r[0]].name}
 
 ## How fast the clock runs: not at all on the station, slower on the target's own land.
 func pace(q: Dictionary) -> float:
@@ -323,7 +323,6 @@ func pace(q: Dictionary) -> float:
 	return 1.0
 
 func slow(dt: float) -> void:
-	for p in s.players.values(): if p.ready: _look(p)
 	for id in hunts.keys():
 		var h: Dictionary = hunts[id]
 		if h.away > 0:
@@ -393,7 +392,7 @@ func _line(p: Dictionary, h: Dictionary, sighted := false) -> void:
 	else: d.seconds = h.left / v
 	if v == 0.5: text.append("slower on their land" if me != "target" else "slower on your land")
 	d.text = ", ".join(text)
-	if me == "hunter" and last.has(h.id): d.merge({"at": last[h.id], "mark": h.name})
+	if me == "hunter" and last.has(h.id): d.merge({"at": last[h.id], "mark": h.name + ", last seen"})
 	s.part("news").track(p, "bounty", d)
 	s.send(p, "bounty_me", {"me": me, "name": h.name, "near": h.get("near", 0), "grace": h.grace, "left": h.left, "secs": h.secs, "sighted": sighted})
 

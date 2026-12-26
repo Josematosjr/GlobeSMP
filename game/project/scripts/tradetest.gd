@@ -2,6 +2,17 @@ extends "res://scripts/hometest.gd"
 ## Shops with two players: tools/test_trade.sh. Ann deals with the smith, Ben with a person of the station. Part two comes
 ## after the server died without warning.
 
+var cards := {} ## name -> the card others see
+func _ready() -> void:
+	Net.message.connect(func(k, d): if k == "who": cards[d.name] = d)
+	await super()
+
+func start_skin() -> PackedByteArray:
+	var im := SkinArt.paint(Look.of(3)) # Cid painted a scar on the cheek and the hair by hand
+	var f := SkinArt.side("head", "front").position * 2
+	if who == "Cid": for q in [Vector2(3, 9), Vector2(4, 9), Vector2(3, 10)]: im.set_pixel(int(f.x + q.x), int(f.y + q.y), Color.RED)
+	return im.save_png_to_buffer()
+
 func shop(id: String, town := "") -> Trade.Stand:
 	got.erase("shop")
 	cmd("shop %s %s" % [id, town])
@@ -99,6 +110,100 @@ func one_ben() -> void: # the people of the station
 		await rest(0.2)
 		Net.act("aliens_trade", [q.i, q.where])
 		ok("%s has a shop" % q.card.name, await wait(func(): return got.has("shop"), 3) and got.shop.id == q.card.shop)
+
+func paid(n: int, had: int) -> bool: return await wait(func(): return stats.credits == had - n, 3)
+func one_cid() -> void: # what people in towns do for money
+	cmd("fill %d %d %d %d %d %d stone" % [at.x + 40, at.y - 1, at.z - 6, at.x + 52, at.y - 1, at.z + 6])
+	await go(46, 0, 0)
+	cmd("credits Cid 2000")
+	await wait(func(): return stats.credits >= 2000)
+	var town := "earth_little_harrow"
+	cards.Cid = {"skin": start_skin()}
+	# the barber
+	await shop("barber", town)
+	var me := Wear.who(cards.Cid.skin)
+	var had: int = stats.credits
+	var now := Wear.STYLES.map(func(k): return me[k])
+	Net.act("trade_serve", ["hair", [now]])
+	Net.act("trade_serve", ["hair", [99, 0, 0, 0, 0]])
+	Net.act("trade_serve", ["hair", now])
+	await rest(0.6)
+	ok("the barber takes nothing for nothing", stats.credits == had)
+	now[0] = 15
+	now[1] = 9
+	Net.act("trade_serve", ["hair", now])
+	ok("a cut and a colour cost both", await paid(Wear.style_price("hair") + Wear.style_price("hair_c"), had), "%d" % (had - stats.credits))
+	ok("everybody sees the new hair", await wait(func(): return Wear.who(cards.Cid.skin).hair == 15, 4) and Wear.who(cards.Cid.skin).hair_c == 9)
+	var im: Image = SkinArt.open(cards.Cid.skin)[0]
+	var f := SkinArt.side("head", "front").position * 2
+	ok("what was painted by hand stays", im.get_pixel(int(f.x) + 3, int(f.y) + 9) == Color.RED and Wear.who(cards.Cid.skin).outfit == me.outfit)
+	# the tailor
+	var d := await shop("tailor", town)
+	had = stats.credits
+	var q: Array = d.wear().filter(func(o): return o[0] == "outfit" and o[1] == 4)[0]
+	got.erase("wardrobe")
+	Net.act("trade_serve", ["fitting", [["outfit", 18, 13, 0, 9]]])
+	Net.act("trade_serve", ["fitting", [["outfit", 4, 5, 6, 7]]])
+	ok("the tailor sells what hangs there, nothing else", await paid(q[2], had) and got.wardrobe.own.any(func(o): return o == ["outfit", 4, 5, 6, 7]) and not got.wardrobe.own.any(func(o): return o[1] == 18 and o[0] == "outfit"))
+	Net.act("wardrobe_wear", [[["outfit", 4, 5, 6, 7]]])
+	ok("it can be put on right there", await wait(func(): return Wear.who(cards.Cid.skin).outfit == 4, 4) and Wear.who(cards.Cid.skin).hair == 15)
+	# the tavern
+	d = await shop("tavern", town)
+	had = stats.credits
+	var dish: Array = d.dishes()[1]
+	Net.act("trade_serve", ["meal", [1]])
+	await rest(0.4)
+	ok("nobody eats when full", stats.credits == had)
+	Net.act("trade_serve", ["round", []])
+	ok("a round costs what it says", await paid(int(Trade.data().services.round.price), had) and await wait(func(): return got.has("shop_cheer"), 2))
+	await go(46, 0, 0)
+	Net.act("fall", [14.0]) # getting well again makes hungry
+	await wait(func(): return stats.food < 19.4, 12)
+	d = await shop("tavern", town)
+	had = stats.credits
+	Net.act("trade_serve", ["meal", [1]])
+	ok("a warm meal fills and is paid", await paid(int(dish[2]), had), "%s %s" % [dish, stats.get("food")])
+	had = stats.credits
+	Net.act("trade_serve", ["room", []])
+	Net.act("trade_serve", ["room", []])
+	ok("a room is paid once", await paid(int(Trade.data().services.room.price), had) and lives(46, 0), str(home))
+	await go(40, 0, 5)
+	ok("and that is where one wakes up", await die() and await wait(func(): return far(46, 0) < 1.0, 4), "%.1f" % far(46, 0))
+	# somebody in a real town
+	var a: AlienRound = AlienRound.everybody(town).filter(func(o): return o.id == town + "/baker")[0]
+	a.go(Time.get_unix_time_from_system())
+	var s: int = P.seq
+	var spot: Array = preload("res://scripts/server/part_aliens.gd").spot(a)
+	cmd("tp %f %f %f" % [spot[1], spot[2] + 0.1, spot[3]])
+	await wait(func(): return P.seq != s)
+	await rest(0.3)
+	got.erase("shop")
+	Net.act("aliens_trade", [a.i, a.where])
+	ok("the baker of Little Harrow has a shop, or sleeps", await wait(func(): return got.has("shop"), 3) and got.shop.id == "baker" and got.shop.place == town or a.doing() != "sell", "%s %s" % [a.doing(), got.get("shop")])
+	if not got.has("shop"): return
+	got.erase("aliens_known")
+	await deal("buy", "bread", 1)
+	ok("the baker will remember it", await wait(func(): return got.has("aliens_known") and got.aliens_known.has(a.id), 3) and got.aliens_known[a.id].thing == "bread" and got.aliens_known[a.id].p == 4, str(got.get("aliens_known")))
+	Net.act("aliens_talk", [a.i, true, a.where])
+	await rest(0.4)
+	ok("three points for the round, one for the bread, no more today", got.aliens_known[a.id].p == 4)
+	Net.act("aliens_talk", [a.i, false, a.where])
+	# danger near the town, once there are creatures that hunt
+	var foes := Data.animals.filter(func(k): return Creatures.enemy(k) and k.planet == "earth" and k.habitat == "land" and k.health < 30 and not k.get("fades", false)) # the sun takes the others
+	if foes.is_empty(): return
+	var guard: Array = AlienRound.everybody(town).filter(func(o): o.go(Time.get_unix_time_from_system()); return o.job == "patrol" and o.doing() != "home")
+	ok("somebody is on watch", guard.size() > 0)
+	if guard.is_empty(): return
+	s = P.seq
+	cmd("tp 156007.5 102.1 33426.5") # the open square: upstairs in a house no guard can reach a monster, and shouldn't
+	await wait(func(): return P.seq != s)
+	got.erase("aliens_alarm")
+	got.erase("poof")
+	for i in 8: # a creature is taken away again as long as the server is still making the land around it
+		cmd("summon %s 1" % foes[0].id)
+		if await wait(func(): return got.has("aliens_alarm"), 2.5): break
+	ok("the watch sees a monster", got.has("aliens_alarm") and got.aliens_alarm[0] == town, str(got.get("aliens_alarm")))
+	ok("and brings it down", await wait(func(): return got.has("poof"), 40) and stats.hp > 0, "%s, health %s" % [got.get("aliens_alarm"), stats.hp])
 
 func two_ann() -> void:
 	await go(0, 0, 3)

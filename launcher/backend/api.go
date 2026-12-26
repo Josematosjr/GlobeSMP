@@ -97,6 +97,8 @@ func (a *API) routes() http.Handler {
 	srv("POST /v1/server/worlds/{world}/tiles", a.putTiles)
 	srv("POST /v1/server/players/{player}/discoveries", a.discover)
 	srv("PUT /v1/server/players/{player}/summary", a.summary)
+	srv("PUT /v1/server/land", a.keepHolders)
+	srv("PUT /v1/server/land/{holder}", a.putLand)
 	return m
 }
 
@@ -283,6 +285,7 @@ func (a *API) me(_ *http.Request, p *principal) (any, error) {
 		LastSeen  *int64           `json:"last_seen"`
 		Cells     int64            `json:"cells"`
 		Places    int64            `json:"places"`
+		Homes     map[string]*spot `json:"homes"` // bed, plot and nation: where they are, or null
 	}
 	var ship sql.NullString
 	err := a.st.r.QueryRow(`SELECT id,username,role,created_at,playtime_s,world,(SELECT name FROM worlds WHERE id=p.world),
@@ -293,6 +296,9 @@ func (a *API) me(_ *http.Request, p *principal) (any, error) {
 	if ship.Valid {
 		raw := json.RawMessage(ship.String)
 		o.Ship = &raw
+	}
+	if err == nil {
+		o.Homes, err = a.st.homes(p.playerID)
 	}
 	return o, err
 }
@@ -378,7 +384,17 @@ func (a *API) myMap(r *http.Request, p *principal) (any, error) {
 	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
-	return map[string]any{"tiles": tiles, "cursor": since, "more": len(tiles) == pageTiles, "places": places, "you": you}, pr.Err()
+	out := map[string]any{"tiles": tiles, "cursor": since, "more": len(tiles) == pageTiles, "places": places, "you": you}
+	if len(tiles) < pageTiles { // the last page carries the land, unless the launcher has it already
+		land, stamp, err := a.st.landFor(p.playerID, world)
+		if err != nil {
+			return nil, err
+		}
+		if out["stamp"] = stamp; stamp != r.URL.Query().Get("stamp") {
+			out["land"] = land
+		}
+	}
+	return out, pr.Err()
 }
 
 func (a *API) servers(http.ResponseWriter, *http.Request) (any, error) {
@@ -649,14 +665,20 @@ func (a *API) summary(r *http.Request, _ string) (any, error) {
 		Nation   *string         `json:"nation"`
 		Playtime *int64          `json:"playtime_s"`
 		Ship     json.RawMessage `json:"ship"` // left out: as before; null: not flying
+		NationID *string         `json:"nation_id"`
+		Bed      json.RawMessage `json:"bed"` // left out: as before; null: none
 	}
 	if err := read(r, &in); err != nil {
 		return nil, err
 	}
-	if (in.World != nil && len(*in.World) > 40) || (in.Nation != nil && len(*in.Nation) > 80) || (in.Playtime != nil && *in.Playtime < 0) {
+	if (in.World != nil && len(*in.World) > 40) || (in.Nation != nil && len(*in.Nation) > 80) || (in.Playtime != nil && *in.Playtime < 0) || (in.NationID != nil && len(*in.NationID) > 64) {
 		return nil, bad("A summary field is out of range.")
 	}
 	ship, err := flight(in.Ship)
+	if err != nil {
+		return nil, err
+	}
+	bed, err := sleeps(in.Bed)
 	if err != nil {
 		return nil, err
 	}
@@ -665,9 +687,9 @@ func (a *API) summary(r *http.Request, _ string) (any, error) {
 		if err := needPlayer(t, player); err != nil {
 			return err
 		}
-		_, err := t.Exec(`UPDATE players SET ship=CASE WHEN ? THEN ? ELSE ship END,world=coalesce(?,world),x=coalesce(?,x),z=coalesce(?,z),credits=coalesce(?,credits),
+		_, err := t.Exec(`UPDATE players SET ship=CASE WHEN ? THEN ? ELSE ship END,bed=CASE WHEN ? THEN ? ELSE bed END,nation_id=coalesce(?,nation_id),world=coalesce(?,world),x=coalesce(?,x),z=coalesce(?,z),credits=coalesce(?,credits),
 			globe=coalesce((SELECT id FROM worlds WHERE id=? AND wraps_x=1),globe),nation=coalesce(?,nation),playtime_s=coalesce(?,playtime_s),last_seen=? WHERE id=?`,
-			in.Ship != nil, ship, in.World, in.X, in.Z, in.Credits, in.World, in.Nation, in.Playtime, now(), player)
+			in.Ship != nil, ship, in.Bed != nil, bed, in.NationID, in.World, in.X, in.Z, in.Credits, in.World, in.Nation, in.Playtime, now(), player)
 		return err
 	})
 }

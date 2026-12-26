@@ -36,6 +36,7 @@ func _ready() -> void:
 	match Main.arg("--part"):
 		"build": await build()
 		"late": await late()
+		"arms": await call("arms") # combattest.gd
 		"after": await after()
 	print("RESULT %s %s (%d failed)" % [who, "FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)

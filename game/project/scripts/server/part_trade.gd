@@ -7,7 +7,7 @@ var market := {} ## "shop@place" -> {"at": when, "n": {item: plenty}}
 
 func start() -> void: market = s.store.things("market")
 func kinds() -> Dictionary: return {"market": market}
-func fresh() -> Dictionary: return {"day": 0, "paid": {}, "got": {}}
+func fresh() -> Dictionary: return {"day": 0, "paid": {}, "got": {}, "room": {}}
 func acts() -> Dictionary: return {"trade": 3, "trade_deal": 3, "trade_serve": 2, "trade_close": 0}
 
 ## A player starts to deal with somebody. at: [body, x, y, z] of the keeper, place: id of the town, "" elsewhere.
@@ -47,6 +47,7 @@ func _fill(p: Dictionary, d: Trade.Stand) -> void:
 	d.paid = int(m.paid.get(d.purse_key(), 0))
 	d.got = {}
 	for k in m.got: if k.begins_with(d.key() + "|"): d.got[k.get_slice("|", 1)] = m.got[k]
+	d.lodger = d.place != "" and room(p).get("place", "") == d.place
 	d.plenty = plenty(d.key())
 	for q in s.parts: if q.has_method("standing"): d.off = maxf(d.off, clampf(float(q.standing(p, "trader")), 0.0, 1.0) * 0.1)
 
@@ -173,6 +174,11 @@ func charge(p: Dictionary, cost: int, why: String) -> bool:
 
 ## The services this part does itself.
 func serve(p: Dictionary, d: Trade.Stand, what: String, a: Array) -> bool:
+	match what:
+		"meal": _meal(p, d, a)
+		"round": _round(p, d)
+		"room": _room_for(p, d)
+	if what in ["meal", "round", "room"]: return true
 	if what != "repair": return false
 	if a.size() < 1 or not a[0] is int or a[0] < 0 or a[0] >= Game.EQUIP: return true
 	var slot = p.inv[a[0]]
@@ -183,3 +189,70 @@ func serve(p: Dictionary, d: Trade.Stand, what: String, a: Array) -> bool:
 	p.dirty = true
 	s.send(p, "shop_done", "repair")
 	return true
+
+# ---------------------------------------------------------------- taverns and kitchens
+var fed := {} ## player id -> until when they get hungry more slowly, in milliseconds
+
+func _meal(p: Dictionary, d: Trade.Stand, a: Array) -> void:
+	var list := d.dishes()
+	if a.is_empty() or not a[0] is int or a[0] < 0 or a[0] >= list.size() or p.food >= 19.5: return
+	if not charge(p, int(list[a[0]][2]), "ate %s at %s" % [list[a[0]][0], d.key()]): return
+	_feed(p, float(list[a[0]][3]))
+	s.send(p, "shop_done", "meal")
+	s.tell(p, "%s. That was good." % list[a[0]][0], "#9ff0b0")
+	s.did(p, "meal", d.place)
+
+func _feed(p: Dictionary, food: float) -> void:
+	p.food = minf(20.0, p.food + food)
+	p.stat_dirty = true
+	fed[p.id] = Time.get_ticks_msec() + int(float(Trade.data().services.meal.minutes) * 60000.0)
+
+func slow(dt: float) -> void: # gives back half of what walking about costs, see _slow in server.gd
+	if fed.is_empty(): return
+	var now := Time.get_ticks_msec()
+	for id in fed.keys():
+		var p: Dictionary = s.find(id)
+		if p.is_empty() or now > fed[id]: fed.erase(id)
+		elif p.food > 0.0: p.food = minf(20.0, p.food + dt * (0.008 if p.anim == 2 else 0.004))
+
+## Everybody in the house eats and drinks at the cost of one.
+func _round(p: Dictionary, d: Trade.Stand) -> void:
+	var o: Dictionary = Trade.data().services.round
+	if not charge(p, int(o.price), "a round at %s" % d.key()): return
+	for q in s.players.values():
+		if not q.ready or q.b != p.b or q.veh != "" or Vector3(Space.wrap_dx(Data.planets[p.b], q.pos[0] - p.pos[0]), q.pos[1] - p.pos[1], q.pos[2] - p.pos[2]).length() > float(o.near): continue
+		q.food = minf(20.0, q.food + float(o.food))
+		q.stat_dirty = true
+		s.send(q, "shop_cheer", 0)
+		if q != p: s.tell(q, "%s buys everybody a round!" % p.name, "#9ff0b0")
+	s.send(p, "shop_done", "round")
+	s.tell(p, "The whole house raises a glass to you!", "#9ff0b0")
+	s.did(p, "round", d.place)
+
+## A room: {"place", "b", "pos"}, where the player wakes up until they sleep in a bed of their own.
+func room(p: Dictionary) -> Dictionary: return mine(p).get("room", {})
+func _room_for(p: Dictionary, d: Trade.Stand) -> void:
+	if d.lodger or d.place == "" or not charge(p, int(Trade.data().services.room.price), "a room at %s" % d.key()): return
+	mine(p).room = {"place": d.place, "b": p.b, "pos": p.pos.duplicate()}
+	p.dirty = true
+	_home(p)
+	s.send(p, "shop_done", "room")
+	s.tell(p, "A room in %s is yours. You will wake up here after an accident, until you sleep in a bed elsewhere." % Towns.of(d.place).get("name", "town"), "#9ff0b0")
+	s.did(p, "room", d.place)
+func _home(p: Dictionary) -> void: if room(p).size(): s.send(p, "home", {"b": room(p).b, "pos": room(p).pos})
+func leave_room(p: Dictionary) -> void:
+	if room(p).is_empty(): return
+	mine(p).room = {}
+	p.dirty = true
+func joined(p: Dictionary) -> void: _home(p)
+func left(p: Dictionary) -> void: fed.erase(p.id)
+func wake(p: Dictionary) -> Dictionary:
+	var d := room(p)
+	if d.is_empty() or int(d.b) >= Data.planets.size(): return {}
+	var w: GlobeWorld = s.world(int(d.b))
+	var x := int(floor(d.pos[0])); var z := int(floor(d.pos[2]))
+	w.ensure(x >> 5, z >> 5)
+	for up in 4: # somebody may have put something there
+		var y := int(floor(d.pos[1] + 0.01)) + up
+		if not Data.fills(maxi(0, w.get_block(x, y, z))) and not Data.fills(maxi(0, w.get_block(x, y + 1, z))): return {"b": int(d.b), "pos": [d.pos[0], d.pos[1] + up, d.pos[2]]}
+	return {}
