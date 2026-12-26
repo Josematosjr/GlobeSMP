@@ -4,6 +4,7 @@
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24601}
 serve() { $G --headless --path . -- --server --port $2 --data $D/$1 > $D/server-$3.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server-$3.log && break; sleep 0.2; done; }
 bot() { timeout 240 $G --headless --path . -- --landtest --who $1 --part $2 --port $3 > $D/$2-$1.log 2>&1; }
+timeout 60 $G --headless --path . -- --selftest land > $D/rules.log 2>&1 # sums, emblems, what a question costs
 ( serve locks $((PORT + 2)) 5 # chests with a lock, beside the rest
 bot Ann locks $((PORT + 2)) & A=$!; bot Ben locks $((PORT + 2)) & B=$!; bot Cat locks $((PORT + 2)); wait $A; wait $B; kill $S ) & LOCKS=$!
 serve new $PORT 1
@@ -45,4 +46,4 @@ PY
 wait $LOCKS
 grep -h "^ok\|^FAIL\|^RESULT\|SCRIPT ERROR" $D/*.log | cut -c1-260
 grep -h -A2 "ERROR" $D/server*.log | head -20
-! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 11 ] && echo "LAND PASSED" || { echo "LAND FAILED ($D)"; exit 1; }
+! grep -q "^FAIL\|SCRIPT ERROR" $D/*.log && [ $(grep -l "^RESULT.*PASSED" $D/*.log | wc -l) = 12 ] && echo "LAND PASSED" || { echo "LAND FAILED ($D)"; exit 1; }

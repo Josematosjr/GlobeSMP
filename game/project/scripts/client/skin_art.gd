@@ -292,8 +292,9 @@ static func _patches(o: Dictionary, skin: Color) -> void:
 	var c3 := Color(Look.DYES[o.c3])
 	var hair := Color(Look.HAIR_C[o.hair_c])
 	var back := Color(Look.DYES[o.back_c])
+	var gold := Color(Look.DYES[o.trim]) if o.has("trim") else Color("#e8b548") # people of the black market wear no gold
 	for q in [["hair", hair], ["tips", hair.lightened(0.16)], ["c1", c1], ["c2", c2], ["c3", c3], ["dark", Color("#2b2730").lerp(c2, 0.25)], ["metal", Color("#8f8b98")], ["neck", Color(Look.DYES[o.neck_c])], ["back", back],
-		["skin", skin], ["white", Color("#d6d6de")], ["grey", Color("#565566")], ["orange", Color("#e0802e")], ["glow", c3.lightened(0.2)], ["blue", Color("#4fc4ff")], ["straw", Color("#d8b25c")], ["glass", Color("#16233f")], ["gold", Color("#e8b548")],
+		["skin", skin], ["white", Color("#d6d6de")], ["grey", Color("#565566")], ["orange", Color("#e0802e")], ["glow", c3.lightened(0.2)], ["blue", Color("#4fc4ff")], ["straw", Color("#d8b25c")], ["glass", Color("#16233f")], ["gold", gold],
 		["leather", Color("#6a4836")], ["shirt", Color("#d9d2d6")], ["hat", Color(Look.DYES[o.head_c])], ["hat2", Color(Look.DYES[o.head_c]).lightened(0.22)]]: _patch(q[0], q[1])
 	# hair runs in strands
 	var r: Rect2 = PATCH.hair
@@ -303,7 +304,7 @@ static func _patches(o: Dictionary, skin: Color) -> void:
 	r = PATCH.emblem
 	for y in 16: for x in 16: _dot(int(r.position.x * 2) + x, int(r.position.y * 2) + y, c2.darkened(0.2) if c1.get_luminance() > 0.35 and _emblem(o.emblem, (x - 7.5) / 7.0, (y - 7.5) / 7.0) else (c3 if _emblem(o.emblem, (x - 7.5) / 7.0, (y - 7.5) / 7.0) else c1), 1.0)
 	r = PATCH.cape
-	var line := Color("#d9b26a") if back.get_luminance() < 0.5 else back.darkened(0.4)
+	var line := gold if o.has("trim") else Color("#d9b26a") if back.get_luminance() < 0.5 else back.darkened(0.4)
 	for y in 30: for x in 32:
 		var edge := x < 2 or x > 29 or y > 27
 		var on := _emblem(o.emblem, (x - 15.5) / 8.5, (y - 12.0) / 6.4)

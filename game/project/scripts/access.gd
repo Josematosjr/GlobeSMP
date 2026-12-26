@@ -1,7 +1,7 @@
 class_name Access
 extends RefCounted
 ## Who may do what where. The one place that answers it, for blocks, chests, doors, turrets, shops and bounties.
-## CONTRACTS.md section 10 is the description for other features.
+## CONTRACTS.md section 11 is the description for other features.
 ##
 ## Every piece of land has a holder: a nation or a person. The holder sees everybody else as one of seven
 ## standings, and decides which standing each kind of action needs. A feature never looks at roles, visas or

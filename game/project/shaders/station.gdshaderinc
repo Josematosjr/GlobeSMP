@@ -15,7 +15,9 @@ vec3 station_light(vec3 p, vec3 n, float corner, float sky, float lamp) {
 	float r = length(c.xz);
 	// open space: cool fill, and blue light thrown back by the planet below
 	vec3 l = s * (vec3(0.16, 0.17, 0.27) + vec3(0.08, 0.20, 0.42) * max(dot(n, EARTH_DIR), 0.0) + vec3(0.03, 0.05, 0.10) * max(-n.y, 0.0));
-	vec3 warm = vec3(1.0, 0.66, 0.36);
+	// the black market hangs under the ring: red lamps, and the great sign over the counter
+	float black = step(377.0, p.x) * step(p.x, 408.0) * step(147.0, p.z) * step(p.z, 176.0) * smoothstep(106.0, 99.0, p.y) * step(88.0, p.y) * (1.0 - s);
+	vec3 warm = mix(vec3(1.0, 0.66, 0.36), vec3(1.0, 0.20, 0.34), black);
 	l += warm * (0.60 * lamp * lamp + 0.70 * pow(lamp, 6.0));
 	float room = 1.0 - s;
 	vec3 fill = vec3(0.105, 0.098, 0.165); // the shade: soft blue violet, never grey or black
@@ -37,6 +39,13 @@ vec3 station_light(vec3 p, vec3 n, float corner, float sky, float lamp) {
 			+ vec3(0.01, 0.11, 0.24) * smoothstep(0.3, 1.0, dot(d, vec2(-0.5, 0.866))) + vec3(0.22, 0.105, 0.0) * smoothstep(0.3, 1.0, dot(d, vec2(-0.707, -0.707)))
 			+ vec3(0.07, 0.11, 0.22) * smoothstep(0.93, 1.0, -d.y); // and the great window, lit by the planet
 		fill *= 0.9 + 0.2 * n.y;
+		if (black > 0.0) {
+			vec3 sign_ = vec3(392.5, 94.5, 172.5) - p;
+			vec3 board = vec3(405.0, 93.0, clamp(p.z, 154.0, 167.0)) - p;
+			vec3 stall = vec3(381.5, 92.5, clamp(p.z, 154.0, 171.0)) - p;
+			vec3 dark = vec3(0.125, 0.078, 0.225) + vec3(1.05, 0.08, 0.42) * falloff(sign_, 7.0) * facing(sign_, n) + vec3(0.80, 0.05, 0.28) * falloff(board, 3.6) * facing(board, n) + vec3(0.48, 0.16, 0.85) * falloff(stall, 3.8) * facing(stall, n);
+			fill = mix(fill, dark, black);
+		}
 	}
 	l += fill * room;
 	return l * mix(0.55, 1.0, corner) * (0.94 + 0.06 * n.y - 0.05 * abs(n.x));

@@ -1,4 +1,4 @@
-class_name LandCheck
+class_name LandTest
 extends RefCounted
 ## `--selftest land`: the sums behind land and access, without a server, and what the question "may they" costs.
 
