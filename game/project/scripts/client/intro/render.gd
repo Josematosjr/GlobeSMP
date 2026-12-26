@@ -11,6 +11,7 @@ func _ready() -> void:
 	var out: String = a[a.find("--shots") + 1]
 	DirAccess.make_dir_recursive_absolute(out)
 	var r: CanvasLayer = load("res://scripts/client/intro/reel.gd").new()
+	if "--low" in a: r.Stage.opt = Quality.PRESETS.low
 	add_child(r)
 	var need := {}
 	for k in r.SHOTS.size():
