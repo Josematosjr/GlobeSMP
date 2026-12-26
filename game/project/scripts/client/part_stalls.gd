@@ -51,7 +51,7 @@ func _put(q: Array) -> void:
 	l.pixel_size = 0.0042
 	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	l.modulate = Kit.WARM
-	l.position = Vector3(0, 1.62, 0)
+	l.position = Vector3(0, 1.9, 0)
 	l.visibility_range_end = 16.0
 	root.add_child(l)
 	root.hide()

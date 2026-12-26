@@ -105,7 +105,7 @@ class Town:
             z, x = q(1)
             clear &= L.K[z, x, b + 1] == land.FREE
             gaze += [(i, yaw) for i in np.nonzero(ok & clear & (far < 75) & (away > 3))[0]]
-            near = ok & (far < 60) & (away > 3) & (green[L.V[z, x, b]] | green[L.V[z, x, b - 1]]) & (L.idx[z, x, b] < 0)
+            near = ok & (far < 60) & (away > 3) & (green[L.V[z, x, b]] | green[L.V[z, x, b - 1]]) & (L.idx[z, x, b] < 0) & (L.K[z, x, b + 1] == land.FREE) # leaning over it, not with the head in a tree
             garden += [(i, yaw) for i in np.nonzero(near)[0]]
         for kind, all, many, gap in (("gaze", gaze, 10, 6), ("garden", garden, 10, 5)):
             if not all: continue
