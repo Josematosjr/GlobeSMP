@@ -60,7 +60,7 @@ func _walk(dt: float) -> void:
 			vel.y = JUMP * lerpf(1.0, sqrt(g), 0.25)
 			ground = false
 	var before := l
-	var m := (vel + current(dt, l + Vector3(0, 0.5, 0), feet and not fly) * (0.45 if ground else 1.0)) * dt # the current
+	var m := (vel + current(dt, not fly) * (0.45 if ground else 1.0)) * dt # the current
 	if sneak and ground and m.y <= 0: # keep feet on the edge
 		for a in [0, 2]:
 			var t := Vector3.ZERO
