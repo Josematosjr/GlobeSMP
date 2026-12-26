@@ -60,7 +60,7 @@ func levels(p: Dictionary) -> Dictionary:
 	for k in mine(p).pts: out[k] = Repute.level(mine(p).pts[k])
 	return out
 ## For prices and doors: 0.0 nobody in particular, 1.0 known to everybody.
-func standing(p: Dictionary, path: String) -> float: return level(p, path) / float(Repute.data.levels.size())
+func standing(p: Dictionary, path: String) -> float: return level(p, "merchant" if path == "trader" else path) / float(Repute.data.levels.size()) # shops ask for "trader"
 
 ## What stands beside the name: the path the player chose, or their best. ["", 0] when there is nothing yet.
 func shown(p: Dictionary) -> Array:

@@ -127,15 +127,19 @@ func step(dt: float) -> void:
 	news = is_
 	c.part("news").track("quest", line)
 
-# ------------------------------------------------------------------ people in towns and on the station (part_aliens.gd asks)
+# ------------------------------------------------------------------ people in towns and on the station (alien_talk.gd asks)
+var hearing := "" ## the quest somebody is just telling about
 func _from(who: Dictionary) -> String: return "person:" + who.id
-func mark(who: Dictionary) -> String:
+func over(who: Dictionary) -> String:
 	for id in open:
 		var q := Quests.get_quest(id, open[id])
 		if q.get("from") == _from(who) and (Quests.complete(q, open[id].n) or ready_to_give(q, open[id])): return "?"
 	return "!" if not Quests.at_giver(_from(who), me()).is_empty() else ""
-func talk(who: Dictionary) -> Array:
+func ask(who: Dictionary) -> Array: ## the lines are asked for again after each of them
 	var out := []
+	if hearing in Quests.at_giver(_from(who), me()):
+		var q: Dictionary = Quests.all[hearing]
+		return [["I will do it.", func(): Net.act("quests_take", [q.id]); hearing = ""; return q.get("yes", "Good. I will be here."), true], ["Not now.", func(): hearing = ""; return "As you like."]]
 	for id in open:
 		var q := Quests.get_quest(id, open[id])
 		if q.get("from") != _from(who) and not q.goals.any(func(g): return g.get("to", "") == _from(who)): continue
@@ -145,7 +149,7 @@ func talk(who: Dictionary) -> Array:
 		elif ready_to_give(q, open[id]): out.append(["I brought what you asked for.", func(): Net.act("quests_give", [id]); return q.get("thanks", "Thank you."), true])
 	for id in Quests.at_giver(_from(who), me()).slice(0, 2):
 		var q: Dictionary = Quests.all[id]
-		out.append([q.get("ask", "Do you need help?"), func(): return [q.text, [["I will do it.", func(): Net.act("quests_take", [id]); return q.get("yes", "Good. I will be here.")], ["Not now.", func(): return "As you like."]]], true])
+		out.append([q.get("ask", "Tell me about \"%s\"." % q.title), func(): hearing = id; return q.text, true])
 	return out
 
 # ------------------------------------------------------------------ the screen

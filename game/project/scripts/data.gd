@@ -51,8 +51,12 @@ func _ready() -> void:
 	_load_items()
 	_load_planets()
 	_load_places()
-	animals = read_json("animals").animals
-	for a in animals: animal_by_id[a.id] = a
+	for a in read_json("animals").animals: # one listed again changes the earlier one, like items
+		if animal_by_id.has(a.id): animal_by_id[a.id].merge(a, true)
+		else:
+			animal_by_id[a.id] = a
+			animals.append(a)
+	for a in animals: Creatures.ready(a)
 	tutorial = read_json("tutorial").steps
 	rules = read_json("rules")
 	intro = read_json("intro").lines
@@ -65,7 +69,7 @@ func _hash() -> String:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
 	for f in Quests.files(): all += FileAccess.get_sha256(f)
-	for f in ["earth.map", "oruna.map", "crash_sites.json", "reputation.json"] + PLACE_FILES:
+	for f in ["earth.map", "oruna.map", "crash_sites.json", "reputation.json", "combat.json"] + PLACE_FILES:
 		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 

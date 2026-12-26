@@ -6,10 +6,12 @@ t() { local n=$1; shift; local s=$SECONDS; "$@" > $L/$n.log 2>&1; local r=$?
 t lint ./lint.sh || exit 1
 t shaders ./test_shaders.sh || bad=1
 t traffic timeout 100 $G --headless --path ../project -- --selftest traffic || bad=1
+t core ./test_core.sh || bad=1
 t start timeout 60 $G --headless --path ../project -- --selftest start || bad=1
 t aliens timeout 60 $G --headless --path ../project -- --selftest aliens || bad=1
 t ui timeout 60 $G --headless --path ../project -- --selftest ui || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
+t creatures timeout 100 $G --headless --path ../project -- --selftest creatures --port 24621 --data $(mktemp -d) || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
 t saves python3 ./test_saves.py & b=$!
 t station timeout 100 $G --headless --path ../project -- --selftest station & d=$!
@@ -31,6 +33,7 @@ t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 t eat ./test_eat.sh & a=$!
 t wardrobe ./test_wardrobe.sh & b=$!
-t quests ./test_quests.sh & c=$!
-wait $a || bad=1; wait $b || bad=1; wait $c || bad=1
+t quests ./test_quests.sh & d=$!
+t combat ./test_combat.sh & c=$!
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1
 exit $bad

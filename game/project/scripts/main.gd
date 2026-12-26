@@ -14,6 +14,7 @@ func _ready() -> void:
 		print("tools drawn: ", ToolArt.bake())
 		get_tree().quit()
 	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
+	elif "--combattest" in a: add_child(load("res://scripts/combattest.gd").new())
 	elif "--farmtest" in a: add_child(load("res://scripts/farmtest.gd").new())
 	elif "--reel" in a: add_child(load("res://scripts/client/intro/render.gd").new())
 	elif "--questtest" in a: add_child(load("res://scripts/questtest.gd").new())
@@ -23,6 +24,7 @@ func _ready() -> void:
 	elif "--camptest" in a: add_child(load("res://scripts/camptest.gd").new())
 	elif "--buildtest" in a: add_child(load("res://scripts/buildtest.gd").new())
 	elif "--seattest" in a: add_child(load("res://scripts/seattest.gd").new())
+	elif "--coretest" in a: add_child(load("res://scripts/coretest.gd").new())
 	elif "--garagetest" in a: add_child(load("res://scripts/garagetest.gd").new())
 	elif "--selftest" in a:
 		var s: Node = load("res://scripts/selftest.gd").new()
