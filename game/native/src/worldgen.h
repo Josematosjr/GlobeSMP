@@ -509,6 +509,10 @@ struct Generator {
 				d += n64 * 0.10f * d + n16 * 0.02f;
 				uint8_t m = 0;
 				float cone = cone_of(d, f.H, m);
+				if (f.sharp) { // slopes that get steeper towards a flat top, seen from far away
+					const float up = 1 - clampf(d, 0, 1);
+					cone = f.H * std::min(0.96f, 0.22f * up + 0.98f * up * up) - (d < 0.07f ? 6.0f : 0.0f);
+				}
 				h = lerpf(h, std::max(f.base, has_liquid ? float(SEA) : 0.0f), 1 - smooth(0.5f, 1.0f, d)) + cone;
 				if (f.sharp) { // asleep: forest at the foot, bare rock, then snow
 					float t = cone / f.H + n64 * 0.05f + n16 * 0.03f;
