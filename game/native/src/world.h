@@ -1,5 +1,6 @@
 #pragma once
 #include "lod.h"
+#include "places.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -58,6 +59,7 @@ class GlobeWorld : public godot::RefCounted {
 	struct LodDraw { LodR *n; godot::Vector3 mid; float size; };
 
 	std::shared_ptr<Generator> gen;
+	std::shared_ptr<PlaceBuilder> built;
 	std::shared_ptr<Shared> sh = std::make_shared<Shared>();
 	std::unordered_map<uint64_t, ColPtr> cols;
 	std::unordered_set<uint64_t> asked;
@@ -159,6 +161,7 @@ public:
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
+	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;
@@ -166,6 +169,9 @@ public:
 	godot::Dictionary raycast(int64_t ox, int64_t oz, godot::Vector3 from, godot::Vector3 dir, float len, bool liquids) const;
 	godot::PackedInt32Array tick_fluids(int budget);
 	godot::PackedByteArray map_image(int w, int h) const;
+#ifdef GLOBE_DEV
+	godot::PackedByteArray dev_view(double x, double y, double z, double yaw, double pitch, int w, int h, int near_); // see devview.h
+#endif
 	godot::PackedByteArray map_tile(int cx, int cz) const;
 
 	void set_render(const godot::RID &p_scenario, const godot::TypedArray<godot::RID> &materials);

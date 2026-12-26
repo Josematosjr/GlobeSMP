@@ -23,7 +23,6 @@ var cabin_rim: OmniLight3D
 var child: Node3D
 var lounge: Node3D
 var station: Node3D
-var hull: ShaderMaterial
 var earth: Node3D
 var earth_mat: ShaderMaterial
 var giant: Node3D
@@ -129,54 +128,10 @@ func _station() -> void:
 	station = Node3D.new()
 	add_child(station)
 	_traffic()
-	var real := StationView.new() # the game's own station
-	if "far_far" in real:
-		const SIZE := 0.31
-		real.transform = Transform3D(Basis().scaled(Vector3.ONE * SIZE), Vector3(-256, -100, -256) * SIZE)
-		station.add_child(real)
-		return
-	real.free()
-	hull = make("block", {"up_col": Color(0.1, 0.12, 0.3), "cell": 1.6, "lit": 0.42, "power": 1.0, "grain": 0.12, "pane": Vector2(1.5, 1.9)})
-	var c := [Color(0.5, 0.47, 0.51), Color(0.4, 0.38, 0.44), Color(0.58, 0.55, 0.57), Color(0.28, 0.265, 0.33)]
-	const R := 62.0
-	for i in 64: # the great ring
-		var a := TAU * i / 64.0
-		var p := Vector3(cos(a) * R, 0, sin(a) * R)
-		var r := Vector3(0, -a, 0)
-		brick(hull, Vector3(7.5, 6.2, 6.4), p, c[i % 2], 1, 0.0, 0.0, r)
-		brick(hull, Vector3(9.0, 1.2, 6.5), p + Vector3(0, 3.5, 0), c[2], 0, 0.0, 0.0, r)
-		brick(hull, Vector3(8.6, 1.0, 6.5), p + Vector3(0, -3.4, 0), c[3], 0, 0.0, 0.0, r)
-		if i % 2 == 0: brick(hull, Vector3(5.0, 1.4, 3.6), p + Vector3(0, 4.7, 0), c[1], 0, 0.0, 0.0, r)
-		if i % 4 == 2: brick(hull, Vector3(1.0, rng.randf_range(5, 14), 1.0), p + Vector3(0, -7, 0), c[3], 0, 0.0, 0.0, r)
-		if i % 8 == 0:
-			var h := rng.randf_range(10, 17)
-			brick(hull, Vector3(9.5, h, 9.5), p + Vector3(0, h * 0.35, 0), c[1], 1, 0.0, 0.0, r)
-			brick(hull, Vector3(6.5, h * 0.5, 6.5), p + Vector3(0, h * 0.95, 0), c[2], 1, 0.0, 0.0, r)
-			brick(hull, Vector3(0.9, 13, 0.9), p + Vector3(0, h * 1.2 + 4, 0), c[3])
-			brick(hull, Vector3(6, 9, 6), p + Vector3(0, -7, 0), c[1], 1, 0.0, 0.0, r)
-	for i in 4: # spokes
-		var a := TAU * (i + 0.5) / 4.0
-		for k in 7: brick(hull, Vector3(7.0, 4.0 if k % 2 else 4.8, 5.5), Vector3(cos(a), 0, sin(a)) * (21 + k * 6.0), c[k % 2], 1, 0.0, 0.0, Vector3(0, -a, 0))
-	# hub: stacked drums, then spires above and below
-	for q in [[25, -2, 5, 1], [27, 1.5, 1.4, 0], [22, 5.5, 6, 1], [23.5, 9, 1.0, 0], [17.5, 12, 5, 1], [18.8, 15, 0.9, 0], [12.5, 18, 5.5, 1], [13.5, 21, 0.9, 0], [8.5, 24, 6, 1], [21, -6.5, 4, 1], [15, -11, 5, 1], [16, -14, 0.9, 0], [10, -17.5, 6, 1], [6, -24, 7, 1]]:
-		for i in 12:
-			var a := TAU * i / 12.0
-			brick(hull, Vector3(q[0] * 0.62, q[2], q[0] * 0.56), Vector3(cos(a) * q[0] * 0.7, q[1], sin(a) * q[0] * 0.7), c[2] if q[3] == 0 else c[i % 2], q[3], 0.0, 0.0, Vector3(0, -a, 0))
-	for i in 12:
-		var a := TAU * i / 12.0
-		brick(hull, Vector3(0.7, 0.9, 7.6), Vector3(cos(a) * 26.6, 3.0, sin(a) * 26.6) * Vector3(1.02, 1, 1.02), Color(0.35, 0.5, 1.0), 0, 0.0, 2.4, Vector3(0, -a, 0))
-	for q in [[0, 0, 5.0, 46], [4.6, 2.5, 3.0, 32], [-4.4, 3.0, 3.2, 37], [1.5, -5.0, 2.8, 27], [-3.0, -3.8, 2.4, 22], [6.5, -2.4, 1.8, 18]]:
-		brick(hull, Vector3(q[2], q[3], q[2]), Vector3(q[0], 26 + q[3] * 0.5 - 4, q[1]), c[2], 1)
-		brick(hull, Vector3(q[2] * 0.2, q[3] * 0.8, 0.2), Vector3(q[0], 26 + q[3] * 0.45, q[1] + q[2] * 0.5 + 0.05), Color(0.35, 0.65, 1.0), 0, 0.0, 2.6)
-		brick(hull, Vector3(0.5, 9, 0.5), Vector3(q[0], 26 + q[3], q[1]), c[3])
-		brick(hull, Vector3(q[2] * 0.8, q[3] * 0.9, q[2] * 0.8), Vector3(q[0] * 0.8, -26 - q[3] * 0.4, q[1] * 0.8), c[1], 1)
-	for i in 3: # banners in navy and gold
-		var a := PI * 0.5 + (i - 1) * 0.5
-		var p := Vector3(cos(a) * (R + 4.4), -8.5, sin(a) * (R + 4.4))
-		brick(hull, Vector3(0.3, 16, 8), p, Color(0.89, 0.69, 0.29), 0, 0.0, 0.1, Vector3(0, -a, 0))
-		brick(hull, Vector3(0.5, 15, 6.8), p, Color(0.13, 0.16, 0.45), 0, 0.0, 0.15, Vector3(0, -a, 0))
-	var n := pack(hull)
-	n.reparent(station, false)
+	var real := StationView.new()
+	const SIZE := 0.31
+	real.transform = Transform3D(Basis().scaled(Vector3.ONE * SIZE), Vector3(-256, -100, -256) * SIZE)
+	station.add_child(real)
 
 func _traffic() -> void:
 	for i in 5:
