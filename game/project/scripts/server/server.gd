@@ -263,7 +263,7 @@ func fresh_player() -> Dictionary:
 	return {"id": "", "name": "", "role": "player", "b": 0, "pos": [0.0, 200.0, 0.0], "yaw": 0.0, "hp": 20.0, "food": 20.0, "inv": inv, "credits": int(Data.rules.starting_credits),
 		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(), "seat": {}, "more": {},
 		# not saved
-		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0, "back": {},
+		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "body_yaw": 0.0, "swings": 0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "struck": 0, "hit": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0, "back": {},
 		"loot": {}, "loot_new": {}, "loot_shown": -1} # kept in their own table
 
 # ------------------------------------------------------------------ joining
@@ -344,6 +344,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 			send(q, "who", card(p))
 	for id in yard.ferries: send(p, "ferry", yard.ferries[id])
 	send(p, "friends", friends.list(p))
+	if not p.spawn.is_empty(): send(p, "home", p.spawn)
 	for q in parts: q.joined(p)
 	tut_push(p)
 	announce("%s joined" % p.name, "#8fd3ff")
@@ -431,6 +432,7 @@ func start_on(p: Dictionary, planet: String) -> void:
 	var y := maxi(w.top_y(x + 3, z), int(Space.SEA)) + 1.0
 	p.pos = [x + 3.5, y, z + 0.5]
 	p.spawn = {"b": b, "pos": p.pos.duplicate()}
+	send(p, "home", p.spawn)
 	p.dirty = true
 	p.seq += 1
 	send(p, "arrive", {"b": b, "pos": p.pos, "site": [x, w.top_y(x, z) + 1, z], "seq": p.seq})
@@ -940,13 +942,19 @@ func act_hit(p: Dictionary, a: Array) -> void:
 	if p.b < 0 or not beasts.has(p.b) or not beasts[p.b].has(int(a[0])): return
 	var an: Dictionary = beasts[p.b][int(a[0])]
 	if Vector3(an.x - p.pos[0], an.y - p.pos[1], an.z - p.pos[2]).length() > Game.REACH + 3: return
-	if Time.get_ticks_msec() - p.brk < 250: return
-	p.brk = Time.get_ticks_msec()
+	var t := Time.get_ticks_msec()
+	if t - p.hit < 90: return
+	p.hit = t
 	var held = p.inv[p.slot]
-	an.hp -= float(Data.item(held[0]).get("damage", 1)) if held else 1.0
+	var it: Dictionary = Data.item(held[0]) if held else {}
+	var ready := Game.charge(it, (t - p.struck) / 1000.0 + Game.HIT_GRACE)
+	p.struck = t
+	var dmg := Game.hit_damage(it, ready)
+	an.hp -= dmg
 	an.hurt = 6.0
 	an.angry = 12.0
 	wear(p)
+	send(p, "struck", [int(a[0]), dmg, maxf(0.0, an.hp), float(Data.animals[an.kind].health), ready >= 1.0])
 	if an.hp > 0: return
 	var k: Dictionary = Data.animals[an.kind]
 	beasts[p.b].erase(int(a[0]))
@@ -1306,6 +1314,7 @@ func act_use(p: Dictionary, a: Array) -> void:
 		"loot": loot.open(p, x, y, z, Data.blocks[id])
 		"bed":
 			p.spawn = {"b": p.b, "pos": p.pos.duplicate()}
+			send(p, "home", p.spawn)
 			p.dirty = true
 			tell(p, "You will wake up here from now on.", "#9ff0b0")
 		"exchange":
@@ -1525,7 +1534,9 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 		"place": act_place(p, a)
 		"use": act_use(p, a)
 		"slot":
-			p.slot = clampi(int(a[0]), 0, 8)
+			var now_slot := clampi(int(a[0]), 0, 8)
+			if now_slot != p.slot: p.struck = Time.get_ticks_msec() # another thing in the hand has to get ready first
+			p.slot = now_slot
 		"move": act_move(p, a)
 		"quick": act_quick(p, a)
 		"craft": act_craft(p, a)

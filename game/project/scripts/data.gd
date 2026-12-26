@@ -195,6 +195,8 @@ func _load_items() -> void:
 		it.merge(i, true)
 		it.stack = int(it.get("stack", 99))
 		items[i.id] = it
+	var words: Dictionary = read_json("info").info # sentences for items that don't bring their own
+	for id in words: if items.has(id) and items[id].get("info", "") == "": items[id].info = words[id]
 	for id in items:
 		for g in items[id].get("groups", []):
 			var k: String = "#" + g
