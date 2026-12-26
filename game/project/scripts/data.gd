@@ -5,7 +5,7 @@ const PROTOCOL := 1
 const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.8.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "aeris", "arena", "games", "jobs"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "meals"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
@@ -85,6 +85,8 @@ func read_json(n: String) -> Dictionary:
 		if v.has(n) and FileAccess.file_exists(path): v[n].append_array(JSON.parse_string(FileAccess.get_file_as_string(path))[n])
 	return v
 
+const WILD := ["grass", "noise", "sand", "snow", "stone", "ore", "crystal", "ice", "leaves", "vines"] ## what land is made of by itself, everything else somebody built
+const LEAKY := ["lattice", "st_grate"] ## rain falls through
 const NATURAL := ["grass", "noise", "sand", "snow", "stone"] ## ground whose pictures reach into each other where two kinds meet
 func _layer(pattern: String, color: Color, extra := {}) -> int:
 	var l := {"pattern": pattern, "color": color}
@@ -165,7 +167,7 @@ func _load_blocks() -> void:
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
 		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else FORMS.get(b.get("form"), SHAPES[b.shape])), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "window": pat in ["glass", "window", "pane"], "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "window": pat in ["glass", "window", "pane"], "leaky": pat in LEAKY or "grate" in b.id, "made": (cube and pat not in WILD) or b.get("piece", false), "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "edge": edge, "ground": cube and not trans and pat in NATURAL and not b.id.begins_with("farmland"), "color": top_c})
 		if b.shape == "model":
 			defs[num].merge(Pieces.core(b, block_id, defs, models), true)

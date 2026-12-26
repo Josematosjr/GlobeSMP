@@ -22,7 +22,7 @@ void vertex() {
 	side = f >= 6 ? vec3(1.0) : (f == 2 ? vec3(1.18, 1.12, 0.92) : (f == 3 ? vec3(0.72, 0.80, 0.84) : vec3(1.0)));
 	// wind: gusts roll over the land, tops move, roots stay
 	float gust = sin(g_time * 0.7 + w.x * 0.035 + w.z * 0.05) * 0.5 + 0.5;
-	float blow = g_cloud2.w * (0.35 + 0.65 * gust);
+	float blow = g_cloud2.w * (0.35 + 0.65 * gust) * mix(0.12, 1.0, smoothstep(0.25, 0.8, sh.y)); // still air where no daylight gets in
 	if (f >= 6) {
 		float top = (VERTEX_ID & 3) >= 2 ? 1.0 : 0.0;
 		VERTEX.x += top * (sin(g_time * 2.1 + w.x * 0.7 + w.z * 0.4) * 0.09 + 0.1) * blow;

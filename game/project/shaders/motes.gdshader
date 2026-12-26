@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_dis
 // Each one is a flat picture of 5 x 5 pixels. They grow and shrink at the edges of their box and never fade.
 // Each quad lives in a box around the eye and comes back on the other side, so there are never more than its number.
 #include "air.gdshaderinc"
+#include "roof.gdshaderinc"
 global uniform float g_time;
 uniform vec3 box = vec3(28.0, 18.0, 28.0);
 uniform vec3 drift = vec3(0.0, -1.0, 0.0); // blocks per second
@@ -18,8 +19,7 @@ uniform ivec4 shapes = ivec4(33554431); // pictures, one bit per pixel
 uniform vec4 colour : source_color = vec4(1.0);
 uniform vec4 colour2 : source_color = vec4(1.0);
 uniform vec3 light = vec3(1.0);
-uniform sampler2D roof : filter_nearest, repeat_disable, hint_default_black; // height of the highest block, 64 x 64 around the eye
-uniform vec4 roof_at; // corner of that picture in the view, 1 / size, on or off
+uniform float roofed = 0.0; // 1 stays outside like rain, -1 only where a roof is, 0 does not care
 uniform float sea = -999.0; // stay below this height
 varying vec4 tint;
 varying vec2 uv;
@@ -27,7 +27,7 @@ varying flat int shape;
 void vertex() {
 	vec3 seed = INSTANCE_CUSTOM.xyz;
 	float w = INSTANCE_CUSTOM.w, speed = 0.8 + 0.4 * w;
-	bool drop = fract(w * 31.7) < splash && roof_at.w > 0.0;
+	bool drop = fract(w * 31.7) < splash && roofed > 0.0;
 	vec3 p = seed * box;
 	float turn = g_time * 2.2 + w * 50.0;
 	if (drop) p.xz += floor(turn) * vec2(7.31, 3.77); // a new place each time
@@ -42,15 +42,15 @@ void vertex() {
 	vec3 at = CAMERA_POSITION_WORLD + p;
 	float on = 1.0;
 	shape = shapes[int(fract(w * 5.3) * 4.0)];
-	if (roof_at.w > 0.0) {
-		float top = textureLod(roof, (at.xz - roof_at.xy) * roof_at.z, 0.0).r * 255.0;
+	if (roofed != 0.0) {
+		float top = roof_top(at.xz);
 		if (drop) {
 			float t = fract(turn);
 			at.y = top + 1.0 + 0.32 * t * (1.0 - t) * 4.0 * (0.5 + seed.x);
 			at.xz += (seed.xz - 0.5) * t;
 			on = sin(PI * min(t * 1.25, 1.0)) * step(top, CAMERA_POSITION_WORLD.y + 6.0);
 			shape = 33554431;
-		} else on = step(top, at.y + 0.2);
+		} else on = roofed > 0.0 ? step(top, at.y) : step(at.y + 0.5, top);
 	}
 	if (sea > -900.0) on *= step(at.y, sea);
 	p = at - CAMERA_POSITION_WORLD;

@@ -1,0 +1,23 @@
+{"items": [
+{"id":"sandwiches","info":"Quick to make, no stove needed. Set it on a table and share it.","type":"Meal to share","icon":"food","stack":1,"durability":4,"serving":6,"stats":[{"icon":"people","text":"4 servings"},{"icon":"food","text":"Each restores 6 food"}]},
+{"id":"pancakes","info":"Breakfast for four, with maple syrup.","type":"Meal to share","icon":"food","stack":1,"durability":4,"serving":6,"stats":[{"icon":"people","text":"4 servings"},{"icon":"food","text":"Each restores 6 food"}]},
+{"id":"pizza","info":"Eight slices. Better with friends.","type":"Meal to share","icon":"food","stack":1,"durability":8,"serving":5,"stats":[{"icon":"people","text":"8 servings"},{"icon":"food","text":"Each restores 5 food"}]},
+{"id":"lasagna","info":"Baked in layers. One dish feeds the whole table.","type":"Meal to share","icon":"food","stack":1,"durability":6,"serving":7,"stats":[{"icon":"people","text":"6 servings"},{"icon":"food","text":"Each restores 7 food"}]},
+{"id":"stew_pot","info":"Four deep bowls from one pot.","type":"Meal to share","icon":"food","stack":1,"durability":4,"serving":8,"stats":[{"icon":"people","text":"4 servings"},{"icon":"food","text":"Each restores 8 food"}]},
+{"id":"fish_platter","info":"Baked fish on greens, for a table by the sea.","type":"Meal to share","icon":"food","stack":1,"durability":4,"serving":7,"stats":[{"icon":"people","text":"4 servings"},{"icon":"food","text":"Each restores 7 food"}]},
+{"id":"roast_dinner","info":"A proper feast: roast, potatoes and carrots.","type":"Meal to share","icon":"food","stack":1,"durability":6,"serving":9,"stats":[{"icon":"people","text":"6 servings"},{"icon":"food","text":"Each restores 9 food"}]},
+{"id":"berry_cake","info":"For birthdays and moving in. Eight slices.","type":"Meal to share","icon":"food","stack":1,"durability":8,"serving":4,"stats":[{"icon":"people","text":"8 servings"},{"icon":"food","text":"Each restores 4 food"}]},
+{"id":"star_tart","info":"What people on Oruna bake for guests.","type":"Meal to share","icon":"food","stack":1,"durability":6,"serving":5,"stats":[{"icon":"people","text":"6 servings"},{"icon":"food","text":"Each restores 5 food"}]},
+{"id":"table_setting","info":"Plate, fork, knife and a cup. Put one in front of every chair.","type":"Furniture"},
+{"id":"milk","name":"Milk","color":"#f6f3ea","icon":"food","stack":99,"info":"Use a bucket on a cow or a goat. You keep the bucket.","type":"Ingredient"},
+{"id":"cheese","name":"Cheese","color":"#f2bf45","icon":"food","stack":99,"info":"Milk that was heated in a stove or a furnace.","type":"Ingredient"},
+{"id":"dough","name":"Dough","color":"#ecd7a6","icon":"food","stack":99,"info":"Flour and water. The start of every pizza, cake and lasagna.","type":"Ingredient"},
+{"id":"raw_meat","groups":["meats"]},
+{"id":"raw_fish","groups":["fishes"]},
+{"id":"cooked_meat","groups":["cooked_meats"]},
+{"id":"cooked_fish","groups":["cooked_fishes"]},
+{"id":"red_mushroom","groups":["mushrooms"]},
+{"id":"brown_mushroom","groups":["mushrooms"]},
+{"id":"wheat","groups":["grains"]},
+{"id":"sungrain","groups":["grains"]}
+]}
