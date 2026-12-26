@@ -202,11 +202,15 @@ func two_ben() -> void:
 	ok("and falls whole", await wait(func(): return count("oak_log") >= 4 and range(12).all(func(i): return block(foot + Vector3i.UP * i) != "oak_log"), 3), "%d logs" % count("oak_log"))
 	await wait(func(): return differs() == 0, 60) # leaves fade one after another, slower on a busy machine
 	var changed := differs()
-	ok("the place looks as it was made", changed == 0, "%d blocks differ" % changed)
+	ok("the place looks as it was made", changed == 0, "%d blocks differ %s" % [changed, odd])
 
+var odd := "" ## one block that is not as it was made
 func differs() -> int:
 	var changed := 0
 	for y in range(at.y - 12, at.y + 20): for z in range(at.z - 25, at.z + 26): for x in range(at.x - 25, at.x + 26):
 		var p := Vector3i(x, y, z)
-		if fresh_.get_block(x, y, z) >= 0 and block(p) != was(p).id: changed += 1
+		if fresh_.get_block(x, y, z) >= 0 and block(p) != was(p).id:
+			changed += 1
+			odd = "%s: %s, was %s" % [p, block(p), was(p).id]
+	if changed == 0: odd = ""
 	return changed
