@@ -59,9 +59,9 @@ func ship(s: Dictionary) -> void:
 	if ships.has(s.id):
 		var old: Dictionary = ships[s.id]
 		s.node = old.node
-		if s.id == c.player.veh and c.player.pilot: # the pilot's own screen is ahead of the server
+		if s.id == c.player.veh and c.player.pilot and s.pilot != 0: # the pilot's own screen is ahead of the server
 			for k in ["b", "pos", "q"]: s[k] = old[k]
-		s.show = old.get("show", s.pos) if old.b == s.b else s.pos
+		s.show = old.get("show", s.pos) if old.b == s.b and Space.dist(old.get("show", s.pos), s.pos) < 200.0 or old.has("ferry") else s.pos
 		for k in ["ferry", "turn"]: if old.has(k): s[k] = old[k]
 	else:
 		s.node = Vehicle.new().build(s.item)

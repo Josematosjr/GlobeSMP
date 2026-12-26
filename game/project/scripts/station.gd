@@ -36,7 +36,7 @@ static func at_exit(pos: Array) -> bool:
 	var z: float = pos[2] - 256.0
 	if pos[1] < 80.0: return x > 34.0 and absf(z) < 17.0 and pos[1] > 60.0
 	var r := Vector2(x, z).length()
-	if r < 184.0 or r > 198.0 or pos[1] < 106.0 or pos[1] > 116.0: return false
+	if r < 176.0 or r > 199.0 or pos[1] < 106.0 or pos[1] > 116.0: return false
 	var off := fposmod(rad_to_deg(atan2(x, -z)), 30.0) - 15.0
 	return absf(deg_to_rad(off)) * r < 6.0
 

@@ -30,6 +30,8 @@ func _ready() -> void:
 					Net.act("slot", [0])
 					Net.act("place", [int(c.player.pos()[0]), int(c.player.pos()[1]), int(c.player.pos()[2]) + 1])
 					await get_tree().create_timer(0.08).timeout
+				var mine: String = c.ents.ships.keys().reduce(func(x, y): return x if int(x) > int(y) else y)
+				for id in c.ents.ships: if id != mine: c.ents.ships[id].owner = "" # on this screen only: other people's ships
 			"gd": _ev(rest)
 			"set": (c.player if a[1] == "p" else c).set(a[2], _ev(rest.split(" ", true, 2)[2]))
 			"go": # body x y z, for a ship or a walker
