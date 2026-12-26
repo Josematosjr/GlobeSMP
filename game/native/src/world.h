@@ -162,6 +162,9 @@ public:
 	static bool kept_ok(const godot::PackedByteArray &bytes);
 	static godot::String land_code();
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
+	godot::PackedInt32Array restore(const godot::PackedInt32Array &places);
+	godot::PackedInt32Array starter(int64_t x, int64_t z) const;
+	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
 	godot::Array places() const;

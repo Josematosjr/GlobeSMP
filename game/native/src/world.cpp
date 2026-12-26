@@ -362,6 +362,61 @@ PackedInt32Array GlobeWorld::regrow(int64_t x, int64_t z, int rmin, int rmax, co
 		}
 	return out;
 }
+// Puts single places [x, y, z, ...] back to how the land was made. Returns what changed: [x, y, z, id, ...].
+PackedInt32Array GlobeWorld::restore(const PackedInt32Array &at) {
+	PackedInt32Array out;
+	std::unordered_map<uint64_t, ColPtr> bases;
+	for (int i = 0; i + 2 < at.size(); i += 3) {
+		const int x = wrapx(at[i]), y = at[i + 1], z = at[i + 2];
+		if (y < 0 || y >= WH || z < 0 || z >= gen->D) continue;
+		const uint64_t k = ck(x >> 5, z >> 5);
+		if (!cols.count(k)) continue;
+		ColPtr &base = bases[k];
+		if (!base) base = base_column(x >> 5, z >> 5);
+		const uint16_t id = base->get(x & 31, y, z & 31);
+		if (!id || get_block(x, y, z) == id) continue;
+		edits[k].erase(uint32_t(sidx(x & 31, y, z & 31)));
+		dirty_cols.insert(k);
+		write(x, y, z, id);
+		out.push_back(x); out.push_back(y); out.push_back(z); out.push_back(id);
+	}
+	return out;
+}
+// The boulders, rocks, trees and bushes the tutorial needs around this crash site, as the land was made: [x, y, z, id, ...].
+PackedInt32Array GlobeWorld::starter(int64_t sx, int64_t sz) const {
+	PackedInt32Array out;
+	if (!gen->starters || !gen->s_iron) return out;
+	std::unordered_map<uint64_t, ColPtr> bases;
+	std::unordered_set<uint64_t> seen;
+	auto plan = gen->starters->at(*gen, wrapx(sx), int(sz));
+	for (const StarterPlans::Spot &s : *plan) {
+		const bool tree = s.what == StarterPlans::TREE, food = s.what == StarterPlans::FOOD;
+		const int r = tree ? 6 : (food ? 0 : 2);
+		for (int dz = -r; dz <= r; dz++)
+			for (int dx = -r; dx <= r; dx++) {
+				const int x = wrapx(sx + s.x + dx), z = int(sz) + s.z + dz;
+				if (z < 0 || z >= gen->D) continue;
+				ColPtr &base = bases[ck(x >> 5, z >> 5)];
+				if (!base) base = base_column(x >> 5, z >> 5);
+				for (int y = tree || food ? s.h + 1 : s.h; y <= s.h + (tree ? 16 : (food ? 1 : 3)) && y < WH; y++) {
+					const uint16_t id = base->get(x & 31, y, z & 31);
+					if (!id || REG[id].shape == SHAPE_LIQUID || (tree && id != gen->s_log && id != gen->s_leaves) || (food && id != gen->s_food)) continue;
+					if (!seen.insert(uint64_t(x) << 32 | uint32_t(z) << 8 | uint32_t(y)).second) continue;
+					out.push_back(x); out.push_back(y); out.push_back(z); out.push_back(id);
+				}
+			}
+	}
+	return out;
+}
+// Those of the listed blocks [x, y, z, id, ...] that are not there now, in loaded land.
+PackedInt32Array GlobeWorld::missing(const PackedInt32Array &list) const {
+	PackedInt32Array out;
+	for (int i = 0; i + 3 < list.size(); i += 4) {
+		const int id = get_block(list[i], list[i + 1], list[i + 2]);
+		if (id >= 0 && id != list[i + 3]) for (int k = 0; k < 4; k++) out.push_back(list[i + k]);
+	}
+	return out;
+}
 double GlobeWorld::height(int64_t x, int64_t z) const {
 	int wx = wrapx(x);
 	float h = gen->height_f(wx, int(z));
@@ -877,7 +932,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");

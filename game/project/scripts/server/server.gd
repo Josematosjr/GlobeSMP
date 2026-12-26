@@ -402,6 +402,12 @@ func _on_leave(peer: int) -> void:
 	broadcast("gone", peer)
 	announce("%s left" % p.name, "#8fa3b8")
 
+## Land around old buildings stays as an earlier version made it. There the tutorial's materials may be missing.
+func _old_ground(planet: String, x: int, z: int) -> bool:
+	for dz in [-48, -16, 16, 48]: for dx in [-48, -16, 16, 48]:
+		if land.other[planet].has(Vector2i(posmod(x + dx, Data.planets[Data.planet_index[planet]].width) >> 5, (z + dz) >> 5)): return true
+	return false
+
 ## First arrival: a random protected crash site on the chosen planet.
 func start_on(p: Dictionary, planet: String) -> void:
 	if p.started or planet not in ["earth", "oruna"]: return
@@ -409,9 +415,9 @@ func start_on(p: Dictionary, planet: String) -> void:
 	var used := {}
 	for q in players.values(): if q.started and q.tut >= 0: used[q.site] = true
 	var i := randi() % (s.size() / 2)
-	for t in 60: # an empty site where the sun is up
+	for t in 60: # an empty site where the sun is up, and with this version's ground
 		var lt := Space.local_time(Data.planets[Data.planet_index[planet]], s[i * 2], time)
-		if not used.has(i) and lt > 0.27 and lt < 0.62: break
+		if not used.has(i) and lt > 0.27 and lt < 0.62 and not _old_ground(planet, s[i * 2], s[i * 2 + 1]): break
 		i = randi() % (s.size() / 2)
 	var b: int = Data.planet_index[planet]
 	var w := world(b)
@@ -729,7 +735,7 @@ func _regrow() -> void:
 		if worlds[b] == null: continue
 		var s: PackedInt32Array = Data.sites[pid]
 		for i in range(0, s.size(), 2):
-			if worlds[b].is_loaded(s[i], s[i + 1]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
+			if worlds[b].is_loaded(s[i], s[i + 1]) and not part("tutorial").sites.has([b, i]): send_blocks(b, worlds[b].regrow(s[i], s[i + 1], 24, 64, ids))
 
 # ------------------------------------------------------------------ survival
 func hurt(p: Dictionary, n: float, why: String) -> void:
@@ -1113,6 +1119,8 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, handy := f
 		return false
 	return true
 
+func part(id: String) -> ServerPart: return parts.filter(func(q): return q.name == id)[0]
+
 ## Did a part of the server allow this, whatever the rules say?
 func allowed(p: Dictionary, what: String, x: int, y: int, z: int, id: int) -> bool:
 	return parts.any(func(q): return q.allow(p, what, x, y, z, id))
@@ -1417,6 +1425,7 @@ func tut(p: Dictionary, type: String, id: String, n: int) -> void:
 		p.tut = -1
 		pay("globe", p.id, int(Data.rules.tutorial_reward_credits), "tutorial")
 		send(p, "tut_done", null)
+		part("tutorial").finished(p)
 		record("explorer", "%s reached Meridian Station" % p.name)
 	else:
 		# things already in the bag count

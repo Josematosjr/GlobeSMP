@@ -5,24 +5,8 @@ class_name StarterTest
 const REACH := 50
 const NEED := {"wood": 16, "rock": 24, "coal": 10, "iron": 14, "copper": 12} ## items: twice what one player needs for the Wren, its tools and its fuel
 
-## Item kinds each block gives, for the five materials: {block number: [kind, how many]}
-static func gives() -> Dictionary:
-	var out := {}
-	for b in Data.blocks:
-		if not b.get("solid", false): continue
-		for d in b.get("drops", []):
-			if float(d.get("chance", 1)) < 1: continue
-			var k := ""
-			if Data.matches("#logs", d.item): k = "wood"
-			elif Data.matches("#cobble", d.item): k = "rock"
-			elif Data.matches("#coal", d.item): k = "coal"
-			elif d.item == "raw_iron": k = "iron"
-			elif d.item == "raw_copper": k = "copper"
-			if k != "": out[b.num] = [k, int(d.count)]
-	return out
-
 static func run(ok: Callable, planet: String) -> void:
-	var g := gives()
+	var g: Dictionary = preload("res://scripts/server/part_tutorial.gd").materials()
 	var ids := PackedInt32Array(g.keys())
 	for pid in (["earth", "oruna"] if planet == "" else [planet]):
 		var w := Data.make_world(pid)
