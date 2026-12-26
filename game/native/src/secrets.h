@@ -58,7 +58,7 @@ inline void secret_ground(const Generator &g, const Feat &f, float dx, float dz,
 		} break;
 		case F_GARDEN: // a hole in the roof of a hall
 			if (d < 1.4f) s.solid = true;
-			if (d < 0.55f) s.clear = true;
+			if (d < 0.6f) s.clear = true;
 			break;
 		case F_HEART:
 			if (d < 1.4f) s.solid = true;
@@ -225,7 +225,7 @@ template <class S> void secret_blocks(const Generator &g, std::vector<uint16_t> 
 					d += g.n2(fx, fz, 16, 133) * 0.12f + g.n2(fx, fz, 8, 134) * 0.05f;
 					if (d >= 1) continue;
 					const int h = int(surf(x, z).h);
-					const bool hole = d < 0.30f;
+					const bool hole = d < 0.36f;
 					int up = hole ? h + 1 : std::min(h - 4, fl + 3 + int((f.H - 3) * std::sqrt(1 - d * d) + g.n2(fx, fz, 8, 135) * 3));
 					int y0 = fl + int(std::floor(smooth(0.6f, 1.0f, d) * 4 + g.n2(fx, fz, 16, 136) * 1.6f));
 					float ex = dx - f.uz * f.r * 0.42f, ez = dz + f.ux * f.r * 0.42f, pond = std::sqrt(ex * ex + ez * ez) / (f.r * 0.26f) + g.n2(fx, fz, 8, 137) * 0.2f;
@@ -266,7 +266,7 @@ template <class S> void secret_blocks(const Generator &g, std::vector<uint16_t> 
 						float dy = float(y - f.y), q = std::sqrt(q2 + dy * dy) + float(hash3(imod(bx + x, g.W) >> 1, y >> 1, (bz + z) >> 1, salt) & 3) * 0.35f;
 						if (q > R + 2) continue;
 						// plain rock with a few beds of crystal in it, or there is nothing to look at
-						const bool bed = g.n3(imod(bx + x, g.W) + 0.5, y + 0.5, bz + z + 0.5, 8, 138) > 0.16f;
+						const bool bed = g.n3(imod(bx + x, g.W) + 0.5, y + 0.5, bz + z + 0.5, 8, 138) > 0.24f;
 						b[sidx(x, y, z)] = y <= fl || q > R - 0.8f ? (bed && y != fl ? f.a : f.b) : 0;
 					}
 				}
