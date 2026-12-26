@@ -1630,7 +1630,7 @@ struct Generator {
 		uint8_t band[3];
 		const bool layered = !bd.strata.empty() && h > SEA && !s.wet;
 		if (layered) far_layers(bd, int(h), band);
-		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[rock_of(bd, x, z, int(h) - 2)], 0.95f); }
+		if (side) { if (layered) std::memcpy(side, band, 3); else tint(side, REG[s.paint ? s.paint : rock_of(bd, x, z, int(h) - 2)], 0.95f); }
 		if (s.wet > h) { h = s.wet; tint(rgb, REG[s.fluid ? s.fluid : water], shade); return REG[s.fluid].light; }
 		if (has_liquid && h < SEA) {
 			if (ice && (edge_dist(x, z) < D / 26 || (bd.floes && n2(x + 0.5, z + 0.5, 32, 46) > 0.02f))) c = &REG[ice];
