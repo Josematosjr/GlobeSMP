@@ -247,6 +247,7 @@ func render(dt: float, eye: Vector3) -> void:
 	var pl: Dictionary = Data.planets[body] if body >= 0 else {}
 	var space := body < 0
 	var station: bool = not space and pl.kind == "station"
+	cam.near = 0.15 if space else 0.06 # finer depth far away
 	var show := ""
 	bend_t = 0.0
 	anchor = eye
