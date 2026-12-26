@@ -69,12 +69,15 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		if (b.shape == SHAPE_LIQUID && b.level < 8) REG.water[b.level] = uint16_t(i);
 	}
 }
-void GlobeWorld::set_save_ids(const PackedInt32Array &ids) {
+// ids: the save number of each block. also: pairs of (older save number, block) for renamed blocks.
+void GlobeWorld::set_save_ids(const PackedInt32Array &ids, const PackedInt32Array &also) {
 	REG.to_save.assign(ids.size(), 0);
 	int mx = 0;
 	for (int i = 0; i < ids.size(); i++) { REG.to_save[i] = uint16_t(ids[i]); mx = std::max(mx, int(ids[i])); }
+	for (int i = 0; i + 1 < also.size(); i += 2) mx = std::max(mx, int(also[i]));
 	REG.from_save.assign(mx + 1, 0);
 	for (int i = 0; i < ids.size(); i++) REG.from_save[ids[i]] = uint16_t(i);
+	for (int i = 0; i + 1 < also.size(); i += 2) REG.from_save[also[i]] = uint16_t(also[i + 1]);
 }
 void GlobeWorld::configure(const Dictionary &c) {
 	auto g = std::make_shared<Generator>();
@@ -989,7 +992,7 @@ void GlobeWorld::set_edits(int cx, int cz, const PackedInt32Array &p) {
 #define B(name, ...) ClassDB::bind_method(D_METHOD(#name, ##__VA_ARGS__), &GlobeWorld::name)
 void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_blocks", "defs"), &GlobeWorld::set_blocks);
-	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_save_ids", "ids"), &GlobeWorld::set_save_ids);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_save_ids", "ids", "also"), &GlobeWorld::set_save_ids, DEFVAL(PackedInt32Array()));
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);

@@ -100,7 +100,7 @@ protected:
 public:
 	~GlobeWorld();
 	static void set_blocks(const godot::Array &defs);
-	static void set_save_ids(const godot::PackedInt32Array &to_save);
+	static void set_save_ids(const godot::PackedInt32Array &to_save, const godot::PackedInt32Array &also);
 	void configure(const godot::Dictionary &cfg);
 
 	int get_block(int64_t x, int y, int64_t z) const;

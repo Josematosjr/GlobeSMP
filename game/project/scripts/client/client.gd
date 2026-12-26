@@ -59,6 +59,7 @@ func _ready() -> void:
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
+	Net.kept_land.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_kept(x, z, Land.unpack(d)))
 	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_edits(x, z, d))
 	Net.connected.connect(_hello)
 	Net.failed.connect(_failed)
