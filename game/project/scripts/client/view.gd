@@ -64,6 +64,7 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 	for n in GROUND: mats.append(ShaderMaterial.new())
+	Models.send()
 	apply({"view": radius, "shadows": true, "clouds": true, "simple": false, "bloom": false, "lowtex": false}, detail)
 	cloud_mat.shader = preload("res://shaders/clouds.gdshader")
 	var pm := PlaneMesh.new()
@@ -79,7 +80,7 @@ func _ready() -> void:
 ## Columns of real blocks around the player. The station's light copy takes over further out.
 func near_radius() -> int: return mini(radius, 10) if body == Station.body() else radius
 
-const GROUND := ["solid", "cutout", "water", "lod"]
+const GROUND := ["solid", "cutout", "water", "lod", "models"]
 static var plain := {} ## the ground shaders with SIMPLE defined: light worked out per corner, no shadows
 static func ground_shader(n: String, simple_: bool) -> Shader:
 	var s: Shader = load("res://shaders/%s.gdshader" % n)
@@ -101,6 +102,7 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 		mats[i].shader = ground_shader(GROUND[i], simple)
 		if i < 3: mats[i].set_shader_parameter("tex", Tex.blocks(opt.lowtex))
 		if i < 2 and not simple: mats[i].set_shader_parameter("loose", Tex.loose_bits())
+	mats[4].set_shader_parameter("grain", Models.grain())
 	low_tex = opt.lowtex
 	StationView.apply(simple, low_tex)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if d.shadow_far > 80.0 else DirectionalLight3D.SHADOW_ORTHOGONAL

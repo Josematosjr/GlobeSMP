@@ -110,8 +110,9 @@ func _aim(dt: float) -> void:
 	if target.has("x"):
 		var o := Vector3(Space.wrap_dx(planet(), float(target.x) - view.ox), target.y, float(target.z) - view.oz)
 		outline.visible = not c.hide_ui
-		outline.position = o - Vector3.ONE * 0.002
-		outline.scale = Vector3.ONE * 1.004
+		var edge: AABB = Pieces.bounds(world(), target)
+		outline.position = o + edge.position - Vector3.ONE * 0.002
+		outline.scale = edge.size + Vector3.ONE * 0.004
 		target.at = o
 	_mine(dt)
 	_use()

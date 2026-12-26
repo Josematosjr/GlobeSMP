@@ -27,6 +27,7 @@ var bob := 0.0
 var tap_w := 0.0
 var tap_space := 0.0
 var sprinting := false
+var sit := {} ## the seat under this player, {"yaw"}: no walking until part_home.gd lets go
 var avatar: Avatar
 var body_yaw := 0.0 ## where the body points; yaw is where the eyes look
 var swings := 0 ## counts arm swings, so others see them

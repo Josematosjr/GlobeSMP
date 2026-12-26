@@ -70,6 +70,59 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		Color c = d.get("color", Color(1, 0, 1));
 		b.r = uint8_t(c.r * 255); b.g = uint8_t(c.g * 255); b.b = uint8_t(c.b * 255);
 		if (b.shape == SHAPE_LIQUID && b.level < 8) REG.water[b.level] = uint16_t(i);
+		if (b.shape != SHAPE_MODEL) continue;
+		b.dim = d.get("dim", false); b.pass = d.get("pass", false); b.step = d.get("step", false); b.cut = d.get("cut", false); b.clear = d.get("clear", false); b.thin = d.get("thin", false);
+		b.join_solid = d.get("join_solid", false); b.join_turn = d.get("join_turn", false);
+		b.join = U(d, "join"); b.model = U(d, "model");
+		b.turn = uint8_t(int(d.get("turn", 0)) & 3);
+		b.tint[0] = uint32_t(int64_t(d.get("tint", 0xFFFFFF))); b.tint[1] = uint32_t(int64_t(d.get("tint2", 0xFFFFFF)));
+		const PackedFloat32Array q = d.get("boxes", PackedFloat32Array()); // lo, hi, need, not, solid
+		for (int k = 0; k + 8 < q.size(); k += 9) {
+			Box o;
+			float x0 = q[k], z0 = q[k + 2], x1 = q[k + 3], z1 = q[k + 5];
+			turn_point(x0, z0, b.turn);
+			turn_point(x1, z1, b.turn);
+			o.lo[0] = std::min(x0, x1); o.hi[0] = std::max(x0, x1);
+			o.lo[1] = q[k + 1]; o.hi[1] = q[k + 4];
+			o.lo[2] = std::min(z0, z1); o.hi[2] = std::max(z0, z1);
+			o.need = turn_faces(uint8_t(int(q[k + 6])), b.turn); o.not_ = turn_faces(uint8_t(int(q[k + 7])), b.turn);
+			o.solid = q[k + 8] > 0;
+			b.boxes.push_back(o);
+		}
+	}
+}
+// Shapes of furniture and doors: [{parts: [{need, not, pos, nor, col, tint}]}], three corners per triangle. The alpha of
+// col is the material, tint says which corners take the block's own colours.
+void GlobeWorld::set_models(const Array &list) {
+	REG.models.assign(list.size(), nullptr);
+	for (int i = 0; i < list.size(); i++) {
+		auto m = std::make_shared<ModelDef>();
+		const Array parts = Dictionary(list[i]).get("parts", Array());
+		for (int k = 0; k < parts.size(); k++) {
+			const Dictionary d = parts[k];
+			const PackedVector3Array v = d["pos"], n = d["nor"];
+			const PackedColorArray c = d["col"];
+			const PackedByteArray t = d["tint"];
+			ModelDef::Part p;
+			p.need = uint8_t(int(d.get("need", 0)));
+			p.not_ = uint8_t(int(d.get("not", 0)));
+			for (int j = 0; j < v.size(); j++) {
+				ModelDef::Corner q;
+				for (int a = 0; a < 3; a++) {
+					q.p[a] = v[j][a];
+					q.n[a] = int8_t(std::lround(n[j][a] * 127.0f));
+					q.rgb[a] = uint8_t(clampf(c[j][a], 0, 1) * 255.0f + 0.5f);
+				}
+				q.kind = uint8_t(clampf(c[j].a, 0, 1) * 255.0f + 0.5f);
+				q.tint = t[j];
+				int at = -1; // corners of one flat face are shared
+				for (int b = int(p.v.size()) - 1; b >= 0 && b >= int(p.v.size()) - 24 && at < 0; b--) if (memcmp(&p.v[b], &q, sizeof(q)) == 0) at = b;
+				if (at < 0) { at = int(p.v.size()); p.v.push_back(q); }
+				p.i.push_back(at);
+			}
+			m->parts.push_back(std::move(p));
+		}
+		REG.models[i] = m;
 	}
 }
 // ids: the save number of each block. also: pairs of (older save number, block) for renamed blocks.
@@ -411,7 +464,7 @@ bool GlobeWorld::sky_open(int64_t x, int y, int64_t z) const {
 // closed cave. 0 when there is a way on (more than `most` blocks, or ground that isn't loaded). Same steps as tools/walk.
 int GlobeWorld::pocket(double px, double py, double pz, int most) const {
 	auto id = [&](int64_t x, int y, int64_t z) { int b = get_block(x, y, z); return b < 0 ? 0 : b; };
-	auto open = [&](int64_t x, int y, int64_t z) { return !REG[id(x, y, z)].solid; };
+	auto open = [&](int64_t x, int y, int64_t z) { const BlockDef &b = REG[id(x, y, z)]; return !b.solid || b.pass; };
 	auto wet = [&](int64_t x, int y, int64_t z) { return REG[id(x, y, z)].shape == SHAPE_LIQUID; };
 	auto room = [&](int64_t x, int y, int64_t z) { return y > 0 && y < WH - 1 && open(x, y, z) && open(x, y + 1, z); };
 	auto stand = [&](int64_t x, int y, int64_t z) { return room(x, y, z) && (wet(x, y, z) || !open(x, y - 1, z)); };
@@ -455,23 +508,84 @@ int GlobeWorld::pocket(double px, double py, double pz, int most) const {
 }
 
 // ---------------------------------------------------------------- collision
+uint8_t GlobeWorld::links(int64_t x, int y, int64_t z, const BlockDef &d) const {
+	static const int O[6][3] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+	return links_of(d, [&](int f) -> const BlockDef & { return def_at(x + O[f][0], y + O[f][1], z + O[f][2]); });
+}
+int GlobeWorld::links_at(int64_t x, int y, int64_t z) const {
+	const BlockDef &d = def_at(x, y, z);
+	return d.shape == SHAPE_MODEL ? links(x, y, z, d) : 0;
+}
+// A guess at the light in one spot, sky and lamps from 0 to 1, for things that stand there only for a moment.
+Vector2 GlobeWorld::light_near(int64_t x, int y, int64_t z) const {
+	int sky = 0, lamp = 0;
+	for (int dy = -7; dy <= 7; dy++)
+		for (int dz = -7; dz <= 7; dz++)
+			for (int dx = -7; dx <= 7; dx++) {
+				const int far_ = std::abs(dx) + std::abs(dy) + std::abs(dz);
+				if (far_ > 12) continue;
+				if (dy == 0 && 15 - far_ > sky && sky_open(x + dx, y, z + dz)) sky = 15 - far_;
+				lamp = std::max(lamp, int(def_at(x + dx, y + dy, z + dz).light) - far_);
+			}
+	return Vector2(float(sky) / 15.0f, float(lamp) / 15.0f);
+}
+// Calls f(lo, hi, block, is it part of a model) for everything solid that a body touches, until f returns true.
+template <class F> bool GlobeWorld::meet(int64_t bx, int64_t bz, const Vector3 &p, float half, float hgt, F f) const {
+	const int fx = int(std::floor(p.x - half)), tx = int(std::floor(p.x + half)), fz = int(std::floor(p.z - half)), tz = int(std::floor(p.z + half)), fy = int(std::floor(p.y)), ty = int(std::floor(p.y + hgt));
+	for (int z = fz; z <= tz; z++)
+		for (int x = fx; x <= tx; x++) {
+			const Column *c = col(wrapx(bx + x), int(bz + z));
+			if (!c) continue;
+			for (int y = fy - 1; y <= ty; y++) { // a fence reaches into the block above it
+				const BlockDef &d = REG[c->get(int((bx + x) & 31), y, int((bz + z) & 31))];
+				if (!d.solid) continue;
+				if (d.shape != SHAPE_MODEL) {
+					if (y >= fy && f(Vector3(float(x), float(y), float(z)), Vector3(float(x + 1), float(y + 1), float(z + 1)), d, false)) return true;
+					continue;
+				}
+				int l = -1;
+				for (const Box &b : d.boxes) {
+					if (!b.solid) continue;
+					const Vector3 lo(x + b.lo[0], y + b.lo[1], z + b.lo[2]), hi(x + b.hi[0], y + b.hi[1], z + b.hi[2]);
+					if (lo.x >= p.x + half || hi.x <= p.x - half || lo.z >= p.z + half || hi.z <= p.z - half || lo.y >= p.y + hgt || hi.y <= p.y) continue;
+					if (b.need || b.not_) {
+						if (l < 0) l = links(bx + x, y, bz + z, d);
+						if (!shown(uint8_t(l), b.need, b.not_)) continue;
+					}
+					if (f(lo, hi, d, true)) return true;
+				}
+			}
+		}
+	return false;
+}
 bool GlobeWorld::overlaps(int64_t bx, int64_t bz, Vector3 p, float half, float hgt) const {
 	for (int64_t z = bz + int64_t(std::floor(p.z - half)); z <= bz + int64_t(std::floor(p.z + half)); z++)
 		for (int64_t x = bx + int64_t(std::floor(p.x - half)); x <= bx + int64_t(std::floor(p.x + half)); x++) {
 			if (gen->kind != STATION && (z < 0 || z >= gen->D)) return true;
-			const Column *c = col(wrapx(x), int(z));
-			if (!c) return p.y < WH; // not generated yet: hold still instead of falling through
-			for (int y = int(std::floor(p.y)); y <= int(std::floor(p.y + hgt)); y++)
-				if (REG[c->get(int(x & 31), y, int(z & 31))].solid) return true;
+			if (!col(wrapx(x), int(z))) return p.y < WH; // not generated yet: hold still instead of falling through
 		}
-	return false;
+	return meet(bx, bz, p, half, hgt, [](const Vector3 &, const Vector3 &, const BlockDef &, bool) { return true; });
 }
 PackedFloat32Array GlobeWorld::move(int64_t bx, int64_t bz, Vector3 pos, float half, float hgt, Vector3 mo) const {
-	constexpr float E = 0.001f;
+	constexpr float E = 0.001f, STEP = 0.6f;
 	Vector3 hit(0, 0, 0);
 	float longest = std::max(std::fabs(mo.x), std::max(std::fabs(mo.y), std::fabs(mo.z)));
 	int steps = std::min(64, int(std::ceil(longest / 0.45f)));
 	Vector3 st = steps ? mo / float(steps) : Vector3();
+	// is there something to stand on right below, and is it something with low steps?
+	auto footing = [&](const Vector3 &p, float deep, float &top, bool &stairs) {
+		top = -1e9f;
+		meet(bx, bz, p - Vector3(0, deep, 0), half - E, deep, [&](const Vector3 &, const Vector3 &hi, const BlockDef &d, bool model) {
+			if (hi.y > p.y + E) return false;
+			if (hi.y > top + E) { top = hi.y; stairs = false; }
+			if (hi.y > top - E) stairs = stairs || (model && d.step);
+			return false;
+		});
+		return top > -1e8f;
+	};
+	float top = 0;
+	bool on_stairs = false;
+	const bool standing = mo.y <= 0 && footing(pos, 0.02f, top, on_stairs);
 	for (int i = 0; i < steps; i++)
 		for (int k = 0; k < 3; k++) {
 			int a = k == 0 ? 1 : (k == 1 ? 0 : 2);
@@ -479,12 +593,33 @@ PackedFloat32Array GlobeWorld::move(int64_t bx, int64_t bz, Vector3 pos, float h
 			Vector3 np = pos;
 			np[a] += st[a];
 			if (!overlaps(bx, bz, np, half - E, hgt - E)) { pos = np; continue; }
-			// snap to the block face
-			if (a == 1) np.y = st.y < 0 ? std::floor(pos.y + E) : std::ceil(pos.y + hgt - E) - hgt;
+			bool odd = false, low = true;
+			float limit = st[a] < 0 ? -1e9f : 1e9f, high = -1e9f;
+			meet(bx, bz, np, half - E, hgt - E, [&](const Vector3 &lo, const Vector3 &hi, const BlockDef &d, bool model) {
+				odd = odd || model;
+				low = low && (!model || d.step);
+				high = std::max(high, hi.y);
+				limit = st[a] < 0 ? std::max(limit, hi[a]) : std::min(limit, lo[a]);
+				return false;
+			});
+			if (a != 1 && standing && low && high > pos.y && high - pos.y <= STEP) { // walk up a step
+				Vector3 up = pos;
+				up.y = high;
+				np.y = high;
+				if (!overlaps(bx, bz, up, half - E, hgt - E) && !overlaps(bx, bz, np, half - E, hgt - E)) { pos = np; continue; }
+				np.y = pos.y;
+			}
+			// snap to the face
+			if (odd) np[a] = a == 1 ? (st.y < 0 ? limit : limit - hgt) : (st[a] < 0 ? limit + half : limit - half);
+			else if (a == 1) np.y = st.y < 0 ? std::floor(pos.y + E) : std::ceil(pos.y + hgt - E) - hgt;
 			else np[a] = st[a] < 0 ? std::floor(pos[a] - half + E) + half : std::ceil(pos[a] + half - E) - half;
 			if (std::fabs(np[a] - pos[a]) <= std::fabs(st[a]) + E && !overlaps(bx, bz, np, half - E, hgt - E)) pos = np;
 			hit[a] = st[a] < 0 ? -1.0f : 1.0f;
 		}
+	if (standing && hit.y == 0 && steps) { // walk down a step without falling
+		bool stairs = false;
+		if (footing(pos, STEP, top, stairs) && (stairs || on_stairs) && pos.y - top > 0) { pos.y = top; hit.y = -1.0f; }
+	}
 	PackedFloat32Array r;
 	r.resize(6);
 	float *w = r.ptrw();
@@ -509,7 +644,40 @@ Dictionary GlobeWorld::raycast(int64_t bx, int64_t bz, Vector3 f, Vector3 dir, f
 		int id = c[1] >= 0 && c[1] < WH ? get_block(bx + c[0], int(c[1]), bz + c[2]) : 0;
 		if (id < 0) break;
 		uint8_t s = REG[uint16_t(id)].shape;
-		if (s != SHAPE_AIR && (s != SHAPE_LIQUID || (liquids && REG[uint16_t(id)].level == 0))) {
+		if (s == SHAPE_MODEL) { // only its own shape is in the way, one can look past it
+			const BlockDef &d = REG[uint16_t(id)];
+			const uint8_t l = links(bx + c[0], int(c[1]), bz + c[2], d);
+			float best = 1e9f;
+			int face = 0;
+			Vector3 lo(1, 1, 1), hi(0, 0, 0);
+			for (const Box &b : d.boxes) {
+				if (!shown(l, b.need, b.not_)) continue;
+				float in = -1e9f, out = 1e9f;
+				int fa = 0;
+				for (int a = 0; a < 3; a++) {
+					lo[a] = std::min(lo[a], b.lo[a]);
+					hi[a] = std::max(hi[a], b.hi[a]);
+					const float p0 = float(c[a]) + b.lo[a] - f[a], p1 = float(c[a]) + b.hi[a] - f[a];
+					if (dir[a] == 0) { if (p0 > 0 || p1 < 0) out = -1e9f; continue; }
+					const float near_ = (dir[a] > 0 ? p0 : p1) / dir[a], far_ = (dir[a] > 0 ? p1 : p0) / dir[a];
+					if (near_ > in) { in = near_; fa = a; }
+					out = std::min(out, far_);
+				}
+				if (in <= out && out > 0 && in > -0.01f && in < best) { best = in; face = fa; }
+			}
+			if (best <= len) {
+				r["id"] = id;
+				r["x"] = int64_t(wrapx(bx + c[0])); r["y"] = c[1]; r["z"] = bz + c[2];
+				Vector3 nn;
+				nn[face] = float(-step[face]);
+				r["normal"] = nn;
+				r["local"] = Vector3(float(c[0]), float(c[1]), float(c[2]));
+				r["dist"] = std::max(0.0f, best);
+				r["lo"] = lo;
+				r["hi"] = hi;
+				return r;
+			}
+		} else if (s != SHAPE_AIR && (s != SHAPE_LIQUID || (liquids && REG[uint16_t(id)].level == 0))) {
 			r["id"] = id;
 			r["x"] = int64_t(wrapx(bx + c[0])); r["y"] = c[1]; r["z"] = bz + c[2];
 			r["normal"] = Vector3(float(n[0]), float(n[1]), float(n[2]));
@@ -556,16 +724,16 @@ PackedInt32Array GlobeWorld::tick_fluids(int budget) {
 		int below = get_block(x, y - 1, z);
 		if (b.falls && y > 1) {
 			const BlockDef &bb = REG[uint16_t(std::max(0, below))];
-			if (below >= 0 && bb.shape != SHAPE_CUBE) {
+			if (below >= 0 && !bb.full()) {
 				int ty = y - 1;
-				while (ty > 1 && REG[uint16_t(std::max(0, get_block(x, ty - 1, z)))].shape != SHAPE_CUBE) ty--;
+				while (ty > 1 && !REG[uint16_t(std::max(0, get_block(x, ty - 1, z)))].full()) ty--;
 				ch.push_back({ x, y, z, 0 });
 				ch.push_back({ x, ty, z, id });
 			}
 			continue;
 		}
 		int me = lvl(id);
-		if (b.shape == SHAPE_CUBE || me == 0) continue;
+		if (b.full() || me == 0) continue;
 		int want = -1, src = 0, best = 99;
 		if (lvl(get_block(x, y + 1, z)) >= 0) want = 1;
 		else {
@@ -821,6 +989,8 @@ void GlobeWorld::set_edits(int cx, int cz, const PackedInt32Array &p) {
 #define B(name, ...) ClassDB::bind_method(D_METHOD(#name, ##__VA_ARGS__), &GlobeWorld::name)
 void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_blocks", "defs"), &GlobeWorld::set_blocks);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_models", "list"), &GlobeWorld::set_models);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("draw_icon", "pos", "col", "size"), &GlobeWorld::draw_icon);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_save_ids", "ids"), &GlobeWorld::set_save_ids);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("sky_pixels", "sky", "placed", "kind"), &GlobeWorld::sky_pixels);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("process_memory"), &GlobeWorld::process_memory);
@@ -832,7 +1002,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
 	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
-	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
+	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height"); B(links_at, "x", "y", "z"); B(light_near, "x", "y", "z");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
 	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");

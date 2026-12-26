@@ -28,6 +28,7 @@ func mine(p: Dictionary) -> Dictionary: ## this part's own saved values of a pla
 func kinds() -> Dictionary: return {} ## {kind: {id: dictionary}} saved in the world. Load with s.store.things(kind) in start(), call s.mark(kind, id) after a change.
 func acts() -> Dictionary: return {} ## {request: how many values it needs}
 func act(_p: Dictionary, _kind: String, _a: Array) -> void: pass
+func wake(_p: Dictionary) -> Dictionary: return {} ## where a player comes back to after an accident, such as beside their bed: {"b", "pos"}, exactly there. {}: no opinion.
 func joined(_p: Dictionary) -> void: pass ## after "welcome"
 func left(_p: Dictionary) -> void: pass ## before the player is saved
 func step(_dt: float) -> void: pass ## five times a second

@@ -747,10 +747,21 @@ func hurt(p: Dictionary, n: float, why: String) -> void:
 	announce("%s %s" % [p.name, {"fall": "fell too far", "air": "ran out of air", "void": "drifted away", "animal": "lost to wildlife"}.get(why, "died")], "#ffb4a8")
 	var sp: Dictionary = p.spawn
 	var pos: Array = sp.pos.duplicate()
-	if Data.planets[sp.b].kind == "station": pos = Station.spawn()
+	var bed := waking(p)
+	if not bed.is_empty():
+		sp = bed
+		pos = bed.pos
+	elif Data.planets[sp.b].kind == "station": pos = Station.spawn()
 	else: pos[1] = ground(sp.b, pos[0], pos[2])
 	teleport(p, sp.b, pos)
 	send(p, "died", why)
+
+## Where a part of the server lets this player come back, such as beside their bed. {} is where they started from.
+func waking(p: Dictionary) -> Dictionary:
+	for q in parts:
+		var d: Dictionary = q.wake(p)
+		if not d.is_empty(): return d
+	return {}
 
 func breath_seconds(p: Dictionary) -> float:
 	var s := 0.0
@@ -1296,10 +1307,6 @@ func act_use(p: Dictionary, a: Array) -> void:
 			p.box = key
 			send(p, "box", [key, boxes[key], true])
 		"loot": loot.open(p, x, y, z, Data.blocks[id])
-		"bed":
-			p.spawn = {"b": p.b, "pos": p.pos.duplicate()}
-			p.dirty = true
-			tell(p, "You will wake up here from now on.", "#9ff0b0")
 		"exchange":
 			send(p, "exchange", {"sold": p.sold if p.day == today() else 0})
 			tut(p, "talk", "exchange_terminal", 1)

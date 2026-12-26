@@ -43,7 +43,7 @@ class GlobeWorld : public godot::RefCounted {
 
 	// Geometry in the renderer's own layout, packed on a worker thread.
 	struct SurfaceData { godot::PackedByteArray v, a, i; int verts = 0, indices = 0; godot::Vector3 lo, hi; };
-	struct MeshResult { uint64_t key; int sy; uint32_t ver; SurfaceData s[4]; };
+	struct MeshResult { uint64_t key; int sy; uint32_t ver; SurfaceData s[5]; };
 	struct LodResult { uint64_t key; SurfaceData s; float lo, hi; };
 	struct Look { Links link[SECS]; uint8_t lit = 0; }; // what each section lets through, and which ones the sky shines into
 	struct Fresh { uint64_t key; ColPtr col; std::shared_ptr<Look> look; };
@@ -73,7 +73,7 @@ class GlobeWorld : public godot::RefCounted {
 	std::deque<uint64_t> fluid;
 	std::unordered_set<uint64_t> fluid_set;
 
-	godot::RID scenario, mats[4];
+	godot::RID scenario, mats[5]; // solid, cutout, liquid, distant land, models
 	std::unordered_map<uint64_t, std::shared_ptr<Look>> looks;
 	std::unordered_map<uint64_t, ColR> rcols;
 	std::unordered_map<uint64_t, LodR> lods;
@@ -110,6 +110,9 @@ class GlobeWorld : public godot::RefCounted {
 	int wrap_col(int cx) const { return gen->wrap ? imod(cx, gen->W / CS) : cx; }
 	int wrapx(int64_t x) const { return int(((x % gen->W) + gen->W) % gen->W); }
 	int64_t near_x(int64_t x, int64_t ref) const;
+	const BlockDef &def_at(int64_t x, int y, int64_t z) const { const int b = get_block(x, y, z); return REG[uint16_t(b < 0 ? 0 : b)]; }
+	uint8_t links(int64_t x, int y, int64_t z, const BlockDef &d) const;
+	template <class F> bool meet(int64_t bx, int64_t bz, const godot::Vector3 &p, float half, float hgt, F f) const;
 	void mark(int x, int y, int z, int rad);
 	void write(int x, int y, int z, uint16_t id);
 	void wake(int x, int y, int z);
@@ -138,6 +141,9 @@ protected:
 public:
 	~GlobeWorld();
 	static void set_blocks(const godot::Array &defs);
+	static void set_models(const godot::Array &list);
+	godot::Vector2 light_near(int64_t x, int y, int64_t z) const;
+	static godot::PackedByteArray draw_icon(const godot::PackedVector3Array &pos, const godot::PackedColorArray &col, int size);
 	static void set_save_ids(const godot::PackedInt32Array &to_save, const godot::PackedInt32Array &also);
 	void configure(const godot::Dictionary &cfg);
 
@@ -170,6 +176,7 @@ public:
 	int pocket(double x, double y, double z, int most) const;
 	godot::PackedFloat32Array move(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height, godot::Vector3 motion) const;
 	bool overlaps(int64_t ox, int64_t oz, godot::Vector3 pos, float half, float height) const;
+	int links_at(int64_t x, int y, int64_t z) const;
 	godot::Dictionary raycast(int64_t ox, int64_t oz, godot::Vector3 from, godot::Vector3 dir, float len, bool liquids) const;
 	godot::PackedInt32Array tick_fluids(int budget);
 	godot::PackedByteArray map_image(int w, int h) const;

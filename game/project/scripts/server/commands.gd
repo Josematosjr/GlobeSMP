@@ -49,7 +49,9 @@ func run(p: Dictionary, line: String) -> String:
 		"spawn":
 			if p.is_empty() or p.spawn.is_empty(): return ""
 			if p.tut >= 0 and not admin: return "Finish the tutorial first."
-			s.teleport(p, p.spawn.b, p.spawn.pos)
+			var bed: Dictionary = s.waking(p)
+			if bed.is_empty(): bed = p.spawn
+			s.teleport(p, bed.b, bed.pos)
 			return "Back at your spawn point."
 		"gamemode":
 			var q: Dictionary = me.call(1)
