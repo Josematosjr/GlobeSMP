@@ -114,6 +114,10 @@ A new feature doesn't edit `server.gd`, `client.gd` or `player_hands.gd`. It is 
 - **A block listed again** in a later file adds to or changes the earlier one, like items.
 - **Where a player wakes up**: `wake(p)` on the server's part returns `{"b", "pos"}` or `{}`. Beds use it: the place lasts as long as the bed stands. The client gets `"home"` with `{"b", "pos"}`, the bed or else the starting point, and shows it on the map.
 - **Items used on something**: `"apply": "block" | "liquid" | "animal"` on the item, then `apply()` or `apply_animal()` on the server.
+- **What a player looks into**: open a box with `s.look_into(p, key)`, never by setting `p.box`. Every part hears `opened()` and `closed()`, for lids, lights and sounds. `burning()` says when a furnace starts and stops.
+- **How a player looks**: the character picture that a game sends goes through `dress()` of every part, which can refuse it. The Look inside the picture (`client/look.gd`) is the only description of a person, for players and station people alike.
+- **A hint on the screen**: `says(target, item)` on the client's part returns text such as `"[key:F] Talk"` and goes before all others.
+- **Things that move by themselves and that everybody sees** (station people, ships passing by): the server sends a plan once (who, from, to, when it began, a number for the dice), each game works out the place from `view.time`. No positions over the network, nothing saved.
 - **Protected land**: `allow()` lets a feature permit what the rules forbid, such as breaking an ore at a crash site during the tutorial.
 - **Crash sites**: `starter.h` lays rocks with ore, trees and food on ground a player can walk to from each pod; `server/part_tutorial.gd` lets learners take them and grows them back when they finish or leave. Another feature that breaks blocks (felling a tree, a drill) asks `s.allowed(...)` for each block and then calls `broken()` of every part, or the block won't grow back. `--selftest starter` checks all sites, `tools/test_camp.sh [earth|oruna]` plays three people at one site.
 
