@@ -81,6 +81,7 @@ func one_ann() -> void:
 	ok("and swing on the screen first", swung == 1)
 	print("SCENE door open")
 	ok("Ben closes them", await wait(func(): return see(0, 0, 0) == "oak_door", 20))
+	await rest(1.0) # Ben has to see it closed too, before it opens again
 	use(0, 0, 0)
 	await now(0, 0, 0, "oak_door~on")
 	await go(0, 0, 0.4)
