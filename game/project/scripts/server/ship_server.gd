@@ -14,10 +14,19 @@ func _init(server) -> void:
 	s = server
 	aloft = Aloft.new(server)
 
+## Vehicle pads and landing pads, part_garage.gd. Null only while the server starts.
+var garage: ServerPart: get = _garage
+func _garage() -> ServerPart:
+	for q in s.parts: if q.name == "garage": return q
+	return null
+func landing_on(pad: String) -> bool:
+	return waiting.values().any(func(k): return k.get("pad", "") == pad) or ferries.values().any(func(k): return k.get("pad", "") == pad)
+
 func busy(id: String) -> bool: return ferries.has(id) or waiting.has(id)
 func others(b: int, but := "") -> Array: # circles no ship may land in
 	var out := []
 	for q in s.ships.values(): if q.b == b and q.id != but: out.append([q.pos[0], q.pos[2], Ships.radius(q.item)])
+	if garage: out.append_array(garage.taken(b))
 	return out
 func people(b: int) -> Array:
 	var out := []
@@ -62,7 +71,8 @@ func recall(p: Dictionary) -> void:
 		return
 	# the ground here has to be loaded to choose a place
 	load_near(p.b, p.pos[0], p.pos[2], 52.0)
-	var to := Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, Ships.radius(ship.item) + 4.0, 48.0, p.yaw, others(p.b, ship.id) + people(p.b), p.pos[1])
+	var pad: Dictionary = garage.landing(p, ship)
+	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, Ships.radius(ship.item) + 4.0, 48.0, p.yaw, others(p.b, ship.id) + people(p.b), p.pos[1])
 	if to.is_empty(): # in a forest: the nearest clearing
 		load_near(p.b, p.pos[0], p.pos[2], 124.0)
 		to = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], ship.item, 51.0, 114.0, p.yaw, others(p.b, ship.id) + people(p.b))
@@ -71,7 +81,7 @@ func recall(p: Dictionary) -> void:
 		return
 	p.recall = now
 	p.dirty = true
-	waiting[ship.id] = {"player": p.id, "to": to, "since": Time.get_ticks_msec(), "sky": ship.b != p.b}
+	waiting[ship.id] = {"player": p.id, "to": to, "since": Time.get_ticks_msec(), "sky": ship.b != p.b, "pad": pad.get("id", "")}
 	if s.has_method("pad_freed"): s.pad_freed(ship.id)
 	# load the way at both ends; the ship stays above everything wherever the ground isn't known
 	var w: GlobeWorld = s.world(p.b)
@@ -81,7 +91,7 @@ func recall(p: Dictionary) -> void:
 		for i in 12: for j in [-12, 0, 12]:
 			var q: Vector2 = Vector2(e[0], e[2]) + dir * i * 15.0 + dir.orthogonal() * j
 			if q.y > 0 and q.y < pl.depth: w.request(int(floor(q.x)) >> 5, int(floor(q.y)) >> 5)
-	s.tell(p, "The %s is on its way." % name_, "#9ff0b0")
+	s.tell(p, "The %s is on its way%s." % [name_, "" if pad.is_empty() else " to the landing pad"], "#9ff0b0")
 
 func _start(id: String, k: Dictionary) -> void:
 	var ship: Dictionary = s.ships.get(id, {})
@@ -92,7 +102,11 @@ func _start(id: String, k: Dictionary) -> void:
 	var pl: Dictionary = Data.planets[b]
 	var w: GlobeWorld = s.world(b)
 	load_near(b, k.to[0], k.to[2], 52.0)
-	k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1]) # still free?
+	if k.pad != "": # still there and free?
+		var pad: Dictionary = garage.landing(p, ship)
+		k.pad = pad.get("id", "")
+		if k.pad != "": k.to = pad.pos.duplicate()
+	if k.pad == "": k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1]) # still free?
 	if k.to.is_empty():
 		s.tell(p, "The landing place was blocked, so your ship turned back.", "#ffd27a")
 		p.recall = 0
@@ -106,7 +120,9 @@ func _start(id: String, k: Dictionary) -> void:
 	var from: Array = ship.pos.duplicate()
 	if sky: from = [k.to[0] + sin(p.yaw + 0.6) * 1000.0, 262.0, k.to[2] + cos(p.yaw + 0.6) * 1000.0]
 	ship.b = b
-	fly(ship, Ferry.make(w, pl, id, ship.item, from, yaw, k.to, s.time, false, sky))
+	var plan := Ferry.make(w, pl, id, ship.item, from, yaw, k.to, s.time, false, sky)
+	plan.pad = k.pad
+	fly(ship, plan)
 
 func fly(ship: Dictionary, plan: Dictionary) -> void:
 	ferries[ship.id] = plan
@@ -203,29 +219,27 @@ func place(p: Dictionary, x: int, y: int, z: int) -> void:
 	var it: Array = p.inv[p.slot]
 	var v: Dictionary = Data.item(it[0]).vehicle
 	if not s.reach_ok(p, x, y, z): return
+	if v.kind != "ship": # with its pad
+		garage.place(p, it[0])
+		return
 	var pl: Dictionary = Data.planets[p.b]
 	var yaw: float = p.yaw
 	var pos := []
 	if pl.kind == "station":
-		if v.kind == "ship" and s.has_method("station_place"):
-			s.station_place(p)
-			return
-		pos = [p.pos[0] - sin(yaw) * 4.0, p.pos[1] + 0.1, p.pos[2] - cos(yaw) * 4.0]
-	elif v.kind == "ship":
+		s.station_place(p)
+		return
+	else:
 		load_near(p.b, p.pos[0], p.pos[2], 42.0)
 		pos = Ships.find_spot(s.world(p.b), pl, p.pos[0], p.pos[2], it[0], Ships.radius(it[0]) + 1.0, 30.0, yaw, others(p.b) + people(p.b), p.pos[1])
 		if pos.is_empty():
 			s.tell(p, "The %s needs level, open ground. Try a clearer place." % Data.item_name(it[0]), "#ffd27a")
 			return
-	else:
-		pos = [p.pos[0] - sin(yaw) * 4.0, 0.0, p.pos[2] - cos(yaw) * 4.0]
-		pos[1] = s.floor_near(p, pos[0], pos[2]) + 0.1
 	var id: String = s.new_id()
 	var cargo := []
 	cargo.resize(int(v.get("cargo", 9)))
 	var q := Quaternion(Vector3.UP, yaw)
 	s.ships[id] = {"id": id, "item": it[0], "owner": p.id, "owner_name": p.name, "b": p.b, "pos": pos, "q": [q.x, q.y, q.z, q.w], "cargo": cargo, "pilot": 0, "crew": []}
-	if v.kind == "ship": p.ship = id
+	p.ship = id
 	Game.take_slot(p.inv, p.slot, 1)
 	p.inv_dirty = true
 	s.mark("ship", id)
@@ -297,3 +311,4 @@ func pack(p: Dictionary, a: Array) -> void:
 	if p.ship == ship.id: p.ship = ""
 	s.broadcast("ship_gone", ship.id)
 	if s.has_method("pad_freed"): s.pad_freed(ship.id)
+	garage.packed(ship)

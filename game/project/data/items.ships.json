@@ -1,0 +1,6 @@
+{"items": [
+	{"id": "hovercraft", "name": "Hovercraft", "color": "#d9702a", "icon": "generic", "stack": 1, "info": "Skims over land and water. Comes with its own pad.", "vehicle": {"kind": "hover", "seats": 2, "cargo": 9, "speed_mps": 30, "needs_fuel": false, "boost": true}},
+	{"id": "landing_pad", "name": "Landing Pad", "color": "#5a5762", "icon": "generic", "stack": 4, "info": "Your ship lands here when you call it nearby. Needs open ground, 17 by 17 blocks.", "apply": "block"},
+	{"id": "rover", "info": "Drives on planets and moons. Comes with its own pad."},
+	{"id": "otter", "info": "A boat that can dive. Place it on deep water; it comes with its own dock."}
+]}

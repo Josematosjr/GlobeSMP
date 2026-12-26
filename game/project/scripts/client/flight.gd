@@ -9,6 +9,7 @@ extends RefCounted
 enum {GROUND, LIFT, FLY, LAND}
 const RISE := 14.0 ## blocks straight up before the engines take over
 const HOVER := 3.0 ## closest a flying ship comes to the ground
+const PAD_REACH := 180.0 ## landing within this distance of a landing pad brings the ship onto it
 const CLIMB := 34.0 ## fastest climb over something in the way
 const NOSE_DOWN := -0.85
 const NOSE_UP := 1.25
@@ -132,7 +133,10 @@ func land() -> void:
 	var taken := []
 	for s in p.c.ents.ships.values(): if s.b == p.view.body and s.id != p.veh: taken.append([s.pos[0], s.pos[2], Ships.radius(s.item)])
 	for q in p.c.ents.people.values(): if q.b == p.view.body and q.veh == "": taken.append([q.pos[0], q.pos[2], 1.5])
-	var to := Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height)
+	var garage: ClientPart = p.c.get_node_or_null("part_garage")
+	var pad: Dictionary = garage.landing(p, PAD_REACH) if garage else {}
+	if garage: for q in garage.pads.values(): if q.b == p.view.body: taken.append([q.pos[0], q.pos[2], Pads.half(q.item).y + 0.5])
+	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height)
 	if to.is_empty():
 		p.c.ui.tip("No level, open ground here. Try another place.")
 		return
@@ -150,6 +154,9 @@ func land() -> void:
 			k += 2.0
 	hi += 5.0
 	_legs = [{"to": [to[0], hi, to[2]], "v": maxf(24.0, p.speed), "over": hi}, {"to": to, "v": 7.5, "gear": 1.0, "down": true}]
+	if not pad.is_empty(): # in line with the pad
+		_legs[0].yaw = pad.yaw + roundf(wrapf(p.yaw - pad.yaw, -PI, PI) / (PI / 2)) * PI / 2
+		_legs[1].yaw = _legs[0].yaw
 	_go(Callable())
 
 # ------------------------------------------------------------------ every frame
@@ -374,7 +381,8 @@ static func drag(alt: float) -> float: return smoothstep(1500.0, 2600.0, alt) * 
 func _top(x: int, z: int) -> float:
 	var w: GlobeWorld = p.world()
 	var t := w.top_y(x, z)
-	if t < 0: t = int(w.height(x, z)) + 14 # not loaded yet: allow for trees
+	if t >= 0: return Ships.floor_at(w, p.planet(), x, z)
+	t = int(w.height(x, z)) + 14 # not loaded yet: allow for trees
 	return maxf(t + 1.0, Space.SEA + 0.9) if p.planet().get("liquid") else t + 1.0
 
 ## Looks ahead along the flight and lifts the ship over hills, trees and buildings in time.
