@@ -33,5 +33,6 @@ t garage ./test_garage.sh & d=$!
 wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 t eat ./test_eat.sh & a=$!
 t wardrobe ./test_wardrobe.sh & b=$!
-wait $a || bad=1; wait $b || bad=1
+t combat ./test_combat.sh & c=$!
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1
 exit $bad
