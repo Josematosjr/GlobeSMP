@@ -245,7 +245,7 @@ func _body(dt: float) -> void:
 	avatar.visible = veh == "" and third > 0
 	if avatar.visible:
 		avatar.transform = Transform3D(Basis(Vector3.UP, body_yaw), l)
-		avatar.hold(c.inv[slot][0] if c.inv.size() and c.inv[slot] else "")
+		avatar.hold(in_hand())
 		avatar.eating = meal > 0.0
 		avatar.animate(dt, anim(), pitch, {"vel": vel.rotated(Vector3.UP, -body_yaw), "head": angle_difference(body_yaw, yaw), "turn": turn, "lean": lean, "push": push})
 	else: avatar.swing = maxf(0.0, avatar.swing - dt * 4.5)

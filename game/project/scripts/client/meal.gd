@@ -28,6 +28,14 @@ static func push(t: float) -> float:
 		elif d > 0.0 and d < 0.22: out += exp(-14.0 * d) * cos(d * 16.0)
 	return out
 
+## Where the fork is: 0 at the plate, 1 at the mouth. It gets there with each bite.
+static func fork(t: float) -> float:
+	var out := 0.0
+	for b in BITES:
+		var d: float = t - b
+		if d > -0.2 and d < 0.14: out = maxf(out, smoothstep(-0.2, -0.03, d) * (1.0 - smoothstep(0.03, 0.14, d)))
+	return out
+
 static var _cols := {}
 ## What the crumbs look like: the middle colour of the picture, without its dark outline.
 static func color(id: String) -> Color:

@@ -1,0 +1,14 @@
+{"recipes": [
+{"id":"meals_sandwiches","in":[{"item":"bread","count":2},{"item":"cheese","count":1},{"item":"tomato","count":1},{"item":"cooked_meat","count":1}],"out":{"item":"sandwiches","count":1},"station":"crafting_table","time":0},
+{"id":"meals_pancakes","in":[{"item":"dough","count":2},{"item":"milk","count":1},{"item":"maple_syrup","count":1}],"out":{"item":"pancakes","count":1},"station":"stove","time":6},
+{"id":"meals_pizza","in":[{"item":"dough","count":2},{"item":"tomato","count":2},{"item":"cheese","count":1},{"item":"#mushrooms","count":1}],"out":{"item":"pizza","count":1},"station":"stove","time":8},
+{"id":"meals_lasagna","in":[{"item":"dough","count":2},{"item":"cheese","count":2},{"item":"tomato","count":2},{"item":"#meats","count":1}],"out":{"item":"lasagna","count":1},"station":"stove","time":10},
+{"id":"meals_stew_pot","in":[{"item":"#meats","count":2},{"item":"potato","count":2},{"item":"carrot","count":2},{"item":"#mushrooms","count":1}],"out":{"item":"stew_pot","count":1},"station":"stove","time":10},
+{"id":"meals_fish_platter","in":[{"item":"#fishes","count":4},{"item":"dried_kelp","count":1},{"item":"salt_block","count":1}],"out":{"item":"fish_platter","count":1},"station":"stove","time":8},
+{"id":"meals_roast_dinner","in":[{"item":"#meats","count":4},{"item":"potato","count":3},{"item":"carrot","count":3},{"item":"salt_block","count":1}],"out":{"item":"roast_dinner","count":1},"station":"stove","time":14},
+{"id":"meals_berry_cake","in":[{"item":"dough","count":3},{"item":"milk","count":2},{"item":"berries","count":6}],"out":{"item":"berry_cake","count":1},"station":"stove","time":10},
+{"id":"meals_star_tart","in":[{"item":"dough","count":2},{"item":"milk","count":1},{"item":"star_fruit","count":3}],"out":{"item":"star_tart","count":1},"station":"stove","time":8},
+{"id":"meals_table_setting","in":[{"item":"clay_brick","count":1},{"item":"iron_ingot","count":1}],"out":{"item":"table_setting","count":4},"station":"crafting_table","time":0},
+{"id":"meals_cheese","in":[{"item":"milk","count":1}],"out":{"item":"cheese","count":1},"station":"furnace","time":5},
+{"id":"meals_dough","in":[{"item":"#grains","count":2}],"out":{"item":"dough","count":1},"station":"hand","time":0}
+]}

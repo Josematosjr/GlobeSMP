@@ -32,6 +32,9 @@ var avatar: Avatar
 var body_yaw := 0.0 ## where the body points; yaw is where the eyes look
 var swings := 0 ## counts arm swings, so others see them
 var meal := 0.0 ## seconds into eating what is in the hand, 0 when not eating
+var dish := "" ## the dish on a table that the serving comes from, or "" when the hand holds the food
+var dish_at := Vector3i.ZERO
+var dish_until := 0.0 ## the plate stays in the hands for a moment after a serving
 var shoulder := 0.0 ## 0 to 1: how far the camera is over the shoulder, for fighting in third person
 var sent := 0.0
 var shake := 0.0
@@ -63,6 +66,11 @@ func look() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(
 func held() -> Dictionary:
 	var s = c.inv[slot] if c.inv.size() > slot else null
 	return Data.item(s[0]) if s else {}
+
+## What the hands show: the thing in the slot, or fork and plate, see dining.gd.
+func in_hand() -> String:
+	if dish != "" and (meal > 0.0 or c.now < dish_until): return Dining.PRE + dish
+	return c.inv[slot][0] if c.inv.size() > slot and c.inv[slot] else ""
 
 func veh_info() -> Dictionary:
 	return Refit.vehicle(c.ents.ships[veh]) if veh != "" and c.ents.ships.has(veh) else {}

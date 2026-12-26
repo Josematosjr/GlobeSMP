@@ -605,7 +605,7 @@ func states() -> Array: # [player, what they are told]
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var s: Dictionary = ships.get(p.veh, {})
-		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings, p.get("eats", false), part("combat").bits(p)])
+		list.append([p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, "dish:" + p.dish if p.get("eats", false) and p.get("dish", "") else p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if p.veh else [], bool(p.veh and s.get("pilot", 0) == p.peer), p.body_yaw, p.swings, p.get("eats", false), part("combat").bits(p)])
 	var herds := _herds() if ticks != told else {}
 	told = ticks
 	var out := []
@@ -936,7 +936,7 @@ func _slow(dt: float) -> void:
 				p.air = 0.0
 				hurt(p, 2.0 * dt, "air")
 			if a0 != p.air: p.stat_dirty = true
-			p.food = maxf(0.0, p.food - dt * (0.016 if p.anim == 2 else 0.008))
+			if not p.get("fed", false): p.food = maxf(0.0, p.food - dt * (0.016 if p.anim == 2 else 0.008)) # see part_meals.gd
 			if p.food > 6 and p.hp < 20 and Time.get_ticks_msec() - p.hurt > 4000:
 				p.hp = minf(20.0, p.hp + dt)
 				p.food = maxf(0.0, p.food - dt * 0.12)
@@ -1013,7 +1013,7 @@ func spill(p: Dictionary, id: String, n: int, dur := -1) -> int:
 
 func wear(p: Dictionary) -> void:
 	var s = p.inv[p.slot]
-	if s == null or s[2] <= 0 or p.mode == "creative": return
+	if s == null or s[2] <= 0 or p.mode == "creative" or Data.item(s[0]).has("serving"): return # the servings of a dish are no wear
 	s[2] -= 1
 	if s[2] <= 0 and Data.item(s[0]).has("tank"): # an empty tank is no reason to throw a tool away
 		if not Gear.refill(p.inv, p.slot): tell(p, "Your %s is empty. Put a fuel cell in your bag." % Data.item(s[0]).name, "#ffd27a")
@@ -1105,16 +1105,11 @@ func act_quick(p: Dictionary, a: Array) -> void: # shift-click
 		if left > 0: p.inv[i] = [s[0], left, s[2]]
 		p.inv_dirty = true
 
-func near_station(p: Dictionary, block: String) -> bool:
-	if p.mode == "creative": return true
-	if p.b < 0: return false
-	var id := Data.bid(block)
-	var w := world(p.b)
-	for y in range(-2, 4):
-		for z in range(-5, 6):
-			for x in range(-5, 6):
-				if w.get_block(int(floor(p.pos[0])) + x, int(floor(p.pos[1])) + y, int(floor(p.pos[2])) + z) == id: return true
-	return false
+func near_station(p: Dictionary, block: String) -> bool: return p.mode == "creative" or station_near(p, block) != null
+
+## Where the closest of these blocks stands, whichever way it faces: a Vector3i, or null.
+func station_near(p: Dictionary, block: String) -> Variant:
+	return Game.station(world(p.b), p.pos, block) if p.b >= 0 else null
 
 func act_craft(p: Dictionary, a: Array) -> void: # recipe, times
 	var r: Dictionary = Data.recipe_by_id.get(str(a[0]), {})
@@ -1123,6 +1118,7 @@ func act_craft(p: Dictionary, a: Array) -> void: # recipe, times
 	if r.station == "crafting_table" and not near_station(p, "crafting_table"):
 		tell(p, "You need to stand near a workbench.", "#ffd27a")
 		return
+	if r.station == "stove": return part("meals").cook(p, r) # takes a while
 	while times > 0 and not Game.has_all(p.inv, r, times): times -= 1
 	if times == 0: return
 	for i in r["in"]: Game.take_from(p.inv, i.item, int(i.count) * times)

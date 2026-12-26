@@ -77,6 +77,20 @@ static func has_all(slots: Array, r: Dictionary, times := 1) -> bool:
 		if count_of(slots, i.item) < int(i.count) * times: return false
 	return true
 
+## Where the closest block of this kind stands within a few steps of pos, whichever way it faces: a Vector3i, or null.
+static func station(w: GlobeWorld, pos: Array, block: String) -> Variant:
+	var o := Vector3i(int(floor(pos[0])), int(floor(pos[1])), int(floor(pos[2])))
+	var best = null
+	var far := INF
+	for y in range(-2, 4):
+		for z in range(-5, 6):
+			for x in range(-5, 6):
+				var id := w.get_block(o.x + x, o.y + y, o.z + z)
+				if id <= 0 or x * x + y * y + z * z >= far or Data.base(id) != block: continue
+				far = x * x + y * y + z * z
+				best = o + Vector3i(x, y, z)
+	return best
+
 static func furnace_recipe(id: String) -> Dictionary:
 	for r in Data.recipes:
 		if r.station == "furnace" and Data.matches(r["in"][0].item, id): return r
