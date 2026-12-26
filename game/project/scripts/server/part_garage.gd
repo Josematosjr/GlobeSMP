@@ -116,8 +116,6 @@ func _blocks(b: int, ch: PackedInt32Array) -> void:
 		if not w.set_block(x, ch[i + 1], ch[i + 2], ch[i + 3]): continue
 		s.lights.changed(b, x, ch[i + 2], ch[i + 3])
 		for q in s.parts: q.changed(b, x, ch[i + 1], ch[i + 2], ch[i + 3])
-		var key := "%d:%d:%d:%d" % [b, x, ch[i + 1], ch[i + 2]]
-		if s.crops.erase(key): s.mark("crop", key)
 		done.append_array([x, ch[i + 1], ch[i + 2], ch[i + 3]])
 	s.send_blocks(b, done)
 
