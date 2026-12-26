@@ -558,6 +558,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		cloud_mat.set_shader_parameter("dark", ((m.lit as Color) * (Color(amb.x, amb.y, amb.z) * 0.95 + (m.hor as Color) * 0.22) * (1.0 - 0.45 * weather.storm)).linear_to_srgb())
 		cloud_mat.set_shader_parameter("steps", detail.get("cloud_steps", 28))
 		cloud_mat.set_shader_parameter("cell", detail.get("cloud_cell", 1.0))
+	if Engine.get_process_frames() % 50 == 0: print("clouds ", clouds.visible, clouds_on, " cover ", cover, " ", weather, " pos ", clouds.position, clouds.scale, " made ", _made.keys(), _covers.keys())
 	motes.follow(self, pl, m, eye, outer)
 
 ## Northern lights near the poles of Earth, everywhere on the frozen moon.

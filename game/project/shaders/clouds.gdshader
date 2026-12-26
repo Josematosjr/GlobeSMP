@@ -23,6 +23,7 @@ void vertex() {
 		at = v;
 		bend(v, n);
 		VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
+		POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 	}
 }
 void fragment() {
