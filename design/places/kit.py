@@ -197,7 +197,10 @@ class Piece:
         return y - step
 
     def windows(self, x0, y0, z0, x1, y1, z1, name, w=1, h=2, gx=2, gy=2, lit=None, share=0.0, seed=0, skip=0.0):
-        """Rows of windows in a flat wall (one of the axes has no extent). share: how many are lit."""
+        """Rows of windows in a flat wall, or in all four walls if both axes have an extent. share: how many are lit."""
+        if x0 != x1 and z0 != z1:
+            for k, q in enumerate(((x0, z0, x1, z0), (x0, z1, x1, z1), (x0, z0, x0, z1), (x1, z0, x1, z1))): self.windows(q[0], y0, q[1], q[2], y1, q[3], name, w, h, gx, gy, lit, share, (seed, k), skip)
+            return
         r = rng("win", self.p.id, seed, x0, y0, z0)
         along = 0 if z0 == z1 else 2
         a0, a1 = (x0, x1) if along == 0 else (z0, z1)
