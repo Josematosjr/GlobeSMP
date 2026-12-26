@@ -127,6 +127,16 @@ static func run(ok: Callable) -> void:
 	ok.call("guards can't hurt the target", v.call("pal", "tar") == -1 and v.call("tar", "pal") == -1)
 	ok.call("nobody else is touched by it", v.call("h6", "tar") == 0 and v.call("h1", "h2") == 0 and v.call("pay", "tar") == 0 and v.call("h1", "h6") == 0)
 	ok.call("hunters are shown where", s.last("h1", "track").get("at", []) == [0, 5000.0, 90.0, 9000.0] and s.count("h6", "track") == 0 and s.count("pay", "track") == 0 and not s.last("tar", "track").has("at"))
+	while part.seen.tar < 29.0: _wait(0.5) # just marked
+	s.sent.clear()
+	_p("tar").pos = [5200.0, 90.0, 9100.0]
+	_wait(28)
+	var hidden: bool = s.last("h1", "track").get("at", [0, 5000.0, 90.0, 9000.0]) == [0, 5000.0, 90.0, 9000.0] # not in between
+	_wait(3)
+	var before: Array = s.last("h1", "track").get("at", [])
+	_wait(60)
+	ok.call("every 30 seconds the mark moves to where the target is", hidden and before == [0, 5200.0, 90.0, 9100.0] and s.sent.filter(func(m): return m[0] == "h1" and m[1] == "bounty_me" and m[2].sighted).size() == 3, str([hidden, before]))
+	_p("tar").pos = [5000.0, 90.0, 9000.0]
 	# the clock
 	var left: float = part.hunts.tar.left
 	_p("tar").b = Station.body()
