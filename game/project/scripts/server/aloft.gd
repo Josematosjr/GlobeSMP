@@ -50,15 +50,14 @@ func report(p: Dictionary) -> Variant:
 	if p.seat.is_empty() or not p.seat.air: return null
 	var pl: Dictionary = Data.planets[Data.planet_index[p.seat.near]]
 	var pos: Array = p.seat.pos.duplicate()
-	var q: Array = p.seat.q
+	var turn := Quaternion(p.seat.q[0], p.seat.q[1], p.seat.q[2], p.seat.q[3])
+	turn = turn.normalized() if turn.length() > 0.01 else Quaternion.IDENTITY
 	var world: bool = not p.seat.space and pl.kind != "station"
 	if not p.seat.space:
 		pos = Space.to_space(pl, pos[0], pos[1], pos[2], 0.0)
 		for i in 3: pos[i] -= Space.POS[pl.id][i]
-	if world:
-		var turn := (Space.basis(pl, p.seat.pos[0], p.seat.pos[2], 0.0) * Basis(Quaternion(q[0], q[1], q[2], q[3]).normalized())).get_rotation_quaternion()
-		q = [turn.x, turn.y, turn.z, turn.w]
-	return {"item": p.seat.item, "name": Data.item_name(p.seat.item), "near": pl.id, "frame": "world" if world else "space", "pos": pos, "q": q}
+	if world: turn = (Space.basis(pl, p.seat.pos[0], p.seat.pos[2], 0.0) * Basis(turn)).get_rotation_quaternion()
+	return {"item": p.seat.item, "name": Data.item_name(p.seat.item), "near": pl.id, "frame": "world" if world else "space", "pos": pos, "q": [turn.x, turn.y, turn.z, turn.w]}
 
 # ------------------------------------------------------------------ leaving
 ## The last person aboard is gone in mid-flight.

@@ -94,7 +94,7 @@ static func _report(ok: Callable) -> void:
 	ok.call("the launcher shows a ship over a planet where it is", r.frame == "world" and at.distance_to(there) < 1.0 and nose.distance_to(real) < 0.001, "%.3f blocks and %.4f off" % [at.distance_to(there), nose.distance_to(real)])
 	seat.merge({"near": "luna", "space": true, "pos": [1.0, 2.0, 3.0]}, true)
 	r = a.report({"ready": false, "seat": seat})
-	ok.call("and in space", r.frame == "space" and r.near == "luna" and r.pos == [1.0, 2.0, 3.0] and r.q == seat.q)
+	ok.call("and in space", r.frame == "space" and r.near == "luna" and r.pos == [1.0, 2.0, 3.0] and Quaternion(r.q[0], r.q[1], r.q[2], r.q[3]).is_equal_approx(q))
 	seat.air = false
 	ok.call("and nothing when it is parked", a.report({"ready": false, "seat": seat}) == null)
 
