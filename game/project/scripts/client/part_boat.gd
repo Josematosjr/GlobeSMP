@@ -50,7 +50,7 @@ func msg(kind: String, d: Variant) -> bool:
 
 func _boat() -> Dictionary: return c.ents.ships.get(c.player.veh, {})
 ## At the wheel of a boat with a gun?
-func armed() -> bool: return c.player.veh != "" and c.player.pilot and not _boat().is_empty() and not Refit.harpoon(_boat()).is_empty()
+func armed() -> bool: return c.player.veh != "" and c.player.pilot and c.part("games").view == null and not _boat().is_empty() and not Refit.harpoon(_boat()).is_empty()
 func loaded() -> float: return 1.0 - clampf(next / gap, 0.0, 1.0)
 
 func step(dt: float) -> void:

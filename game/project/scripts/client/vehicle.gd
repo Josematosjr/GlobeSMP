@@ -83,7 +83,7 @@ func build(item: String) -> Vehicle:
 		return self
 	if not built.has(item): built[item] = _shape(item)
 	var s: Dictionary = built[item]
-	near_r = 250.0 if item in ["ship_heron", "ship_pelican", "npc_barge", "npc_manta", "taxi_liner"] else 150.0
+	near_r = 250.0 if item in ["ship_heron", "ship_pelican", "npc_barge", "npc_manta", "taxi_liner", "post_freighter"] else 150.0
 	body = _inst(s.body)
 	body.visibility_range_end = near_r
 	var far := _inst(s.far)
@@ -253,6 +253,7 @@ static func _parts(item: String) -> Dictionary:
 		"ship_pelican": return ShipShapes.pelican()
 		"taxi_cab": return TaxiShips.cab()
 		"taxi_liner": return TaxiShips.liner()
+		"post_courier", "post_freighter", "medic_ambulance", "repair_tug", "survey_scout": return TaxiShips.service(item)
 		"rover": return _rover()
 		"otter": return _otter()
 		"gull": return BoatShape.gull()

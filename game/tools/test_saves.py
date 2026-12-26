@@ -78,7 +78,7 @@ class Server:
     def ready(self): return self.saw("ready on port", 40)
     def bot(self, *a, p=PROJECT):
         r = subprocess.run([GODOT, "--headless", "--path", p, "--", "--savetest", *a, "--port", str(self.port)], capture_output=True, text=True, timeout=90)
-        return "\n".join(l for l in r.stdout.splitlines() if re.match("PICTURE|BAG|BUILT|AT|REFUSED", l))
+        return "\n".join(l for l in r.stdout.splitlines() if re.match("PICTURE|BAG|BUILT|AT|REFUSED|COURSE", l))
     def say(self, t):
         self.p.stdin.write(t + "\n")
         self.p.stdin.flush()
@@ -166,6 +166,35 @@ def case_new_places():
     ok("new places: the one beside a house stays away, for the player too", off(d) == ["test_near"] and PICTURE in out, f"{off(d)} {out.split('PICTURE')[-1]}")
     s.stop()
     ok("new places: decided once", check(d, p)["ok"] and off(d) == ["test_near"], str(off(d)))
+
+
+def case_new_courses():
+    """An update adds a race course over a player's house, one over the claimed plot only, and one far away."""
+    def add(d):
+        f = d + "/data/races.json"
+        j = json.load(open(f))
+        x, z = map(int, HOUSE.split(","))
+        def one(id, x, z): return {"id": id, "name": "Course " + id, "world": "earth", "kind": "air", "gates": [[x, z], [x + 400, z], [x + 400, z + 400], [x, z + 400]]}
+        j["courses"] += [one("test_house", x, z), one("test_edge", x - 400, z), one("test_far", x + 4000, z)]
+        json.dump(j, open(f, "w"))
+    def off(d):
+        db = sqlite3.connect(d + "/world.db")
+        r = json.loads(db.execute("SELECT value FROM meta WHERE key='courses_off'").fetchone()[0])
+        db.close()
+        return r
+    p, d = project("courses", add), world("courses")
+    ok("new courses: none of the eight lies where the old world is lived in", check(d)["ok"] and off(d) == [], str(off(d)))
+    c = check(d, p)
+    ok("new courses: those over a house are left out, the far one stays", c["ok"] and off(d) == ["test_house", "test_edge"], str(off(d)))
+    s = Server(d, p)
+    s.ready()
+    x, z = map(int, HOUSE.split(","))
+    home, beside, far = [s.bot("course", "--at", f"{q},{z}", p=p).split("COURSE ")[-1] for q in (x, x - 300, x + 4000)]
+    ok("new courses: the owner still builds at the house", home.startswith("built true, raced on ''"), home)
+    ok("new courses: the free land beside it stays free to build on and to claim", beside == "built true, raced on '', to claim ''", beside)
+    ok("new courses: where nobody lived nobody builds from now on", far.startswith("built false (") and "raced here" in far, far)
+    s.stop()
+    ok("new courses: decided once", check(d, p)["ok"] and off(d) == ["test_house", "test_edge"], str(off(d)))
 
 
 def case_stop_in_the_middle():

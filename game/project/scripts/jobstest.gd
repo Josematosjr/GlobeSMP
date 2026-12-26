@@ -494,23 +494,122 @@ func together() -> void:
 	ok("a driver who is cut off leaves nobody falling: the passenger flies and has their money back", gus.veh == ship.id and ship.pilot == gus.peer and ship.b == 0 and gus.credits == 300, [gus.veh, ship.pilot, gus.credits])
 	ask(gus, "exit", [])
 
-func more_jobs() -> void: ## another profession is only data
-	var j: Dictionary = Jobs.of("taxi").duplicate(true)
-	j.merge({"id": "courier", "name": "Meridian Post", "load": "parcel", "regulars": [], "events": []}, true)
-	for k in j.people: j.people[k].load = "parcel"
-	Jobs.all.courier = j
-	var ivy := player("Ivy", 16)
+## The professions beside the taxi: a round, work at one place, a part that is fetched first, people hurt somewhere.
+func begin(p: Dictionary, job: String, item: String, kind: String, rank_ := 0) -> Dictionary:
 	var d := desk("riviera")
-	put(ivy, d.b, d.pos)
-	ask(ivy, "jobs_start", ["riviera", "courier", "taxi_cab"])
-	take(ivy)
-	get_in(ivy)
+	put(p, d.b, d.pos)
+	w.mine(p).points[job] = float(Jobs.of(job).ranks[rank_].at)
+	ask(p, "jobs_start", ["riviera", job, item])
+	w.only = kind
+	for i in 60: if not w.asks.has(p.id): pass_(0.5)
+	w.only = ""
+	get_in(p)
+	ask(p, "news_answer", ["jobs:offer", 0])
+	return trip(p)
+## Walks up to each piece of work and does it.
+func handwork(p: Dictionary, slips := 0) -> void:
+	var l: Array = trip(p).work.list
+	for i in l.size():
+		put(p, p.b, [l[i].x + 1.0, l[i].y, l[i].z])
+		s.part("spots").slow(1.0) # it is shown to them
+		ask(p, "spots_use", ["work:%s:%d" % [p.id, i]])
+		pass_(2.0)
+		ask(p, "jobs_worked", [i, slips])
+
+func more_jobs() -> void:
+	var things: Dictionary = s.part("spots").things
+	var wet := 0
+	for i in 60: # on foot nobody can work on the water
+		var a := Jobs.request(Jobs.of(["mechanic", "medic", "survey"][i % 3]), {"points": 200.0, "seats": 3, "b": 0, "x": fposmod(i * 5300.0, 314000.0), "z": 30000.0 + i * 600.0, "regs": {}, "rides": 0}, w.dice)
+		if a.from.has("wet") or a.to.has("wet"): wet += 1
+	ok("stops have dry land", wet <= 1, wet)
+	var ivy := player("Ivy", 16)
+	var t := begin(ivy, "post", "post_courier", "round")
+	ok("a round has several stops", int(t.all) >= 2 and t.more.size() == int(t.all) - 1 and t.load == "cargo", t)
 	pick_up(ivy)
-	var t := trip(ivy)
-	fly(ivy, t.to)
-	pass_(5.0)
-	ok("a second profession works from data alone", w.mine(ivy).rides.get("courier", 0) == 1 and not w.mine(ivy).rides.has("taxi") and t.load == "parcel", w.mine(ivy))
-	Jobs.all.erase("courier")
+	var seen := [t.from.name]
+	var stops := int(t.all)
+	for i in stops:
+		ok("stop %d is another place, and somebody waits there" % (i + 1), trip(ivy).to.name not in seen and trip(ivy).to.who.name != "" and t.more.size() == stops - 1 - i, [trip(ivy).to, seen])
+		seen.append(trip(ivy).to.name)
+		var before: int = int(w.mine(ivy).rides.get("post", 0))
+		ok("it is not paid before the last one", before == 0, before)
+		fly(ivy, trip(ivy).to)
+		pass_(5.0)
+		if i == 0: ok("the next stop is told", heard("Ivy", "say").any(func(m): return str(m).contains("Next stop")) or w.shift(ivy).trip.state == "ride", s.sent.slice(-6))
+	ok("a round counts as one delivery of the post", w.mine(ivy).rides.get("post", 0) == 1 and not w.mine(ivy).rides.has("taxi") and not trip(ivy), w.mine(ivy))
+
+	var max_ := player("Max", 17)
+	t = begin(max_, "mechanic", "repair_tug", "mast")
+	ok("a repair happens in one place", t.get("stay", false) and t.work.list.size() >= 2 and t.work.list[0].kind == "mast", t)
+	fly(max_, t.from)
+	pass_(1.0)
+	var mine := things.values().filter(func(o): return o.get("to", "") == max_.id and o.get("from", "") == "jobs")
+	ok("what is broken stands around the ship", t.state == "work" and mine.size() == t.work.list.size() and mine.all(func(o): return o.has("hint") and Vector2(o.x - t.from.at[0], o.z - t.from.at[2]).length() > Ships.radius("repair_tug") and Vector2(o.x - t.from.at[0], o.z - t.from.at[2]).length() < 45.0), [t, mine])
+	var ids := mine.map(func(o): return [o.x, o.z])
+	ok("not on top of each other", ids.all(func(a): return ids.all(func(b): return a == b or Vector2(a[0] - b[0], a[1] - b[1]).length() > 4.0)), ids)
+	ask(max_, "jobs_worked", [0, 0])
+	ok("nobody repairs from the seat", not t.work.list[0].get("done", false))
+	get_out(max_)
+	put(max_, max_.b, [t.work.list[0].x + 1.0, t.work.list[0].y, t.work.list[0].z])
+	ask(max_, "jobs_worked", [0, 0])
+	ok("or without having begun", not t.work.list[0].get("done", false))
+	s.part("spots").slow(1.0) # it is shown to them
+	ask(max_, "spots_use", ["work:%s:0" % max_.id])
+	ask(max_, "jobs_worked", [0, 0])
+	ok("or in no time", not t.work.list[0].get("done", false))
+	pass_(2.0)
+	put(max_, max_.b, [t.work.list[0].x + 60.0, t.work.list[0].y, t.work.list[0].z])
+	ask(max_, "jobs_worked", [0, 0])
+	ok("or from far away", not t.work.list[0].get("done", false))
+	ok("the task opens for them", heard("Max", "jobs_work") == [0], heard("Max", "jobs_work"))
+	handwork(max_, 1)
+	ok("then all of it is done, and slips cost comfort", t.work.list.all(func(o): return o.get("done", false)) and t.comfort < 100.0 - t.work.list.size() * 4.0, t)
+	ok("a lamp shows it", things["work:%s:0" % max_.id].kind.ends_with(":1") and not things["work:%s:0" % max_.id].has("hint"), things["work:%s:0" % max_.id])
+	var had: int = s.purse(max_.id)
+	pass_(4.0)
+	ok("and it is paid on the spot", w.mine(max_).rides.get("mechanic", 0) == 1 and s.purse(max_.id) > had, [w.mine(max_), had, s.purse(max_.id)])
+
+	var pia := player("Pia", 18)
+	t = begin(pia, "mechanic", "repair_tug", "part", 1)
+	pick_up(pia)
+	ok("a part is fetched first", t.state == "ride" and t.load == "cargo" and not t.has("stay"), t)
+	fly(pia, t.to)
+	pass_(1.0)
+	ok("and fitted where it is missing", t.state == "work" and Jobs.now_at(t) == t.to, t)
+	get_out(pia)
+	handwork(pia)
+	pass_(4.0)
+	ok("then it is paid", w.mine(pia).rides.get("mechanic", 0) == 1 and not trip(pia), w.mine(pia))
+
+	var lea := player("Lea", 19)
+	t = begin(lea, "medic", "medic_ambulance", "accident", 3)
+	fly(lea, t.from)
+	pass_(1.0)
+	ok("at an accident people are treated first", t.state == "work" and Jobs.now_at(t) == t.from and t.work.list.all(func(o): return o.kind == "hurt"), t)
+	get_out(lea)
+	handwork(lea)
+	pass_(6.0)
+	aboard_again(lea)
+	ok("then one of them flies along", t.state == "ride", t)
+	ask(lea, "jobs_drop", [])
+	pass_(1.0)
+	ok("nothing stays behind of a job that was given up", not trip(lea) and not things.keys().any(func(k): return str(k).begins_with("work:" + lea.id)), things.keys())
+
+	var kay := player("Kay", 20)
+	t = begin(kay, "survey", "survey_scout", Jobs.of("survey").people.keys()[0])
+	fly(kay, t.from)
+	pass_(1.0)
+	var o: Dictionary = things["work:%s:0" % kay.id]
+	get_out(kay)
+	put(kay, kay.b, [t.work.list[0].x + 1.0, t.work.list[0].y, t.work.list[0].z])
+	s.part("spots").slow(1.0) # it is shown to them
+	ask(kay, "spots_use", ["work:%s:0" % kay.id])
+	pass_(2.0)
+	ask(kay, "jobs_worked", [0, 0])
+	w._tidy(kay) # as after a restart of the server: only what is saved is left
+	w.joined(kay)
+	ok("half done work is there again after coming back", things.has("work:%s:0" % kay.id) and things["work:%s:0" % kay.id].kind.ends_with(":1") and things["work:%s:1" % kay.id].kind.ends_with(":0"), [o, things.keys()])
 
 func cost() -> void: ## forty drivers with a passenger, a minute long
 	for q in s.players.values(): if w.on(q): w._close(q, 0, "")

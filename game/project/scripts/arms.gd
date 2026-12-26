@@ -79,7 +79,7 @@ static func style(it: Dictionary) -> Dictionary: return STYLES.get(kind(it), TOO
 static func reach(it: Dictionary, m := ONE) -> float: return float(it.get("reach", 3.2)) + float(move(it, m).get("reach", 0.0))
 static func shoots(it: Dictionary) -> bool: return it.has("shot") and it.has("clip")
 ## Strength after so many seconds: a guard uses it up, otherwise it comes back.
-static func wind_after(now: float, sec: float, up: bool) -> float: return maxf(0.0, now - GUARD_COST * sec) if up else minf(WIND, now + WIND_BACK * sec)
+static func wind_after(now: float, sec: float, up: bool, cost := 1.0) -> float: return maxf(0.0, now - GUARD_COST * cost * sec) if up else minf(WIND, now + WIND_BACK * sec)
 static func bow(it: Dictionary) -> bool: return it.get("arm", "") == "bow"
 static func throws(it: Dictionary) -> bool: return it.get("arm", "") in ["throw", "bomb"]
 static func melee(it: Dictionary) -> bool: return not (shoots(it) or bow(it) or it.get("arm", "") in ["bomb", "ammo", "shield"])
@@ -91,10 +91,10 @@ static func guard(held: Dictionary, off: Dictionary) -> Dictionary:
 	return {"block": float(st.block), "holds": float(st.holds), "shield": false} if not held.is_empty() and st.block > 0 and melee(held) else {}
 static func two_hands(it: Dictionary) -> bool: return bow(it) or it.get("arm", "") in ["hammer", "blaster", "rifle", "cannon"]
 ## How fast somebody walks with this, 1 is normal.
-static func pace(held: Dictionary, off: Dictionary, bits: int) -> float:
+static func pace(held: Dictionary, off: Dictionary, bits: int, way := "") -> float:
 	var k := 1.0
 	if bits & GUARD: k *= 0.45 if guard(held, off).get("heavy", false) else 0.6
-	if bits & AIM: k *= 0.6
+	if bits & AIM: k *= 0.6 * Ways.k(way, "aim")
 	if held.get("heavy", false): k *= 0.8
 	if bits & SLOWED: k *= effect("slow").share
 	if bits & STUNNED: k *= effect("stun").share

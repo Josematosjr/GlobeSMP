@@ -188,7 +188,7 @@ func _sparks(dt: float) -> void:
 ## Is the player at the controls of a ship that can shoot now?
 func armed() -> bool:
 	var p: Player = c.player
-	return p.veh != "" and p.pilot and not p.on_deck and p.veh_info().get("kind", "") == "ship" and p.flight.mode == Flight.FLY and c.ents.ships.has(p.veh)
+	return p.veh != "" and p.pilot and not p.on_deck and c.part("games").view == null and p.veh_info().get("kind", "") == "ship" and p.flight.mode == Flight.FLY and c.ents.ships.has(p.veh)
 
 func step(dt: float) -> void:
 	var p: Player = c.player

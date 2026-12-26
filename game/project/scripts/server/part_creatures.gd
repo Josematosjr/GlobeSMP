@@ -231,7 +231,7 @@ func _prey(a: Dictionary, k: Dictionary, p: Dictionary) -> bool:
 ## Can it see this player? Walls and smoke hide people, sneaking makes it look less far.
 func _sees(b: int, a: Dictionary, k: Dictionary, p: Dictionary, d: Vector3) -> bool:
 	var far := float(k.get("sight", 16.0)) * (0.5 if p.anim == 5 and a.mood != "hunt" else 1.0)
-	if d.length() > far: return false
+	if d.length() > far or p.get("slipped", 0.0) > s.time: return false
 	if not _clear(b, a, k, p, d): return false
 	return combat == null or not combat.has_method("hidden") or not combat.hidden(b, [a.x, a.y + Creatures.tall(k) * 0.8, a.z], [p.pos[0], p.pos[1] + 1.4, p.pos[2]])
 

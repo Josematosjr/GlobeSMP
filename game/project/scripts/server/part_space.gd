@@ -165,7 +165,7 @@ func sound(ship: Dictionary) -> float: return Refit.hull(ship) * (1.0 - float(sh
 
 ## Damage to a ship, from a shot, a rock or whatever comes. by: see CONTRACTS.md section 7.
 func harm(ship: Dictionary, n: float, by := {}) -> void:
-	if n <= 0.0 or ship.pilot == 0: return
+	if n <= 0.0 or ship.pilot == 0 or ship.id.begins_with("game:"): return # nobody shoots at a race
 	var w := health(ship)
 	worn[ship.id] = w
 	w.hit = s.time
@@ -232,6 +232,7 @@ func serve(p: Dictionary, _stand: Trade.Stand, what: String, _a: Array) -> bool:
 
 ## The boost burns fuel. Standing still the tank fills by itself, so nobody is ever stuck.
 func _burn(ship: Dictionary, dt: float) -> void:
+	if ship.id.begins_with("game:"): return # the same for everybody in a race
 	var f: Dictionary = Refit.book().fuel
 	var was := Refit.tank(ship)
 	var now := was

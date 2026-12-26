@@ -14,6 +14,7 @@ func _ready() -> void:
 		print("tools drawn: ", ToolArt.bake())
 		get_tree().quit()
 	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
+	elif "--waytest" in a: add_child(load("res://scripts/waytest.gd").new())
 	elif "--combattest" in a: add_child(load("res://scripts/combattest.gd").new())
 	elif "--bountytest" in a: add_child(load("res://scripts/bountytest.gd").new())
 	elif "--bots" in a: add_child(load("res://scripts/botcrowd.gd").new())
