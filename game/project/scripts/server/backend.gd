@@ -8,7 +8,7 @@ var key := OS.get_environment("GLOBE_SERVER_KEY")
 var active := url != "" and key != ""
 var queue: Array = [] ## [method, path, body]
 var busy := false
-var beat := 0.0
+var beat := 14.0 ## the first heartbeat goes out right away
 var sums := 0.0
 var tiles := {} ## "world:x:z" -> time last sent
 var want := {} ## world -> {Vector2i: true}

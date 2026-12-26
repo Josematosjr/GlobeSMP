@@ -34,10 +34,18 @@ A play token lasts 12 hours and works again after a disconnect. Use `player_id` 
 
 ## 3. What the game server reports
 
-`POST /v1/server/heartbeat` `{"players":3,"max_players":40,"build":12}` every 15 s. The launcher shows the server as offline after 45 s without one.
+`POST /v1/server/heartbeat` `{"players":3,"max_players":40,"build":12,"time":5321.5}` every 15 s. `time` is optional: the seconds on the universe clock that turns the planets, so the launcher shows the same day and night as the game. The launcher shows the server as offline after 45 s without one.
+
+`PUT /v1/server/universe` (optional) once at start: the contents of `universe.json`. The launcher places and names every planet, moon and station from it. Without it, the launcher uses the copy it was built with.
 
 `PUT /v1/server/worlds/{world}` once at start, for each world:
 `{"name":"Earth","width":8192,"depth":4096,"wraps_x":true,"order":1}` (sizes in blocks; world ids are lowercase `a-z0-9_-`)
+
+Pictures from space (optional, raw PNG as the body, twice as wide as high, 64 to 2048 pixels wide, at most 6 MB, left edge = x 0, top = north):
+- `PUT /v1/server/worlds/{world}/orbit`: the ground. Height in blocks goes in alpha (1 to 255); leave alpha out for a flat picture. Send it at start and after the terrain changes.
+- `PUT /v1/server/worlds/{world}/glow`: what shines by itself, on black: placed lights, lit places, lava. No day and night in it, the launcher does that. Send it at most every few minutes, when something changed.
+
+Anyone can see these pictures, so they must show nothing secret. Launchers get them from `GET /v1/universe` (`{"universe":...,"time":...,"orbits":{"earth":"<sha256>"},"glows":{...}}`) and `GET /v1/orbits/{sha256}`, without signing in. New pictures show up without a launcher update.
 
 `POST /v1/server/worlds/{world}/tiles` `{"tiles":[{"x":0,"z":0,"rgb":"<base64>"}]}`
 - The map is cut into cells of 64x64 blocks. `x = floor(block_x/64)`, `z = floor(block_z/64)`, both from 0 up to the world size.
@@ -50,6 +58,13 @@ Safe to repeat. A player only ever receives tiles for cells reported here, so un
 
 `PUT /v1/server/players/{player_id}/summary` every 30 s or so and when they leave:
 `{"world":"earth","x":812,"z":470,"credits":250,"nation":"Atlantis","playtime_s":5400}` (all optional; omitted fields keep their value)
+
+In flight the same call carries the ship, for the pilot and for passengers, every 30 s and when they leave. The launcher shows it on the home screen, where it was:
+`{"ship":{"item":"ship_wren","name":"Wren","near":"luna","frame":"space","pos":[-9000,6000,-14000],"q":[0,0.6,0,0.8]}}`
+- `near` is the closest world or station, `pos` the way from its centre in blocks, `q` the rotation (nose at -Z).
+- `frame` is `space` for fixed axes, or `world` when the ship stays over the same ground; then `pos` and `q` are for spin 0 and turn with the world.
+- `null` means on foot, landed, docked or in another vehicle. Left out, the last value stays. In space leave out `world`, `x` and `z`.
+- The launcher draws the ships in `src/ui/ships/`. After changing a ship's model or adding a ship, run `tools/ships.gd` in the game project and add new ones to `SHIPS` in `src/ui/space/ship.js`.
 
 If the backend is down, keep the game running and retry later; only new joins fail.
 

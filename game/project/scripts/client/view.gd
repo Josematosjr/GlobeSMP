@@ -21,6 +21,7 @@ var clouds := MeshInstance3D.new()
 var cloud_mat := ShaderMaterial.new()
 var station_proxy: StationView
 var near_r := 0.0
+var near_gap := 0 ## every column nearer than this, in columns squared, is made of real blocks
 var underwater := false
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var day := 1.0 ## 0 night to 1 day
@@ -74,6 +75,9 @@ func _ready() -> void:
 	station_proxy = StationView.new()
 	add_child(station_proxy)
 
+## Columns of real blocks around the player. The station's light copy takes over further out.
+func near_radius() -> int: return mini(radius, 10) if body == Station.body() else radius
+
 const GROUND := ["solid", "cutout", "water", "lod"]
 static var plain := {} ## the ground shaders with SIMPLE defined: light worked out per corner, no shadows
 static func ground_shader(n: String, simple_: bool) -> Shader:
@@ -111,10 +115,10 @@ func core(id: String) -> GlobeWorld:
 	return cores[id]
 func here() -> GlobeWorld: return core(Data.planets[body].id) if body >= 0 else null
 
-static func globe_mesh() -> ArrayMesh:
+## A ball of A by A / 2 flat pieces.
+static func globe_mesh(A: int) -> ArrayMesh:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array()
-	const A := 160
-	const B := 80
+	var B := A / 2
 	for j in B + 1:
 		var f := PI * (0.5 - float(j) / B)
 		for i in A + 1:
@@ -132,13 +136,16 @@ static func globe_mesh() -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
+## How many pieces a planet needs to look round, by the share of its distance that its radius is.
+const GLOBES := [[0.35, 160], [0.04, 64], [0.0, 24]]
+var globe_meshes := []
 func _make_globes() -> void:
-	var mesh := globe_mesh()
+	for g in GLOBES: globe_meshes.append(globe_mesh(g[1]))
 	for p in Data.planets:
 		if p.kind == "station": continue
 		var root := Node3D.new()
 		var m := MeshInstance3D.new()
-		m.mesh = mesh
+		m.mesh = globe_meshes[0]
 		var mt := ShaderMaterial.new()
 		mt.shader = preload("res://shaders/globe.gdshader")
 		var glow := Color(p.sky.horizon)
@@ -150,7 +157,7 @@ func _make_globes() -> void:
 		var am: ShaderMaterial = null
 		if p.breathable:
 			var a := MeshInstance3D.new()
-			a.mesh = mesh
+			a.mesh = globe_meshes[0]
 			a.scale = Vector3.ONE * 1.035
 			am = ShaderMaterial.new()
 			am.shader = preload("res://shaders/atmo.gdshader")
@@ -267,8 +274,9 @@ func render(dt: float, eye: Vector3) -> void:
 		var near := eye.y < 620.0
 		here().poll()
 		here().set_camera(cam.get_frustum(), detail.lod, detail.deep)
-		near_r = here().update_view(eye, radius, clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000), near, 2500)
+		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000), near, 2500)
 		if not near: near_r = 0.0
+		near_gap = here().near_columns() if near else 0
 	else:
 		var p := {}
 		var bd := INF
@@ -290,10 +298,11 @@ func render(dt: float, eye: Vector3) -> void:
 			w.poll()
 			w.update_view(an, radius, 30000.0, false, 2500)
 			near_r = 0.0
+		near_gap = 0
 	if show != active:
 		active = show
 		clear_far(show)
-	rs.global_shader_parameter_set("g_near", maxf(0.0, near_r - 4.0))
+	rs.global_shader_parameter_set("g_near", Vector3(fposmod(eye.x + ox, 32.0), fposmod(eye.z + oz, 32.0), near_gap))
 	rs.global_shader_parameter_set("g_time", fposmod(time, 3600.0))
 	# round planets
 	for id in globes:
@@ -307,6 +316,9 @@ func render(dt: float, eye: Vector3) -> void:
 		g.node.visible = not own or bend_t >= 0.999
 		if not g.node.visible: continue
 		want_map(id)
+		var size := 0
+		while p.radius < d * GLOBES[size][0]: size += 1
+		for m in g.node.get_children(): m.mesh = globe_meshes[size]
 		var r: float = p.radius - (45.0 + maxf(0.0, d - p.radius) * 0.006 if id == active else 0.0)
 		var bs := to_local.basis * Basis(Vector3.UP, Space.spin(p, time)) * Basis.from_scale(Vector3.ONE * r * k)
 		g.node.transform = Transform3D(bs, eye + to_local.basis * rel * k)
