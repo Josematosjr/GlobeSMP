@@ -83,7 +83,7 @@ func _birds(v: View, pl: Dictionary, dt: float, fly: bool) -> void:
 		var far := randf_range(50.0, 90.0)
 		var at := eye + Vector3(cos(a), 0, sin(a)) * far
 		_home = [v.ox + eye.x + randf_range(-25, 25), 0.0, v.oz + eye.z + randf_range(-25, 25)]
-		var land: float = maxf(Space.SEA, maxf(v.here().height(floori(v.ox + at.x), floori(v.oz + at.z)), v.here().height(floori(v.ox + eye.x), floori(v.oz + eye.z))))
+		var land: float = maxf(Space.SEA, maxf(v.here().height_at(floori(v.ox + at.x), floori(v.oz + at.z), eye.y), v.here().height_at(floori(v.ox + eye.x), floori(v.oz + eye.z), eye.y)))
 		_home[1] = land + randf_range(30.0, 46.0)
 		var yaw := randf() * TAU
 		var turn := 1.0 if randf() < 0.5 else -1.0

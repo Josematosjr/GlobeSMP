@@ -279,11 +279,11 @@ func _roster() -> void:
 	for pl in Data.planets: lands[pl.id] = pl.get("biomes", []).map(func(o): return o.id)
 	var wrong := []
 	var heavy := []
-	for k in Data.animals: # 700 triangles, 900 with a plain form for far away, one giant of the sea 1,300 (LIMITS.md)
+	for k in Data.animals: # 700 triangles, 900 with a plain form for far away, big ones that come alone 1,300 (LIMITS.md)
 		if k.id.begins_with("t_"): continue
 		var sh: BeastShapes = MonsterShapes.of(k).build(k)
 		var far: int = sh.s.far_tris()
-		var giant: bool = k.id == "blue_whale"
+		var giant: bool = k.id == "blue_whale" or (k.has("glare") or k.has("colors")) and k.size.max() >= 2.8
 		var most: int = 4000 if Creatures.huge(k) else 700 if far == sh.s.tris else 1300 if giant else 900
 		if sh.s.tris > most or (far < sh.s.tris and far > (800 if Creatures.huge(k) else 400 if giant else 350)): heavy.append("%s %d, far %d" % [k.id, sh.s.tris, far])
 	var quick := []

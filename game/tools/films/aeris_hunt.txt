@@ -1,0 +1,28 @@
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tutorial skip
+cmd time 13
+# Below the clouds something comes for you, at noon as well. Run by tools/test_aeris.sh.
+cmd enemies fierce
+cmd tp aeris 42016 41860
+until data.planets[v.body].id == 'aeris' and c.playing()
+cmd weather clear
+cmd tp 42016 52 41860
+until p.l.y < 80 and p.l.y > 1
+gd p.set("fly", false)
+cmd gamemode survival
+until c.stats.mode == "survival"
+until c.ents.beasts.size() > 0
+until c.ents.beasts.size() > 0
+check something lives below the clouds :: data.animals[c.ents.beasts.values()[0].kind].planet == "aeris" and data.animals[c.ents.beasts.values()[0].kind].temper != "shy" :: data.animals[c.ents.beasts.values()[0].kind].id
+cmd summon stormfang 2
+until c.stats.hp < 19.5
+until c.stats.hp < 19.5
+check and it hunts by day as well :: c.stats.hp < 19.5 :: [c.stats.hp, c.ents.beasts.size()]
