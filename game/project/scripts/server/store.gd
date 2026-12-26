@@ -18,6 +18,8 @@ const UPGRADES := [
 	# The original ground under and around everything players built (see land.gd).
 	"""CREATE TABLE kept(body TEXT NOT NULL, cx INTEGER NOT NULL, cz INTEGER NOT NULL, differs INTEGER NOT NULL DEFAULT 0, data BLOB NOT NULL, PRIMARY KEY(body, cx, cz));
 	CREATE INDEX kept_differs ON kept(body) WHERE differs = 1;""",
+	# Loot chests each player has opened, and what they left inside (see loot.gd).
+	"CREATE TABLE loot(player TEXT NOT NULL, chest TEXT NOT NULL, at INTEGER NOT NULL, slots TEXT NOT NULL, PRIMARY KEY(player, chest)) WITHOUT ROWID;",
 ]
 ## Planets are saved by their place in the list. This was the list before saves wrote it down.
 const FIRST_PLANETS := [["earth", 315392], ["oruna", 315392], ["luna", 78848], ["ashka", 78848], ["mirel", 53248], ["meridian", 0]]
@@ -167,6 +169,10 @@ func _items() -> String:
 			var d = str_to_var(row[0].data) if not row.is_empty() else null
 			if not d is Dictionary: return "The saved entry of %s can't be read." % r.k
 			if _rename_items(d, renamed, lost): write("UPDATE %s SET data=? WHERE %s" % [t[0], where], [var_to_str(d)] + args)
+	for r in db.query("SELECT player, chest, slots FROM loot WHERE slots<>'[]'"):
+		var d = str_to_var(r.slots)
+		if not d is Array: return "What %s left in the loot chest %s can't be read." % [r.player, r.chest]
+		if _rename_items(d, renamed, lost): write("UPDATE loot SET slots=? WHERE player=? AND chest=?", [var_to_str(d), r.player, r.chest])
 	if not lost.is_empty(): return "Players own these items, but this version doesn't have them: %s." % ", ".join(lost.keys())
 	return ""
 

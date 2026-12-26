@@ -31,6 +31,7 @@ func may_build(p: Dictionary, b: int, x: int, z: int) -> bool:
 	if c.is_empty(): return true
 	if c.has("player"): return c.player == p.id
 	return c.nation == p.nation
+func claimed(b: int, x: int, z: int) -> bool: return claims.has(ckey(b, x, z))
 func rank(p: Dictionary) -> int:
 	return ROLES.find(all[p.nation].members[p.id].role) if all.has(p.nation) else -1
 
@@ -65,12 +66,12 @@ func run(p: Dictionary, a: Array) -> String:
 		"claim":
 			if p.b < 0: return ""
 			var pl: Dictionary = Data.planets[p.b]
-			if pl.kind == "station": return "Meridian belongs to everyone."
 			var x := int(floor(p.pos[0]))
 			var z := int(floor(p.pos[2]))
 			var k := ckey(p.b, x, z)
 			if claims.has(k): return "This land belongs to %s." % owner_name(p.b, x, z)
-			if s.near_site(p.b, x, z, int(R.no_claim_distance_from_crash_site)): return "Too close to a crash site. Land can be claimed from %d blocks away." % int(R.no_claim_distance_from_crash_site)
+			var never := Places.no_claim(p.b, x, z)
+			if never != "": return never
 			if n.is_empty():
 				var mine := claims.values().filter(func(c): return c.get("player") == p.id).size()
 				if mine >= int(R.personal_claims_free): return "You already have your own land. Found or join a nation to claim more."

@@ -11,6 +11,7 @@ const HELP := {
 	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
+	"loot": ["reset [player]", "Fill every loot chest again for one player"],
 	"save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
@@ -171,6 +172,10 @@ func run(p: Dictionary, line: String) -> String:
 		"say":
 			s.announce("Server: " + " ".join(a), "#ffd27a")
 			return ""
+		"loot":
+			var q: Dictionary = me.call(1)
+			if q.is_empty() or a.is_empty() or a[0] != "reset": return "Use /loot reset [player]"
+			return "%d loot chests are new again for %s." % [s.loot.reset(q), q.name]
 		"save":
 			s.save_all(true)
 			return "Saved."

@@ -24,6 +24,7 @@ var disc := {}
 var seen := {}
 var nations := {}
 var claims := {}
+var looted := {} ## body -> {column: {spot: opened block}}: loot chests that are open for this player only
 var friends: Array = [] ## [id, name, "friend" | "asked" | "wants"]
 var mates := {} ## peer -> {b, pos}: friends and nation members online
 const FRIEND := Color(0.45, 0.95, 0.7)
@@ -61,7 +62,7 @@ func _ready() -> void:
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
 	Net.kept_land.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_kept(x, z, Land.unpack(d), false))
-	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_edits(x, z, d))
+	Net.column.connect(_column)
 	Net.connected.connect(_hello)
 	Net.failed.connect(_failed)
 	apply_options()
@@ -283,6 +284,7 @@ func _reset() -> void:
 	stats = {}
 	friends = []
 	mates = {}
+	looted = {}
 
 func quit_to_menu() -> void:
 	_reset()
@@ -302,7 +304,33 @@ func _notification(what: int) -> void:
 # ------------------------------------------------------------------ server messages
 func _blocks(b: int, d: PackedInt32Array) -> void:
 	var w := view.core(Data.planets[b].id)
-	for i in range(0, d.size(), 4): w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+	for i in range(0, d.size(), 4):
+		w.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3])
+		if Data.blocks[d[i + 3]].get("use") == "loot" and looted.has(b): _loot_look(w, looted[b].get(Vector2i(d[i] >> 5, d[i + 2] >> 5), {}))
+
+func _column(b: int, x: int, z: int, d: PackedInt32Array) -> void:
+	var w := view.core(Data.planets[b].id)
+	w.set_edits(x, z, d)
+	if looted.has(b): _loot_look(w, looted[b].get(Vector2i(x, z), {}))
+
+## Shows chests this player opened as open. An admin may have changed the spot since: that counts more.
+func _loot_look(w: GlobeWorld, spots: Dictionary) -> void:
+	for at in spots.keys():
+		var now_ := Places.placed(w, at.x, at.y, at.z)
+		if now_ >= 0 and Data.blocks[now_].get("use") != "loot": continue
+		w.remote_block(at.x, at.y, at.z, spots[at])
+
+func _looted(b: int, d: PackedInt32Array, just_now: bool) -> void:
+	if not looted.has(b): looted[b] = {}
+	for i in range(0, d.size(), 4):
+		var k := Vector2i(d[i] >> 5, d[i + 2] >> 5)
+		if not looted[b].has(k): looted[b][k] = {}
+		looted[b][k][Vector3i(d[i], d[i + 1], d[i + 2])] = d[i + 3]
+		_loot_look(view.core(Data.planets[b].id), looted[b][k])
+	if just_now:
+		ents.burst(view.loc([d[0] + 0.5, d[1] + 0.9, d[2] + 0.5]), Color(1.0, 0.77, 0.42), 14)
+		sfx.play("chime", -10, 1.25)
+		sfx.play("wood", -4, 0.6)
 
 func _msg(k: String, d: Variant) -> void:
 	match k:
@@ -363,6 +391,11 @@ func _msg(k: String, d: Variant) -> void:
 			sfx.play("hurt")
 		"died": ui.tip({"fall": "You fell too far.", "air": "You ran out of air. A helmet and a tank help.", "animal": "Some animals fight back."}.get(d, "You woke up at your spawn point."))
 		"box": ui.open_box(d[0], d[1], d.size() > 2)
+		"looted": _looted(d[0], d[1], d.size() > 2)
+		"loot_reset":
+			for b in looted: # the closed look comes back
+				for col in looted[b]: for at in looted[b][col]: view.core(Data.planets[b].id).remote_block(at.x, at.y, at.z, Data.bid(Data.blocks[looted[b][col][at]].id.trim_suffix("_open")))
+			looted.clear()
 		"exchange": ui.open_exchange(d)
 		"tut": ui.set_tut(d)
 		"tut_done":
@@ -431,7 +464,17 @@ func land_name(p: Array) -> String:
 	var k := "%d:%d:%d" % [view.body, posmod(int(floor(p[0])), pl.width) >> 5, int(floor(p[2])) >> 5]
 	var cl: Dictionary = claims.get(k, {})
 	if cl.has("nation") and nations.has(cl.nation): return nations[cl.nation].name
-	return cl.name + "'s land" if cl.has("name") else ""
+	if cl.has("name"): return cl.name + "'s land"
+	return Places.at(view.body, int(floor(p[0])), int(floor(p[2]))).get("name", "")
+
+## Says why this block can't be broken here, before the hand even starts.
+func guarded(t: Dictionary) -> String:
+	if role == "admin" and creative(): return ""
+	if Data.blocks[t.id].get("use") == "loot": return "Loot chests can't be broken. Open them with [key:RMB]."
+	if view.body < 0: return ""
+	var p := Places.at(view.body, t.x, t.z)
+	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
+	return "%s is protected. Explore, loot and place torches here." % p.name
 
 func markers() -> Array:
 	var out := []

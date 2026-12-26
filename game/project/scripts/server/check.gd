@@ -12,7 +12,7 @@ func look(folder: String) -> Dictionary:
 	var s := Store.new()
 	if not s.open(folder, false): return {"ok": false, "code": s.problem.code, "message": s.problem.message}
 	var bad := []
-	var n := {"players": 0, "credits": 0, "items": 0, "columns": 0, "blocks": 0, "kept": 0, "kept_differs": 0, "things": {}}
+	var n := {"players": 0, "credits": 0, "items": 0, "columns": 0, "blocks": 0, "kept": 0, "kept_differs": 0, "loot": 0, "things": {}}
 	for r in s.db.query("PRAGMA integrity_check(3)"): if str(r.values()[0]) != "ok": bad.append(str(r.values()[0]))
 	for r in s.db.query("SELECT id, data FROM players"):
 		var d = str_to_var(r.data)
@@ -28,6 +28,11 @@ func look(folder: String) -> Dictionary:
 		else:
 			n.things[r.kind] = n.things.get(r.kind, 0) + 1
 			n.items += count_items(d.get("slots", [])) + count_items(d.get("cargo", []))
+	for r in s.db.query("SELECT player, chest, slots FROM loot"):
+		var d = str_to_var(r.slots)
+		if not d is Array: bad.append("what %s left in the loot chest %s can't be read" % [r.player, r.chest])
+		else: n.items += count_items(d)
+		n.loot += 1
 	var nums := {}
 	for r in s.db.query("SELECT num FROM block_ids"): nums[int(r.num)] = true
 	for r in s.db.query("SELECT body, cx, cz, data FROM chunks"):

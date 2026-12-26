@@ -20,6 +20,7 @@ static func soft(x: int, y: int, s: int, n: int) -> float: # tiling value noise,
 
 static func draw(l: Dictionary, s: int) -> Image:
 	if l.pattern.begins_with("st_") or l.id in ["exchange_terminal", "station_window"]: return StationArt.draw(l, s)
+	if l.pattern == "loot": return TexLoot.draw(l, s)
 	var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var c: Color = l.color
 	for y in 16:
