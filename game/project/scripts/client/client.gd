@@ -340,6 +340,8 @@ func quit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: quit()
+	elif what == NOTIFICATION_EXIT_TREE:
+		for s in [Beast, ToolArt, Avatar]: s.clear()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and ui.name_ == "" and not mouse_is_free and not "--windowed" in OS.get_cmdline_user_args(): ui.open("pause")
 
 # ------------------------------------------------------------------ server messages
@@ -491,6 +493,7 @@ func _msg(k: String, d: Variant) -> void:
 		"time": view.time = d
 		"log": ui.console_line(d)
 		"poof":
+			ents.fall(view.loc(d))
 			ents.burst(view.loc(d) + Vector3(0, 0.6, 0), Color(0.95, 0.9, 0.85), 16)
 			sfx.play("pop", 0, 0.6)
 		"kick":

@@ -10,6 +10,9 @@ func _ready() -> void:
 	elif "--check" in a: add_child(load("res://scripts/server/check.gd").new())
 	elif "--savetest" in a: add_child(load("res://scripts/savetest.gd").new())
 	elif "--lint" in a: add_child(load("res://scripts/lint.gd").new())
+	elif "--bake-tools" in a:
+		print("tools drawn: ", ToolArt.bake())
+		get_tree().quit()
 	elif "--crowdtest" in a: add_child(load("res://scripts/crowdtest.gd").new())
 	elif "--reel" in a: add_child(load("res://scripts/client/intro/render.gd").new())
 	elif "--loottest" in a: add_child(load("res://scripts/loottest.gd").new())
