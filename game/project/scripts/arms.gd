@@ -73,7 +73,7 @@ static func guard(held: Dictionary, off: Dictionary) -> Dictionary:
 	if off.get("arm", "") == "shield" and not two_hands(held): return {"block": float(off.block), "holds": float(off.holds), "shield": true, "heavy": off.get("heavy", false)}
 	var st := style(held)
 	return {"block": float(st.block), "holds": float(st.holds), "shield": false} if not held.is_empty() and st.block > 0 and melee(held) else {}
-static func two_hands(it: Dictionary) -> bool: return bow(it) or it.get("arm", "") in ["hammer", "rifle", "cannon"]
+static func two_hands(it: Dictionary) -> bool: return bow(it) or it.get("arm", "") in ["hammer", "blaster", "rifle", "cannon"]
 ## How fast somebody walks with this, 1 is normal.
 static func pace(held: Dictionary, off: Dictionary, bits: int) -> float:
 	var k := 1.0
@@ -91,6 +91,22 @@ static func toward(yaw: float, pitch: float) -> Vector3: return Vector3(-sin(yaw
 static func drawn(it: Dictionary, held: float) -> float: return clampf(held / float(it.get("draw", 1.0)), 0.0, 1.0)
 static func bow_speed(k: float) -> float: return 0.3 + 0.7 * k
 static func bow_hit(k: float) -> float: return 0.2 + 0.8 * k * k
+const BOW_LEAST := 0.15 ## a string pulled less than this only comes back
+const AIM_TIME := 0.18 ## seconds of aiming until a shot is exact
+## Things are thrown a little higher than one looks.
+static func thrown(yaw: float, pitch: float) -> Vector3: return toward(yaw, minf(pitch + 0.09 * cos(pitch), 1.56))
+## What a bow or blaster shoots next: the kind chosen, or else the first one there is. "": nothing.
+static func next_ammo(it: Dictionary, inv: Array, chosen: String, free := false) -> String:
+	if chosen in it.ammo and (free or Game.count_of(inv, chosen) > 0): return chosen
+	for a in it.ammo: if free or Game.count_of(inv, a) > 0: return a
+	return ""
+## The kind after this one that is in the bag, or the same.
+static func after(it: Dictionary, inv: Array, now: String, free := false) -> String:
+	var n: int = it.ammo.find(now)
+	for i in it.ammo.size():
+		var a: String = it.ammo[posmod(n + 1 + i, it.ammo.size())]
+		if free or Game.count_of(inv, a) > 0: return a
+	return now
 ## How much of the damage is left after this many blocks.
 static func faded(sh: Dictionary, dist: float) -> float: return 1.0 if not sh.has("near") else 1.0 - 0.5 * smoothstep(float(sh.near), float(sh.far), dist)
 ## The same small error on both sides: n counts this player's shots.

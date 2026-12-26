@@ -27,6 +27,7 @@ func shoot(b: int, from: Array, v: Vector3, what: String, by := {}, more := {}) 
 	var o := [floorf(from[0]), 0.0 if b >= 0 else floorf(from[1]), floorf(from[2])]
 	var sh := {"id": next, "b": b, "kind": what, "k": k, "by": by, "from": from, "o": o, "p0": Vector3(from[0] - o[0], from[1] - o[1], from[2] - o[2]), "v": v, "g": Arms.pull(k, b), "t": 0.0, "all": 0.0,
 		"hit": float(more.get("hit", by.get("hit", k.get("hit", 0)))), "item": more.get("item", k.get("item", "")), "near": [], "look": 0, "stop": INF, "wall": {}, "seen": []}
+	if more.has("free"): sh.free = true
 	next += 1
 	_aim(sh)
 	for p in s.players.values():

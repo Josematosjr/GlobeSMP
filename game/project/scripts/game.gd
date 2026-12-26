@@ -3,8 +3,8 @@ class_name Game
 
 const HOTBAR := 9
 const INV := 36 ## 0-8 hotbar, 9-35 bag
-const EQUIP := 39 ## 36 head, 37 body, 38 back
-const SLOT_OF := {"head": 36, "body": 37, "back": 38}
+const EQUIP := 40 ## 36 head, 37 body, 38 back, 39 the left arm: a shield
+const SLOT_OF := {"head": 36, "body": 37, "back": 38, "off": 39}
 const REACH := 6.0
 const EYE := 1.62
 const HEIGHT := 1.8
