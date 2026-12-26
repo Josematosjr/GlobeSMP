@@ -1124,7 +1124,8 @@ func act_drop(p: Dictionary, a: Array) -> void: # slot, count: put it on the gro
 	_moved(p, i, i, it[0], n)
 
 # ------------------------------------------------------------------ blocks
-func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, handy := false) -> bool:
+## `fine`: this change is one that a protected place allows, see Places.may_put() and Places.may_take().
+func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, fine := false) -> bool:
 	if p.mode == "creative" and p.role == "admin": return true
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind == "station":
@@ -1134,13 +1135,25 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false, handy := f
 		if not quiet: tell(p, "Near your pod you can place a workbench, a furnace and torches. Build at least 24 blocks away." if p.tut >= 0 else "Crash sites are protected. Build at least 24 blocks away.", "#ffd27a")
 		return false
 	var place := Places.at(b, x, z)
-	if not place.is_empty() and not handy and not nations.claimed(b, x, z): # land claimed before the place was added stays its owner's
-		if not quiet: tell(p, "%s is protected. You can explore, loot and place torches here." % place.name, "#ffd27a")
+	if not place.is_empty() and not fine and not nations.claimed(b, x, z): # land claimed before the place was added stays its owner's
+		if not quiet: tell(p, Places.KEEP % place.name, "#ffd27a")
 		return false
 	if not nations.may_build(p, b, x, z):
 		if not quiet: tell(p, "This land belongs to %s." % nations.owner_name(b, x, z), "#ffd27a")
 		return false
 	return true
+
+## May this player put this block here, or take this one away? Every feature that changes blocks for a player asks one of these.
+func may_place(p: Dictionary, x: int, y: int, z: int, id: int, quiet := false) -> bool:
+	if allowed(p, "place", x, y, z, id): return true
+	var w := world(p.b)
+	if not can_build(p, p.b, x, z, quiet, Places.may_put(w, x, y, z, id)): return false
+	if Places.at(p.b, x, z).is_empty() or nations.claimed(p.b, x, z) or (p.mode == "creative" and p.role == "admin"): return true
+	var no := Places.in_the_way(w, x, y, z, id)
+	if no != "" and not quiet: tell(p, no, "#ffd27a")
+	return no == ""
+func may_break(p: Dictionary, x: int, y: int, z: int, id: int, quiet := false) -> bool:
+	return allowed(p, "break", x, y, z, id) or can_build(p, p.b, x, z, quiet, Places.may_take(world(p.b), x, y, z))
 
 func part(id: String) -> ServerPart: return parts.filter(func(q): return q.name == id)[0]
 
@@ -1232,6 +1245,15 @@ func look_into(p: Dictionary, key: String) -> void:
 		if was != "": q.closed(p, was)
 		if key != "": q.opened(p, key)
 
+## A block that a player took away is gone. In a protected place the wild plant or the water comes back that it stood in.
+func gone(b: int, x: int, y: int, z: int, id: int) -> void:
+	set_block(b, x, y, z, Data.after(id))
+	if not Places.at(b, x, z).is_empty() and not nations.claimed(b, x, z) and Places.open(world(b).origin(x, y, z)):
+		var ch := world(b).restore(PackedInt32Array([x, y, z]))
+		if ch.is_empty(): return
+		lights.changed(b, ch[0], ch[2], ch[3])
+		send_blocks(b, ch)
+
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
 	if id >= 0: Net._s_blocks.rpc_id(p.peer, p.b, PackedInt32Array([x, y, z, id]))
@@ -1249,13 +1271,13 @@ func act_break(p: Dictionary, a: Array) -> void:
 	# Leaky bucket: honest lag is fine, breaking faster than the tool allows is not.
 	p.burst = maxf(0.0, p.burst - (now - p.brk) / 1000.0) + t * 0.85
 	p.brk = now
-	if t == INF or p.burst > t * 0.85 + 0.6 or not reach_ok(p, x, y, z) or (bl.get("admin", false) and p.role != "admin") or not (allowed(p, "break", x, y, z, id) or can_build(p, p.b, x, z, false, Places.may_take(w, x, y, z))):
+	if t == INF or p.burst > t * 0.85 + 0.6 or not reach_ok(p, x, y, z) or (bl.get("admin", false) and p.role != "admin") or not may_break(p, x, y, z, id):
 		p.burst = minf(p.burst, 2.0)
 		undo(p, x, y, z)
 		return
 	var pl: Dictionary = Data.planets[p.b]
 	var key := "%d:%d:%d:%d" % [p.b, posmod(x, pl.width), y, z]
-	set_block(p.b, x, y, z, Data.after(id))
+	gone(p.b, x, y, z, id)
 	wear(p)
 	if boxes.has(key):
 		for s in boxes[key].slots: if s: give(p, s[0], s[1], s[2])
@@ -1283,7 +1305,7 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 	var w := near_world(p, x, y, z)
 	var old := w.get_block(x, y, z)
 	var id := Data.turned(Data.bid(it.get("places")), int(a[3]) if a.size() > 3 else 0)
-	if id == 0 or old < 0 or y < 1 or y > 254 or Data.fills(old) or not reach_ok(p, x, y, z) or (Data.blocks[id].get("admin", false) and p.role != "admin") or not (allowed(p, "place", x, y, z, id) or can_build(p, p.b, x, z, false, Data.blocks[id].id in Places.HANDY)):
+	if id == 0 or old < 0 or y < 1 or y > 254 or Data.fills(old) or not reach_ok(p, x, y, z) or (Data.blocks[id].get("admin", false) and p.role != "admin") or not may_place(p, x, y, z, id):
 		undo(p, x, y, z)
 		return
 	var bl: Dictionary = Data.blocks[id]

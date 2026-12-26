@@ -22,7 +22,8 @@ t home ./test_home.sh & f=$!
 wait $a || bad=1; wait $b || bad=1; wait $d || bad=1; wait $e || bad=1; wait $f || bad=1
 t camp ./test_camp.sh & a=$!
 t camp-oruna env PORT=24935 ./test_camp.sh oruna & c=$!
+t build ./test_build.sh & e=$!
 t starter timeout 200 $G --headless --path ../project -- --selftest starter & b=$!
 t garage ./test_garage.sh & d=$!
-wait $c || bad=1; wait $a || bad=1; wait $b || bad=1; wait $d || bad=1
+wait $e || bad=1; wait $c || bad=1; wait $a || bad=1; wait $b || bad=1; wait $d || bad=1
 exit $bad

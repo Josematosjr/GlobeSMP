@@ -245,7 +245,7 @@ func broken(p: Dictionary, x: int, y: int, z: int, id: int, held: Dictionary) ->
 	var free: bool = p.mode == "creative"
 	var logs: PackedInt32Array = w.falling_logs(x, y, z, id)
 	for i in range(0, logs.size(), 3):
-		if not (s.allowed(p, "break", logs[i], logs[i + 1], logs[i + 2], id) or s.can_build(p, p.b, logs[i], logs[i + 2], true)): continue
+		if not s.may_break(p, logs[i], logs[i + 1], logs[i + 2], id, true): continue
 		fall.append_array(logs.slice(i, i + 3))
 		if not free: for d in s.loot_of(p, id, held): got[d[0]] = got.get(d[0], 0) + d[1]
 	if not fall.is_empty():
@@ -276,7 +276,7 @@ func _fade(id: String) -> void:
 	while not back and now.size() < n and not f.list.is_empty():
 		var i: int = f.list.size() - 3
 		var leaf := w.get_block(f.list[i], f.list[i + 1], f.list[i + 2])
-		if leaf > 0 and Farm.is_leaf(Data.blocks[leaf]) and w.natural(f.list[i], f.list[i + 1], f.list[i + 2]) and not _guarded(f.b, f.list[i], f.list[i + 2]):
+		if leaf > 0 and Farm.is_leaf(Data.blocks[leaf]) and w.natural(f.list[i], f.list[i + 1], f.list[i + 2]) and not _guarded(w, f.b, f.list[i], f.list[i + 1], f.list[i + 2]):
 			now.append_array(f.list.slice(i))
 			kinds_.append(leaf)
 		f.list.resize(i)
@@ -288,7 +288,8 @@ func _fade(id: String) -> void:
 	if back or f.list.is_empty(): fades.erase(id)
 	s.mark("fade", id)
 
-func _guarded(b: int, x: int, z: int) -> bool: return not Places.at(b, x, z).is_empty()
+## Leaves that belong to a protected place stay. Those of a tree that people planted there fade.
+func _guarded(w: GlobeWorld, b: int, x: int, y: int, z: int) -> bool: return not Places.at(b, x, z).is_empty() and not s.nations.claimed(b, x, z) and not Places.may_take(w, x, y, z)
 
 ## Leaves that fade drop what they would give by hand. The sapling is always the tree's own.
 func _leaf_loot(p: Dictionary, leaf: int, log_: int) -> void:
@@ -315,6 +316,7 @@ func _tree(b: int, x: int, y: int, z: int, t: Dictionary, c: Dictionary) -> floa
 			if not land.has(k): land[k] = _may_grow(b, x, z, at.x, at.z)
 			var old := w.get_block(at.x, at.y, at.z)
 			var free: bool = land[k] and old >= 0 and (old == 0 or (Data.blocks[old].shape == "cross" and (at == Vector3i(x, y, z) or not Farm.grows(Data.blocks[old]))) or (wood and Farm.is_leaf(Data.blocks[old])))
+			if free and not Places.at(b, at.x, at.z).is_empty() and not Places.may_put(w, at.x, at.y, at.z, shape[i + 3]): free = false # around what belongs to a protected place
 			if free and wood and _somebody(b, at): return 4.0
 			if free: out.append_array([at.x, at.y, at.z, shape[i + 3]])
 			elif wood: room = false
@@ -329,7 +331,7 @@ func _tree(b: int, x: int, y: int, z: int, t: Dictionary, c: Dictionary) -> floa
 	return minf(60.0 * c.tries, 600.0)
 
 func _may_grow(b: int, x: int, z: int, tx: int, tz: int) -> bool:
-	if Places.near_site(b, tx, tz, 24) or not Places.at(b, tx, tz).is_empty(): return false
+	if Places.near_site(b, tx, tz, 24): return false
 	return not s.nations.claimed(b, tx, tz) or (s.nations.claimed(b, x, z) and s.nations.owner_name(b, x, z) == s.nations.owner_name(b, tx, tz))
 
 func _somebody(b: int, at: Vector3i) -> bool:

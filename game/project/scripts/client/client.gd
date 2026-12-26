@@ -590,7 +590,7 @@ func guarded(t: Dictionary) -> String:
 		if Places.near_site(view.body, t.x, t.z, 5) and Data.fills(t.id) and Data.blocks[t.id].get("tool") != "axe": return "The ground under your pod has to stay. Dig a few steps further."
 	var p := Places.at(view.body, t.x, t.z)
 	if p.is_empty() or claims.has("%d:%d:%d" % [view.body, posmod(int(t.x), Data.planets[view.body].width) >> 5, int(t.z) >> 5]) or Places.may_take(view.here(), t.x, t.y, t.z): return ""
-	return "%s is protected. Explore, loot and place torches here." % p.name
+	return Places.KEEP % p.name
 
 func markers() -> Array:
 	var out := []
