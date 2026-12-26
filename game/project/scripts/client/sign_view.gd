@@ -47,6 +47,10 @@ func open(client, d: Array) -> void:
 	cc.set_anchors_preset(PRESET_FULL_RECT)
 	cc.add_child(p)
 	add_child(cc)
+	var letters: Control = c.controls.pointer.typing # with a controller: the board moves up, so its lines stay above the letters
+	var up := func(): cc.offset_bottom = -maxf(0, size.y - p.size.y - 32) if letters.visible else 0.0
+	letters.visibility_changed.connect(up)
+	tree_exited.connect(func(): letters.visibility_changed.disconnect(up))
 	tree_exited.connect(func(): if c.state == "play" and not _lost: Net.act("sign_write", [words()]))
 	_go.call_deferred(0)
 
