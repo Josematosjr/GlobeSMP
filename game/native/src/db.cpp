@@ -11,8 +11,10 @@ bool GlobeDB::open(const String &path) {
 	if (sqlite3_open(path.utf8().get_data(), &db) != SQLITE_OK) { err = sqlite3_errmsg(db); close(); return false; }
 	return exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;");
 }
+bool GlobeDB::in_transaction() const { return db && !sqlite3_get_autocommit(db); }
 bool GlobeDB::exec(const String &sql) {
 	err = "";
+	if (!db) { err = "the save is not open"; return false; }
 	char *e = nullptr;
 	if (sqlite3_exec(db, sql.utf8().get_data(), nullptr, nullptr, &e) != SQLITE_OK) {
 		err = e ? e : "error"; sqlite3_free(e);
@@ -24,6 +26,7 @@ bool GlobeDB::exec(const String &sql) {
 Array GlobeDB::query(const String &sql, const Array &args) {
 	Array out;
 	err = "";
+	if (!db) { err = "the save is not open"; return out; }
 	sqlite3_stmt *st = nullptr;
 	CharString cs = sql.utf8();
 	if (sqlite3_prepare_v2(db, cs.get_data(), -1, &st, nullptr) != SQLITE_OK) { err = sqlite3_errmsg(db); UtilityFunctions::push_error("db: ", err, " in ", sql); return out; }
@@ -62,5 +65,6 @@ void GlobeDB::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("exec", "sql"), &GlobeDB::exec);
 	ClassDB::bind_method(D_METHOD("query", "sql", "args"), &GlobeDB::query, DEFVAL(Array()));
 	ClassDB::bind_method(D_METHOD("error"), &GlobeDB::error);
+	ClassDB::bind_method(D_METHOD("in_transaction"), &GlobeDB::in_transaction);
 }
 }

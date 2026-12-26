@@ -1,16 +1,19 @@
 extends Node
 ## The dedicated server. It owns the world, the players' things, nations and money, and saves by itself.
 
-const SAVE_EVERY := 30.0
+const SAVE_EVERY := 2.0 ## a sudden stop loses at most this many seconds
 const VIEW := 3 ## columns kept loaded around each player on the server
-const SEND_VIEW := 22 ## columns around a player whose edits they are sent
+const SEND_VIEW := 25 ## columns around a player whose edits they are sent
 
 var store := Store.new()
 var nations: Nations
+var friends: Friends
 var commands: Commands
 var backend: Backend
 var yard: ShipServer ## ships: placing, calling, boarding
 var worlds: Array = [] ## by planet index, made on first visit
+var versions := [] ## by planet index: {column: how often it changed}. Players hold the version they were last sent.
+var changes := 0 ## all changes so far
 var players := {} ## peer -> player
 var by_id := {} ## player id -> player, only those online
 var ships := {}
@@ -18,6 +21,12 @@ var boxes := {} ## "body:x:y:z" -> chest, furnace
 var beasts := {} ## planet index -> {id: animal}
 var crops := {} ## "body:x:y:z" -> unix time when grown
 var dirty := {} ## [kind, id] pairs to save, as "kind|id"
+var unsaved := {} ## [planet index, column] changed since the last save that worked
+var late := {} ## player id -> players who left and are not on the disk yet
+var ledger := [] ## payments since the last save that worked
+var save_fails := 0 ## in a row
+var save_again := 0 ## when to try again after a failed save
+var saved_at := 0 ## when the last save worked
 var time := 300.0
 var next_id := 1
 var dev := true
@@ -29,6 +38,8 @@ var stdin_thread: Thread
 var stdin_lines: Array = []
 var stdin_lock := Mutex.new()
 var closing := false
+var managed := false ## started by the server program (server/), which makes the backups and stops us by closing stdin
+var land: Land
 var until_empty := false
 var alone := 0
 var visited := false
@@ -44,20 +55,30 @@ func _ready() -> void:
 	var folder := Main.arg("--data", beside if FileAccess.file_exists(beside.path_join("world.db")) else OS.get_user_data_dir().path_join("server").path_join(id))
 	max_players = int(Main.arg("--max-players", "40"))
 	if Main.arg("--admin") != "": admins.append(Main.arg("--admin").to_lower())
-	if not store.open(folder):
-		say("Could not open the save in %s" % folder)
-		get_tree().quit(1)
+	managed = "--managed" in OS.get_cmdline_user_args()
+	if not store.open(folder, not managed):
+		say("Could not open the save in %s. %s" % [folder, store.problem.message])
+		print("GLOBE-ERROR " + JSON.stringify(store.problem))
+		get_tree().quit(3)
 		return
+	for n in store.notes: say(n)
+	land = store.land
+	saved_at = int(Time.get_unix_time_from_system())
 	worlds.resize(Data.planets.size())
+	for i in worlds.size(): versions.append({})
 	time = float(store.meta("time", "300"))
 	next_id = int(store.meta("next_id", "1"))
-	var gen := int(store.meta("worldgen", str(Data.WORLDGEN)))
-	if gen != Data.WORLDGEN: say("Warning: this world was made with terrain version %d, this server uses %d." % [gen, Data.WORLDGEN])
-	store.set_meta_value("worldgen", str(gen))
 	ships = store.things("ship")
+	for s in ships.values(): # nobody is aboard yet, also when the last stop was sudden
+		s.pilot = 0
+		s.crew = []
+		if s.b < 0:
+			s.b = Data.planet_index["meridian"]
+			s.pos = [220.0, 101.2, 128.0]
 	boxes = store.things("box")
 	for k in store.things("crop"): crops[k] = store.things("crop")[k].at
 	nations = Nations.new(self)
+	friends = Friends.new(self)
 	commands = Commands.new(self)
 	yard = ShipServer.new(self)
 	backend = Backend.new()
@@ -74,17 +95,20 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_leave)
 	say("Globe server %s ready on port %d, %s, saving to %s" % [Data.VERSION, port, "local names" if dev else "launcher sign-in", folder])
 	until_empty = "--until-empty" in OS.get_cmdline_user_args()
-	if "--stdin" in OS.get_cmdline_user_args():
+	if managed or "--stdin" in OS.get_cmdline_user_args():
 		stdin_thread = Thread.new()
 		stdin_thread.start(_read_stdin)
 
 func _read_stdin() -> void:
 	while not closing:
 		var l := OS.read_string_from_stdin(1024)
-		if l == "": break
+		if l == "":
+			if managed: stop.call_deferred()
+			break
 		stdin_lock.lock()
 		stdin_lines.append(l.strip_edges())
 		stdin_lock.unlock()
+		if l.strip_edges() == "stop" and not managed: break # waiting for another line would keep the program from ending
 
 func say(t: String) -> void:
 	var line := "[%s] %s" % [Time.get_time_string_from_system(), t]
@@ -100,13 +124,18 @@ func _notification(what: int) -> void:
 func stop() -> void:
 	if closing: return
 	closing = true
+	land.step(self, 2000)
 	save_all(true)
-	for p in players.values(): send(p, "kick", "The server is closing. Your progress is saved.")
-	say("Saved. Goodbye.")
+	for i in 5: # a full disk may just need a moment
+		if save_fails == 0: break
+		await get_tree().create_timer(2.0).timeout
+		save_all(true)
+	for p in players.values(): send(p, "kick", "The server is closing. Your progress is saved." if save_fails == 0 else "The server is closing.")
+	say("Saved. Goodbye." if save_fails == 0 else "Closing WITHOUT saving the changes since %s: %s" % [Time.get_datetime_string_from_unix_time(saved_at, true), store.trouble])
 	await get_tree().create_timer(0.4).timeout
 	Net.leave()
 	store.db.close()
-	get_tree().quit()
+	get_tree().quit(0 if save_fails == 0 else 6)
 
 # ------------------------------------------------------------------ sending
 func send(p: Dictionary, kind: String, data: Variant = null) -> void:
@@ -126,6 +155,8 @@ func world(b: int) -> GlobeWorld:
 		var w := Data.make_world(id)
 		for r in store.db.query("SELECT cx, cz, data FROM chunks WHERE body=?", [id]):
 			w.apply_edits(int(r.cx), int(r.cz), (r.data as PackedByteArray).to_int32_array(), true)
+			versions[b][Vector2i(int(r.cx), int(r.cz))] = 1
+		land.load_into(w, id)
 		worlds[b] = w
 		beasts[b] = {}
 	return worlds[b]
@@ -136,19 +167,30 @@ func new_id() -> String:
 	return str(next_id)
 
 # ------------------------------------------------------------------ saving
-func save_all(everything := false) -> void:
+## Everything goes to the disk in one step or not at all. If it fails (a full disk, say), all of it stays in
+## memory and is tried again, so nothing is half saved or forgotten.
+func save_all(everything := false) -> bool:
+	if not everything and Time.get_ticks_msec() < save_again: return false
 	var t0 := Time.get_ticks_usec()
-	var n := 0
-	store.db.exec("BEGIN")
 	for b in worlds.size():
 		if worlds[b] == null: continue
 		var d: PackedInt32Array = worlds[b].take_dirty()
-		for i in range(0, d.size(), 2):
-			var e: PackedInt32Array = worlds[b].get_edits(d[i], d[i + 1], true)
-			if e.is_empty(): store.db.query("DELETE FROM chunks WHERE body=? AND cx=? AND cz=?", [Data.planets[b].id, d[i], d[i + 1]])
-			else: store.db.query("INSERT INTO chunks VALUES(?,?,?,?) ON CONFLICT(body,cx,cz) DO UPDATE SET data=excluded.data", [Data.planets[b].id, d[i], d[i + 1], e.to_byte_array()])
-			n += 1
-	for p in players.values(): if p.ready and (everything or p.dirty): save_player(p)
+		for i in range(0, d.size(), 2): unsaved[[b, Vector2i(d[i], d[i + 1])]] = true
+	store.begin()
+	for u in unsaved:
+		var w: GlobeWorld = worlds[u[0]]
+		var body: String = Data.planets[u[0]].id
+		var k: Vector2i = u[1]
+		var e := w.get_edits(k.x, k.y, true)
+		if e.is_empty(): store.write("DELETE FROM chunks WHERE body=? AND cx=? AND cz=?", [body, k.x, k.y])
+		else:
+			store.write("INSERT INTO chunks VALUES(?,?,?,?) ON CONFLICT(body,cx,cz) DO UPDATE SET data=excluded.data", [body, k.x, k.y, e.to_byte_array()])
+			land.save_column(w, body, k)
+	land.save_fresh()
+	var now := Time.get_ticks_msec()
+	var who := players.values().filter(func(p): return p.ready and (everything or p.dirty or (p.moved and now - p.wrote > MOVED_EVERY)))
+	who.append_array(late.values())
+	for p in who: save_player(p)
 	for k in dirty:
 		var kind: String = k.get_slice("|", 0)
 		var id: String = k.get_slice("|", 1)
@@ -158,30 +200,57 @@ func save_all(everything := false) -> void:
 			"box": v = boxes.get(id)
 			"crop": v = {"at": crops[id]} if crops.has(id) else null
 			"nation": v = nations.all.get(id)
+			"friend": v = friends.all.get(id)
 			"claim": v = nations.claims.get(id)
 		if v == null: store.drop(kind, id)
 		else: store.put(kind, id, v)
-		n += 1
-	dirty.clear()
+	for l in ledger: store.write("INSERT INTO ledger(at, src, dst, amount, why) VALUES(?,?,?,?,?)", l)
 	store.set_meta_value("time", str(time))
 	store.set_meta_value("next_id", str(next_id))
-	store.db.exec("COMMIT")
-	if n > 0: say("Autosave: %d changed parts in %.1f ms" % [n, (Time.get_ticks_usec() - t0) / 1000.0])
+	if not store.commit():
+		_save_failed()
+		return false
+	var n := unsaved.size() + dirty.size()
+	land.saved(unsaved.keys().map(func(u): return [Data.planets[u[0]].id, u[1]]))
+	unsaved.clear()
+	dirty.clear()
+	late.clear()
+	ledger.clear()
+	for p in who:
+		p.dirty = false
+		p.moved = false
+		p.wrote = now
+	saved_at = int(Time.get_unix_time_from_system())
+	if save_fails > 0:
+		save_fails = 0
+		_alarm("Saving works again. Everything is saved.")
+	if n > 40 or Time.get_ticks_usec() - t0 > 50000: say("Autosave: %d changed parts in %.1f ms" % [n, (Time.get_ticks_usec() - t0) / 1000.0])
+	return true
 
-const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship", "recall"]
+func _save_failed() -> void:
+	save_fails += 1
+	save_again = Time.get_ticks_msec() + 5000
+	if save_fails == 1 or save_fails % 60 == 0:
+		_alarm("The server can't save right now (%s). New progress is only in memory until this is fixed. Is the disk full?" % store.trouble)
+
+func _alarm(text: String) -> void:
+	say(text)
+	for p in players.values(): if p.ready and p.role == "admin": tell(p, text, "#ffb4a8")
+
+const MOVED_EVERY := 15000 ## where somebody walked is worth less than what they own, and costs as much to save
+const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "credits", "tut", "tut_n", "mode", "spawn", "nation", "skin", "disc", "seen", "started", "day", "sold", "played", "site", "ship", "ground", "recall"]
 func save_player(p: Dictionary) -> void:
 	var d := {}
 	for k in KEEP: d[k] = p[k]
-	store.db.query("INSERT INTO players VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, data=excluded.data, updated=excluded.updated", [p.id, p.name, var_to_str(d), int(Time.get_unix_time_from_system())])
-	p.dirty = false
+	store.write("INSERT INTO players VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, data=excluded.data, updated=excluded.updated", [p.id, p.name, var_to_str(d), int(Time.get_unix_time_from_system())])
 
 func fresh_player() -> Dictionary:
 	var inv := []
 	inv.resize(Game.EQUIP)
 	return {"id": "", "name": "", "role": "player", "b": 0, "pos": [0.0, 200.0, 0.0], "yaw": 0.0, "hp": 20.0, "food": 20.0, "inv": inv, "credits": int(Data.rules.starting_credits),
-		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "",
+		"tut": 0, "tut_n": 0, "mode": "survival", "spawn": {}, "nation": "", "skin": PackedByteArray(), "disc": {}, "seen": {}, "started": false, "day": 0, "sold": 0, "played": 0.0, "site": -1, "ship": "", "ground": Land.current(),
 		# not saved
-		"peer": 0, "ready": false, "dirty": true, "pitch": 0.0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0}
+		"peer": 0, "ready": false, "dirty": true, "moved": false, "wrote": 0, "land": {}, "land_at": [], "pitch": 0.0, "anim": 0, "slot": 0, "veh": "", "q": [0.0, 0.0, 0.0, 1.0], "air": 1.0, "box": "", "seq": 0, "last": 0, "brk": 0, "sent": {}, "sent_at": [], "inv_dirty": true, "stat_dirty": true, "fly": false, "hurt": 0, "console": false, "burst": 0.0, "recall": 0}
 
 # ------------------------------------------------------------------ joining
 func _on_join(peer: int) -> void:
@@ -224,10 +293,21 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	if not ban.is_empty():
 		refuse(p, "You are banned: %s" % ban[0].reason)
 		return
-	var rows := store.db.query("SELECT data FROM players WHERE id=?", [who.player_id])
-	if not rows.is_empty():
-		var d: Dictionary = str_to_var(rows[0].data)
-		for k in d: p[k] = d[k]
+	if late.has(who.player_id): # they left a moment ago and could not be saved yet
+		for k in KEEP: p[k] = late[who.player_id][k]
+		late.erase(who.player_id)
+	else:
+		var rows := store.db.query("SELECT data FROM players WHERE id=?", [who.player_id])
+		if not rows.is_empty():
+			var d = str_to_var(rows[0].data)
+			if not d is Dictionary: # never write a new player over it
+				refuse(p, "Your saved progress can't be read. It is still there: ask the server's owner to bring back a backup.")
+				return
+			p.ground = "" # saved before this was written down
+			for k in d: p[k] = d[k]
+		elif store.db.error() != "":
+			refuse(p, "The server can't read its save right now. Try again in a minute.")
+			return
 	p.id = who.player_id
 	p.name = who.username
 	if who.role == "admin": p.role = "admin"
@@ -235,18 +315,53 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 	var skin = a.get("skin")
 	if skin is PackedByteArray and skin.size() > 0: set_skin(p, skin)
 	by_id[p.id] = p
+	settle(p)
 	p.ready = true
 	p.last = Time.get_ticks_msec()
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
 		"skin": p.skin, "disc": p.disc, "seen": p.seen, "ships": ships, "nations": nations.public_all(), "claims": nations.claims, "seq": p.seq, "dev": dev})
+	if p.b >= 0: land.send_to(p, world(p.b))
 	for q in players.values():
 		if q.ready and q.peer != p.peer:
 			send(p, "who", card(q))
 			send(q, "who", card(p))
 	for id in yard.ferries: send(p, "ferry", yard.ferries[id])
+	send(p, "friends", friends.list(p))
 	tut_push(p)
 	announce("%s joined" % p.name, "#8fd3ff")
+
+## Puts a returning player somewhere they can stand, if the place where they left is gone.
+func settle(p: Dictionary) -> void:
+	if not p.started: return
+	if p.b < 0: # the server stopped suddenly while they were in space
+		p.b = Data.planet_index["meridian"]
+		p.pos = STATION_ARRIVAL.duplicate()
+	elif p.b >= Data.planets.size(): return
+	elif Data.planets[p.b].kind == "station":
+		var w := world(p.b)
+		var x := int(floor(p.pos[0]))
+		var z := int(floor(p.pos[2]))
+		w.ensure(x >> 5, z >> 5)
+		var stands := false
+		for y in range(int(p.pos[1]) - 6, int(p.pos[1]) + 1): if w.get_block(x, y, z) > 0 and Data.blocks[w.get_block(x, y, z)].solid: stands = true
+		if not stands or _stuck(w, p): p.pos = STATION_ARRIVAL.duplicate()
+	elif p.ground != Land.current():
+		var w := world(p.b)
+		var k := Vector2i(int(floor(p.pos[0])) >> 5, int(floor(p.pos[2])) >> 5)
+		if not land.have[Data.planets[p.b].id].has(k) or _stuck(w, p): p.pos[1] = ground(p.b, p.pos[0], p.pos[2])
+	var s: Dictionary = ships.get(p.ship, {})
+	if p.ground != Land.current() and not s.is_empty() and s.pilot == 0 and Data.planets[s.b].kind != "station" and not land.have[Data.planets[s.b].id].has(Vector2i(int(floor(s.pos[0])) >> 5, int(floor(s.pos[2])) >> 5)):
+		s.pos[1] = ground(s.b, s.pos[0], s.pos[2]) + 0.1
+		mark("ship", s.id)
+	p.ground = Land.current()
+
+const STATION_ARRIVAL := [128.5, 101.0, 140.5]
+func _stuck(w: GlobeWorld, p: Dictionary) -> bool:
+	for dz in [-1, 0, 1]: for dx in [-1, 0, 1]: w.ensure((int(floor(p.pos[0])) + dx) >> 5, clampi(int(floor(p.pos[2])) + dz, 0, Data.planets[p.b].depth - 1) >> 5)
+	var ox := int(floor(p.pos[0]))
+	var oz := int(floor(p.pos[2]))
+	return w.overlaps(ox, oz, Vector3(p.pos[0] - ox, p.pos[1] + 0.05, p.pos[2] - oz), 0.29, 1.7)
 
 func card(p: Dictionary) -> Dictionary:
 	return {"peer": p.peer, "id": p.id, "name": p.name, "skin": p.skin, "tag": nations.tag_of(p), "head": p.inv[36][0] if p.inv[36] else "", "body": p.inv[37][0] if p.inv[37] else "", "back": p.inv[38][0] if p.inv[38] else ""}
@@ -266,7 +381,8 @@ func _on_leave(peer: int) -> void:
 	p.ready = false
 	leave_ship(p)
 	if by_id.get(p.id) == p: by_id.erase(p.id)
-	save_player(p)
+	late[p.id] = p
+	save_all()
 	backend.summary(p)
 	broadcast("gone", peer)
 	announce("%s left" % p.name, "#8fa3b8")
@@ -304,7 +420,6 @@ func teleport(p: Dictionary, b: int, pos: Array) -> void:
 	p.b = b
 	p.pos = pos.duplicate()
 	p.seq += 1
-	p.sent.clear()
 	p.dirty = true
 	send(p, "tp", {"b": b, "pos": pos, "seq": p.seq})
 
@@ -329,6 +444,7 @@ func _process(dt: float) -> void:
 		acc.state = 0.0
 		_send_states()
 	if acc.tick >= 0.2:
+		land.step(self)
 		_tick(acc.tick)
 		acc.tick = 0.0
 	if acc.half >= 0.5:
@@ -341,6 +457,7 @@ func _process(dt: float) -> void:
 			if alone > (6 if visited else 90): stop()
 			visited = visited or not by_id.is_empty()
 		_views()
+		friends.tell_places()
 	if acc.save >= SAVE_EVERY:
 		acc.save = 0.0
 		save_all()
@@ -349,7 +466,7 @@ func _process(dt: float) -> void:
 		_regrow()
 	if acc.day >= 6 * 3600.0:
 		acc.day = 0.0
-		store.backup("auto")
+		if not managed and store.backup("auto") == "": _alarm("The automatic backup failed. Is the disk full?")
 	for p in players.values():
 		if not p.ready: continue
 		if p.inv_dirty:
@@ -387,21 +504,63 @@ func _tick(dt: float) -> void:
 		_animals(b, dt)
 	yard.tick()
 
-func send_blocks(b: int, ch: PackedInt32Array, skip := 0) -> void:
+## Tells everyone who is near about changed blocks. Whoever is far away or on another planet is sent the
+## whole column when they come close: their version of it is out of date. The one who made the change hears it
+## too: they already show it, but somebody else's news may have crossed it on the way.
+func send_blocks(b: int, ch: PackedInt32Array) -> void:
 	if ch.is_empty(): return
 	var pl: Dictionary = Data.planets[b]
+	var touched := {}
+	for i in range(0, ch.size(), 4): touched[Vector2i(ch[i] >> 5, ch[i + 2] >> 5)] = true
+	var was := {}
+	for k in touched:
+		was[k] = versions[b].get(k, 0)
+		versions[b][k] = was[k] + 1
+	changes += 1
 	for p in players.values():
-		if not p.ready or p.b != b or p.peer == skip: continue
+		if not p.ready: continue
+		var current := {}
+		for k in touched:
+			var got: int = p.sent.get([b, k], 0)
+			if p.b == b and got == was[k] and absf(Space.wrap_dx(pl, k.x * 32.0 + 16 - p.pos[0])) < (SEND_VIEW + 1) * 32 and absf(k.y * 32.0 + 16 - p.pos[2]) < (SEND_VIEW + 1) * 32:
+				current[k] = true
+				p.sent[[b, k]] = was[k] + 1
+		if current.is_empty(): continue
 		var mine := PackedInt32Array()
 		for i in range(0, ch.size(), 4):
-			if absf(Space.wrap_dx(pl, ch[i] - p.pos[0])) < (SEND_VIEW + 1) * 32 and absf(ch[i + 2] - p.pos[2]) < (SEND_VIEW + 1) * 32: mine.append_array(ch.slice(i, i + 4))
+			var k := Vector2i(ch[i] >> 5, ch[i + 2] >> 5)
+			if current.has(k): mine.append_array(ch.slice(i, i + 4))
 		if not mine.is_empty(): Net._s_blocks.rpc_id(p.peer, b, mine)
 
-func set_block(b: int, x: int, y: int, z: int, id: int, skip := 0) -> bool:
+## Sends the changed columns around a player that they don't have in the latest version.
+func _send_columns(p: Dictionary, b: int, w: GlobeWorld) -> void:
+	var cx := int(floor(p.pos[0])) >> 5
+	var cz := int(floor(p.pos[2])) >> 5
+	var key := [b, cx, cz, changes]
+	if p.sent_at == key: return
+	p.sent_at = key
+	var pl: Dictionary = Data.planets[b]
+	var nc: int = pl.width / 32
+	var v: Dictionary = versions[b]
+	var close := []
+	if v.size() < 2000:
+		for k in v:
+			if absi(k.y - cz) <= SEND_VIEW and absi(posmod(k.x - cx + nc / 2, nc) - nc / 2) <= SEND_VIEW: close.append(k)
+	else:
+		for z in range(cz - SEND_VIEW, cz + SEND_VIEW + 1):
+			for x in range(cx - SEND_VIEW, cx + SEND_VIEW + 1):
+				var k := Vector2i(posmod(x, nc), z)
+				if v.has(k): close.append(k)
+	for k in close:
+		if p.sent.get([b, k], 0) == v[k]: continue
+		p.sent[[b, k]] = v[k]
+		Net._s_column.rpc_id(p.peer, b, k.x, k.y, w.get_edits(k.x, k.y, false))
+
+func set_block(b: int, x: int, y: int, z: int, id: int) -> bool:
 	if not world(b).set_block(x, y, z, id): return false
 	var pl: Dictionary = Data.planets[b]
 	if pl.kind != "station": x = posmod(x, pl.width)
-	send_blocks(b, PackedInt32Array([x, y, z, id]), skip)
+	send_blocks(b, PackedInt32Array([x, y, z, id]))
 	yard.changed(b, x, y, z, id)
 	var key := "%d:%d:%d:%d" % [b, x, y, z]
 	if crops.has(key):
@@ -429,16 +588,8 @@ func _views() -> void:
 				for x in range(cx - VIEW, cx + VIEW + 1):
 					want[b][Vector2i(posmod(x, nc), z)] = true
 					w.request(x, z)
-		for z in range(cz - SEND_VIEW, cz + SEND_VIEW + 1):
-			for x in range(cx - SEND_VIEW, cx + SEND_VIEW + 1):
-				var k := Vector2i(posmod(x, nc), z)
-				if p.sent.has(k): continue
-				p.sent[k] = true
-				if w.edit_count(k.x, k.y) > 0: Net._s_column.rpc_id(p.peer, b, k.x, k.y, w.get_edits(k.x, k.y, false))
-		# forget far columns so they are sent again on return
-		if p.sent.size() > 6000:
-			for k in p.sent.keys():
-				if absf(Space.wrap_dx(pl, k.x * 32.0 - p.pos[0])) > 1500 or absf(k.y * 32.0 - p.pos[2]) > 1500: p.sent.erase(k)
+		_send_columns(p, b, w)
+		land.send_to(p, w)
 		_discover(p, pl, w)
 	for b in worlds.size():
 		if worlds[b] == null: continue
@@ -555,7 +706,7 @@ func _slow(dt: float) -> void:
 				p.stat_dirty = true
 			elif p.food <= 0 and p.hp > 8: hurt(p, 0.5 * dt, "hunger")
 			if Engine.get_process_frames() % 300 < 31: p.stat_dirty = true
-		if p.b >= 0 and Data.planets[p.b].kind == "station" and p.pos[1] < 50 and p.veh == "": teleport(p, p.b, [128.5, 101.0, 140.5])
+		if p.b >= 0 and Data.planets[p.b].kind == "station" and p.pos[1] < 50 and p.veh == "": teleport(p, p.b, STATION_ARRIVAL)
 	for k in boxes:
 		if boxes[k].type == "furnace": _furnace(k, boxes[k], dt)
 
@@ -853,18 +1004,39 @@ func can_build(p: Dictionary, b: int, x: int, z: int, quiet := false) -> bool:
 		return false
 	return true
 
-func near_site(b: int, x: int, z: int, r: int) -> bool:
-	var pl: Dictionary = Data.planets[b]
-	var s: PackedInt32Array = Data.sites[pl.id]
-	for i in range(0, s.size(), 2):
-		if absi(z - s[i + 1]) > r: continue
-		var dx := Space.wrap_dx(pl, x - s[i])
-		if dx * dx + (z - s[i + 1]) * (z - s[i + 1]) <= r * r: return true
-	return false
+func near_site(b: int, x: int, z: int, r: int) -> bool: return nearest_site(b, x, z, r) >= 0
 
 func reach_ok(p: Dictionary, x: int, y: int, z: int) -> bool:
 	if p.b < 0: return false
 	return Vector3(Space.wrap_dx(Data.planets[p.b], x + 0.5 - p.pos[0]), y + 0.5 - p.pos[1] - 1.5, z + 0.5 - p.pos[2]).length() < Game.REACH + 2.0
+
+## The planet a player stands on, with the ground at this spot surely there: just after an arrival it may still be on its way.
+func near_world(p: Dictionary, x: int, y: int, z: int) -> GlobeWorld:
+	var w := world(p.b)
+	if not w.is_loaded(x, z) and reach_ok(p, x, y, z): w.ensure(x >> 5, z >> 5)
+	return w
+
+## Out of a cave or a hole that a player can't dig out of: on protected ground, or while they are still learning.
+func act_climb(p: Dictionary, _a: Array) -> void:
+	if p.b < 0 or p.veh != "" or Data.planets[p.b].kind == "station": return
+	var now := Time.get_ticks_msec()
+	if now - p.get("climbed", -60000) < 20000: return
+	var x := int(floor(p.pos[0]))
+	var z := int(floor(p.pos[2]))
+	var i := nearest_site(p.b, x, z, 48)
+	if i < 0 and p.tut < 0: return
+	p.climbed = now
+	var to := [float(x) + 0.5, 0.0, float(z) + 0.5]
+	if i >= 0: to = [Data.sites[Data.planets[p.b].id][i] + 3.5, 0.0, Data.sites[Data.planets[p.b].id][i + 1] + 0.5]
+	to[1] = ground(p.b, to[0], to[2])
+	teleport(p, p.b, to)
+
+func nearest_site(b: int, x: int, z: int, r: int) -> int:
+	var pl: Dictionary = Data.planets[b]
+	var s: PackedInt32Array = Data.sites.get(pl.id, PackedInt32Array())
+	for i in range(0, s.size(), 2):
+		if absi(z - s[i + 1]) <= r and Vector2(Space.wrap_dx(pl, x - s[i]), z - s[i + 1]).length() <= r: return i
+	return -1
 
 func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 	var id := world(p.b).get_block(x, y, z)
@@ -873,7 +1045,7 @@ func undo(p: Dictionary, x: int, y: int, z: int) -> void:
 func act_break(p: Dictionary, a: Array) -> void:
 	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
 	if p.b < 0: return
-	var w := world(p.b)
+	var w := near_world(p, x, y, z)
 	var id := w.get_block(x, y, z)
 	if id <= 0: return
 	var bl: Dictionary = Data.blocks[id]
@@ -889,7 +1061,7 @@ func act_break(p: Dictionary, a: Array) -> void:
 		return
 	var pl: Dictionary = Data.planets[p.b]
 	var key := "%d:%d:%d:%d" % [p.b, posmod(x, pl.width), y, z]
-	set_block(p.b, x, y, z, Data.after(id), p.peer)
+	set_block(p.b, x, y, z, Data.after(id))
 	wear(p)
 	if boxes.has(key):
 		for s in boxes[key].slots: if s: give(p, s[0], s[1], s[2])
@@ -907,12 +1079,14 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
 	if p.b < 0: return
 	var s = p.inv[p.slot]
-	if s == null: return
+	if s == null:
+		undo(p, x, y, z)
+		return
 	var it: Dictionary = Data.item(s[0])
 	if it.has("vehicle"):
 		yard.place(p, x, y, z)
 		return
-	var w := world(p.b)
+	var w := near_world(p, x, y, z)
 	var old := w.get_block(x, y, z)
 	var id := Data.bid(it.get("places"))
 	if id == 0 or old < 0 or y < 1 or y > 254 or Data.blocks[old].shape == "cube" or not reach_ok(p, x, y, z) or not can_build(p, p.b, x, z):
@@ -936,7 +1110,7 @@ func act_place(p: Dictionary, a: Array) -> void: # x, y, z
 			if q.ready and q.b == p.b and q.veh == "" and absf(Space.wrap_dx(Data.planets[p.b], q.pos[0] - x - 0.5)) < 0.75 and absf(q.pos[2] - z - 0.5) < 0.75 and q.pos[1] < y + 0.95 and q.pos[1] + 1.75 > y:
 				undo(p, x, y, z)
 				return
-	set_block(p.b, x, y, z, id, p.peer)
+	set_block(p.b, x, y, z, id)
 	var key := "%d:%d:%d:%d" % [p.b, posmod(x, Data.planets[p.b].width), y, z]
 	var use: String = bl.get("use", "")
 	if use in ["chest", "furnace"]:
@@ -1022,7 +1196,7 @@ func pay(src: String, dst: String, amount: int, why: String) -> bool:
 			by_id[side].credits += k
 			by_id[side].stat_dirty = true
 			by_id[side].dirty = true
-	store.db.query("INSERT INTO ledger(at, src, dst, amount, why) VALUES(?,?,?,?,?)", [int(Time.get_unix_time_from_system()), src, dst, amount, why])
+	ledger.append([int(Time.get_unix_time_from_system()), src, dst, amount, why])
 	return true
 
 # ------------------------------------------------------------------ vehicles
@@ -1119,8 +1293,7 @@ func on_state(peer: int, s: Array) -> void:
 		p.pos = ship.get("pos", p.pos).duplicate()
 		return
 	if b >= 0 and Data.planets[b].kind != "station": pos[0] = fposmod(pos[0], Data.planets[b].width)
-	if b != p.b: p.sent.clear()
-	elif p.tut >= 0 and p.veh == "" and Data.tutorial[p.tut].goal.type == "move" and Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length() > 0.05:
+	if b == p.b and p.tut >= 0 and p.veh == "" and Data.tutorial[p.tut].goal.type == "move" and Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length() > 0.05:
 		p.move_acc = p.get("move_acc", 0.0) + Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length()
 		if p.move_acc >= 1.0:
 			tut(p, "move", "", int(p.move_acc))
@@ -1131,7 +1304,7 @@ func on_state(peer: int, s: Array) -> void:
 	p.pitch = float(s[6])
 	p.anim = int(s[7])
 	p.slot = clampi(int(s[8]), 0, 8)
-	p.dirty = true
+	p.moved = true
 
 func on_act(peer: int, kind: String, a: Array) -> void:
 	var p: Dictionary = players.get(peer, {})
@@ -1154,7 +1327,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 				if p.console: send(p, "log", "\n".join(log_lines.slice(-120)))
 	if not p.started: return
 	for v in a: if (v is float or v is int) and not is_finite(v): return
-	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1}.get(kind, 0)
+	var need: int = {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "trade": 3, "fall": 1, "nation": 1, "friend": 2}.get(kind, 0)
 	if a.size() < need: return
 	match kind:
 		"break": act_break(p, a)
@@ -1179,6 +1352,8 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 			var g := float(Data.planets[p.b].gravity) if p.b >= 0 else 1.0
 			hurt(p, maxf(0.0, (float(a[0]) - 4.0) * g), "fall")
 		"nation": nations.act(p, a)
+		"friend": friends.act(p, a)
+		"climb": act_climb(p, a)
 		"take_creative":
 			if p.mode == "creative" and a.size() == 2 and Data.items.has(str(a[0])): Game.add_to(p.inv, str(a[0]), clampi(int(a[1]), 1, 99))
 			p.inv_dirty = true

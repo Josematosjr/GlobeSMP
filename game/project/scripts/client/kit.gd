@@ -2,20 +2,45 @@ class_name Kit
 extends RefCounted
 ## The look of every menu in one place: colours, spacing and the few pieces screens are made of.
 
-const BG := Color(0.05, 0.065, 0.1, 0.88)
-const CARD := Color(1, 1, 1, 0.055)
-const CARD_HI := Color(1, 1, 1, 0.12)
-const LINE := Color(1, 1, 1, 0.09)
-const TEXT := Color(0.94, 0.96, 0.98)
-const DIM := Color(0.6, 0.68, 0.76)
-const ACCENT := Color(0.35, 0.82, 0.75)
-const WARM := Color(1.0, 0.72, 0.36)
-const BAD := Color(1.0, 0.45, 0.42)
+const BG := Color(0.039, 0.063, 0.141, 0.92) ## near black navy
+const CARD := Color(0.36, 0.55, 0.95, 0.09)
+const CARD_HI := Color(0.36, 0.62, 1.0, 0.24)
+const LINE := Color(0.23, 0.36, 0.62, 0.75)
+const TEXT := Color(0.918, 0.941, 1.0)
+const DIM := Color(0.56, 0.64, 0.79)
+const ACCENT := Color(0.31, 0.66, 1.0) ## blue light
+const GLOW := Color(0.36, 0.88, 1.0) ## the brightest cyan
+const WARM := Color(1.0, 0.65, 0.24) ## amber: money, goals, warnings
+const BAD := Color(1.0, 0.42, 0.42)
+const GOOD := Color(0.5, 0.88, 0.5)
+
+static var _bold: FontVariation
+static var _wide: FontVariation
+static func bold() -> Font:
+	if _bold == null:
+		_bold = FontVariation.new()
+		_bold.base_font = ThemeDB.fallback_font
+		_bold.variation_embolden = 0.7
+	return _bold
+static func wide() -> Font:
+	if _wide == null:
+		_wide = FontVariation.new()
+		_wide.base_font = ThemeDB.fallback_font
+		_wide.variation_embolden = 0.55
+		_wide.spacing_glyph = 3
+	return _wide
+
+## Headings: capitals with room between the letters.
+static func head(t: String, size := 20, c := TEXT) -> Label:
+	var l := label(t.to_upper(), size, c)
+	l.add_theme_font_override("font", wide())
+	return l
+static func keys(t: String, size := 15, c := TEXT, wrap_width := 0.0) -> KeyText: return KeyText.make(t, size, c, wrap_width)
 
 static func box(c: Color, radius := 10, pad := 0, border := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = c
-	s.set_corner_radius_all(radius)
+	s.set_corner_radius_all(mini(radius, 5))
 	s.set_content_margin_all(pad)
 	if border.a > 0:
 		s.set_border_width_all(1)
@@ -28,10 +53,10 @@ static func theme() -> Theme:
 	t.default_font_size = 16
 	for k in ["Label", "Button", "LineEdit", "TextEdit", "OptionButton", "CheckButton", "RichTextLabel"]: t.set_color("font_color", k, TEXT)
 	for k in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", k, pad_box(CARD))
-		t.set_stylebox("hover", k, pad_box(CARD_HI))
+		t.set_stylebox("normal", k, pad_box(CARD, Color(LINE, 0.55)))
+		t.set_stylebox("hover", k, pad_box(CARD_HI, ACCENT))
 		t.set_stylebox("pressed", k, pad_box(Color(ACCENT, 0.35)))
-		t.set_stylebox("disabled", k, pad_box(Color(1, 1, 1, 0.025)))
+		t.set_stylebox("disabled", k, pad_box(Color(0.4, 0.5, 0.8, 0.04), Color(LINE, 0.2)))
 		t.set_stylebox("focus", k, StyleBoxEmpty.new())
 		t.set_color("font_hover_color", k, Color.WHITE)
 		t.set_color("font_disabled_color", k, Color(DIM, 0.55))
@@ -51,8 +76,8 @@ static func theme() -> Theme:
 		t.set_stylebox("grabber", k, box(Color(1, 1, 1, 0.18), 4))
 		t.set_stylebox("grabber_highlight", k, box(Color(1, 1, 1, 0.3), 4))
 		t.set_stylebox("grabber_pressed", k, box(ACCENT, 4))
-	t.set_stylebox("panel", "TooltipPanel", box(Color(0.03, 0.04, 0.07, 0.97), 8, 9, LINE))
-	t.set_stylebox("panel", "PopupMenu", box(Color(0.07, 0.09, 0.13, 0.98), 8, 6, LINE))
+	t.set_stylebox("panel", "TooltipPanel", box(Color(0.025, 0.04, 0.1, 0.98), 5, 10, LINE))
+	t.set_stylebox("panel", "PopupMenu", box(Color(0.045, 0.07, 0.15, 0.98), 5, 6, LINE))
 	return t
 
 static func pad_box(c: Color, border := Color.TRANSPARENT) -> StyleBoxFlat:
@@ -63,7 +88,10 @@ static func pad_box(c: Color, border := Color.TRANSPARENT) -> StyleBoxFlat:
 
 static func panel(pad := 18, c := BG) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(c, 14, pad, LINE))
+	var s := box(c, 5, pad, LINE)
+	s.shadow_color = Color(0.15, 0.4, 1.0, 0.1)
+	s.shadow_size = 10
+	p.add_theme_stylebox_override("panel", s)
 	return p
 static func label(t: String, size := 16, c := TEXT, wrap := false) -> Label:
 	var l := Label.new()
@@ -82,9 +110,9 @@ static func button(t: String, f: Callable, strong := false) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(f)
 	if strong:
-		b.add_theme_stylebox_override("normal", pad_box(Color(ACCENT, 0.92)))
-		b.add_theme_stylebox_override("hover", pad_box(ACCENT.lightened(0.2)))
-		for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, Color(0.03, 0.09, 0.1))
+		b.add_theme_stylebox_override("normal", pad_box(Color(0.12, 0.36, 0.78), ACCENT))
+		b.add_theme_stylebox_override("hover", pad_box(Color(0.18, 0.48, 0.95), GLOW))
+		for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, Color.WHITE)
 	return b
 static func row(items: Array, gap := 8) -> HBoxContainer:
 	var h := HBoxContainer.new()

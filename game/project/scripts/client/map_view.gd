@@ -68,7 +68,10 @@ func _draw() -> void:
 		draw_string_outline(f, p + Vector2(9, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.7))
 		draw_string(f, p + Vector2(9, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col.lightened(0.4))
 	for s2 in c.ents.ships.values(): if s2.b == b and s2.owner == c.my_id: dot.call(s2.pos[0], s2.pos[2], Kit.WARM, Data.item(s2.item).name)
-	for q in c.ents.people.values(): if q.b == b and q.has("card"): dot.call(q.pos[0], q.pos[2], Color.WHITE, q.card.name)
+	for q in c.ents.people.values(): if q.b == b and q.has("card") and not c.mates.has(q.card.peer): dot.call(q.pos[0], q.pos[2], Color.WHITE, q.card.name)
+	for peer in c.mates:
+		var q: Dictionary = c.mates[peer]
+		if q.b == b and c.ents.people.has(peer): dot.call(q.pos[0], q.pos[2], c.FRIEND, c.ents.people[peer].card.name)
 	if c.view.body == b:
 		var me: Array = c.player.pos()
 		dot.call(me[0], me[2], Kit.ACCENT, "You")

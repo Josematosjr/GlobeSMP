@@ -1,0 +1,1558 @@
+{
+ "version": 1,
+ "recipes": [
+  {
+   "id": "oak_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "oak_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "oak_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "birch_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "birch_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "birch_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "spruce_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "spruce_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "spruce_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "palm_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "palm_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "palm_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "acacia_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "acacia_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "acacia_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "goldleaf_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "goldleaf_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "goldleaf_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "duskwood_planks",
+   "station": "hand",
+   "in": [
+    {
+     "item": "duskwood_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "duskwood_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "planks_from_rubber_log",
+   "station": "hand",
+   "in": [
+    {
+     "item": "rubber_log",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "oak_planks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "stick",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "stick",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "crafting_table",
+   "station": "hand",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "crafting_table",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "torch",
+   "station": "hand",
+   "in": [
+    {
+     "item": "stick",
+     "count": 1
+    },
+    {
+     "item": "#coal",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "torch",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "furnace",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#cobble",
+     "count": 8
+    }
+   ],
+   "out": {
+    "item": "furnace",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "chest",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 8
+    }
+   ],
+   "out": {
+    "item": "chest",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "bed",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 3
+    },
+    {
+     "item": "#wool",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "bed",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "wood_pickaxe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "wood_pickaxe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "wood_axe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "wood_axe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "wood_shovel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "wood_shovel",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "wood_sword",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#planks",
+     "count": 2
+    },
+    {
+     "item": "stick",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "wood_sword",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "stone_pickaxe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#cobble",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "stone_pickaxe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "stone_axe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#cobble",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "stone_axe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "stone_shovel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#cobble",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "stone_shovel",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "stone_sword",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#cobble",
+     "count": 2
+    },
+    {
+     "item": "stick",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "stone_sword",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "iron_pickaxe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "iron_pickaxe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "iron_axe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "iron_axe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "iron_shovel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "iron_shovel",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "iron_sword",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 2
+    },
+    {
+     "item": "stick",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "iron_sword",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "titanium_pickaxe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "titanium_ingot",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "titanium_pickaxe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "titanium_axe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "titanium_ingot",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "titanium_axe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "titanium_shovel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "titanium_ingot",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "titanium_shovel",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "titanium_sword",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "titanium_ingot",
+     "count": 2
+    },
+    {
+     "item": "stick",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "titanium_sword",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "tungsten_pickaxe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "tungsten_ingot",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "tungsten_pickaxe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "tungsten_axe",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "tungsten_ingot",
+     "count": 3
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "tungsten_axe",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "tungsten_shovel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "tungsten_ingot",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "tungsten_shovel",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "tungsten_sword",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "tungsten_ingot",
+     "count": 2
+    },
+    {
+     "item": "stick",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "tungsten_sword",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "iron_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_iron",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "iron_ingot",
+    "count": 1
+   },
+   "time": 4
+  },
+  {
+   "id": "copper_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_copper",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "copper_ingot",
+    "count": 1
+   },
+   "time": 4
+  },
+  {
+   "id": "gold_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_gold",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "gold_ingot",
+    "count": 1
+   },
+   "time": 6
+  },
+  {
+   "id": "aluminium_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_aluminium",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "aluminium_ingot",
+    "count": 1
+   },
+   "time": 6
+  },
+  {
+   "id": "titanium_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_titanium",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "titanium_ingot",
+    "count": 1
+   },
+   "time": 10
+  },
+  {
+   "id": "tungsten_ingot",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_tungsten",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "tungsten_ingot",
+    "count": 1
+   },
+   "time": 14
+  },
+  {
+   "id": "charcoal",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "#logs",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "charcoal",
+    "count": 1
+   },
+   "time": 6
+  },
+  {
+   "id": "glass",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "#sand",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "glass",
+    "count": 1
+   },
+   "time": 4
+  },
+  {
+   "id": "rubber",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_rubber",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "rubber",
+    "count": 1
+   },
+   "time": 4
+  },
+  {
+   "id": "clay_brick",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "clay",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "clay_brick",
+    "count": 2
+   },
+   "time": 5
+  },
+  {
+   "id": "stone",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "cobblestone",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "stone",
+    "count": 1
+   },
+   "time": 4
+  },
+  {
+   "id": "cooked_meat",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_meat",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "cooked_meat",
+    "count": 1
+   },
+   "time": 5
+  },
+  {
+   "id": "cooked_fish",
+   "station": "furnace",
+   "in": [
+    {
+     "item": "raw_fish",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "cooked_fish",
+    "count": 1
+   },
+   "time": 5
+  },
+  {
+   "id": "bread",
+   "station": "hand",
+   "in": [
+    {
+     "item": "wheat",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "bread",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "sunbread",
+   "station": "hand",
+   "in": [
+    {
+     "item": "sungrain",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "sunbread",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "travel_meal",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "bread",
+     "count": 1
+    },
+    {
+     "item": "sunbread",
+     "count": 1
+    },
+    {
+     "item": "cooked_meat",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "travel_meal",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "brick_block",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "clay_brick",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "brick_block",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "stone_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "stone",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "stone_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "violet_bricks",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "violet_cobble",
+     "count": 4
+    }
+   ],
+   "out": {
+    "item": "violet_bricks",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "iron_block",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 9
+    }
+   ],
+   "out": {
+    "item": "iron_block",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "iron_ingot_from_block",
+   "station": "hand",
+   "in": [
+    {
+     "item": "iron_block",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "iron_ingot",
+    "count": 9
+   },
+   "time": 0
+  },
+  {
+   "id": "copper_block",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "copper_ingot",
+     "count": 9
+    }
+   ],
+   "out": {
+    "item": "copper_block",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "copper_ingot_from_block",
+   "station": "hand",
+   "in": [
+    {
+     "item": "copper_block",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "copper_ingot",
+    "count": 9
+   },
+   "time": 0
+  },
+  {
+   "id": "gold_block",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "gold_ingot",
+     "count": 9
+    }
+   ],
+   "out": {
+    "item": "gold_block",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "gold_ingot_from_block",
+   "station": "hand",
+   "in": [
+    {
+     "item": "gold_block",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "gold_ingot",
+    "count": 9
+   },
+   "time": 0
+  },
+  {
+   "id": "titanium_block",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "titanium_ingot",
+     "count": 9
+    }
+   ],
+   "out": {
+    "item": "titanium_block",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "titanium_ingot_from_block",
+   "station": "hand",
+   "in": [
+    {
+     "item": "titanium_block",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "titanium_ingot",
+    "count": 9
+   },
+   "time": 0
+  },
+  {
+   "id": "wool_from_lilac",
+   "station": "hand",
+   "in": [
+    {
+     "item": "lilac_wool",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "wool",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "lamp",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 2
+    },
+    {
+     "item": "copper_ingot",
+     "count": 1
+    },
+    {
+     "item": "#coal",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "lamp",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "lumite_lamp",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 4
+    },
+    {
+     "item": "lumite",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "lumite_lamp",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "nation_flag",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 2
+    },
+    {
+     "item": "stick",
+     "count": 2
+    },
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "nation_flag",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "hull_panel",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "aluminium_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "hull_panel",
+    "count": 8
+   },
+   "time": 0
+  },
+  {
+   "id": "hull_panel_from_iron",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "hull_panel",
+    "count": 4
+   },
+   "time": 0
+  },
+  {
+   "id": "hull_plate",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "hull_plate",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "wiring",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "copper_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "wiring",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "fuel_cell",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "copper_ingot",
+     "count": 1
+    },
+    {
+     "item": "#coal",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "fuel_cell",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "circuit",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "wiring",
+     "count": 1
+    },
+    {
+     "item": "gold_ingot",
+     "count": 1
+    },
+    {
+     "item": "glass",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "circuit",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "circuit_from_lumite",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "wiring",
+     "count": 1
+    },
+    {
+     "item": "lumite",
+     "count": 1
+    },
+    {
+     "item": "glass",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "circuit",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "light_hull",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "aluminium_ingot",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "light_hull",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "seal",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "rubber",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "seal",
+    "count": 2
+   },
+   "time": 0
+  },
+  {
+   "id": "helion_cell",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "helion",
+     "count": 1
+    },
+    {
+     "item": "glass",
+     "count": 1
+    },
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "helion_cell",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "drive_core",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "lumite",
+     "count": 4
+    },
+    {
+     "item": "titanium_ingot",
+     "count": 2
+    },
+    {
+     "item": "circuit",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "drive_core",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "heat_shield",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "tungsten_ingot",
+     "count": 3
+    }
+   ],
+   "out": {
+    "item": "heat_shield",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "coolant",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "frostglass",
+     "count": 2
+    },
+    {
+     "item": "glass",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "coolant",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "space_helmet",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "glass",
+     "count": 4
+    },
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "space_helmet",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "oxygen_tank",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "iron_ingot",
+     "count": 4
+    },
+    {
+     "item": "copper_ingot",
+     "count": 2
+    },
+    {
+     "item": "glass",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "oxygen_tank",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "space_suit",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "#wool",
+     "count": 6
+    },
+    {
+     "item": "wiring",
+     "count": 1
+    },
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "space_suit",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "straw_hat",
+   "station": "hand",
+   "in": [
+    {
+     "item": "wheat",
+     "count": 5
+    }
+   ],
+   "out": {
+    "item": "straw_hat",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "ship_wren",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "pod_core",
+     "count": 1
+    },
+    {
+     "item": "hull_plate",
+     "count": 3
+    },
+    {
+     "item": "wiring",
+     "count": 1
+    },
+    {
+     "item": "fuel_cell",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "ship_wren",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "rover",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "hull_plate",
+     "count": 4
+    },
+    {
+     "item": "seal",
+     "count": 4
+    },
+    {
+     "item": "circuit",
+     "count": 2
+    },
+    {
+     "item": "fuel_cell",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "rover",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "otter",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "hull_plate",
+     "count": 4
+    },
+    {
+     "item": "glass",
+     "count": 6
+    },
+    {
+     "item": "seal",
+     "count": 2
+    },
+    {
+     "item": "fuel_cell",
+     "count": 1
+    }
+   ],
+   "out": {
+    "item": "otter",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "ship_heron",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "light_hull",
+     "count": 8
+    },
+    {
+     "item": "seal",
+     "count": 4
+    },
+    {
+     "item": "drive_core",
+     "count": 1
+    },
+    {
+     "item": "helion_cell",
+     "count": 2
+    },
+    {
+     "item": "glass",
+     "count": 6
+    }
+   ],
+   "out": {
+    "item": "ship_heron",
+    "count": 1
+   },
+   "time": 0
+  },
+  {
+   "id": "ship_pelican",
+   "station": "crafting_table",
+   "in": [
+    {
+     "item": "light_hull",
+     "count": 12
+    },
+    {
+     "item": "seal",
+     "count": 6
+    },
+    {
+     "item": "drive_core",
+     "count": 2
+    },
+    {
+     "item": "helion_cell",
+     "count": 2
+    },
+    {
+     "item": "heat_shield",
+     "count": 4
+    },
+    {
+     "item": "coolant",
+     "count": 2
+    }
+   ],
+   "out": {
+    "item": "ship_pelican",
+    "count": 1
+   },
+   "time": 0
+  }
+ ]
+}

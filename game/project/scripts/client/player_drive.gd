@@ -264,7 +264,8 @@ func _drive_camera() -> Transform3D:
 
 ## Wider view with speed, in degrees.
 func _drive_fov() -> float:
-	return clampf(absf(speed) / maxf(1.0, c.ents.ships.get(veh, {}).get("top", 90.0)), 0, 1.0) * 5.0 + maxf(0.0, felt) * 8.0 + flight.boost * 6.0 + fx.warp * 13.0
+	var wide := clampf(absf(speed) / maxf(1.0, c.ents.ships.get(veh, {}).get("top", 90.0)), 0, 1.0) * 5.0 + maxf(0.0, felt) * 8.0 + flight.boost * 6.0 + fx.warp * 13.0
+	return wide * (0.3 if third == 0 else 1.0) # the cabin keeps its shape
 
 ## Frame hook, after the camera is set: everything around the pilot.
 func _around(dt: float) -> void:

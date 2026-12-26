@@ -141,22 +141,17 @@ func _reticle() -> void:
 	var s: Vector2 = p.flight.stick
 	if s.length() > 0.05: draw_circle(o + Vector2(s.x, -s.y) * r * 1.4, 3.0, Color(WARM, 0.8))
 
-## Key caps with a word beside each.
+## Keys with a word beside each.
 func _show_keys(list: Array, at: Vector2, a: float) -> void:
 	if list.is_empty(): return
 	var f := get_theme_default_font()
 	var w := 0.0
 	for k in list:
-		for one in k[0].split(" "): w += maxf(24.0, f.get_string_size(one, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0) + 3.0
+		for one in k[0].split(" "): w += Keys.width(one, 24.0) + 3.0
 		w += f.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
 	var x := at.x - w / 2
 	draw_style_box(Kit.box(Color(BACK, BACK.a * a), 10), Rect2(x - 12, at.y - 19, w + 4, 38))
 	for k in list:
-		for one in k[0].split(" "):
-			var tw := f.get_string_size(one, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			var kw := maxf(24.0, tw + 14.0)
-			draw_style_box(Kit.box(Color(0.09, 0.13, 0.25, 0.95 * a), 5, 0, Color(0.31, 0.5, 0.85, a)), Rect2(x, at.y - 12, kw, 24))
-			draw_string(f, Vector2(x + (kw - tw) / 2, at.y + 5), one, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(TEXT, a))
-			x += kw + 3.0
+		for one in k[0].split(" "): x += Keys.draw(self, Vector2(x, at.y - 12), one, 24.0, a) + 3.0
 		draw_string(f, Vector2(x + 4, at.y + 5), k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, a * 0.9))
 		x += f.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0

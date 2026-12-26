@@ -1,0 +1,66 @@
+{
+  "name": "globe-launcher",
+  "version": "0.1.0",
+  "description": "Sign in, update and play Globe",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build": "electron-builder --linux AppImage --win nsis --x64 --publish never"
+  },
+  "author": "Globe",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource-variable/rubik": "^6.0.0",
+    "@fontsource/pixelify-sans": "^6.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  },
+  "productName": "Globe Launcher",
+  "private": true,
+  "type": "module",
+  "homepage": "https://globe.invalid",
+  "build": {
+    "appId": "games.globe.launcher",
+    "productName": "Globe Launcher",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "executableName": "globe-launcher",
+      "icon": "assets/icon.png",
+      "artifactName": "Globe-Launcher-${version}.AppImage"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "Globe-Launcher-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "publish": null
+  }
+}

@@ -12,6 +12,34 @@ func setup(client) -> void:
 	_setup_hands()
 	_setup_drive()
 
+var trapped := false ## in a cave or hole near a crash site: the screen offers a way out
+var climb := 0.0 ## how long the key has been held
+var trap_t := 0.0
+
+func _climb_out(dt: float) -> void:
+	trap_t -= dt
+	if trap_t <= 0:
+		trap_t = 0.5
+		trapped = false
+		if veh == "" and view.body >= 0 and planet().kind != "station" and not can_fly and world().is_loaded(int(floor(pos()[0])), int(floor(pos()[2]))):
+			var p := pos()
+			var x := int(floor(p[0]))
+			var z := int(floor(p[2]))
+			var s: PackedInt32Array = Data.sites.get(planet().id, PackedInt32Array())
+			var by := -1
+			for i in range(0, s.size(), 2):
+				if absf(p[2] - s[i + 1]) < 48 and Vector2(Space.wrap_dx(planet(), p[0] - s[i]), p[2] - s[i + 1]).length() < 48: by = i
+			var deep: bool = world().height(x, z) - l.y > 4.0 and not world().sky_open(x, int(l.y) + 2, z)
+			trapped = (by >= 0 or c.ui.tut != null) and deep
+			if by >= 0 and Vector2(Space.wrap_dx(planet(), p[0] - s[by]), p[2] - s[by + 1]).length() < 26: trapped = deep or world().height(x, z) - l.y > 2.5
+	climb = climb + dt if trapped and down(KEY_U) > 0 else 0.0
+	if climb > 1.2:
+		climb = 0.0
+		trapped = false
+		trap_t = 3.0
+		Net.act("climb", [])
+		c.sfx.play("place", 0, 0.7)
+
 func step(dt: float) -> void:
 	dt = minf(dt, 0.1)
 	tap_w -= dt
@@ -29,6 +57,7 @@ func step(dt: float) -> void:
 		if z < 0.31 or z > planet().depth - 0.31: l.z = clampf(z, 0.31, planet().depth - 0.31) - view.oz
 	_camera(dt)
 	_aim(dt)
+	_climb_out(dt)
 	sent += dt
 	if sent > 0.066:
 		sent = 0.0
