@@ -74,6 +74,7 @@ func _ready() -> void:
 	player.setup(self)
 	ui.setup(self)
 	parts = ClientPart.all(self)
+	for q in parts: ui.more.merge(q.screens())
 	cine.setup(self)
 	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
@@ -563,6 +564,10 @@ func intro_done() -> void:
 
 # ------------------------------------------------------------------ facts for the screens
 func creative() -> bool: return stats.get("mode", "") == "creative"
+## A feature by its name, such as part("trade"). null when it isn't there.
+func part(id: String) -> ClientPart:
+	for q in parts: if q.name == "part_" + id: return q
+	return null
 func playing() -> bool: return state == "play" and ui.name_ == "" and menu == null and not mouse_is_free
 func playing_hud() -> bool: return state == "play" and menu == null and not cine.holds_player()
 func my_nation() -> Dictionary:
@@ -626,6 +631,7 @@ func markers() -> Array:
 		if q.has("card") and q.veh != "" and q.b == v.body:
 			var at := v.loc(q.pos) + Vector3(0, 3, 0)
 			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
+	for q in parts: out.append_array(q.marks())
 	return out
 
 # ------------------------------------------------------------------ frame
@@ -703,11 +709,16 @@ func _input(e: InputEvent) -> void:
 	if state != "play" or menu != null: return
 	var typing: bool = get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
 	if ui.name_ != "":
-		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation") or (k == KEY_TAB and ui.name_ == "players"))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
+		if k == KEY_ESCAPE or (not typing and ((k == KEY_E and ui.name_ in ["bag", "exchange"]) or (k == KEY_M and ui.name_ == "map") or (k == KEY_N and ui.name_ == "nation") or (k == KEY_TAB and ui.name_ == "players") or (k != KEY_NONE and k == int(ui.more.get(ui.name_, {}).get("key", 0))))) or (k in [KEY_QUOTELEFT, KEY_F10] and ui.name_ == "console"):
 			ui.close()
 			get_viewport().set_input_as_handled()
 		return
 	for q in parts: if q.key(k): return
+	for n in ui.more:
+		if int(ui.more[n].get("key", 0)) == k and k != KEY_NONE:
+			ui.open(n)
+			get_viewport().set_input_as_handled()
+			return
 	match k:
 		KEY_ESCAPE: ui.open("pause")
 		KEY_E: if player.veh == "": ui.open("bag")

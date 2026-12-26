@@ -1,0 +1,39 @@
+extends ServerPart
+## The one way to tell a player that something happens and to ask what they want to do, and the one way to show what
+## they are busy with. Nobody makes a second box on the screen for this.
+##
+## s.part("news").alert(p, {...}): a card on the right. Fields, all but id and title may be left out:
+##   id "bounty:12", title, text, icon (a name in client/glyph.gd), color "#ff5a5a", seconds 20,
+##   answers ["Hunt", "Guard"]: at most three, for the keys J, K and L. from: the part that gets answered(p, id, n).
+## s.part("news").drop(p, id): the question is over.
+## s.part("news").track(p, id, {...}): a line in the list of what the player is busy with: title, text, icon, color,
+##   have and count (a bar), seconds (runs down by itself), at [b, x, y, z] (a mark in the world and on the compass).
+##   The same id again changes it, {} takes it away. Not saved: send it again in joined().
+
+var asked := {} ## peer -> {id: {"from": part, "n": how many answers, "until": ms}}
+
+func acts() -> Dictionary: return {"news_answer": 2}
+func left(p: Dictionary) -> void: asked.erase(p.peer)
+
+func alert(p: Dictionary, d: Dictionary) -> void:
+	var sec := float(d.get("seconds", 20.0 if d.has("answers") else 7.0))
+	var a: Array = d.get("answers", []).slice(0, 3)
+	if not a.is_empty(): asked.get_or_add(p.peer, {})[d.id] = {"from": d.get("from", ""), "n": a.size(), "until": Time.get_ticks_msec() + int(sec * 1000) + 1500}
+	s.send(p, "alert", {"id": d.id, "title": d.title, "text": d.get("text", ""), "icon": d.get("icon", ""), "color": d.get("color", ""), "seconds": sec, "answers": a})
+
+func alert_all(d: Dictionary, but := {}) -> void: for p in s.players.values(): if p.ready and p.started and p != but: alert(p, d)
+
+func drop(p: Dictionary, id: String) -> void:
+	if asked.has(p.peer): asked[p.peer].erase(id)
+	s.send(p, "alert_drop", id)
+
+func track(p: Dictionary, id: String, d: Dictionary) -> void: s.send(p, "track", [id, d])
+
+func act(p: Dictionary, _kind: String, a: Array) -> void: # id, which answer
+	var id := str(a[0])
+	var q: Dictionary = asked.get(p.peer, {}).get(id, {})
+	if q.is_empty(): return
+	asked[p.peer].erase(id) # one answer
+	var n := int(a[1])
+	if n < 0 or n >= q.n or Time.get_ticks_msec() > q.until: return
+	for r in s.parts: if r.name == q.from: r.answered(p, id, n)
