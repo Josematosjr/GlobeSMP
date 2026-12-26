@@ -18,6 +18,7 @@ var c := [PackedColorArray(), PackedColorArray(), PackedColorArray()]
 var u := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 var t := Transform3D()
 var flip := false
+var grain := 0.25 ## panel pictures per metre
 static var look: ShaderMaterial
 static var rough := false ## builds the version seen from far away: big shapes only, no bevels
 
@@ -41,7 +42,7 @@ func face(p: Array, out: Vector3, col: Color, m := BODY) -> void:
 			v[m].append(w)
 			n[m].append(nn)
 			c[m].append(col)
-			u[m].append((Vector2(w.z, w.y) if a.x > a.y and a.x > a.z else (Vector2(w.x, w.z) if a.y > a.z else Vector2(w.x, w.y))) / 4.0)
+			u[m].append((Vector2(w.z, w.y) if a.x > a.y and a.x > a.z else (Vector2(w.x, w.z) if a.y > a.z else Vector2(w.x, w.y))) * grain)
 
 static func ring(s: Array) -> Array: # [z, width, height, y, x, chamfer]
 	var w: float = s[1] * 0.5

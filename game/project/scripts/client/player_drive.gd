@@ -252,7 +252,7 @@ func _drive_camera() -> Transform3D:
 	var s := Ships.spec(c.ents.ships[veh].item) if c.ents.ships.has(veh) else Ships.SPEC.ship_wren
 	var ship: bool = veh_info().get("kind", "ship") == "ship"
 	var hold := not ship and absf(speed) < 0.5 or ship and flight.mode == Flight.GROUND
-	return chase.step(dt, s, flight.rates if ship else Vector3(0, -steer * 0.4, 0), felt, flight.boost if ship else 0.0, hold, -0.13 if ship else -0.2)
+	return chase.step(dt, s, flight.rates if ship else Vector3(0, -steer * 0.4, 0), felt, flight.boost if ship else 0.0, hold, -0.17 if ship else -0.2)
 
 ## Wider view with speed, in degrees.
 func _drive_fov() -> float:

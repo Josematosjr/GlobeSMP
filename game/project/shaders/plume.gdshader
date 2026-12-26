@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
+render_mode unshaded, blend_premul_alpha, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 // All engine flames of a ship in one draw call. UV.x runs along the flame, UV.y is its width, UV2.x is 1 when it points down.
 instance uniform float size = 1.0;
 instance uniform float power = 1.0;
@@ -16,5 +16,7 @@ void fragment() {
 	vec3 edge = mix(vec3(0.06, 0.28, 1.0), vec3(1.0, 0.3, 0.05), hot);
 	vec3 core = mix(vec3(0.6, 0.88, 1.0), vec3(1.0, 0.82, 0.5), hot);
 	vec3 c = mix(edge, core, pow(side, 1.5) * pow(1.0 - l, 3.0));
-	ALBEDO = c * side * fade * puls * power * 1.5;
+	float k = side * fade * puls * power;
+	ALBEDO = c * k * 1.5;
+	ALPHA = clamp(k * 0.55, 0.0, 1.0); // stays visible in front of bright ground
 }

@@ -46,7 +46,7 @@ func step(dt: float, spec: Dictionary, rates: Vector3, push: float, boost: float
 	var b := Basis(q) * around * Basis(Vector3.RIGHT, tilt)
 	var back: float = spec.cam * far
 	var o: Vector3 = p.l + ship.y * spec.high * 0.5
-	var arm: Vector3 = b.z * back + b.y * back * 0.13 + b.x * sway.x * back * 0.06
+	var arm: Vector3 = b.z * back + b.y * back * 0.17 + b.x * sway.x * back * 0.06
 	if p.view.body >= 0 and p.l.y < 262:
 		var n := arm.length()
 		var hit: Dictionary = p.world().raycast(p.view.ox, p.view.oz, o, arm / n, n + 0.6, false)

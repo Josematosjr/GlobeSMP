@@ -272,7 +272,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		n.transform = Transform3D(Basis(p.q), p.l)
 		var ship: bool = p.veh_info().get("kind", "") == "ship"
 		if ship:
-			n.thrust(p.flight.push, p.flight.boost, p.flight.up, p.fx.heat)
+			n.thrust(maxf(p.flight.push, p.fx.heat), maxf(p.flight.boost, p.fx.heat * 0.45 + p.fx.warp * 0.3), p.flight.up, p.fx.heat)
 			n.set_gear(p.flight.gear)
 		else: n.roll(dt, p.speed * dt, p.steer)
 		return

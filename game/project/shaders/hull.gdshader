@@ -14,6 +14,7 @@ void fragment() {
 		METALLIC = 0.1;
 		SPECULAR = 0.4;
 		ROUGHNESS = 0.72;
+		EMISSION = ALBEDO * vec3(0.8, 0.9, 1.15) * max(0.0, 0.13 - g_ambient.g); // starlight, so ships are never black shapes
 	} else if (kind > 0.25) {
 		ALBEDO = col;
 		METALLIC = 0.35;
