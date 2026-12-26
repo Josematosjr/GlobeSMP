@@ -44,6 +44,8 @@ occlusion_culling/use_occlusion_culling=false
 [shader_globals]
 g_ambient={"type": "vec3", "value": Vector3(0.5, 0.55, 0.65)}
 g_sun_vis={"type": "float", "value": 1.0}
+g_sun_dir={"type": "vec3", "value": Vector3(0, 1, 0)}
+g_sun_light={"type": "vec3", "value": Vector3(1, 1, 1)}
 g_time={"type": "float", "value": 0.0}
 g_anchor={"type": "vec3", "value": Vector3(0, 0, 0)}
 g_bend={"type": "vec4", "value": Vector4(50000, 0, 0, 1)}

@@ -7,11 +7,12 @@ const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
+const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3}
 const KINDS := {"planet": 0, "moon": 1, "station": 2}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9}
 ## Widths are the design files' source of truth only up to launch; the game rounds nothing.
-const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 256}
+const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 512}
 
 var blocks: Array = [] ## index = block number
 var block_id := {} ## name -> number
@@ -27,6 +28,8 @@ var tutorial: Array = []
 var rules := {}
 var intro: Array = []
 var sites := {} ## planet -> PackedInt32Array x,z
+var places := {} ## planet -> [ruins, towns, landmarks, wonders], see places.gd
+var places_off := {} ## place id -> true, for places this server leaves out because somebody had built there first
 var content_hash := ""
 var layers: Array = [] ## texture recipes: {pattern, color, ...}
 
@@ -36,6 +39,7 @@ func _ready() -> void:
 	_load_blocks()
 	_load_items()
 	_load_planets()
+	_load_places()
 	animals = read_json("animals").animals
 	for a in animals: animal_by_id[a.id] = a
 	tutorial = read_json("tutorial").steps
@@ -49,7 +53,8 @@ func _hash() -> String:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
-	for f in ["earth.map", "oruna.map", "crash_sites.json"]: all += FileAccess.get_sha256("res://data/" + f)
+	for f in ["earth.map", "oruna.map", "crash_sites.json"] + PLACE_FILES:
+		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
 func read_json(n: String) -> Dictionary:
@@ -105,6 +110,11 @@ func _load_blocks() -> void:
 					side = _layer("table", c, ex)
 					top = _layer("table_top", c, ex)
 					bottom = _layer("planks", c, ex)
+				"loot":
+					ex.merge({"grade": b.grade, "open": b.open, "trim": Color(b.trim), "top": false})
+					side = _layer("loot", c, ex)
+					top = _layer("loot", c, ex.merged({"top": true}, true))
+					bottom = top
 				"furnace":
 					side = _layer("furnace", c, ex)
 					top = _layer("stone", c, ex)
@@ -136,7 +146,7 @@ func watery(id: int) -> bool: return id > 0 and (blocks[id].shape == "liquid" or
 
 func _load_items() -> void:
 	for b in blocks:
-		if b.id == "air" or b.has("level"): continue
+		if b.shape == "air" or b.has("level"): continue
 		items[b.id] = {"id": b.id, "name": b.name, "color": b.color, "stack": 99, "block": b.num, "places": b.id, "groups": b.get("groups", [])}
 	for i in read_json("items").items:
 		var it: Dictionary = items.get(i.id, {})
@@ -167,6 +177,17 @@ func _load_planets() -> void:
 			s.append(int(q.v * p.depth))
 		sites[p.id] = s
 
+func _load_places() -> void:
+	var files: Array = PLACE_FILES.map(func(f): return "res://data/" + f)
+	var extra := OS.get_cmdline_user_args().find("--places") # one more file, for tests
+	if extra >= 0: files.append(OS.get_cmdline_user_args()[extra + 1])
+	for f in files:
+		if not FileAccess.file_exists(f): continue
+		for p in JSON.parse_string(FileAccess.get_file_as_string(f)).places:
+			for k in ["x", "z", "r"]: p[k] = int(p[k])
+			if not places.has(p.planet): places[p.planet] = []
+			places[p.planet].append(p)
+
 func bid(n) -> int:
 	return block_id.get(n, 0) if n != null else 0
 
@@ -191,9 +212,8 @@ func world_settings(planet: String) -> Dictionary:
 	var p: Dictionary = planets[planet_index[planet]]
 	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
-		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice"),
-		"st_floor": bid("station_floor"), "st_wall": bid("station_wall"), "st_glass": bid("station_window"), "st_lamp": bid("station_light"),
-		"st_accent": bid("station_trim"), "st_terminal": bid("exchange_terminal")}
+		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
+	if p.kind == "station": cfg.merge({"layout": Station.layout(), "layout_blocks": Station.block_ids()})
 	if planet == "earth": cfg.merge({"s_iron": bid("iron_ore"), "s_copper": bid("copper_ore"), "s_coal": bid("coal_ore"), "s_log": bid("oak_log"), "s_leaves": bid("oak_leaves"), "s_food": bid("berry_bush")})
 	if planet == "oruna": cfg.merge({"s_iron": bid("violet_iron_ore"), "s_copper": bid("violet_copper_ore"), "s_coal": bid("ember_ore"), "s_log": bid("goldleaf_log"), "s_leaves": bid("goldleaf_leaves"), "s_food": bid("ember_bush")})
 	var path := "res://data/%s.map" % planet

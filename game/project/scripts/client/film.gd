@@ -1,8 +1,9 @@
 extends Node
 ## Development tool: `-- --windowed --film <script.txt> --shots <folder>` drives the real game and saves pictures.
-## Each line is a command: wait 2 | shot name | cmd tp earth | key E | look yaw pitch | hold W 2 | gd <expression on the client>
+## Each line is a command: wait 2 | shot name | cmd tp earth | key E | look yaw pitch | hold W 2 | fill 10 | gd <expression on the client>
 var c
 var cast: Array = [] ## people put there for a picture
+var fast := false
 
 func _ready() -> void:
 	c = get_parent()
@@ -14,13 +15,24 @@ func _ready() -> void:
 		var a := l.strip_edges().split(" ", false)
 		if a.is_empty() or a[0].begins_with("#"): continue
 		var rest := l.strip_edges().substr(a[0].length() + 1)
+		_draw_on(false)
+		if fast: print("film %.1f s: %s" % [Time.get_ticks_msec() / 1000.0, l.left(70)])
 		match a[0]:
+			"fast": fast = a[1] == "1"
 			"wait": await get_tree().create_timer(float(a[1])).timeout
 			"until":
 				var t := Time.get_ticks_msec()
 				while not _ev(rest) and Time.get_ticks_msec() - t < 45000: await get_tree().process_frame
 			"cmd": Net.act("command", [rest])
 			"act": Net.act(a[1], _ev(rest.substr(a[1].length() + 1)))
+			"fill": # put down this many ships, to see a busy station
+				for i in int(a[1]):
+					Net.act("command", ["give %s ship_%s" % [c.player_name if "player_name" in c else "Jose", ["wren", "heron", "pelican"][i % 3]]])
+					Net.act("slot", [0])
+					Net.act("place", [int(c.player.pos()[0]), int(c.player.pos()[1]), int(c.player.pos()[2]) + 1])
+					await get_tree().create_timer(0.08).timeout
+				var mine: String = c.ents.ships.keys().reduce(func(x, y): return x if int(x) > int(y) else y)
+				for id in c.ents.ships: if id != mine: c.ents.ships[id].owner = "" # on this screen only: other people's ships
 			"gd": _ev(rest)
 			"set": (c.player if a[1] == "p" else c).set(a[2], _ev(rest.split(" ", true, 2)[2]))
 			"go": # body x y z, for a ship or a walker
@@ -37,6 +49,10 @@ func _ready() -> void:
 				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
 				n.transform = Transform3D(Basis(Vector3.UP, c.player.yaw + PI + float(a[4])), to)
 				cast.append(n)
+			"aim": # look at a place in the view: aim <expression>
+				var to: Vector3 = _ev(rest) - c.view.cam.position
+				c.player.yaw = atan2(-to.x, -to.z)
+				c.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 			"near": # stand beside the closest animal of a kind: near cow 5
 				var best := {}
 				for i in 900:
@@ -88,12 +104,17 @@ func _ready() -> void:
 				e.position = get_viewport().get_visible_rect().size / 2
 				Input.parse_input_event(e)
 			"shot":
+				_draw_on(true)
+				for i in 2 if fast else 0: await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(out.path_join(a[1] + ".png"))
 				print("shot ", a[1], "  frame ", Engine.get_frames_drawn(), " state ", c.state, " b ", c.view.body, " l ", c.player.l)
 	get_tree().quit()
 
 func _process(dt: float) -> void: for n in cast: n.animate(dt, 0, 0.0)
+## Nothing is drawn while waiting with "fast 1", so scripted play runs near full speed on a PC without a graphics card.
+func _draw_on(v: bool) -> void:
+	if fast: RenderingServer.render_loop_enabled = v
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()
