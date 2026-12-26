@@ -2684,7 +2684,7 @@
    "time": 0
   },
   {
-   "id": "wheat_from_bale",
+   "id": "wheat_from_block",
    "station": "hand",
    "in": [
     {

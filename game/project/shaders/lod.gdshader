@@ -1,5 +1,12 @@
 shader_type spatial;
+#ifdef SIMPLE
+render_mode cull_back, unshaded, skip_vertex_transform, shadows_disabled;
+global uniform vec3 g_sun_dir;
+global uniform vec3 g_sun_light;
+varying float facing;
+#else
 render_mode cull_back, ambient_light_disabled, specular_disabled, skip_vertex_transform, shadows_disabled;
+#endif
 #include "bend.gdshaderinc"
 global uniform vec3 g_ambient;
 global uniform float g_near;
@@ -18,11 +25,20 @@ void vertex() {
 	bend(v, n);
 	VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
+#ifdef SIMPLE
+	facing = max(dot(n, g_sun_dir), 0.0);
+#endif
 }
 void fragment() {
 	if (dot(flatpos, flatpos) < g_near * g_near) discard;
-	ALBEDO = col;
 	float far = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
-	EMISSION = (col * 0.92 + vec3(0.62) * sea * (0.25 + 0.75 * far)) * g_ambient;
+	vec3 around = (col * 0.92 + vec3(0.62) * sea * (0.25 + 0.75 * far)) * g_ambient;
+#ifdef SIMPLE
+	ALBEDO = col * facing * g_sun_light + around;
+}
+#else
+	ALBEDO = col;
+	EMISSION = around;
 }
 void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * LIGHT_COLOR / PI; }
+#endif

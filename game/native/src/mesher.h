@@ -18,10 +18,74 @@ struct Geo {
 		for (int i = 0; i < 6; i++) idx.push_back(b + (flip ? B[i] : A[i]));
 	}
 };
-struct MeshOut { Geo g[3]; }; // solid, cutout, liquid
+struct MeshOut { Geo g[4]; }; // solid, cutout, liquid, and solid faces no light reaches
+
+inline int low_bit(uint64_t v) { return __builtin_ctzll(v); }
+
+// ---------------------------------------------------------------- what can be seen through a section
+// Faces are numbered 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z. link[a] holds the faces that open space joins to face a.
+struct Links { uint8_t to[6]; };
+inline Links section_links(const Section &s) {
+	Links l;
+	auto all = [&](uint8_t v) { for (auto &x : l.to) x = v; return l; };
+	if (s.is_uniform()) return all(REG[s.uniform].opaque ? 0 : 63);
+	uint32_t open[CS * CS], seen[CS * CS] = { 0 };
+	uint8_t clear[256];
+	const bool small = s.wide.empty();
+	if (small) for (size_t i = 0; i < s.pal.size(); i++) clear[i] = !REG[s.pal[i]].opaque;
+	int shut = CS * CS * CS;
+	for (int r = 0; r < CS * CS; r++) {
+		uint32_t m = 0;
+		for (int x = 0; x < CS; x++) m |= uint32_t(small ? clear[s.index(r * CS + x)] : !REG[s.wide[r * CS + x]].opaque) << x;
+		open[r] = m;
+		shut -= __builtin_popcount(m);
+	}
+	if (shut < CS * CS) return all(63); // too few blocks to part any two faces
+	all(0);
+	thread_local std::vector<std::pair<int, uint32_t>> st;
+	auto push = [&](int r, uint32_t m) {
+		uint32_t o = open[r] & ~seen[r];
+		m &= o;
+		if (!m) return;
+		for (uint32_t n; (n = (m | m << 1 | m >> 1) & o) != m;) m = n;
+		seen[r] |= m;
+		st.push_back({ r, m });
+	};
+	for (int r = 0; r < CS * CS; r++) {
+		int y = r / CS, z = r % CS;
+		uint32_t rim = (y == 0 || z == 0 || y == CS - 1 || z == CS - 1) ? ~0u : 0x80000001u;
+		while (uint32_t left = open[r] & ~seen[r] & rim) {
+			uint8_t f = 0;
+			st.clear();
+			push(r, left & (~left + 1));
+			while (!st.empty()) {
+				auto [q, m] = st.back();
+				st.pop_back();
+				int qy = q / CS, qz = q % CS;
+				f |= uint8_t((m >> 31) | (m & 1) << 1);
+				if (qy < CS - 1) push(q + CS, m); else f |= 4;
+				if (qy > 0) push(q - CS, m); else f |= 8;
+				if (qz < CS - 1) push(q + 1, m); else f |= 16;
+				if (qz > 0) push(q - 1, m); else f |= 32;
+			}
+			for (int i = 0; i < 6; i++) if (f >> i & 1) l.to[i] |= f;
+		}
+	}
+	return l;
+}
 
 constexpr int PAD = 15, RS = CS + 2 * PAD;
 inline int ridx(int x, int y, int z) { return (x + PAD) + (z + PAD) * RS + (y + PAD) * RS * RS; }
+
+inline void transpose32(uint32_t a[32]) { // bit x of row z becomes bit z of row x
+	uint32_t m = 0x0000FFFF;
+	for (int j = 16; j; j >>= 1, m ^= m << j)
+		for (int k = 0; k < 32; k = (k + j + 1) & ~j) {
+			uint32_t t = ((a[k] >> j) ^ a[k + j]) & m;
+			a[k] ^= t << j;
+			a[k + j] ^= t;
+		}
+}
 
 // cols: 3x3 columns, index (dx+1)+(dz+1)*3
 inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
@@ -38,107 +102,167 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 			if (same) return;
 		}
 	}
-	thread_local std::vector<uint16_t> R;
-	thread_local std::vector<uint8_t> sky, blk;
-	thread_local std::vector<int> q;
 	const int N = RS * RS * RS;
-	R.assign(N, 0);
-	sky.assign(N, 0);
-	blk.assign(N, 0);
-	const int y0 = sy * CS;
 	const uint16_t FLOOR = 0xFFFF;
+	const int y0 = sy * CS;
+	thread_local std::vector<uint16_t> R(N);
+	thread_local std::vector<uint8_t> sky(N), blk(N, 0); // blk is put back to zero after use
+	thread_local std::vector<uint8_t> flags; // per block id
+	thread_local std::vector<int> q, lamps;
+	thread_local std::vector<uint64_t> shut(RS * RS); // opaque blocks, one bit per x
+	enum { OPAQUE = 1, CUBE = 2, OTHER = 4, LAMP = 8 };
+	flags.assign(65536, 0);
+	for (size_t i = 0; i < REG.d.size(); i++) {
+		const BlockDef &d = REG.d[i];
+		flags[i] = (d.opaque ? OPAQUE : 0) | (d.shape == SHAPE_CUBE ? CUBE : 0) | (d.shape == SHAPE_CROSS || d.shape == SHAPE_FLAT || watery(d) ? OTHER : 0) | (d.light ? LAMP : 0);
+	}
+	flags[FLOOR] = OPAQUE;
+	const uint8_t *fl = flags.data();
+	uint32_t cube[CS * CS] = { 0 }, glass[CS * CS] = { 0 }, other[CS * CS] = { 0 }; // own blocks by row (y, z)
+	lamps.clear();
+	bool any_glass = false;
 	for (int y = -PAD; y < CS + PAD; y++) {
-		int wy = y0 + y;
-		if (wy >= WH) continue;
+		const int wy = y0 + y;
 		for (int z = -PAD; z < CS + PAD; z++) {
-			int cz = z < 0 ? 0 : (z >= CS ? 2 : 1), lz = z & 31;
 			uint16_t *row = &R[ridx(-PAD, y, z)];
-			if (wy < 0) { std::fill(row, row + RS, FLOOR); continue; }
+			uint64_t &sh = shut[(z + PAD) + (y + PAD) * RS];
+			if (wy >= WH) { std::fill(row, row + RS, uint16_t(0)); sh = 0; continue; }
+			if (wy < 0) { std::fill(row, row + RS, FLOOR); sh = ~0ULL; continue; }
+			const int cz = z < 0 ? 0 : (z >= CS ? 2 : 1), lz = z & 31;
+			uint8_t any = 0;
 			for (int x = -PAD; x < CS + PAD;) {
-				int cx = x < 0 ? 0 : (x >= CS ? 2 : 1), lx = x & 31;
-				int n = std::min(CS - lx, CS + PAD - x);
-				const Section &s = *cols[cx + cz * 3]->sec[wy >> 5];
-				int base = sidx(lx, wy & 31, lz);
-				if (!s.idx.empty()) for (int i = 0; i < n; i++) row[x + PAD + i] = s.pal[s.idx[base + i]];
-				else if (!s.wide.empty()) memcpy(row + x + PAD, &s.wide[base], n * 2);
-				else std::fill(row + x + PAD, row + x + PAD + n, s.uniform);
+				int cx = x < 0 ? 0 : (x >= CS ? 2 : 1), lx = x & 31, n = std::min(CS - lx, CS + PAD - x);
+				cols[cx + cz * 3]->sec[wy >> 5]->row(sidx(lx, wy & 31, lz), n, row + x + PAD);
 				x += n;
+			}
+			uint64_t m = 0;
+			for (int x = 0; x < RS; x++) { uint8_t f = fl[row[x]]; m |= uint64_t(f & OPAQUE) << x; any |= f; }
+			sh = m;
+			if (any & LAMP) for (int x = 0; x < RS; x++) if (fl[row[x]] & LAMP) lamps.push_back(int(row - R.data()) + x);
+			if (y >= 0 && y < CS && z >= 0 && z < CS && (any & (CUBE | OTHER))) {
+				uint32_t c = 0, g = 0, o = 0;
+				for (int x = 0; x < CS; x++) {
+					uint8_t f = fl[row[x + PAD]];
+					c |= uint32_t((f & (CUBE | OPAQUE)) == (CUBE | OPAQUE)) << x;
+					g |= uint32_t((f & (CUBE | OPAQUE)) == CUBE) << x;
+					o |= uint32_t((f & OTHER) != 0) << x;
+				}
+				cube[z + y * CS] = c; glass[z + y * CS] = g; other[z + y * CS] = o;
+				any_glass = any_glass || g;
 			}
 		}
 	}
-	thread_local std::vector<uint8_t> flags; // per block id: 1 opaque
-	flags.assign(REG.d.size(), 0);
-	for (size_t i = 0; i < REG.d.size(); i++) flags[i] = REG.d[i].opaque;
-	auto opaque = [&](int i) { uint16_t b = R[i]; return b == FLOOR || flags[b]; };
-	// direct sky light
-	q.clear();
-	for (int z = -PAD; z < CS + PAD; z++)
-		for (int x = -PAD; x < CS + PAD; x++) {
-			const Column &c = *cols[(x < 0 ? 0 : (x >= CS ? 2 : 1)) + (z < 0 ? 0 : (z >= CS ? 2 : 1)) * 3];
-			int ci = (x & 31) + (z & 31) * CS, top = c.sky_top[ci], lt = c.liq_top[ci];
-			for (int y = std::max(-PAD, top + 1 - y0); y < CS + PAD; y++) {
-				int dep = lt - (y0 + y) + 1;
-				sky[ridx(x, y, z)] = uint8_t(dep > 0 ? std::max(3, 15 - dep / 2) : 15);
-			}
-		}
-	static const int DX[6] = { 1, -1, 0, 0, 0, 0 }, DY[6] = { 0, 0, 1, -1, 0, 0 }, DZ[6] = { 0, 0, 0, 0, 1, -1 };
+	const uint16_t *Rp = R.data();
+	auto opaque = [&](int i) { return bool(fl[Rp[i]] & OPAQUE); };
 	const int DI[6] = { 1, -1, RS * RS, -RS * RS, RS, -RS };
-	auto inside = [](int x, int y, int z) { return x >= -PAD && y >= -PAD && z >= -PAD && x < CS + PAD && y < CS + PAD && z < CS + PAD; };
-	bool any_light = false;
-	for (int y = -PAD; y < CS + PAD; y++)
-		for (int z = -PAD; z < CS + PAD; z++)
-			for (int x = -PAD; x < CS + PAD; x++) {
-				int i = ridx(x, y, z);
-				if (R[i] != FLOOR && REG.d[R[i]].light) { blk[i] = REG.d[R[i]].light; any_light = true; }
-				if (sky[i] > 1)
-					for (int k = 0; k < 6; k++) {
-						if (k == 2 || !inside(x + DX[k], y + DY[k], z + DZ[k])) continue;
-						int j = i + DI[k];
-						if (sky[j] + 1 < sky[i] && !opaque(j)) { q.push_back(i); break; }
-					}
-			}
+	// Light further from the section than it can still reach is not worked out.
+	int away[RS];
+	for (int i = 0; i < RS; i++) away[i] = std::max(0, std::max(PAD - 1 - i, i - (PAD + CS)));
 	auto flood = [&](std::vector<uint8_t> &L) {
+		static const int8_t DX[6] = { 1, -1, 0, 0, 0, 0 }, DY[6] = { 0, 0, 1, -1, 0, 0 }, DZ[6] = { 0, 0, 0, 0, 1, -1 };
+		uint8_t *l = L.data();
 		for (size_t h = 0; h < q.size(); h++) {
-			int i = q[h], v = L[i] - 1;
+			int i = q[h], v = l[i] - 1;
 			if (v <= 0) continue;
 			int x = i % RS, z = (i / RS) % RS, y = i / (RS * RS);
 			for (int k = 0; k < 6; k++) {
-				int nx = x + DX[k], ny = y + DY[k], nz = z + DZ[k];
-				if (nx < 0 || ny < 0 || nz < 0 || nx >= RS || ny >= RS || nz >= RS) continue;
+				unsigned nx = x + DX[k], ny = y + DY[k], nz = z + DZ[k];
+				if (nx >= RS || ny >= RS || nz >= RS) continue;
 				int j = i + DI[k];
-				if (L[j] < v && !opaque(j)) { L[j] = uint8_t(v); q.push_back(j); }
+				if (l[j] < v && v > away[nx] + away[ny] + away[nz] && !opaque(j)) { l[j] = uint8_t(v); q.push_back(j); }
 			}
 		}
 	};
-	flood(sky);
-	if (any_light) {
+	// direct sky light
+	uint8_t top[RS * RS], liq[RS * RS];
+	int top_lo = 255, top_hi = 0, liq_hi = 0;
+	for (int z = 0; z < RS; z++)
+		for (int x = 0; x < RS; x++) {
+			const Column &c = *cols[(x < PAD ? 0 : (x >= CS + PAD ? 2 : 1)) + (z < PAD ? 0 : (z >= CS + PAD ? 2 : 1)) * 3];
+			int ci = ((x - PAD) & 31) + ((z - PAD) & 31) * CS, i = x + z * RS;
+			top[i] = c.sky_top[ci];
+			liq[i] = c.liq_top[ci];
+			top_lo = std::min(top_lo, int(top[i])); top_hi = std::max(top_hi, int(top[i])); liq_hi = std::max(liq_hi, int(liq[i]));
+		}
+	const bool dark = y0 + CS + PAD <= top_lo + 1;
+	if (dark) std::fill(sky.begin(), sky.end(), uint8_t(0));
+	else {
+		for (int y = -PAD; y < CS + PAD; y++) {
+			const int wy = y0 + y;
+			uint8_t *p = &sky[(y + PAD) * RS * RS];
+			if (wy <= top_lo) memset(p, 0, RS * RS);
+			else if (wy > top_hi && wy > liq_hi) memset(p, 15, RS * RS);
+			else
+				for (int i = 0; i < RS * RS; i++) {
+					int dep = liq[i] - wy + 1, v = dep > 0 ? std::max(3, 15 - dep / 2) : 15;
+					p[i] = uint8_t(wy > top[i] ? v : 0);
+				}
+		}
 		q.clear();
-		for (int i = 0; i < N; i++) if (blk[i] > 1) q.push_back(i);
+		for (int z = 0; z < RS; z++)
+			for (int x = 0; x < RS; x++) {
+				const int i = x + z * RS, t = top[i], w = liq[i];
+				int hi = t + 1; // open cells up to here can have a darker neighbour
+				auto side = [&](int j) { hi = std::max(hi, std::max(int(top[j]), liq[j] == w ? 0 : std::max(int(liq[j]), w))); };
+				if (x > 0) side(i - 1);
+				if (x < RS - 1) side(i + 1);
+				if (z > 0) side(i - RS);
+				if (z < RS - 1) side(i + RS);
+				for (int y = std::max(0, t + 1 - y0 + PAD), e = std::min(RS - 1, hi - y0 + PAD); y <= e; y++) {
+					const int c = i + y * RS * RS, v = sky[c];
+					if (v <= 1 || v <= away[x] + away[y] + away[z]) continue;
+					auto less = [&](int j) { return sky[j] + 1 < v && !opaque(j); };
+					if ((x > 0 && less(c - 1)) || (x < RS - 1 && less(c + 1)) || (z > 0 && less(c - RS)) || (z < RS - 1 && less(c + RS)) || (y > 0 && less(c - RS * RS))) q.push_back(c);
+				}
+			}
+		flood(sky);
+	}
+	if (!lamps.empty()) {
+		for (int i : lamps) blk[i] = REG.d[Rp[i]].light;
+		q = lamps;
 		std::stable_sort(q.begin(), q.end(), [&](int a, int b) { return blk[a] > blk[b]; });
 		flood(blk);
 	}
 	// faces
 	uint64_t mask[CS * CS];
+	uint32_t vis[CS][CS]; // [slice][b], one bit per a
 	for (int f = 0; f < 6; f++) {
-		int ax = f / 2, u = ax == 0 ? 2 : 0, v = ax == 1 ? 2 : 1; // axis: 0 x, 1 y, 2 z
-		int stepv[3] = { 1, RS * RS, RS };
-		int nI = (f & 1) ? -stepv[ax] : stepv[ax], uI = stepv[u], vI = stepv[v];
-		for (int cut = 0; cut < 2; cut++)
-			for (int s = 0; s < CS; s++) {
-				bool any = false;
+		const int ax = f / 2, u = ax == 0 ? 2 : 0, v = ax == 1 ? 2 : 1; // axis: 0 x, 1 y, 2 z
+		const int stepv[3] = { 1, RS * RS, RS };
+		const int nI = (f & 1) ? -stepv[ax] : stepv[ax], uI = stepv[u], vI = stepv[v];
+		for (int cut = 0; cut < (any_glass ? 2 : 1); cut++) {
+			const uint32_t *own = cut ? glass : cube;
+			uint32_t seen = 0;
+			for (int y = 0; y < CS; y++) {
+				uint32_t line[CS];
+				for (int z = 0; z < CS; z++) {
+					const int r = (z + PAD) + (y + PAD) * RS;
+					uint32_t m = own[z + y * CS];
+					if (m) {
+						uint64_t n = f == 0 ? shut[r] >> 1 : (f == 1 ? shut[r] << 1 : (f == 2 ? shut[r + RS] : (f == 3 ? shut[r - RS] : (f == 4 ? shut[r + 1] : shut[r - 1]))));
+						m &= ~uint32_t(n >> PAD);
+						if (cut)
+							for (uint32_t k = m; k; k &= k - 1) {
+								int i = ridx(low_bit(k), y, z);
+								if (Rp[i + nI] == Rp[i]) m &= ~(k & (~k + 1));
+							}
+					}
+					line[z] = m;
+				}
+				if (ax == 0) { transpose32(line); for (int s = 0; s < CS; s++) { vis[s][y] = line[s]; seen |= uint32_t(line[s] != 0) << s; } }
+				else if (ax == 1) for (int z = 0; z < CS; z++) { vis[y][z] = line[z]; seen |= uint32_t(line[z] != 0) << y; }
+				else for (int z = 0; z < CS; z++) { vis[z][y] = line[z]; seen |= uint32_t(line[z] != 0) << z; }
+			}
+			for (; seen; seen &= seen - 1) {
+				const int s = low_bit(seen);
+				uint32_t *rows = vis[s];
 				for (int b = 0; b < CS; b++)
-					for (int a = 0; a < CS; a++) {
+					for (uint32_t k = rows[b]; k; k &= k - 1) {
+						const int a = low_bit(k);
 						int p[3];
 						p[ax] = s; p[u] = a; p[v] = b;
-						int i = ridx(p[0], p[1], p[2]);
-						uint64_t &m = mask[a + b * CS];
-						m = 0;
-						uint16_t id = R[i];
-						if (!id) continue;
-						const BlockDef &d = REG.d[id];
-						if (d.shape != SHAPE_CUBE || d.opaque == bool(cut)) continue;
-						int n = i + nI;
-						if (opaque(n) || (cut && R[n] == id)) continue;
+						const int i = ridx(p[0], p[1], p[2]), n = i + nI;
+						const BlockDef &d = REG.d[Rp[i]];
 						uint64_t key = 0;
 						for (int c = 0; c < 4; c++) {
 							int su = (c == 1 || c == 2) ? uI : -uI, sv = c >= 2 ? vI : -vI;
@@ -153,28 +277,30 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 							bl = (bl * 2 + cnt) / (cnt * 2);
 							key |= uint64_t(ao) << (12 + c * 2) | uint64_t(sk) << (20 + c * 4) | uint64_t(std::max(bl, int(d.light))) << (36 + c * 4);
 						}
-						m = key | (f == 2 ? d.top : (f == 3 ? d.bottom : d.side)) | (1ULL << 63);
-						any = true;
+						mask[a + b * CS] = key | (f == 2 ? d.top : (f == 3 ? d.bottom : d.side));
 					}
-				if (!any) continue;
 				for (int b = 0; b < CS; b++)
-					for (int a = 0; a < CS;) {
-						uint64_t m = mask[a + b * CS];
-						if (!m) { a++; continue; }
+					while (rows[b]) {
+						const int a = low_bit(rows[b]);
+						const uint64_t m = mask[a + b * CS];
+						const int ao = int(m >> 12) & 255, sk = int(m >> 20) & 65535, bl = int(m >> 36) & 65535;
+						// A quad may grow in a direction along which its corner shading does not change.
+						const bool gu = (ao & 3) == (ao >> 2 & 3) && (ao >> 4 & 3) == (ao >> 6) && (sk & 15) == (sk >> 4 & 15) && (sk >> 8 & 15) == (sk >> 12) && (bl & 15) == (bl >> 4 & 15) && (bl >> 8 & 15) == (bl >> 12);
+						const bool gv = (ao & 3) == (ao >> 6) && (ao >> 2 & 3) == (ao >> 4 & 3) && (sk & 15) == (sk >> 12) && (sk >> 4 & 15) == (sk >> 8 & 15) && (bl & 15) == (bl >> 12) && (bl >> 4 & 15) == (bl >> 8 & 15);
 						int w = 1, h = 1;
-						int ao = int(m >> 12) & 255, sk = int(m >> 20) & 65535, bl = int(m >> 36) & 65535;
-						if (ao == (ao & 3) * 85 && sk == (sk & 15) * 4369 && bl == (bl & 15) * 4369) {
-							while (a + w < CS && mask[a + w + b * CS] == m) w++;
-							for (; b + h < CS; h++) {
-								bool ok = true;
-								for (int k = 0; k < w && ok; k++) ok = mask[a + k + (b + h) * CS] == m;
-								if (!ok) break;
+						if (gu) while (a + w < CS && (rows[b] >> (a + w) & 1) && mask[a + w + b * CS] == m) w++;
+						const uint32_t span = (w == 32 ? ~0u : (1u << w) - 1) << a;
+						rows[b] &= ~span;
+						if (gv)
+							for (; b + h < CS && (rows[b + h] & span) == span; h++) {
+								bool same = true;
+								for (int k = 0; k < w && same; k++) same = mask[a + k + (b + h) * CS] == m;
+								if (!same) break;
+								rows[b + h] &= ~span;
 							}
-						}
-						for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) mask[a + x + (b + y) * CS] = 0;
 						float P[4][3];
 						uint8_t A[4][4];
-						int layer = int(m & 4095);
+						const int layer = int(m & 4095);
 						int aov[4];
 						for (int c = 0; c < 4; c++) {
 							P[c][ax] = float(s + ((f & 1) ? 0 : 1));
@@ -186,29 +312,30 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 							A[c][2] = uint8_t(((sk >> (c * 4)) & 15) * 17);
 							A[c][3] = uint8_t(((bl >> (c * 4)) & 15) * 17);
 						}
-						bool flip = aov[0] + aov[2] < aov[1] + aov[3];
+						Geo &to = out.g[cut ? 1 : (sk | bl ? 0 : 3)];
+						const bool flip = aov[0] + aov[2] < aov[1] + aov[3];
 						// u x v points along the positive axis only for z
 						if (((f & 1) != 0) != (ax == 2)) {
-							out.g[cut].quad(P, A, flip);
+							to.quad(P, A, flip);
 						} else {
 							float P2[4][3];
 							uint8_t A2[4][4];
 							for (int c = 0; c < 4; c++) { memcpy(P2[c], P[3 - c], 12); memcpy(A2[c], A[3 - c], 4); }
-							out.g[cut].quad(P2, A2, !flip);
+							to.quad(P2, A2, !flip);
 						}
-						a += w;
 					}
 			}
+		}
 	}
 	// plants and liquids
-	for (int y = 0; y < CS; y++)
+	auto wat = [&](uint16_t k) { return k && k != FLOOR && watery(REG.d[k]); };
+	for (int y = 0; y < CS; y++) {
+		uint32_t covered[CS] = { 0 }; // open water already part of a larger quad
 		for (int z = 0; z < CS; z++)
-			for (int x = 0; x < CS; x++) {
-				int i = ridx(x, y, z);
-				uint16_t id = R[i];
-				if (!id) continue;
+			for (uint32_t bits = other[z + y * CS]; bits; bits &= bits - 1) {
+				const int x = low_bit(bits), i = ridx(x, y, z);
+				const uint16_t id = Rp[i];
 				const BlockDef &d = REG.d[id];
-				auto wat = [&](uint16_t k) { return k && k != FLOOR && watery(REG.d[k]); };
 				if (d.shape == SHAPE_CROSS) {
 					uint32_t r = hash3(x, y0 + y, z, 5);
 					float ox = d.light ? 0 : (h01(r) - 0.5f) * 0.3f, oz = d.light ? 0 : (h01(mix32(r)) - 0.5f) * 0.3f;
@@ -225,9 +352,8 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 						out.g[1].quad(P, A, false);
 					}
 				}
-				if (d.shape == SHAPE_FLAT) { // turned a different way on every block
-					uint32_t r = hash3(x, y0 + y, z, 6);
-					float Y = y + 0.03f + 0.04f * h01(r);
+				if (d.shape == SHAPE_FLAT) { // petals, pads and fallen leaves, at a slightly different height on every block
+					float Y = y + 0.03f + 0.04f * h01(hash3(x, y0 + y, z, 6));
 					float P[4][3] = { { float(x), Y, float(z) }, { float(x), Y, z + 1.0f }, { x + 1.0f, Y, z + 1.0f }, { x + 1.0f, Y, float(z) } };
 					uint8_t A[4][4];
 					for (int c = 0; c < 4; c++) {
@@ -238,139 +364,60 @@ inline void mesh_section(const ColPtr cols[9], int sy, MeshOut &out) {
 					}
 					out.g[1].quad(P, A, false);
 				}
-				if (watery(d)) {
-					uint16_t face = REG.d[REG.water[0]].top;
-					bool under = wat(R[ridx(x, y + 1, z)]);
-					float top = under ? 1.0f : 0.875f - d.level * 0.11f;
-					for (int f = 0; f < 6; f++) {
-						int j = i + DI[f];
-						if (R[j] == FLOOR) continue;
-						const BlockDef &n = REG.d[R[j]];
-						float lo = 0;
-						if (watery(n)) {
-							if (f == 2 || f == 3) continue;
-							uint16_t nu = R[j + RS * RS];
-							bool nunder = wat(nu);
-							lo = nunder ? 1.0f : 0.875f - n.level * 0.11f;
-							if (lo >= top) continue;
-						} else if (n.opaque && f != 2) continue;
-						else if (f == 2 && n.opaque && under) continue;
-						float P[4][3];
-						// merge flat open water along x
-						int w = 1;
-						if (f == 2 && !d.level)
-							while (x + w < CS && R[i + w] == id && R[j + w] == R[j] && sky[j + w] == sky[j] && blk[j + w] == blk[j]) w++;
-						bool lead = !(f == 2 && !d.level && x > 0 && R[i - 1] == id && R[j - 1] == R[j] && sky[j - 1] == sky[j] && blk[j - 1] == blk[j]);
-						if (!lead) continue;
-						float X0 = float(x), X1 = float(x + w), Y0 = y + lo, Y1 = y + top, Z0 = float(z), Z1 = float(z + 1);
-						auto set = [&](int c, float a, float b, float e) { P[c][0] = a; P[c][1] = b; P[c][2] = e; };
-						switch (f) {
-							case 0: set(0, X1, Y0, Z0); set(1, X1, Y1, Z0); set(2, X1, Y1, Z1); set(3, X1, Y0, Z1); break;
-							case 1: set(0, X0, Y0, Z1); set(1, X0, Y1, Z1); set(2, X0, Y1, Z0); set(3, X0, Y0, Z0); break;
-							case 2: set(0, X0, Y1, Z0); set(1, X0, Y1, Z1); set(2, X1, Y1, Z1); set(3, X1, Y1, Z0); break;
-							case 3: set(0, X0, float(y), Z0); set(1, X1, float(y), Z0); set(2, X1, float(y), Z1); set(3, X0, float(y), Z1); break;
-							case 4: set(0, X0, Y0, Z1); set(1, X1, Y0, Z1); set(2, X1, Y1, Z1); set(3, X0, Y1, Z1); break;
-							default: set(0, X1, Y0, Z0); set(1, X0, Y0, Z0); set(2, X0, Y1, Z0); set(3, X1, Y1, Z0);
+				if (!watery(d)) continue;
+				const uint16_t face = REG.d[REG.water[0]].top;
+				const bool under = wat(Rp[i + RS * RS]);
+				const float top_y = under ? 1.0f : 0.875f - d.level * 0.11f;
+				for (int f = 0; f < 6; f++) {
+					const int j = i + DI[f];
+					if (Rp[j] == FLOOR) continue;
+					const BlockDef &n = REG.d[Rp[j]];
+					float lo = 0;
+					if (watery(n)) {
+						if (f == 2 || f == 3) continue;
+						lo = wat(Rp[j + RS * RS]) ? 1.0f : 0.875f - n.level * 0.11f;
+						if (lo >= top_y) continue;
+					} else if (n.opaque && f != 2) continue;
+					else if (f == 2 && n.opaque && under) continue;
+					// still open water joins into large quads
+					int w = 1, h = 1;
+					if (f == 2 && !d.level) {
+						if (covered[z] >> x & 1) continue;
+						auto same = [&](int a, int b) {
+							int o = i + a + b * RS, p = o + RS * RS;
+							return Rp[o] == id && Rp[p] == Rp[j] && sky[p] == sky[j] && blk[p] == blk[j];
+						};
+						while (x + w < CS && !(covered[z] >> (x + w) & 1) && same(w, 0)) w++;
+						const uint32_t span = (w == 32 ? ~0u : (1u << w) - 1) << x;
+						for (; z + h < CS; h++) {
+							bool ok = !(covered[z + h] & span);
+							for (int a = 0; a < w && ok; a++) ok = same(a, h);
+							if (!ok) break;
 						}
-						uint8_t A[4][4];
-						for (int c = 0; c < 4; c++) {
-							A[c][0] = uint8_t(face & 255);
-							A[c][1] = uint8_t((face >> 8) | f << 2 | 3 << 5);
-							A[c][2] = uint8_t(std::max(sky[j], sky[i]) * 17);
-							A[c][3] = uint8_t(std::max(blk[j], d.light) * 17);
-						}
-						out.g[2].quad(P, A, false);
+						for (int b = 0; b < h; b++) covered[z + b] |= span;
 					}
+					float P[4][3];
+					const float X0 = float(x), X1 = float(x + w), Y0 = y + lo, Y1 = y + top_y, Z0 = float(z), Z1 = float(z + h);
+					auto set = [&](int c, float a, float b, float e) { P[c][0] = a; P[c][1] = b; P[c][2] = e; };
+					switch (f) {
+						case 0: set(0, X1, Y0, Z0); set(1, X1, Y1, Z0); set(2, X1, Y1, Z1); set(3, X1, Y0, Z1); break;
+						case 1: set(0, X0, Y0, Z1); set(1, X0, Y1, Z1); set(2, X0, Y1, Z0); set(3, X0, Y0, Z0); break;
+						case 2: set(0, X0, Y1, Z0); set(1, X0, Y1, Z1); set(2, X1, Y1, Z1); set(3, X1, Y1, Z0); break;
+						case 3: set(0, X0, float(y), Z0); set(1, X1, float(y), Z0); set(2, X1, float(y), Z1); set(3, X0, float(y), Z1); break;
+						case 4: set(0, X0, Y0, Z1); set(1, X1, Y0, Z1); set(2, X1, Y1, Z1); set(3, X0, Y1, Z1); break;
+						default: set(0, X1, Y0, Z0); set(1, X0, Y0, Z0); set(2, X0, Y1, Z0); set(3, X1, Y1, Z0);
+					}
+					uint8_t A[4][4];
+					for (int c = 0; c < 4; c++) {
+						A[c][0] = uint8_t(face & 255);
+						A[c][1] = uint8_t((face >> 8) | f << 2 | 3 << 5);
+						A[c][2] = uint8_t(std::max(sky[j], sky[i]) * 17);
+						A[c][3] = uint8_t(std::max(blk[j], d.light) * 17);
+					}
+					out.g[2].quad(P, A, false);
 				}
 			}
-}
-
-constexpr int LN = 32; // cells per distant tile side
-inline void mesh_lod(const Generator &g, int tx, int tz, int step, Geo &out, float &ymin, float &ymax) {
-	const int M = LN + 2;
-	struct Slab { int16_t lo = 0, hi = -1; uint8_t biome = 0; bool arch = false; }; // floating islands and arches, one layer
-	std::vector<float> h(M * M);
-	std::vector<uint8_t> c(M * M * 3), cliff(M * M * 3);
-	std::vector<Slab> slabs;
-	std::vector<Over> overs;
-	int bx = tx * LN * step, bz = tz * LN * step;
-	if (step <= 16) g.gather(bx - step, bz - step, bx + (LN + 1) * step, bz + (LN + 1) * step, overs);
-	for (const Over &o : overs) if (o.kind != O_DOME) { slabs.resize(M * M); break; }
-	for (int z = 0; z < M; z++)
-		for (int x = 0; x < M; x++) {
-			int i = x + z * M, wx = bx + (x - 1) * step + step / 2, wz = bz + (z - 1) * step + step / 2;
-			g.far_sample(wx, wz, step, h[i], &c[i * 3], &cliff[i * 3]);
-			for (const Over &o : overs) {
-				int bot, top;
-				if (!g.over_at(o, wx, wz, int(h[i]), bot, top)) continue;
-				if (o.kind == O_DOME) {
-					if (top > h[i]) { h[i] = float(top); const BlockDef &d = REG[g.biomes[o.biome].dome]; Generator::tint(&c[i * 3], d, 1.0f); Generator::tint(&cliff[i * 3], d, 0.95f); }
-				} else if (top - bot >= slabs[i].hi - slabs[i].lo) slabs[i] = { int16_t(bot), int16_t(top), uint8_t(o.biome), o.kind == O_ARCH };
-			}
-		}
-	ymin = 1e9f; ymax = -1e9f;
-	const float S = float(step), sink = 0.45f;
-	float X0, X1, Z0, Z1, P[4][3];
-	uint8_t A[4][4];
-	auto col = [&](const uint8_t *rgb, int f) { for (int k = 0; k < 4; k++) { memcpy(A[k], rgb, 3); A[k][3] = uint8_t(f * 30); } };
-	auto set = [&](int k, float a, float b, float e) { P[k][0] = a; P[k][1] = b; P[k][2] = e; };
-	auto wall = [&](int f, float lo, float y) {
-		switch (f) {
-			case 0: set(0, X1, lo, Z0); set(1, X1, y, Z0); set(2, X1, y, Z1); set(3, X1, lo, Z1); break;
-			case 1: set(0, X0, lo, Z1); set(1, X0, y, Z1); set(2, X0, y, Z0); set(3, X0, lo, Z0); break;
-			case 4: set(0, X0, lo, Z1); set(1, X1, lo, Z1); set(2, X1, y, Z1); set(3, X0, y, Z1); break;
-			default: set(0, X1, lo, Z0); set(1, X0, lo, Z0); set(2, X0, y, Z0); set(3, X1, y, Z0);
-		}
-		out.quad(P, A, false);
-	};
-	static const int F[4] = { 0, 1, 4, 5 };
-	const int N4[4] = { 1, -1, M, -M };
-	for (int z = 1; z <= LN; z++)
-		for (int x = 1; x <= LN; x++) {
-			int i = x + z * M;
-			float y = h[i] + sink;
-			X0 = (x - 1) * S; X1 = x * S; Z0 = (z - 1) * S; Z1 = z * S;
-			if (!slabs.empty() && slabs[i].hi >= slabs[i].lo) {
-				const Slab &s = slabs[i];
-				const BiomeDef &bd = g.biomes[s.biome];
-				float lo = float(s.lo), hi = s.hi + 1.0f;
-				uint8_t rgb[3];
-				Generator::tint(rgb, REG[s.arch ? bd.rock : bd.top], 1.0f); col(rgb, 2);
-				set(0, X0, hi, Z0); set(1, X0, hi, Z1); set(2, X1, hi, Z1); set(3, X1, hi, Z0);
-				out.quad(P, A, false);
-				Generator::tint(rgb, REG[bd.rock], 0.92f); col(rgb, 3);
-				set(0, X0, lo, Z0); set(1, X1, lo, Z0); set(2, X1, lo, Z1); set(3, X0, lo, Z1);
-				out.quad(P, A, false);
-				for (int k = 0; k < 4; k++) {
-					const Slab &n = slabs[i + N4[k]];
-					col(rgb, F[k]);
-					if (n.hi < n.lo) { wall(F[k], lo, hi); continue; }
-					if (n.lo > s.lo) wall(F[k], lo, std::min(hi, float(n.lo)));
-					if (n.hi < s.hi) wall(F[k], std::max(lo, n.hi + 1.0f), hi);
-				}
-				ymax = std::max(ymax, hi);
-			}
-			// tiles overlap a little, so no gaps show between them when the planet curves
-			const float lap = 0.05f * S;
-			const bool edge[4] = { x == LN, x == 1, z == LN, z == 1 };
-			if (edge[1]) X0 -= lap;
-			if (edge[0]) X1 += lap;
-			if (edge[3]) Z0 -= lap;
-			if (edge[2]) Z1 += lap;
-			ymin = std::min(ymin, y); ymax = std::max(ymax, y);
-			col(&c[i * 3], 2);
-			set(0, X0, y, Z0); set(1, X0, y, Z1); set(2, X1, y, Z1); set(3, X1, y, Z0);
-			out.quad(P, A, false);
-			for (int k = 0; k < 4; k++) {
-				float lo = h[i + N4[k]] + sink;
-				if (lo < y) { col(y - lo > S * 0.7f ? &cliff[i * 3] : &c[i * 3], F[k]); wall(F[k], lo, y); }
-				if (edge[k]) { // skirts take the light of the ground, so seams stay unseen
-					lo = std::min(lo, y);
-					col(&c[i * 3], 2);
-					wall(F[k], lo - S * 1.5f - 3.0f, lo);
-				}
-			}
-		}
-	for (auto &q : g.builders) q->mesh_far(g, bx, bz, LN * step, step, out, ymax);
+	}
+	if (!lamps.empty()) for (int i : q) blk[i] = 0;
 }
 } // namespace globe
