@@ -518,6 +518,11 @@ func handwork(p: Dictionary, slips := 0) -> void:
 
 func more_jobs() -> void:
 	var things: Dictionary = s.part("spots").things
+	var wet := 0
+	for i in 60: # on foot nobody can work on the water
+		var a := Jobs.request(Jobs.of(["mechanic", "medic", "survey"][i % 3]), {"points": 200.0, "seats": 3, "b": 0, "x": fposmod(i * 5300.0, 314000.0), "z": 30000.0 + i * 600.0, "regs": {}, "rides": 0}, w.dice)
+		if a.from.has("wet") or a.to.has("wet"): wet += 1
+	ok("stops have dry land", wet <= 1, wet)
 	var ivy := player("Ivy", 16)
 	var t := begin(ivy, "post", "post_courier", "round")
 	ok("a round has several stops", int(t.all) >= 2 and t.more.size() == int(t.all) - 1 and t.load == "cargo", t)

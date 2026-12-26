@@ -591,7 +591,15 @@ func admin(p: Dictionary, a: Array) -> String:
 				if j.id == "taxi": t.text = "I need a ride to %s." % to.name
 				_ask(p, j, t)
 			return ""
-	return "job event [name] | points <n> | ask [place or kind]"
+		"walk": # on foot, to the next piece of work
+			var t: Dictionary = shift(p).trip
+			if not t or t.state != "work" or p.veh != "": return "Get out where there is work to do."
+			for o in t.work.list: if not o.get("done", false):
+				var at := Vector2(sin(o.yaw + 0.4), cos(o.yaw + 0.4)) * 3.4
+				s.teleport(p, int(_site(t).b), [o.x + at.x, s.ground(int(_site(t).b), o.x + at.x, o.z + at.y, o.y + 4.0) + 0.1, o.z + at.y])
+				break
+			return ""
+	return "job event [name] | points <n> | ask [place or kind] | walk"
 
 func _choose(p: Dictionary, sh: Dictionary, n: int) -> void:
 	var o: Dictionary = moments.get(p.id, {})

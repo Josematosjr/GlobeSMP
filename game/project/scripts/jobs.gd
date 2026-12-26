@@ -83,8 +83,9 @@ static func stop(p: Dictionary) -> Dictionary:
 	var pl: Dictionary = Data.planets[b]
 	var best := {}
 	var least := INF
-	for i in (12 if height.is_valid() else 1): # the flattest side of the place, starting anywhere
-		var far := r if r > 0.0 else i * 25.0
+	for i in (24 if height.is_valid() else 1): # the flattest side of the place, starting anywhere, and further out if that is all water
+		if i == 12 and least < 100.0: break
+		var far := (r + (60.0 if i >= 12 else 0.0)) if r > 0.0 else i * 25.0
 		var s := {"place": p.id, "name": p.name, "b": b, "x": fposmod(p.x + cos(a + i * TAU / 12.0) * far, pl.width), "z": clampf(p.z + sin(a + i * TAU / 12.0) * far, 40.0, pl.depth - 40.0)}
 		if not height.is_valid(): return s
 		var lo := INF
@@ -98,7 +99,15 @@ static func stop(p: Dictionary) -> Dictionary:
 			least = bad
 			best = s
 		if bad < 4.0: break
+	if least >= 100.0: best.wet = true
 	return best
+## One of these places as a stop, if possible one with dry land beside it.
+static func _dry(l: Array, dice: RandomNumberGenerator) -> Dictionary:
+	var s := {}
+	for i in 6:
+		s = stop(l[dice.randi() % l.size()])
+		if not s.has("wet"): break
+	return s
 static func station() -> Dictionary: return {"place": "station", "name": "Meridian Station", "b": Station.body(), "x": 256.0, "z": 256.0}
 static func world_of(s: Dictionary) -> String: return Data.planets[int(s.b)].id
 static func away(a: Dictionary, b: Dictionary) -> float: ## blocks between two stops of one world
@@ -117,13 +126,13 @@ static func goal(j: Dictionary, kinds: Array, w: String, from: Dictionary, far: 
 	var best := {}
 	var off := INF
 	for i in 7:
-		var q := stop(l[dice.randi() % l.size()])
+		var q := _dry(l, dice)
 		if int(q.b) != int(from.b): return q
 		var d := away(from, q)
 		if absf(d - far) < off and d > 1500.0:
 			off = absf(d - far)
 			best = q
-	return best if not best.is_empty() else stop(l[dice.randi() % l.size()])
+	return best if not best.is_empty() else _dry(l, dice)
 
 # ------------------------------------------------------------------ time and money
 ## About how long an unhurried flight takes, with starting and landing.
@@ -186,7 +195,7 @@ static func request(j: Dictionary, d: Dictionary, dice: RandomNumberGenerator) -
 			for p in l: far[p.id] = Vector2(Space.wrap_dx(Data.planets[me.b], p.x - me.x), p.z - me.z).length()
 			l.sort_custom(func(a, b): return far[a.id] < far[b.id])
 			l = l.slice(0, 7)
-		from = stop(l[dice.randi() % l.size()])
+		from = _dry(l, dice)
 	var to := from.duplicate() if stay else _to(j, q, sc, from, dice)
 	var who := someone(j, world_of(from), kind, dice) if reg.is_empty() else {"kind": kind, "species": int(reg.species), "gender": int(reg.gender), "name": reg.name, "reg": reg.id, "seed": hash(reg.id) % 100000}
 	var trip := {"who": who, "from": from, "to": to, "state": "go", "comfort": 100.0, "load": q.get("load", j.get("load", "person"))}
