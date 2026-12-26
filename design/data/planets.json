@@ -45,6 +45,30 @@
        "log": "coral_block",
        "leaves": "purple_coral",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -125,6 +149,30 @@
        "log": "pale_coral",
        "leaves": null,
        "density": 0.008
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -190,6 +238,30 @@
        "log": "sponge",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -261,6 +333,30 @@
        "log": "limestone",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -312,6 +408,30 @@
        "log": "oak_log",
        "leaves": "oak_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -420,6 +540,30 @@
        "log": "oak_log",
        "leaves": "oak_leaves",
        "density": 0.06
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -514,6 +658,30 @@
        "log": "granite",
        "leaves": "mossy_stone",
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -587,6 +755,30 @@
        "log": "slate",
        "leaves": "snow_block",
        "density": 0.012
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -634,6 +826,30 @@
        "log": "blue_ice",
        "leaves": "packed_snow",
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ice",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [],
@@ -675,6 +891,30 @@
        "log": "sandstone",
        "leaves": null,
        "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -752,6 +992,30 @@
        "log": "red_sandstone",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "red_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "red_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "red_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "red_sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -839,6 +1103,30 @@
        "log": "rubber_log",
        "leaves": "moss_block",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -919,6 +1207,30 @@
        "log": "oak_log",
        "leaves": "moss_block",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -988,6 +1300,30 @@
        "log": "stone",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1056,6 +1392,30 @@
        "log": "acacia_log",
        "leaves": "acacia_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "red_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "red_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "red_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "red_rock",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1121,6 +1481,30 @@
        "log": "granite",
        "leaves": "mossy_stone",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1206,6 +1590,30 @@
        "log": "slate",
        "leaves": "mossy_stone",
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "slate",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1285,6 +1693,30 @@
        "log": "mossy_stone",
        "leaves": null,
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "granite",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1351,6 +1783,30 @@
        "log": "bamboo_log",
        "leaves": "bamboo_leaves",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1417,6 +1873,30 @@
        "log": "cypress_log",
        "leaves": "cypress_leaves",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "red_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "red_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "red_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "red_claystone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1469,6 +1949,30 @@
        "log": "mangrove_log",
        "leaves": "mangrove_leaves",
        "density": 0.3
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1518,6 +2022,30 @@
        "log": "cherry_log",
        "leaves": "cherry_leaves",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1580,6 +2108,30 @@
        "log": "oak_log",
        "leaves": "oak_leaves",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1621,6 +2173,30 @@
        "log": "basalt",
        "leaves": "obsidian",
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "slate_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1674,6 +2250,30 @@
        "log": "orange_coral",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1735,6 +2335,30 @@
        "log": "stone",
        "leaves": null,
        "density": 0.005
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1806,6 +2430,30 @@
        "log": "limestone",
        "leaves": null,
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1865,6 +2513,30 @@
        "log": "blue_ice",
        "leaves": "packed_snow",
        "density": 0.008
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "stone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1911,6 +2583,30 @@
        "log": "palm_log",
        "leaves": "palm_leaves",
        "density": 0.06
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "sandstone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "sandstone",
+       "leaves": "tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -1962,6 +2658,30 @@
        "log": "salt_block",
        "leaves": null,
        "density": 0.002
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [],
@@ -2000,6 +2720,30 @@
        "log": "purple_coral",
        "leaves": "coral_block",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_coal_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "limestone",
+       "leaves": "limestone_tin_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2054,47 +2798,273 @@
    "ores": [
     {
      "block": "coal_ore",
-     "min_y": 40,
-     "max_y": 200,
-     "vein": 10,
+     "min_y": 6,
+     "max_y": 130,
+     "vein": 14,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "slate": "slate_coal_ore",
+      "basalt": "slate_coal_ore",
+      "sandstone": "sandstone_coal_ore",
+      "red_rock": "red_coal_ore",
+      "red_sandstone": "red_coal_ore",
+      "red_claystone": "red_coal_ore",
+      "orange_claystone": "red_coal_ore",
+      "umber_claystone": "red_coal_ore",
+      "limestone": "limestone_coal_ore",
+      "cream_claystone": "limestone_coal_ore"
+     }
+    },
+    {
+     "block": "coal_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 14,
      "per_chunk": 12,
-     "biomes": null
+     "biomes": null,
+     "wall": 12,
+     "hosts": {
+      "slate": "slate_coal_ore",
+      "basalt": "slate_coal_ore",
+      "sandstone": "sandstone_coal_ore",
+      "red_rock": "red_coal_ore",
+      "red_sandstone": "red_coal_ore",
+      "red_claystone": "red_coal_ore",
+      "orange_claystone": "red_coal_ore",
+      "umber_claystone": "red_coal_ore",
+      "limestone": "limestone_coal_ore",
+      "cream_claystone": "limestone_coal_ore"
+     }
     },
     {
      "block": "iron_ore",
-     "min_y": 8,
-     "max_y": 140,
-     "vein": 6,
+     "min_y": 4,
+     "max_y": 120,
+     "vein": 10,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "slate": "slate_iron_ore",
+      "basalt": "slate_iron_ore",
+      "sandstone": "sandstone_iron_ore",
+      "red_rock": "red_iron_ore",
+      "red_sandstone": "red_iron_ore",
+      "red_claystone": "red_iron_ore",
+      "orange_claystone": "red_iron_ore",
+      "umber_claystone": "red_iron_ore",
+      "limestone": "limestone_iron_ore",
+      "cream_claystone": "limestone_iron_ore"
+     }
+    },
+    {
+     "block": "iron_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 10,
      "per_chunk": 10,
-     "biomes": null
+     "biomes": null,
+     "wall": 10,
+     "hosts": {
+      "slate": "slate_iron_ore",
+      "basalt": "slate_iron_ore",
+      "sandstone": "sandstone_iron_ore",
+      "red_rock": "red_iron_ore",
+      "red_sandstone": "red_iron_ore",
+      "red_claystone": "red_iron_ore",
+      "orange_claystone": "red_iron_ore",
+      "umber_claystone": "red_iron_ore",
+      "limestone": "limestone_iron_ore",
+      "cream_claystone": "limestone_iron_ore"
+     }
     },
     {
      "block": "copper_ore",
-     "min_y": 30,
-     "max_y": 140,
-     "vein": 7,
-     "per_chunk": 7,
-     "biomes": null
+     "min_y": 20,
+     "max_y": 170,
+     "vein": 11,
+     "per_chunk": 15,
+     "biomes": null,
+     "wall": 15,
+     "hosts": {
+      "slate": "slate_copper_ore",
+      "basalt": "slate_copper_ore",
+      "sandstone": "sandstone_copper_ore",
+      "red_rock": "red_copper_ore",
+      "red_sandstone": "red_copper_ore",
+      "red_claystone": "red_copper_ore",
+      "orange_claystone": "red_copper_ore",
+      "umber_claystone": "red_copper_ore",
+      "limestone": "limestone_copper_ore",
+      "cream_claystone": "limestone_copper_ore"
+     }
+    },
+    {
+     "block": "tin_ore",
+     "min_y": 24,
+     "max_y": 180,
+     "vein": 8,
+     "per_chunk": 11,
+     "biomes": null,
+     "wall": 11,
+     "hosts": {
+      "slate": "slate_tin_ore",
+      "basalt": "slate_tin_ore",
+      "limestone": "limestone_tin_ore",
+      "cream_claystone": "limestone_tin_ore"
+     }
+    },
+    {
+     "block": "silver_ore",
+     "min_y": 6,
+     "max_y": 90,
+     "vein": 8,
+     "per_chunk": 5,
+     "biomes": null,
+     "wall": 5,
+     "hosts": {
+      "slate": "slate_silver_ore",
+      "basalt": "slate_silver_ore"
+     }
     },
     {
      "block": "gold_ore",
-     "min_y": 8,
-     "max_y": 45,
-     "vein": 5,
-     "per_chunk": 2,
-     "biomes": null
+     "min_y": 4,
+     "max_y": 64,
+     "vein": 8,
+     "per_chunk": 5,
+     "biomes": null,
+     "wall": 5,
+     "hosts": {
+      "slate": "slate_gold_ore",
+      "basalt": "slate_gold_ore",
+      "sandstone": "sandstone_gold_ore",
+      "red_rock": "red_gold_ore",
+      "red_sandstone": "red_gold_ore",
+      "red_claystone": "red_gold_ore",
+      "orange_claystone": "red_gold_ore",
+      "umber_claystone": "red_gold_ore"
+     }
+    },
+    {
+     "block": "gold_ore",
+     "min_y": 60,
+     "max_y": 180,
+     "vein": 7,
+     "per_chunk": 5,
+     "biomes": [
+      "red_outback",
+      "canyonlands",
+      "desert",
+      "savanna"
+     ],
+     "wall": 5,
+     "hosts": {
+      "slate": "slate_gold_ore",
+      "basalt": "slate_gold_ore",
+      "sandstone": "sandstone_gold_ore",
+      "red_rock": "red_gold_ore",
+      "red_sandstone": "red_gold_ore",
+      "red_claystone": "red_gold_ore",
+      "orange_claystone": "red_gold_ore",
+      "umber_claystone": "red_gold_ore"
+     }
     },
     {
      "block": "bauxite_ore",
-     "min_y": 70,
-     "max_y": 150,
-     "vein": 8,
-     "per_chunk": 8,
+     "min_y": 40,
+     "max_y": 170,
+     "vein": 9,
+     "per_chunk": 3,
+     "biomes": null,
+     "wall": 3
+    },
+    {
+     "block": "bauxite_ore",
+     "min_y": 60,
+     "max_y": 170,
+     "vein": 10,
+     "per_chunk": 9,
      "biomes": [
       "savanna",
       "rainforest",
-      "red_outback"
-     ]
+      "red_outback",
+      "mangrove",
+      "karst_forest"
+     ],
+     "wall": 9
+    },
+    {
+     "block": "quartz_ore",
+     "min_y": 10,
+     "max_y": 220,
+     "vein": 8,
+     "per_chunk": 9,
+     "biomes": null,
+     "wall": 9
+    },
+    {
+     "block": "ruby_ore",
+     "min_y": 4,
+     "max_y": 70,
+     "vein": 5,
+     "per_chunk": 2.5,
+     "biomes": null,
+     "wall": 2.5,
+     "hosts": {
+      "slate": "slate_ruby_ore",
+      "basalt": "slate_ruby_ore"
+     }
+    },
+    {
+     "block": "sapphire_ore",
+     "min_y": 4,
+     "max_y": 70,
+     "vein": 5,
+     "per_chunk": 2.5,
+     "biomes": null,
+     "wall": 2.5,
+     "hosts": {
+      "slate": "slate_sapphire_ore",
+      "basalt": "slate_sapphire_ore"
+     }
+    },
+    {
+     "block": "emerald_ore",
+     "min_y": 4,
+     "max_y": 110,
+     "vein": 5,
+     "per_chunk": 2,
+     "biomes": null,
+     "wall": 2
+    },
+    {
+     "block": "emerald_ore",
+     "min_y": 100,
+     "max_y": 240,
+     "vein": 5,
+     "per_chunk": 9,
+     "biomes": [
+      "mountains",
+      "taiga",
+      "karst_forest"
+     ],
+     "wall": 9
+    },
+    {
+     "block": "diamond_ore",
+     "min_y": 4,
+     "max_y": 42,
+     "vein": 6,
+     "per_chunk": 3,
+     "biomes": null,
+     "wall": 3,
+     "hosts": {
+      "slate": "slate_diamond_ore",
+      "basalt": "slate_diamond_ore"
+     }
     },
     {
      "block": "clay",
@@ -2520,6 +3490,30 @@
        "log": "ember_coral",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2582,6 +3576,30 @@
        "log": "azure_crystal",
        "leaves": "amethyst_crystal",
        "density": 0.008
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "deep_violet",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2633,6 +3651,30 @@
        "log": "pale_rock",
        "leaves": "salt_block",
        "density": 0.005
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2679,6 +3721,30 @@
        "log": "ochre_rock",
        "leaves": "rust_rock",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2779,6 +3845,30 @@
        "log": "ochre_rock",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2847,6 +3937,30 @@
        "log": "amethyst_crystal",
        "leaves": null,
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2906,6 +4020,30 @@
        "log": "amethyst_crystal",
        "leaves": "azure_crystal",
        "density": 0.1
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "violet_stone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -2958,6 +4096,30 @@
        "log": "rust_rock",
        "leaves": "plum_rock",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3019,6 +4181,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3078,6 +4264,30 @@
        "log": "frost_crystal",
        "leaves": "azure_crystal",
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3123,6 +4333,30 @@
        "log": "duskwood_log",
        "leaves": null,
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3203,6 +4437,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3269,6 +4527,30 @@
        "log": "glowcap_log",
        "leaves": "glowcap_leaves",
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3338,6 +4620,30 @@
        "log": "pale_rock",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3392,6 +4698,30 @@
        "log": "hexstone",
        "leaves": null,
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3452,6 +4782,30 @@
        "log": "rust_rock",
        "leaves": "plum_rock",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3520,6 +4874,30 @@
        "log": "glow_coral",
        "leaves": null,
        "density": 0.04
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3583,6 +4961,30 @@
        "log": "amethyst_crystal",
        "leaves": null,
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3626,6 +5028,30 @@
        "log": "fused_sand",
        "leaves": "amber_crystal",
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3659,6 +5085,30 @@
        "log": "ochre_rock",
        "leaves": "sulfur_block",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3702,6 +5152,30 @@
        "log": "plum_rock",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "rust_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3754,6 +5228,30 @@
        "log": "goldleaf_log",
        "leaves": "goldleaf_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "copper_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3802,6 +5300,30 @@
        "log": "glowcap_log",
        "leaves": "pale_leaves",
        "density": 0.1
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3848,6 +5370,30 @@
        "log": "basalt",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3899,6 +5445,30 @@
        "log": "glowcap_log",
        "leaves": "glowcap_leaves",
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3947,6 +5517,30 @@
        "log": "glowcap_log",
        "leaves": "glassleaf_leaves",
        "density": 0.1
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "pale_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -3983,6 +5577,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.22
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4027,6 +5645,30 @@
        "log": "duskwood_log",
        "leaves": "duskwood_leaves",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4081,6 +5723,30 @@
        "log": "glowcap_log",
        "leaves": "glassleaf_leaves",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "hexstone",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4122,6 +5788,30 @@
        "log": "duskwood_log",
        "leaves": "black_leaves",
        "density": 0.16
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "plum_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4173,6 +5863,30 @@
        "log": "pale_rock",
        "leaves": "ochre_rock",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_ember_ore",
+       "density": 0.0045
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_iron_ore",
+       "density": 0.0035
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "rust_copper_ore",
+       "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "ochre_rock",
+       "leaves": "violet_quartz_ore",
+       "density": 0.002
       }
      ],
      "plants": [
@@ -4205,53 +5919,161 @@
    "ores": [
     {
      "block": "ember_ore",
-     "min_y": 40,
-     "max_y": 200,
-     "vein": 9,
-     "per_chunk": 11,
-     "biomes": null
+     "min_y": 6,
+     "max_y": 130,
+     "vein": 14,
+     "per_chunk": 15,
+     "biomes": null,
+     "wall": 15,
+     "hosts": {
+      "rust_rock": "rust_ember_ore",
+      "ochre_rock": "rust_ember_ore",
+      "plum_rock": "rust_ember_ore",
+      "pale_rock": "rust_ember_ore",
+      "copper_rock": "rust_ember_ore"
+     }
+    },
+    {
+     "block": "ember_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 14,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12,
+     "hosts": {
+      "rust_rock": "rust_ember_ore",
+      "ochre_rock": "rust_ember_ore",
+      "plum_rock": "rust_ember_ore",
+      "pale_rock": "rust_ember_ore",
+      "copper_rock": "rust_ember_ore"
+     }
     },
     {
      "block": "violet_iron_ore",
-     "min_y": 30,
-     "max_y": 170,
-     "vein": 5,
-     "per_chunk": 8,
-     "biomes": null
+     "min_y": 4,
+     "max_y": 130,
+     "vein": 10,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "rust_rock": "rust_iron_ore",
+      "ochre_rock": "rust_iron_ore",
+      "plum_rock": "rust_iron_ore",
+      "pale_rock": "rust_iron_ore",
+      "copper_rock": "rust_iron_ore"
+     }
+    },
+    {
+     "block": "violet_iron_ore",
+     "min_y": 110,
+     "max_y": 240,
+     "vein": 10,
+     "per_chunk": 10,
+     "biomes": null,
+     "wall": 10,
+     "hosts": {
+      "rust_rock": "rust_iron_ore",
+      "ochre_rock": "rust_iron_ore",
+      "plum_rock": "rust_iron_ore",
+      "pale_rock": "rust_iron_ore",
+      "copper_rock": "rust_iron_ore"
+     }
     },
     {
      "block": "violet_copper_ore",
-     "min_y": 40,
-     "max_y": 170,
+     "min_y": 20,
+     "max_y": 180,
+     "vein": 11,
+     "per_chunk": 16,
+     "biomes": null,
+     "wall": 16,
+     "hosts": {
+      "rust_rock": "rust_copper_ore",
+      "ochre_rock": "rust_copper_ore",
+      "plum_rock": "rust_copper_ore",
+      "pale_rock": "rust_copper_ore",
+      "copper_rock": "rust_copper_ore"
+     }
+    },
+    {
+     "block": "violet_tin_ore",
+     "min_y": 24,
+     "max_y": 180,
      "vein": 8,
-     "per_chunk": 10,
-     "biomes": null
+     "per_chunk": 9,
+     "biomes": null,
+     "wall": 9
     },
     {
      "block": "titanium_ore",
-     "min_y": 20,
-     "max_y": 80,
-     "vein": 5,
-     "per_chunk": 4,
-     "biomes": null
+     "min_y": 6,
+     "max_y": 100,
+     "vein": 8,
+     "per_chunk": 8,
+     "biomes": null,
+     "wall": 8,
+     "hosts": {
+      "rust_rock": "rust_titanium_ore",
+      "ochre_rock": "rust_titanium_ore",
+      "plum_rock": "rust_titanium_ore",
+      "pale_rock": "rust_titanium_ore",
+      "copper_rock": "rust_titanium_ore"
+     }
     },
     {
      "block": "lumite_ore",
-     "min_y": 20,
-     "max_y": 110,
-     "vein": 4,
-     "per_chunk": 2,
-     "biomes": null
+     "min_y": 6,
+     "max_y": 120,
+     "vein": 7,
+     "per_chunk": 5,
+     "biomes": null,
+     "wall": 5,
+     "hosts": {
+      "rust_rock": "rust_lumite_ore",
+      "ochre_rock": "rust_lumite_ore",
+      "plum_rock": "rust_lumite_ore",
+      "pale_rock": "rust_lumite_ore",
+      "copper_rock": "rust_lumite_ore"
+     }
     },
     {
      "block": "lumite_ore",
      "min_y": 60,
-     "max_y": 160,
-     "vein": 5,
-     "per_chunk": 6,
+     "max_y": 200,
+     "vein": 8,
+     "per_chunk": 10,
      "biomes": [
-      "crystal_fields"
-     ]
+      "crystal_fields",
+      "violet_highlands"
+     ],
+     "wall": 10,
+     "hosts": {
+      "rust_rock": "rust_lumite_ore",
+      "ochre_rock": "rust_lumite_ore",
+      "plum_rock": "rust_lumite_ore",
+      "pale_rock": "rust_lumite_ore",
+      "copper_rock": "rust_lumite_ore"
+     }
+    },
+    {
+     "block": "violet_quartz_ore",
+     "min_y": 10,
+     "max_y": 220,
+     "vein": 8,
+     "per_chunk": 9,
+     "biomes": null,
+     "wall": 9
+    },
+    {
+     "block": "sunstone_ore",
+     "min_y": 4,
+     "max_y": 90,
+     "vein": 6,
+     "per_chunk": 4,
+     "biomes": null,
+     "wall": 4
     },
     {
      "block": "ochre_rock",
@@ -4652,6 +6474,24 @@
        "log": "moonstone",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4688,6 +6528,24 @@
        "log": "moonstone",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4728,6 +6586,24 @@
        "log": "moon_basalt",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4762,6 +6638,24 @@
        "log": "moon_basalt",
        "leaves": null,
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4791,6 +6685,24 @@
        "log": "moonstone",
        "leaves": "silver_dust",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -4816,6 +6728,24 @@
        "log": "moonstone",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -4835,7 +6765,26 @@
       "rough": 0.1,
       "dune": 1
      },
-     "trees": [],
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moonstone",
+       "leaves": "helion_ore",
+       "density": 0.0025
+      }
+     ],
      "plants": [],
      "animals": [],
      "discover_text": "It has waves. They have never moved.",
@@ -4859,6 +6808,24 @@
        "log": "azure_crystal",
        "leaves": "clear_ice",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "moon_basalt",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4895,6 +6862,24 @@
        "log": "blue_ice",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "moon_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "moon_quartz_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "helion_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -4913,19 +6898,39 @@
    "ores": [
     {
      "block": "helion_ore",
-     "min_y": 40,
-     "max_y": 130,
-     "vein": 5,
-     "per_chunk": 5,
-     "biomes": null
+     "min_y": 10,
+     "max_y": 180,
+     "vein": 7,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
     },
     {
-     "block": "iron_ore",
-     "min_y": 20,
-     "max_y": 100,
-     "vein": 4,
-     "per_chunk": 3,
-     "biomes": null
+     "block": "moon_iron_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 10,
+     "per_chunk": 14,
+     "biomes": null,
+     "wall": 14
+    },
+    {
+     "block": "moon_silver_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 8,
+     "per_chunk": 10,
+     "biomes": null,
+     "wall": 10
+    },
+    {
+     "block": "moon_quartz_ore",
+     "min_y": 10,
+     "max_y": 220,
+     "vein": 9,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
     },
     {
      "block": "moon_basalt",
@@ -5116,6 +7121,24 @@
        "log": "obsidian",
        "leaves": null,
        "density": 0.002
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -5154,6 +7177,24 @@
        "log": "ash_rock",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5196,6 +7237,24 @@
        "log": "basalt",
        "leaves": null,
        "density": 0.003
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5239,6 +7298,24 @@
        "log": "basalt",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5272,6 +7349,24 @@
        "log": "ash_rock",
        "leaves": "lava_crust",
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5304,6 +7399,24 @@
        "log": "lava_crust",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "lava_crust",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "lava_crust",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "lava_crust",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5335,6 +7448,24 @@
        "log": "petrified_log",
        "leaves": null,
        "density": 0.02
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -5361,6 +7492,24 @@
        "log": "ash_rock",
        "leaves": "sulfur_block",
        "density": 0.012
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "ash_rock",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5398,6 +7547,24 @@
        "log": "amethyst_crystal",
        "leaves": null,
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "basalt",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5436,6 +7603,24 @@
        "log": "red_glass",
        "leaves": "amber_crystal",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "obsidian",
+       "leaves": "ash_iron_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "obsidian",
+       "leaves": "ash_ember_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "obsidian",
+       "leaves": "tungsten_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -5448,11 +7633,48 @@
    "ores": [
     {
      "block": "tungsten_ore",
-     "min_y": 20,
-     "max_y": 110,
-     "vein": 4,
-     "per_chunk": 5,
-     "biomes": null
+     "min_y": 6,
+     "max_y": 160,
+     "vein": 7,
+     "per_chunk": 11,
+     "biomes": null,
+     "wall": 11
+    },
+    {
+     "block": "ash_iron_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 10,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
+    },
+    {
+     "block": "ash_ember_ore",
+     "min_y": 6,
+     "max_y": 220,
+     "vein": 14,
+     "per_chunk": 13,
+     "biomes": null,
+     "wall": 13
+    },
+    {
+     "block": "fire_opal_ore",
+     "min_y": 4,
+     "max_y": 120,
+     "vein": 6,
+     "per_chunk": 6,
+     "biomes": null,
+     "wall": 6
+    },
+    {
+     "block": "ash_sulfur_ore",
+     "min_y": 40,
+     "max_y": 220,
+     "vein": 9,
+     "per_chunk": 8,
+     "biomes": null,
+     "wall": 8
     },
     {
      "block": "magma_rock",
@@ -5742,6 +7964,24 @@
        "log": "rime_rock",
        "leaves": "packed_snow",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -5772,6 +8012,24 @@
        "log": "blue_ice",
        "leaves": null,
        "density": 0.002
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5814,6 +8072,24 @@
        "log": "blue_ice",
        "leaves": "packed_snow",
        "density": 0.006
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5851,6 +8127,24 @@
        "log": "frost_crystal",
        "leaves": null,
        "density": 0.01
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5881,7 +8175,26 @@
       "crack": 0.7,
       "step": 0.5
      },
-     "trees": [],
+     "trees": [
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
+      }
+     ],
      "plants": [],
      "animals": [],
      "discover_text": "It is moving. Give it a thousand years.",
@@ -5912,6 +8225,24 @@
        "log": "amethyst_crystal",
        "leaves": "frost_crystal",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -5947,6 +8278,24 @@
        "log": "rime_rock",
        "leaves": null,
        "density": 0.015
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -5973,6 +8322,24 @@
        "log": "clear_ice",
        "leaves": "frost_crystal",
        "density": 0.05
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "blue_ice",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [],
@@ -6004,6 +8371,24 @@
        "log": "petrified_log",
        "leaves": null,
        "density": 0.03
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_copper_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "ice_silver_ore",
+       "density": 0.004
+      },
+      {
+       "kind": "boulder",
+       "log": "rime_rock",
+       "leaves": "frostglass_ore",
+       "density": 0.0025
       }
      ],
      "plants": [
@@ -6021,19 +8406,39 @@
    "ores": [
     {
      "block": "frostglass_ore",
-     "min_y": 30,
-     "max_y": 140,
-     "vein": 5,
-     "per_chunk": 5,
-     "biomes": null
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 7,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
     },
     {
-     "block": "copper_ore",
-     "min_y": 20,
-     "max_y": 90,
-     "vein": 4,
-     "per_chunk": 3,
-     "biomes": null
+     "block": "ice_copper_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 10,
+     "per_chunk": 12,
+     "biomes": null,
+     "wall": 12
+    },
+    {
+     "block": "ice_silver_ore",
+     "min_y": 6,
+     "max_y": 200,
+     "vein": 8,
+     "per_chunk": 10,
+     "biomes": null,
+     "wall": 10
+    },
+    {
+     "block": "ice_sapphire_ore",
+     "min_y": 4,
+     "max_y": 140,
+     "vein": 6,
+     "per_chunk": 7,
+     "biomes": null,
+     "wall": 7
     },
     {
      "block": "rime_rock",

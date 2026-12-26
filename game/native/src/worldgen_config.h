@@ -122,6 +122,10 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 		OreDef o;
 		o.block = U(d, "block"); o.min_y = d.get("min_y", 4); o.max_y = d.get("max_y", 64); o.vein = d.get("vein", 6); o.per_chunk = d.get("per_chunk", 4.0);
 		o.biomes = uint64_t(int64_t(d.get("biomes", int64_t(-1))));
+		o.wall = d.get("wall", 0.0);
+		Dictionary hs = d.get("hosts", Dictionary());
+		Array rocks = hs.keys();
+		for (int k = 0; k < rocks.size(); k++) o.hosts.push_back({ uint16_t(int(rocks[k])), uint16_t(int(hs[rocks[k]])) });
 		g->ores.push_back(o);
 	}
 	PackedInt32Array s = c.get("sites", PackedInt32Array());

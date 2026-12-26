@@ -127,6 +127,34 @@
    "stack": 99
   },
   {
+   "id": "raw_tin",
+   "name": "Raw Tin",
+   "color": "#c9dbe4",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "tin_ingot",
+   "name": "Tin Ingot",
+   "color": "#bccfd8",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
+   "id": "raw_silver",
+   "name": "Raw Silver",
+   "color": "#f4f7fb",
+   "icon": "lump",
+   "stack": 99
+  },
+  {
+   "id": "silver_ingot",
+   "name": "Silver Ingot",
+   "color": "#eef2f7",
+   "icon": "ingot",
+   "stack": 99
+  },
+  {
    "id": "lumite",
    "name": "Lumite",
    "color": "#c65cff",
@@ -146,6 +174,62 @@
    "name": "Frostglass",
    "color": "#d8fbff",
    "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "quartz",
+   "name": "Quartz",
+   "color": "#f7e6e0",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "ruby",
+   "name": "Ruby",
+   "color": "#e0304a",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "sapphire",
+   "name": "Sapphire",
+   "color": "#3a7bf0",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "emerald",
+   "name": "Emerald",
+   "color": "#35c46a",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "diamond",
+   "name": "Diamond",
+   "color": "#a8f4f0",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "sunstone",
+   "name": "Sunstone",
+   "color": "#ffb52e",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "fire_opal",
+   "name": "Fire Opal",
+   "color": "#ff6a4a",
+   "icon": "gem",
+   "stack": 99
+  },
+  {
+   "id": "bronze_ingot",
+   "name": "Bronze Ingot",
+   "color": "#c98a4a",
+   "icon": "ingot",
    "stack": 99
   },
   {
