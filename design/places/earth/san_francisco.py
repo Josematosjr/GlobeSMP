@@ -1,7 +1,7 @@
 """San Francisco: streets that climb straight up and down again, rows of painted wooden houses each a step above the next, a street that forgot how to be straight,
 a white needle, a pyramid, a round temple by a pond, and out in the cold water an island nobody was allowed to leave."""
 from town import *
-from city import Building, Ground, street_things
+from city import Building, Ground, front, mounds
 
 p = Place("earth_san_francisco", "San Francisco", "earth", lat=37.0, lon=-122.05, shift=(-40, 16), r=228, kind="city", loot="city", lights=36,
           text="Forty-three hills, one brake. Hold on to the brass and lean out.")
@@ -16,20 +16,7 @@ g.town &= Z < shore(X); g.taken = ~g.town
 a.v[(~g.town)[:, None, :] & np.ones((1, H, 1), bool)] = 0
 XS, ZS = np.array([28, 72, 116, 160, 204, 248, 292]), np.array([28, 72, 116, 160, 204, 242])
 
-def snap(q, roads, half=6):
-    """Every street is as level across as it is steep along: the slope is taken up between the streets."""
-    px, py = [-20.0], [-20.0]
-    for c in roads: px += [c - half, c + half]; py += [c, c + 0.01]
-    return np.interp(q, px + [400], py + [400])
-def hills(x, z):
-    h = 0
-    for cx, cz, t, q in ((108, 92, 29, 92), (252, 104, 24, 66), (196, 44, 15, 60), (34, 160, 9, 46)): e = np.clip(np.hypot(x - cx, z - cz) / q, 0, 1); h = np.maximum(h, t * (0.5 + 0.5 * np.cos(np.pi * e)))
-    return h
-rim = np.clip((g.rim - 8) / 26, 0, 1)
-HF = np.where(g.town, np.round(hills(snap(X, XS), snap(Z, ZS)) * rim), 0).astype(int) + S
-for y in range(S, HF.max() + 1): a.v[:, y][g.town & (HF > y)] = V("stone"); a.v[:, y][g.town & (HF == y)] = V("grass_block")
-def lay(m, name, up=0):
-    i, k = np.nonzero(m & g.town); a.v[i, HF[i, k] + up, k] = V(name)
+HF = g.relief(mounds((108, 92, 29, 92), (252, 104, 24, 66), (196, 44, 15, 60), (34, 160, 9, 46)), XS, ZS); lay = g.top
 
 road, walk = np.zeros((W, D), bool), np.zeros((W, D), bool)
 for c in XS: walk |= np.abs(X - c) <= 5; road |= np.abs(X - c) <= 3
@@ -43,12 +30,8 @@ lay(road & (np.abs(Z - 72) < 1.1) & (np.abs(np.abs(Z - 72) - 1) < 0.1), "rusty_s
 # ---- the painted houses. u runs along the front, v into the plot
 PAINT = (("plaster_rose", "white_steel"), ("plaster_blue", "plaster_white"), ("plaster_ochre", "plaster_cream"), ("container_green", "plaster_cream"), ("lilac_wool", "plaster_white"), ("plaster_cream", "container_red"), ("yellow_wool", "plaster_white"),
          ("container_blue", "gold_block"), ("pink_wool", "plaster_white"), ("plaster_white", "container_blue"), ("red_lacquer", "plaster_cream"), ("navy_panel", "plaster_white"))
-def frame(x, z, w, d, face):
-    """Turns front-and-depth coordinates into the world's, whichever way the plot looks."""
-    return {"n": lambda u, v: (x + u, z + v), "s": lambda u, v: (x + w - 1 - u, z + d - 1 - v), "w": lambda u, v: (x + v, z + d - 1 - u), "e": lambda u, v: (x + d - 1 - v, z + u)}[face]
 def painted(x, z, face, k, w=8, d=12):
-    s = rng("vic", k, x, z); T = frame(x, z, w, d, face); c, t = PAINT[int(s.integers(0, len(PAINT)))]; n = int(s.integers(2, 5)); lit = s.random() < 0.3
-    def b(u0, y0, v0, u1, y1, v1, m): q0, q1 = T(u0, v0), T(u1, v1); a.box(q0[0], y0, q0[1], q1[0], y1, q1[1], m)
+    s = rng("vic", k, x, z); b, T = front(a, x, z, w, d, face); c, t = PAINT[int(s.integers(0, len(PAINT)))]; n = int(s.integers(2, 5)); lit = s.random() < 0.3
     dx, dz = T(6, -1); F = int(HF[min(W - 1, dx), min(D - 1, dz)]); top = F + 1 + n * 4
     b(0, S - 1, 0, w - 1, F, d - 1, "old_concrete"); b(0, F + 1, 0, w - 1, top, d - 1, c); b(0, top + 1, 0, w - 1, top + 9, d - 1, "air")
     for f in range(n):
