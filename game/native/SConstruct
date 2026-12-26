@@ -12,7 +12,13 @@ env.Append(CCFLAGS=["-ffp-contract=off", "-O3"])
 lite = env.Clone()
 lite.Append(CPPDEFINES=["SQLITE_THREADSAFE=2", "SQLITE_OMIT_LOAD_EXTENSION", "SQLITE_DQS=0"])
 lite.Append(CCFLAGS=["-w"])
-objs = [env.SharedObject(b + "src/" + f) for f in ["world.cpp", "db.cpp", "register.cpp"]] + [lite.SharedObject(b + "sqlite/sqlite3.c")]
+# Tells saves which terrain code made their land (see src/kept.h). Results are compared too, so a pure speed-up is harmless.
+import glob, hashlib
+code = hashlib.sha256()
+for f in sorted(glob.glob("src/*.h")) + ["src/world.cpp"]: code.update(open(f, "rb").read().replace(b"\r\n", b"\n"))
+world = env.Clone()
+world.Append(CPPDEFINES=[("LAND_CODE", '\\"%s\\"' % code.hexdigest()[:16])])
+objs = [world.SharedObject(b + "src/world.cpp")] + [env.SharedObject(b + "src/" + f) for f in ["db.cpp", "land_v1.cpp", "register.cpp"]] + [lite.SharedObject(b + "sqlite/sqlite3.c")]
 if env["platform"] == "windows":
     env.Append(LINKFLAGS=["-static", "-static-libgcc", "-static-libstdc++"])
 lib = env.SharedLibrary("../project/bin/globe_core.%s.x86_64%s" % (env["platform"], env["SHLIBSUFFIX"]), objs)
