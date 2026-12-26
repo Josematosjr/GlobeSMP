@@ -18,6 +18,7 @@ t controls timeout 60 $G --headless --path ../project -- --selftest controls || 
 t prices timeout 60 $G --headless --path ../project -- --selftest trade || bad=1
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
 t hidden timeout 120 $G --headless --path ../project -- --selftest hidden || bad=1
+t trees timeout 60 $G --headless --path ../project -- --selftest trees || bad=1
 t creatures timeout 100 $G --headless --path ../project -- --selftest creatures --port 24621 --data $(mktemp -d) || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
 t saves python3 ./test_saves.py & b=$!

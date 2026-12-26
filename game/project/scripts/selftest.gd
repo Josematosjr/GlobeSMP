@@ -31,6 +31,7 @@ func _ready() -> void:
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
 	elif m == "hidden": HiddenTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
+	elif m == "trees": TreeTest.run(ok)
 	elif m == "gear": GearTest.run(ok)
 	elif m == "controls": ControlsTest.run(ok)
 	elif m == "trade": TradeTest.run(ok)
