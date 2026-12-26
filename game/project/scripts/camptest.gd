@@ -43,6 +43,14 @@ func missing(kind := "") -> int:
 	for i in range(0, list.size(), 4): if (kind == "" or Data.blocks[list[i + 3]].id.contains(kind)) and W.get_block(list[i], list[i + 1], list[i + 2]) != list[i + 3]: n += 1
 	return n
 
+## Everything of wood or leaves around the first tree, also what is out of reach.
+func tree(kind: String) -> int:
+	var p: Vector3i = spots("_log")[0]
+	var n := 0
+	for x in range(p.x - 6, p.x + 7): for z in range(p.z - 6, p.z + 7): for y in range(p.y - 2, p.y + 16):
+		if Data.blocks[maxi(0, W.get_block(x, y, z))].id.contains(kind): n += 1
+	return n
+
 ## Breaks one block the way a player does: near it, and as fast as the tool allows.
 func mine(p: Vector3i) -> bool:
 	if Vector3(P.pos[0] - p.x, P.pos[1] - p.y, P.pos[2] - p.z).length() > 4.0: await go(p.x + 0.5, p.y + 2.0, p.z + 1.5)
@@ -60,6 +68,8 @@ func tool_(id: String) -> void:
 func one_ann() -> void:
 	ok("the site has iron, copper, fuel, trees and rocks", spots("iron").size() >= 18 and spots("copper").size() >= 12 and spots("_log").size() >= 20, "%d places" % (list.size() / 4))
 	ok("everything stands when a player arrives", missing() == 0, str(missing()))
+	var leaves := tree("_leaves")
+	var wood := tree("_log")
 	await tool_("iron_pickaxe")
 	var soil := Vector3i(at.x + 9, W.top_y(at.x + 9, at.z), at.z)
 	ok("Ann may dig near her pod", await mine(soil), block(soil))
@@ -90,11 +100,13 @@ func one_ann() -> void:
 	for p in spots("iron_ore"): await mine(p)
 	ok("Ann takes all the iron", missing("iron_ore") == spots("iron_ore").size() and count("raw_iron") == spots("iron_ore").size(), "%d of %d, %d in the bag" % [missing("iron_ore"), spots("iron_ore").size(), count("raw_iron")])
 	print("NOTE Ann done")
+	var bare := await wait(func(): return tree("_leaves") < leaves, 30)
 	await go(at.x + 3.5, at.y + 1.0, at.z + 0.5)
 	ok("it grows back while Ben needs it", await wait(func(): return missing("iron_ore") < spots("iron_ore").size() - 2, 40), str(missing("iron_ore")))
 	await wait(func(): return chat.has("Ben left"), 60)
 	await wait(func(): return chat.has("Cat left"), 30)
 	ok("what Ben broke is back when he leaves", await wait(func(): return missing("_log") == 0 and missing("iron_ore") == 0, 4), "%d logs, %d iron" % [missing("_log"), missing("iron_ore")])
+	ok("also the whole tree with its leaves", bare and await wait(func(): return tree("_leaves") == leaves and tree("_log") == wood, 4), "%d of %d leaves, %d of %d logs" % [tree("_leaves"), leaves, tree("_log"), wood])
 	ok("the hole Ann dug stays while she learns", block(soil) == "air")
 	await hold("iron_pickaxe")
 	for p in spots("coal").slice(0, 3) + spots("ember_ore").slice(0, 3): await mine(p)
@@ -106,8 +118,9 @@ func one_ben() -> void:
 	await tool_("iron_axe")
 	var logs := spots("_log")
 	var before := count("#logs")
+	var stood := tree("_log")
 	for i in 3: await mine(logs[i])
-	ok("Ben may take wood, and a cut tree falls whole into the bag", await wait(func(): return count("#logs") >= before + 3 and count("#logs") - before == missing("_log"), 3), "%d logs, %d gone" % [count("#logs") - before, missing("_log")])
+	ok("Ben may take wood, and a cut tree falls whole into the bag", await wait(func(): return count("#logs") >= before + 3 and count("#logs") - before == stood - tree("_log"), 3), "%d logs, %d gone" % [count("#logs") - before, stood - tree("_log")])
 	await wait(func(): return missing("iron_ore") == spots("iron_ore").size(), 90)
 	await wait(func(): return missing("iron_ore") == 0, 40)
 	ok("Ben finds iron although Ann took all of it", missing("iron_ore") == 0, str(missing("iron_ore")))
