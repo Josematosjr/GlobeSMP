@@ -48,6 +48,7 @@
       <h1 id="hello" tabindex="-1"></h1>
       <p id="server"></p>
       <button id="play" class="go"></button>
+      <button id="split" class="plain" hidden>Split screen</button>
       <div id="progress" hidden>
         <progress id="bar" max="1" aria-label="Download progress"></progress>
         <p><span id="bar-text"></span> <button id="pause" class="link">Pause</button></p>
@@ -101,6 +102,28 @@
   <p id="s-test" hidden></p>
   <button class="plain" id="settings-back" hidden>Back to sign in</button>
 </main>
+
+<dialog id="split-dialog" aria-labelledby="split-title">
+  <h2 id="split-title">Split screen</h2>
+  <p>Two people on one screen, each with their own account. When the game opens, each of you presses a button on your own controller. One of you can use the keyboard and mouse instead.</p>
+  <div id="halves">
+    <section aria-label="Player 1"><h3>Player 1</h3><p id="d-one"></p><p class="help">Left half</p></section>
+    <section aria-label="Player 2"><h3>Player 2</h3>
+      <div id="d-in" hidden><p id="d-two"></p><p class="help">Right half</p><button type="button" class="link" id="d-change">Use another account</button></div>
+      <form id="d-form" novalidate>
+        <label>Username<input id="d-user" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="16"></label>
+        <label><span id="d-lpass">Password</span><input id="d-pass" type="password" autocomplete="off" maxlength="256"></label>
+        <div class="row"><button class="plain" id="d-go" type="submit"></button><button type="button" class="link" id="d-swap"></button></div>
+      </form>
+    </section>
+  </div>
+  <p id="d-weak" hidden></p>
+  <p id="d-error" class="error" role="alert"></p>
+  <div class="row">
+    <button class="go" id="d-play">Play together</button>
+    <button class="plain" id="d-close">Close</button>
+  </div>
+</dialog>
 
 <dialog id="code-dialog">
   <h2>Save your recovery code</h2>
