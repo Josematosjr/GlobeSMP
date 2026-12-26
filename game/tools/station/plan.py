@@ -44,5 +44,6 @@ def pads():
             if (i, j) in NO_PAD: continue
             x, z = at(ang, u, v)
             ox, oz = out(ang)
-            l.append({"id": len(l), "pier": i, "pos": [round(x, 2), FLOOR, round(z, 2)], "yaw": round(math.atan2(-ox, -oz), 5), "dir": [round(ox, 5), round(oz, 5)]})
+            ex, ez = at(ang, u, 3.5 if v > 0 else -3.5)      # where the pilot stands afterwards, on the pier
+            l.append({"id": len(l), "pier": i, "exit": [round(ex, 2), FLOOR, round(ez, 2)], "pos": [round(x, 2), FLOOR, round(z, 2)], "yaw": round(math.atan2(-ox, -oz), 5), "dir": [round(ox, 5), round(oz, 5)]})
     return l

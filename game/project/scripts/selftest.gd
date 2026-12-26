@@ -37,7 +37,7 @@ func world() -> void:
 		var made := Time.get_ticks_msec() - t
 		var cx := 3
 		var cz: int = p.depth / 64
-		if p.kind == "station": cz = 4
+		if p.kind == "station": cz = 8
 		w.ensure(cx, cz)
 		w2.ensure(cx, cz)
 		var same := true
@@ -207,17 +207,27 @@ func play() -> void:
 	Net.send_state([P.seq, -1, s[0], s[1], s[2], 0.0, 0.0, 4, 0, [0.0, 0.0, 0.0, 1.0]])
 	ok("tutorial: reached space", await wait(func(): return tut.n >= 13, 3), str(tut))
 	var st: int = Data.planet_index.meridian
-	Net.send_state([P.seq, st, 220.0, 101.0, 128.5, 0.0, 0.0, 4, 0, [0.0, 0.0, 0.0, 1.0]])
+	Net.send_state([P.seq, st, 256.0, 200.0, 600.0, 0.0, 0.0, 4, 0, [0.0, 0.0, 0.0, 1.0]])
 	await rest(0.3)
+	Net.act("station", ["dock", 21])
+	ok("station gave a landing pad", await wait(func(): return got.has("station") and got.station.k == "dock", 3), str(got.get("station")))
+	var pad := Station.pad(int(got.station.pad))
+	ok("the pad that was asked for", int(got.station.pad) == 21)
+	Net.send_state([P.seq, st, pad.pos[0], pad.pos[1], pad.pos[2], 0.0, 0.0, 4, 0, [0.0, 0.0, 0.0, 1.0]])
+	await rest(0.3)
+	Net.act("station", ["docked"])
+	ok("landed and got out", await wait(func(): return got.station.k == "in", 3) and got.ship.pilot == 0 and int(got.ship.pad) == 21, str(got.station))
 	P.b = st
-	Net.act("exit", [218.0, 101.0, 128.5])
-	await rest(0.4)
 	W = Data.make_world("meridian")
 	var term := Vector3i(-1, 0, 0)
-	for a in 8: for b in 8: W.ensure(a, b)
-	for x in 256: for z in 256: for y in range(100, 105): if term.x < 0 and W.get_block(x, y, z) == Data.bid("exchange_terminal"): term = Vector3i(x, y, z)
-	ok("station has an exchange", term.x >= 0, str(term))
-	cmd("tp %d 101 %d" % [term.x + 2, term.z])
+	for a in 16: for b in 16: W.ensure(a, b)
+	var td := INF
+	for x in range(30, 482): for z in range(30, 482): if W.get_block(x, 109, z) == Data.bid("exchange_terminal") and Space.dist([x, 109, z], pad.exit) < td:
+		term = Vector3i(x, 109, z)
+		td = Space.dist([x, 109, z], pad.exit)
+	ok("an exchange near the docks", td < 50.0, "%s, %d blocks from where you get out" % [term, td])
+	var side := Vector3(256 - term.x, 0, 256 - term.z).normalized() * 2.0
+	cmd("tp %f 108 %f" % [term.x + 0.5 + side.x, term.z + 0.5 + side.z])
 	await rest(0.5)
 	Net.act("use", [term.x, term.y, term.z])
 	ok("tutorial: finished", await wait(func(): return got.has("tut_done"), 3), str(tut))

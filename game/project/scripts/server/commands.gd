@@ -74,7 +74,7 @@ func run(p: Dictionary, line: String) -> String:
 			if p.is_empty(): return "Only in the game."
 			if a.size() == 1 and Data.planet_index.has(a[0]):
 				var b: int = Data.planet_index[a[0]]
-				if a[0] == "meridian": s.teleport(p, b, [128.5, 101.0, 140.5])
+				if a[0] == "meridian": s.station.move(p, Station.spawn(), Station.data().spawn.yaw)
 				else:
 					var c: PackedInt32Array = Data.sites[a[0]]
 					var x := float(c[0]) + 30 if c.size() else 1000.0

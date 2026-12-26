@@ -30,6 +30,16 @@ static func spawn() -> Array: return data().spawn.pos.duplicate()
 static func lost(pos: Array) -> bool:
 	return pos[1] < 30.0 or Vector2(pos[0] - 256.0, pos[2] - 256.0).length() > 330.0
 
+## True in the doorways to the docks and at the mouth of the storage hangar, where people get their ship.
+static func at_exit(pos: Array) -> bool:
+	var x: float = pos[0] - 256.0
+	var z: float = pos[2] - 256.0
+	if pos[1] < 80.0: return x > 34.0 and absf(z) < 17.0 and pos[1] > 60.0
+	var r := Vector2(x, z).length()
+	if r < 184.0 or r > 198.0 or pos[1] < 106.0 or pos[1] > 116.0: return false
+	var off := fposmod(rad_to_deg(atan2(x, -z)), 30.0) - 15.0
+	return absf(deg_to_rad(off)) * r < 6.0
+
 ## Nearest pad with room, or -1. taken holds pad numbers.
 static func free_pad(pos: Array, taken: Dictionary) -> int:
 	var best := -1

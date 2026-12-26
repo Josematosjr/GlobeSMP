@@ -53,6 +53,7 @@ func _ready() -> void:
 	player.setup(self)
 	ui.setup(self)
 	cine.setup(self)
+	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
@@ -444,7 +445,7 @@ func markers() -> Array:
 		var o: Array = Space.POS[p.id]
 		var rel := Space.diff(o, v.eye_space)
 		var d := rel.length()
-		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - (60.0 if p.kind == "station" else p.radius)), "main": main, "color": Kit.WARM if main else Color.WHITE})
+		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - (240.0 if p.kind == "station" else p.radius)), "main": main, "color": Kit.WARM if main else Color.WHITE})
 	if v.body >= 0 and player.veh == "":
 		for s in ents.ships.values():
 			if s.owner == my_id and s.b == v.body:
