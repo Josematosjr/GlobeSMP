@@ -75,7 +75,7 @@ func _build(id: String, left: int) -> void:
 		bar.draw.connect(func():
 			bar.draw_rect(Rect2(0, 0, WIDE, 4), Color(1, 1, 1, 0.12))
 			bar.draw_rect(Rect2(0, 0, WIDE * bar_k, 4), Color.from_hsv(bar_k * 0.33, 0.75, 0.95)))
-		v.add_child(Kit.col([ItemInfo.line(["fuel" if it.has("tank") else "durability", "%s left" % ItemInfo.amount(it, left) if it.has("tank") or it.has("gear") else "%s of %s uses left" % [Kit.commas(left), Kit.commas(full)]]), bar], 4))
+		v.add_child(Kit.col([ItemInfo.line(["fuel" if it.has("tank") else "durability", "%s left" % ItemInfo.amount(it, left) if it.has("tank") or it.has("gear") else ("%s of %s servings left" if it.has("serving") else "%s of %s uses left") % [Kit.commas(left), Kit.commas(full)]]), bar], 4))
 	if ui.c.stats.get("mode") == "creative" or ui.c.role == "admin": v.add_child(Kit.label(id, 11, Color(Kit.DIM, 0.6)))
 	_quiet(v)
 	add_child(v)

@@ -1,6 +1,7 @@
 class_name Motes
 extends Node3D
 ## Small things in the air around the player: two boxes of quads, one for the weather and one for the life of the place.
+## Weather stays outside: the shader asks for the roof over every one of them (see indoors.gd).
 ## The processor only sets a few numbers when the weather or the biome changes; all movement happens in the shader.
 
 const SQUARE := "#####/#####/#####/#####/#####"
@@ -28,17 +29,16 @@ const LIFE := {
 	"spores": {"box": Vector3(24, 12, 24), "drift": Vector3(0.1, 0.3, 0.05), "size": Vector2(0.12, 0.12), "sway": 0.9, "spin": 0.3, "glow": 0.8, "shapes": [CORE, PLUS, CORE, STAR], "a": Color(0.86, 0.5, 1.0), "b": Color(0.5, 0.9, 1.0), "n": 0.28},
 	"embers": {"box": Vector3(24, 14, 24), "drift": Vector3(0.5, 1.2, 0.2), "size": Vector2(0.1, 0.1), "sway": 0.9, "glow": 1.0, "shapes": [CORE, SQUARE, CORE, PLUS], "a": Color(1.0, 0.5, 0.14), "b": Color(1.0, 0.78, 0.3), "n": 0.3},
 	"glitter": {"box": Vector3(24, 12, 24), "drift": Vector3(0.2, -0.15, 0.1), "size": Vector2(0.14, 0.14), "sway": 0.5, "spin": 0.2, "glow": 1.0, "shapes": [STAR, PLUS, STAR, DOT], "a": Color(0.8, 0.95, 1), "b": Color(1, 1, 1), "n": 0.2},
+	"hearth": {"box": Vector3(11, 6, 11), "drift": Vector3(0.03, 0.025, 0.02), "size": Vector2(0.028, 0.028), "sway": 0.35, "spin": 0.2, "shapes": [CORE, DOT, CORE, PLUS], "a": Color(1.0, 0.9, 0.7, 0.75), "b": Color(1.0, 0.8, 0.5, 0.6), "n": 0.07},
 	"plankton": {"box": Vector3(20, 12, 20), "drift": Vector3(0.12, 0.05, 0.08), "size": Vector2(0.05, 0.05), "sway": 0.4, "shapes": [CORE, DOT, CORE, PLUS], "a": Color(0.8, 1, 0.95, 0.8), "b": Color(0.6, 0.92, 1, 0.7), "n": 0.5},
 }
 const COUNT := [320, 900, 2000, 3800] ## per graphics level, the most that is ever drawn
+const BEHIND := 3.0 ## so many times more of the weather while indoors, where most of it is hidden by the roof and the rest is seen through windows
 const TIGHT := [0.62, 0.8, 1.0, 1.15] ## fewer of them stay closer to the eye
 var fall := MultiMeshInstance3D.new()
 var life := MultiMeshInstance3D.new()
 var on := true
 var _now := {} ## what each of the two shows
-var _roof: ImageTexture
-var _roof_at := Vector2i(1 << 30, 0)
-var _roof_old := 0
 
 func _ready() -> void:
 	add_to_group("quality")
@@ -53,7 +53,7 @@ func _ready() -> void:
 	apply_quality()
 
 func apply_quality() -> void:
-	for n in [[fall, 0.7], [life, 0.3]]:
+	for n in [[fall, 0.7 * BEHIND], [life, 0.3]]:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -73,13 +73,14 @@ static func bits(picture: String) -> int:
 	return n
 
 ## Shows one kind of thing. Only what changes from frame to frame is sent again.
-func _use(n: MultiMeshInstance3D, kind: String, d: Dictionary, amount: float, light: Vector3) -> void:
+## wide: how much further out than usual.
+func _use(n: MultiMeshInstance3D, kind: String, d: Dictionary, amount: float, light: Vector3, wide := 1.0) -> void:
 	n.visible = amount > 0.01
 	if not n.visible: return
 	var m: ShaderMaterial = n.material_override
-	if _now.get(n) != kind:
-		_now[n] = kind
-		m.set_shader_parameter("box", d.box * TIGHT[Quality.level])
+	if _now.get(n) != [kind, wide]:
+		_now[n] = [kind, wide]
+		m.set_shader_parameter("box", d.box * TIGHT[Quality.level] * Vector3(wide, 1.0, wide))
 		for k in ["drift", "size"]: m.set_shader_parameter(k, d[k])
 		for k in [["stretch", 0.0], ["sway", 0.3], ["spin", 1.0], ["glow", 0.0], ["splash", 0.0]]: m.set_shader_parameter(k[0], d.get(k[0], k[1]))
 		var pics := PackedInt32Array()
@@ -87,7 +88,7 @@ func _use(n: MultiMeshInstance3D, kind: String, d: Dictionary, amount: float, li
 		m.set_shader_parameter("shapes", Vector4i(pics[0], pics[1], pics[2], pics[3]))
 		m.set_shader_parameter("colour", d.a)
 		m.set_shader_parameter("colour2", d.b)
-	n.multimesh.visible_instance_count = ceili(minf(amount, 1.0) * n.multimesh.instance_count)
+	n.multimesh.visible_instance_count = ceili(minf(amount, 1.0) * n.multimesh.instance_count / (BEHIND if n == fall and wide <= 1.0 else 1.0))
 	if kind == "snow": light = light.lerp(Vector3(0.96, 1.0, 1.08) * light[light.max_axis_index()], 0.7) * 1.25 # white, whatever the sun does
 	m.set_shader_parameter("light", light)
 
@@ -106,30 +107,21 @@ func follow(v: View, pl: Dictionary, m: Dictionary, eye: Vector3, outer: bool) -
 		if w[k] > most: kind = k; most = w[k]
 	if v.underwater: kind = "bubbles"; most = FALL.bubbles.n
 	if kind == "dust": lit = lit.lerp(Vector3(0.11, 0.085, 0.065), 1.0 - v.day) # sand stays sand at night
-	_use(fall, kind, FALL.get(kind, {}), most if kind != "" else 0.0, lit)
-	var at := Vector2i(v.ox + int(eye.x), v.oz + int(eye.z))
+	_use(fall, kind, FALL.get(kind, {}), most if kind != "" else 0.0, lit, 1.6 if v.indoors.inside > 0.5 and not v.underwater else 1.0) # from a room one sees the weather out there, behind the windows
 	var l := _life(pl.id, v.biome, v.day, v.underwater)
 	if v.cave > 0.5 and l not in ["spores", "embers", "glitter"]: l = ""
 	if l != "" and w.rain + w.snow + w.dust > 0.3 and not v.underwater: l = ""
+	if v.indoors.home > 0.5 and not v.underwater: # specks that hang in warm lamplight
+		l = "hearth"
+		lit = Vector3(1.0, 0.8, 0.52) * (0.5 + 0.5 * v.indoors.home)
 	_use(life, l, LIFE.get(l, {}), LIFE[l].n if l != "" else 0.0, lit)
-	var roofed: bool = fall.visible and not v.underwater
-	if roofed and ((at - _roof_at).length_squared() > 36 or Time.get_ticks_msec() > _roof_old): _look_up(v, at)
 	for n in [fall, life]:
 		if not n.visible: continue
 		var b: Vector3 = n.material_override.get_shader_parameter("box")
 		n.material_override.set_shader_parameter("home", Vector3(fposmod(v.ox + eye.x, b.x), fposmod(eye.y, b.y), fposmod(v.oz + eye.z, b.z)))
 		n.material_override.set_shader_parameter("sea", Space.SEA - 0.2 if v.underwater else -999.0)
-	if fall.visible: fall.material_override.set_shader_parameter("roof_at", Vector4(_roof_at.x - 32 - v.ox, _roof_at.y - 32 - v.oz, 1.0 / 64.0, float(roofed)))
-
-## Rain stays outside: the highest block of every column around the player. Looked up again after a few steps, and
-## every two seconds for what somebody built or broke.
-func _look_up(v: View, at: Vector2i) -> void:
-	_roof_at = at
-	_roof_old = Time.get_ticks_msec() + 2000
-	var im := Image.create_from_data(64, 64, false, Image.FORMAT_R8, v.here().roofs(at.x - 32, at.y - 32, 64))
-	if _roof: _roof.update(im)
-	else: _roof = ImageTexture.create_from_image(im)
-	fall.material_override.set_shader_parameter("roof", _roof)
+	fall.material_override.set_shader_parameter("roofed", float(not v.underwater))
+	life.material_override.set_shader_parameter("roofed", -1.0 if l == "hearth" else float(v.indoors.inside > 0.4 and v.cave < 0.5))
 
 func _life(id: String, biome: String, day: float, wet: bool) -> String:
 	if wet: return "plankton"

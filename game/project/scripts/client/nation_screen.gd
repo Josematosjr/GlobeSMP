@@ -5,14 +5,15 @@ extends RefCounted
 
 const W := 760.0 ## the page
 const H := 470.0
-const ALONE := [["join", "flag", "Nations"], ["found", "star", "Found a nation"], ["land", "map", "My land"], ["plot", "home", "My plot"]]
-const PAGES := [["over", "flag", "Overview"], ["people", "people", "People"], ["land", "map", "Territory"], ["guests", "pass", "Visitors"], ["others", "hands", "Diplomacy"], ["rules", "gear", "Settings"], ["plot", "home", "My plot"]]
+const ALONE := [["join", "flag", "Nations"], ["found", "star", "Found a nation"], ["land", "map", "My land"], ["plot", "home", "My plot"], ["guard", "armor", "Defenses"]]
+const PAGES := [["over", "flag", "Overview"], ["people", "people", "People"], ["land", "map", "Territory"], ["guests", "pass", "Visitors"], ["guard", "armor", "Defenses"], ["others", "hands", "Diplomacy"], ["rules", "gear", "Settings"], ["plot", "home", "My plot"]]
 const JOIN := {"open": "Anyone may join", "ask": "People ask, officers answer", "invite": "By invitation only"}
 const BORDER := ["Anybody may come in.", "Anybody may come in. Sensors report who does.", "Only visa holders, friends and allies may come in.", "Only citizens, diplomats and allies may come in."]
 const RELATION := {"neutral": "Neutral", "friendly": "Friendly", "allied": "Allied", "embargo": "Embargo"}
 const LOOKS := {"neutral": Kit.DIM, "friendly": Color(0.5, 0.88, 0.5), "allied": Color(0.36, 0.88, 1.0), "embargo": Color(1.0, 0.42, 0.42)}
 
 static var page := ""
+static var guard := "" ## whose defenses the page shows: "n:<nation>" or "p:<player>"
 
 var c
 var root: PanelContainer
@@ -68,6 +69,7 @@ func my_plot() -> int: return c.land.held("p:" + c.my_id)
 
 func go(to: String) -> void:
 	page = to
+	if to == "guard": _ask_guard(guard)
 	note.text = ""
 	_draw()
 
@@ -515,3 +517,62 @@ func _page_plot(v: VBoxContainer) -> void:
 	if not nation().is_empty(): foot.add_child(_sure("Give it to %s and take a new one" % nation().name, func(): act(["give"])))
 	foot.add_child(_sure("Give it up", func(): act(["unplot"])))
 	v.add_child(foot)
+
+# ------------------------------------------------------------------ defenses
+func _ask_guard(o: String) -> void:
+	var n := nation()
+	guard = o if o != "" and (o == "p:" + c.my_id and my_plot() > 0 or not n.is_empty() and o == "n:" + n.id) else "p:" + c.my_id if n.is_empty() else "n:" + n.id
+	Net.act("defense", [guard[0]])
+
+func _page_guard(v: VBoxContainer) -> void:
+	var n := nation()
+	if guard == "": _ask_guard("")
+	v.add_child(_head("Defenses", "Turrets, barriers and sensors stand on your land and mind only people without leave. They warn before they shoot."))
+	var mine_: bool = guard[0] == "p"
+	if not n.is_empty() and my_plot() > 0: v.add_child(_choice([["n:" + n.id, n.name], ["p:" + c.my_id, "My plot"]], guard, _guard_of))
+	var d: Dictionary = c.part("defense").on
+	if d.get("of", "") != guard:
+		v.add_child(Kit.label("Nothing has answered yet. People who may build on this land can see its defenses.", 14, Kit.DIM, true))
+		return
+	var list: Array = d.list
+	var few := func(k: String) -> int: return list.filter(func(q): return q[0] == k).size()
+	v.add_child(Kit.row([
+		_tile(Glyph.tex("damage"), str(few.call(Defense.TURRET)), "turrets"),
+		_tile(Glyph.tex("light"), str(few.call(Defense.SENSOR)), "sensors"),
+		_tile(Glyph.tex("armor"), str(int(d.walls)), "barriers"),
+		_tile(Glyph.tex("fuel"), str(list.reduce(func(k, q): return k + int(q[4]), 0)), "shots loaded")], 8))
+	var r: Dictionary = c.holder(guard)
+	v.add_child(_switch("Active defense: turrets answer people who come in without leave", r.get("armed", false), func(on): act(["pset" if mine_ else "set", "armed", int(on)]), mine_ or role() == 2))
+	var all := Kit.col([], 5)
+	if list.is_empty() and d.walls == 0: all.add_child(Kit.label("Nothing stands here yet. Craft an auto turret, energy barriers or a sensor beacon at a workbench and put them on your land.", 14, Kit.DIM, true))
+	for q in list:
+		var state: int = q[5]
+		var row := [Kit.icon(Tex.icon(q[0]), 26), Kit.sized(Kit.label(Data.blocks[Data.bid(q[0])].name, 15), 130), Kit.sized(Kit.label("%s, %d, %d" % [Data.planets[q[1]].name, q[2].x, q[2].z], 13, Kit.DIM), 170), Kit.space()]
+		if q[0] == Defense.TURRET: row.append(Kit.label("%d shots" % q[4], 14, Kit.TEXT if q[4] > 0 else Kit.WARM))
+		row.append(_share(q[3]))
+		row.append(Kit.sized(Kit.label(Defense.STATE[state], 14, Kit.GOOD if state == Defense.READY else Kit.WARM), 110))
+		all.add_child(_line(row))
+	all.add_child(_part("What happened"))
+	if d.book.is_empty(): all.add_child(Kit.label("All quiet. Sensors and turrets write down here who came.", 14, Kit.DIM))
+	for e in d.book: all.add_child(Kit.row([Kit.sized(Kit.label(ago(int(e[0])), 13, Kit.DIM), 110), Kit.label(e[2], 14, {"down": Kit.BAD, "shot": Kit.WARM, "empty": Kit.WARM}.get(e[1], Kit.TEXT))], 10))
+	v.add_child(Kit.scroll(all, W, H - (232 if not n.is_empty() and my_plot() > 0 else 192)))
+
+func _guard_of(o: String) -> void:
+	_ask_guard(o)
+	_draw()
+
+## Health as a short bar.
+func _share(k: float) -> Control:
+	var p := ProgressBar.new()
+	p.show_percentage = false
+	p.max_value = 1.0
+	p.value = k
+	p.custom_minimum_size = Vector2(80, 8)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.add_theme_stylebox_override("background", Kit.box(Color(0, 0, 0, 0.45), 3))
+	p.add_theme_stylebox_override("fill", Kit.box(Kit.GOOD if k > 0.5 else Kit.WARM if k > 0.2 else Kit.BAD, 3))
+	return p
+
+static func ago(t: int) -> String:
+	var m := int((Time.get_unix_time_from_system() - t) / 60.0)
+	return "just now" if m < 1 else "%d min ago" % m if m < 60 else "%d h ago" % (m / 60) if m < 2880 else "%d days ago" % (m / 1440)

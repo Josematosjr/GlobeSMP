@@ -25,6 +25,7 @@ var aim_label: Label
 var info: VBoxContainer
 var info_box: PanelContainer
 var info_l := [] ## place, biome, time, land
+var badge: TextureRect ## the emblem beside the land
 var compass: Control
 var name_label: Label
 var flight: KeyText
@@ -45,6 +46,7 @@ var _kin_at := 0 ## how far its colours were scrolled
 var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
 var _painting := false
 var bag_tab := "craft"
+var cooking := false ## the list shows only what is made at a stove
 var hold_name := 0.0
 var ground := Kit.BG ## of the panels of the HUD, with a hint of the land, see tint()
 var edge := Kit.LINE
@@ -121,7 +123,13 @@ func _hud() -> void:
 	for q in [[13, Kit.TEXT], [14, Kit.ACCENT], [13, Kit.DIM], [13, Kit.WARM], [12, Kit.DIM]]:
 		var l := Kit.head("", q[0], q[1]) if info_l.is_empty() else Kit.label("", q[0], q[1])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		info.add_child(l)
+		if info_l.size() == 3: # the land, with the emblem of the nation that holds it
+			badge = Kit.icon(null, 20)
+			badge.visible = false
+			var r := Kit.row([badge, l], 6)
+			r.alignment = BoxContainer.ALIGNMENT_END
+			info.add_child(r)
+		else: info.add_child(l)
 		info_l.append(l)
 	tut_card = Kit.panel(14)
 	hud.add_child(tut_card)
@@ -312,6 +320,9 @@ func _info(t: Array) -> void:
 		last.append("%d, %d, %d" % [q[0], q[1], q[2]])
 	if c.opt.fps: last.append("%d fps" % Engine.get_frames_per_second())
 	t.append("   ".join(last))
+	var o: String = c.land.owner(c.view.body, int(floor(c.player.pos()[0])), int(floor(c.player.pos()[2]))) if c.view.body >= 0 and t[3] != "" else ""
+	badge.visible = o.begins_with("n:")
+	if badge.visible: badge.texture = Crest.tex_of(c.holder(o))
 	for i in 5:
 		var s: String = t[i].to_upper() if i == 0 else t[i]
 		if info_l[i].text != s: info_l[i].text = s
@@ -412,6 +423,7 @@ func open(n: String) -> void:
 	c.mouse_free(true)
 
 func close(back := true) -> void:
+	cooking = false
 	if screen:
 		screen.queue_free()
 		screen = null
@@ -529,6 +541,11 @@ func open_box(k: String, b: Dictionary, now: bool) -> void:
 		_bag()
 	elif k == box_key and refresh.is_valid(): refresh.call()
 
+## The block whose inside is shown.
+func _box_block() -> int:
+	var q := box_key.split(":")
+	return c.player.world().get_block(int(q[1]), int(q[2]), int(q[3])) if q.size() == 4 and q[1].is_valid_int() else 0
+
 func grid(from: int, n: int, cols: int, all: Array) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = cols
@@ -551,7 +568,7 @@ func _bag() -> void:
 	equip.alignment = BoxContainer.ALIGNMENT_CENTER
 	var money := Kit.label("", 17, Kit.WARM)
 	var body := _portrait()
-	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM)], 6)
+	var side := Kit.col([Kit.head(c.my_name, 15), money, _with_badge(c.my_nation(), Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM))], 6)
 	Kit.grow(side)
 	var belt := grid(0, 9, 9, slots)
 	belt.set_meta("first", true)
@@ -565,7 +582,7 @@ func _bag() -> void:
 	var right: Control
 	var redraw_right := Callable()
 	if box_key != "":
-		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Furnace", "ship": "Hold"}.get(box.type, "")
+		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Stove" if Data.base(maxi(0, _box_block())) == "stove" else "Furnace", "ship": "Hold"}.get(box.type, "")
 		if box.type == "furnace":
 			var prog := Control.new()
 			prog.custom_minimum_size = Vector2(90, 40)
@@ -580,6 +597,11 @@ func _bag() -> void:
 			kids[1].ghost = "coal"
 			var burn := Kit.label("", 13, Kit.DIM)
 			right = Kit.col([title(t), Kit.row([Kit.col([kids[0], Kit.label("Item", 12, Kit.DIM), kids[1], Kit.label("Fuel", 12, Kit.DIM)], 3), prog, kids[2]], 10), burn, Kit.label("Keeps working while you do other things.", 13, Kit.DIM, true)], 14)
+			if c.view.body >= 0 and Data.base(maxi(0, _box_block())) == "stove":
+				right.add_child(Kit.button("Cook a meal", func():
+					close()
+					cooking = true
+					open("bag"), true))
 			redraw_right = func():
 				prog.queue_redraw()
 				burn.text = "Heat left for %d items" % int(ceil(box.get("burn", 0.0)))
@@ -622,7 +644,7 @@ func _bag() -> void:
 		if c.stats.get("mode") == "creative": tabs = [Kit.button("Recipes", func(): bag_tab = "craft"; fill.call()), Kit.button("All items", func(): bag_tab = "all"; fill.call())]
 		can.toggled.connect(func(v): only_can = v; fill.call())
 		find.text_changed.connect(func(t): search = t; fill.call())
-		right = Kit.col([title("Crafting", tabs), Kit.row([find, Kit.space(), can]), area, detail], 10)
+		right = Kit.col([title("Cooking" if cooking else "Crafting", tabs), Kit.row([find, Kit.space(), can]), area, detail], 10)
 		redraw_right = fill
 	rp.add_child(right)
 	center(Kit.row([lp, rp], 14))
@@ -632,16 +654,8 @@ func _bag() -> void:
 		if redraw_right.is_valid(): redraw_right.call()
 	refresh.call()
 
-func near_bench() -> bool:
-	if c.creative(): return true
-	var p: Player = c.player
-	if c.view.body < 0: return false
-	var id := Data.bid("crafting_table")
-	var q := p.pos()
-	var w := p.world()
-	for y in range(-2, 4): for z in range(-5, 6): for x in range(-5, 6):
-		if w.get_block(int(floor(q[0])) + x, int(floor(q[1])) + y, int(floor(q[2])) + z) == id: return true
-	return false
+func near_bench(block := "crafting_table") -> bool:
+	return c.creative() or (c.view.body >= 0 and Game.station(c.player.world(), c.player.pos(), block) != null)
 
 ## The player as others see them, turning slowly.
 func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
@@ -694,13 +708,15 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 	Kit.clear(list)
 	Kit.clear(detail)
 	var bench := near_bench()
+	var stove := near_bench("stove")
 	var rows := []
 	for r in Data.recipes:
 		var nm := Data.item_name(r.out.item)
 		if search != "" and not nm.to_lower().contains(search.to_lower()): continue
 		if r.station == "furnace" and search == "": continue
+		if cooking and not Data.item(r.out.item).has("serving"): continue
 		var have := Game.has_all(c.inv, r)
-		var ok: bool = have and (r.station == "hand" or (r.station == "crafting_table" and bench))
+		var ok: bool = have and (r.station == "hand" or (r.station == "crafting_table" and bench) or (r.station == "stove" and stove))
 		if only_can and not have: continue
 		rows.append([0 if ok else (1 if have else 2), r, nm, ok])
 	rows.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[2] < b[2])
@@ -753,11 +769,14 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		if i.item.begins_with("#"): box_.tooltip_text = Data.item_name(i.item)
 		else: box_.set_meta("item", i.item)
 		parts.add_child(box_)
-	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "furnace": "Made in a furnace"}[r.station]
+	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "stove": "" if stove else "Needs a stove close by", "furnace": "Made in a furnace"}[r.station]
 	var one := Kit.button("Make", func(): _make(r, 1), true)
 	var ten := Kit.button("x10", func(): _make(r, 10))
 	one.disabled = not chosen[3]
 	ten.disabled = not chosen[3]
+	if r.station == "stove": # one dish at a time, see part_meals.gd
+		one.text = "Cook"
+		ten.visible = false
 	var note: Control = Kit.label(where, 13, Kit.WARM) if where else ItemInfo.row(r.out.item, 12, Kit.DIM)
 	if where == "" and note.get_child_count() == 0: note = Kit.label(ItemInfo.about(r.out.item), 13, Kit.DIM, true)
 	var about := Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14)
@@ -790,6 +809,7 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 func _make(r: Dictionary, n: int) -> void:
 	Net.act("craft", [r.id, n])
 	c.sfx.play("place", -6, 1.3)
+	if r.station == "stove": close() # the pot is on the stove, watch it
 
 ## Pictures of a long list are drawn a few in each frame, from the top, so opening the bag never stalls.
 func _paint() -> void:
@@ -945,7 +965,7 @@ func _players() -> void:
 		body.add_child(title("Players"))
 		var how := {}
 		for f in c.friends: how[f[0]] = f
-		body.add_child(_person(c.my_name, "you", Kit.ACCENT, [Kit.button("Profile", func(): c.part("plate").show_of(""))]))
+		body.add_child(_person(c.my_name, "you", Kit.ACCENT, [Kit.button("Profile", func(): c.part("plate").show_of(""))], {}, c.my_nation()))
 		var online := {}
 		for q in c.ents.people.values():
 			if not q.has("card"): continue
@@ -957,17 +977,20 @@ func _players() -> void:
 			if not m.is_empty():
 				where = "in space" if m.b < 0 else Data.planets[m.b].name
 				if m.b == c.view.body and m.b >= 0: where += ", " + dist_text(Space.dist([Space.wrap_dx(Data.planets[m.b], m.pos[0] - c.player.pos()[0]), m.pos[1], m.pos[2]], [0.0, c.player.pos()[1], c.player.pos()[2]])) + " away"
-			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card))
+			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card, c.nations.get(q.card.get("nation", ""), {})))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
 		body.add_child(c.part("combat").switch())
 		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet.", 13, Kit.DIM, true))
 	refresh.call()
 
-func _person(who: String, where: String, col: Color, buttons: Array, card := {}) -> Control:
+## The emblem of a nation in front of something, or only that for people without one.
+func _with_badge(n: Dictionary, l: Control, side := 20) -> Control: return l if n.is_empty() else Kit.row([Kit.icon(Crest.tex_of(n), side), l], 7)
+
+func _person(who: String, where: String, col: Color, buttons: Array, card := {}, n := {}) -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 8, Color(Kit.LINE, 0.4)))
 	var fame: Array = card.get("rep", [])
-	p.add_child(Kit.row([Kit.icon(Glyph.tex(Repute.paths[fame[0]].icon if fame else "people"), 20), Kit.label(who, 16, col)] + ([Kit.label(Repute.title(fame[0], fame[1]), 13, Color(Repute.paths[fame[0]].color))] if fame else []) + [Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
+	p.add_child(Kit.row([Kit.icon(Crest.tex_of(n) if not n.is_empty() else Glyph.tex(Repute.paths[fame[0]].icon if fame else "people"), 20), Kit.label(who, 16, col)] + ([Kit.label(Repute.title(fame[0], fame[1]), 13, Color(Repute.paths[fame[0]].color))] if fame else []) + [Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
 	return p
 
 func _friend_buttons(id: String, state: String) -> Array:
