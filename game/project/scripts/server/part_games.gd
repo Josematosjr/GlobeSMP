@@ -89,7 +89,7 @@ func _unready(r: Round) -> void: # nobody plays for something they haven't seen
 
 # ------------------------------------------------------------------ gathering
 ## Opens a game for others to join. at: {b, x, y, z} of a table, or {}. Returns null when it can't be.
-func open(p: Dictionary, kind: String, at := {}) -> Round:
+func open(p: Dictionary, kind: String, at := {}, quiet := false) -> Round:
 	var g := Games.info(kind)
 	if g.is_empty() or rounds.size() >= MOST: return null
 	if p.tut >= 0:
@@ -119,8 +119,21 @@ func open(p: Dictionary, kind: String, at := {}) -> Round:
 	r.rng.randomize()
 	rounds[r.id] = r
 	join(p, r)
-	_invite(p, r)
+	if not quiet: _invite(p, r)
 	return r
+
+## Brings these players together in a game and starts it at once: they asked for it. null when one of them can't come.
+func arrange(list: Array, kind: String, options: Dictionary) -> Round:
+	for p in list: if round_of(p) != null or trouble(p) != "": return null
+	var r := open(list[0], kind, {}, true)
+	if r == null: return null
+	r.options.merge(options, true)
+	for p in list.slice(1): join(p, r)
+	for q in r.seats: q.ready = true
+	begin(r, list[0])
+	if r.phase != Games.LOBBY: return r
+	for p in list: leave(p)
+	return null
 
 func _invite(p: Dictionary, r: Round) -> void:
 	if Time.get_ticks_msec() - int(p.get("invited", -60000)) < 45000: return
@@ -459,7 +472,7 @@ func finish(r: Round, ranks: Array) -> void:
 	var out := r.seats.filter(func(q): return q.state == "out" and not r.game.get("dead_win", false)).map(func(q): return q.id)
 	var payers := ranks.filter(func(e): return s.purse("pot:game:%s:%s" % [r.id, e.id]) > 0)
 	var can := payers.filter(func(e): return e.id not in out)
-	var part := Games.shares(r.pot, r.game.get("split", [1.0]), can if can else payers)
+	var part := Games.shares(r.pot, r.split if r.split else r.game.get("split", [1.0]), can if can else payers)
 	var purse := "pot:game:%s" % r.id
 	for e in payers: s.pay("%s:%s" % [purse, e.id], purse + ":all", s.purse("%s:%s" % [purse, e.id]), "bets on " + r.game.id)
 	var real: int = r.people().filter(func(q): return q.state != "out").size()

@@ -39,14 +39,17 @@ func done() -> void:
 	_aim(true)
 	_pose_all(true)
 	_own_eyes()
+	c.player.hide_hand = false
 	if world: world.queue_free()
 	world = null
 
 func pos(p: Vector3) -> Vector3: return c.view.loc(Stage.at(d.slot, p))
 func me() -> Vector3: return Stage.local(d.slot, c.player.pos())
 func up(i: int) -> bool: return i >= 0 and i < w.alive.size() and w.alive[i]
-func choosing() -> bool: return w.get("choose", false) and w.state in [Arena.INTRO, Arena.BETWEEN] and my_seat() >= 0 and flight() >= 1.0
+func choosing() -> bool: return w.get("choose", false) and w.state in [Arena.INTRO, Arena.BETWEEN] and my_seat() >= 0 and flight() >= 1.0 and not cup().get("places", {}).has(my_seat())
 func flight() -> float: return clampf(1.0 - (left(w.ends) - Arena.COUNT_TIME) / FLIGHT, 0.0, 1.0) if w.get("state", -1) == Arena.INTRO else 1.0
+func cup() -> Dictionary: return w.get("cup", {})
+func duel() -> Array: return cup().rounds[cup().at[0]][cup().at[1]].slice(0, 2) if cup() and cup().at[0] < cup().rounds.size() else [] ## the two who fight now, in a tournament
 func color(i: int) -> Color: return SIDE[w.team[i]] if w.mode == "teams" else (GOLD if i == my_seat() else Kit.TEXT)
 
 # ------------------------------------------------------------------ news
@@ -100,7 +103,7 @@ func _state(x: Dictionary) -> void:
 			c.player.slot = 0
 			slot = 0
 			if first: return
-			_say("Fight!" if w.mode != "waves" else "Wave %d" % w.bout, "" if w.mode != "waves" else "The gates are open", RED)
+			_say("Fight!" if w.mode != "waves" else "Wave %d" % w.bout, "The gates are open" if w.mode == "waves" else ("%s against %s" % duel().map(_name) if cup() else ""), RED)
 			c.sfx.play("gong", -4)
 			_love(0.6)
 		Arena.BETWEEN:
@@ -108,7 +111,7 @@ func _state(x: Dictionary) -> void:
 			for n in world.gifts.keys(): world.taken(n)
 			_love(0.9)
 			world.wave = 0.0
-			_say(_winners() if w.mode != "waves" else str(w.note), "Next round in a moment", GOLD)
+			_say(_winners() if w.mode != "waves" else str(w.note), "Next round in a moment" if not cup() or w.wins.max() > 0 else "%s: %s against %s" % ([Cup.title(cup())] + duel().map(_name)), GOLD)
 		Arena.END:
 			for n in world.gifts.keys(): world.taken(n)
 			_love(1.0)
@@ -117,7 +120,11 @@ func _state(x: Dictionary) -> void:
 			_say(_winners() if w.mode != "waves" else ("Glory!" if w.won else "The gates have won"), "" if w.mode != "waves" else "%d of %d waves" % [w.bout if w.won else w.bout - 1, w.goal], GOLD if w.won else RED)
 			for i in w.won: world.petals(_where(i))
 
+func _name(i: int) -> String: return "you" if i == my_seat() else str(seat(i).get("name", ""))
 func _winners() -> String:
+	if cup() and w.state == Arena.END:
+		var first: Variant = cup().places.find_key(1)
+		return "You win the tournament!" if first == my_seat() else "%s wins the tournament" % seat(first).get("name", "")
 	if w.won.is_empty(): return "Nobody is left standing"
 	if w.mode == "teams": return "%s wins" % ["Red", "Blue"][w.team[w.won[0]]]
 	return "Victory!" if w.won[0] == my_seat() else "%s wins" % seat(w.won[0]).get("name", "")
@@ -143,6 +150,7 @@ func step(dt: float) -> void:
 		if slot >= 0 and c.player.slot < Arena.KITS.size(): do("kit", [Arena.KITS[c.player.slot].id])
 		slot = c.player.slot
 	_pose_all(false)
+	c.player.hide_hand = not up(my_seat()) and (not cup().is_empty() or w.state == Arena.FIGHT) # whoever looks on holds nothing
 	bar.queue_redraw()
 
 func _where(i: int) -> Vector3:
@@ -200,7 +208,7 @@ func _own_eyes() -> void:
 
 # ------------------------------------------------------------------ keys and hints
 func bag() -> bool: return up(my_seat()) and w.state == Arena.FIGHT
-func place() -> Array: return ["Colosseum", "Wave %d of %d" % [maxi(1, w.bout), w.goal] if w.mode == "waves" else "Round %d, first to %d" % [maxi(1, w.bout), w.goal], "", ""] if w else ["Colosseum", "", "", ""]
+func place() -> Array: return ["Colosseum", Cup.title(cup()) if cup() else "Wave %d of %d" % [maxi(1, w.bout), w.goal] if w.mode == "waves" else "Round %d, first to %d" % [maxi(1, w.bout), w.goal], "", ""] if w else ["Colosseum", "", "", ""]
 func key(k: Key) -> bool:
 	if k == KEY_F:
 		if up(my_seat()) and w.state == Arena.FIGHT and c.now - salutes.get(my_seat(), -99.0) > Arena.SALUTE_AGAIN: do("salute")
@@ -230,7 +238,7 @@ func _paint() -> void:
 		for y in [0.0, s.y - s.y * 0.1 * k]: bar.draw_rect(Rect2(0, y, s.x, s.y * 0.1 * k), Color(0.01, 0.01, 0.015))
 		bar.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.015, 1.0 - smoothstep(0.0, 0.1, flight()) * smoothstep(0.4, 1.0, stands))) # until everything stands
 		mid.call("THE COLOSSEUM", s.x / 2, s.y * 0.44, 58, Color(GOLD, k), Kit.wide())
-		mid.call({"ffa": "All against all", "teams": "Red against blue", "waves": "Together against the gates"}[w.mode], s.x / 2, s.y * 0.44 + 40, 21, Color(1, 1, 1, k))
+		mid.call({"ffa": "All against all", "teams": "Red against blue", "cup": "Tournament", "waves": "Together against the gates"}[w.mode], s.x / 2, s.y * 0.44 + 40, 21, Color(1, 1, 1, k))
 		return
 	if w.state != Arena.END: _heads(s, mid)
 	var sec: float = c.view.time - w.began
@@ -239,26 +247,54 @@ func _paint() -> void:
 		elif sec > Arena.RING_AFTER - 5.0: mid.call("The fire closes in", s.x / 2, 118, 18, Kit.WARM.lerp(RED, 0.5 + 0.5 * sin(c.now * 5.0)))
 		var i := my_seat()
 		if up(i): _favour(Rect2(s.x / 2 - 110, s.y - 104, 220, 7), float(w.favour[i]), mid)
-		elif i >= 0: mid.call("You fight again in the next round" if w.mode != "waves" else "You fight again in the next wave", s.x / 2, s.y - 60, 17, Kit.DIM)
+		elif i >= 0: mid.call(_when(i), s.x / 2, s.y - 60, 17, Kit.DIM)
 	if choosing(): _kits(s, mid)
+	if cup() and (not up(my_seat()) or w.state != Arena.FIGHT): _bracket(Vector2(28, 150))
 	var t: float = c.now - title[2]
 	var long := 0.9 if str(title[0]).length() == 1 else 2.6
 	if title[0] != "" and t < long:
 		var a := clampf(minf(t * 8.0, (long - t) * 3.0), 0.0, 1.0)
 		var px := int(lerpf(96.0, 64.0, 1.0 - pow(1.0 - clampf(t * 5.0, 0.0, 1.0), 3.0)))
+		px = mini(px, int(px * s.x * 0.6 / Kit.wide().get_string_size(str(title[0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x))
 		var y := s.y * (0.34 if w.state != Arena.END else 0.2)
 		mid.call(str(title[0]).to_upper(), s.x / 2, y, px, Color(title[3], a), Kit.wide())
 		if title[1]: mid.call(title[1], s.x / 2, y + 38, 20, Color(1, 1, 1, a))
+
+func _when(i: int) -> String:
+	if w.mode == "waves": return "You fight again in the next wave"
+	if not cup() or i in duel(): return "You fight again in the next round"
+	return "You came in place %d" % cup().places[i] if cup().places.has(i) else "Your next duel comes soon"
+
+## The tournament: a column for each round, the duel of now in gold, whoever lost in grey.
+func _bracket(at: Vector2) -> void:
+	var f := Kit.bold()
+	var x: Dictionary = cup()
+	var size := Vector2(132, 46)
+	bar.draw_string_outline(f, at - Vector2(0, 12), Cup.title(x), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.02, 0.01, 0.02, 0.8))
+	bar.draw_string(f, at - Vector2(0, 12), Cup.title(x), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GOLD)
+	for n in x.rounds.size(): for k in x.rounds[n].size():
+		var e: Array = x.rounds[n][k]
+		var r := Rect2(at + Vector2(n * (size.x + 14), k * (size.y + 8) + n * 27), size)
+		var now: bool = n == x.at[0] and k == x.at[1]
+		bar.draw_rect(r, Color(Kit.BG, 0.85))
+		bar.draw_rect(r, GOLD if now else Color(Kit.LINE, 0.7), false, 2.0 if now else 1.0)
+		for j in 2:
+			var i: int = e[j]
+			var lost: bool = i >= 0 and e[2] >= 0 and e[2] != i
+			var y := r.position.y + 18 + j * 19
+			if i >= 0: bar.draw_texture_rect(GameView.face(c, seat(i)), Rect2(r.position.x + 7, y - 13, 16, 16), false, Color(0.4, 0.38, 0.42) if lost else Color.WHITE)
+			bar.draw_string(f, Vector2(r.position.x + 30, y), str(seat(i).get("name", "")) if i >= 0 else "rests", HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, 14, Color(Kit.DIM, 0.55) if lost or i < 0 else (GOLD if e[2] == i or i == my_seat() else Kit.TEXT))
 
 ## Everybody who fights, with what they have won.
 func _heads(s: Vector2, mid: Callable) -> void:
 	var n: int = round_.seats.size()
 	var list := range(n).filter(func(i): return seat(i).state != "out" and i < w.team.size())
+	if cup(): list = duel()
 	if w.mode == "teams": list.sort_custom(func(a, b): return w.team[a] < w.team[b] or w.team[a] == w.team[b] and a < b)
 	var wide := 62.0
 	var x: float = s.x / 2 - (list.size() - 1) * wide / 2
 	for i in list:
-		var on: bool = up(i) or w.state == Arena.INTRO
+		var on: bool = up(i) or w.state == Arena.INTRO or not cup().is_empty() and w.state == Arena.BETWEEN
 		var r := Rect2(x - 17, 42, 34, 34)
 		bar.draw_rect(r.grow(2), Color(color(i), 1.0 if on else 0.3))
 		bar.draw_texture_rect(GameView.face(c, seat(i)), r, false, Color.WHITE if on else Color(0.3, 0.28, 0.32))
