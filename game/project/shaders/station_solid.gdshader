@@ -1,0 +1,28 @@
+shader_type spatial;
+render_mode cull_back, ambient_light_disabled, specular_disabled;
+#include "block.gdshaderinc"
+#include "station.gdshaderinc"
+varying vec3 sp;
+varying flat vec3 nw;
+void vertex() {
+	vec3 n; int f;
+	float la; vec2 u; vec3 sh;
+	unpack_block(VERTEX, CUSTOM0, n, f, la, u, sh);
+	layer = la; uvc = u; shade = sh;
+	NORMAL = n;
+	nw = n;
+	sp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + origin;
+}
+void fragment() {
+	vec4 t = texture(tex, vec3(uvc, layer));
+	float glow = clamp((1.0 - t.a) * 2.0, 0.0, 1.0);
+	// big plates and single blocks differ a little, so long walls do not look printed
+	vec3 b = floor(sp - nw * 0.5);
+	float v = (0.93 + 0.08 * hash13(b)) * seams(sp, nw);
+	vec3 c = t.rgb * mix(v, 1.0, glow);
+	ALBEDO = c * (1.0 - glow);
+	EMISSION = mix(c * station_light(sp, nw, shade.x, shade.y, shade.z), shine(c), glow);
+}
+void light() {
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR * sun_open(shade.y) * mix(0.7, 1.0, shade.x) * 0.8 / PI;
+}

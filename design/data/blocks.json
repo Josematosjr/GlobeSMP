@@ -111,7 +111,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#69a544",
+   "color_top": "#5e8c3a",
    "color_side": "#7a5638"
   },
   {
@@ -140,7 +140,7 @@
   {
    "id": "red_sand",
    "name": "Red Sand",
-   "color": "#c4662f",
+   "color": "#c4703c",
    "pattern": "sand",
    "shape": "cube",
    "solid": true,
@@ -340,7 +340,7 @@
   {
    "id": "oak_leaves",
    "name": "Oak Leaves",
-   "color": "#4b8a35",
+   "color": "#3f7034",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -350,6 +350,11 @@
    "tool": null,
    "tier": 0,
    "drops": [
+    {
+     "item": "oak_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
     {
      "item": "stick",
      "count": 1,
@@ -422,6 +427,11 @@
    "tier": 0,
    "drops": [
     {
+     "item": "birch_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
      "item": "stick",
      "count": 1,
      "chance": 0.1
@@ -492,6 +502,11 @@
    "tool": null,
    "tier": 0,
    "drops": [
+    {
+     "item": "spruce_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
     {
      "item": "stick",
      "count": 1,
@@ -564,12 +579,17 @@
    "tier": 0,
    "drops": [
     {
+     "item": "palm_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
      "item": "stick",
      "count": 1,
      "chance": 0.1
     },
     {
-     "item": "stick",
+     "item": "coconut",
      "count": 1,
      "chance": 0.08
     }
@@ -635,6 +655,11 @@
    "tier": 0,
    "drops": [
     {
+     "item": "acacia_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
      "item": "stick",
      "count": 1,
      "chance": 0.1
@@ -670,6 +695,462 @@
    ]
   },
   {
+   "id": "cherry_log",
+   "name": "Cherry Log",
+   "color": "#6b3d44",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cherry_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "cherry_leaves",
+   "name": "Cherry Leaves",
+   "color": "#f0a8c8",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cherry_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "cherries",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "cherry_planks",
+   "name": "Cherry Planks",
+   "color": "#e7b1a4",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cherry_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
+   "id": "maple_log",
+   "name": "Maple Log",
+   "color": "#7a6250",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "maple_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "maple_leaves",
+   "name": "Maple Leaves",
+   "color": "#cc5f30",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "maple_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "maple_planks",
+   "name": "Maple Planks",
+   "color": "#c98a58",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "maple_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
+   "id": "redwood_log",
+   "name": "Redwood Log",
+   "color": "#7d4028",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "redwood_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "redwood_leaves",
+   "name": "Redwood Leaves",
+   "color": "#3c6b3f",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "redwood_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "redwood_planks",
+   "name": "Redwood Planks",
+   "color": "#a8543a",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "redwood_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
+   "id": "mangrove_log",
+   "name": "Mangrove Log",
+   "color": "#6a4a3e",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "mangrove_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "mangrove_leaves",
+   "name": "Mangrove Leaves",
+   "color": "#3f7f3a",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "mangrove_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "mangrove_planks",
+   "name": "Mangrove Planks",
+   "color": "#8a4136",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "mangrove_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
+   "id": "cypress_log",
+   "name": "Cypress Log",
+   "color": "#8a7a68",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cypress_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "cypress_leaves",
+   "name": "Cypress Leaves",
+   "color": "#3b6640",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cypress_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "cypress_planks",
+   "name": "Cypress Planks",
+   "color": "#cdb98c",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cypress_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
+   "id": "bamboo_log",
+   "name": "Bamboo",
+   "color": "#8fae3c",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "bamboo_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "bamboo_leaves",
+   "name": "Bamboo Leaves",
+   "color": "#6fae3f",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "bamboo_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "bamboo_planks",
+   "name": "Bamboo Planks",
+   "color": "#d9c25e",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "bamboo_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
    "id": "goldleaf_log",
    "name": "Goldleaf Log",
    "color": "#e6d8c4",
@@ -695,7 +1176,7 @@
   {
    "id": "goldleaf_leaves",
    "name": "Goldleaf Leaves",
-   "color": "#f0b92e",
+   "color": "#e3ad3a",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -705,6 +1186,11 @@
    "tool": null,
    "tier": 0,
    "drops": [
+    {
+     "item": "goldleaf_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
     {
      "item": "stick",
      "count": 1,
@@ -766,7 +1252,7 @@
   {
    "id": "duskwood_leaves",
    "name": "Duskwood Leaves",
-   "color": "#8d4fc4",
+   "color": "#7b4ba0",
    "pattern": "leaves",
    "shape": "cube",
    "solid": true,
@@ -776,6 +1262,11 @@
    "tool": null,
    "tier": 0,
    "drops": [
+    {
+     "item": "duskwood_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
     {
      "item": "stick",
      "count": 1,
@@ -803,6 +1294,158 @@
    "drops": [
     {
      "item": "duskwood_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
+   "id": "crimson_log",
+   "name": "Crimsonwood Log",
+   "color": "#c8692e",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "crimson_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "crimson_leaves",
+   "name": "Crimsonwood Leaves",
+   "color": "#b0343f",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "crimson_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "star_fruit",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "crimson_planks",
+   "name": "Crimsonwood Planks",
+   "color": "#c7703e",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "crimson_planks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "planks"
+   ]
+  },
+  {
+   "id": "glowcap_log",
+   "name": "Glowcap Stem",
+   "color": "#e8dcc8",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glowcap_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "logs"
+   ]
+  },
+  {
+   "id": "glowcap_leaves",
+   "name": "Glowcap",
+   "color": "#3fb6c8",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 8,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glowcap_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.08
+    }
+   ]
+  },
+  {
+   "id": "glowcap_planks",
+   "name": "Glowcap Planks",
+   "color": "#b9c8d8",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glowcap_planks",
      "count": 1,
      "chance": 1.0
     }
@@ -858,7 +1501,7 @@
      "chance": 1.0
     }
    ],
-   "color_top": "#e08a3c",
+   "color_top": "#d99a56",
    "color_side": "#9c5a34"
   },
   {
@@ -1118,7 +1761,7 @@
   {
    "id": "blue_ice",
    "name": "Blue Ice",
-   "color": "#6fb2ea",
+   "color": "#78b0dc",
    "pattern": "ice",
    "shape": "cube",
    "solid": true,
@@ -1131,6 +1774,1407 @@
     {
      "item": "blue_ice",
      "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "granite",
+   "name": "Granite",
+   "color": "#a8897c",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "granite",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "marble",
+   "name": "Marble",
+   "color": "#e4e2dc",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "marble",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "basalt",
+   "name": "Basalt",
+   "color": "#35343c",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "basalt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "limestone",
+   "name": "Limestone",
+   "color": "#cfc7ae",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "limestone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "slate",
+   "name": "Slate",
+   "color": "#4c5058",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 2.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "slate",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "sandstone",
+   "name": "Sandstone",
+   "color": "#d9b26a",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.1,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "sandstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "red_sandstone",
+   "name": "Red Sandstone",
+   "color": "#b5623a",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.1,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "red_sandstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "obsidian",
+   "name": "Obsidian",
+   "color": "#211a2c",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 2,
+   "hardness": 8.0,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "obsidian",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "mossy_stone",
+   "name": "Mossy Stone",
+   "color": "#6f7f5a",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "mossy_cobblestone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "mossy_cobblestone",
+   "name": "Mossy Cobblestone",
+   "color": "#6a7a56",
+   "pattern": "cobble",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "mossy_cobblestone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "red_claystone",
+   "name": "Red Claystone",
+   "color": "#b4532e",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "red_claystone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "orange_claystone",
+   "name": "Orange Claystone",
+   "color": "#d07a3a",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "orange_claystone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "cream_claystone",
+   "name": "Cream Claystone",
+   "color": "#e6c79a",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "cream_claystone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "umber_claystone",
+   "name": "Brown Claystone",
+   "color": "#7c4030",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "umber_claystone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "savanna_grass",
+   "name": "Dry Grass",
+   "color": "#7a5638",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dirt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#b5a646",
+   "color_side": "#7a5638"
+  },
+  {
+   "id": "jungle_grass",
+   "name": "Jungle Grass",
+   "color": "#7a5638",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dirt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#3f8238",
+   "color_side": "#7a5638"
+  },
+  {
+   "id": "cold_grass",
+   "name": "Cold Grass",
+   "color": "#7a5638",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dirt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#7fa07a",
+   "color_side": "#7a5638"
+  },
+  {
+   "id": "autumn_grass",
+   "name": "Autumn Grass",
+   "color": "#7a5638",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dirt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#b08a3a",
+   "color_side": "#7a5638"
+  },
+  {
+   "id": "steppe_grass",
+   "name": "Steppe Grass",
+   "color": "#7a5638",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dirt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#a9ab58",
+   "color_side": "#7a5638"
+  },
+  {
+   "id": "forest_floor",
+   "name": "Forest Floor",
+   "color": "#7a5638",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dirt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#6b5230",
+   "color_side": "#7a5638"
+  },
+  {
+   "id": "moss_block",
+   "name": "Moss",
+   "color": "#5f8a3a",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.4,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "moss_block",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "coarse_dirt",
+   "name": "Coarse Dirt",
+   "color": "#80603e",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.5,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "coarse_dirt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "black_sand",
+   "name": "Black Sand",
+   "color": "#2f2d33",
+   "pattern": "sand",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.5,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "black_sand",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "sand"
+   ]
+  },
+  {
+   "id": "packed_snow",
+   "name": "Packed Snow",
+   "color": "#dfeaf5",
+   "pattern": "snow",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.5,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "packed_snow",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "blue_coral",
+   "name": "Blue Coral",
+   "color": "#3a7be0",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "blue_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "yellow_coral",
+   "name": "Yellow Coral",
+   "color": "#f2c53a",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "yellow_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "purple_coral",
+   "name": "Purple Coral",
+   "color": "#9a4fd0",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "purple_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "red_coral",
+   "name": "Red Coral",
+   "color": "#d83a4a",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "red_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "orange_coral",
+   "name": "Orange Coral",
+   "color": "#f0803a",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "orange_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "pale_coral",
+   "name": "Pale Coral",
+   "color": "#c9c0b0",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "pale_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "sponge",
+   "name": "Sponge",
+   "color": "#dcc04a",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.5,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "sponge",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "glow_coral",
+   "name": "Glow Coral",
+   "color": "#3fd0ff",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 7,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "glow_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "ember_coral",
+   "name": "Ember Coral",
+   "color": "#ff8a3a",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 6,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "ember_coral",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "bloom_turf",
+   "name": "Bloom Turf",
+   "color": "#9c5a34",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "oruna_soil",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#7d5396",
+   "color_side": "#9c5a34"
+  },
+  {
+   "id": "crimson_turf",
+   "name": "Crimson Turf",
+   "color": "#9c5a34",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "oruna_soil",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#a8483a",
+   "color_side": "#9c5a34"
+  },
+  {
+   "id": "sky_turf",
+   "name": "Sky Moss",
+   "color": "#9c5a34",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "oruna_soil",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#4fb8a0",
+   "color_side": "#9c5a34"
+  },
+  {
+   "id": "marsh_turf",
+   "name": "Marsh Turf",
+   "color": "#9c5a34",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "oruna_soil",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#3f7a78",
+   "color_side": "#9c5a34"
+  },
+  {
+   "id": "ochre_rock",
+   "name": "Ochre Rock",
+   "color": "#d08a48",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.3,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "ochre_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "rust_rock",
+   "name": "Rust Rock",
+   "color": "#a4553a",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.3,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "rust_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "plum_rock",
+   "name": "Plum Rock",
+   "color": "#6b3a4e",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.3,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "plum_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "pale_rock",
+   "name": "Pale Rock",
+   "color": "#e8c490",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.3,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "pale_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "hexstone",
+   "name": "Hexstone",
+   "color": "#4a4660",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "hexstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "deep_violet",
+   "name": "Deep Violet Stone",
+   "color": "#3a2c52",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 2.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "deep_violet",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "amber_crystal",
+   "name": "Amber Crystal",
+   "color": "#ffae3a",
+   "pattern": "crystal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 9,
+   "hardness": 2.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "crystal_shard",
+     "count": 2,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "azure_crystal",
+   "name": "Azure Crystal",
+   "color": "#4fc0ff",
+   "pattern": "crystal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 9,
+   "hardness": 2.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "crystal_shard",
+     "count": 2,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "amethyst_crystal",
+   "name": "Amethyst",
+   "color": "#a06be8",
+   "pattern": "crystal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 6,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "crystal_shard",
+     "count": 2,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "copper_rock",
+   "name": "Copper Rock",
+   "color": "#b8734a",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.6,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "copper_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "verdigris",
+   "name": "Verdigris",
+   "color": "#6aa88f",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.6,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "verdigris",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "fused_sand",
+   "name": "Fused Sand",
+   "color": "#e6b878",
+   "pattern": "crystal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "fused_sand",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "blue_moss_turf",
+   "name": "Blue Moss",
+   "color": "#9c5a34",
+   "pattern": "grass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "oruna_soil",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "color_top": "#3f6fa8",
+   "color_side": "#9c5a34"
+  },
+  {
+   "id": "petrified_log",
+   "name": "Petrified Wood",
+   "color": "#a08a78",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 2.0,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "petrified_log",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "pale_leaves",
+   "name": "Pale Leaves",
+   "color": "#e9dff0",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "pale_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    }
+   ]
+  },
+  {
+   "id": "glassleaf_leaves",
+   "name": "Glassleaf Leaves",
+   "color": "#9fe8f0",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 4,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glassleaf_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    }
+   ]
+  },
+  {
+   "id": "black_leaves",
+   "name": "Blackwood Leaves",
+   "color": "#2f2646",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "black_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    }
+   ]
+  },
+  {
+   "id": "frost_leaves",
+   "name": "Frost Leaves",
+   "color": "#d8f0ff",
+   "pattern": "leaves",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.2,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "frost_leaves",
+     "count": 1,
+     "chance": 0.3
+    },
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.1
+    }
+   ]
+  },
+  {
+   "id": "moon_basalt",
+   "name": "Moon Basalt",
+   "color": "#4a4c55",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "moon_basalt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "silver_dust",
+   "name": "Silver Dust",
+   "color": "#d5d8df",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.5,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "silver_dust",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "sand"
+   ]
+  },
+  {
+   "id": "dark_dust",
+   "name": "Dark Moon Dust",
+   "color": "#6a6c74",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.5,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dark_dust",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "sand"
+   ]
+  },
+  {
+   "id": "helion_crystal",
+   "name": "Helion Crystal",
+   "color": "#7df0e0",
+   "pattern": "crystal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 10,
+   "hardness": 2.5,
+   "tool": "pickaxe",
+   "tier": 3,
+   "drops": [
+    {
+     "item": "helion",
+     "count": 1,
+     "chance": 0.5
+    },
+    {
+     "item": "crystal_shard",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "cinder",
+   "name": "Cinder",
+   "color": "#2c2627",
+   "pattern": "noise",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.5,
+   "tool": "shovel",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cinder",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "sulfur_block",
+   "name": "Sulfur Crust",
+   "color": "#cfb648",
+   "pattern": "sand",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "sulfur",
+     "count": 2,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "lava_crust",
+   "name": "Lava Crust",
+   "color": "#46302c",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 5,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "lava_crust",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "rime_rock",
+   "name": "Rime Rock",
+   "color": "#8fa8c8",
+   "pattern": "stone",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.6,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "rime_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "cobble"
+   ]
+  },
+  {
+   "id": "clear_ice",
+   "name": "Clear Ice",
+   "color": "#9fd8f5",
+   "pattern": "ice",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "clear_ice",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "frost_crystal",
+   "name": "Frost Crystal",
+   "color": "#bff4ff",
+   "pattern": "crystal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 8,
+   "hardness": 2.0,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "crystal_shard",
+     "count": 2,
      "chance": 1.0
     }
    ]
@@ -1390,7 +3434,7 @@
   {
    "id": "frostglass_ore",
    "name": "Frostglass Ore",
-   "color": "#6fb2ea",
+   "color": "#78b0dc",
    "pattern": "ore",
    "shape": "cube",
    "solid": true,
@@ -1462,9 +3506,9 @@
    "tier": 0,
    "drops": [
     {
-     "item": "stick",
+     "item": "fern",
      "count": 1,
-     "chance": 0.1
+     "chance": 1.0
     }
    ]
   },
@@ -1506,7 +3550,8 @@
      "count": 1,
      "chance": 1.0
     }
-   ]
+   ],
+   "wet": true
   },
   {
    "id": "berry_bush",
@@ -1614,6 +3659,11 @@
    "tier": 0,
    "drops": [
     {
+     "item": "amber_grass",
+     "count": 1,
+     "chance": 0.6
+    },
+    {
      "item": "sungrain_seeds",
      "count": 1,
      "chance": 0.1
@@ -1658,7 +3708,8 @@
      "count": 1,
      "chance": 1.0
     }
-   ]
+   ],
+   "wet": true
   },
   {
    "id": "ember_bush",
@@ -1723,6 +3774,1054 @@
     {
      "item": "sungrain_seeds",
      "count": 2,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "reeds",
+   "name": "Reeds",
+   "color": "#8aa850",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "reeds",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "cattail",
+   "name": "Cattail",
+   "color": "#8a5a34",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cattail",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "lavender",
+   "name": "Lavender",
+   "color": "#9a7fe0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "lavender",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "poppy",
+   "name": "Poppy",
+   "color": "#e0402f",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "poppy",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "daisy",
+   "name": "Daisy",
+   "color": "#f7f3e6",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "daisy",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "tulip",
+   "name": "Tulip",
+   "color": "#f08aa0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "tulip",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "bluebell",
+   "name": "Bluebell",
+   "color": "#5a7af0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "bluebell",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "orchid",
+   "name": "Orchid",
+   "color": "#e07ad0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "orchid",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "sunflower_stem",
+   "name": "Sunflower Stem",
+   "color": "#5f9a3a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.5
+    }
+   ]
+  },
+  {
+   "id": "sunflower",
+   "name": "Sunflower",
+   "color": "#f7c52f",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "sunflower",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "red_mushroom",
+   "name": "Red Mushroom",
+   "color": "#d8362f",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "red_mushroom",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "brown_mushroom",
+   "name": "Brown Mushroom",
+   "color": "#a87a50",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "brown_mushroom",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "big_fern",
+   "name": "Big Fern",
+   "color": "#3f8a3a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "big_fern",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "agave",
+   "name": "Agave",
+   "color": "#7fa08a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "agave",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "dry_grass",
+   "name": "Dry Grass Tuft",
+   "color": "#c9b45a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dry_grass",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "wheat_seeds",
+     "count": 1,
+     "chance": 0.1
+    }
+   ]
+  },
+  {
+   "id": "snow_grass",
+   "name": "Frosted Grass",
+   "color": "#c4d8d4",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "snow_grass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "vines",
+   "name": "Vines",
+   "color": "#4a8a34",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "vines",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "roots",
+   "name": "Hanging Roots",
+   "color": "#8a6a48",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "stick",
+     "count": 1,
+     "chance": 0.4
+    }
+   ]
+  },
+  {
+   "id": "stalagmite",
+   "name": "Stalagmite",
+   "color": "#8a857e",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "stalagmite",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "stalactite",
+   "name": "Stalactite",
+   "color": "#8a857e",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "stalactite",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "icicle",
+   "name": "Icicle",
+   "color": "#bfe6ff",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "icicle",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "glow_shroom",
+   "name": "Glow Mushroom",
+   "color": "#5ce1ff",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 8,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glow_shroom",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "glow_vine",
+   "name": "Glow Vine",
+   "color": "#ffc46b",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 7,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glow_vine",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "crystal_cluster",
+   "name": "Crystal Cluster",
+   "color": "#b78cff",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 6,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "crystal_shard",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "cherry_petals",
+   "name": "Cherry Petals",
+   "color": "#f7b8d2",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "cherry_petals",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "fallen_leaves",
+   "name": "Fallen Leaves",
+   "color": "#c8702e",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "fallen_leaves",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "lily_pad",
+   "name": "Lily Pad",
+   "color": "#4f9a3f",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "lily_pad",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "pebbles",
+   "name": "Pebbles",
+   "color": "#9a958e",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "pebbles",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "clover",
+   "name": "Clover",
+   "color": "#5fa84a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "clover",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "glow_moss",
+   "name": "Glow Moss",
+   "color": "#4fd8a0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 5,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glow_moss",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "kelp",
+   "name": "Kelp",
+   "color": "#5f7a2c",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "kelp",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "kelp_tip",
+   "name": "Kelp Tip",
+   "color": "#7f9a38",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "kelp",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "sea_grass",
+   "name": "Sea Grass",
+   "color": "#4a9a58",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "sea_grass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "pink_fan",
+   "name": "Pink Sea Fan",
+   "color": "#ff8fb8",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "pink_fan",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "blue_fan",
+   "name": "Blue Sea Fan",
+   "color": "#5a9af0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "blue_fan",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "gold_fan",
+   "name": "Golden Sea Fan",
+   "color": "#f7c04a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "gold_fan",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "anemone",
+   "name": "Anemone",
+   "color": "#ff9a70",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 4,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "anemone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "glow_kelp",
+   "name": "Glow Kelp",
+   "color": "#2f9aa0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 4,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glow_kelp",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "glow_kelp_tip",
+   "name": "Glow Kelp Tip",
+   "color": "#6ff0e0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 9,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glow_kelp",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "violet_fan",
+   "name": "Violet Sea Fan",
+   "color": "#b06af0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 3,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "violet_fan",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "wet": true
+  },
+  {
+   "id": "ribbon_grass",
+   "name": "Ribbon Grass",
+   "color": "#a05ad0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "ribbon_grass",
+     "count": 1,
+     "chance": 1.0
+    },
+    {
+     "item": "sungrain_seeds",
+     "count": 1,
+     "chance": 0.1
+    }
+   ]
+  },
+  {
+   "id": "coil_fern",
+   "name": "Coil Fern",
+   "color": "#d8503a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "coil_fern",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "star_bloom",
+   "name": "Star Bloom",
+   "color": "#ffe07a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 6,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "star_bloom",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "glass_reed",
+   "name": "Glass Reed",
+   "color": "#8fe8f0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 4,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "glass_reed",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "bulb_stem",
+   "name": "Bulb Stem",
+   "color": "#5a8a80",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "bulb_stem",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "bulb_flower",
+   "name": "Bulb Flower",
+   "color": "#ffb04a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 9,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "bulb_flower",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "sky_grass",
+   "name": "Sky Grass",
+   "color": "#5fd0b0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "sky_grass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "dusk_petals",
+   "name": "Dusk Petals",
+   "color": "#a86ae0",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "dusk_petals",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "ember_moss",
+   "name": "Ember Moss",
+   "color": "#f0803a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 3,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "ember_moss",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "flat": true
+  },
+  {
+   "id": "ember_vent",
+   "name": "Ember Vent",
+   "color": "#ff7a2a",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 9,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "sulfur",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "frost_bloom",
+   "name": "Frost Bloom",
+   "color": "#d8f8ff",
+   "pattern": "leaves",
+   "shape": "cross",
+   "solid": false,
+   "transparent": true,
+   "light": 6,
+   "hardness": 0,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "frost_bloom",
+     "count": 1,
      "chance": 1.0
     }
    ]
@@ -2117,6 +5216,1270 @@
     }
    ],
    "use": "nation_claim"
+  },
+  {
+   "id": "polished_granite",
+   "name": "Polished Granite",
+   "color": "#b0917f",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_granite",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "granite_bricks",
+   "name": "Granite Bricks",
+   "color": "#b0917f",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "granite_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_marble",
+   "name": "Polished Marble",
+   "color": "#eeece6",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_marble",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "marble_bricks",
+   "name": "Marble Bricks",
+   "color": "#eeece6",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "marble_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_basalt",
+   "name": "Polished Basalt",
+   "color": "#3c3b45",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_basalt",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "basalt_bricks",
+   "name": "Basalt Bricks",
+   "color": "#3c3b45",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "basalt_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_limestone",
+   "name": "Polished Limestone",
+   "color": "#d8d0b8",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_limestone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "limestone_bricks",
+   "name": "Limestone Bricks",
+   "color": "#d8d0b8",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "limestone_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_slate",
+   "name": "Polished Slate",
+   "color": "#565b64",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_slate",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "slate_bricks",
+   "name": "Slate Bricks",
+   "color": "#565b64",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "slate_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_hexstone",
+   "name": "Polished Hexstone",
+   "color": "#565070",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_hexstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "hexstone_bricks",
+   "name": "Hexstone Bricks",
+   "color": "#565070",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "hexstone_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_moonstone",
+   "name": "Polished Moonstone",
+   "color": "#8f929a",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_moonstone",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "moonstone_bricks",
+   "name": "Moonstone Bricks",
+   "color": "#8f929a",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "moonstone_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_ash_rock",
+   "name": "Polished Ash Rock",
+   "color": "#453d40",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_ash_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "ash_rock_bricks",
+   "name": "Ash Rock Bricks",
+   "color": "#453d40",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "ash_rock_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "polished_rime_rock",
+   "name": "Polished Rime Rock",
+   "color": "#a3bad6",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "polished_rime_rock",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "rime_rock_bricks",
+   "name": "Rime Rock Bricks",
+   "color": "#a3bad6",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "rime_rock_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "sandstone_bricks",
+   "name": "Sandstone Bricks",
+   "color": "#dfba74",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "sandstone_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "red_sandstone_bricks",
+   "name": "Red Sandstone Bricks",
+   "color": "#bf6b40",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "red_sandstone_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "ochre_bricks",
+   "name": "Ochre Bricks",
+   "color": "#d9965a",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "ochre_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "plum_bricks",
+   "name": "Plum Bricks",
+   "color": "#7a465c",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "plum_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "mossy_bricks",
+   "name": "Mossy Bricks",
+   "color": "#72805e",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "mossy_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "marble_pillar",
+   "name": "Marble Pillar",
+   "color": "#e9e6df",
+   "pattern": "log",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "marble_pillar",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "obsidian_tiles",
+   "name": "Obsidian Tiles",
+   "color": "#2c2140",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 3,
+   "hardness": 6,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "obsidian_tiles",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "ice_bricks",
+   "name": "Ice Bricks",
+   "color": "#9ccdf2",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.8,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "ice_bricks",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "red_roof",
+   "name": "Red Roof Tiles",
+   "color": "#b5432f",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.4,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "red_roof",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "blue_roof",
+   "name": "Blue Roof Tiles",
+   "color": "#2f5f9a",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.4,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "blue_roof",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "green_roof",
+   "name": "Green Roof Tiles",
+   "color": "#4a7a4a",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.4,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "green_roof",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "slate_roof",
+   "name": "Grey Roof Tiles",
+   "color": "#5a5f6a",
+   "pattern": "brick",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.4,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "slate_roof",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "path_stones",
+   "name": "Path Stones",
+   "color": "#9a948a",
+   "pattern": "cobble",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "path_stones",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "alloy_block",
+   "name": "Alloy Block",
+   "color": "#aeb6c0",
+   "pattern": "metal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 4,
+   "tool": "pickaxe",
+   "tier": 2,
+   "drops": [
+    {
+     "item": "alloy_block",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "metal_panel",
+   "name": "Metal Panel",
+   "color": "#8e95a0",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "metal_panel",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "metal_grate",
+   "name": "Metal Grate",
+   "color": "#6b727c",
+   "pattern": "metal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 2.5,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "metal_grate",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "orange_trim",
+   "name": "Orange Trim",
+   "color": "#e07a2c",
+   "pattern": "metal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "orange_trim",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "navy_panel",
+   "name": "Navy Panel",
+   "color": "#1d2463",
+   "pattern": "panel",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 3,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "navy_panel",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern",
+   "color": "#ffa63d",
+   "pattern": "lamp",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 15,
+   "hardness": 0.8,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "lantern",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "azure_lamp",
+   "name": "Azure Lamp",
+   "color": "#4fc0ff",
+   "pattern": "lamp",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 15,
+   "hardness": 0.8,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "azure_lamp",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "amber_lamp",
+   "name": "Amber Lamp",
+   "color": "#ffb84a",
+   "pattern": "lamp",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 15,
+   "hardness": 0.8,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "amber_lamp",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "energy_block",
+   "name": "Energy Block",
+   "color": "#4fc8ff",
+   "pattern": "crystal",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 14,
+   "hardness": 2.5,
+   "tool": "pickaxe",
+   "tier": 1,
+   "drops": [
+    {
+     "item": "energy_block",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "red_awning",
+   "name": "Red Striped Awning",
+   "color": "#d8433a",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "red_awning",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "blue_awning",
+   "name": "Blue Striped Awning",
+   "color": "#3a6bc8",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "blue_awning",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "gold_awning",
+   "name": "Gold Striped Awning",
+   "color": "#e3a83a",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "gold_awning",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "navy_banner",
+   "name": "Navy Banner",
+   "color": "#1d2463",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "navy_banner",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "bookshelf",
+   "name": "Bookshelf",
+   "color": "#a9743f",
+   "pattern": "planks",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.4,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "bookshelf",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "barrel",
+   "name": "Barrel",
+   "color": "#8a5a30",
+   "pattern": "crate",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.5,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "barrel",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "crate",
+   "name": "Crate",
+   "color": "#b08048",
+   "pattern": "crate",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 1.2,
+   "tool": "axe",
+   "tier": 0,
+   "drops": [
+    {
+     "item": "crate",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "hay_bale",
+   "name": "Hay Bale",
+   "color": "#dcb84a",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "hay_bale",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "thatch",
+   "name": "Thatch",
+   "color": "#c9a552",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "thatch",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "red_wool",
+   "name": "Red Wool",
+   "color": "#c8352f",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "red_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "orange_wool",
+   "name": "Orange Wool",
+   "color": "#e8802f",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "orange_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "yellow_wool",
+   "name": "Yellow Wool",
+   "color": "#f2cc3a",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "yellow_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "green_wool",
+   "name": "Green Wool",
+   "color": "#4f9a3f",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "green_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "blue_wool",
+   "name": "Blue Wool",
+   "color": "#2f5fc8",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "blue_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "purple_wool",
+   "name": "Purple Wool",
+   "color": "#8b4fd0",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "purple_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "pink_wool",
+   "name": "Pink Wool",
+   "color": "#f09ac0",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "pink_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "black_wool",
+   "name": "Black Wool",
+   "color": "#2a2a30",
+   "pattern": "wool",
+   "shape": "cube",
+   "solid": true,
+   "transparent": false,
+   "light": 0,
+   "hardness": 0.6,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "black_wool",
+     "count": 1,
+     "chance": 1.0
+    }
+   ],
+   "groups": [
+    "wool"
+   ]
+  },
+  {
+   "id": "red_glass",
+   "name": "Red Glass",
+   "color": "#c8352f",
+   "pattern": "glass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.3,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "red_glass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "yellow_glass",
+   "name": "Yellow Glass",
+   "color": "#f2cc3a",
+   "pattern": "glass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.3,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "yellow_glass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "green_glass",
+   "name": "Green Glass",
+   "color": "#4f9a3f",
+   "pattern": "glass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.3,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "green_glass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "blue_glass",
+   "name": "Blue Glass",
+   "color": "#2f5fc8",
+   "pattern": "glass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.3,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "blue_glass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
+  },
+  {
+   "id": "purple_glass",
+   "name": "Purple Glass",
+   "color": "#8b4fd0",
+   "pattern": "glass",
+   "shape": "cube",
+   "solid": true,
+   "transparent": true,
+   "light": 0,
+   "hardness": 0.3,
+   "tool": null,
+   "tier": 0,
+   "drops": [
+    {
+     "item": "purple_glass",
+     "count": 1,
+     "chance": 1.0
+    }
+   ]
   },
   {
    "id": "station_wall",
