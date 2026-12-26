@@ -66,11 +66,11 @@ func _ready() -> void:
 ## Client and server only play together when they hold the same data and the same terrain code.
 func _hash() -> String:
 	var all := ""
-	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial", "trade", "towns"]:
+	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial", "trade", "towns", "jobs"]:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
-	for f in Quests.files(): all += FileAccess.get_sha256(f)
+	for f in Quests.files() + Jobs.files(): all += FileAccess.get_sha256(f)
 	for f in ["earth.map", "oruna.map", "crash_sites.json", "reputation.json", "combat.json"] + PLACE_FILES:
 		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN

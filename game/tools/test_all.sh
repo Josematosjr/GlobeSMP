@@ -23,8 +23,6 @@ t towns timeout 90 $G --headless --path ../project -- --selftest towns || bad=1
 for f in $(grep -l "^static func run(ok: Callable)" ../project/scripts/*_test.gd); do n=$(basename ${f%_test.gd}); grep -q -- "--selftest $n\b" test_all.sh && continue
 	[ $n = weather ] || t $n-rules timeout 100 $G --headless --path ../project -- --selftest $n || bad=1; done
 t looks timeout 90 $G --headless --path ../project -- --selftest looks || bad=1
-t hidden timeout 120 $G --headless --path ../project -- --selftest hidden || bad=1
-t trees timeout 60 $G --headless --path ../project -- --selftest trees || bad=1
 t creatures timeout 100 $G --headless --path ../project -- --selftest creatures --port 24621 --data $(mktemp -d) || bad=1
 t world timeout 300 $G --headless --path ../project -- --selftest world & a=$!
 t saves python3 ./test_saves.py & b=$!

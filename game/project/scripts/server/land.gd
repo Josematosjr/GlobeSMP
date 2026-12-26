@@ -203,4 +203,5 @@ func send_to(p: Dictionary, w: GlobeWorld, n := PER_SEND) -> void:
 	else: close.sort_custom(func(a, b): return a[0] < b[0])
 	for e in close.slice(0, n):
 		p.land[[p.b, e[1]]] = true
+		Net.deliver(p.peer)
 		Net._t_land.rpc_id(p.peer, p.b, e[1].x, e[1].y, pack(w.get_kept(e[1].x, e[1].y)))

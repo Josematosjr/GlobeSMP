@@ -87,7 +87,8 @@ const SINK := 0.9 ## blocks per second a glider always loses
 const STALL := 7.0 ## slower than this it drops
 const TURN := 2.4 ## radians per second it can turn
 const FALL_OPEN := 4.2 ## blocks per second down under a parachute
-const CLIMB := 7.0 ## blocks per second up with a jetpack
+const LAND := 2.4 ## and just above the ground
+const CLIMB := 8.5 ## blocks per second up with a jetpack
 const CEILING := Vector2(44, 60) ## blocks above the ground between which a jetpack loses its push
 const CHUTE_SPEED := 5.0
 const BURN := 10.0 ## units of a jetpack's tank a second
@@ -116,3 +117,63 @@ static func glide(wing: Vector3, yaw: float, pitch: float, g: float, dt: float) 
 
 ## How fast it goes down on top of that.
 static func sink(wing: Vector3, g: float) -> float: return (SINK + maxf(0.0, STALL - wing.length()) * 1.6) * sqrt(g)
+
+# ------------------------------------------------------------------ free fall
+## Is there air that holds somebody?
+static func airy(planet: Dictionary) -> bool: return not planet.is_empty() and planet.kind != "station" and planet.breathable
+
+const FREE_FROM := 14.0 ## falling faster than this, with air below, is free fall
+const FREE_ROOM := 10.0 ## and this many blocks of it
+const SPREAD := 36.0 ## blocks per second down with the arms wide
+const DIVE := 58.0 ## head first
+const BRAKE := 27.0 ## making oneself as wide as possible
+const DRIFT := 10.0 ## blocks per second sideways at most
+const GRIP := 1.3 ## seconds until the arms know what to do with the wind
+
+## How far somebody dives: 0 lies on the air, 1 head first. ahead: how much they push forward.
+static func diving(pitch: float, ahead: float) -> float: return smoothstep(0.5, 1.2, -pitch) * clampf(ahead, 0.0, 1.0)
+
+## The way somebody falls on: the air holds them more or less, depending on how they lie on it, and lets them drift.
+## steer: where they want to go, over the ground, up to 1 long. grip: 0 to 1, how much control they have.
+static func fall(v: Vector3, steer: Vector3, dive: float, wide: bool, grip: float, gravity: float, dt: float) -> Vector3:
+	var top := lerpf(BRAKE if wide else SPREAD, DIVE, dive) * sqrt(gravity / 27.0)
+	var down := maxf(0.0, -v.y)
+	down += gravity * (1.0 - pow(down / top, 2.0)) * dt if down < top else -minf(down - top, (down - top) * 1.6 * dt)
+	var flat := Vector3(v.x, 0, v.z).lerp(steer * DRIFT * (1.0 - 0.45 * dive), 1.0 - exp(-(0.4 + 1.8 * grip) * dt))
+	return Vector3(flat.x, v.y + gravity * -dt if v.y > 0 else -down, flat.z)
+
+# ------------------------------------------------------------------ jetpack
+const KICK := 5.5 ## blocks per second that pressing the button gives at once
+const KICK_HEAT := 0.16
+const HEATS := 2.6 ## seconds of full push until it is too hot
+const COOLS := 2.2 ## seconds until it is cold again
+const AGAIN := 0.35 ## too hot, it only hovers until it has cooled down to this
+const HOVER := -2.5 ## blocks per second a hot jetpack still sinks
+
+## The heat of a jetpack a moment later: [heat, still too hot].
+static func heat(now: float, hot: bool, on: bool, dt: float) -> Array:
+	now = clampf(now + (dt / HEATS if on and not hot else -dt / COOLS), 0.0, 1.0)
+	return [now, now > AGAIN if hot else now >= 1.0]
+
+# ------------------------------------------------------------------ rising air
+const LIFT := 3.6 ## blocks per second in the middle of a column of warm air
+const WARM := Vector2(17, 62) ## how wide it is and how high above the ground it reaches
+const WARM_ON := ["earth", "oruna"] ## other worlds bring winds of their own
+const EVERY := 192 ## one in every square of this size, on land
+
+## The middle of the rising air in this square of the map, the same for everybody: over the ground (x, z).
+static func warm_spot(b: int, sx: int, sz: int) -> Vector2:
+	var h := hash(Vector3i(b, sx, sz))
+	return Vector2(sx * EVERY + 24 + (h & 0xffff) % (EVERY - 48), sz * EVERY + 24 + ((h >> 16) & 0xffff) % (EVERY - 48))
+
+## How strongly the air rises, off blocks beside the middle of a column and up blocks over its foot.
+static func rising(off: float, up: float) -> float:
+	return LIFT * (1.0 - smoothstep(WARM.x * 0.45, WARM.x, off)) * smoothstep(-2.0, 6.0, up) * (1.0 - smoothstep(WARM.y * 0.7, WARM.y, up))
+
+# ------------------------------------------------------------------ grappling hook
+const ROPE := 28.0 ## blocks it reaches
+const PULL_UP := 13.0 ## blocks per second it pulls
+const FLIES := 70.0 ## blocks per second the hook itself flies
+
+## Can a hook hold on to this block?
+static func holds(id: int) -> bool: return id > 0 and Data.fills(id) and bool(Data.blocks[id].get("solid", true)) and Data.blocks[id].get("shape", "cube") != "cross"

@@ -29,6 +29,7 @@ def main():
     found = {b for p in planets for b in lands(p) if b in blocks} | {"water", "sand", "ice"}
     have = {"pod_core"}
     for p in json.load(open(f"{DATA}/tutorial.json"))["steps"]: have |= {x["item"] for x in p.get("reward", [])}
+    for f in glob.glob(f"{DATA}/jobs/*.json"): have |= {v["item"] for v in json.load(open(f))["vehicles"]}  # lent for a shift
     for a in animals.values(): have |= {d["item"] for d in a.get("drops", [])}
     every = {**blocks, **items}; groups = {}
     for i, x in every.items():

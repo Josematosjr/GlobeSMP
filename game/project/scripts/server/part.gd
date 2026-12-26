@@ -54,6 +54,7 @@ func dress(_p: Dictionary, _png: PackedByteArray) -> bool: return true ## the ga
 func changed(_b: int, _x: int, _y: int, _z: int, _id: int) -> void: pass ## any block of the world changed, whoever did it. Keep it fast.
 func serve(_p: Dictionary, _stand: Trade.Stand, _what: String, _args: Array) -> bool: return false ## a player asks for a service of the shop they stand at (its "does"). They are near and the shop offers it. Money: s.part("trade").charge(p, cost, why). True: it was yours.
 func did(_p: Dictionary, _what: String, _id: String, _n: int) -> void: pass ## a player did something that counts: see s.did(). For quests, reputation, statistics. Keep it fast.
+func facts(_p: Dictionary) -> Array: return [] ## lines for the profile of this player (key I): [[glyph, "Fish caught", "12 of 43"], ...]. Everybody can read them.
 func card(_p: Dictionary, _d: Dictionary) -> void: pass ## add to what everybody knows about this player: badges, titles, what they carry on their back. After a change: s.recard(p).
 func versus(_p: Dictionary, _q: Dictionary) -> int: return 0 ## may player p hurt player q? 0 no opinion, 1 yes (a bounty), -1 no; 2 and -2 only for matches, they win over everything. One no beats one yes. With no opinion both must have switched it on and stand on free land. Keep it fast.
 func soften(_p: Dictionary, n: float, _why: String, _by: Dictionary) -> float: return n ## what is left of this damage, after shield and armor. 0: nothing happens.
@@ -66,4 +67,11 @@ func boom(_b: int, _pos: Array, _r: float, _what: String, _by: Dictionary) -> vo
 func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd
 func loaded(_p: Dictionary) -> void: pass ## a player's save was read, before they are put into the world and told about it
 func stops(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a request of a player ("break", "drop", "trade", ...) before anybody deals with it. True: it doesn't happen. Call s.undo() for blocks.
+## What this player is in the middle of. Only asked when they have done nothing for a long time and are about to be let go,
+## which is the same as leaving: left() is called and they can come back. {}: nothing. Otherwise any of
+##   "stay": a sentence why they can't be let go yet, for what others depend on or what would be a way out (a hunt, a fight).
+##           It has to end by itself, and what they do nothing in must go on: they can be caught, beaten, voted out.
+##   "slow": true: they look on and need no hands (watching a game, a long flight), so they get more time.
+##   "text": a sentence what becomes of it when they are let go ("Your shift ends, what you earned is yours.").
+func midway(_p: Dictionary) -> Dictionary: return {}
 func tied(_p: Dictionary) -> String: return "" ## why this player can't be taken elsewhere now (a game, a fight, a hunt), as a sentence for them. "": nothing against it.

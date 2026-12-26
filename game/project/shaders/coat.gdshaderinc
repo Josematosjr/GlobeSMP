@@ -1,20 +1,12 @@
-#include "light.gdshaderinc"
 // Animals and tools: clean flat colours from one small picture, lighter edges, no bumps and no gloss. Corners bring the shine
 // in their colour (R metal, G smooth, B glow, A really rounded edge). CUSTOM0 says where on its face a point is and how big
 // half the face is, so that every edge looks soft without extra triangles.
 uniform sampler2D coat : source_color, filter_nearest_mipmap;
 uniform float lift = 0.0; // creatures of the dark keep a little of their colour at night, so that people see what is coming
 varying vec4 face;
-#ifdef GIANT // seen from kilometres away, through the same air as the land (fog_disabled)
-#include "air.gdshaderinc"
+#ifdef GIANT // seen from kilometres away, through the same air as the land
 varying vec4 hz;
 #endif
-void vertex() {
-	face = CUSTOM0;
-#ifdef GIANT
-	hz = air_between((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD, CAMERA_POSITION_WORLD.y);
-#endif
-}
 void fragment() {
 	vec3 c = texture(coat, UV).rgb;
 	vec2 wide = min(vec2(1.0), face.zw * 0.3);

@@ -23,12 +23,14 @@ var _beside := 0.0 ## blocks between the head and the camera beside it
 var _turning := false
 var _was_swing := 0.0
 var saved := [0.0, -9.0] ## the last fall that water broke: blocks and when
+var _over_k := 0.0
 var _open_k := 0.0 ## 0 to 1: the camera makes room for a wing
 
 func anim() -> int:
 	if veh != "" or not sit.is_empty(): return Avatar.SIT
 	if fly: return Avatar.FLY
-	if aloft != "" and (aloft != "jet" or push > 0.2): return {"glider": Avatar.GLIDE, "chute": Avatar.CHUTE, "jet": Avatar.JET}[aloft]
+	if aloft != "" and (aloft != "jet" or push > 0.2): return {"glider": Avatar.GLIDE, "chute": Avatar.CHUTE, "jet": Avatar.JET, "hook": Avatar.HOOK}[aloft]
+	if falls and above > 3.0: return Avatar.FLIP if tumble > 0.0 else Avatar.FALL
 	if in_water and not ground: return Avatar.DIVE if head_wet else Avatar.SWIM
 	if not ground and _off > 0.09: return Avatar.AIR
 	if crouching(): return Avatar.CROUCH
@@ -70,13 +72,15 @@ func _walk(dt: float) -> void:
 	if c.stats.get("food", 20) <= 3 and sprinting and not can_fly: sp = WALK
 	var dir := Basis(Vector3.UP, yaw) * Vector3(r, 0, -f)
 	if dir.length() > 1: dir = dir.normalized()
-	_look_down(dt)
-	if aloft != "" and (fly or in_water or ground): fold()
+	_air(dt)
+	slip = maxf(slip - dt, 0.0) # also run out while flying or falling
+	_rush_t = maxf(_rush_t - dt, 0.0)
+	if aloft != "" and (fly or in_water or ground) and aloft != "hook": fold()
 	if fly:
 		sp = 34.0 if sprinting else 12.0
 		var want := dir * sp + Vector3.UP * (up - dn) * sp * 0.8
 		vel = vel.lerp(want, 1.0 - exp(-10 * dt))
-	elif in_water:
+	elif in_water and aloft != "hook":
 		sp = (5.2 if head_wet else 4.4) if sprinting else 3.4
 		# under water you swim where you look; at the surface you stay up unless you look well down
 		if f > 0 and (head_wet or pitch < -0.55): dir = look() * f + Basis(Vector3.UP, yaw) * Vector3(r, 0, 0)
@@ -91,21 +95,20 @@ func _walk(dt: float) -> void:
 		_sail(dt, g, dir)
 		if up > 0 and not _space and aloft == "glider": fold()
 		elif _ladder(w): fold()
+	elif aloft == "hook" and _reel(dt, dir, up > 0 and not _space): pass
+	elif not _ladder(w) and _fall_free(dt, g, f, dir, dn > 0, up > 0):
+		if up > 0 and not _space: _open()
 	else:
-		if aloft == "jet": sp = 8.0 if sprinting else 6.5
+		if aloft == "jet": sp = 8.5 if sprinting else 7.0
 		var going := dir.length_squared() > 0.01
 		var k := (12.0 if going else 15.0) if ground else (4.2 if going else 0.9) # keeps its momentum in the air
-		if slip > 0.0:
-			slip -= dt
-			k = 2.5
+		if slip > 0.0: k = 2.5
 		var hv := Vector3(vel.x, 0, vel.z).lerp(dir * sp * (1.12 if not ground and sprinting else 1.0), 1.0 - exp(-k * dt))
-		if _rush_t > 0.0:
-			_rush_t -= dt
-			hv = _rush
+		if _rush_t > 0.0: hv = _rush
 		vel.x = hv.x
 		vel.z = hv.z
 		vel.y = maxf(vel.y - GRAVITY * g * dt, -60.0)
-		if aloft == "jet": _jet(dt, g, up)
+		if aloft == "jet": _jet(dt, g, up, dir)
 		if _ladder(w): # forward goes up, or down when looking down; crouching holds on
 			vel.y = 0.0 if sneak else (2.9 * (-1.0 if f > 0 and pitch < -0.7 else 1.0) if f > 0 or up > 0 else maxf(vel.y, -2.6))
 			peak = l.y
@@ -150,6 +153,7 @@ func _walk(dt: float) -> void:
 	if o[3] != 0: vel.x = 0
 	if o[4] != 0 or ground: vel.y = 0
 	if o[5] != 0: vel.z = 0
+	if fly and aloft == "hook": fold()
 	if fly and ground and dn > 0 and not c.creative(): fly = false
 	if fly or in_water: peak = l.y
 	peak = maxf(peak, l.y)
@@ -199,11 +203,15 @@ func _walk_camera(dt: float) -> Transform3D:
 	_lean = lerpf(_lean, clampf(vel.dot(b.x) / 6.0, -1, 1) if not fly else 0.0, 1.0 - exp(-6.0 * dt))
 	var fight := third == 1 and Game.is_weapon(held()) and sit.is_empty()
 	shoulder = lerpf(shoulder, 1.0 if fight else 0.0, 1.0 - exp(-7.0 * dt)) if third == 1 else 0.0
-	_open_k = lerpf(_open_k, 1.0 if busy_hands() else (0.4 if aloft == "jet" else 0.0), 1.0 - exp(-4.0 * dt))
+	_open_k = lerpf(_open_k, 1.0 if busy_hands() else (0.4 if aloft == "jet" else (0.55 if falls else 0.0)), 1.0 - exp(-4.0 * dt))
 	if third > 0:
 		var d := b.z * (1.0 if third == 1 else -1.0)
 		var far := lerpf(4.0, CLOSE, shoulder) + 2.6 * _open_k
 		e.y += 0.12 + 0.06 * shoulder
+		_over_k = lerpf(_over_k, 1.0 if falls else (0.5 if aloft == "glider" else 0.0), 1.0 - exp(-3.0 * dt))
+		if _over_k > 0.01: # from above, so one sees how the body lies on the air
+			var up := world().raycast(view.ox, view.oz, e, b.y, 2.4, false)
+			e += b.y * minf(1.9 * _over_k, maxf(0.0, up.dist - 0.4) if up.has("dist") else 9.0)
 		if shoulder > 0.01: # first to the side, then back, and neither goes through a wall
 			var side := world().raycast(view.ox, view.oz, e, b.x, BESIDE + 0.3, false)
 			var wide: float = (clampf(side.dist - 0.3, 0.0, BESIDE) if side.has("dist") else BESIDE) * shoulder
@@ -220,17 +228,39 @@ func _walk_camera(dt: float) -> Transform3D:
 		e += b.x * sin(a) * 0.026 * _amp + Vector3.UP * ((0.5 - absf(cos(a))) * 0.04 * _amp + clampf(_dip, -0.16, 0.05))
 		if in_water and not ground: e.y += sin(c.now * 1.7) * 0.03
 		b = b * Basis(Vector3.BACK, -sin(a) * 0.0035 * _amp - _lean * 0.009) * Basis(Vector3.RIGHT, absf(cos(a)) * 0.003 * _amp)
-	if aloft == "glider" and third < 2: b = b * Basis(Vector3.BACK, lean * (0.45 if third == 0 else 0.2))
+	if not ground: b = _air_view(b)
+	if aloft == "chute" and third == 0: e += Basis(Vector3.UP, yaw) * Vector3(sin(sway.a.x), 0, -sin(sway.a.y)) * 0.5
 	return Transform3D(b, e)
 
+## In the air the view moves with the body: it leans into turns, swings under a canopy, trembles in the wind of a fall,
+## rolls with a tumble over the side and is thrown back by a jetpack. All but the leaning goes with the walking sway in the settings.
+func _air_view(b: Basis) -> Basis:
+	var own := 1.0 if third == 0 else 0.45
+	if aloft == "glider": b = b * Basis(Vector3.BACK, lean * 0.45 * own)
+	elif falls: b = b * Basis(Vector3.BACK, lean * 0.4 * own)
+	if not c.opt.bob: return b
+	if aloft == "chute": b = b * Basis(Vector3.BACK, sway.a.x * 0.55 * own) * Basis(Vector3.RIGHT, sway.a.y * 0.4 * own)
+	if falls:
+		var k := smoothstep(20.0, 60.0, vel.length()) * 0.006 * own
+		b = b * Basis(Vector3.BACK, (sin(c.now * 27.0) + sin(c.now * 41.0)) * k) * Basis(Vector3.RIGHT, sin(c.now * 33.0) * k)
+		if tumble > 0.0 and tumble_way.y != 0.0 and third == 0: b = b * Basis(Vector3.BACK, -tumble_way.y * TAU * smoothstep(1.0, 0.0, tumble / AirMoves.TUMBLE))
+	return b * Basis(Vector3.RIGHT, recoil.x * own)
+
 func _walk_fov() -> float:
-	if aloft == "glider": return clampf((wing.length() - 11.0) * 0.7, 0.0, 10.0)
-	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0) - (c.opt.fov - rad_to_deg(2.0 * atan(tan(deg_to_rad(c.opt.fov) * 0.5) / zoom)))
+	if aloft == "glider": return 6.0 + clampf((wing.length() - 11.0) * 0.85, 0.0, 13.0)
+	if falls: return remap(clampf(vel.length(), 14.0, 60.0), 14.0, 60.0, 2.0, 22.0)
+	if aloft == "jet": return 7.0 * push
+	if aloft == "chute": return -3.0
+	if aloft == "hook": return clampf(vel.length() * 0.6, 0.0, 8.0)
+	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0)
 
 ## The eyes lead. Standing still, the head turns first and the body only follows once it has to, all the way until the
 ## head is straight again. Moving, the body faces the way it walks while the head keeps looking.
 func _turn_body(dt: float) -> float:
 	var was := body_yaw
+	if falls or aloft in ["glider", "chute", "hook"]: # the whole body flies where the eyes look
+		body_yaw = lerp_angle(body_yaw, yaw, 1.0 - exp(-6.0 * dt))
+		return angle_difference(was, body_yaw) / maxf(dt, 0.001)
 	if not sit.is_empty():
 		body_yaw = sit.yaw
 		return 0.0

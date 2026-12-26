@@ -1,10 +1,11 @@
-class_name HiddenTest
+extends RefCounted
 ## Checks hidden places, run with `-- --selftest hidden [--planet luna]`: every kind of hidden place on every world. Its chest is there, stands free on firm ground, and
 ## whoever gets to it can also walk away again; names and keys fit; the land is the same from every side.
 
 const EACH := 5 ## places of every entry
 
-static func run(ok: Callable, only := "") -> void:
+static func run(ok: Callable) -> void:
+	var only: String = preload("res://scripts/main.gd").arg("--planet")
 	for pl in Data.planets:
 		if only != "" and pl.id != only: continue
 		var kinds: Array = pl.get("hidden", [])

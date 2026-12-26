@@ -1,3 +1,5 @@
 shader_type spatial;
 render_mode cull_back;
-#include "beast.gdshaderinc"
+#include "light.gdshaderinc"
+#include "coat.gdshaderinc"
+void vertex() { face = CUSTOM0; }
