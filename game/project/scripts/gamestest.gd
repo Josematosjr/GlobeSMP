@@ -7,6 +7,8 @@ var rnd := {} ## the game this player is in
 var facts := {}
 var now := {} ## how Orbit stands
 var heard: Array = []
+var boards := {} ## what is told about tables close by, id -> the newest "set"
+var said: Array = [] ## and everything after it: [k, message]
 var rounds: Array = []
 
 func _ready() -> void:
@@ -37,6 +39,10 @@ func _ready() -> void:
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
 	if k == "welcome": P = {"b": d.b, "pos": d.pos, "seq": d.seq} # at once: a game can take them somewhere else right behind it
+	if k == "board":
+		if d.k == "set": boards[d.id] = d
+		elif d.k == "gone": boards.erase(d.id)
+		said.append([d.k, d])
 	if k == "games":
 		match d.k:
 			"round": rnd = d.round
@@ -79,9 +85,14 @@ func host() -> void: # Ann
 	cmd("credits Ann 1000")
 	await wait(func(): return credits() >= 1000)
 	var had := credits()
+	cmd("bring Ben") # who sees the table from nearby
+	await rest(0.6)
+	var from: Array = P.pos.duplicate()
+	bag_before = bag()
 	g("look", [true])
 	g("open", ["orbit"])
 	ok("a game can be opened", await wait(func(): return phase() == Games.LOBBY) and rnd.host == P.get("id", rnd.host))
+	ok("a table folds out and she sits at it", await wait(func(): return boards.has(rnd.id) and by_table() < 0.3), str(by_table()))
 	ok("it is in the list", await wait(func(): return rounds.any(func(r): return r.id == rnd.id)))
 	g("option", ["goal", 1])
 	g("option", ["goal", 77])
@@ -92,12 +103,17 @@ func host() -> void: # Ann
 	g("start")
 	await rest(0.4)
 	ok("nobody starts before all are ready", phase() == Games.LOBBY)
+	ok("on another chair", rnd.seats[0].chair != rnd.seats[1].chair and rnd.seats.all(func(q): return q.chair in range(6)), str(rnd.seats.map(func(q): return q.chair)))
+	g("emote", [0])
+	g("emote", [99])
 	ok("the other one is ready", await wait(func(): return rnd.seats[1].ready, 10))
 	g("start")
 	ok("the crew fills the empty places", await wait(func(): return phase() == Games.COUNT) and rnd.seats.size() == 4, str(rnd.get("seats", []).size()))
 	ok("the bets are in the pot", await wait(func(): return credits() == had - 100) and rnd.pot == 200, "%d %d" % [credits(), rnd.pot])
 	ok("cards are dealt", await wait(func(): return now.has("hand"), 10) and now.hand.size() >= 6 and now.counts.size() == 4)
 	ok("nobody is told the cards of others", not now.has("hands"))
+	await wait(func(): return said.any(func(m): return m[0] == "now"), 5)
+	ok("the table shows how many cards everybody has, and no faces", said.any(func(m): return m[0] == "now" and m[1].d.has("counts")) and not said.any(func(m): return m[0] == "now" and (m[1].d.has("hand") or m[1].d.has("hands"))))
 	ok("the game comes to an end", await orbit())
 	var me: Array = rnd.results.filter(func(e): return e.name == "Ann")
 	await wait(func(): return credits() == had - 100 + int(me[0].won) + int(me[0].get("reward", 0)), 3)
@@ -105,14 +121,17 @@ func host() -> void: # Ann
 	ok("afterwards the same people can play again", await wait(func(): return phase() == Games.LOBBY, 20) and rnd.seats.size() == 4)
 	g("leave")
 	ok("and leave", await wait(func(): return rnd.is_empty()))
+	ok("she stands where she was, with her things", await wait(func(): return near(from)) and bag() == bag_before, "%s %s" % [P.pos, from])
 
 func guest() -> void: # Ben, at the same time
 	cmd("credits Ben 1000")
 	ok("everybody is asked to join", await wait(func(): return got.has("alert") and got.alert.title == "Orbit", 90))
+	ok("whoever stands near sees the table before joining", await wait(func(): return boards.size() == 1, 3) and rnd.is_empty())
 	Net.act("news_answer", [got.get("alert", {}).get("id", ""), 0])
 	ok("yes means being in", await wait(func(): return phase() == Games.LOBBY))
 	await wait(func(): return rnd.stake == 100, 5)
 	await rest(1.0)
+	ok("he sees her wave", await wait(func(): return said.any(func(m): return m[0] == "emote" and m[1].n == 0 and m[1].chair == rnd.seats[0].chair), 5))
 	g("start") # not the host
 	g("ready")
 	ok("only the host starts", await wait(func(): return rnd.seats[1].ready) and phase() == Games.LOBBY)
@@ -122,6 +141,54 @@ func guest() -> void: # Ben, at the same time
 	g("do", ["draw"])
 	ok("plays to the end", await orbit())
 	await wait(func(): return phase() == Games.LOBBY, 20)
+
+## How far this player is from their chair, in blocks.
+func by_table() -> float:
+	var at: Dictionary = boards[rnd.id].at
+	var c := GameSeats.chair(at, rnd.seats.filter(func(q): return q.name == who)[0].chair)
+	return Vector3(P.pos[0] - c.x, P.pos[1] - c.y, P.pos[2] - c.z).length()
+
+## A Game Table that somebody built.
+func tables() -> void:
+	Net.column.connect(func(b: int, x: int, z: int, e: PackedInt32Array) -> void: if b == 0: W.set_edits(x, z, e))
+	Net.blocks.connect(func(b: int, d: PackedInt32Array) -> void: if b == 0: for i in range(0, d.size(), 4): W.remote_block(d[i], d[i + 1], d[i + 2], d[i + 3]))
+	await go_home()
+	var o := Vector3i(int(AT[0]) + 4, 199, int(AT[2]))
+	for x in [-1, 0, 1]: for z in [-1, 0, 1]: W.ensure((o.x >> 5) + x, (o.z >> 5) + z)
+	cmd("give Ann oak_planks 64")
+	await wait(func(): return count("oak_planks") >= 64)
+	await hold("oak_planks")
+	for x in range(-3, 3): for z in range(-3, 3):
+		Net.act("place", [o.x + x, o.y, o.z + z])
+		await rest(0.05)
+	cmd("give Ann game_table 1")
+	await wait(func(): return count("game_table") > 0)
+	await hold("game_table")
+	Net.act("home_place", [o.x - 1, o.y + 1, o.z - 1, 0, 0])
+	var id := func() -> Dictionary: return Data.blocks[maxi(0, W.get_block(o.x, o.y + 1, o.z))]
+	ok("a Game Table is built", await wait(func(): return id.call().get("use", "") == "games", 5), id.call().id)
+	await rest(0.4)
+	Net.act("use", [o.x, o.y + 1, o.z])
+	ok("using it sits down", await wait(func(): return phase() == Games.LOBBY and boards.has(rnd.id) and by_table() < 0.3), "%s %s" % [chat.slice(-2), boards])
+	if boards.is_empty(): return
+	var at: Dictionary = boards[rnd.id].at
+	ok("at this table, on six chairs", not at.prop and absf(at.x - o.x) < 0.01 and absf(at.z - o.z) < 0.01 and rnd.most == 6, "%s %s" % [at, rnd.most])
+	Net.act("break", [o.x, o.y + 1, o.z])
+	await rest(0.5)
+	ok("nobody takes the table away", id.call().get("use", "") == "games")
+	for i in 7: g("bot")
+	ok("the crew takes the other chairs", await wait(func(): return rnd.seats.size() == 6, 3) and range(6).all(func(i): return rnd.seats.any(func(q): return q.chair == i)))
+	g("leave")
+	ok("the stools go when nobody is left", await wait(func(): return boards.is_empty(), 5))
+	await rest(0.5)
+	Net.act("use", [o.x - 1, o.y + 1, o.z - 1])
+	ok("and it can be used again", await wait(func(): return phase() == Games.LOBBY))
+	g("leave")
+	await wait(func(): return rnd.is_empty())
+	await hold("oak_planks")
+	await rest(0.6)
+	Net.act("break", [o.x, o.y + 1, o.z])
+	ok("afterwards it can be taken along", await wait(func(): return count("game_table") > 0, 4))
 
 # ------------------------------------------------------------------ losing the connection
 func drops() -> void: # Ann goes away in the middle
