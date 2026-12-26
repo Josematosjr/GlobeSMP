@@ -51,7 +51,7 @@ static func draw(path: String, tree: SceneTree) -> void:
 			v.add_child(b)
 			b.dress(0, true)
 			tris = b.sh.s.tris if b.sh else (b as PersonBeast).man.near_mesh.mesh.surface_get_array_index_len(0) / 3
-			if b is PersonBeast and k.has("arms"): b.arms(k.arms[i % k.arms.size()], "")
+			if b is PersonBeast and k.has("arms"): b.arms(k.arms[i % k.arms.size()], k.get("offs", [""])[i % k.get("offs", [""]).size()])
 			b.rotation.y = [0.65, 1.5, 0.75, 0.35][i]
 			var a: Dictionary = k.attacks[0] if k.attacks else {"do": "bite"}
 			for f in 40: b.move(0.03, float(k.speed) if i == 1 else 0.0, 0.0)

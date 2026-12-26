@@ -35,6 +35,7 @@ const EMBLEMS := ["None", "Globe", "Star", "Peak"]
 const DYES := ["#ddd3d6", "#a49caa", "#6d6878", "#3d3945", "#26232c", "#5a4038", "#97694a", "#cdaa80", "#e0802e", "#e3b04a",
 	"#b23a3a", "#74283f", "#8c4678", "#6b4a9c", "#3a3680", "#28407a", "#3f7fce", "#6fc0ea", "#2f8f8a", "#4f7f3f", "#6c7434"]
 const HAIR_C := ["#2b2024", "#46302f", "#6e4634", "#a87848", "#d9b678", "#9c4a34", "#d8d2e4", "#8f8a9c", "#34346e", "#5c86c8", "#6f45a6", "#8a3140", "#50692f", "#c8649c"]
+const DEAD := [["#86a06a", "#d8ffb0"], ["#6f8f7a", "#bfefff"], ["#7f8fae", "#ff9ad8"], ["#a3bccc", "#a8f4ff"], ["#9a9aae", "#7fe8ff"]] ## skin and eyes of zombies ("dead" in a look, never saved)
 const EYES := ["#5a3320", "#e39a2b", "#5f9a48", "#4a86d8", "#8a93a5", "#8d5fd0", "#c8453a", "#7fe0ea"]
 const MARK_C := ["#ffffff", "#e0a452", "#2a2430", "#7fb6f2", "#b98ae8", "#d8566a", "#9fce6a"]
 
@@ -84,6 +85,7 @@ static func options(key: String) -> int:
 		"shoulder": SHOULDERS.size(), "waist": WAISTS.size(), "emblem": EMBLEMS.size(), "beard": BEARDS.size(), "gender": GENDERS.size(), "lips": LIPS.size()}.get(key, DYES.size())
 
 static func tone(o: Dictionary) -> Color:
+	if o.has("dead"): return Color(DEAD[o.dead][0])
 	var t: Array = SPECIES[o.species].tones
 	return Color(t[o.tone % t.size()])
 
@@ -147,6 +149,7 @@ static func fix(d: Dictionary) -> Dictionary:
 		var o := DEFAULT.duplicate()
 		for k in KEYS: if d.get(k) is int: o[k] = clampi(d[k], 0, options(k) - 1)
 		if d.has("trim"): o.trim = clampi(d.trim, 0, DYES.size() - 1) # station people only: this dye where others wear gold. Never saved.
+		if d.has("dead"): o.dead = clampi(d.dead, 0, DEAD.size() - 1)
 		return o
 	if not d.has("tone"): return DEFAULT.duplicate()
 	var n := func(k: String, def: int, size: int) -> int: return posmod(int(d.get(k, def)), size)

@@ -16,9 +16,9 @@ static func draw(f: Figure, kind: String) -> void:
 		"raider_bulk": _suit(f, true)
 
 ## Something that burns in the colour of the raiders.
-static func _glow(f: Figure, p: Vector3, size: Vector3, bone: int, turn := Vector3.ZERO) -> void:
+static func _glow(f: Figure, p: Vector3, size: Vector3, bone: int, turn := Vector3.ZERO, patch := "c3") -> void:
 	var h := size * 0.5
-	f.tube([[h.y, h.x, h.z, 0.0, 0.0, bone, bone, 0.0], [-h.y, h.x, h.z, 0.0, 0.0, bone, bone, 0.0]], f._spots("c3", size.x, size.y, size.z), Color(0.0, 0.5, 0.75, 0), Transform3D(Basis.from_euler(turn), p), 0.1)
+	f.tube([[h.y, h.x, h.z, 0.0, 0.0, bone, bone, 0.0], [-h.y, h.x, h.z, 0.0, 0.0, bone, bone, 0.0]], f._spots(patch, size.x, size.y, size.z), Color(0.0, 0.5, 0.75, 0), Transform3D(Basis.from_euler(turn), p), 0.1)
 
 static func _mask(f: Figure) -> void:
 	# the skull: wide in front, long and narrow behind

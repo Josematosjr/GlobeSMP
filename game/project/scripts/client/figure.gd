@@ -25,7 +25,7 @@ const COVERS := {
 	"scarf": ["collar"],
 	"cape": [], "cloak": [], "backpack": ["hair_long"], "tech": ["hair_long"], "bow": ["collar"]}
 
-static var WORN := RaiderFigure.COVERS.merged(BoneFigure.COVERS) ## what creatures with a person's body wear, not items
+static var WORN := RaiderFigure.COVERS.merged(BoneFigure.COVERS).merged(DeadFigure.COVERS) ## what creatures with a person's body wear, not items
 
 var far := false ## the light version for people 40 blocks away and more: no small pieces, no soft edges
 var bevel := 0.0
@@ -90,6 +90,7 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 	for id in gear:
 		RaiderFigure.draw(self, id)
 		BoneFigure.draw(self, id)
+		DeadFigure.draw(self, id)
 	return self
 
 ## Gear is universal: any wearable item becomes one of these shapes.

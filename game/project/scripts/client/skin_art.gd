@@ -294,7 +294,7 @@ static func _patches(o: Dictionary, skin: Color) -> void:
 	var back := Color(Look.DYES[o.back_c])
 	var gold := Color(Look.DYES[o.trim]) if o.has("trim") else Color("#e8b548") # people of the black market wear no gold
 	for q in [["hair", hair], ["tips", hair.lightened(0.16)], ["c1", c1], ["c2", c2], ["c3", c3], ["dark", Color("#2b2730").lerp(c2, 0.25)], ["metal", Color("#8f8b98")], ["neck", Color(Look.DYES[o.neck_c])], ["back", back],
-		["skin", skin], ["white", Color("#d6d6de")], ["grey", Color("#565566")], ["orange", Color("#e0802e")], ["glow", c3.lightened(0.2)], ["blue", Color("#4fc4ff")], ["straw", Color("#d8b25c")], ["glass", Color("#16233f")], ["gold", gold],
+		["skin", skin], ["white", Color("#d6d6de")], ["grey", Color("#565566")], ["orange", Color("#e0802e")], ["glow", Color(Look.DEAD[o.dead][1]) if o.has("dead") else c3.lightened(0.2)], ["blue", Color("#4fc4ff")], ["straw", Color("#d8b25c")], ["glass", Color("#16233f")], ["gold", gold],
 		["leather", Color("#6a4836")], ["shirt", Color("#d9d2d6")], ["hat", Color(Look.DYES[o.head_c])], ["hat2", Color(Look.DYES[o.head_c]).lightened(0.22)]]: _patch(q[0], q[1])
 	# hair runs in strands
 	var r: Rect2 = PATCH.hair

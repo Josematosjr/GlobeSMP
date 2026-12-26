@@ -4,7 +4,8 @@ class_name FighterBrain
 ## walk on behind their shield. Wounded ones fall back once, behind smoke if they carry it. What a weapon does is decided by
 ## server/fighters.gd, whom they may hurt and how many at once by part_creatures.gd, the same for all creatures.
 ## Data: "arms" (one of them is held), "offs" (shields), "bag" (things to throw, one of each), "close" (a blade for when somebody
-## comes near a shooter), "skill" 0 to 1.
+## comes near a shooter), "skill" 0 to 1, "mindless": walks straight on, never dodges or falls back,
+## "slow": how much longer it takes between blows, "calls": shows those of its "kin" around it where the player is.
 
 const WARN := 0.55 ## seconds they aim before the first shot
 
@@ -21,7 +22,8 @@ static func fight(life: ServerPart, b: int, id: int, a: Dictionary, k: Dictionar
 		life._move(a, k, w, a.slip_to, Arms.DODGE_SPEED, dt, 0.0, true)
 		a.yaw = yaw
 		return
-	if a.hurt > 5.6 and a.hp > 0.0 and now > a.get("slip", 0.0) + 2.5 and randf() < 0.35 + a.skill * 0.4 and npc.dodge(b, id) > 0.0:
+	if k.get("calls", false) and sees and not a.has("called"): _call(life, b, id, a, k, p)
+	if not k.get("mindless", false) and a.hurt > 5.6 and a.hp > 0.0 and now > a.get("slip", 0.0) + 2.5 and randf() < 0.35 + a.skill * 0.4 and npc.dodge(b, id) > 0.0:
 		a.slip = now + Arms.DODGE_TIME
 		a.slip_to = yaw + (1.6 if randf() < 0.5 else -1.6)
 		return
@@ -74,7 +76,18 @@ static func fight(life: ServerPart, b: int, id: int, a: Dictionary, k: Dictionar
 	var sec: float = npc.strike(b, id, move)
 	if sec <= 0.0: return
 	var again: bool = npc.duel(a).row < 3 and randf() < a.skill # up to three in a row, like a player
-	_began(life, a, p, sec, 0.0 if again else randf_range(0.7, 1.5))
+	_began(life, a, p, sec, 0.0 if again else randf_range(0.7, 1.5) * float(k.get("slow", 1.0)))
+
+## Raises an arm and calls once: everybody of its people within 28 blocks comes.
+static func _call(life: ServerPart, b: int, id: int, a: Dictionary, k: Dictionary, p: Dictionary) -> void:
+	a.called = true
+	a.ready_ = maxf(a.ready_, life.clock + 1.6)
+	life._tell(b, a, "beast_mood", [id, "warn", a.who])
+	for q in life.near(b, [a.x, a.y, a.z], 28.0):
+		if q[0] == id or q[1].mood != "roam" or Data.animals[q[1].kind].get("kin", "") != k.kin: continue
+		q[1].angry = life.clock + 20.0
+		q[1].who = p.peer
+		life._mood(b, q[0], q[1], "hunt")
 
 ## Loads, shoots or pulls the string, at where the player will be.
 static func _shoot(npc, b: int, id: int, a: Dictionary, p: Dictionary, to: Array) -> void:
@@ -114,7 +127,8 @@ static func _walk(life: ServerPart, npc, b: int, id: int, a: Dictionary, k: Dict
 	var now: float = life.clock
 	var plan: Array = a.get("plan", ["", 0.0, 1.0]) # what, until when, which side
 	var near := clampf(span.x + 5.0, 8.0, 17.0) if shoots else 0.0
-	if a.hp < a.full * 0.35 and not a.has("fled"):
+	if k.get("mindless", false): plan = ["", now + 1.0, 1.0]
+	elif a.hp < a.full * 0.35 and not a.has("fled"):
 		a.fled = true
 		if "smoke_bomb" in a.bag and npc.throw(b, id, [a.x + d.x * 0.25, a.y, a.z + d.z * 0.25], "smoke_bomb") > 0.0: a.bag.erase("smoke_bomb")
 		plan = _cover(life, b, a, k, p, w, pl, 3.5)
