@@ -1,0 +1,18 @@
+{
+"about": "Dangers of the land, see scripts/perils.gd. every: seconds from one burst to the next, warn: seconds it announces itself, lasts: seconds it goes on, share: in how many squares of 64 x 64 blocks there is one, r and high: how far it reaches, say: what a player reads the first time.",
+"kinds": {
+	"geyser": {"name": "Geyser", "every": 24, "warn": 3.5, "lasts": 3.0, "share": 0.45, "r": 1.7, "high": 11, "color": "#e8f7ff", "say": "When the ground bubbles, step back. Or don't, and see the land from above. A block on top keeps it shut."},
+	"embers": {"name": "Ember vent", "every": 19, "warn": 3.0, "lasts": 2.0, "share": 0.6, "r": 2.6, "high": 4, "color": "#ff8a2a", "say": "It glows before it bursts. Keep three steps away, or put a block on it."},
+	"spores": {"name": "Puffcap", "every": 22, "warn": 3.0, "lasts": 6.0, "share": 0.55, "r": 4.2, "high": 4, "color": "#a6d94a", "say": "It takes a deep breath before it sneezes. The cloud makes you ill, so walk around it."},
+	"sparks": {"name": "Storm crystal", "every": 17, "warn": 3.0, "lasts": 0.6, "share": 0.5, "r": 6.0, "high": 5, "color": "#7fe9ff", "say": "When it hums and glitters, it is about to strike whoever stands near. Six blocks are enough."},
+	"frost": {"name": "Frost breath", "every": 15, "warn": 3.0, "lasts": 3.5, "share": 0.35, "r": 11.0, "high": 3, "color": "#cfeeff", "say": "The cold always blows the same way. Go behind it, and mind what lies in front of it."},
+	"whirl": {"name": "Dust devil", "every": 70, "warn": 4.0, "lasts": 40.0, "share": 0.35, "r": 3.0, "high": 9, "color": "#d9b382", "say": "It wanders in circles and picks up whatever is in its way. Step aside, or enjoy the ride."}
+},
+"lands": {
+	"earth": {"tundra": "geyser", "basalt_coast": "geyser", "volcanic": "embers", "wetland": "spores", "mangrove": "spores", "rainforest": "spores", "desert": "whirl", "red_outback": "whirl", "salt_flat": "whirl", "steppe": "whirl", "ice_cap": "frost"},
+	"oruna": {"sulfur_basin": "geyser", "salt_shore": "geyser", "ember_fields": "embers", "obsidian_highlands": "embers", "purple_swamp": "spores", "mushroom_forest": "spores", "glow_marsh": "spores", "bloom_thicket": "spores", "crystal_fields": "sparks", "glass_desert": "sparks", "hex_barrens": "sparks", "rust_desert": "whirl", "amber_plains": "whirl", "pale_cap": "frost"},
+	"luna": {"helion_basin": "geyser", "shadow_ice": "geyser", "glass_fields": "sparks", "silver_fields": "sparks"},
+	"ashka": {"sulfur_plains": "geyser", "ember_rifts": "embers", "cinder_cones": "embers", "ember_mountains": "embers", "red_glass_plains": "sparks", "violet_veins": "sparks", "ash_plains": "whirl"},
+	"mirel": {"glacier": "geyser", "aurora_gardens": "sparks", "crevasse_fields": "frost", "frost_spires": "frost", "ice_flats": "frost", "snow_dunes": "whirl"}
+}
+}

@@ -127,7 +127,7 @@ static func space(eye: Dictionary, cast: String, r: RandomNumberGenerator) -> Di
 	for i in range(0, plan.path.size(), 4): # never through a world or the station
 		var at_ := []
 		for k in 3: at_.append(plan.base[k] + v[k] * i * DT + plan.path[i][k])
-		for q in Data.planets: if Space.altitude(q, at_) < (260.0 if q.kind == "station" else Space.TOP - Space.SEA - 300.0): return {}
+		for q in Data.planets: if Space.altitude(q, at_) < (260.0 if q.kind == "station" else 300.0 if q.kind == "belt" else Space.TOP - Space.SEA - 300.0): return {}
 	return plan
 
 ## From behind somebody who flies: they draw level, stay a moment and leave.

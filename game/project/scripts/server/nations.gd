@@ -633,4 +633,4 @@ func _asked(q: Dictionary, n: Dictionary, p: Dictionary) -> void:
 func claim_saved(k: String) -> void: s.mark("claim", k)
 func ckey(b: int, x: int, z: int) -> String:
 	var pl: Dictionary = Data.planets[b]
-	return "%d:%d:%d" % [b, (posmod(x, pl.width) if pl.kind != "station" else x) >> 5, z >> 5]
+	return "%d:%d:%d" % [b, (posmod(x, pl.width) if not Space.flat(pl) else x) >> 5, z >> 5]

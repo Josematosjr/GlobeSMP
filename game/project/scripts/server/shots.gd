@@ -51,7 +51,7 @@ func _aim(sh: Dictionary) -> void:
 func gap(b: int, a: Array, z: Array) -> Vector3: # from a to z, the short way round
 	return Vector3(Space.wrap_dx(Data.planets[b], z[0] - a[0]) if b >= 0 else z[0] - a[0], z[1] - a[1], z[2] - a[2])
 func place(sh: Dictionary, p: Vector3) -> Array:
-	return [fposmod(sh.o[0] + p.x, Data.planets[sh.b].width) if sh.b >= 0 and Data.planets[sh.b].kind != "station" else sh.o[0] + p.x, sh.o[1] + p.y, sh.o[2] + p.z]
+	return [fposmod(sh.o[0] + p.x, Data.planets[sh.b].width) if sh.b >= 0 and not Space.flat(Data.planets[sh.b]) else sh.o[0] + p.x, sh.o[1] + p.y, sh.o[2] + p.z]
 func _tell(sh: Dictionary, kind: String, d: Array) -> void:
 	s.send_to(sh.seen, kind, d)
 

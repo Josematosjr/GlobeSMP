@@ -46,6 +46,7 @@ static func run(ok: Callable) -> void:
 				cost += low * q.count
 			if cost < bid.get(r.out.item, 0.0) * r.out.count * 0.98: loops.append("%s in %s: %.1f of goods make %.1f" % [r.out.item, s, cost, bid[r.out.item] * r.out.count])
 	ok.call("buying, making and selling again in one place earns nothing", loops.is_empty(), str(loops.slice(0, 12)))
+	_orders(ok, shops)
 	var d := Trade.Stand.from({"id": "smith", "place": "", "world": "earth", "day": 1, "at": []})
 	var first := d.offer("iron_ingot", 1)
 	var lots := d.offer("iron_ingot", 64)
@@ -56,3 +57,41 @@ static func run(ok: Callable) -> void:
 	ok.call("whoever buys and sells back loses", swing < 0.5 and Trade.rate("sell") * (1.0 - swing) > 0.0 and Trade.rate("sell") > Trade.rate("love"), "%d" % up)
 	ok.call("a new tool needs no repair, a worn one costs less than a new one", Trade.repair_cost(["iron_pickaxe", 1, int(Data.item("iron_pickaxe").durability)]) == 0 and Trade.repair_cost(["iron_pickaxe", 1, 5]) in range(2, int(Trade.worth("iron_pickaxe"))), "%d of %d" % [Trade.repair_cost(["iron_pickaxe", 1, 5]), int(Trade.worth("iron_pickaxe"))])
 	print("      worth: ", ", ".join(["iron_ingot", "bread", "iron_pickaxe", "titanium_pickaxe", "oak_table", "red_sofa", "piano", "chandelier", "telescope", "aquarium", "travel_meal", "space_suit", "oxygen_tank", "circuit", "diamond", "ship_wren", "rover", "wool", "torch", "chest", "fireplace", "steel_ingot", "vase", "book", "lantern"].map(func(i): return "%s %.1f" % [i, Trade.worth(i)])))
+
+## What the shops of the towns order: possible, not all the same, and never worth buying in that town to bring it, also not
+## after making it from what is sold there. The thanks for a full order are counted in.
+static func _orders(ok: Callable, shops: Array) -> void:
+	var bad := []
+	var loops := []
+	var seen := {}
+	var most := 0
+	for t in Towns.all():
+		var world: String = Data.planets[Data.planet_index[Towns.of(t).world]].id if Towns.of(t).has("world") else "earth"
+		var here: Array = shops.filter(func(q): return q.id in Towns.of(t).get("shops", []))
+		var ask := {}
+		var pay := {}
+		for q in here:
+			for day in 40:
+				var d := Trade.Stand.from({"id": q.id, "place": t, "world": world, "day": 20000 + day, "at": []})
+				if day < 6: for g in d.goods(): ask[g[0]] = minf(ask.get(g[0], INF), d.ask(g[0]))
+				var o := d.order()
+				if o.is_empty(): continue
+				seen["%s: %s" % [q.id, o[0]]] = "%d for %d" % [o[1], o[2]]
+				most = maxi(most, o[1] * o[2])
+				if not Data.items.has(o[0]) or o[1] < 1 or o[2] < 1: bad.append([q.id, o])
+				pay[o[0]] = maxf(pay.get(o[0], 0.0), o[2] * (1.0 + float(Trade.data().orders.bonus)))
+		for i in pay: if ask.get(i, INF) < pay[i]: loops.append("%s in %s: costs %.1f, brings %.1f" % [i, t, ask[i], pay[i]])
+		for r in Data.recipes:
+			if not pay.has(r.out.item): continue
+			var cost := 0.0
+			for q in r["in"]:
+				var low := INF
+				for i in (Data.groups.get(q.item, []) if q.item.begins_with("#") else [q.item]): low = minf(low, ask.get(i, INF))
+				cost += low * q.count
+			if cost < pay[r.out.item] * r.out.count: loops.append("%s in %s: %.1f of goods bring %.1f" % [r.out.item, t, cost, pay[r.out.item] * r.out.count])
+	for q in Trade.data().orders.from:
+		if Trade.shop(q).is_empty(): bad.append("no shop " + q)
+		for i in Trade.data().orders.from[q]: if not Data.items.has(i) or Trade.worth(i) < 1.5: bad.append("%s orders %s" % [q, i])
+	ok.call("shops order what exists and what is worth the way", bad.is_empty() and seen.size() > 30 and most < 260, "%s, %d kinds, at most %d credits" % [bad, seen.size(), most])
+	ok.call("buying for an order in the same town earns nothing", loops.is_empty(), str(loops))
+	print("      orders: ", seen)

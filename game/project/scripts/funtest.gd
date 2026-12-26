@@ -17,6 +17,7 @@ func _ready() -> void:
 	photos()
 	fishing()
 	museum()
+	folk()
 	print("RESULT %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -505,3 +506,52 @@ func museum() -> void:
 	var total := 0
 	for e in Museum.pieces.values(): total += int(e.pay)
 	ok("the whole museum pays less than two days of work", total < 1300, total)
+
+## Quests of people in towns: one sends the player to another, and a town remembers whoever helps.
+func folk() -> void:
+	var q = s.part("quests")
+	var al = s.part("aliens")
+	var cleo := player("Cleo", 41)
+	q.joined(cleo)
+	var stand := func(id: String) -> void:
+		var w: Dictionary = al.who(id)
+		put(cleo, w.b, w.pos)
+	var may := func(id: String) -> bool: return Quests.may(Quests.all[id], q.who(cleo))
+	var town := "earth_riviera_town"
+	stand.call(town + "/guide")
+	q.act(cleo, "quests_take", ["t_riviera_town_2"])
+	ok("nobody takes a quest from somebody who is not there", al.near(cleo, town + "/baker") or not q.running(cleo, "t_riviera_town_2"))
+	stand.call(town + "/baker")
+	q.act(cleo, "quests_take", ["t_riviera_town_2"])
+	ok("the baker sends the player to the smith", q.running(cleo, "t_riviera_town_2"))
+	var to := Quests.leads(Quests.all.t_riviera_town_2, Quests.all.t_riviera_town_2.goals[0])
+	ok("the way there has the name of the smith", to.get("person", "") == town + "/smith" and to.name.begins_with(Gossip.person(town + "/smith").name), str(to.get("name")))
+	s.give(cleo, "sunbread", 2)
+	stand.call(town + "/smith")
+	q.act(cleo, "quests_give", ["t_riviera_town_2"])
+	ok("the smith takes the bread", Game.count_of(cleo.inv, "sunbread") == 0 and q.running(cleo, "t_riviera_town_2"))
+	stand.call(town + "/baker")
+	var had: int = cleo.credits
+	q.act(cleo, "quests_end", ["t_riviera_town_2", -1])
+	ok("the baker hears about it and pays", q.has_done(cleo, "t_riviera_town_2") and cleo.credits == had + 45)
+	ok("the baker remembers it", Quests.known_in(town + "/scholar", al.mine(cleo).get("known", {})) == 4, str(al.mine(cleo).get("known")))
+	ok("what is told to friends only stays with them", not may.call("t_riviera_town_3"))
+	for id in ["guide", "smith", "fisher"]: al.remember(cleo, town + "/" + id, "", "", 4)
+	ok("until the town knows the player", may.call("t_riviera_town_3") and not may.call("t_valle_florido_3"))
+	# a word to pass on, in another town
+	al.remember(cleo, "earth_north_village/smith", "", "", 4)
+	al.remember(cleo, "earth_north_village/baker", "", "", 4)
+	stand.call("earth_north_village/smith")
+	q.act(cleo, "quests_take", ["t_north_village_3"])
+	q.act(cleo, "quests_tell", ["t_north_village_3", 0])
+	ok("a letter is only for the one it is for", q.mine(cleo).open.t_north_village_3.n[0] == 0)
+	stand.call("earth_ski_town/tailor")
+	q.act(cleo, "quests_tell", ["t_north_village_3", 0])
+	ok("and there it is read", q.mine(cleo).open.t_north_village_3.n[0] == 1)
+	# hidden places
+	stand.call("oruna_first_landing/guide")
+	q.act(cleo, "quests_take", ["t_first_landing_4"])
+	s.did(cleo, "discover", "hidden:earth:3:100:100")
+	ok("a hidden place on another world is not the one", not Quests.complete(Quests.all.t_first_landing_4, q.mine(cleo).open.t_first_landing_4.n))
+	s.did(cleo, "discover", "hidden:oruna:3:100:100")
+	ok("one on this world is", Quests.complete(Quests.all.t_first_landing_4, q.mine(cleo).open.t_first_landing_4.n))
