@@ -468,6 +468,9 @@ func voice(i: int) -> void:
 	var p := 0.55 + (i * 37 % 60) * 0.01
 	for j in 3: get_tree().create_timer(j * 0.09).timeout.connect(func(): c.sfx.play("pop", -13.0, p * [1.0, 1.25, 0.9][j]))
 
+## What other parts are told about somebody.
+func info(a: AlienRound) -> Dictionary: return {"id": a.id, "name": a.card.get("name", ""), "title": a.card.get("title", ""), "job": a.job, "where": "meridian", "b": Station.body(), "pos": a.pos}
+
 func _talk(b: Body) -> void:
 	talk = AlienTalk.new()
 	talk.start(self, b, b.who.card.id not in met)

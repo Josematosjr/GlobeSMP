@@ -8,7 +8,7 @@ var market := {} ## "shop@place" -> {"at": when, "n": {item: plenty}}
 func start() -> void: market = s.store.things("market")
 func kinds() -> Dictionary: return {"market": market}
 func fresh() -> Dictionary: return {"day": 0, "paid": {}, "got": {}}
-func acts() -> Dictionary: return {"trade_deal": 3, "trade_serve": 2, "trade_close": 0}
+func acts() -> Dictionary: return {"trade": 3, "trade_deal": 3, "trade_serve": 2, "trade_close": 0}
 
 ## A player starts to deal with somebody. at: [body, x, y, z] of the keeper, place: id of the town, "" elsewhere.
 func open(p: Dictionary, shop: String, at: Array, keeper := "", place := "") -> bool:
@@ -69,6 +69,7 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 	if kind == "trade_close":
 		p.stand = null
 		return
+	if kind == "trade": return exchange(p, str(a[0]), str(a[1]), clampi(int(a[2]), 1, 99))
 	if not near(p): return
 	match kind:
 		"trade_deal":
@@ -78,6 +79,31 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 				else: _buy(p, a[1], clampi(a[2], 1, 99))
 		"trade_serve": if a[0] is String and a[0] in stand(p).card().get("does", []) and a[1] is Array: for q in s.parts: if q.serve(p, stand(p), a[0], a[1]): break
 	if stand(p): again(p)
+
+## The Exchange on Meridian: fixed prices for what every world has, up to a limit each day. rules.json has the prices.
+func exchange(p: Dictionary, side: String, id: String, n: int) -> void:
+	if p.b < 0 or Data.planets[p.b].kind != "station": return
+	if p.day != s.today():
+		p.day = s.today()
+		p.sold = 0
+	if side == "sell":
+		var price := int(Data.rules.sell_prices.get(id, 0))
+		if price <= 0: return
+		n = mini(n, Game.count_of(p.inv, id))
+		n = mini(n, (int(Data.rules.sell_daily_limit_credits) - p.sold) / price)
+		if n <= 0: return s.tell(p, "The Exchange buys up to %d credits of goods from you per day." % int(Data.rules.sell_daily_limit_credits), "#ffd27a")
+		Game.take_from(p.inv, id, n)
+		p.sold += price * n
+		s.pay("exchange", p.id, price * n, "sold %d %s" % [n, id])
+	else:
+		var price := int(Data.rules.buy_prices.get(id, 0))
+		if price <= 0 or p.credits < price: return
+		n = mini(n, p.credits / price)
+		n -= Game.add_to(p.inv, id, n)
+		if n <= 0 or not s.pay(p.id, "exchange", price * n, "bought %d %s" % [n, id]): return
+	s.did(p, "sell" if side == "sell" else "buy", id, n)
+	p.inv_dirty = true
+	s.send(p, "exchange", {"sold": p.sold, "quiet": true})
 
 ## Sends the shop once more, after something changed.
 func again(p: Dictionary) -> void:
@@ -98,7 +124,7 @@ func _sell(p: Dictionary, item: String, n: int) -> void:
 	m.paid[d.purse_key()] = int(m.paid.get(d.purse_key(), 0)) + deal[0]
 	_shift(d, item, deal[1] * d.step(item))
 	s.pay("town", p.id, deal[0], "sold %d %s to %s" % [deal[1], item, d.key()])
-	for q in s.parts: if q.has_method("traded"): q.traded(p, d, "sell", item, deal[1], deal[0])
+	s.did(p, "sell", item, deal[1])
 
 func _fresh(p: Dictionary, item: String) -> int: ## how many of these are not worn
 	var full := int(Data.item(item).get("durability", 0))
@@ -129,7 +155,7 @@ func _buy(p: Dictionary, item: String, n: int) -> void:
 		mine(p).got[k] = int(mine(p).got.get(k, 0)) + deal[1]
 	p.dirty = true
 	if not free: _shift(d, item, -deal[1] * d.step(item))
-	for q in s.parts: if q.has_method("traded"): q.traded(p, d, "buy", item, deal[1], deal[0])
+	s.did(p, "buy", item, deal[1])
 
 func _room(p: Dictionary, item: String) -> int:
 	var stack := int(Data.item(item).get("stack", 99))

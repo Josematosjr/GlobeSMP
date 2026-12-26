@@ -34,7 +34,7 @@ static func run(ok: Callable) -> void:
 				for k in q.get("buys", []):
 					var n: String = k if k is String else k[0]
 					for i in (Data.groups.get(n, []) if n.begins_with("#") else [n]): if Data.items.has(i): bid[i] = maxf(bid.get(i, 0.0), d.bid(i))
-		if s[0] == "meridian" or s[1] == "":
+		if s[0] == "meridian":
 			for i in Data.rules.buy_prices: ask[i] = minf(ask.get(i, INF), Data.rules.buy_prices[i])
 			for i in Data.rules.sell_prices: bid[i] = maxf(bid.get(i, 0.0), Data.rules.sell_prices[i])
 		for i in bid: if ask.get(i, INF) < bid[i] * 0.98: loops.append("%s in %s: costs %.1f, brings %.1f" % [i, s, ask[i], bid[i]])
@@ -54,5 +54,5 @@ static func run(ok: Callable) -> void:
 	var up := 0 # buying a shop empty and selling it all back
 	d = Trade.Stand.from({"id": "gems", "place": "", "world": "earth", "day": 3, "at": []})
 	ok.call("whoever buys and sells back loses", swing < 0.5 and Trade.rate("sell") * (1.0 - swing) > 0.0 and Trade.rate("sell") > Trade.rate("love"), "%d" % up)
-	ok.call("a new tool needs no repair, a worn one costs less than a new one", Trade.repair_cost(["iron_pickaxe", 1, 250]) == 0 and Trade.repair_cost(["iron_pickaxe", 1, 5]) in range(2, int(Trade.worth("iron_pickaxe"))), "%d of %d" % [Trade.repair_cost(["iron_pickaxe", 1, 5]), int(Trade.worth("iron_pickaxe"))])
+	ok.call("a new tool needs no repair, a worn one costs less than a new one", Trade.repair_cost(["iron_pickaxe", 1, int(Data.item("iron_pickaxe").durability)]) == 0 and Trade.repair_cost(["iron_pickaxe", 1, 5]) in range(2, int(Trade.worth("iron_pickaxe"))), "%d of %d" % [Trade.repair_cost(["iron_pickaxe", 1, 5]), int(Trade.worth("iron_pickaxe"))])
 	print("      worth: ", ", ".join(["iron_ingot", "bread", "iron_pickaxe", "titanium_pickaxe", "oak_table", "red_sofa", "piano", "chandelier", "telescope", "aquarium", "travel_meal", "space_suit", "oxygen_tank", "circuit", "diamond", "ship_wren", "rover", "wool", "torch", "chest", "fireplace", "steel_ingot", "vase", "book", "lantern"].map(func(i): return "%s %.1f" % [i, Trade.worth(i)])))

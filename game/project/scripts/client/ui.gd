@@ -50,6 +50,8 @@ var hold_name := 0.0
 var ground := Kit.BG ## of the panels of the HUD, with a hint of the land, see tint()
 var edge := Kit.LINE
 
+var more := {} ## screens of the parts, see ClientPart.screens()
+
 func setup(client) -> void:
 	c = client
 	layer = 5
@@ -391,7 +393,7 @@ func open(n: String) -> void:
 	carry = {}
 	refresh = Callable()
 	if n == "bag": bag_tab = "all" if c.stats.get("mode") == "creative" else "craft"
-	var maker := {"bag": _bag, "map": _map, "nation": _nation, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n) as Callable
+	var maker := {"bag": _bag, "map": _map, "nation": _nation, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n, more.get(n, {}).get("draw", Callable())) as Callable
 	screen = full(Control.new())
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
@@ -428,7 +430,7 @@ func toggle(n: String) -> void:
 const TABS := [["bag", "bag", "Inventory", "E"], ["map", "map", "Map", "M"], ["nation", "flag", "Nation", "N"], ["players", "people", "Players", "Tab"], ["pause", "gear", "Menu", "Esc"]]
 func center(p: Control) -> void:
 	var cc: CenterContainer = full(CenterContainer.new())
-	if name_ in ["bag", "map", "nation", "players"] and box_key == "":
+	if (name_ in ["bag", "map", "nation", "players"] or more.get(name_, {}).has("tab")) and box_key == "":
 		cc.add_child(Kit.col([_tabs(), p], 10))
 	else: cc.add_child(p)
 	screen.add_child(cc)
@@ -436,10 +438,12 @@ func center(p: Control) -> void:
 func _tabs() -> HBoxContainer:
 	var bar := Kit.row([], 4)
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	for t in TABS:
+	var tabs := TABS.duplicate()
+	for n in more: if more[n].has("tab"): tabs.insert(tabs.size() - 1, [n] + more[n].tab)
+	for t in tabs:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(150, 44)
+		b.custom_minimum_size = Vector2(150 if tabs.size() < 7 else 132, 44)
 		var on: bool = t[0] == name_
 		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
 		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))

@@ -18,6 +18,7 @@ func _ready() -> void:
 	elif "--reel" in a: add_child(load("res://scripts/client/intro/render.gd").new())
 	elif "--hometest" in a: add_child(load("res://scripts/hometest.gd").new())
 	elif "--wardrobetest" in a: add_child(load("res://scripts/wardrobetest.gd").new())
+	elif "--tradetest" in a: add_child(load("res://scripts/tradetest.gd").new())
 	elif "--loottest" in a: add_child(load("res://scripts/loottest.gd").new())
 	elif "--camptest" in a: add_child(load("res://scripts/camptest.gd").new())
 	elif "--buildtest" in a: add_child(load("res://scripts/buildtest.gd").new())
