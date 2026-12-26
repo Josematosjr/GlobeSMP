@@ -10,6 +10,7 @@ func setup(client) -> void:
 	add_child(avatar)
 	avatar.visible = false
 	_setup_hands()
+	_setup_drive()
 
 var trapped := false ## in a cave or hole near a crash site: the screen offers a way out
 var climb := 0.0 ## how long the key has been held
@@ -79,6 +80,7 @@ func _camera(dt: float) -> void:
 	view.underwater = view.body >= 0 and e.y < 256 and liquid(e)
 	_body(dt)
 	_hand(dt)
+	_around(dt)
 
 func key(k: Key) -> void:
 	if veh != "": _drive_key(k)

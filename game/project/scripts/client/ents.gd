@@ -63,12 +63,16 @@ func ship(s: Dictionary) -> void:
 		if s.id == c.player.veh and c.player.pilot: # the pilot's own screen is ahead of the server
 			for k in ["b", "pos", "q"]: s[k] = old[k]
 		s.show = old.get("show", s.pos) if old.b == s.b else s.pos
+		for k in ["ferry", "turn"]: if old.has(k): s[k] = old[k]
 	else:
 		s.node = Vehicle.new().build(s.item)
 		add_child(s.node)
 		s.show = s.pos
-	s.tpos = s.pos
 	ships[s.id] = s
+
+## A ship starts flying by itself: called, or left in the air. See ferry.gd.
+func ferry(plan: Dictionary) -> void:
+	if ships.has(plan.id): ships[plan.id].ferry = plan
 
 func ship_gone(id: String) -> void:
 	if ships.has(id):
@@ -240,20 +244,7 @@ func step(dt: float) -> void:
 		p.node.distance = p.node.position.distance_to(view.cam.position)
 		p.node.animate(dt, p.anim, p.pitch, {"vel": p.v.rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": angle_difference(was, p.body) / maxf(dt, 0.001)})
 		p.node.hold(p.hand)
-	for id in ships:
-		var s: Dictionary = ships[id]
-		var mine: bool = id == c.player.veh and view.body == s.b
-		if mine:
-			s.node.visible = c.player.third > 0
-			s.node.transform = Transform3D(Basis(c.player.q), c.player.l)
-			s.node.thrust(clampf(s.get("thrust", 0.0), 0.05, 1.3))
-			continue
-		s.show = mixp(s.b, s.show, s.pos, k)
-		s.node.visible = near(s.b, s.show, 1500)
-		if not s.node.visible: continue
-		var q := Quaternion(s.q[0], s.q[1], s.q[2], s.q[3]).normalized()
-		s.node.transform = view.appear(s.b, s.show) * Transform3D(Basis(q), Vector3.ZERO)
-		s.node.thrust(0.7 if c.now - s.get("moving", -9.0) < 1.0 and s.pilot != 0 else 0.0)
+	for id in ships: _craft(ships[id], dt, k)
 	for id in beasts.keys():
 		var a: Dictionary = beasts[id]
 		if c.now - a.seen > 1.5 or a.b != view.body:
@@ -288,6 +279,49 @@ func step(dt: float) -> void:
 	if pod_wait <= 0:
 		pod_wait = 0.7
 		_pods()
+
+func _craft(s: Dictionary, dt: float, k: float) -> void:
+	var p: Player = c.player
+	var n: Vehicle = s.node
+	if s.id == p.veh and view.body == s.b: # the one we sit in is ahead of the server
+		s.show = p.pos()
+		n.visible = p.third > 0
+		n.transform = Transform3D(Basis(p.q), p.l)
+		var ship: bool = p.veh_info().get("kind", "") == "ship"
+		if ship:
+			n.thrust(maxf(p.flight.push, p.fx.heat), maxf(p.flight.boost, p.fx.heat * 0.45 + p.fx.warp * 0.3), p.flight.up, p.fx.heat)
+			n.set_gear(p.flight.gear)
+		else: n.roll(dt, p.speed * dt, p.steer)
+		return
+	var push := 0.0
+	var boost := 0.0
+	var up := 0.0
+	var gear := 1.0
+	var was: Array = s.show
+	if s.has("ferry"):
+		var o := Ferry.at(s.ferry, view.time)
+		s.show = o.pos
+		s.turn = o.q
+		push = o.push; boost = o.boost; up = o.up; gear = o.gear
+		s.b = s.ferry.b
+		p.fx.dust(s.id, s.b, o.pos, up, dt)
+		if o.done:
+			s.show = s.ferry.to.duplicate()
+			s.erase("ferry")
+	else:
+		s.show = mixp(s.b, s.show, s.pos, k)
+		var q := Quaternion(s.q[0], s.q[1], s.q[2], s.q[3]).normalized()
+		s.turn = (s.get("turn", q) as Quaternion).slerp(q, k)
+		if s.q.size() > 7 and s.pilot != 0 and c.now - s.get("moving", -9.0) < 1.5:
+			push = s.q[4]; boost = s.q[5]; up = s.q[6]; gear = s.q[7]
+	n.visible = near(s.b, s.show, 2400 if push + up > 0.05 else 1200)
+	if not n.visible: return
+	n.transform = view.appear(s.b, s.show) * Transform3D(Basis(s.turn), Vector3.ZERO)
+	n.thrust(push, boost, up, 0.0)
+	n.set_gear(gear)
+	if s.b >= 0 and Ships.is_ship(s.item) == false:
+		var d := Vector3(Space.wrap_dx(Data.planets[s.b], s.show[0] - was[0]), 0, s.show[2] - was[2])
+		n.roll(dt, -(Basis(s.turn).z.dot(d)), 0.0)
 
 func shift(s: Vector3) -> void: for b in bits: b[0].position -= s
 
@@ -364,9 +398,9 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 	for id in ships:
 		if ships[id].b != view.body: continue
 		var p: Vector3 = ships[id].node.position
-		var big: bool = ships[id].item in ["ship_heron", "ship_pelican"]
-		var r := 4.2 if big else 2.2
-		var t := ray_box(o, d, p + Vector3(-r, 0, -r), p + Vector3(r, 4.2 if big else 2.4, r))
+		var z := Ships.spec(ships[id].item)
+		var turn: Basis = ships[id].node.basis.transposed()
+		var t := ray_box(turn * (o - p), turn * d, Vector3(-z.half * 0.8, 0, -z.long), Vector3(z.half * 0.8, z.high, z.long))
 		if t >= 0 and t < best:
 			best = t
 			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name}
@@ -375,8 +409,8 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 func nearest_ship(l: Vector3, r: float) -> String:
 	var out := ""
 	for id in ships:
-		if ships[id].b != view.body or view.body < 0: continue
-		var d: float = view.loc(ships[id].pos).distance_to(l)
+		if ships[id].b != view.body or view.body < 0 or ships[id].has("ferry"): continue
+		var d: float = view.loc(ships[id].pos).distance_to(l) - Ships.radius(ships[id].item) + 3.0 # from the hull, not the middle
 		if d < r:
 			r = d
 			out = id
