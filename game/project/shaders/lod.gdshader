@@ -20,6 +20,7 @@ varying vec3 col;
 varying float sea; // 1 on open water, which looks like the water of the real blocks
 uniform vec4 water_color : source_color = vec4(0.25, 0.46, 0.84, 1.0);
 varying vec2 flatpos;
+varying flat float side; // 1 on faces looking east or west, 2 north or south, 0 up or down
 varying float shine; // light of this very spot, and how dark it is there
 varying float night;
 uniform sampler2D lights : filter_linear_mipmap, repeat_enable, hint_default_black; // lamps, and what shines in nature
@@ -31,6 +32,7 @@ void vertex() {
 	int face = int(CUSTOM0.a * 255.0 + 0.5);
 	vec3 n = N[face / 30];
 	int code = face % 30;
+	side = face < 60 ? 1.0 : (face >= 120 ? 2.0 : 0.0);
 	sea = code == 16 ? 1.0 : 0.0;
 	shine = code < 16 ? float(code) / 15.0 : 0.0;
 	if (code == 16) col = mix(water_color.rgb, col, smoothstep(60.0, 900.0, g_anchor.y - 96.0)); // depths only show from above
@@ -67,8 +69,18 @@ void fragment() {
 	// a town is many small lights, not one patch
 	vec2 lot = floor((here.xy / here.zw + flatpos) / 24.0);
 	float window = step(0.72, fract(sin(dot(mod(lot, 997.0), vec2(12.9898, 78.233))) * 43758.5453)) * 2.6 + 0.15;
+	float town = step(0.012, lamp.r);
 	lamp.r *= smoothstep(400.0, 4000.0, away) * mix(window, 1.0, smoothstep(6000.0, 16000.0, away));
-	vec3 own = (vec3(1.0, 0.56, 0.2) * (lamp.r * 0.8 + shine * shine * step(0.3, shine) * 0.5) + col * shine * 1.6) * (0.12 + 0.88 * night);
+	// lit walls in a town: many small windows, some of them dark, instead of one glowing patch
+	float glass = 1.0;
+	if (shine > 0.25 && side > 0.5 && town > 0.5 && away < 1500.0) {
+		vec2 at = here.xy / here.zw + flatpos;
+		vec2 w = vec2(side > 1.5 ? at.x : at.y, wp.y) / vec2(3.0, 4.0), f = fract(w);
+		float on = fract(sin(dot(mod(floor(w), 997.0), vec2(12.9898, 78.233)) + side) * 43758.5453);
+		float pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.8) * step(0.45, on) * (0.7 + 0.9 * fract(on * 37.0));
+		glass = mix(pane * 2.6 + 0.12, 1.0, smoothstep(350.0, 1300.0, away));
+	}
+	vec3 own = (vec3(1.0, 0.56, 0.2) * (lamp.r * 0.8 + shine * shine * step(0.3, shine) * 0.5 * glass) + col * shine * 1.6 * glass) * (0.12 + 0.88 * night);
 	vec3 dark = g_ambient * (1.0 - 0.7 * night * g_bend.w); // from high up the night side is dark
 	vec3 mirror = vec3(0.0);
 	float fr = 0.0;

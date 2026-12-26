@@ -13,6 +13,7 @@ var bit_mesh := BoxMesh.new()
 var pod_wait := 0.0
 
 func setup(client) -> void:
+	add_child(blobs)
 	c = client
 	view = c.view
 	bit_mesh.size = Vector3.ONE * 0.11
@@ -383,6 +384,7 @@ func _beast_far(a: Dictionary, far: bool) -> void:
 
 # ------------------------------------------------------------------ every frame
 var frame := 0
+var blobs := Blobs.new()
 func step(dt: float) -> void:
 	var k := 1.0 - exp(-11.0 * dt)
 	var eye := view.cam.position
@@ -440,6 +442,12 @@ func step(dt: float) -> void:
 		b[1].y -= 16 * dt
 		b[0].position += b[1] * dt
 		b[0].scale = Vector3.ONE * minf(1, b[2] * 3)
+	if not view.shadows: # Low has no sun shadows
+		var who_ := [[c.player.avatar, 0.9]] if c.player.avatar.visible else []
+		for id in people: if people[id].node.visible: who_.append([people[id].node, 0.9])
+		for id in beasts: who_.append([beasts[id].node, 1.1])
+		blobs.step(view, who_)
+	else: blobs.visible = false
 	pod_wait -= dt
 	if pod_wait <= 0:
 		pod_wait = 0.7

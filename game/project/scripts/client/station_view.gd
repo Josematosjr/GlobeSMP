@@ -42,6 +42,7 @@ func _init() -> void:
 	var at := _far(raw, 0, far_near)
 	_far(raw, at, far_far)
 	far_far.visible = false
+	add_child(Rocks.new())
 
 ## One version of the shape: counts, positions, picture coordinates, triangles, picture.
 func _far(raw: PackedByteArray, at: int, node: MeshInstance3D) -> int:

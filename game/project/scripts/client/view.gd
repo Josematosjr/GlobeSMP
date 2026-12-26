@@ -47,6 +47,11 @@ var _weather_to := Weather.NONE
 var _weather_old := 0.0
 var motes := Motes.new()
 var storms := Storms.new()
+var plumes := Plumes.new()
+var _shore: ImageTexture ## how near the land is, for foam
+var _shore_at := Vector2i(1 << 30, 0)
+var _shore_old := 0.0
+const SHORE := 128 ## blocks across
 var shafts := MeshInstance3D.new() ## beams of light, from Medium up
 const BEAMS := [0, 8, 12, 16] ## per graphics level: looks towards the sun for each pixel
 const AURORA := [4, 6, 9, 9] ## per graphics level: slices of the northern lights
@@ -110,6 +115,7 @@ func _ready() -> void:
 	add_child(shafts)
 	add_child(motes)
 	add_child(storms)
+	add_child(plumes)
 	_make_globes()
 	station_proxy = StationView.new()
 	add_child(station_proxy)
@@ -156,6 +162,7 @@ func apply(opt: Dictionary, d: Dictionary) -> void:
 	simple = opt.simple
 	motes.on = opt.get("motes", true)
 	storms.on = motes.on
+	plumes.on = motes.on
 	storms.flashes = opt.get("flashes", true)
 	env.glow_enabled = opt.bloom
 	for i in GROUND.size():
@@ -642,6 +649,21 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		sm.set_shader_parameter("colour", Vector3(0.35, 0.85, 0.95) if underwater else v3.call(m.side.lerp(m.sun, 0.5)))
 		sm.set_shader_parameter("home", Vector3(fposmod(ox, 2542.0) + eye.x, eye.y, fposmod(oz, 2542.0) + eye.z))
 	motes.follow(self, pl, m, eye, outer)
+	plumes.follow(self, pl, eye, outer, amb * 1.1 + v3.call(m.sun) * (power * vis * 0.32), dt)
+	if not simple: _foam(pl, eye, outer, dt)
+
+## Foam where the sea meets land, piers and boats: a small picture of the coast around the player for the water shader.
+func _foam(pl: Dictionary, eye: Vector3, outer: bool, dt: float) -> void:
+	var near: bool = not outer and pl.get("liquid") != null and eye.y < 170.0 and bend_t <= 0.0
+	_shore_old -= dt
+	if near and (_shore_old <= 0.0 or absi(ox + int(eye.x) - _shore_at.x) > 16 or absi(oz + int(eye.z) - _shore_at.y) > 16):
+		_shore_old = 3.0
+		_shore_at = Vector2i(ox + int(eye.x), oz + int(eye.z))
+		var im := Image.create_from_data(SHORE, SHORE, false, Image.FORMAT_R8, here().shore(_shore_at.x - SHORE / 2, _shore_at.y - SHORE / 2, SHORE))
+		if _shore: _shore.update(im)
+		else: _shore = ImageTexture.create_from_image(im)
+		mats[2].set_shader_parameter("shore", _shore)
+	mats[2].set_shader_parameter("shore_at", Vector4(_shore_at.x - SHORE / 2 - ox, _shore_at.y - SHORE / 2 - oz, 1.0 / SHORE, float(near)))
 
 func _exit_tree() -> void:
 	for id in cores: cores[id].clear_render()

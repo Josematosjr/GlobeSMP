@@ -417,6 +417,66 @@ PackedByteArray GlobeWorld::roofs(int64_t x, int64_t z, int n) const {
 		}
 	return out;
 }
+// How near the land is, for n by n columns of sea: 255 beside it, 0 from five blocks on and on land itself.
+PackedByteArray GlobeWorld::shore(int64_t x, int64_t z, int n) const {
+	PackedByteArray out;
+	out.resize(int64_t(n) * n);
+	std::vector<uint8_t> dry(size_t(n) * n);
+	const Column *c = nullptr;
+	int64_t cx = INT64_MIN, cz = 0;
+	for (int j = 0; j < n; j++)
+		for (int i = 0; i < n; i++) {
+			const int64_t wx = x + i, wz = z + j;
+			if (!c || (wx >> 5) != cx || (wz >> 5) != cz) { c = col(wrapx(wx), int(wz)); cx = wx >> 5; cz = wz >> 5; }
+			dry[size_t(j) * n + i] = c && c->sky_top[int(wx & 31) + int(wz & 31) * CS] >= SEA; // piers and boats count too
+		}
+	// steps to the nearest land, forwards and backwards over the picture
+	std::vector<uint8_t> far(dry.size());
+	for (size_t i = 0; i < far.size(); i++) far[i] = dry[i] ? 0 : 20;
+	auto near = [&](int i, int j, int di, int dj) {
+		const int a = i + di, b = j + dj;
+		if (a < 0 || b < 0 || a >= n || b >= n) return;
+		uint8_t &f = far[size_t(j) * n + i];
+		f = std::min(f, uint8_t(far[size_t(b) * n + a] + (di && dj ? 3 : 2)));
+	};
+	for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { near(i, j, -1, 0); near(i, j, 0, -1); near(i, j, -1, -1); near(i, j, 1, -1); }
+	for (int j = n - 1; j >= 0; j--) for (int i = n - 1; i >= 0; i--) { near(i, j, 1, 0); near(i, j, 0, 1); near(i, j, 1, 1); near(i, j, -1, 1); }
+	uint8_t *o = out.ptrw();
+	for (size_t i = 0; i < far.size(); i++) o[i] = uint8_t(std::max(0, 255 - (far[i] > 1 ? far[i] - 2 : 0) * 28));
+	return out;
+}
+// Places around here that smoke or steam: kind (0 volcano, 1 hot spring, 2 waterfall), x, y, z and size for each.
+PackedFloat32Array GlobeWorld::plumes(double x, double z, double r) const {
+	PackedFloat32Array out;
+	if (gen->kind == STATION) return out;
+	auto add = [&](int kind, double px, double pz, float y, float size) {
+		double dx = px - x;
+		if (gen->wrap) dx -= std::round(dx / gen->W) * gen->W;
+		if (dx * dx + (pz - z) * (pz - z) > r * r) return;
+		out.push_back(float(kind)); out.push_back(float(px)); out.push_back(y); out.push_back(float(pz)); out.push_back(size);
+	};
+	for (const Feat &f : gen->feats) {
+		if (std::abs(f.z - z) > r + f.r) continue;
+		if (f.kind == F_VOLCANO && !f.sharp) add(0, f.x, f.z, gen->height_f(f.x, f.z), f.r * 0.11f);
+		else if (f.kind == F_SPRINGS) add(1, f.x, f.z, gen->height_f(f.x, f.z), f.r * 0.3f);
+		else if (f.kind == F_FALLS) { // where the water lands, a little in front of the edge
+			const float u = -0.2f * f.r + 4.0f; // see F_FALLS in sculpt
+			const int px = int(f.x + u * f.ux), pz = int(f.z + u * f.uz);
+			add(2, px, pz, float(std::max(gen->surface(imod(px, gen->W), pz).wet, int16_t(gen->height_f(px, pz)))), std::min(14.0f, f.r * 0.12f));
+		}
+	}
+	constexpr int C = 2048; // the cones of volcanic land, see Generator::volcano
+	const int k = int(r / C) + 1, cx = int(std::floor(x / C)), cz = int(std::floor(z / C));
+	for (int dz = -k; dz <= k; dz++)
+		for (int dx = -k; dx <= k; dx++) {
+			const uint32_t q = hash2(imod(cx + dx, gen->W / C), cz + dz, gen->seed ^ 8181u);
+			const double px = (cx + dx + 0.25 + 0.5 * h01(mix32(q + 1))) * C, pz = (cz + dz + 0.25 + 0.5 * h01(mix32(q + 2))) * C;
+			if (pz < 0 || pz >= gen->D) continue;
+			const Surface s = gen->surface(imod(int(px), gen->W), int(pz));
+			if (s.volcano == 2) add(0, px, pz, s.h, 26.0f);
+		}
+	return out;
+}
 bool GlobeWorld::sky_open(int64_t x, int y, int64_t z) const {
 	const Column *c = col(wrapx(x), int(z));
 	return !c || y > c->sky_top[(x & 31) + (z & 31) * CS];
@@ -846,7 +906,7 @@ void GlobeWorld::_bind_methods() {
 	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(roofs, "x", "z", "n"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(sky_image, "w", "h"); B(lamps, "cx", "cz"); B(map_tile, "cx", "cz");
 	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
