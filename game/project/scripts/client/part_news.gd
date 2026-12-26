@@ -111,8 +111,7 @@ func _show(d: Dictionary) -> void:
 	if d.get("text", "") != "": inside.append(Kit.sized(Kit.label(d.text, 14, Kit.TEXT, true), W - 28))
 	var a: Array = d.get("answers", [])
 	if not a.is_empty():
-		var said: Array = range(a.size()).map(func(i): return "[key:%s] %s" % [LETTER[i], a[i]])
-		inside.append(KeyText.make("   ".join(said), 14, Kit.TEXT, W - 28))
+		inside.append(Kit.row(range(a.size()).map(func(i): return KeyText.make("[key:%s] %s" % [LETTER[i], a[i]], 14)), 18))
 	bar = ColorRect.new()
 	bar.color = Color(_color(d), 0.8)
 	bar.custom_minimum_size = Vector2(W - 28, 2)
