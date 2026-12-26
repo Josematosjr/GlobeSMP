@@ -77,6 +77,7 @@ def town(folder, id):
     ok, soft = bare(L, t.get("under"))
     x, z = L.N[:, 0] + L.ox - L.info["x"], L.N[:, 2] + L.oz - L.info["z"]
     use = L.reach & L.inside & (L.roofed * (not t.get("under")) == 0)
+    if "level" in t: ok &= np.abs(L.N[:, 1] - t["level"]) < 3 # the market belongs on this floor
     # the middle of the market: the most open place near the middle of the town
     can = np.nonzero(use & ok)[0]
     pick = np.random.default_rng(5).choice(can, min(len(can), 500), replace=False)

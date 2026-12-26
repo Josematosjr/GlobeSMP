@@ -8,6 +8,7 @@ var ents := Ents.new()
 var held_light := HeldLight.new()
 var parts: Array = [] ## features in their own files, see part.gd
 var ui := Ui.new()
+var controls := Controls.new() ## keyboard, mouse and controller, see controls.gd
 var cine := Cine.new()
 var sfx := Sfx.new()
 var state := "menu" ## menu, connect, choose, intro, play
@@ -40,7 +41,8 @@ var own_server := false
 var retry := 0
 var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
-	"auto": true, "ease": 1.0, "heavy": 9, "machine": ""} ## see Quality and Tuner
+	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
+	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	var f := ConfigFile.new()
 	if f.load("user://settings.cfg") == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
+	GlobeWorld.set_share(Quality.share()) # before the first world starts its threads
 	tuner.setup(self)
 	Quality.start(opt, tuner.m)
 	if Quality.is_level(preload("res://scripts/main.gd").arg("--quality")):
@@ -76,6 +79,8 @@ func _ready() -> void:
 	parts = ClientPart.all(self)
 	for q in parts: ui.more.merge(q.screens())
 	cine.setup(self)
+	add_child(controls)
+	controls.setup(self)
 	add_child(StationClient.new()) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
@@ -96,6 +101,7 @@ func _ready() -> void:
 	if "--bench" in OS.get_cmdline_user_args(): bench()
 	if Main.arg("--vista") != "": add_child(load("res://scripts/client/vista.gd").new())
 	if Main.arg("--film") != "": add_child(load("res://scripts/client/film.gd").new())
+	if "--geartest" in OS.get_cmdline_user_args(): add_child(load("res://scripts/geartest.gd").new())
 
 # ------------------------------------------------------------------ settings
 func save_options() -> void:
@@ -208,6 +214,7 @@ func menu_settings() -> void:
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(p)
 	r.add_child(cc)
+	r.set_meta("back", func(): main_menu())
 	show_menu(r)
 
 ## Once, in the story of a new player. Later only clothes change, at a wardrobe: part_wardrobe.gd.
@@ -259,7 +266,7 @@ func choose_world() -> void:
 
 func mouse_free(v: bool) -> void:
 	mouse_is_free = v
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if v else Input.MOUSE_MODE_CAPTURED
+	Controls.mouse_free(v)
 
 # ------------------------------------------------------------------ connecting
 func join(a: String) -> void:
@@ -278,7 +285,7 @@ func play_here() -> void:
 	retry = 40
 	var args := PackedStringArray(["--headless"])
 	if OS.has_feature("editor") or not OS.has_feature("template"): args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--", "--server", "--until-empty", "--data", OS.get_user_data_dir().path_join("my_world")])
+	args.append_array(["--", "--server", "--until-empty", "--share", str(Quality.share()), "--data", OS.get_user_data_dir().path_join("my_world")])
 	for k in ["GLOBE_BACKEND_URL", "GLOBE_SERVER_KEY"]: OS.unset_environment(k)
 	OS.create_process(OS.get_executable_path(), args)
 	notice("Starting your world...")
@@ -555,6 +562,7 @@ func bench() -> void:
 	cc.add_child(p)
 	var pg := page()
 	pg.add_child(cc)
+	pg.set_meta("back", func(): main_menu())
 	show_menu(pg)
 
 func intro_done() -> void:
@@ -636,6 +644,7 @@ func markers() -> Array:
 
 # ------------------------------------------------------------------ frame
 func _process(dt: float) -> void:
+	var began := Meter.now()
 	now += dt
 	match state:
 		"menu", "connect", "choose": _backdrop(dt)
@@ -643,19 +652,31 @@ func _process(dt: float) -> void:
 			if player.pos_ok:
 				player.step(dt)
 				cine.camera()
+				Meter.add("player", began)
+				var t := Meter.now()
 				view.render(dt, view.cam.position)
+				Meter.add("land", t)
+				t = Meter.now()
 				ents.step(dt)
+				Meter.add("people, animals, ships", t)
 				flows.step(dt)
-				for q in parts: q.step(dt)
+				for q: ClientPart in parts:
+					t = Meter.now()
+					q.step(dt)
+					Meter.add(q.tag, t)
 				ents.flyby.step(dt)
 				if news != "" and not cine.holds_player():
 					tell(news)
 					news = ""
 	held_light.step()
 	cine.step(dt)
+	var u := Meter.now()
 	ui.step(dt)
+	Meter.add("screens", u)
 	tuner.step(dt)
 	player.fx.sound(dt, state == "play")
+	Meter.add(Meter.WHOLE, began)
+	if Meter.turn() and Meter.print_it: print(Meter.line())
 
 var orbit := 0.0
 var look_id := "earth"

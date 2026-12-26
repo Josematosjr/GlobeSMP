@@ -1,6 +1,6 @@
 """The towns where people live: which shops they have and who lives there. Used by game/tools/folk/plan.py.
 wood: posts and tables. folk: which peoples, a doubled one is seen more often. suits: nobody goes out without a helmet.
-under: the town has a roof of its own, so stalls may stand below it."""
+under: the town has a roof of its own, so stalls may stand below it. level: the height of the street the market is on."""
 H, A, V, T, S, K = "humanid", "aelari", "vekran", "thoran", "syrith", "kaelor"
 TOWNS = {
     "earth_anse_colibri": dict(shops="tavern fisher cook tailor barber grocer", wood="palm", folk=[H, H, H, S, A]),
@@ -29,5 +29,5 @@ TOWNS = {
     "ashka_pillar_town": dict(shops="tavern gems smith cook tailor outfitter", wood="crimson", folk=[K, K, T, V], under=True),
     "ashka_the_foundry": dict(shops="smith miner mechanic cook", wood="crimson", folk=[K, T, T], under=True),
     "luna_tranquility_base": dict(shops="mechanic scholar cook outfitter", wood="birch", folk=[H, A, V, T], suits=True, under=True),
-    "luna_underlight": dict(shops="tavern barber tailor mechanic gems baker", wood="birch", folk=[H, V, T, S], suits=True, under=True),
+    "luna_underlight": dict(shops="tavern barber tailor mechanic gems baker", wood="birch", folk=[H, V, T, S], suits=True, under=True, level=69),
 }

@@ -33,6 +33,10 @@ static func run(ok: Callable) -> void:
 		["NVIDIA GeForce RTX 3060", "card", 15.9, 2, "low"], ["llvmpipe (LLVM 20.1.2, 256 bits)", "none", 15.9, 8, "low"], ["Something new", "built-in", 15.9, 8, "low"]]:
 		var got := Quality.guess(pc(q[0], q[1], q[2], q[3]))
 		ok.call("%s, %d GB, %d threads starts on %s" % [q[0], roundi(q[2]), q[3], q[4]], got == q[4], "" if got == q[4] else got)
+	for q in [["NVIDIA GeForce RTX 3060", "card", 15.9, 12, "medium"], ["NVIDIA GeForce GTX 1650", "card", 7.9, 8, "low"], ["Intel(R) UHD Graphics 620", "built-in", 7.8, 8, "low"]]:
+		var two := pc(q[0], q[1], q[2] / 2, q[3] / 2, Vector2i(960, 1080)) # what machine() says with --share 2
+		two.share = 2
+		ok.call("two games on %s start on %s" % [q[0], q[4]], Quality.guess(two) == q[4], Quality.guess(two))
 	for q in NAMES_AND_SCREENS:
 		var s := Quality.sharpness(q[0], q[1])
 		var px: float = q[1].x * q[1].y * s * s

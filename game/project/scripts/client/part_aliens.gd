@@ -308,6 +308,7 @@ func _body(a: AlienRound) -> Body:
 	b.yaw = a.yaw
 	add_child(b.node)
 	b.node.wear(look_of(a))
+	if town.has("suits"): b.node.set_gear("space_helmet", "space_suit", "oxygen_tank") # there is no air where they live
 	if a.doing() == "sell" and a.acts[0][9].is_empty(): b.node.stand_on("step")
 	if a.doing() == "drum": b.node.stand_on("drums")
 	if not a.card.is_empty(): b.label = _label(b.node, a.card.name)
