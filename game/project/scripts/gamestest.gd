@@ -10,6 +10,7 @@ var heard: Array = []
 var boards := {} ## what is told about tables close by, id -> the newest "set"
 var said: Array = [] ## and everything after it: [k, message]
 var rounds: Array = []
+var asked := "" ## the newest invitation to a game: other cards may come right behind it
 
 func _ready() -> void:
 	var Main := preload("res://scripts/main.gd")
@@ -38,6 +39,7 @@ func _ready() -> void:
 
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
+	if k == "alert" and str(d.id).begins_with("game:"): asked = d.id
 	if k == "welcome": P = {"b": d.b, "pos": d.pos, "seq": d.seq} # at once: a game can take them somewhere else right behind it
 	if k == "board":
 		if d.k == "set": boards[d.id] = d
@@ -60,11 +62,11 @@ func credits() -> int: return int(stats.get("credits", 0))
 ## Plays Orbit well enough, until it is over.
 func orbit(until := 100.0) -> bool:
 	var t := Time.get_ticks_msec()
-	var asked := 0
+	var last := 0
 	while phase() in [Games.COUNT, Games.PLAY] and Time.get_ticks_msec() - t < until * 1000:
 		await get_tree().process_frame
-		if now.get("turn", -1) != now.get("me", -2) or not now.last.is_empty() or Time.get_ticks_msec() - asked < 120: continue
-		asked = Time.get_ticks_msec()
+		if now.get("turn", -1) != now.get("me", -2) or not now.last.is_empty() or Time.get_ticks_msec() - last < 120: continue
+		last = Time.get_ticks_msec()
 		var o := Orbit.new()
 		o.rng = RandomNumberGenerator.new()
 		o.stack = facts.stack
@@ -112,9 +114,8 @@ func host() -> void: # Ann
 	ok("the bets are in the pot", await wait(func(): return credits() == had - 100) and rnd.pot == 200, "%d %d" % [credits(), rnd.pot])
 	ok("cards are dealt", await wait(func(): return now.has("hand"), 10) and now.hand.size() >= 6 and now.counts.size() == 4)
 	ok("nobody is told the cards of others", not now.has("hands"))
-	await wait(func(): return said.any(func(m): return m[0] == "now"), 20)
-	ok("the table shows how many cards everybody has, and no faces", said.any(func(m): return m[0] == "now" and m[1].d.has("counts")) and not said.any(func(m): return m[0] == "now" and (m[1].d.has("hand") or m[1].d.has("hands"))))
 	ok("the game comes to an end", await orbit())
+	ok("the table shows how many cards everybody has, and no faces", said.any(func(m): return m[0] == "now" and m[1].d.has("counts")) and not said.any(func(m): return m[0] == "now" and (m[1].d.has("hand") or m[1].d.has("hands"))))
 	var me: Array = rnd.results.filter(func(e): return e.name == "Ann")
 	await wait(func(): return credits() == had - 100 + int(me[0].won) + int(me[0].get("reward", 0)), 3)
 	ok("the winnings are right", credits() == had - 100 + int(me[0].won) + int(me[0].get("reward", 0)) and rnd.results.reduce(func(a, e): return a + int(e.won), 0) == 200, "%d of %d, %s" % [credits(), had, rnd.results])
@@ -125,9 +126,9 @@ func host() -> void: # Ann
 
 func guest() -> void: # Ben, at the same time
 	cmd("credits Ben 1000")
-	ok("everybody is asked to join", await wait(func(): return got.has("alert") and got.alert.title == "Orbit", 90))
+	ok("everybody is asked to join", await wait(func(): return asked != "", 90))
 	ok("whoever stands near sees the table before joining", await wait(func(): return boards.size() == 1, 3) and rnd.is_empty())
-	Net.act("news_answer", [got.get("alert", {}).get("id", ""), 0])
+	Net.act("news_answer", [asked, 0])
 	ok("yes means being in", await wait(func(): return phase() == Games.LOBBY))
 	await wait(func(): return rnd.stake == 100, 5)
 	await rest(1.0)
