@@ -58,6 +58,10 @@ class GlobeWorld : public godot::RefCounted {
 	std::unordered_set<uint64_t> asked;
 	std::unordered_map<uint64_t, std::unordered_map<uint32_t, uint16_t>> edits;
 	std::unordered_set<uint64_t> dirty_cols;
+	// Stored land that replaces the generator's result (see kept.h). It outlives unload(), like edits do.
+	using KeptPtr = std::shared_ptr<const std::vector<uint8_t>>;
+	std::unordered_map<uint64_t, KeptPtr> kept;
+	std::unordered_set<uint64_t> kept_late; // changed while the column was still being generated
 	std::deque<uint64_t> fluid;
 	std::unordered_set<uint64_t> fluid_set;
 
@@ -75,6 +79,11 @@ class GlobeWorld : public godot::RefCounted {
 
 	uint64_t ck(int cx, int cz) const { return uint64_t(uint32_t(imod(cx, gen->W / CS))) << 32 | uint32_t(cz); }
 	const Column *col(int x, int z) const;
+	KeptPtr find_kept(uint64_t k) const { auto it = kept.find(k); return it == kept.end() ? nullptr : it->second; }
+	static ColPtr make_base(const Generator &g, int cx, int cz, const KeptPtr &kp); // safe on worker threads
+	ColPtr base_column(int cx, int cz) const { return make_base(*gen, wrap_col(cx), cz, find_kept(ck(cx, cz))); }
+	ColPtr with_edits(const ColPtr &c, const std::unordered_map<uint32_t, uint16_t> &e) const;
+	int wrap_col(int cx) const { return imod(cx, gen->W / CS); }
 	int wrapx(int64_t x) const { return int(((x % gen->W) + gen->W) % gen->W); }
 	int64_t near_x(int64_t x, int64_t ref) const;
 	void mark(int x, int y, int z, int rad);
@@ -93,11 +102,12 @@ protected:
 public:
 	~GlobeWorld();
 	static void set_blocks(const godot::Array &defs);
-	static void set_save_ids(const godot::PackedInt32Array &to_save);
+	static void set_save_ids(const godot::PackedInt32Array &to_save, const godot::PackedInt32Array &also);
 	void configure(const godot::Dictionary &cfg);
 
 	int get_block(int64_t x, int y, int64_t z) const;
 	bool set_block(int64_t x, int y, int64_t z, int id);
+	godot::Vector3 current(int64_t x, int y, int64_t z) const;
 	void remote_block(int64_t x, int y, int64_t z, int id);
 	void set_edits(int cx, int cz, const godot::PackedInt32Array &pairs);
 	bool is_loaded(int64_t x, int64_t z) const;
@@ -110,6 +120,11 @@ public:
 	godot::PackedInt32Array get_edits(int cx, int cz, bool saved_ids) const;
 	int edit_count(int cx, int cz) const;
 	godot::PackedInt32Array take_dirty();
+	bool set_kept(int cx, int cz, const godot::PackedByteArray &bytes, bool saved_ids);
+	godot::PackedByteArray get_kept(int cx, int cz) const;
+	godot::PackedByteArray land(int cx, int cz) const;
+	static bool kept_ok(const godot::PackedByteArray &bytes);
+	static godot::String land_code();
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
@@ -143,6 +158,7 @@ public:
 	void close();
 	godot::Array query(const godot::String &sql, const godot::Array &args);
 	bool exec(const godot::String &sql);
+	bool in_transaction() const;
 	godot::String error() const { return err; }
 };
 

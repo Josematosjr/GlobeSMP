@@ -2,11 +2,11 @@ extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
 const PROTOCOL := 1
-const WORLDGEN := 1 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const WORLDGEN := 2 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.1.1"
 
 const WET := ["seaweed", "sea_lantern_weed"] ## plants that stand in water
-const PARTS := ["station", "ships", "characters", "ui", "places", "loot"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"]
 const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
 const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
@@ -227,8 +227,13 @@ func item_name(id: String) -> String:
 
 ## Builds the terrain generator for one planet or station.
 func make_world(planet: String) -> GlobeWorld:
-	var p: Dictionary = planets[planet_index[planet]]
 	var w := GlobeWorld.new()
+	w.configure(world_settings(planet))
+	return w
+
+## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
+func world_settings(planet: String) -> Dictionary:
+	var p: Dictionary = planets[planet_index[planet]]
 	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
 		"water": bid("water") if p.get("liquid") == "water" else 0, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice"),
@@ -267,8 +272,7 @@ func make_world(planet: String) -> GlobeWorld:
 	cfg.ores = ores
 	cfg.sites = sites[planet]
 	cfg.places = _built(planet)
-	w.configure(cfg)
-	return w
+	return cfg
 
 func biome_info(planet: String, i: int) -> Dictionary:
 	var b: Array = planets[planet_index[planet]].get("biomes", [])

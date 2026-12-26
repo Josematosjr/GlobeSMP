@@ -3,6 +3,7 @@ extends Node
 
 var view := View.new()
 var player := Player.new()
+var flows := FlowView.new()
 var ents := Ents.new()
 var ui := Ui.new()
 var cine := Cine.new()
@@ -45,6 +46,8 @@ func _ready() -> void:
 	add_child(view)
 	view.add_child(ents)
 	view.add_child(player)
+	view.add_child(flows)
+	flows.setup(self)
 	add_child(ui)
 	add_child(menu_layer)
 	add_child(cine)
@@ -56,6 +59,7 @@ func _ready() -> void:
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
+	Net.kept_land.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_kept(x, z, Land.unpack(d), false))
 	Net.column.connect(func(b, x, z, d): view.core(Data.planets[b].id).set_edits(x, z, d))
 	Net.connected.connect(_hello)
 	Net.failed.connect(_failed)
@@ -479,6 +483,7 @@ func _process(dt: float) -> void:
 				cine.camera()
 				view.render(dt, view.cam.position)
 				ents.step(dt)
+				flows.step(dt)
 	cine.step(dt)
 	ui.step(dt)
 	var fast := clampf(absf(player.speed) / 90.0, 0, 1) if player.veh != "" and state == "play" else 0.0

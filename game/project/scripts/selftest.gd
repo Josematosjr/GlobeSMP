@@ -68,6 +68,18 @@ func world() -> void:
 		var s: PackedInt32Array = Data.sites[p.id]
 		var wet := 0
 		for i in range(0, s.size(), 2): if w.height(s[i], s[i + 1]) <= Space.SEA: wet += 1
+		if s.size():
+			var holes := 0
+			for i in range(0, s.size(), 16):
+				for ax in range((s[i] - 30) >> 5, ((s[i] + 30) >> 5) + 1): for az in range((s[i + 1] - 30) >> 5, ((s[i + 1] + 30) >> 5) + 1): w.ensure(ax, az)
+				for k in 600:
+					var a := randf() * TAU
+					var r := randf() * 30.0
+					var hx := s[i] + int(cos(a) * r)
+					var hz := s[i + 1] + int(sin(a) * r)
+					var top := int(w.height(hx, hz))
+					if top > Space.SEA and w.get_block(hx, randi_range(5, top - 1), hz) == 0: holes += 1
+			ok("%s has no caves under crash sites" % p.id, holes == 0, "%d holes" % holes)
 		if s.size(): ok("%s crash sites are on land" % p.id, wet == 0, "%d sites, %d wet" % [s.size() / 2, wet])
 
 # ------------------------------------------------------------------ against a real server
@@ -125,6 +137,14 @@ func play() -> void:
 	var cz := int(P.pos[2]) >> 5
 	for i in range(-1, 2): for j in range(-1, 2): W.ensure(cx + i, cz + j)
 	ok("client and server agree on the ground", absf(maxi(W.top_y(int(P.pos[0]), int(P.pos[2])), 96) + 1 - P.pos[1]) < 0.01)
+	# a hole under protected ground, where nobody can dig
+	var home: Array = P.pos.duplicate()
+	got.erase("tp")
+	cmd("tp %f 60 %f" % [home[0] + 6, home[2]])
+	await wait(func(): return got.has("tp"))
+	got.erase("tp")
+	Net.act("climb", [])
+	ok("climbs out of a hole at the crash site", await wait(func(): return got.has("tp") and got.tp.pos[1] >= home[1] - 0.1 and Vector2(got.tp.pos[0] - home[0], got.tp.pos[2] - home[2]).length() < 2), str(got.get("tp", {}).get("pos")))
 	for i in 14:
 		stand(0.5, 0)
 		await rest(0.12)
