@@ -7,7 +7,7 @@ extends PlayerDrive
 const FIST := Vector3(-0.06, 0.07, -0.08) ## where the fist is, seen from the hand node
 const SHOULDER := Vector3(0.23, -0.07, 0.3) ## the arm comes from here, outside the picture, so its end never shows
 const SIZE := 0.58 ## of the arm compared to the body
-const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88} ## of tools in the own hand, others 0.9
+const BIG := {"pickaxe": 0.84, "axe": 0.84, "shears": 0.95, "sword": 1.0, "hammer": 0.74, "spade": 0.84, "saw": 0.86, "drill": 0.88, "hook": 0.6} ## of tools in the own hand, others 0.9
 
 var hand: Node3D
 var rig: HandRig
@@ -155,16 +155,16 @@ class HandRig extends Node3D:
 		var m := Avatar.held_mesh(id, 0.24)
 		var it: Dictionary = Data.item(id)
 		if kind == "bucket": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.9, 0.0)).scaled(Vector3.ONE * 0.85), Vector3(0, -0.02, 0))
-		elif kind == "camera": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.35, 0.0)).scaled(Vector3.ONE * 0.58), Vector3(0, 0.02, 0))
 		elif kind == "gun": m.transform = Transform3D(Basis.from_euler(Vector3(0.02, 0.05, 0.0)).scaled(Vector3.ONE * (0.68 if it.get("arm") == "cannon" else 0.8)), Vector3(0, 0.1, -0.02))
 		elif kind in ["bomb", "cell", "shield", "arrow"]: m.transform = Transform3D(Basis.from_euler({"shield": Vector3(0.1, 0.5, 0.1), "arrow": Vector3(-0.9, 0.4, 0.2)}.get(kind, Vector3(-0.15, 0.6, 0.1))).scaled(Vector3.ONE * (0.66 if kind in ["bomb", "cell"] else 0.8)), Vector3(0, 0.1, 0))
+		elif kind == "camera": m.transform = Transform3D(Basis.from_euler(Vector3(0.1, 0.35, 0.0)).scaled(Vector3.ONE * 0.58), Vector3(0, 0.02, 0))
 		elif kind in ToolArt.PACKS:
 			kind = "thing"
 			m.transform = Transform3D(Basis.from_euler(Vector3(0.15, 0.5, 0)) * Basis.from_scale(m.scale * 1.35), Vector3(-0.03, 0.2, -0.05))
 		elif kind != "": # upright in the fist, leaning ahead, seen a little from the side
 			var made: Array = ToolArt.MADE.get(id.get_slice("_", 0), ToolArt.MADE.iron)
 			streak = Color(made[1])
-			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "rod": Vector3(-0.95, 0.02, -0.04), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spade": Vector3(-0.4, 0.3, 0.16), "saw": Vector3(-0.95, 0.42, 0.2), "drill": Vector3(-1.2, 0.4, 0.12), "spear": Vector3(-0.62, 0.34, 0.12), "javelin": Vector3(-0.55, 0.34, 0.12), "dagger": Vector3(-0.62, 0.5, 0.22), "knife": Vector3(-0.62, 0.5, 0.22)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
+			lean = Basis.from_euler({"sword": Vector3(-0.5, 0.5, 0.22), "rod": Vector3(-0.95, 0.02, -0.04), "shears": Vector3(-0.5, 0.2, 0.12), "shovel": Vector3(-0.4, 0.3, 0.16), "spade": Vector3(-0.4, 0.3, 0.16), "saw": Vector3(-0.95, 0.42, 0.2), "drill": Vector3(-1.2, 0.4, 0.12), "hook": Vector3(-1.25, 0.3, 0.05), "spear": Vector3(-0.62, 0.34, 0.12), "javelin": Vector3(-0.55, 0.34, 0.12), "dagger": Vector3(-0.62, 0.5, 0.22), "knife": Vector3(-0.62, 0.5, 0.22)}.get(kind, Vector3(-0.3, 0.55, 0.14)))
 			var small := kind == "shears"
 			m.transform = Transform3D(lean.scaled(Vector3.ONE * BIG.get(kind, 0.9)), lean.y * (0.13 if small else 0.03))
 		elif m.mesh is BoxMesh:
@@ -365,7 +365,7 @@ func _setup_hold() -> void:
 	view.cam.add_child(hand_lamp)
 
 func _hand(dt: float) -> void:
-	hand.visible = veh == "" and third == 0 and not c.hide_ui and not hide_hand and lens == 1.0 and not busy_hands()
+	hand.visible = veh == "" and third == 0 and not c.hide_ui and not hide_hand and (zoom <= 1.0 or held().get("id", "") != "camera") and not busy_hands()
 	hand_lamp.visible = hand.visible
 	if not hand.visible: return
 	hand_lamp.light_energy = 0.02 if view.old_gpu else 0.08

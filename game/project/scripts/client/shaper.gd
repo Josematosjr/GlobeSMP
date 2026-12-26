@@ -20,6 +20,9 @@ var _e := PackedFloat32Array()
 var _b := PackedInt32Array()
 var _w := PackedFloat32Array()
 var _i := PackedInt32Array()
+var _extra := PackedInt32Array() ## triangles only seen from near
+var _stand := PackedInt32Array() ## triangles only seen from far away
+var only := 0 ## what is added now is seen 0 always, 1 only from near (a detail), 2 only from far away (something plain in its place), see mesh
 var _of := PackedInt32Array() ## which face a corner belongs to
 var faces: Array = [] ## [length, breadth, style, side, points along it, breadth direction, half breadth]
 var spots: Array = [] ## Rect2i of every face in the picture
@@ -30,7 +33,10 @@ static func at(x: float, y: float, z: float, hw: float, hh: float, b := 0, b2 :=
 	return [Vector3(x, y, z), hw, hh, b, b if b2 < 0 else b2, k]
 
 ## style: see Coat. o: xf Transform3D, bev share of rounding 0..1, caps "both|start|end|none", twin: bone distance of a
-## mirrored copy on the other side (-1 none), up: a fixed height direction for all rectangles, so that feet stand flat.
+## mirrored copy on the other side (-1 none), up: a fixed height direction for all rectangles, so that feet stand flat,
+## wing: for what reaches sideways, like fins: half width is then the depth of the fin and half height its thickness, at any slant;
+## wing 2: the depth is measured straight from front to back, so that the pieces of a broad wing meet without a gap,
+## skip: sides nobody can see, [RIGHT, BOTTOM ...], to save triangles.
 func loft(style: Dictionary, s: Array, o := {}) -> void:
 	var xf: Transform3D = o.get("xf", Transform3D.IDENTITY)
 	var bev: float = o.get("bev", 0.0)
@@ -44,7 +50,7 @@ func loft(style: Dictionary, s: Array, o := {}) -> void:
 		var d: Vector3 = (s[mini(i + 1, n - 1)][0] - s[maxi(i - 1, 0)][0]).normalized()
 		if o.has("up"): d = Vector3.RIGHT.cross(o.up).normalized() * (1.0 if d.dot(Vector3.RIGHT.cross(o.up)) > 0.0 else -1.0)
 		dir.append(d)
-		ups.append(o.up if o.has("up") else (d.cross(Vector3.RIGHT).normalized() if absf(d.x) < 0.9 else Vector3.UP))
+		ups.append((Vector3.UP - (d * d.y if o.wing == 1 else Vector3.ZERO)).normalized() if o.has("wing") else o.up if o.has("up") else (d.cross(Vector3.RIGHT).normalized() if absf(d.x) < 0.9 else Vector3.UP))
 		if i: run.append(run[i - 1] + s[i][0].distance_to(s[i - 1][0]))
 	var long: float = maxf(run[-1], 0.001)
 	var hw := 0.001
@@ -55,13 +61,17 @@ func loft(style: Dictionary, s: Array, o := {}) -> void:
 	var line := []
 	for q in s: line.append(xf * q[0])
 	var side: Array = [] # per ring: x direction
-	for i in n: side.append(ups[i].cross(dir[i]).normalized() if absf(dir[i].x) >= 0.9 else Vector3.RIGHT)
+	for i in n: side.append(Vector3.FORWARD * signf(dir[i].x) if o.get("wing", 0) == 2 else ups[i].cross(dir[i]).normalized() if absf(dir[i].x) >= 0.9 or o.has("wing") else Vector3.RIGHT)
+	var skip: Array = o.get("skip", [])
+	var ids := [-1, -1, -1, -1]
 	for f in 4: # right, left, top, bottom
+		if f in skip: continue
 		var sg := 1.0 if f in [RIGHT, TOP] else -1.0
 		var flat := f < 2
 		var ways := []
 		for i in n: ways.append((xf.basis * (ups[i] if flat else side[i])).normalized())
 		var id := _face([long, (hh if flat else hw) * 2.0, style, f, line, ways, hh if flat else hw, run])
+		ids[f] = id
 		var q := []
 		for i in n:
 			var h: float = s[i][2] if flat else s[i][1] # half breadth here
@@ -85,11 +95,11 @@ func loft(style: Dictionary, s: Array, o := {}) -> void:
 				if i: _quad(before, before + 1, c0 + 1, c0)
 				before = c0
 	if bev > 0.0: # really rounded edges between the four sides
-		var base := faces.size() - 4
 		for e in 4:
 			var sx := 1.0 if e < 2 else -1.0
 			var sy := 1.0 if e % 2 == 0 else -1.0
-			var id := base + (TOP if sy > 0 else BOTTOM)
+			var id: int = ids[TOP if sy > 0 else BOTTOM]
+			if id < 0: continue
 			for mirror in 2 if twin >= 0 else 1:
 				var before := 0
 				for i in n:
@@ -168,10 +178,13 @@ var first_twin := 0 ## bones below this number stay the same on both sides
 func _tri(a: int, b: int, c: int) -> void:
 	var g := (_v[b] - _v[a]).cross(_v[c] - _v[a])
 	if g.length_squared() < 1e-14: return
-	tris += 1
-	_i.append(a)
-	if g.dot(_n[a] + _n[b] + _n[c]) > 0.0: _i.append(c); _i.append(b)
-	else: _i.append(b); _i.append(c)
+	if only < 2: tris += 1
+	var turned := g.dot(_n[a] + _n[b] + _n[c]) > 0.0
+	var q := [a, c, b] if turned else [a, b, c]
+	match only:
+		1: _extra.append_array(q)
+		2: _stand.append_array(q)
+		_: _i.append_array(q)
 func _quad(a: int, b: int, c: int, d: int) -> void:
 	_tri(a, b, c)
 	_tri(a, c, d)
@@ -220,13 +233,19 @@ func arrays(bones := true) -> Array:
 	a[Mesh.ARRAY_TEX_UV] = _u
 	a[Mesh.ARRAY_COLOR] = _c
 	a[Mesh.ARRAY_CUSTOM0] = _e
-	a[Mesh.ARRAY_INDEX] = _i
+	a[Mesh.ARRAY_INDEX] = _i + _extra
 	if bones:
 		a[Mesh.ARRAY_BONES] = _b
 		a[Mesh.ARRAY_WEIGHTS] = _w
 	return a
 
-static func mesh(a: Array) -> ArrayMesh:
+## The triangles that stay when it is far away, or {} if there are no details. For mesh().
+func plain() -> Dictionary: return {px * 0.8: _i + _stand} if _extra or _stand else {}
+func far_tris() -> int: return (_i.size() + _stand.size()) / 3 ## what is left of it far away
+
+## less: from plain(). The engine itself changes to it once a dot of the shape is smaller than a dot on the screen: about 35 blocks
+## away for a cow and 130 for a whale, sooner on a small screen. Same corners, same picture, still one draw.
+static func mesh(a: Array, less := {}) -> ArrayMesh:
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], less, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return m

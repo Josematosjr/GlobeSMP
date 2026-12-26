@@ -1,0 +1,35 @@
+# Eve does nothing until she is asked, answers with a key, a controller and the mouse, and is let go in the end. Run by tools/test_idle.sh.
+until c.state in ['choose','story']
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd tutorial skip
+until c.part('idle').layer == null
+until c.part('idle').layer != null
+gd print(['FAIL','ok  '][int(c.part('idle').layer != null and c.part('idle').until - c.now > 3.0)], ' the question is on the screen')
+key H
+until c.part('idle').layer == null
+gd print(['FAIL','ok  '][int(c.part('idle').layer == null and c.state == 'play')], ' a key answers it')
+until c.part('idle').layer != null
+pad x
+until c.part('idle').layer == null
+gd print(['FAIL','ok  '][int(c.part('idle').layer == null and c.state == 'play')], ' a controller answers it')
+gd c.ui.open('pause')
+until c.part('idle').layer != null
+gd print(['FAIL','ok  '][int(c.part('idle').layer != null and c.ui.name_ == 'pause' and c.part('idle').layer.layer > c.menu_layer.layer)], ' it stands above an open menu')
+nudge 4 0
+nudge -4 1
+nudge 3 -1
+gd print(['FAIL','ok  '][int(c.part('idle').layer != null)], ' a mouse that trembles is nobody')
+nudge 30 0
+until c.part('idle').layer == null
+gd print(['FAIL','ok  '][int(c.part('idle').layer == null and c.state == 'play')], ' the mouse answers it')
+until c.state == 'menu'
+gd print(['FAIL','ok  '][int(c.state == 'menu' and str(c.menu.get_child(c.menu.get_child_count() - 1).get_child(0).text).begins_with('You were away'))], ' nobody answers: back in the menu, with the reason')
+gd c.join(c.address)
+until c.playing()
+gd print(['FAIL','ok  '][int(c.playing())], ' and back in the world with one press')

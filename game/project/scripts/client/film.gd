@@ -213,6 +213,12 @@ func _ready() -> void:
 				var t := Time.get_ticks_usec()
 				for i in 200: f.call(rest.get_extension(), float(a[1]))
 				print("takes %s: %.1f microseconds" % [a[2], (Time.get_ticks_usec() - t) / 200.0])
+			"nudge": # nudge 30 0: the mouse moves this many pixels, as a hand does it
+				var e := InputEventMouseMotion.new()
+				e.relative = Vector2(float(a[1]), float(a[2]))
+				e.screen_relative = e.relative
+				Input.parse_input_event(e)
+				await get_tree().process_frame
 			"point", "click", "wheel": # the mouse on a screen of 1280 by 720: point 640 300 | click 640 300 | wheel 640 300 5
 				var to := Vector2(float(a[1]), float(a[2]))
 				var e := InputEventMouseMotion.new()
