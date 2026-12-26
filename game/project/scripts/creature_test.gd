@@ -71,6 +71,7 @@ func man(i: int, dx := 0.0, dz := 0.0) -> Dictionary:
 	return p
 func put(kind: String, dx: float, dz: float, o := {}) -> int: return life.spawn(kind, b, [float(X + dx), Y + 1.0, float(Z + dz)], o)
 func wild(kind: String, dx: float, dz: float) -> int: return life._add(b, Data.animals.find(Data.animal_by_id[kind]), X + dx, Y + 1.0, Z + dz)
+func put_wild(i: int) -> int: return wild("t_hunter", 5.0 * cos(i * 1.2), 5.0 * sin(i * 1.2))
 func beast(id: int) -> Dictionary: return s.beasts[b].get(id, {})
 func far(id: int, p: Dictionary) -> float: return Vector2(beast(id).x - p.pos[0], beast(id).z - p.pos[2]).length()
 func count(p: Dictionary, item: String) -> int: return p.inv.reduce(func(n, q): return n + (q[1] if q and q[0] == item else 0), 0)
@@ -237,6 +238,16 @@ func _all() -> void:
 	ok.call("a stunned one stands still", beast(id).x == at[0] and beast(id).z == at[1])
 	life.remove(b, id)
 	ok.call("and it can be taken away", beast(id).is_empty())
+	clean()
+	p = man(1)
+	for i in 5: put_wild(i)
+	var took := [0.0]
+	var last := [20.0]
+	run_(10, Callable(), func():
+		took[0] += maxf(0.0, last[0] - p.hp)
+		p.hp = 20.0
+		last[0] = 20.0)
+	ok.call("a group leaves room to breathe", took[0] > 5.0 and took[0] < 36.0, "%.0f health in 10 seconds from 5 of them" % took[0])
 	clean()
 	# --- how many
 	Data.animal_by_id.t_hunter.biomes = ["*"]

@@ -5,6 +5,7 @@ class_name MonsterMoves
 static func move(n: Beast, dt: float, see: Variant, climb: float) -> void:
 	match n.plan:
 		"shade": _shade(n, dt, see)
+		"undead": _undead(n, dt, see)
 		"bug": _bug(n, dt)
 		"croc": _croc(n, dt, climb)
 		"bat": _bat(n, dt, see, climb)
@@ -77,6 +78,52 @@ static func _shade(n: Beast, dt: float, see: Variant) -> void:
 			continue
 		_r(n, MonsterShapes.H_ARM + i, sin(p + i * PI) * 0.5 * on - 0.25 - 0.7 * fast - up - down, 0, sg * (0.16 + 0.03 * breath + 0.3 * w))
 		_r(n, MonsterShapes.H_HAND + i, -0.45 - 0.35 * fast - 0.3 * w + n._flop.x * 0.2, 0, 0)
+	n._eyes(MonsterShapes.H_EYES)
+
+## Zombies drag one leg and hold their arms out. Skeletons walk upright, carry the bow low and draw it before a shot.
+static func _undead(n: Beast, dt: float, see: Variant) -> void:
+	var leg: float = n.sh.info.leg
+	var on := clampf(n.go / 0.5, 0.0, 1.0)
+	var fast := smoothstep(2.0, 3.6, n.go)
+	n._look_at(dt, see, 1.0 - on)
+	var was := n.phase
+	n.phase = fposmod(n.phase + dt * n.go / (leg * 2.7), 1.0)
+	var p := n.phase * TAU
+	var breath := sin(n.time * 1.3 + n.id)
+	var w := smoothstep(0.0, 1.0, n.wind)
+	var swipe := n.blow
+	var stiff := 0.6 if n.sh.info.stiff else 1.0
+	var bow: bool = n.sh.info.bow
+	var limp := 0.0 if bow else 0.35
+	n.skel.set_bone_pose_position(0, n.sh.rest[0] + Vector3(sin(p) * 0.04 * on, absf(sin(p)) * 0.05 * on - (0.03 + limp * 0.05) * on, 0))
+	_r(n, MonsterShapes.H_HIP, 0.06 * on + 0.1 * fast, sin(p) * 0.14 * on, sin(p) * (0.04 + limp * 0.2) * on)
+	for i in 2:
+		var q := p + i * PI
+		var drag := 1.0 - limp * 1.4 * i
+		_r(n, MonsterShapes.H_LEG + i, -sin(q) * 0.65 * drag * stiff * on, 0, 0)
+		_r(n, MonsterShapes.H_SHIN + i, maxf(0.0, cos(q)) * 0.9 * drag * stiff * on + 0.04)
+		if on > 0.5 and n._beat(was, 0.25 + i * 0.5): n._step(n.sh.rest[MonsterShapes.H_LEG + i].x, 0.2, 0.5)
+	n._flop = Beast.spring(n._flop, sin(p) * 0.4 * on, 10.0, 0.35, dt)
+	if bow:
+		var draw := w if n.act == "spit" else 0.0
+		var up := clampf(draw * 2.5, 0.0, 1.0) # the bow comes up first, then the string goes back
+		if n.act == "spit": up = maxf(up, clampf(swipe * 2.0, 0.0, 1.0))
+		_r(n, MonsterShapes.H_CHEST, 0.04 + breath * 0.02, -sin(p) * 0.15 * on + 0.65 * up, 0)
+		_r(n, MonsterShapes.H_HEAD, -n._gaze.y * 0.6, n._gaze.x * 0.8 - 0.6 * up, sin(n.time * 0.7 + n.id) * 0.05)
+		_r(n, MonsterShapes.H_ARML, lerpf(sin(p) * 0.35 * on - 0.12, -1.5, up), lerpf(0.0, -0.65, up), -0.1)
+		_r(n, MonsterShapes.H_HANDL, lerpf(-0.25, 0.0, up), 0, 0)
+		var hit := swipe if n.act != "spit" else 0.0
+		var lift := w if n.act != "spit" else 0.0
+		_r(n, MonsterShapes.H_ARM, lerpf(-sin(p) * 0.45 * on - 0.1, -1.45 + 0.5 * draw, up) - lift * 2.2 - hit * 1.2, lerpf(0.0, -0.9 + 0.7 * draw, up), 0.1)
+		_r(n, MonsterShapes.H_HAND, lerpf(-0.3, -0.2 - 1.9 * draw, up) - 0.3 * lift, 0, 0)
+	else:
+		var reach := 0.75 + 0.35 * fast + (0.25 if n.angry else 0.0) # further out the closer it is to somebody
+		_r(n, MonsterShapes.H_CHEST, 0.16 + 0.1 * fast + breath * 0.02 - 0.3 * w + 0.4 * swipe, -sin(p) * 0.16 * on, sin(p) * 0.06 * on)
+		_r(n, MonsterShapes.H_HEAD, -0.1 - n._gaze.y * 0.5 + 0.15 * sin(p) * on * limp, n._gaze.x * 0.7, 0.16 + sin(n.time * 0.8 + n.id) * 0.07 + n._flop.x * 0.1)
+		for i in 2:
+			var sg := 1.0 - 2.0 * i
+			_r(n, MonsterShapes.H_ARM + i, -reach - 0.12 * sin(p * 2.0 + i * 2.0) * on - 0.1 * i + 0.08 * breath * sg - 1.1 * w + 0.9 * swipe, 0, sg * (0.05 - 0.12 * swipe))
+			_r(n, MonsterShapes.H_HAND + i, -0.25 - 0.25 * i + n._flop.x * 0.2 - 0.3 * w, 0, 0)
 	n._eyes(MonsterShapes.H_EYES)
 
 static func _bug(n: Beast, dt: float) -> void:

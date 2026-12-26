@@ -1,5 +1,5 @@
 {"recipes": [
-	{"id": "white_dye_from_fang", "station": "crafting_table", "time": 0, "out": {"item": "white_dye", "count": 1}, "in": [{"item": "fang", "count": 1}]},
+	{"id": "white_dye_from_bone", "station": "crafting_table", "time": 0, "out": {"item": "white_dye", "count": 2}, "in": [{"item": "old_bone", "count": 1}]},
 	{"id": "seal_from_shell", "station": "crafting_table", "time": 0, "out": {"item": "seal", "count": 1}, "in": [{"item": "shell_plate", "count": 2}]},
 	{"id": "fuel_cell_from_shard", "station": "crafting_table", "time": 0, "out": {"item": "fuel_cell", "count": 1}, "in": [{"item": "dark_shard", "count": 2}, {"item": "copper_ingot", "count": 1}]},
 	{"id": "circuit_from_core", "station": "crafting_table", "time": 0, "out": {"item": "circuit", "count": 2}, "in": [{"item": "golem_core", "count": 1}, {"item": "wiring", "count": 1}, {"item": "glass", "count": 1}]},

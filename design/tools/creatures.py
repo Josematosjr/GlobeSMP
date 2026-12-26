@@ -3,7 +3,7 @@
 Usage: creatures.py     writes game/project/data/{animals,items,recipes}.creatures.json. Then, after a new item:
 make_items.py --part creatures (pictures: creatures_art.py). What the fields mean: CONTRACTS.md section 6, "Creatures".
 Peaceful animals are in build_data.py; a line here with one of their ids only adds to it."""
-import json, os
+import glob, json, os
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "game/project/data")
 E,O,L,A,M='earth','oruna','luna','ashka','mirel'
 R=[]
@@ -39,6 +39,8 @@ c("cave_crawler","Cave Crawler",E,body="bug",colors=["#675e78","#8f7c8c","#ff5a3
 c("shade","Shade",E,body="shade",colors=["#51467a","#3a3158","#c070ff","#7a68a4"],size=[0.9,2.1,0.9],speed=2.2,run=3.7,health=20,temper="hunter",group="night",biomes=ALL_E,fades=True,sight=18,weight=1.3,attacks=[at("bite",hit=3,range=[0.0,1.6],around=1.1),at("sweep",hit=3,range=[0.0,1.4],around=2.0,wind=0.8)])
 c("gloom_caster","Gloom Caster",E,body="caster",colors=["#5a4690","#3f3166","#d07cff","#e4d4f4"],size=[0.9,2.4,0.9],speed=2.0,run=3.0,health=16,temper="hunter",group="night",biomes=ALL_E,fades=True,sight=20,ring=8,weight=0.4,attacks=[at("spit",hit=3,shot="gloom_orb"),at("bite",hit=2,range=[0.0,1.4])])
 c("dusk_golem","Dusk Golem",E,like="golem",variant_of="golem",colors=["#5a5272","#443d58","#b85cff","#443d58"],glare="#d08cff",size=[1.8,2.5,2.6],speed=1.6,run=2.9,health=60,temper="hunter",group="night",biomes=ALL_E,fades=True,sight=16,weight=0.3,attacks=[at("slam",hit=6),at("bite",hit=4),at("charge",hit=5,range=[5.0,12.0],fast=7.5)])
+c("zombie","Zombie",E,body="zombie",wear="",colors=["#8fae6a","#5a7fa8","#ffe08a","#4a4a62"],size=[0.9,1.95,0.9],speed=1.5,run=2.9,health=20,temper="hunter",group="night",biomes=ALL_E,fades=True,sight=16,pack=[2,3],weight=1.6,attacks=[at("bite",hit=2.5,range=[0.0,1.2],around=0.9,wind=0.6)])
+c("skeleton","Skeleton",E,body="skeleton",wear="rags",colors=["#e6dfcc","#6a4038","#ffb84a","#7a5232"],size=[0.8,1.95,0.8],speed=2.0,run=3.3,health=14,temper="hunter",group="night",biomes=ALL_E,fades=True,sight=20,ring=9,pack=[1,2],weight=1.1,attacks=[at("spit",hit=3,shot="arrow",fast=30.0,wind=1.0,rest=2.0),at("bite",hit=2,range=[0.0,1.4])])
 # --- Oruna
 OD=['rust_desert','glass_desert','redstone_mountains','copper_highlands','mesa_lands','hex_barrens','sulfur_basin','ember_fields','salt_shore']
 OF=['amber_plains','goldleaf_forest','violet_highlands','domelands','bloom_thicket','crimson_grove','pale_forest','mushroom_forest','glassleaf_wood','lantern_meadow','blue_moss','blackwood','petrified_forest','sky_isles']
@@ -52,13 +54,18 @@ c("rift_scorpion","Rift Scorpion",O,body="scorpion",colors=["#8c3f4a","#4a2a44",
 c("screecher","Screecher",O,body="bat",habitat="air",colors=["#4a4a8c","#8a6ac0","#ffb03c","#f4ead8"],size=[1.9,0.9,1.1],speed=3.4,run=5.0,health=8,temper="hunter",group="night",biomes=OF+OX,sight=20,ring=5,weight=0.8,pack=[1,2],attacks=[at("lunge",hit=3,range=[2.0,9.0],high=0.0,fast=11.0,wind=0.7)])
 c("hollow_shade","Hollow Shade",O,body="shade",colors=["#38607c","#284860","#4cf4ff","#5a90a2"],size=[0.9,2.2,0.9],speed=2.2,run=3.7,health=20,temper="hunter",group="night",biomes=ALL_O,fades=True,sight=18,weight=0.9,attacks=[at("bite",hit=3,range=[0.0,1.6],around=1.1),at("sweep",hit=3,range=[0.0,1.4],around=2.0,wind=0.8)])
 c("glimmer_crawler","Glimmer Crawler",O,body="bug",colors=["#2f6a78","#6f4a90","#8dff6a","#e8e0b8"],size=[1.4,0.9,1.4],speed=2.6,run=4.2,health=13,temper="hunter",group="cave",biomes=["*"],climb=2,sight=14,weight=1.0,attacks=[at("lunge",hit=3,range=[2.0,5.0],high=0.9),at("bite",hit=2)])
+c("bloomwalker","Bloomwalker",O,body="zombie",wear="bloom",colors=["#7a9aa8","#8a5a9c","#ff8ad0","#3f4a6c"],size=[0.9,1.95,0.9],speed=1.5,run=2.9,health=22,temper="hunter",group="night",biomes=ALL_O,fades=True,sight=16,pack=[2,3],weight=1.4,attacks=[at("bite",hit=2.5,range=[0.0,1.2],around=0.9,wind=0.6,effect=["poison",3.0])])
+c("prism_skeleton","Prism Skeleton",O,body="skeleton",wear="crystal",colors=["#cfc0ea","#5a4a8c","#5ff0ff","#6a5aa8"],size=[0.8,1.95,0.8],speed=2.0,run=3.3,health=15,temper="hunter",group="night",biomes=ALL_O,fades=True,sight=20,ring=9,pack=[1,2],weight=1.0,attacks=[at("spit",hit=3,shot="prism_shard",fast=28.0,wind=1.0,rest=2.0),at("bite",hit=2,range=[0.0,1.4])])
 # --- moons
+c("hollow_suit","Hollow Suit",L,body="zombie",wear="suit",colors=["#9aa0b4","#e4e6ee","#7fe8ff","#d8703a"],size=[1.0,2.05,1.0],speed=1.5,run=2.8,health=24,temper="hunter",group="night",biomes=["*"],sight=16,pack=[1,3],weight=1.2,attacks=[at("bite",hit=2.5,range=[0.0,1.2],around=0.9,wind=0.6)])
+c("char_skeleton","Charred Skeleton",A,body="skeleton",wear="char",colors=["#6a5a58","#2c2226","#ff7a22","#4a3230"],size=[0.8,1.95,0.8],speed=2.0,run=3.3,health=16,temper="hunter",group="night",biomes=["*"],sight=20,ring=9,pack=[1,2],weight=1.0,attacks=[at("spit",hit=3,shot="ember",fast=20.0,wind=1.0,rest=2.2),at("bite",hit=2,range=[0.0,1.4])])
+c("frozen_walker","Frozen Walker",M,body="zombie",wear="frost",colors=["#9cc4d8","#4f6f9c","#c8f8ff","#3f5478"],size=[0.9,1.95,0.9],speed=1.4,run=2.7,health=24,temper="hunter",group="night",biomes=["*"],sight=16,pack=[1,3],weight=1.2,attacks=[at("bite",hit=2.5,range=[0.0,1.2],around=0.9,wind=0.6,effect=["slow",2.0])])
 c("dust_crawler","Dust Crawler",L,body="bug",colors=["#a9a8b4","#77768a","#5cc8ff","#4a4a58"],size=[1.5,0.95,1.5],speed=2.4,run=4.0,health=14,temper="hunter",group="night",biomes=["*"],climb=2,sight=14,weight=1.0,pack=[1,2],attacks=[at("lunge",hit=3,range=[2.0,5.0],high=1.6),at("bite",hit=2)])
 c("pale_caster","Pale Caster",L,body="caster",colors=["#b4b8cc","#7c809c","#7fe8ff","#f2f4ff"],size=[0.9,2.4,0.9],speed=2.0,run=3.0,health=18,temper="hunter",group="night",biomes=["*"],sight=20,ring=8,weight=0.5,attacks=[at("spit",hit=3,shot="gloom_orb"),at("bite",hit=2,range=[0.0,1.4])])
 c("ash_crawler","Ash Crawler",A,body="bug",colors=["#6a4c4c","#8f5a48","#ffb03c","#f0d8b8"],size=[1.4,0.9,1.4],speed=2.6,run=4.2,health=14,temper="hunter",group="cave",biomes=["*"],climb=2,sight=14,weight=1.0,attacks=[at("lunge",hit=3,range=[2.0,5.0],high=0.9),at("bite",hit=2)])
 c("moon_golem","Moon Golem",L,like="golem",variant_of="golem",colors=["#c3c2cc","#8f8e9e","#7fe0ff","#8f8e9e"],glare="#c8f6ff",size=[1.8,2.4,2.6],speed=1.5,run=3.0,health=55,temper="proud",group="day",biomes=["*"],space=8,patience=2.6,sight=18,weight=1.0,attacks=[at("slam",hit=6),at("charge",hit=5,range=[5.0,12.0],fast=7.5)])
-c("cinder_hound","Cinder Hound",A,like="hound",variant_of="wolf",colors=["#5c4a52","#43343c","#ff7a22","#f6e6d2"],glare="#ffb03c",size=[0.75,1.15,1.6],speed=3.0,run=4.8,health=12,temper="hunter",group="night",biomes=["*"],sight=18,weight=1.0,pack=[2,3],attacks=[at("lunge",hit=3),at("bite",hit=2,effect=["burning",2.0])])
-c("magma_golem","Magma Golem",A,like="golem",variant_of="golem",colors=["#66504f","#4a3a3c","#ff6a1c","#4a3a3c"],glare="#ffd06a",size=[1.8,2.4,2.6],speed=1.5,run=3.0,health=60,temper="proud",group="day",biomes=["*"],space=8,patience=2.6,sight=18,weight=1.0,attacks=[at("slam",hit=6,effect=["burning",2.0]),at("bite",hit=4)])
+c("cinder_hound","Cinder Hound",A,like="hound",variant_of="wolf",colors=["#5c4a52","#43343c","#ff7a22","#f6e6d2"],glare="#ffb03c",size=[0.75,1.15,1.6],speed=3.0,run=4.8,health=12,temper="hunter",group="night",biomes=["*"],sight=18,weight=1.0,pack=[2,3],attacks=[at("lunge",hit=3),at("bite",hit=2,effect=["burn",2.0])])
+c("magma_golem","Magma Golem",A,like="golem",variant_of="golem",colors=["#66504f","#4a3a3c","#ff6a1c","#4a3a3c"],glare="#ffd06a",size=[1.8,2.4,2.6],speed=1.5,run=3.0,health=60,temper="proud",group="day",biomes=["*"],space=8,patience=2.6,sight=18,weight=1.0,attacks=[at("slam",hit=6,effect=["burn",2.0]),at("bite",hit=4)])
 c("frost_stalker","Frost Stalker",M,like="panther",variant_of="jaguar",colors=["#e4eef8","#9cc8ec","#ffffff","#5a7898"],glare="#38b8ff",size=[0.95,1.15,2.0],speed=3.0,run=4.9,health=16,temper="hunter",group="night",biomes=["*"],sight=18,weight=1.0,attacks=[at("lunge",hit=4,effect=["slow",2.0]),at("bite",hit=3)])
 c("rime_crawler","Rime Crawler",M,body="bug",colors=["#8fb8d8","#5a7ea8","#b8f4ff","#f4faff"],size=[1.4,0.9,1.4],speed=2.4,run=4.0,health=14,temper="hunter",group="cave",biomes=["*"],climb=2,sight=14,weight=1.0,attacks=[at("lunge",hit=3,range=[2.0,5.0],high=0.9),at("bite",hit=2)])
 # --- the sea of Earth
@@ -77,20 +84,24 @@ c("abyss_serpent","Abyss Serpent",O,body="serpent",habitat="water",colors=["#3a2
 c("tide_crab","Giant Tide Crab",O,body="crab",habitat="land",variant_of="glass_crab",colors=["#c8483c","#ffd9a0","#7a2f3c"],size=[3.4,2.4,2.8],speed=1.6,run=3.2,health=70,temper="proud",group="day",biomes=['salt_shore'],space=8,patience=2.6,sight=16,weight=1.0,attacks=[at("slam",hit=6),at("bite",hit=4,around=1.4)])
 
 # --- what they leave behind: few things, each worth selling and each a second way to something that is needed anyway
+ARROWS = any('"id": "arrow"' in t or '"id":"arrow"' in t for t in (open(f).read() for f in glob.glob(f"{OUT}/items*.json"))) # they come with the bows of the combat part
 I = [dict(id=i, name=n, color=c, icon="gem", stack=99, info=t) for i, n, c, t in (
-    ("fang", "Fang", "#f0e4c8", "From beasts with a bite. Grinds down to white dye."),
+    ("fang", "Fang", "#f0e4c8", "From beasts with a bite. Good tips for arrows." if ARROWS else "From beasts with a bite. Traders buy it."),
     ("shell_plate", "Shell Plate", "#a8683c", "From crawlers, scorpions and crabs. Makes seals without rubber."),
     ("dark_shard", "Dark Shard", "#8a4dd8", "Left by creatures of the night. Burns well in fuel cells."),
     ("golem_core", "Golem Core", "#4fd8e8", "The heart of a golem. Makes circuits without gold."),
+    ("old_bone", "Old Bone", "#e6dfcc", "From skeletons. Grinds down to white dye."),
     ("pearl", "Pearl", "#f2e6f4", "From the deep. Traders pay well for it."),
     ("great_scale", "Great Scale", "#3f6cae", "From the giants of the sea. Strong enough for a heat shield."))]
 def r(id, out, n, *inp): return dict(id=id, station="crafting_table", time=0, out=dict(item=out, count=n), **{"in": [dict(item=a, count=c_) for a, c_ in inp]})
-X = [r("white_dye_from_fang", "white_dye", 1, ("fang", 1)), r("seal_from_shell", "seal", 1, ("shell_plate", 2)), r("fuel_cell_from_shard", "fuel_cell", 1, ("dark_shard", 2), ("copper_ingot", 1)),
+X = [r("white_dye_from_bone", "white_dye", 2, ("old_bone", 1)), r("arrow_from_fang", "arrow", 6, ("fang", 1), ("stick", 1)), r("seal_from_shell", "seal", 1, ("shell_plate", 2)), r("fuel_cell_from_shard", "fuel_cell", 1, ("dark_shard", 2), ("copper_ingot", 1)),
      r("circuit_from_core", "circuit", 2, ("golem_core", 1), ("wiring", 1), ("glass", 1)), r("heat_shield_from_scale", "heat_shield", 1, ("great_scale", 2))]
 MEAT, HIDE = drop("raw_meat", 1, 2), drop("leather", 1, None, .6)
 FANG, FANGS = drop("fang", 1, None, .5), drop("fang", 1, 2)
 SHELL, SHARD, CORE = drop("shell_plate", 1, 2, .8), drop("dark_shard", 1, 2, .8), drop("golem_core")
-LEAVES = dict(night_panther=[FANG, HIDE], horned_brute=[drop("raw_meat", 2, 4), drop("leather", 1, 3)], crocodile=[MEAT, drop("leather", 1, 2), FANG], dune_scorpion=[SHELL], cave_crawler=[SHELL], shade=[SHARD], gloom_caster=[SHARD], dusk_golem=[drop("dark_shard", 2, 4), CORE],
+CLOTH, OLD = drop("wool", 1, None, .4), drop("old_bone", 1, 2, .8)
+LEAVES = dict(zombie=[CLOTH, drop("bread", 1, None, .2)], skeleton=[OLD, drop("arrow", 1, 3, .7) if ARROWS else drop("stick", 1, 2, .5)], bloomwalker=[CLOTH, drop("red_mushroom", 1, 2, .5)], prism_skeleton=[OLD, drop("crystal_shard", 1, None, .5)], hollow_suit=[drop("wiring", 1, None, .5), drop("oxygen_tank", 1, None, .04)], char_skeleton=[OLD, drop("charcoal", 1, 2, .6)], frozen_walker=[CLOTH, drop("frostglass", 1, None, .3)],
+    night_panther=[FANG, HIDE], horned_brute=[drop("raw_meat", 2, 4), drop("leather", 1, 3)], crocodile=[MEAT, drop("leather", 1, 2), FANG], dune_scorpion=[SHELL], cave_crawler=[SHELL], shade=[SHARD], gloom_caster=[SHARD], dusk_golem=[drop("dark_shard", 2, 4), CORE],
     thorn_stalker=[FANG, HIDE], shardback=[drop("crystal_shard", 1, 3), CORE], marsh_lurker=[MEAT, drop("leather", 1, 2), FANG], rift_scorpion=[SHELL], screecher=[FANG], hollow_shade=[SHARD], glimmer_crawler=[SHELL],
     dust_crawler=[SHELL], pale_caster=[SHARD], ash_crawler=[SHELL], moon_golem=[CORE], cinder_hound=[FANG, drop("emberstone", 1, None, .5)], magma_golem=[CORE, drop("emberstone", 1, 3)], frost_stalker=[FANG, HIDE], rime_crawler=[SHELL],
     needlefin=[drop("raw_fish")], great_shark=[drop("raw_fish", 2, 3), FANGS], reef_octopus=[drop("raw_fish", 1, 2), drop("pearl", 1, None, .25)], emberfin=[drop("raw_fish")], stinger_jelly=[drop("pearl", 1, None, .15)], volt_eel=[drop("raw_fish", 1, 2), drop("pearl", 1, None, .25)],
@@ -98,6 +109,9 @@ LEAVES = dict(night_panther=[FANG, HIDE], horned_brute=[drop("raw_meat", 2, 4), 
 for x in R:
     if x["id"] in LEAVES: x["drops"] = LEAVES.pop(x["id"])
 assert not LEAVES, LEAVES
+if not ARROWS: X = [x for x in X if x["out"]["item"] != "arrow"]
 for f, l in (("animals", R), ("items", I), ("recipes", X)):
     open(f"{OUT}/{f}.creatures.json", "w").write('{"%s": [\n' % f + ",\n".join("\t" + json.dumps(x) for x in l) + "\n]}\n")
+VALUE = dict(fang=5, old_bone=3, shell_plate=6, dark_shard=8, golem_core=32, pearl=28, great_scale=64)
+json.dump({"values": VALUE}, open(f"{OUT}/trade.creatures.json", "w"))
 print(len(R), "creatures", len(I), "items", len(X), "recipes")
