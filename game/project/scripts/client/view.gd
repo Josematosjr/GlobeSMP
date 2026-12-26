@@ -273,7 +273,7 @@ func render(dt: float, eye: Vector3) -> void:
 			_bend(here(), Vector4(pl.radius, sin(f), cos(f), bend_t), eye, Transform3D(Basis(), Vector3(eye.x, 0, eye.z)))
 		var near := eye.y < 620.0
 		here().poll()
-		here().set_camera(cam.get_frustum(), detail.lod, detail.deep)
+		here().set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
 		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000), near, 2500)
 		if not near: near_r = 0.0
 		near_gap = here().near_columns() if near else 0
@@ -294,7 +294,7 @@ func render(dt: float, eye: Vector3) -> void:
 			var f := Space.lat(p, fl[2])
 			var foot := Space.to_space(p, fl[0], 0.0, fl[2], time)
 			_bend(w, Vector4(p.radius, sin(f), cos(f), 1.0), an, Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so)))
-			w.set_camera(cam.get_frustum(), detail.lod, detail.deep)
+			w.set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
 			w.poll()
 			w.update_view(an, radius, 30000.0, false, 2500)
 			near_r = 0.0

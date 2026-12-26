@@ -112,13 +112,14 @@ void GlobeWorld::set_origin(int64_t x, int64_t z) {
 	ox = x; oz = z;
 	force_place = lod_stale = true;
 }
-void GlobeWorld::set_camera(const Array &f, float detail, int deep_columns) {
+void GlobeWorld::set_camera(const Array &f, float detail, int deep_columns, int fine_columns) {
 	planes.clear();
 	for (int i = 0; i < f.size(); i++) planes.push_back(f[i]);
 	if (detail != lod_detail) lod_stale = true;
-	if (deep_columns != deep) stale = true;
+	if (deep_columns != deep || fine_columns != fine) stale = true;
 	lod_detail = detail;
 	deep = deep_columns;
+	fine = fine_columns;
 }
 void GlobeWorld::set_bend(const Vector4 &b, const Vector3 &at, const Transform3D &out) { bend_v = b; bend_at = at; bend_out = out; }
 
@@ -169,7 +170,7 @@ void GlobeWorld::free_col(ColR &c) {
 			if (p->mesh.is_valid()) rs->free_rid(p->mesh);
 		}
 }
-bool GlobeWorld::submit_mesh(ColR &c, uint64_t key, int sy, bool front) {
+bool GlobeWorld::submit_mesh(ColR &c, uint64_t key, int sy, bool rough, bool front) {
 	std::array<ColPtr, 9> n;
 	for (int z = -1; z <= 1; z++)
 		for (int x = -1; x <= 1; x++) {
@@ -179,13 +180,14 @@ bool GlobeWorld::submit_mesh(ColR &c, uint64_t key, int sy, bool front) {
 		}
 	ChunkR &k = c.sec[sy];
 	k.dirty = false;
+	k.rough = rough;
 	const bool full = k.full = k.full || (c.see_dark >> sy & 1);
 	uint32_t ver = k.want = ++versions;
 	auto s = sh;
 	inflight++;
-	Pool::get().push([s, n, sy, key, ver, full] {
+	Pool::get().push([s, n, sy, key, ver, full, rough] {
 		MeshOut o;
-		mesh_section(n.data(), sy, o);
+		mesh_section(n.data(), sy, o, rough);
 		MeshResult r;
 		r.key = key; r.sy = sy; r.ver = ver;
 		for (int i = 0; i < (full ? 4 : 3); i++) pack_near(o.g[i], r.s[i]);
@@ -292,6 +294,8 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 		const Column &me = *cols[k];
 		// right beside the player everything is ready, so digging into a cave never shows a hole
 		const bool close = std::abs(o[1]) <= 1 && std::abs(o[2]) <= 1;
+		// Near land has soft shading and plants, land further away is simpler. Two columns in between keep what they have.
+		const bool near_by = o[0] <= fine * fine, far_off = o[0] > (fine + 2) * (fine + 2);
 		bool all = true;
 		for (int sy = 0; sy < SECS; sy++) {
 			ChunkR &s = c.sec[sy];
@@ -301,8 +305,9 @@ void GlobeWorld::scan(int pcx, int pcz, int csy, int radius, int64_t pax) {
 			if (close) c.see_dark |= 1 << sy;
 			if (!see && !(close && std::abs(sy - csy) <= 1)) continue;
 			if (!s.want && me.sec[sy]->is_uniform() && REG[me.sec[sy]->uniform].shape == SHAPE_AIR) continue;
-			if (!s.want || s.dirty || (dark && !s.full)) {
-				if (inflight < cap) submit_mesh(c, k, sy, false);
+			const bool rough = s.want ? (s.rough ? !near_by : far_off) : !near_by;
+			if (!s.want || s.dirty || (dark && !s.full) || rough != s.rough) {
+				if (inflight < cap) submit_mesh(c, k, sy, rough, false);
 				else busy = true;
 			}
 			if (see && !s.have) all = false;
@@ -405,7 +410,7 @@ double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool nea
 			if (it == rcols.end()) continue;
 			ColR &c = it->second;
 			int sy = int(todo[i + 1]);
-			if (c.sec[sy].dirty && (c.see >> sy & 1) && !submit_mesh(c, todo[i], sy, true)) busy = true; // hidden ones wait until they are seen
+			if (c.sec[sy].dirty && (c.see >> sy & 1) && !submit_mesh(c, todo[i], sy, c.sec[sy].rough, true)) busy = true; // hidden ones wait until they are seen
 		}
 	}
 	// drop what is out of range
