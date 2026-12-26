@@ -94,22 +94,27 @@ func _model() -> void:
 	cam.transform = Transform3D(Basis(), Vector3(0, o.high * 0.5 + far * 0.32, far)).looking_at(Vector3(0, o.high * 0.42, 0))
 
 func _process(dt: float) -> void:
+	var on := Controls.pointed(get_viewport())
+	if on: trying = on.get_meta("paint", "") # what the mouse or the controller points at
 	if model:
 		model.rotate_y(dt * 0.45)
 		model.wear({"paint": trying if trying else ship().get("fit", {}).get("paint", "white")})
 	var now := "%s %s" % [c.stats.get("credits", 0), hash(c.inv)]
 	if now != _shown: fill()
 
+func turn(to: String) -> void:
+	page = to
+	trying = ""
+	c.sfx.play("pop", -10)
+	fill()
+
 func fill() -> void:
 	_shown = "%s %s" % [c.stats.get("credits", 0), hash(c.inv)]
 	money.text = Kit.money(c.stats.get("credits", 0))
 	Kit.clear(tabs)
+	tabs.set_meta("turn", func(_by: int): turn("paint" if page == "refit" else "refit"))
 	for w in ["refit", "paint"]:
-		tabs.add_child(Kit.button(Trade.data().services[w].name, func():
-			page = w
-			trying = ""
-			c.sfx.play("pop", -10)
-			fill(), w == page))
+		tabs.add_child(Kit.button(Trade.data().services[w].name, func(): turn(w), w == page))
 	tabs.add_child(Kit.button("Back to the counter", func(): c.part("trade").show_shop()))
 	Kit.clear(list)
 	Kit.clear(bars)
@@ -189,8 +194,6 @@ func _paints(s: Dictionary) -> void:
 		var b := Kit.sized(Kit.button("On your ship" if k == now else "Paint  " + Kit.money(cost), func(): Net.act("trade_serve", ["paint", [k, id]])), 140) as Button
 		b.disabled = k == now or c.stats.get("credits", 0) < cost and not c.creative()
 		var row := _card(Kit.row([dot, Kit.label(o.name, 16), Kit.space(), b], 12))
-		for n in [row, b]:
-			n.mouse_entered.connect(func(): trying = k)
-			n.mouse_exited.connect(func(): if trying == k: trying = "")
+		for n in [row, b]: n.set_meta("paint", k)
 		row.mouse_filter = MOUSE_FILTER_PASS
 		list.add_child(row)

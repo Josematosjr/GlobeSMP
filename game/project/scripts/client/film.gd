@@ -4,6 +4,7 @@ extends Node
 var c
 var cast: Array = [] ## people put there for a picture
 var fast := false
+var pad_no := 0
 var face := false ## keep looking at the closest animal
 
 func _ready() -> void:
@@ -136,6 +137,39 @@ func _ready() -> void:
 				e.keycode = e.physical_keycode
 				e.pressed = a[0] == "press"
 				Input.parse_input_event(e)
+			"pad": # pad a down | pad a up | pad a [seconds]: a button of a controller, as if one were plugged in
+				for down in [true, false]:
+					if a.size() > 2 and a[2] == ("up" if down else "down"): continue
+					var e: InputEvent
+					if a[1] in ["lt", "rt"]:
+						e = InputEventJoypadMotion.new()
+						e.axis = JOY_AXIS_TRIGGER_LEFT if a[1] == "lt" else JOY_AXIS_TRIGGER_RIGHT
+						e.axis_value = 1.0 if down else 0.0
+					else:
+						e = InputEventJoypadButton.new()
+						e.button_index = Controls.NAMES.find_key(a[1])
+						e.pressed = down
+					e.device = pad_no
+					Input.parse_input_event(e)
+					await get_tree().create_timer(float(a[2]) if down and a.size() > 2 and a[2].is_valid_float() else 0.06).timeout
+			"choose": # choose Settings: the pointer of the controller goes to the button with this text
+				for i in 300:
+					var found := Controls.me.pointer.all(Controls.me.pointer.root()).filter(func(n): return n is Button and n.text.to_lower() == rest.to_lower()) if Controls.me.pointer.root() else []
+					if found.size():
+						Controls.me.pointer.choose(found[0])
+						break
+					await get_tree().process_frame
+			"padno": pad_no = int(a[1]) # which controller the next lines are
+			"stick": # stick ls 0.5 -1 [seconds]: right and down are positive, stays there without a time
+				for v in [Vector2(float(a[2]), float(a[3])), Vector2.ZERO]:
+					for i in 2:
+						var e := InputEventJoypadMotion.new()
+						e.device = pad_no
+						e.axis = Controls.STICKS[a[1]][i]
+						e.axis_value = v[i]
+						Input.parse_input_event(e)
+					if a.size() < 5: break
+					await get_tree().create_timer(float(a[4]) if v != Vector2.ZERO else 0.05).timeout
 			"hold":
 				for down in [true, false]:
 					var e := InputEventKey.new()
@@ -167,6 +201,11 @@ func _ready() -> void:
 					await get_tree().process_frame
 					sum += Performance.get_monitor(Performance.TIME_PROCESS)
 				print("cost %s: %.2f ms of work, %d draws, %d triangles, %d MB of pictures" % [rest, sum / 30 * 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
+			"takes": # what one step of something takes: takes 0.016 c.controls._process
+				var f := _ev(rest.get_slice(" ", 1).get_basename()) as Object
+				var t := Time.get_ticks_usec()
+				for i in 200: f.call(rest.get_extension(), float(a[1]))
+				print("takes %s: %.1f microseconds" % [a[2], (Time.get_ticks_usec() - t) / 200.0])
 			"point", "click", "wheel": # the mouse on a screen of 1280 by 720: point 640 300 | click 640 300 | wheel 640 300 5
 				var to := Vector2(float(a[1]), float(a[2]))
 				var e := InputEventMouseMotion.new()

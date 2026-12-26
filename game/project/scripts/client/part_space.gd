@@ -79,6 +79,7 @@ func msg(kind: String, d: Variant) -> bool:
 	else: left[d[0]] = [d[1], d[2]]
 	if d[3] > 0:
 		var own: bool = d[0] == c.player.veh
+		if own: Controls.rumble(0.7)
 		c.sfx.play("ship_shield" if d[3] == 1 else "ship_hit", -4.0 if own else -14.0)
 		if own: shook = 0.35 if d[3] == 1 else 0.6
 		if d[3] == 1 or was[1] > 0.0:
@@ -150,6 +151,7 @@ func _shoot(ship: Dictionary, g: Dictionary) -> void:
 	f.set_meta("at", at)
 	f.visible = true
 	_place(f)
+	Controls.rumble(0.25, 0.06)
 	c.sfx.play("ship_shot", -9.0, randf_range(0.94, 1.06))
 	var combat: ClientPart = c.part("combat")
 	if combat and combat.has_method("own_shot"):

@@ -66,8 +66,8 @@ func _keys() -> Array:
 		Flight.LIFT: return []
 		Flight.LAND: return [["W", "Stop landing"]] if p.planet().get("kind", "") != "station" else []
 	if p.flight.auto.on: return [["W S", "Speed"], ["A D", "Take over"], ["V", "View"]]
-	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["Click", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"]]
-	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["Click", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"], ["F", "Land"]]
+	if p.view.body < 0: return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Roll"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"]]
+	return [["W S", "Speed"], ["A D", "Turn"], ["Space C", "Up, down"], ["Q E", "Sideways"], ["Shift", "Boost"], ["LMB", "Shoot"], ["R", "Hold speed, or fly there"], ["V", "View"], ["F", "Land"]]
 
 func _word(at: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	var f := get_theme_default_font()
