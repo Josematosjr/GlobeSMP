@@ -1,0 +1,192 @@
+class_name PlayerWalk
+extends PlayerCore
+## On foot: walking, sprinting, sneaking, jumping, swimming and creative flight, with the camera and body on foot.
+
+const WALK := 4.4
+const SPRINT := 6.0
+const SNEAK := 1.5
+const JUMP := 8.35
+const NECK := 0.9 ## how far the head turns to the side before the body follows, about 50 degrees
+
+var _space := false
+var _jump := 0.0
+var _off := 0.0 ## seconds since the feet left the ground
+var _low := 0.0 ## crouching, smoothed
+var _amp := 0.0 ## strength of the view bobbing, smoothed
+var _lean := 0.0
+var _dip := 0.0 ## the view gives a little on landing
+var _dip_v := 0.0
+var _far := 4.0
+var _turning := false
+var _was_swing := 0.0
+
+func anim() -> int:
+	if veh != "": return Avatar.SIT
+	if fly: return Avatar.FLY
+	if in_water and not ground: return Avatar.DIVE if head_wet else Avatar.SWIM
+	if not ground and _off > 0.09: return Avatar.AIR
+	if crouching(): return Avatar.CROUCH
+	var h := Vector2(vel.x, vel.z).length()
+	return Avatar.STAND if h < 0.4 else (Avatar.RUN if h > 5.0 else Avatar.WALK)
+
+func _walk(dt: float) -> void:
+	var w := world()
+	if w == null: return
+	var pl := planet()
+	var g: float = pl.gravity
+	var ix := view.ox + int(floor(l.x))
+	var iz := view.oz + int(floor(l.z))
+	var ready := l.y > 256 or w.is_loaded(ix, iz)
+	if not ready:
+		vel = Vector3.ZERO
+		return
+	if w.overlaps(view.ox, view.oz, l, Game.HALF - 0.01, Game.HEIGHT - 0.01) and l.y < 256:
+		l.y += minf(0.2, dt * 8) # never stay stuck inside blocks
+		return
+	var feet := liquid(l + Vector3(0, 0.1, 0))
+	var mid := liquid(l + Vector3(0, 0.9, 0))
+	if mid and not in_water and vel.y < -4: c.sfx.play("splash", -6)
+	in_water = mid or (feet and not ground)
+	head_wet = liquid(eye())
+	var f := down(KEY_W) - down(KEY_S)
+	var r := down(KEY_D) - down(KEY_A)
+	var up := down(KEY_SPACE)
+	var dn := down(KEY_SHIFT)
+	if f <= 0: sprinting = false
+	elif down(KEY_CTRL) > 0: sprinting = true
+	var sneak := crouching() and not in_water
+	var sp := SPRINT if sprinting else WALK
+	if sneak: sp = SNEAK
+	if c.stats.get("food", 20) <= 3 and sprinting and not can_fly: sp = WALK
+	var dir := Basis(Vector3.UP, yaw) * Vector3(r, 0, -f)
+	if dir.length() > 1: dir = dir.normalized()
+	if fly:
+		sp = 34.0 if sprinting else 12.0
+		var want := dir * sp + Vector3.UP * (up - dn) * sp * 0.8
+		vel = vel.lerp(want, 1.0 - exp(-10 * dt))
+	elif in_water:
+		sp = (5.2 if head_wet else 4.4) if sprinting else 3.4
+		# under water you swim where you look; at the surface you stay up unless you look well down
+		if f > 0 and (head_wet or pitch < -0.55): dir = look() * f + Basis(Vector3.UP, yaw) * Vector3(r, 0, 0)
+		var want := dir * sp
+		if up > 0: want.y = 4.4 if head_wet or mid else 2.5
+		elif dn > 0: want.y = -4.0
+		elif head_wet: want.y += -0.35 if f <= 0 else 0.0
+		elif dir.y > -0.1: # float with the head out, rocking a little
+			want.y = clampf((1.0 if liquid(l + Vector3(0, 1.38, 0)) else (-1.0 if not liquid(l + Vector3(0, 1.22, 0)) else 0.0)) * 0.9 + sin(c.now * 2.1) * 0.12, -1, 1)
+		vel = vel.lerp(want, 1.0 - exp(-5.0 * dt))
+	else:
+		var going := dir.length_squared() > 0.01
+		var k := (12.0 if going else 15.0) if ground else (4.2 if going else 0.9) # keeps its momentum in the air
+		var hv := Vector3(vel.x, 0, vel.z).lerp(dir * sp * (1.12 if not ground and sprinting else 1.0), 1.0 - exp(-k * dt))
+		vel.x = hv.x
+		vel.z = hv.z
+		vel.y = maxf(vel.y - GRAVITY * g * dt, -60.0)
+		# a jump still counts just after an edge, and just before landing
+		if up > 0 and not _space: _jump = 0.13
+		if (up > 0 or _jump > 0) and (ground or (_off < 0.1 and vel.y <= 0.0 and _jump > 0)):
+			vel.y = JUMP * lerpf(1.0, sqrt(g), 0.25)
+			ground = false
+			_jump = 0.0
+			_off = 1.0
+	_space = up > 0
+	_jump -= dt
+	var before := l
+	var m := (vel + current(dt, not fly) * (0.45 if ground else 1.0)) * dt # the current
+	if sneak and ground and m.y <= 0: # keep feet on the edge
+		for a in [0, 2]:
+			var t := Vector3.ZERO
+			t[a] = m[a]
+			if m[a] != 0 and not w.overlaps(view.ox, view.oz, l + t + Vector3(0, -0.6, 0), Game.HALF - 0.01, 0.6):
+				m[a] = 0
+				vel[a] = 0
+	var o := w.move(view.ox, view.oz, l, Game.HALF, Game.HEIGHT, m)
+	l = Vector3(o[0], o[1], o[2])
+	var was := ground
+	ground = o[4] < 0
+	_off = 0.0 if ground else _off + dt
+	if (o[3] != 0 or o[5] != 0) and in_water and up > 0 and not head_wet: vel.y = 7.4 # climb out onto the shore
+	if o[3] != 0: vel.x = 0
+	if o[4] != 0: vel.y = 0
+	if o[5] != 0: vel.z = 0
+	if fly and ground and dn > 0 and not c.creative(): fly = false
+	if fly or in_water: peak = l.y
+	peak = maxf(peak, l.y)
+	if ground:
+		if not was: _dip_v -= clampf((peak - l.y) * 0.75, 0.25, 2.2)
+		if not was and peak - l.y > 3.2:
+			c.sfx.play("soft", 2)
+			shake = minf(0.35, (peak - l.y) * 0.03)
+			if peak - l.y > 4 and not can_fly: Net.act("fall", [peak - l.y])
+		peak = l.y
+		var moved := Vector2(l.x - before.x, l.z - before.z).length()
+		stepped += moved
+		bob += moved
+		if stepped > 2.1:
+			stepped = 0.0
+			var u := w.get_block(view.ox + int(floor(l.x)), int(floor(l.y - 0.1)), view.oz + int(floor(l.z)))
+			if u > 0: c.sfx.play(Sfx.block_sound(Data.blocks[u]), -18, 0.8)
+
+## Where the camera is and how it is turned on foot: eyes, behind or in front.
+func _walk_camera(dt: float) -> Transform3D:
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+	var n := ceili(dt / 0.01)
+	for i in n: # a soft spring, so a landing settles instead of stopping dead
+		_dip_v += (-_dip * 260.0 - _dip_v * 24.0) * dt / n
+		_dip += _dip_v * dt / n
+	_low = lerpf(_low, 0.2 if crouching() else 0.0, 1.0 - exp(-14.0 * dt))
+	var e := l + Vector3(0, Game.EYE - _low, 0)
+	var flat := Vector2(vel.x, vel.z).length()
+	_amp = lerpf(_amp, clampf(flat / 5.2, 0, 1.1) if ground and not fly and not in_water else 0.0, 1.0 - exp(-7.0 * dt))
+	_lean = lerpf(_lean, clampf(vel.dot(b.x) / 6.0, -1, 1) if not fly else 0.0, 1.0 - exp(-6.0 * dt))
+	if third > 0:
+		var d := b.z * (1.0 if third == 1 else -1.0)
+		e.y += 0.12
+		var hit := world().raycast(view.ox, view.oz, e, d, 4.6, false)
+		var room: float = clampf(hit.dist - 0.3, 0.4, 4.0) if hit.has("dist") else 4.0
+		_far = room if room < _far else lerpf(_far, room, 1.0 - exp(-5.0 * dt)) # in at once, out gently
+		e += d * _far
+		if third == 2: b = Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, -pitch)
+	elif c.opt.bob:
+		var a := bob * 1.75
+		e += b.x * sin(a) * 0.026 * _amp + Vector3.UP * ((0.5 - absf(cos(a))) * 0.04 * _amp + clampf(_dip, -0.16, 0.05))
+		if in_water and not ground: e.y += sin(c.now * 1.7) * 0.03
+		b = b * Basis(Vector3.BACK, -sin(a) * 0.0035 * _amp - _lean * 0.009) * Basis(Vector3.RIGHT, absf(cos(a)) * 0.003 * _amp)
+	return Transform3D(b, e)
+
+func _walk_fov() -> float:
+	return (6.0 if sprinting and Vector2(vel.x, vel.z).length() > 4.2 else 0.0) - (4.0 if head_wet else 0.0)
+
+## The eyes lead. Standing still, the head turns first and the body only follows once it has to, all the way until the
+## head is straight again. Moving, the body faces the way it walks while the head keeps looking.
+func _turn_body(dt: float) -> float:
+	var was := body_yaw
+	var side := angle_difference(body_yaw, yaw)
+	var flat := Vector2(vel.x, vel.z).length()
+	if flat > 0.7 or fly or (in_water and not ground):
+		var v := vel.rotated(Vector3.UP, -yaw)
+		var off := clampf(atan2(v.x, absf(v.z) + 0.25 * flat) * smoothstep(0.7, 2.0, flat), -0.8, 0.8)
+		body_yaw = lerp_angle(body_yaw, yaw - (off if v.z < 0.3 * flat else -off), 1.0 - exp(-11.0 * dt))
+		_turning = false
+	else:
+		if absf(side) > (NECK if avatar.swing <= 0.0 else 0.3): _turning = true
+		if _turning:
+			body_yaw = lerp_angle(body_yaw, yaw, 1.0 - exp(-7.5 * dt))
+			if absf(side) < 0.05: _turning = false
+	side = angle_difference(body_yaw, yaw)
+	if absf(side) > 1.25: body_yaw = yaw - signf(side) * 1.25
+	body_yaw = wrapf(body_yaw, -PI, PI)
+	return angle_difference(was, body_yaw) / maxf(dt, 0.001)
+
+## The player's own body, seen from outside.
+func _body(dt: float) -> void:
+	if veh != "": body_yaw = yaw
+	var turn := _turn_body(dt) if veh == "" else 0.0
+	if avatar.swing > _was_swing + 0.01: swings = (swings + 1) & 255
+	avatar.visible = veh == "" and third > 0
+	if avatar.visible:
+		avatar.transform = Transform3D(Basis(Vector3.UP, body_yaw), l)
+		avatar.hold(c.inv[slot][0] if c.inv.size() and c.inv[slot] else "")
+		avatar.animate(dt, anim(), pitch, {"vel": vel.rotated(Vector3.UP, -body_yaw), "head": angle_difference(body_yaw, yaw), "turn": turn})
+	else: avatar.swing = maxf(0.0, avatar.swing - dt * 4.5)
+	_was_swing = avatar.swing

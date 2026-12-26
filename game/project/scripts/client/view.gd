@@ -19,8 +19,9 @@ var radius := 12
 var globes := {}
 var clouds := MeshInstance3D.new()
 var cloud_mat := ShaderMaterial.new()
-var station_proxy: Node3D
+var station_proxy: StationView
 var near_r := 0.0
+var near_gap := 0 ## every column nearer than this, in columns squared, is made of real blocks
 var underwater := false
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var day := 1.0 ## 0 night to 1 day
@@ -28,6 +29,10 @@ var bend_t := 0.0
 var anchor := Vector3.ZERO
 var active := "" ## planet whose terrain is drawn
 var shadows := true
+var clouds_on := true
+var low_tex := false
+var simple := false
+var detail: Dictionary = Quality.DETAIL[2]
 
 func _ready() -> void:
 	add_child(cam)
@@ -37,8 +42,6 @@ func _ready() -> void:
 	cam.current = true
 	add_child(sun)
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 110
 	sun.directional_shadow_split_1 = 0.22
 	sun.shadow_bias = 0.06
 	sun.shadow_normal_bias = 1.4
@@ -54,15 +57,13 @@ func _ready() -> void:
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.0
+	env.glow_hdr_threshold = 1.05
+	env.glow_intensity = 0.5
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var tex := Tex.blocks()
-	for n in ["solid", "cutout", "water", "lod"]:
-		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/%s.gdshader" % n)
-		if n != "lod": m.set_shader_parameter("tex", tex)
-		mats.append(m)
+	for n in GROUND: mats.append(ShaderMaterial.new())
+	apply({"view": radius, "shadows": true, "clouds": true, "simple": false, "bloom": false, "lowtex": false}, detail)
 	cloud_mat.shader = preload("res://shaders/clouds.gdshader")
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(7000, 7000)
@@ -71,20 +72,53 @@ func _ready() -> void:
 	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(clouds)
 	_make_globes()
-	_make_station()
+	station_proxy = StationView.new()
+	add_child(station_proxy)
+
+## Columns of real blocks around the player. The station's light copy takes over further out.
+func near_radius() -> int: return mini(radius, 10) if body == Station.body() else radius
+
+const GROUND := ["solid", "cutout", "water", "lod"]
+static var plain := {} ## the ground shaders with SIMPLE defined: light worked out per corner, no shadows
+static func ground_shader(n: String, simple_: bool) -> Shader:
+	var s: Shader = load("res://shaders/%s.gdshader" % n)
+	if not simple_: return s
+	if not plain.has(n):
+		plain[n] = Shader.new()
+		plain[n].code = s.code.replace("shader_type spatial;", "shader_type spatial;\n#define SIMPLE").replace("#include \"", "#include \"res://shaders/")
+	return plain[n]
+
+## Graphics settings. opt: the player's settings, d: the level's own numbers (see Quality).
+func apply(opt: Dictionary, d: Dictionary) -> void:
+	detail = d
+	radius = int(opt.view)
+	shadows = opt.shadows and not opt.simple
+	clouds_on = opt.clouds
+	simple = opt.simple
+	env.glow_enabled = opt.bloom
+	for i in GROUND.size():
+		mats[i].shader = ground_shader(GROUND[i], simple)
+		if i < 3: mats[i].set_shader_parameter("tex", Tex.blocks(opt.lowtex))
+	low_tex = opt.lowtex
+	StationView.apply(simple, low_tex)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if d.shadow_far > 80.0 else DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = d.shadow_far
+	RenderingServer.directional_shadow_atlas_set_size(d.shadow_size, true)
 
 func core(id: String) -> GlobeWorld:
 	if not cores.has(id):
 		var w := Data.make_world(id)
-		w.set_render(get_world_3d().scenario, mats.map(func(m): return m.get_rid()))
+		var own := StationView.materials(mats) if Data.planets[Data.planet_index[id]].kind == "station" else mats
+		StationView.apply(simple, low_tex)
+		w.set_render(get_world_3d().scenario, own.map(func(m): return m.get_rid()))
 		cores[id] = w
 	return cores[id]
 func here() -> GlobeWorld: return core(Data.planets[body].id) if body >= 0 else null
 
-static func globe_mesh() -> ArrayMesh:
+## A ball of A by A / 2 flat pieces.
+static func globe_mesh(A: int) -> ArrayMesh:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array()
-	const A := 160
-	const B := 80
+	var B := A / 2
 	for j in B + 1:
 		var f := PI * (0.5 - float(j) / B)
 		for i in A + 1:
@@ -102,13 +136,16 @@ static func globe_mesh() -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
+## How many pieces a planet needs to look round, by the share of its distance that its radius is.
+const GLOBES := [[0.35, 160], [0.04, 64], [0.0, 24]]
+var globe_meshes := []
 func _make_globes() -> void:
-	var mesh := globe_mesh()
+	for g in GLOBES: globe_meshes.append(globe_mesh(g[1]))
 	for p in Data.planets:
 		if p.kind == "station": continue
 		var root := Node3D.new()
 		var m := MeshInstance3D.new()
-		m.mesh = mesh
+		m.mesh = globe_meshes[0]
 		var mt := ShaderMaterial.new()
 		mt.shader = preload("res://shaders/globe.gdshader")
 		var glow := Color(p.sky.horizon)
@@ -120,7 +157,7 @@ func _make_globes() -> void:
 		var am: ShaderMaterial = null
 		if p.breathable:
 			var a := MeshInstance3D.new()
-			a.mesh = mesh
+			a.mesh = globe_meshes[0]
 			a.scale = Vector3.ONE * 1.035
 			am = ShaderMaterial.new()
 			am.shader = preload("res://shaders/atmo.gdshader")
@@ -148,37 +185,6 @@ func want_map(id: String) -> Image:
 		mip.generate_mipmaps()
 		g.mat.set_shader_parameter("map", ImageTexture.create_from_image(mip))
 	return g.map
-
-func _make_station() -> void:
-	station_proxy = Node3D.new()
-	var wall := Vehicle.mat(Color(0.85, 0.87, 0.9), 0.3, 0.5)
-	var floor_ := Vehicle.mat(Color(0.36, 0.38, 0.43), 0.5, 0.5)
-	var trim := Vehicle.mat(Color(0.94, 0.5, 0.18), 0.2, 0.5)
-	var add := func(mesh: Mesh, m: Material, pos: Vector3) -> void:
-		var i := MeshInstance3D.new()
-		i.mesh = mesh; i.material_override = m; i.position = pos
-		station_proxy.add_child(i)
-	for m in [[wall, 0.12], [floor_, 0.1], [trim, 0.9]]:
-		m[0].emission_enabled = true
-		m[0].emission = m[0].albedo_color * m[1]
-	add.call(Vehicle.cyl(44, 40, 3), floor_, Vector3(0, -0.6, 0))
-	add.call(Vehicle.cyl(38, 10, 6), wall, Vector3(0, -4.5, 0))
-	var dome := SphereMesh.new()
-	dome.radius = 44; dome.height = 58; dome.is_hemisphere = true
-	dome.height = 29.5
-	var lit := Vehicle.glass()
-	lit.emission_enabled = true
-	lit.emission = Color(0.12, 0.3, 0.34)
-	add.call(dome, lit, Vector3(0, 1, 0))
-	for r in [Vector3(184, 2, 13), Vector3(13, 2, 184)]:
-		var b := BoxMesh.new()
-		b.size = r
-		add.call(b, floor_, Vector3(0, -0.2, 0))
-	for a in 4:
-		var d := Vector3(92, 0, 0).rotated(Vector3.UP, a * PI / 2)
-		add.call(Vehicle.cyl(18.5, 18.5, 2), floor_, d + Vector3(0, -0.1, 0))
-		add.call(Vehicle.cyl(18.8, 18.8, 1), trim, d + Vector3(0, -0.2, 0))
-	add_child(station_proxy)
 
 # ------------------------------------------------------------------ frames
 ## Point the view at a body (or -1 for space) near a position [x, y, z].
@@ -241,6 +247,7 @@ func render(dt: float, eye: Vector3) -> void:
 	var pl: Dictionary = Data.planets[body] if body >= 0 else {}
 	var space := body < 0
 	var station: bool = not space and pl.kind == "station"
+	cam.near = 0.15 if space else 0.06 # finer depth far away
 	var show := ""
 	bend_t = 0.0
 	anchor = eye
@@ -263,13 +270,13 @@ func render(dt: float, eye: Vector3) -> void:
 		bend_t = Space.bend_amount(pl, eye.y)
 		if not station:
 			var f := Space.lat(pl, oz + eye.z)
-			rs.global_shader_parameter_set("g_bend", Vector4(pl.radius, sin(f), cos(f), bend_t))
-			rs.global_shader_parameter_set("g_anchor", eye)
-			rs.global_shader_parameter_set("g_to_render", Projection(Transform3D(Basis(), Vector3(eye.x, 0, eye.z))))
+			_bend(here(), Vector4(pl.radius, sin(f), cos(f), bend_t), eye, Transform3D(Basis(), Vector3(eye.x, 0, eye.z)))
 		var near := eye.y < 620.0
 		here().poll()
-		near_r = here().update_view(eye, radius, clampf(7000.0 + maxf(0, alt) * 5.0, 7000, 30000), near, 2500)
+		here().set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
+		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000), near, 2500)
 		if not near: near_r = 0.0
+		near_gap = here().near_columns() if near else 0
 	else:
 		var p := {}
 		var bd := INF
@@ -284,18 +291,18 @@ func render(dt: float, eye: Vector3) -> void:
 			var fx := int(floor(fl[0])); var fz := int(floor(fl[2]))
 			w.set_origin(fx, fz)
 			var an := Vector3(fl[0] - fx, fl[1], fl[2] - fz)
-			w.poll()
-			w.update_view(an, radius, 30000.0, false, 2500)
 			var f := Space.lat(p, fl[2])
 			var foot := Space.to_space(p, fl[0], 0.0, fl[2], time)
-			rs.global_shader_parameter_set("g_bend", Vector4(p.radius, sin(f), cos(f), 1.0))
-			rs.global_shader_parameter_set("g_anchor", an)
-			rs.global_shader_parameter_set("g_to_render", Projection(Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so))))
+			_bend(w, Vector4(p.radius, sin(f), cos(f), 1.0), an, Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so)))
+			w.set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
+			w.poll()
+			w.update_view(an, radius, 30000.0, false, 2500)
 			near_r = 0.0
+		near_gap = 0
 	if show != active:
 		active = show
 		clear_far(show)
-	rs.global_shader_parameter_set("g_near", maxf(0.0, near_r - 4.0))
+	rs.global_shader_parameter_set("g_near", Vector3(fposmod(eye.x + ox, 32.0), fposmod(eye.z + oz, 32.0), near_gap))
 	rs.global_shader_parameter_set("g_time", fposmod(time, 3600.0))
 	# round planets
 	for id in globes:
@@ -309,14 +316,24 @@ func render(dt: float, eye: Vector3) -> void:
 		g.node.visible = not own or bend_t >= 0.999
 		if not g.node.visible: continue
 		want_map(id)
+		var size := 0
+		while p.radius < d * GLOBES[size][0]: size += 1
+		for m in g.node.get_children(): m.mesh = globe_meshes[size]
 		var r: float = p.radius - (45.0 + maxf(0.0, d - p.radius) * 0.006 if id == active else 0.0)
 		var bs := to_local.basis * Basis(Vector3.UP, Space.spin(p, time)) * Basis.from_scale(Vector3.ONE * r * k)
 		g.node.transform = Transform3D(bs, eye + to_local.basis * rel * k)
 		if g.atmo: g.atmo.set_shader_parameter("sun", sun_dir)
 	var srel := Space.diff(Space.POS.meridian, eye_space)
-	station_proxy.visible = not station and srel.length() < 60000
-	station_proxy.transform = Transform3D(to_local.basis, eye + to_local.basis * srel)
+	station_proxy.follow(self, station, to_local.basis * srel, dt)
 	_light(pl, space, station, sun_dir, eye, dt)
+
+## How distant land curves, told to the shaders and to the code that skips what is out of view.
+func _bend(w: GlobeWorld, b: Vector4, at: Vector3, out: Transform3D) -> void:
+	var rs := RenderingServer
+	rs.global_shader_parameter_set("g_bend", b)
+	rs.global_shader_parameter_set("g_anchor", at)
+	rs.global_shader_parameter_set("g_to_render", Projection(out))
+	w.set_bend(b, at, out)
 
 func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector3, dt: float) -> void:
 	var outer := space or station
@@ -345,6 +362,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sun.light_energy = 0.16 if moon else 1.3 * vis
 	if old_gpu: sun.light_energy *= 0.62 # the fallback for old graphics cards draws brighter
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
+	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
 	sun.shadow_enabled = shadows and vis > 0.02 and not space
@@ -354,6 +372,10 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
 	RenderingServer.global_shader_parameter_set("g_ambient", amb)
 	RenderingServer.global_shader_parameter_set("g_sun_vis", vis)
+	if simple:
+		RenderingServer.global_shader_parameter_set("g_sun_dir", dir)
+		var lit := sun.light_color.srgb_to_linear() * sun.light_energy
+		RenderingServer.global_shader_parameter_set("g_sun_light", Vector3(lit.r, lit.g, lit.b))
 	env.ambient_light_color = Color(amb.x, amb.y, amb.z).linear_to_srgb()
 	env.ambient_light_energy = 1.0
 	# haze
@@ -374,7 +396,7 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		env.fog_depth_begin = 60.0 + eye.y * 1.5
 		env.fog_depth_end = 6500.0 + maxf(0.0, eye.y - 100.0) * 9.0
 		env.fog_depth_curve = 0.9
-	clouds.visible = not outer and pl.breathable and vac < 0.98 and not underwater
+	clouds.visible = clouds_on and not outer and pl.breathable and vac < 0.98 and not underwater
 	if clouds.visible:
 		clouds.position = Vector3(eye.x, 262.0, eye.z)
 		cloud_mat.set_shader_parameter("offset", Vector2(fposmod(ox, 65536), fposmod(oz, 65536)))

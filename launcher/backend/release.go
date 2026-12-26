@@ -81,7 +81,18 @@ func publicKeyText(k ed25519.PrivateKey) string {
 
 func writeAtomic(path string, b []byte, mode os.FileMode) error {
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, mode); err != nil {
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if err == nil {
+		err = f.Sync() // so a power cut can't leave an empty file under the final name
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
@@ -101,6 +112,9 @@ func storeFile(src, store string) (string, int64, error) {
 	defer os.Remove(tmp.Name())
 	h := sha256.New()
 	n, err := io.Copy(io.MultiWriter(tmp, h), in)
+	if err == nil {
+		err = tmp.Sync()
+	}
 	if e := tmp.Close(); err == nil {
 		err = e
 	}
@@ -116,7 +130,10 @@ func storeFile(src, store string) (string, int64, error) {
 	return sum, n, os.Rename(tmp.Name(), dst)
 }
 
-type releaseOpts struct{ product, platform, version, exe, dir, notes, key string }
+type releaseOpts struct {
+	product, platform, version, exe, dir, notes, key string
+	build                                            int // 0 means one higher than the last one
+}
 
 func publishRelease(dataDir string, o releaseOpts) (*manifest, error) {
 	switch {
@@ -149,6 +166,12 @@ func publishRelease(dataDir string, o releaseOpts) (*manifest, error) {
 		m.Build = old.Build + 1
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
+	}
+	if o.build > 0 {
+		if o.build < m.Build {
+			return nil, fmt.Errorf("build %d is not higher than the current release, so launchers would ignore it", o.build)
+		}
+		m.Build = o.build
 	}
 	seen, hasExe := map[string]bool{}, false
 	err = filepath.WalkDir(o.dir, func(p string, d fs.DirEntry, err error) error {

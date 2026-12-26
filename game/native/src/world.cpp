@@ -1,6 +1,10 @@
 #include "world.h"
+#include "worldgen_config.h"
+#include "kept.h"
+#ifdef GLOBE_DEV
+#include "devview.h"
+#endif
 #include <array>
-#include <chrono>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/aabb.hpp>
@@ -14,10 +18,11 @@ Registry REG;
 Pool &Pool::get() { static Pool *p = new Pool; p->start(); return *p; }
 void Pool::start() {
 	if (!t.empty() || stop) return;
-	int n = std::max(1, int(std::thread::hardware_concurrency()) - 2);
-	n = std::min(n, 12);
+	int n = std::max(1, int(std::thread::hardware_concurrency()) - 1);
+	n = std::min(n, 8);
 	for (int i = 0; i < n; i++)
 		t.emplace_back([this] {
+			step_back();
 			for (;;) {
 				std::function<void()> f;
 				{
@@ -47,7 +52,6 @@ void Pool::shutdown() {
 Pool::~Pool() { shutdown(); }
 
 // ---------------------------------------------------------------- configuration
-static uint16_t U(const Dictionary &d, const char *k) { return uint16_t(int(d.get(k, 0))); }
 
 void GlobeWorld::set_blocks(const Array &defs) {
 	REG.d.assign(defs.size(), BlockDef());
@@ -68,79 +72,20 @@ void GlobeWorld::set_blocks(const Array &defs) {
 		if (b.shape == SHAPE_LIQUID && b.level < 8) REG.water[b.level] = uint16_t(i);
 	}
 }
-void GlobeWorld::set_save_ids(const PackedInt32Array &ids) {
+// ids: the save number of each block. also: pairs of (older save number, block) for renamed blocks.
+void GlobeWorld::set_save_ids(const PackedInt32Array &ids, const PackedInt32Array &also) {
 	REG.to_save.assign(ids.size(), 0);
 	int mx = 0;
 	for (int i = 0; i < ids.size(); i++) { REG.to_save[i] = uint16_t(ids[i]); mx = std::max(mx, int(ids[i])); }
+	for (int i = 0; i + 1 < also.size(); i += 2) mx = std::max(mx, int(also[i]));
 	REG.from_save.assign(mx + 1, 0);
 	for (int i = 0; i < ids.size(); i++) REG.from_save[ids[i]] = uint16_t(i);
+	for (int i = 0; i + 1 < also.size(); i += 2) REG.from_save[also[i]] = uint16_t(also[i + 1]);
 }
 void GlobeWorld::configure(const Dictionary &c) {
-	auto g = std::make_shared<Generator>();
-	g->W = c.get("width", 4096); g->D = c.get("depth", 2048);
-	g->wrap = c.get("wrap", true);
-	g->kind = Kind(int(c.get("kind", 0)));
-	g->seed = uint32_t(int64_t(c.get("seed", 1)));
-	g->bedrock = U(c, "bedrock"); g->stone = U(c, "stone"); g->water = U(c, "water"); g->sand = U(c, "sand"); g->ice = U(c, "ice");
-	g->has_liquid = g->water != 0;
-	g->st_floor = U(c, "st_floor"); g->st_wall = U(c, "st_wall"); g->st_glass = U(c, "st_glass"); g->st_lamp = U(c, "st_lamp"); g->st_accent = U(c, "st_accent");
-	g->st_terminal = U(c, "st_terminal");
-	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
-	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);
-	if (g->mw) {
-		PackedByteArray h = c["height_map"], b = c["biome_map"];
-		g->hmap.assign(h.ptr(), h.ptr() + h.size());
-		g->bmap.assign(b.ptr(), b.ptr() + b.size());
-	}
-	Array bs = c.get("biomes", Array());
-	g->brough.assign(256, 0.2f);
-	static const float SH[10] = { 0, .02f, .05f, .08f, .1f, .12f, .15f, .2f, .3f, .5f }, ZV[10] = { 3, 2.05f, 1.645f, 1.405f, 1.28f, 1.175f, 1.036f, .842f, .524f, 0 };
-	for (int i = 0; i < bs.size(); i++) {
-		Dictionary d = bs[i];
-		BiomeDef b;
-		b.top = U(d, "top"); b.under = U(d, "under"); b.rock = U(d, "rock");
-		b.roughness = d.get("roughness", 0.3);
-		if (i < 256) g->brough[i] = b.roughness;
-		Array ts = d.get("trees", Array());
-		for (int k = 0; k < ts.size(); k++) {
-			Dictionary t = ts[k];
-			TreeDef td;
-			td.kind = uint8_t(int(t.get("kind", 0))); td.log = U(t, "log"); td.leaves = U(t, "leaves");
-			td.density = float(t.get("density", 0.1)) * 0.55f; // data gives crown cover, one candidate per 4x4 cell
-			b.trees.push_back(td);
-			b.tree_total += td.density;
-		}
-		Array ps = d.get("plants", Array());
-		for (int k = 0; k < ps.size(); k++) { Dictionary p = ps[k]; b.plants.push_back({ U(p, "block"), float(p.get("density", 0.1)) }); }
-		Array pt = d.get("patches", Array());
-		for (int k = 0; k < pt.size(); k++) {
-			Dictionary p = pt[k];
-			PatchDef q;
-			q.biome = p.get("biome", 0);
-			int size = p.get("size_blocks", 300);
-			q.cell = 32;
-			while (q.cell * 2 <= size && q.cell < 1024) q.cell *= 2;
-			float share = clampf(p.get("share", 0.1), 0.0f, 0.5f), z = 0;
-			for (int j = 1; j < 10; j++) if (share <= SH[j]) { z = lerpf(ZV[j - 1], ZV[j], (share - SH[j - 1]) / (SH[j] - SH[j - 1])); break; }
-			q.cut = z * 0.36f;
-			b.patches.push_back(q);
-		}
-		b.dome = U(d, "dome");
-		b.heads = U(d, "heads");
-		b.dome_min = d.get("dome_min", 25); b.dome_max = d.get("dome_max", 70);
-		if (b.dome) g->any_dome = true;
-		g->biomes.push_back(b);
-	}
-	Array os = c.get("ores", Array());
-	for (int i = 0; i < os.size(); i++) {
-		Dictionary d = os[i];
-		OreDef o;
-		o.block = U(d, "block"); o.min_y = d.get("min_y", 4); o.max_y = d.get("max_y", 64); o.vein = d.get("vein", 6); o.per_chunk = d.get("per_chunk", 4.0);
-		o.biomes = uint64_t(int64_t(d.get("biomes", int64_t(-1))));
-		g->ores.push_back(o);
-	}
-	PackedInt32Array s = c.get("sites", PackedInt32Array());
-	for (int i = 0; i + 1 < s.size(); i += 2) g->sites.push_back({ s[i], s[i + 1] });
+	auto g = make_generator(c);
+	built = nullptr;
+	for (auto &b : g->builders) if (auto p = std::dynamic_pointer_cast<PlaceBuilder>(b)) built = p;
 	gen = g;
 }
 
@@ -175,20 +120,25 @@ void GlobeWorld::write(int x, int y, int z, uint16_t id) {
 	c->sec[y >> 5] = Section::pack(buf.data());
 	c->rescan(x & 31, z & 31);
 	it->second = c;
+	if (!drawing()) return;
 	const BlockDef &a = REG[old], &b = REG[id];
 	bool lit = a.light != b.light || a.opaque != b.opaque || a.sky_block != b.sky_block;
+	if (lit) relook(k, y >> 5, a.opaque != b.opaque);
 	mark(x, y, z, lit ? PAD : 1);
 }
 void GlobeWorld::mark(int x, int y, int z, int rad) {
-	if (chunks.empty() && rcols.empty()) return;
-	int nc = gen->W / CS;
+	if (rcols.empty()) return;
+	stale = true;
 	for (int cz = (z - rad) >> 5; cz <= (z + rad) >> 5; cz++)
 		for (int cx = (x - rad) >> 5; cx <= (x + rad) >> 5; cx++) {
-			if (!rcols.count(ck(cx, cz))) continue;
+			auto it = rcols.find(ck(cx, cz));
+			if (it == rcols.end()) continue;
 			for (int sy = std::max(0, y - rad) >> 5; sy <= std::min(WH - 1, y + rad) >> 5; sy++) {
-				int wx = imod(cx, nc);
-				ChunkR &c = chunks[chunk_key(wx, cz, sy)];
-				c.cx = wx; c.cz = cz; c.sy = sy; c.dirty = true;
+				ChunkR &c = it->second.sec[sy];
+				if (!c.want || c.dirty) continue; // never drawn, or already on the list
+				c.dirty = true;
+				dirty_secs.push_back(it->first);
+				dirty_secs.push_back(uint64_t(sy));
 			}
 		}
 }
@@ -205,11 +155,76 @@ bool GlobeWorld::set_block(int64_t x64, int y, int64_t z64, int id) {
 	wake(x, y, z);
 	return true;
 }
+// ---------------------------------------------------------------- kept land
+ColPtr GlobeWorld::make_base(const Generator &g, int cx, int cz, const KeptPtr &kp) {
+	if (kp) {
+		std::vector<uint16_t> b(size_t(CS) * CS * WH, 0);
+		if (kept::decode(kp->data(), kp->size(), [&](int i, uint16_t id) { b[i] = id < REG.d.size() ? id : 0; })) return g.finish(b);
+	}
+	return g.generate(cx, cz, nullptr);
+}
+ColPtr GlobeWorld::with_edits(const ColPtr &c, const std::unordered_map<uint32_t, uint16_t> &e) const {
+	std::vector<uint16_t> b(size_t(CS) * CS * WH);
+	for (int s = 0; s < SECS; s++) c->sec[s]->unpack(&b[size_t(s) * CS * CS * CS]);
+	for (auto &x : e) if (x.first < b.size()) b[x.first] = x.second;
+	return gen->finish(b);
+}
+// Empty bytes go back to generated land. Returns false, and changes nothing, if the bytes are damaged.
+// saved: the block numbers are those of the save. Without it they are those of this version, as players are sent.
+bool GlobeWorld::set_kept(int cx, int cz, const PackedByteArray &bytes, bool saved) {
+	if (!bytes.is_empty() && !kept_ok(bytes)) return false;
+	uint64_t k = ck(cx, cz);
+	if (bytes.is_empty()) kept.erase(k);
+	else {
+		auto v = std::make_shared<std::vector<uint8_t>>(bytes.ptr(), bytes.ptr() + bytes.size());
+		if (saved)
+			for (size_t i = 0, n = (*v)[1] | size_t((*v)[2]) << 8; i < n; i++) {
+				uint8_t *q = &(*v)[3 + i * 2];
+				size_t id = q[0] | size_t(q[1]) << 8;
+				uint16_t to = id < REG.from_save.size() ? REG.from_save[id] : 0;
+				q[0] = uint8_t(to); q[1] = uint8_t(to >> 8);
+			}
+		kept[k] = v;
+	}
+	if (asked.count(k)) kept_late.insert(k);
+	if (cols.erase(k)) {
+		ensure(cx, cz);
+		for (int s = 0; s < SECS; s++) mark(wrap_col(cx) * CS + CS / 2, s * CS + CS / 2, cz * CS + CS / 2, CS / 2 + PAD);
+	}
+	return true;
+}
+PackedByteArray GlobeWorld::get_kept(int cx, int cz) const {
+	PackedByteArray out;
+	KeptPtr kp = find_kept(ck(cx, cz));
+	if (kp) { out.resize(kp->size()); memcpy(out.ptrw(), kp->data(), kp->size()); }
+	return out;
+}
+bool GlobeWorld::kept_ok(const PackedByteArray &b) { return kept::decode(b.ptr(), size_t(b.size()), [](int, uint16_t) {}); }
+// What the generator of this version makes here, without player changes, in the form that is stored.
+PackedByteArray GlobeWorld::land(int cx, int cz) const {
+	ColPtr c = gen->generate(wrap_col(cx), cz, nullptr);
+	std::vector<uint8_t> b = kept::encode([&](int x, int y, int z) { uint16_t id = c->get(x, y, z); return id < REG.to_save.size() ? REG.to_save[id] : id; });
+	PackedByteArray out;
+	out.resize(b.size());
+	memcpy(out.ptrw(), b.data(), b.size());
+	return out;
+}
+#ifndef LAND_CODE
+#define LAND_CODE "unknown"
+#endif
+String GlobeWorld::land_code() { return LAND_CODE; }
+
 void GlobeWorld::ensure(int cx, int cz) {
 	uint64_t k = ck(cx, cz);
 	if (cols.count(k)) return;
 	auto e = edits.find(k);
-	cols[k] = gen->generate(imod(cx, gen->W / CS), cz, e == edits.end() ? nullptr : &e->second);
+	bool changed = e != edits.end() && !e->second.empty();
+	if (!kept.count(k)) cols[k] = gen->generate(wrap_col(cx), cz, changed ? &e->second : nullptr);
+	else {
+		ColPtr c = base_column(cx, cz);
+		cols[k] = changed ? with_edits(c, e->second) : c;
+	}
+	if (drawing()) { looks[k] = look_at(*cols[k]); stale = true; }
 }
 void GlobeWorld::request(int cx, int cz) {
 	uint64_t k = ck(cx, cz);
@@ -217,30 +232,37 @@ void GlobeWorld::request(int cx, int cz) {
 	asked.insert(k);
 	gen_inflight++;
 	auto g = gen; auto s = sh;
-	int wx = imod(cx, gen->W / CS);
-	Pool::get().push([g, s, k, wx, cz] {
-		ColPtr c = g->generate(wx, cz, nullptr);
+	int wx = wrap_col(cx);
+	KeptPtr kp = find_kept(k);
+	bool look = drawing();
+	Pool::get().push([g, s, k, wx, cz, kp, look] {
+		Fresh f;
+		f.key = k;
+		f.col = make_base(*g, wx, cz, kp);
+		if (look) f.look = look_at(*f.col);
 		std::lock_guard<std::mutex> l(s->m);
-		s->cols.push_back({ k, c });
+		s->cols.push_back(std::move(f));
 	});
 }
 // Moves finished columns into the world. Edits are applied here, so edits that arrive while a column
 // is still being generated are never lost.
 PackedInt32Array GlobeWorld::poll() {
 	PackedInt32Array out;
-	std::vector<std::pair<uint64_t, ColPtr>> done;
+	std::vector<Fresh> done;
 	{ std::lock_guard<std::mutex> l(sh->m); done.swap(sh->cols); }
 	for (auto &p : done) {
 		gen_inflight--;
-		if (!asked.erase(p.first) || cols.count(p.first)) continue;
-		cols[p.first] = p.second;
-		int cx = int(p.first >> 32), cz = int(int32_t(p.first & 0xFFFFFFFF));
-		auto e = edits.find(p.first);
-		if (e != edits.end() && !e->second.empty()) {
-			std::vector<uint16_t> b(size_t(CS) * CS * WH);
-			for (int s = 0; s < SECS; s++) p.second->sec[s]->unpack(&b[size_t(s) * CS * CS * CS]);
-			for (auto &x : e->second) if (x.first < b.size()) b[x.first] = x.second;
-			cols[p.first] = gen->finish(b);
+		if (!asked.erase(p.key) || cols.count(p.key)) continue;
+		int cx = int(p.key >> 32), cz = int(int32_t(p.key & 0xFFFFFFFF));
+		bool changed = false;
+		if (kept_late.erase(p.key)) { p.col = base_column(cx, cz); changed = true; }
+		auto e = edits.find(p.key);
+		if (e != edits.end() && !e->second.empty()) { p.col = with_edits(p.col, e->second); changed = true; }
+		cols[p.key] = p.col;
+		if (p.look) {
+			if (changed) p.look = look_at(*p.col);
+			looks[p.key] = p.look;
+			stale = true;
 		}
 		out.push_back(cx);
 		out.push_back(cz);
@@ -250,6 +272,7 @@ PackedInt32Array GlobeWorld::poll() {
 void GlobeWorld::unload(int cx, int cz, bool drop) {
 	uint64_t k = ck(cx, cz);
 	cols.erase(k);
+	looks.erase(k);
 	asked.erase(k);
 	if (drop) { edits.erase(k); dirty_cols.erase(k); }
 }
@@ -264,6 +287,24 @@ void GlobeWorld::apply_edits(int cx, int cz, const PackedInt32Array &p, bool sav
 	bool live = cols.count(k);
 	int wx = imod(cx, gen->W / CS);
 	const int32_t *d = p.ptr();
+	if (live && p.size() > 32) { // many at once: rebuild the column a single time
+		std::vector<uint16_t> b(size_t(CS) * CS * WH);
+		ColPtr c = cols[k];
+		for (int s = 0; s < SECS; s++) c->sec[s]->unpack(&b[size_t(s) * CS * CS * CS]);
+		for (int i = 0; i + 1 < p.size(); i += 2) {
+			uint32_t ix = uint32_t(d[i]);
+			int id = d[i + 1];
+			if (saved) id = id < int(REG.from_save.size()) ? REG.from_save[id] : 0;
+			if (ix >= b.size() || id >= int(REG.d.size())) continue;
+			e[ix] = uint16_t(id);
+			if (b[ix] == id) continue;
+			b[ix] = uint16_t(id);
+			mark(wx * CS + int(ix & 31), int(ix >> 10), cz * CS + int((ix >> 5) & 31), PAD);
+		}
+		cols[k] = gen->finish(b);
+		if (drawing()) { looks[k] = look_at(*cols[k]); stale = true; }
+		return;
+	}
 	for (int i = 0; i + 1 < p.size(); i += 2) {
 		uint32_t ix = uint32_t(d[i]);
 		int id = d[i + 1];
@@ -299,7 +340,7 @@ PackedInt32Array GlobeWorld::regrow(int64_t x, int64_t z, int rmin, int rmax, co
 			uint64_t k = ck(int(cx), cz);
 			auto it = edits.find(k);
 			if (it == edits.end() || !cols.count(k)) continue;
-			ColPtr base = gen->generate(imod(int(cx), gen->W / CS), cz, nullptr);
+			ColPtr base = base_column(int(cx), cz);
 			std::vector<uint32_t> back;
 			for (auto &e : it->second) {
 				if (e.second != 0) continue;
@@ -324,8 +365,35 @@ PackedInt32Array GlobeWorld::regrow(int64_t x, int64_t z, int rmin, int rmax, co
 double GlobeWorld::height(int64_t x, int64_t z) const {
 	int wx = wrapx(x);
 	float h = gen->height_f(wx, int(z));
-	if (gen->any_dome) { uint16_t b; float in; h = std::max(h, gen->dome(wx, int(z), b, in)); }
+	std::vector<Over> overs;
+	gen->gather(wx, int(z), wx, int(z), overs);
+	for (const Over &o : overs) {
+		int bot, top;
+		if (o.kind == O_DOME && gen->over_at(o, wx, int(z), int(h), bot, top)) h = std::max(h, float(top));
+	}
 	return std::floor(h);
+}
+// Built places that stand in this world: [{id, index, x, z, y, pieces: [height of each], chests: [Vector3i]}]
+Array GlobeWorld::places() const {
+	Array out;
+	if (!built) return out;
+	for (auto &p : built->places) {
+		if (p.off) continue;
+		Dictionary d;
+		PackedInt32Array ys;
+		for (auto &q : p.pieces) ys.push_back(q.y0);
+		Array ch;
+		for (auto &c : p.chests) {
+			const PieceDef &q = p.pieces[size_t(c[3])];
+			int ox, oz;
+			PlaceBuilder::turned(p.turn, q.dx + c[0], q.dz + c[2], ox, oz);
+			ch.push_back(Vector3i(wrapx(p.x + ox), q.y0 + c[1], p.z + oz));
+		}
+		d["id"] = String(p.id.c_str()); d["index"] = p.index; d["x"] = p.x; d["z"] = p.z; d["pieces"] = ys; d["chests"] = ch;
+		d["y"] = int(gen->height_f(p.x, p.z));
+		out.push_back(d);
+	}
+	return out;
 }
 int GlobeWorld::biome(int64_t x, int64_t z) const { return gen->kind == STATION ? 0 : gen->biome_at(wrapx(x), int(z)); }
 int GlobeWorld::top_y(int64_t x, int64_t z) const {
@@ -337,6 +405,53 @@ int GlobeWorld::top_y(int64_t x, int64_t z) const {
 bool GlobeWorld::sky_open(int64_t x, int y, int64_t z) const {
 	const Column *c = col(wrapx(x), int(z));
 	return !c || y > c->sky_top[(x & 31) + (z & 31) * CS];
+}
+
+// How many blocks of floor somebody standing here can walk, jump or swim to when they can't get away: a hole, a crack or a
+// closed cave. 0 when there is a way on (more than `most` blocks, or ground that isn't loaded). Same steps as tools/walk.
+int GlobeWorld::pocket(double px, double py, double pz, int most) const {
+	auto id = [&](int64_t x, int y, int64_t z) { int b = get_block(x, y, z); return b < 0 ? 0 : b; };
+	auto open = [&](int64_t x, int y, int64_t z) { return !REG[id(x, y, z)].solid; };
+	auto wet = [&](int64_t x, int y, int64_t z) { return REG[id(x, y, z)].shape == SHAPE_LIQUID; };
+	auto room = [&](int64_t x, int y, int64_t z) { return y > 0 && y < WH - 1 && open(x, y, z) && open(x, y + 1, z); };
+	auto stand = [&](int64_t x, int y, int64_t z) { return room(x, y, z) && (wet(x, y, z) || !open(x, y - 1, z)); };
+	const int64_t ox = int64_t(std::floor(px)), oz = int64_t(std::floor(pz));
+	std::unordered_set<uint32_t> seen;
+	std::vector<uint32_t> todo;
+	bool out = false;
+	auto add = [&](int64_t x, int y, int64_t z) {
+		int64_t dx = x - ox + 2048, dz = z - oz + 2048;
+		if (dx < 0 || dz < 0 || dx > 4095 || dz > 4095) { out = true; return; }
+		uint32_t k = uint32_t(dx) << 20 | uint32_t(dz) << 8 | uint32_t(y);
+		if (seen.insert(k).second) todo.push_back(k);
+	};
+	auto fall = [&](int64_t x, int y, int64_t z) { // from an open spot down to the floor or the water
+		while (y > 1 && !stand(x, y, z)) y--;
+		if (stand(x, y, z)) add(x, y, z); else out = true;
+	};
+	const int y0 = std::clamp(int(std::floor(py + 0.05)), 1, WH - 2);
+	for (double a : { -0.29, 0.29 }) for (double b : { -0.29, 0.29 }) { // feet can rest on the edge of a block
+		int64_t x = int64_t(std::floor(px + a)), z = int64_t(std::floor(pz + b));
+		if (!is_loaded(x, z)) return 0;
+		if (stand(x, y0, z)) add(x, y0, z);
+	}
+	if (todo.empty()) fall(ox, y0, oz);
+	static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+	while (!out && !todo.empty()) {
+		uint32_t k = todo.back(); todo.pop_back();
+		int64_t x = int64_t(k >> 20) - 2048 + ox, z = int64_t(k >> 8 & 4095) - 2048 + oz;
+		int y = int(k & 255);
+		for (int i = 0; i < 4; i++) {
+			int64_t a = x + DX[i], b = z + DZ[i];
+			if (b < 0 || b >= gen->D) continue;
+			if (!is_loaded(a, b)) return 0;
+			if (room(a, y, b)) fall(a, y, b);
+			if (open(x, y + 2, z) && stand(a, y + 1, b)) add(a, y + 1, b);
+		}
+		if (wet(x, y, z)) for (int t : { y + 1, y - 1 }) if (room(x, t, z) && wet(x, t, z)) add(x, t, z);
+		if (int(seen.size()) > most) return 0;
+	}
+	return out ? 0 : int(seen.size());
 }
 
 // ---------------------------------------------------------------- collision
@@ -475,6 +590,15 @@ PackedInt32Array GlobeWorld::tick_fluids(int budget) {
 }
 
 // ---------------------------------------------------------------- maps
+#ifdef GLOBE_DEV
+PackedByteArray GlobeWorld::dev_view(double x, double y, double z, double yaw, double pitch, int w, int h, int near_) {
+	auto v = globe::dev_view(*gen, x, y, z, float(yaw), float(pitch), w, h, near_);
+	PackedByteArray out;
+	out.resize(v.size());
+	memcpy(out.ptrw(), v.data(), v.size());
+	return out;
+}
+#endif
 PackedByteArray GlobeWorld::map_image(int w, int h) const {
 	PackedByteArray out;
 	out.resize(int64_t(w) * h * 3);
@@ -512,333 +636,135 @@ PackedByteArray GlobeWorld::map_tile(int cx, int cz) const {
 	return out;
 }
 
-// ---------------------------------------------------------------- rendering
-void GlobeWorld::set_render(const RID &sc, const TypedArray<RID> &m) {
-	scenario = sc;
-	for (int i = 0; i < 4 && i < m.size(); i++) mats[i] = m[i];
-}
-void GlobeWorld::set_origin(int64_t x, int64_t z) {
-	if (x == ox && z == oz) return;
-	ox = x; oz = z;
-	force_place = true;
-}
-bool GlobeWorld::place_mesh(RID &mesh, RID &inst, SurfaceData *s, int n, int mat0) {
-	RenderingServer *rs = RenderingServer::get_singleton();
-	bool any = false;
-	for (int i = 0; i < n; i++) any = any || s[i].i.size();
-	if (mesh.is_valid()) rs->mesh_clear(mesh);
-	if (!any) {
-		if (inst.is_valid()) { rs->free_rid(inst); inst = RID(); }
-		if (mesh.is_valid()) { rs->free_rid(mesh); mesh = RID(); }
-		return false;
-	}
-	if (!mesh.is_valid()) mesh = rs->mesh_create();
-	int k = 0;
-	for (int i = 0; i < n; i++) {
-		if (!s[i].i.size()) continue;
-		Array a;
-		a.resize(RenderingServer::ARRAY_MAX);
-		a[RenderingServer::ARRAY_VERTEX] = s[i].v;
-		a[RenderingServer::ARRAY_CUSTOM0] = s[i].a;
-		a[RenderingServer::ARRAY_INDEX] = s[i].i;
-		rs->mesh_add_surface_from_arrays(mesh, RenderingServer::PRIMITIVE_TRIANGLES, a, Array(), Dictionary(), BitField<RenderingServer::ArrayFormat>(int64_t(RenderingServer::ARRAY_CUSTOM_RGBA8_UNORM) << RenderingServer::ARRAY_FORMAT_CUSTOM0_SHIFT));
-		rs->mesh_surface_set_material(mesh, k++, mats[mat0 + i]);
-	}
-	if (!inst.is_valid()) {
-		inst = rs->instance_create2(mesh, scenario);
-		rs->instance_geometry_set_cast_shadows_setting(inst, mat0 == 0 ? RenderingServer::SHADOW_CASTING_SETTING_ON : RenderingServer::SHADOW_CASTING_SETTING_OFF);
-	}
-	return true;
-}
-void GlobeWorld::submit_mesh(ChunkR &c, uint64_t key, bool front) {
-	std::array<ColPtr, 9> n;
-	for (int z = -1; z <= 1; z++)
-		for (int x = -1; x <= 1; x++) {
-			auto it = cols.find(ck(c.cx + x, c.cz + z));
-			if (it == cols.end()) return;
-			n[(x + 1) + (z + 1) * 3] = it->second;
+// ---- water currents
+// Which way the water pushes at one spot, in blocks per second. Three things add up: water running downhill from
+// block to block, narrow natural water (rivers, straits) running along its own length, and slow wide sea currents.
+Vector3 GlobeWorld::current(int64_t x64, int y, int64_t z64) const {
+	int x = wrapx(x64), z = int(z64);
+	auto lvl = [&](int id) { return id > 0 && watery(REG[uint16_t(id)]) ? int(REG[uint16_t(id)].level) : -1; };
+	int me = lvl(get_block(x, y, z));
+	if (me < 0) return Vector3();
+	static const int H[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+	float fx = 0, fz = 0, fy = 0;
+	for (auto &h : H) {
+		int id = get_block(x + h[0], y, z + h[1]);
+		int nb = lvl(id);
+		if (nb < 0) { // an edge the water falls over
+			if (id < 0 || REG[uint16_t(id)].solid) continue;
+			int b = lvl(get_block(x + h[0], y - 1, z + h[1]));
+			if (b < 0) continue;
+			nb = 8;
 		}
-	c.dirty = false;
-	uint32_t ver = ++c.want;
-	int sy = c.sy;
-	auto s = sh;
-	inflight++;
-	Pool::get().push([s, n, sy, key, ver] {
-		MeshOut o;
-		mesh_section(n.data(), sy, o);
-		MeshResult r;
-		r.key = key; r.ver = ver;
-		for (int i = 0; i < 3; i++) {
-			Geo &g = o.g[i];
-			if (g.idx.empty()) continue;
-			r.s[i].v.resize(g.pos.size() / 3); memcpy((void *)r.s[i].v.ptrw(), g.pos.data(), g.pos.size() * 4);
-			r.s[i].a.resize(g.attr.size()); memcpy(r.s[i].a.ptrw(), g.attr.data(), g.attr.size());
-			r.s[i].i.resize(g.idx.size()); memcpy(r.s[i].i.ptrw(), g.idx.data(), g.idx.size() * 4);
-		}
-		std::lock_guard<std::mutex> l(s->m);
-		s->meshes.push_back(std::move(r));
-	}, front);
-}
-void GlobeWorld::free_chunk(ChunkR &c) {
-	RenderingServer *rs = RenderingServer::get_singleton();
-	if (c.inst.is_valid()) rs->free_rid(c.inst);
-	if (c.mesh.is_valid()) rs->free_rid(c.mesh);
-	c.inst = c.mesh = RID();
-}
-bool GlobeWorld::lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, float alt, bool) {
-	RenderingServer *rs = RenderingServer::get_singleton();
-	const int size = LN * step;
-	uint64_t key = lod_key(step, imod(tx, gen->W / size), tz);
-	LodR &n = lods[key];
-	n.used = frame;
-	if (!n.asked) {
-		if (lod_inflight >= Pool::get().threads() * 3) return false;
-		n.asked = true;
-		n.tx = imod(tx, gen->W / size); n.tz = tz; n.step = step;
-		lod_inflight++;
-		auto g = gen; auto s = sh;
-		int ax = n.tx;
-		Pool::get().push([g, s, key, ax, tz, step] {
-			Geo o;
-			LodResult r;
-			r.key = key;
-			mesh_lod(*g, ax, tz, step, o, r.lo, r.hi);
-			r.s.v.resize(o.pos.size() / 3); memcpy((void *)r.s.v.ptrw(), o.pos.data(), o.pos.size() * 4);
-			r.s.a.resize(o.attr.size()); memcpy(r.s.a.ptrw(), o.attr.data(), o.attr.size());
-			r.s.i.resize(o.idx.size()); memcpy(r.s.i.ptrw(), o.idx.data(), o.idx.size() * 4);
-			std::lock_guard<std::mutex> l(s->m);
-			s->lods.push_back(std::move(r));
-		});
-		return false;
+		fx += float(h[0] * (nb - me));
+		fz += float(h[1] * (nb - me));
 	}
-	if (!n.ready) return false;
-	double dx = std::max(0.0, std::fabs(double(tx) * size + size / 2 - double(pax)) - size / 2);
-	double dz = std::max(0.0, std::fabs(double(tz) * size + size / 2 - double(paz)) - size / 2);
-	double d = std::sqrt(dx * dx + dz * dz + double(alt) * alt);
-	bool split = step > 4 && d < size * 1.6;
-	if (split) {
-		bool ok = true;
-		for (int k = 0; k < 4; k++) {
-			auto c = lods.find(lod_key(step / 2, imod(tx * 2 + (k & 1), gen->W / (size / 2)), tz * 2 + (k >> 1)));
-			if (c == lods.end() || !c->second.ready) ok = false;
-		}
-		for (int k = 0; k < 4; k++)
-			if (ok) lod_visit(step / 2, tx * 2 + (k & 1), tz * 2 + (k >> 1), pax, paz, alt, true);
-			else {
-				// ask for the children, keep showing the parent until all four are there
-				uint64_t ckey = lod_key(step / 2, imod(tx * 2 + (k & 1), gen->W / (size / 2)), tz * 2 + (k >> 1));
-				auto c = lods.find(ckey);
-				if (c == lods.end() || !c->second.asked) lod_visit(step / 2, tx * 2 + (k & 1), tz * 2 + (k >> 1), pax, paz, 1e6f, false);
-				else c->second.used = frame;
+	float len = std::sqrt(fx * fx + fz * fz);
+	if (me > 0 && lvl(get_block(x, y + 1, z)) >= 0 && lvl(get_block(x, y - 1, z)) != 0) fy = -4.0f; // inside a fall
+	if (len > 0.01f) return Vector3(fx / len * 2.6f, fy, fz / len * 2.6f);
+	if (me > 0) return Vector3(0, fy, 0);
+	if (!gen->has_liquid || y > SEA || y < SEA - 40 || gen->kind == STATION) return Vector3();
+	// Natural water: look around for its shape. Water that reaches far along one line only is a channel.
+	const int N = 8;
+	float reach[N];
+	float longest = 0, all = 0;
+	int best = 0;
+	auto wet = [&](double px, double pz) { return pz >= 0 && pz < gen->D && gen->height_f(gen->wrap ? imod(int(std::floor(px)), gen->W) : int(px), int(std::floor(pz))) < float(SEA) - 0.5f; };
+	for (int i = 0; i < N; i++) {
+		double a = i * 3.14159265358979 / N, c = std::cos(a), s = std::sin(a);
+		int n = 0;
+		for (int side = -1; side <= 1; side += 2)
+			for (int d = 6; d <= 48; d += 6) {
+				if (!wet(x + c * d * side, z + s * d * side)) break;
+				n++;
 			}
-		if (ok) return true;
+		reach[i] = float(n);
+		all += n;
+		if (n > longest) { longest = float(n); best = i; }
 	}
-	LodR &m = lods[key]; // the map may have grown above
-	if (m.inst.is_valid()) {
-		rs->instance_set_transform(m.inst, Transform3D(Basis(), Vector3(float(int64_t(tx) * size - ox), 0, float(int64_t(tz) * size - oz))));
-		if (!m.visible) rs->instance_set_visible(m.inst, true);
-		m.visible = true;
-		m.used = frame | (1ULL << 63);
+	float across = reach[(best + N / 2) % N];
+	float narrow = clampf((longest - across - 3.0f) / 7.0f, 0.0f, 1.0f) * clampf((9.0f - across) / 5.0f, 0.0f, 1.0f);
+	float t = float(SEA - y), calm = 1.0f - smooth(6.0f, 30.0f, t) * 0.7f;
+	if (narrow > 0.05f) {
+		// Weighted direction, then downhill at a large scale decides which end is the mouth.
+		double a = best * 3.14159265358979 / N, vx = std::cos(a), vz = std::sin(a);
+		double sx = 0, sz = 0;
+		for (int i = 0; i < N; i++) {
+			double b = i * 3.14159265358979 / N, cx = std::cos(b), cz = std::sin(b), w = std::pow(reach[i] / std::max(1.0f, longest), 4.0);
+			if (cx * vx + cz * vz < 0) { cx = -cx; cz = -cz; }
+			sx += cx * w; sz += cz * w;
+		}
+		double l = std::sqrt(sx * sx + sz * sz);
+		vx = sx / l; vz = sz / l;
+		int gx = int(std::floor(x / 512.0)) * 512 + 256, gz = std::min(gen->D - 1, int(std::floor(z / 512.0)) * 512 + 256);
+		auto far_h = [&](int ox, int oz) { return gen->height_f(gen->wrap ? imod(gx + ox, gen->W) : gx + ox, std::max(0, std::min(gen->D - 1, gz + oz))); };
+		double dx = far_h(-700, 0) - far_h(700, 0), dz = far_h(0, -700) - far_h(0, 700);
+		if (dx * vx + dz * vz < 0 || (dx == 0 && dz == 0 && vx + vz * 0.3 < 0)) { vx = -vx; vz = -vz; }
+		float sp = (1.2f + 1.0f * (1.0f - across / 9.0f)) * narrow * calm;
+		return Vector3(float(vx) * sp, 0, float(vz) * sp);
 	}
-	return true;
+	// Open sea: broad bands, stronger away from the shore, turning slowly from place to place.
+	auto pot = [&](double px, double pz) { return gen->n2(px, pz, 768, 91) + 0.5f * gen->n2(px, pz, 256, 92); };
+	float e = 24.0f;
+	float cx = (pot(x, z + e) - pot(x, z - e)), cz = -(pot(x + e, z) - pot(x - e, z));
+	float l = std::sqrt(cx * cx + cz * cz);
+	if (l < 1e-5f) return Vector3();
+	float open = clampf(all / float(N * 14), 0.0f, 1.0f);
+	float sp = std::min(1.8f, l * l * 9.0f + 0.12f) * open * open * calm;
+	return Vector3(cx / l * sp, 0, cz / l * sp);
 }
 
-// Returns the radius around the player that is fully built, in blocks.
-double GlobeWorld::update_view(Vector3 p, int radius, float lod_radius, bool near, int budget_us) {
-	RenderingServer *rs = RenderingServer::get_singleton();
-	frame++;
-	auto t0 = std::chrono::steady_clock::now();
-	auto us = [&] { return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count(); };
-	const int nc = gen->W / CS;
-	int64_t pax = ox + int64_t(std::floor(p.x)), paz = oz + int64_t(std::floor(p.z));
-	int pcx = int(pax >> 5), pcz = int(paz >> 5);
-	if (ring_r != radius) {
-		ring_r = radius;
-		ring.clear();
-		for (int z = -radius; z <= radius; z++)
-			for (int x = -radius; x <= radius; x++)
-				if (x * x + z * z <= radius * radius) ring.push_back({ x * x + z * z, x, z });
-		std::sort(ring.begin(), ring.end());
+// ---- what the server tells a client
+// Writes a block somebody else changed. Kept even when that column is not loaded yet, so nothing is lost.
+void GlobeWorld::remote_block(int64_t x64, int y, int64_t z64, int id) {
+	int x = wrapx(x64), z = int(z64);
+	if (y < 0 || y >= WH || z < 0 || z >= gen->D || id < 0 || id >= int(REG.d.size())) return;
+	const Column *c = col(x, z);
+	if (c && c->get(x & 31, y, z & 31) == id) {
+		auto e = edits.find(ck(x >> 5, z >> 5));
+		if (e != edits.end()) { auto o = e->second.find(uint32_t(sidx(x & 31, y, z & 31))); if (o != e->second.end()) o->second = uint16_t(id); }
+		return;
 	}
-	// finished meshes
-	std::vector<MeshResult> ms;
-	std::vector<LodResult> ls;
-	{
-		std::lock_guard<std::mutex> l(sh->m);
-		ms.swap(sh->meshes);
-		ls.swap(sh->lods);
-	}
-	size_t mi = 0;
-	for (; mi < ms.size() && (mi < 2 || us() < budget_us); mi++) {
-		MeshResult &r = ms[mi];
-		inflight--;
-		auto it = chunks.find(r.key);
-		if (it == chunks.end() || r.ver <= it->second.have) continue;
-		ChunkR &c = it->second;
-		if (!c.have) {
-			auto rc = rcols.find(ck(c.cx, c.cz));
-			if (rc != rcols.end()) { rc->second.pending--; if (rc->second.pending <= 0) rc->second.done = true; }
-		}
-		c.have = r.ver;
-		if (place_mesh(c.mesh, c.inst, r.s, 3, 0)) {
-			rs->instance_set_transform(c.inst, Transform3D(Basis(), Vector3(float(near_x(int64_t(c.cx) * CS, pax) - ox), float(c.sy * CS), float(int64_t(c.cz) * CS - oz))));
-			rs->instance_set_visible(c.inst, near);
-		}
-	}
-	if (mi < ms.size()) {
-		std::lock_guard<std::mutex> l(sh->m);
-		sh->meshes.insert(sh->meshes.begin(), std::make_move_iterator(ms.begin() + mi), std::make_move_iterator(ms.end()));
-	}
-	for (auto &r : ls) {
-		lod_inflight--;
-		auto it = lods.find(r.key);
-		if (it == lods.end()) continue;
-		LodR &n = it->second;
-		n.ready = true;
-		if (place_mesh(n.mesh, n.inst, &r.s, 1, 3)) {
-			// bending moves vertices away from where the engine thinks they are
-			rs->instance_set_custom_aabb(n.inst, AABB(Vector3(-60000, -60000, -60000), Vector3(120000, 120000, 120000)));
-			rs->instance_set_visible(n.inst, false);
-		}
-	}
-	// edits first
-	for (auto &e : chunks)
-		if (e.second.dirty) submit_mesh(e.second, e.first, true);
-	int cap = Pool::get().threads() * 4;
-	near_r = 0;
-	if (near) {
-		int first_missing = -1;
-		for (auto &o : ring) {
-			int cx = pcx + o[1], cz = pcz + o[2];
-			uint64_t k = ck(cx, cz);
-			auto rc = rcols.find(k);
-			if (rc != rcols.end()) {
-				if (!rc->second.done && first_missing < 0) first_missing = o[0];
-				continue;
-			}
-			if (first_missing < 0) first_missing = o[0];
-			if (inflight >= cap && gen_inflight >= cap) break;
-			bool ok = true;
-			for (int z = -1; z <= 1; z++)
-				for (int x = -1; x <= 1; x++)
-					if (!cols.count(ck(cx + x, cz + z))) { ok = false; if (gen_inflight < cap) request(cx + x, cz + z); }
-			if (!ok || inflight >= cap) continue;
-			ColR c;
-			c.cx = imod(cx, nc); c.cz = cz;
-			const Column &me = *cols[k];
-			for (int sy = 0; sy < SECS; sy++) {
-				if (me.sec[sy]->is_uniform() && REG[me.sec[sy]->uniform].shape == SHAPE_AIR) continue;
-				uint64_t key = chunk_key(c.cx, cz, sy);
-				ChunkR &r = chunks[key];
-				r.cx = c.cx; r.cz = cz; r.sy = sy;
-				if (!r.have) c.pending++;
-				submit_mesh(r, key, false);
-			}
-			c.done = c.pending == 0;
-			rcols[k] = c;
-		}
-		near_r = first_missing < 0 ? float(radius * CS) : std::max(0.0f, std::sqrt(float(first_missing)) * CS - 34.0f);
-	}
-	// drop what is out of range
-	if ((frame & 15) == 0 || force_place || near != near_on) {
-		for (auto it = rcols.begin(); it != rcols.end();) {
-			int dx = int(near_x(int64_t(it->second.cx) * CS, pax) >> 5) - pcx, dz = it->second.cz - pcz;
-			if (dx * dx + dz * dz > (radius + 2) * (radius + 2)) {
-				for (int sy = 0; sy < SECS; sy++) {
-					auto c = chunks.find(chunk_key(it->second.cx, it->second.cz, sy));
-					if (c != chunks.end()) { free_chunk(c->second); chunks.erase(c); }
-				}
-				it = rcols.erase(it);
-			} else ++it;
-		}
-		for (auto &e : chunks) {
-			ChunkR &c = e.second;
-			if (!c.inst.is_valid()) continue;
-			if (force_place) rs->instance_set_transform(c.inst, Transform3D(Basis(), Vector3(float(near_x(int64_t(c.cx) * CS, pax) - ox), float(c.sy * CS), float(int64_t(c.cz) * CS - oz))));
-			if (near != near_on) rs->instance_set_visible(c.inst, near);
-		}
-		near_on = near;
-		force_place = false;
-	}
-	// distant terrain
-	if (gen->kind != STATION) {
-		const int root = 128, size = LN * root;
-		int r = int(lod_radius / size) + 1;
-		int rx = int(std::floor(double(pax) / size)), rz = int(std::floor(double(paz) / size));
-		float alt = std::max(0.0f, p.y - 120.0f);
-		for (int z = -r; z <= r; z++)
-			for (int x = -r; x <= r; x++) {
-				double cx = (rx + x + 0.5) * size - double(pax), cz = (rz + z + 0.5) * size - double(paz);
-				if (rz + z < 0 || int64_t(rz + z) * size >= gen->D) continue;
-				if (cx * cx + cz * cz > (lod_radius + size * 0.7) * (lod_radius + size * 0.7)) continue;
-				lod_visit(root, rx + x, rz + z, pax, paz, alt, true);
-			}
-		for (auto it = lods.begin(); it != lods.end();) {
-			LodR &n = it->second;
-			bool shown = n.used == (frame | (1ULL << 63));
-			if (!shown && n.visible) { if (n.inst.is_valid()) rs->instance_set_visible(n.inst, false); n.visible = false; }
-			uint64_t last = n.used & ~(1ULL << 63);
-			if (frame - last > 900 && n.ready) {
-				if (n.inst.is_valid()) rs->free_rid(n.inst);
-				if (n.mesh.is_valid()) rs->free_rid(n.mesh);
-				it = lods.erase(it);
-			} else { n.used = last; ++it; }
-		}
-	}
-	return near_r;
+	edits[ck(x >> 5, z >> 5)][uint32_t(sidx(x & 31, y, z & 31))] = uint16_t(id);
+	if (c) write(x, y, z, uint16_t(id));
 }
-void GlobeWorld::clear_render() {
-	RenderingServer *rs = RenderingServer::get_singleton();
-	for (auto &e : chunks) free_chunk(e.second);
-	chunks.clear();
-	rcols.clear();
-	for (auto &e : lods) {
-		if (e.second.inst.is_valid()) rs->free_rid(e.second.inst);
-		if (e.second.mesh.is_valid()) rs->free_rid(e.second.mesh);
+// Replaces everything known about the changes in one column. Blocks no longer in the list go back to nature.
+void GlobeWorld::set_edits(int cx, int cz, const PackedInt32Array &p) {
+	uint64_t k = ck(cx, cz);
+	auto it = edits.find(k);
+	if (it != edits.end() && !it->second.empty()) {
+		std::unordered_set<uint32_t> now;
+		for (int i = 0; i + 1 < p.size(); i += 2) now.insert(uint32_t(p[i]));
+		std::vector<uint32_t> gone;
+		for (auto &e : it->second) if (!now.count(e.first)) gone.push_back(e.first);
+		if (!gone.empty() && cols.count(k)) {
+			int wx = imod(cx, gen->W / CS);
+			ColPtr base = base_column(cx, cz);
+			for (uint32_t ix : gone) write(wx * CS + int(ix & 31), int(ix >> 10), cz * CS + int((ix >> 5) & 31), base->get(ix & 31, ix >> 10, (ix >> 5) & 31));
+		}
+		for (uint32_t ix : gone) it->second.erase(ix);
 	}
-	lods.clear();
-}
-GlobeWorld::~GlobeWorld() { if (!chunks.empty() || !lods.empty()) clear_render(); }
-
-Dictionary GlobeWorld::stats() const {
-	Dictionary d;
-	int64_t bytes = 0;
-	for (auto &c : cols) { bytes += sizeof(Column); for (auto &s : c.second->sec) bytes += sizeof(Section) + s->idx.size() + s->wide.size() * 2 + s->pal.size() * 2; }
-	int lv = 0;
-	for (auto &l : lods) lv += l.second.visible;
-	d["columns"] = int64_t(cols.size()); d["chunks"] = int64_t(chunks.size()); d["lods"] = lv; d["block_mb"] = double(bytes) / 1048576.0;
-	d["inflight"] = inflight; d["gen"] = gen_inflight; d["lod_inflight"] = lod_inflight; d["near"] = near_r; d["fluid"] = int64_t(fluid.size());
-	return d;
-}
-// Microseconds per column for generation (n > 0) or for meshing every section of generated columns (n < 0).
-int64_t GlobeWorld::bench(int cx, int cz, int n) {
-	auto now = [] { return std::chrono::steady_clock::now(); };
-	int c = std::abs(n);
-	std::vector<ColPtr> g;
-	auto t = now();
-	int side = c + (n < 0 ? 2 : 0);
-	for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) g.push_back(gen->generate(imod(cx + x, gen->W / CS), cz + z, nullptr));
-	if (n > 0) return std::chrono::duration_cast<std::chrono::microseconds>(now() - t).count() / (int64_t(c) * c);
-	t = now();
-	for (int z = 0; z < c; z++) for (int x = 0; x < c; x++) {
-		ColPtr nb[9];
-		for (int k = 0; k < 9; k++) nb[k] = g[(z + k / 3) * side + x + k % 3];
-		for (int s = 0; s < SECS; s++) { MeshOut o; mesh_section(nb, s, o); }
-	}
-	return std::chrono::duration_cast<std::chrono::microseconds>(now() - t).count() / (int64_t(c) * c);
+	apply_edits(cx, cz, p, false);
 }
 
 #define B(name, ...) ClassDB::bind_method(D_METHOD(#name, ##__VA_ARGS__), &GlobeWorld::name)
 void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_blocks", "defs"), &GlobeWorld::set_blocks);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_save_ids", "ids"), &GlobeWorld::set_save_ids);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("process_memory"), &GlobeWorld::process_memory);
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);
-	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z");
+	B(current, "x", "y", "z"); B(remote_block, "x", "y", "z", "id"); B(set_edits, "cx", "cz", "pairs");
+	B(set_kept, "cx", "cz", "bytes", "saved_ids"); B(get_kept, "cx", "cz"); B(land, "cx", "cz");
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
+	B(regrow, "x", "z", "rmin", "rmax", "ids"); B(height, "x", "z"); B(biome, "x", "z"); B(top_y, "x", "z"); B(sky_open, "x", "y", "z"); B(pocket, "x", "y", "z", "most");
 	B(move, "ox", "oz", "pos", "half", "height", "motion"); B(overlaps, "ox", "oz", "pos", "half", "height");
 	B(raycast, "ox", "oz", "from", "dir", "len", "liquids"); B(tick_fluids, "budget"); B(map_image, "w", "h"); B(map_tile, "cx", "cz");
-	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
-	B(clear_render); B(stats); B(bench, "cx", "cz", "n");
+	B(set_render, "scenario", "materials"); B(set_origin, "x", "z"); B(set_camera, "frustum", "detail", "deep_columns", "fine_columns"); B(set_bend, "bend", "anchor", "out"); B(update_view, "pos", "radius", "lod_radius", "near", "budget_us");
+	B(places); B(clear_render); B(near_columns); B(stats); B(bench, "cx", "cz", "n"); B(survey, "cx", "cz", "n");
+#ifdef GLOBE_DEV
+	B(dev_view, "x", "y", "z", "yaw", "pitch", "w", "h", "near");
+#endif
 }
 } // namespace globe

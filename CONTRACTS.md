@@ -25,7 +25,7 @@ Worlds reported to the backend (`name, width, depth, wraps_x`):
 | luna | Luna | 78848 x 39424 | true |
 | ashka | Ashka | 78848 x 39424 | true |
 | mirel | Mirel | 53248 x 26624 | true |
-| meridian | Meridian Station | 256 x 256 | false |
+| meridian | Meridian Station | 512 x 512 | false |
 
 Version: `build.json` in the release folder: `{"version":"0.1.0","protocol":1,"content_hash":"..."}`.
 Client and server must have the same `protocol` and `content_hash`, otherwise joining is refused with "update needed".
@@ -33,11 +33,13 @@ Client and server must have the same `protocol` and `content_hash`, otherwise jo
 ## 2. World shape
 - Blocks are 1 m. x = east, z = south, y = up, height 0 to 255, **sea level 96**. x wraps, z does not. The north and south edges are polar ice: on foot they are a solid edge, and a ship that crosses one comes out on the other side of the pole (x + half the width, heading reversed), as on a real globe.
 - Terrain is generated from data plus a seed, identically on client and server; only player changes are saved and sent.
-  So after launch, changing biomes, ores or maps moves terrain under people's buildings. Safe to change freely until launch.
+- Terrain may be changed in any version. Around everything that was built or claimed, the save also holds the original ground, and where a new version would make different ground, server and players keep using the old one. New ground meets it with a step at the edge, two columns (64 blocks) out from the last change. This only works if all ground comes from `GlobeWorld.generate()` with the settings of `Data.world_settings()`; nothing else may place blocks into a generated column.
 
 ## 3. Design data (`design/data/*.json`, copied into the game by the game thread)
 Every file is `{"version":1, "<name>":[ ... ]}`. Unknown fields are ignored, so add extra design fields freely.
 Ids are lowercase snake_case strings, never reused, never renamed after launch. At most 1000 blocks.
+Saves already refer to them, so the server refuses to open a save when one is missing. If a block or item must go, name what takes its place in `game/project/data/renamed.json`: `{"blocks":{"old_id":"new_id"},"items":{}}`. Entries stay there for good.
+Planets keep their order and their size; new ones are added at the end of the list.
 
 **blocks.json** `blocks[]`
 `{"id":"stone","name":"Stone","color":"#7d7d80","color_top":"#...","color_side":"#...","pattern":"stone","shape":"cube","solid":true,"transparent":false,"light":0,"hardness":1.5,"tool":"pickaxe","tier":1,"drops":[{"item":"cobblestone","count":1,"chance":1.0}]}`
@@ -67,10 +69,21 @@ Ids are lowercase snake_case strings, never reused, never renamed after launch. 
 
 **rules.json**: nation and currency numbers (`starting_credits`, `nation_create_cost`, `claim_cost`, `claim_size` = 32, `claims_per_member`, `tax_max_percent`, `sell_prices` {item: credits}, `buy_prices` {item: credits}).
 
-**intro.json** `lines[]`: `{"t":0.0,"dur":4.0,"text":"..."}`; 40 s or less, always skippable.
+**intro.json** (version 2) `lines[]`: `{"t":43.0,"dur":4.0,"title":"THE ESCAPE","text":"..."}`, times in seconds on the clock of the film; `title` makes a chapter heading with `text` under it, without it `text` is a caption. Lines with `"part":"crash"` count from the start of the crash. Hold Space skips; the names on screen come only from here.
 
 ## 4. v2 additions
 - Maps are 4096x2048. One pixel is 77 blocks; the game blends heights between pixels and adds its own noise and coast detail.
 - Biome `patches` and `features` (dome) are supported as the design thread proposed.
 - Ship speeds are metres per second (about 90 near the ground, 1500 above 1,000 m, much faster far from any planet).
 - Launcher map: Earth is 4928 x 2464 cells of 64 blocks, so store and draw cells sparsely, and never build one whole-world image from them. An overview image can be made from the design maps.
+
+## 5. Saves and updates
+Player data has to survive every update without anyone touching files.
+- `world.db` carries its format in `PRAGMA user_version`. A change to the tables is a new step at the end of `UPGRADES` in `server/store.gd`; steps that shipped are never edited. All steps of an update run in one transaction, after a backup that was opened and checked. A save from a newer version is refused.
+- What belongs together is written together: use `store.write()` between `store.begin()` and `store.commit()` (or a dictionary listed in `KEEP`), never a write of its own.
+- `src/land_v1/`, `data/land_v1.map` and the format in `src/kept.h` belong to old saves and are never changed.
+- `Globe --headless -- --check --data <folder>` opens and upgrades a save, checks it and prints `GLOBE-CHECK {json}`; exit code 0 means it is fine. Anything new that is saved adds its count there.
+- Players save `seat`: the craft they left the game in and where it was, measured from the closest world or station (`server/aloft.gd`). A ship in flight with nobody aboard has `b` -2 and its place in `away`; it is not in the world until somebody who was aboard comes back or its owner calls it.
+- `--managed` is for the server program: it makes the backups, and closing the input saves and stops. If a save can't be opened, the server prints `GLOBE-ERROR {json}` and ends with code 3.
+- `game/tools/test_saves.py` tries the bad cases (stop in the middle, full disk, damaged file, vanished block, new terrain) with a world made by the real 0.1.0.
+- `server/` runs both programs and does the updates. It relies on: `--check`, `--managed`, the line `ready on port`, `GLOBE-ERROR` with exit code 3, the line `[time] NAME joined`, and on every printed line arriving at once (`run/flush_stdout_on_print`). The backend has the same `check` and `serve --managed`, and its tables change only through `steps` in `launcher/backend/db.go`.

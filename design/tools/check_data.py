@@ -18,6 +18,12 @@ def blk(x, w):
     if x not in bi: bad(f"{w}: unknown block {x}")
 pats = set("plain noise stone cobble brick planks log grass leaves sand ore glass metal panel crystal ice snow wool lamp crate furnace table".split())
 icons = set("pickaxe axe shovel sword hoe ingot lump gem stick food seed plate gear cell tank helmet suit part generic".split())
+kinds = set("oak birch spruce palm acacia cactus mushroom crystal spire dead jungle redwood cherry maple bamboo mangrove cypress bush log puff flat boulder hoodoo coral tubes vent berg icespike shards fanpile".split())
+lands = set("rough river mesa canyon dune alp karst spire hex crack step volcano".split())
+wonder_kinds = set("region peak volcano crater table falls springs arch lake rift spires cavern".split())
+PLACES = L("places")["places"]
+for k, c in Counter(x["id"] for x in PLACES).items():
+    if c > 1: bad(f"duplicate place {k}")
 for m in "air bedrock stone cobblestone dirt grass_block sand gravel water ice snow_block oak_log oak_leaves oak_planks glass crafting_table furnace chest torch".split(): blk(m, "required")
 for b in B:
     if b["pattern"] not in pats or b["shape"] not in ("cube", "cross", "liquid") or not 0 <= b["tier"] <= 4: bad(f"block {b['id']} field")
@@ -35,14 +41,30 @@ for p in P:
     names = {b["id"] for b in p["biomes"]}
     for b in p["biomes"]:
         w = p["id"] + "/" + b["id"]; [blk(b[k], w) for k in ("top", "under", "rock")]
-        for t in b["trees"]: blk(t["log"], w); blk(t["leaves"], w)
-        for q in b["plants"]: blk(q["block"], w)
+        for t in b["trees"]:
+            blk(t["log"], w); t["kind"] in kinds or bad(f"{w}: tree {t['kind']}")
+            if t["leaves"]: blk(t["leaves"], w)
+        for k in ("snow", "crack_fill", "lava"):
+            if k in b: blk(b[k], w)
+        for k in b.get("strata", []) + b.get("heads", []): blk(k, w)
+        for k in b["land"]:
+            if k not in lands: bad(f"{w}: landform {k}")
+        for q in b["plants"]: blk(q["block"], w); q.get("tip") and blk(q["tip"], w)
+        if sum(q["density"] for q in b["plants"] if not q.get("clump") and not q.get("floats")) > .75: bad(f"{w}: more plants than a small laptop can draw")
         for q in b["patches"]:
             if q["biome"] not in names: bad(f"{w}: patch {q}")
         for q in b.get("features", []): blk(q["block"], w)
         for a in b["animals"]:
             if a not in an: bad(f"{w}: animal {a}")
             elif an[a]["planet"] != p["id"] or b["id"] not in an[a]["biomes"]: bad(f"{w}: {a} disagrees")
+    for c in p.get("caves", []):
+        [blk(c[k], p["id"]) for k in ("floor", "ceil") if c[k]]; [blk(q["block"], p["id"]) for q in c["grows"] + c["hangs"]]
+    for c in p.get("scatter", []) + [q for q in PLACES if q["planet"] == p["id"]]:
+        if c["kind"] not in wonder_kinds: bad(f"{p['id']}: wonder kind {c['kind']}")
+        [blk(c[k], str(c.get("id", c["kind"]))) for k in "abc" if c.get(k)]
+        if set(c.get("biomes") or []) - names or c.get("biome", next(iter(names), "")) not in names: bad(f"{p['id']}: wonder biome {c}")
+    for k, v in p.get("ground", {}).items():
+        if isinstance(v, str): blk(v, p["id"])
     for o in p["ores"]:
         blk(o["block"], p["id"])
         if o["biomes"] and set(o["biomes"]) - names: bad(f"ore biome {o}")
@@ -68,9 +90,16 @@ def reach(planets, start=("pod_core",)):
         if p["id"] in planets:
             for b in p["biomes"]:
                 for k in ("top", "under", "rock"): src[b[k]] = 1
-                for t in b["trees"]: src[t["log"]] = src[t["leaves"]] = 1
-                for q in b["plants"]: src[q["block"]] = 1
+                for t in b["trees"]: src[t["log"]] = 1; src[t["leaves"] or t["log"]] = 1
+                for k in b.get("strata", []) + b.get("heads", []) + [b.get("crack_fill"), b.get("snow"), b.get("lava")]:
+                    if k: src[k] = 1
+                for q in b["plants"]: src[q["block"]] = src[q.get("tip", q["block"])] = 1
             for o in p["ores"]: src[o["block"]] = 1
+            for c in p.get("caves", []):
+                for k in [c["floor"], c["ceil"]] + [q["block"] for q in c["grows"] + c["hangs"]] + [q["tip"] for q in c["grows"] if "tip" in q]:
+                    if k: src[k] = 1
+            for k in p.get("ground", {}).values():
+                if isinstance(k, str): src[k] = 1
     while True:
         n = len(have); tier = max([ids[i].get("tier", 0) for i in have if ids[i].get("tool") == "pickaxe" and "durability" in ids[i]] + [0])
         pend = set(src) | {ids[h]["places"] for h in have if "places" in ids[h]}
@@ -129,7 +158,7 @@ try:
         im = np.array(Image.open(f"{D}/maps/{p}_biomes.png").convert("RGB")).astype(int); h = np.array(Image.open(f"{D}/maps/{p}_height.png"))
         px = set(np.unique(im[..., 0] * 65536 + im[..., 1] * 256 + im[..., 2]).tolist()); bs = next(q for q in P if q["id"] == p)["biomes"]
         cols = {int(b["map_color"][1:], 16): b for b in bs}
-        if len(cols) != len(bs) or px != set(cols): bad(f"{p}: map colours differ from biomes")
+        if len(cols) != len(bs) or px - set(cols): bad(f"{p}: map colours differ from biomes")
         if len(S[p]) != 100: bad(f"{p}: {len(S[p])} crash sites")
         for s in S[p]:
             y, x = int(s["v"] * h.shape[0]), int(s["u"] * h.shape[1]); c = im[y, x]

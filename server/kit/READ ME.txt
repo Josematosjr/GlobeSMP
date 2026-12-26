@@ -1,0 +1,24 @@
+Globe Server
+
+Start Globe-Server and leave its window open. That is all.
+
+- The first time, it looks for the world and accounts of an earlier test kit, copies them and
+  updates the copy. The old folder is not changed.
+- To update later: unzip the new kit anywhere and start its Globe-Server. It closes the old one,
+  makes a backup, tries the new version on a copy, and only then switches. If anything goes wrong,
+  the old version keeps running with its data as it was.
+- Then open the Globe launcher and press Play. The launcher and the game update themselves from
+  here. If the launcher isn't installed yet, its installer is in app/launcher-windows and
+  app/launcher-linux.
+- Type help for commands and stop to save and close.
+- Backups are made every hour while people play, and before every update. Type backups to see
+  them and restore to go back to one.
+- To make yourself an admin, type: user promote YOURNAME
+
+You never need to copy or open files. Everything is kept outside this folder:
+  Windows: %LOCALAPPDATA%\Globe Server
+  Linux:   ~/.local/share/globe-server
+Keep that folder private. It holds every account, the world and the key that signs updates.
+
+Linux: open a terminal in this folder and run ./Globe-Server
+To run it all the time, see globe-server.service in this folder.

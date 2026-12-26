@@ -2,6 +2,7 @@
 // the same scene seen from different places, so moving between them is a flight and never a cut.
 import { Renderer } from './renderer.js';
 import { arrange, BUNDLED, DEFAULT } from './universe.js';
+import { bestLook, look, SHIPS, whereIs } from './ship.js';
 
 const TAU = Math.PI * 2, TAN = Math.tan((19 * Math.PI) / 180), MAX_EL = 1.45, CHUNK_CELLS = 8;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -27,14 +28,14 @@ function route(L, w0, w1) {
 export class Scene {
   /** on: { focus(id), pick(id), label(node, item) } */
   constructor(canvas, labels, on) {
-    Object.assign(this, { canvas, labels, on, mode: 'home', data: new Map(), pictures: new Map(), glows: new Map(), nodes: new Map(), orbs: [], still: matchMedia('(prefers-reduced-motion: reduce)') });
+    Object.assign(this, { canvas, labels, on, mode: 'home', data: new Map(), pictures: new Map(), glows: new Map(), nodes: new Map(), models: new Map(), orbs: [], still: matchMedia('(prefers-reduced-motion: reduce)') });
     this.clock = { t: Date.now() / 1000, at: performance.now() };
     this.quality = 1; this.slow = 0; this.homeId = 'earth'; this.focus = 'earth'; this.vel = [0, 0]; this.pose = 'home'; this.drawn = [];
     this.setUniverse(DEFAULT); this.born = performance.now() / 1000;
     this.renderer = new Renderer(canvas);
     for (const id of BUNDLED) this.setPicture(id, `worlds/${id}.webp`, true);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.renderer = new Renderer(canvas); this.lost = false; for (const [id, p] of this.pictures) this.#apply(id, p.img); });
+    canvas.addEventListener('webglcontextrestored', () => { this.renderer = new Renderer(canvas); this.lost = false; for (const [item, m] of this.models) this.renderer.setShip(item, m, this.plates); for (const [id, p] of this.pictures) this.#apply(id, p.img); });
     this.#input();
     addEventListener('resize', () => { this.slow = 0; this.busyUntil = performance.now() + 400; });
     this.cam = this.#homeState(); this.last = performance.now();
@@ -75,6 +76,25 @@ export class Scene {
     if (b && b.kind !== 'station' && !this.lost) { const own = this.pictures.get(id).url.startsWith('orbit/'), g = this.glows.get(id)?.img;
       this.renderer.setWorld(id, img, own && b.look ? 4 : b.look, b.air); if (g) this.renderer.setGlow(id, g); this.loaded = true; this.on.ready?.(); }
   }
+  /** The ship the player left the game in, or null. The home screen shows it instead of a world. */
+  setShip(s, cut = false) {
+    const json = JSON.stringify(s ?? null);
+    if (json === this.shipJson) return;
+    this.shipJson = json; const had = this.shipHere;
+    this.ship = s && SHIPS.includes(s.item) ? s : null; this.shipView = null; this.shipTurn = [0, 0];
+    if (this.ship) this.#model(s.item);
+    if (this.mode === 'home' && (had || this.shipHere)) this.home(this.pose, this.homeId, cut, true);
+  }
+  async #model(item) {
+    if (this.models.has(item)) return;
+    const plates = new Image(); plates.src = 'ships/plates.png';
+    const [model] = await Promise.all([import(`../ships/${item}.js`), plates.decode()]);
+    this.models.set(item, model); this.plates = plates; if (!this.lost) this.renderer.setShip(item, model, plates);
+  }
+  /** True while there is a ship to show at a place this solar system has. */
+  get shipHere() { return !!this.ship && this.u.byId.has(this.ship.near); }
+  #shipAt() { const b = this.body(this.ship.near); return { ...whereIs(this.ship, b, this.spin(b)), b }; }
+
   /** Everything the player has discovered, by world. */
   setData(map) { this.data = map; }
 
@@ -102,7 +122,18 @@ export class Scene {
     this.angles.set(b.id, a);
     return a;
   }
+  /** Beside the ship, its wings level, swaying a little. */
+  #shipState() {
+    const at = this.#shipAt(), t = this.still.matches ? 0 : performance.now() / 1000 - this.born, aside = this.pose === 'aside', asp = this.W / this.H;
+    const narrow = clamp((asp - 1.25) / 0.45, 0, 1), ox = aside ? mix(0.78, 0.66, narrow) : mix(0.46, 0.36, narrow), size = aside ? 0.34 : 0.54, r = { ship_heron: 8.6, ship_pelican: 11 }[this.ship.item] ?? 6.4;
+    this.shipView ??= bestLook(at, at.b, this.u.sun, TAN, asp, ox, size * 1.15);
+    const v = look(at.m, this.shipView[0] + this.shipTurn[0] + 0.2 * Math.sin(t / 13), clamp(this.shipView[1] + this.shipTurn[1] + 0.045 * Math.sin(t / 19), -1.3, 1.3));
+    const same = (k, x) => (this.steady?.ship === this.ship ? this.steady[k] + turn(x - this.steady[k]) : x), az = same('az', v.az), roll = same('roll', v.roll); // never a full turn between two frames
+    this.steady = { ship: this.ship, az, roll };
+    return { c: at.pos.map((p, i) => p + at.m[1][i] * r * 0.24), az, el: v.el, roll, d: distFor(r, this.H * size, this.H), ox, oy: aside ? 0 : 0.1 };
+  }
   #homeState() {
+    if (this.shipHere) return this.#shipState();
     const b = this.body(this.homeId), a = this.#angle(b), t = this.still.matches ? 0 : performance.now() / 1000, aside = this.pose === 'aside';
     const narrow = clamp((this.W / this.H - 1.25) / 0.45, 0, 1);
     return { c: b.pos, az: a.az - (this.still.matches ? 0 : (t - this.born) * 0.0105), el: a.el + 0.06 * Math.sin((t - this.born) / 61), d: distFor(b.radius, this.H * (aside ? 0.36 : 0.45), this.H), ox: aside ? mix(0.78, 0.66, narrow) : mix(0.58, 0.46, narrow), oy: 0.02 };
@@ -146,7 +177,7 @@ export class Scene {
     const from = { ...this.cam, c: [...this.cam.c] }, end = to(), L = len(sub(end.c, from.c)), r = route(L, from.d * 1.5, end.d * 1.5);
     const bend = Math.abs(turn(end.az - from.az)) * 0.5;
     this.vel = [0, 0]; this.want = null; this.slip = null;
-    this.flight = { from, to, at: performance.now(), r, ms: this.still.matches ? 1 : clamp((Math.max(r.S, bend) * 620 + 500) * slow, 1500 * Math.min(1, slow), 3200), az: from.az + turn(end.az - from.az) - end.az };
+    this.flight = { from, to, at: performance.now(), r, roll: turn((from.roll ?? 0) - (end.roll ?? 0)), ms: this.still.matches ? 1 : clamp((Math.max(r.S, bend) * 620 + 500) * slow, 1500 * Math.min(1, slow), 3200), az: from.az + turn(end.az - from.az) - end.az };
   }
   /** Hands over in the middle of a flight. The view drifts on to where it was heading instead of jumping there. */
   #stop() {
@@ -157,16 +188,23 @@ export class Scene {
     return true;
   }
   /** pose: 'home', or 'aside' when a page covers most of the window */
-  home(pose = 'home', id = this.homeId, cut = false) {
+  home(pose = 'home', id = this.homeId, cut = false, again = false) {
     if (!this.u.byId.has(id) || this.body(id).kind === 'station') id = this.homeId;
-    const moved = this.mode !== 'home' || this.pose !== pose || id !== this.homeId;
-    this.mode = 'home'; this.pose = pose; this.homeId = id; this.#setFocus(id);
+    const moved = again || this.mode !== 'home' || this.pose !== pose || id !== this.homeId;
+    this.mode = 'home'; this.pose = pose; this.homeId = id; this.#setFocus(this.shipHere ? this.ship.near : id); this.shipTurn = [0, 0];
     if (cut) { this.flight = null; this.cam = this.#homeState(); } else if (moved) this.#fly(() => this.#homeState(), pose === 'aside' ? 0.8 : 1);
   }
-  map() { if (this.mode === 'map') return; this.mode = 'map'; this.goTo(this.homeId); }
+  map() { if (this.mode === 'map') return; this.mode = 'map'; if (this.shipHere) this.findMe(); else this.goTo(this.homeId); }
   goTo(id) { const b = this.body(id); if (!b) return; this.#setFocus(id); this.#fly(() => this.#overState(b)); }
   universe() { this.#fly(() => this.#universeState()); this.#tell(null); }
   findMe() {
+    if (this.shipHere) {
+      const b = this.body(this.ship.near); this.#setFocus(b.id);
+      return this.#fly(() => { // over the ship, with its world behind it
+        const { off } = this.#shipAt(), d = len(off), o = this.#overState(b);
+        return { ...o, az: Math.atan2(-off[2], off[0]) + 0.12, el: clamp(Math.asin(off[1] / d) + 0.1, -MAX_EL, MAX_EL), d: Math.max(o.d, d * 1.3) };
+      });
+    }
     for (const b of this.u.bodies) if (this.data.get(b.id)?.you) {
       this.#setFocus(b.id);
       const s = () => { const at = this.#lonLat(b, this.data.get(b.id)?.you), o = this.#overState(b); return at ? { ...o, el: clamp(at[1], -MAX_EL, MAX_EL), d: b.radius + 2800, oy: 0 } : o; };
@@ -208,6 +246,7 @@ export class Scene {
       const p = down.get(e.pointerId);
       if (!p) { this.hover = this.#under(e.clientX, e.clientY); c.classList.toggle('over', !!this.hover && (this.mode === 'home' || this.hover !== this.focus || this.said === null)); return; }
       const dx = e.clientX - p[0], dy = e.clientY - p[1]; down.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+      if (this.mode === 'home' && this.shipHere && moved >= 5 && !this.flight) { this.shipTurn = [this.shipTurn[0] + dx * 0.006, clamp(this.shipTurn[1] + dy * 0.005, -1.1 - this.shipView[1], 1.1 - this.shipView[1])]; c.classList.add('grab'); }
       if (this.mode !== 'map') return;
       if (down.size === 2) { const g = gap(); this.zoom(clamp(spread / g, 0.8, 1.25), e.clientX, e.clientY); spread = g; return; }
       if (moved < 5) return;
@@ -239,7 +278,7 @@ export class Scene {
     if (f) {
       const t = clamp((now - f.at) / f.ms, 0, 1), e = t * t * t * (t * (6 * t - 15) + 10), to = f.to(), [u, w] = f.r.at(e), a = f.from;
       if (t >= 1) { this.cam = { ...to, c: [...to.c] }; this.flight = null; return; }
-      this.cam = { c: a.c.map((v, i) => mix(v, to.c[i], u)), az: mix(a.az, to.az + f.az, e), el: mix(a.el, to.el, e), d: (w / 1.5) * mix(1, to.d / Math.max(1e-9, f.r.at(1)[1] / 1.5), e), ox: mix(a.ox, to.ox, e), oy: mix(a.oy, to.oy, e) };
+      this.cam = { c: a.c.map((v, i) => mix(v, to.c[i], u)), az: mix(a.az, to.az + f.az, e), el: mix(a.el, to.el, e), roll: (to.roll ?? 0) + f.roll * (1 - e), d: (w / 1.5) * mix(1, to.d / Math.max(1e-9, f.r.at(1)[1] / 1.5), e), ox: mix(a.ox, to.ox, e), oy: mix(a.oy, to.oy, e) };
       return;
     }
     if (this.mode === 'home') { this.cam = this.#homeState(); return; }
@@ -280,10 +319,11 @@ export class Scene {
     r.t = this.still.matches ? 3 : now / 1000;
     this.#orbs(now, k);
     const dir = toward(cam.az, cam.el), eye = cam.c.map((v, i) => v + dir[i] * cam.d);
-    const lens = { F: dir.map((v) => -v), R: [-Math.sin(cam.az), 0, -Math.cos(cam.az)], U: [-Math.sin(cam.el) * Math.cos(cam.az), Math.cos(cam.el), Math.sin(cam.el) * Math.sin(cam.az)], tan: TAN, off: [cam.ox, cam.oy] };
+    const R0 = [-Math.sin(cam.az), 0, -Math.cos(cam.az)], U0 = [-Math.sin(cam.el) * Math.cos(cam.az), Math.cos(cam.el), Math.sin(cam.el) * Math.sin(cam.az)], rc = Math.cos(cam.roll ?? 0), rs = Math.sin(cam.roll ?? 0);
+    const lens = { F: dir.map((v) => -v), R: R0.map((v, i) => v * rc + U0[i] * rs), U: U0.map((v, i) => v * rc - R0[i] * rs), tan: TAN, off: [cam.ox, cam.oy] };
     const view = { x: 0, y: 0, W: w, H: h }, f = H / 2 / TAN, wide = this.mode === 'map' ? this.#wide(cam.d) : 0, focus = this.body(), onMap = this.mode === 'map' ? 1 : 0;
     this.mapped = mix(this.mapped ?? 0, onMap, 0.08);
-    const alt = cam.d - focus.radius;
+    const ship = this.shipHere ? this.#shipAt() : null, alt = ship && this.mode === 'home' ? len(sub(eye, focus.pos)) - focus.radius : cam.d - focus.radius;
     // From close by the sun is a direction, as in the game. Seen from outside it is a place.
     const near = u.sun.map((v) => v * u.reach * 6), sunAt = sub(u.sunPos, eye).map((v, i) => mix(near[i], v, wide));
     r.begin(view, lens, sunAt, mix(u.reach * 0.62, u.sunRadius, wide), mix(1, 0.8, wide));
@@ -299,14 +339,26 @@ export class Scene {
       const s = px(at), size = d > R ? (R / Math.sqrt(d * d - R * R)) * f : 1e5, mine = b === focus;
       const light = wide > 0 ? sub(u.sunPos, b.pos).map((v, i) => mix(u.sun[i], v / len(sub(u.sunPos, b.pos)), wide)) : u.sun;
       if (b.kind === 'station') { if (size > 2) r.box(view, lens, { at, r: R * 1.15 }, light); } else {
-        const a = d - b.radius, fog = mine ? step(Math.log(b.radius * 0.36), Math.log(b.radius * 0.085), Math.log(Math.max(1, a))) * onMap : 0;
-        r.world(view, lens, { id: b.id, at, r: R, spin: this.spin(b), fog, fill: mix(0.012, mix(0.16, 0.34, Math.max(wide, fog)), mine || wide > 0 ? this.mapped : 0), cell: 5.6 * k, clouds: mine ? step(0.2, 0.75, a / b.radius) * mix(1, 0.6, this.mapped) : step(0.2, 1.2, a / b.radius) }, light);
+        const a = d - b.radius, fog = mine ? step(Math.log(b.radius * 0.36), Math.log(b.radius * 0.085), Math.log(Math.max(1, a))) * (ship ? this.mapped : onMap) : 0, low = ship ? 1 - this.mapped : 0;
+        r.world(view, lens, { id: b.id, at, r: R, spin: this.spin(b), fog, fill: mix(0.012, mix(0.16, 0.34, Math.max(wide, fog)), mine || wide > 0 ? this.mapped : 0), cell: 5.6 * k, clouds: mine ? Math.max(low, step(0.2, 0.75, a / b.radius)) * mix(1, 0.6, this.mapped) : step(0.2, 1.2, a / b.radius) }, light);
         if (mine && size > H * 0.2) this.#ground(view, lens, b, at, f, light);
       }
       if (s) this.drawn.push({ id: b.id, x: s.x, y: s.y, px: size, d });
     }
     for (const q of this.drawn) q.hidden = this.drawn.some((o) => o !== q && o.d < q.d && Math.hypot(o.x - q.x, o.y - q.y) < o.px - q.px * 0.5);
-    this.#label(px, eye, focus, alt, wide, f);
+    if (ship) this.#ship(ship, view, lens, eye, px, f);
+    this.#label(px, eye, focus, alt, wide, f, ship);
+  }
+  #ship(ship, view, lens, eye, px, f) {
+    const t = this.still.matches ? 0 : performance.now() / 1000, bob = Math.sin(t * 0.9) * 0.07, at = sub(ship.pos.map((v, i) => v + ship.m[1][i] * bob), eye), d = len(at), sun = this.u.sun;
+    const b = ship.b, to = sub(b.pos, ship.pos), D = len(to), world = to.map((v) => v / D), e = sub(b.pos, eye), along = clamp(dot(e, at) / (d * d), 0, 1);
+    Object.assign(ship, px(at), { size: (8 * f) / d, hidden: along > 0 && along < 1 && len(e.map((v, i) => v - at[i] * along)) < b.radius });
+    if (ship.hidden || ship.size < 1.5) return;
+    // The day side of a world lights the ship from below.
+    const near = b.kind === 'station' ? 0 : Math.min(1, (b.radius / D) ** 2) * (0.12 + 0.88 * step(-0.2, 0.7, -dot(world, sun))), air = b.air ? [0.34, 0.5, 0.72] : [0.42, 0.4, 0.38];
+    const c = Math.cos(Math.sin(t * 0.6) * 0.025), s = Math.sin(Math.sin(t * 0.6) * 0.025), [x, y, z] = ship.m, dark = b.kind !== 'station' && D > b.radius && dot(world, sun) > 0 && len(world.map((v, i) => v * D - sun[i] * dot(to, sun))) < b.radius;
+    this.shade = mix(this.shade ?? 1, dark ? 0 : 1, 0.05);
+    this.renderer.ship(view, lens, { item: this.ship.item, at, m: [x.map((v, i) => v * c + y[i] * s), y.map((v, i) => v * c - x[i] * s), z], thrust: 0.42 + 0.03 * Math.sin(t * 1.7), alpha: step(1.5, 4, ship.size) }, sun, world, air.map((v) => v * near), 0.16 + 0.84 * this.shade);
   }
 
   #orbits(view, lens, eye, wide) {
@@ -362,26 +414,27 @@ export class Scene {
     }
   }
 
-  #label(px, eye, focus, alt, wide, f) {
-    const items = [], W = this.W, H = this.H, map = this.mode === 'map', near = alt < focus.radius * 0.5;
+  #label(px, eye, focus, alt, wide, f, ship) {
+    const items = [], W = this.W, H = this.H, map = this.mode === 'map', near = map && alt < focus.radius * 0.5;
     for (const q of this.drawn) {
       const b = this.body(q.id), mine = b === focus && wide < 0.5;
-      if (q.hidden || mine || near || (this.pose === 'aside' && !map) || (!map && q.x < W * 0.42)) continue;
+      if (q.hidden || (mine && (map || !ship || q.px > H * 0.22)) || near || (this.pose === 'aside' && !map) || (!map && q.x < W * 0.42)) continue;
       if (b.kind !== 'planet' && b.home !== focus.id && wide < 0.5 && q.px < 3 && map) continue;
       items.push({ id: `b:${b.id}`, x: q.x, y: q.y + q.px + 6, kind: 'body', name: b.name, b: b.id, rank: b.kind === 'planet' ? 3 : 2, here: !!this.data.get(b.id)?.you });
     }
+    if (ship && map && !ship.hidden && ship.z > 0 && ship.size < 60) items.push({ id: 'you', x: ship.x, y: ship.y, kind: 'you', name: 'Your ship', rank: 9 });
     const w = this.data.get(focus.id);
     if (map && w && wide < 0.4 && focus.kind !== 'station') {
       const S = this.spin(focus), add = (p, kind, name, rank, id) => {
         const [lon, lat] = this.#lonLat(focus, p), n = toward(lon + S, lat), q = n.map((v, i) => focus.pos[i] + v * focus.radius - eye[i]), s = px(q);
         if (s && dot(q, n) < -0.04 * len(q)) items.push({ id, x: s.x, y: s.y, kind, name, rank });
       };
-      if (w.you) add(w.you, 'you', 'You', 9, 'you');
+      if (w.you && !ship) add(w.you, 'you', 'You', 9, 'you');
       const r = (focus.radius * f) / Math.max(1, alt); // pixels per radius on the ground
       if (r > H * 0.3) for (const p of w.places) if (p.kind !== 'planet') add(p, 'place', p.name, 5, `p:${p.id}`);
     }
     items.sort((a, b) => b.rank - a.rank);
-    const taken = [], seen = new Set();
+    const taken = ship && !ship.hidden && ship.z > 0 && ship.size >= 60 ? [[ship.x - ship.size, ship.y - ship.size * 0.5, ship.size * 2, ship.size]] : [], seen = new Set(); // no names across the ship
     for (const it of items) {
       if (it.x < -40 || it.y < -20 || it.x > W + 40 || it.y > H + 20 || items.length > 400 && taken.length > 200) continue;
       const wide_ = it.name.length * 7.5 + 22, box = it.kind === 'body' ? [it.x - wide_ / 2, it.y, wide_, 20] : [it.x - 8, it.y - 10, wide_ + 8, 20];

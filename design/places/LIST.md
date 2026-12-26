@@ -1,0 +1,40 @@
+# Earth's places: done and left
+The catalogue numbers are Jose's. "Own drawing" means one hand-made place at its real position; "varied" means a family of generated places, no two alike, spread where they make sense. Places on Oruna and the moons have their own list in `worlds/`.
+
+## Done
+| Place | Catalogue | Id | Chests |
+|---|---|---|---|
+| New York: 60 blocks of ruins, park, subway, elevated railway, bridge | 1 | earth_new_york | 6 |
+| Paris: tower, arch, cathedral, river and bridges | 12, 32 | earth_paris | 3 |
+| Golden Gate Bridge and its headlands | 4 (part) | earth_golden_gate | 2 |
+| Giza: pyramids with their inner chambers, the Sphinx, tombs | 21, 22 | earth_giza | 3 |
+| Colosseum with the pit and a corner of the Forum | 23, 13 (part) | earth_colosseum | 3 |
+| Stonehenge | 31 | earth_stonehenge | 1 |
+| Statue of Liberty with a stair to the crown | 36 | earth_statue_of_liberty | 2 |
+| Hillside harbour town, lit at night | 63, 76 | earth_riviera_town | 4 |
+| Cape Launch Complex: two pads, assembly hall, control room | 81 | earth_cape_launch_complex | 5 |
+| Blue Shelf Colony: undersea domes, garden, moon pool, wreck | 95 | earth_blue_shelf_colony | 4 |
+| Machu Picchu: terraces, stone town, stair to the peak | 26 | earth_machu_picchu | 3 |
+| Angkor Wat: moat, galleries, five towers, strangler figs | 28 | earth_angkor_wat | 3 |
+| Petra: the crack, the carved front, theatre, street of tombs | 25 | earth_petra | 3 |
+| Moai of Easter Island and their quarry | 40 | earth_easter_island | 2 |
+| Norwegian fishing village under its peaks | 62 | earth_north_village | 3 |
+| Japanese mountain village, shrine and pagoda | 67 | earth_mountain_village | 3 |
+| Abandoned farming town with the scar of a tornado | 66 | earth_prairie_town | 4 |
+| London: clock tower, palace, two-tower bridge, castle, cathedral, wheel, underground | 11, 34, 35 | earth_london | 6 |
+| Taj Mahal: tomb, four towers, water garden, half of it gone wild | 30 | earth_taj_mahal | 3 |
+| Chichen Itza: pyramid with an older temple inside, ball court, columns, sacred well | 27 | earth_chichen_itza | 3 |
+| Great Wall: seven towers over the hills, a fallen stretch | 29 | earth_great_wall | 4 |
+| The Four Faces: carved mountain, tunnels, hidden hall, lookout | 37 | earth_four_faces | 3 |
+| Hill of the Open Arms: statue, winding road, painted houses, cog train | 39 | earth_rio | 3 |
+
+## Next: own drawings
+- Landmarks: 24 Acropolis, 33 Hagia Sophia, 38 Sydney Opera House
+- Towns: 61 mountain village (Appalachians), 64 Caribbean island, 65 Dominican mountain village, 68 ski settlement, 69 savanna trading village, 70 Amazon river settlement, 71 caravan town, 72 Arctic outpost, 73 mining town, 74 Himalayan monastery, 75 Andean terraces, 77 rainforest research, 78 river delta, 79 abandoned suburb, 80 restored farm village
+- Industry and science: 82 space research center, 83 solar megafarm, 84 oil platform, 85 bunker, 86 nuclear research, 87 mountain radar, 88 underground railway, 89 airport and aircraft graveyard, 90 dam, 91 underground observatory, 92 weather station, 93 particle laboratory, 94 satellite array, 96 deep-sea mine, 97 sunken city, 98 communications complex, 99 crater research camp, 100 transport terminal
+- Cities: 2 Washington, 3 Los Angeles, 4 San Francisco, 5 Chicago, 6 Miami, 7 Orlando, 8 Las Vegas, 9 Seattle, 10 Boston, 13 Rome, 14 Berlin, 15 Moscow, 16 Tokyo, 17 Osaka, 18 Seoul, 19 Beijing, 20 Shanghai
+
+## Next: varied small sites
+Wayside ruins, watchtowers, camps, wells, shipwrecks, radio masts, crashed aircraft, roadside stations: small, some with a crate, most without.
+
+41 to 60 are natural wonders and live in `places.json`.

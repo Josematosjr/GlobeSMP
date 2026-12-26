@@ -97,9 +97,10 @@ void main() {
   // light in the air around the ball
   float near2 = dot(eye, eye) - b * b; vec3 pc = eye - d * b; float nr = length(pc);
   vec3 halo = vec3(0); 
-  if (glowK > 0. && b < 0.) {
-    float x = max(nr - 1., 0.), lit = smoothstep(-.35, .45, dot(pc / nr, sun));
-    halo = air * (exp(-x / .016) * .85 + exp(-x / .055) * .42 + exp(-x / .16) * .1) * (lit * .97 + .03) * glowK;
+  if (glowK > 0.) { // looking away from the ball, the air thins out from where the eye is
+    if (b > 0.) { pc = eye; nr = length(eye); }
+    float x = max(nr - 1., 0.), up = max(b, 0.) / nr, lit = smoothstep(-.35, .45, dot(pc / nr, sun));
+    halo = air * (exp(-x / .016) * .85 + exp(-x / .055) * .42 + exp(-x / .16) * .1) * (lit * .97 + .03) * glowK * pow(1. - up, 3.);
   }
   float ch = gap + 1. - hi * hi, disc = b * b - ch;
   if (disc < 0. || b > 0.) { o = vec4(halo, 0); return; }
@@ -161,7 +162,10 @@ void main() {
   vec3 amb = mix(vec3(.018, .024, .05), vec3(.05, .055, .07), glowK) + fill * vec3(.5, .55, .66) * wallK;
   if (kind >= 2.) amb *= .45;
   vec3 lit = col * (light * 1.25 + amb);
-  if (water) { vec3 wn = normalize(up + .035 * (vec3(id, hash(vec3(c.yx, f)), fract(id * 7.)) - .5)); lit += vec3(1., .82, .6) * pow(max(dot(reflect(d, wn), sun), 0.), 70.) * .5 * day; }
+  if (water) { // the sun on the sea: a small bright core, and single blocks of water that catch it around that
+    vec3 r = reflect(d, up), j = vec3(id, hash(vec3(c.yx, f)), fract(id * 7.)) - .5;
+    lit += vec3(1., .88, .66) * (pow(max(dot(r, sun), 0.), 420.) * .55 + pow(max(dot(normalize(r + j * .26), sun), 0.), 500.) * .75) * day;
+  }
   if (lava > .5 && kind == 0. && g.r > .8 && g.b < .25) lit = max(lit, g.rgb * g.rgb * (1. + .5 * id) * 1.25);
   if (glows && kind < 2.) { vec3 s = texelFetch(glow, ivec2(f * int(n) + c.x, c.y), 0).rgb; lit += s * s * 1.3 * (1. - .85 * day) * (1. - fog); }
   if (wild > .5 && kind == 0. && !water && g.a < .3) { // towns after dark
@@ -252,3 +256,39 @@ void main() {
 }`;
 export const BOX_F = `${HEAD}
 in vec3 k; out vec4 o; void main() { o = vec4(pow(k, vec3(1. / 2.1)), 1); }`;
+
+/** A player's ship: the game's own model, painted plates, dark glass and lamps. */
+export const SHIP_V = `${HEAD}
+layout(location=0) in vec3 a; layout(location=1) in vec3 nrm; layout(location=2) in float kind; layout(location=3) in vec3 col;
+uniform vec3 at, m0, m1, m2, ax, ay, az; uniform float size; uniform vec4 lens; out vec3 p, n, c; out vec2 uv; flat out float k; ${PROJECT}
+void main() {
+  vec3 l = a * (32767. / 2000.), q = abs(nrm); p = at + m0 * l.x + m1 * l.y + m2 * l.z; n = m0 * nrm.x + m1 * nrm.y + m2 * nrm.z;
+  uv = (q.x > q.y && q.x > q.z ? l.zy : q.y > q.z ? l.xz : l.xy) * .25; k = kind; c = pow(col, vec3(2.2));
+  gl_Position = project(p); gl_Position.z = clamp((dot(p, az) - dot(at, az)) / size, -1., 1.) * gl_Position.w;
+}`;
+export const SHIP_F = `${HEAD}
+uniform sampler2D plates; uniform vec3 sun, world, shine; uniform float day; in vec3 p, n, c; in vec2 uv; flat in float k; out vec4 o;
+void main() {
+  vec3 N = normalize(n), V = -normalize(p), H = normalize(V + sun), l; float d = max(dot(N, sun), 0.) * day;
+  vec3 fill = vec3(.05, .06, .095) + shine * max(dot(N, world) * .5 + .5, 0.) + vec3(.05, .07, .13) * pow(1. - max(dot(N, V), 0.), 3.);
+  if (k > .75) { vec3 b = c * pow(texture(plates, uv).rgb, vec3(2.2)); l = b * (fill * 1.5 + vec3(2.5, 2.35, 2.15) * d) + vec3(1., .95, .85) * pow(max(dot(N, H), 0.), 28.) * .16 * step(.001, d); }
+  else if (k > .25) { vec3 R = reflect(-V, N); l = c * (fill + 1.1 * d) + vec3(.01, .04, .07) + shine * 1.6 * smoothstep(-.2, .9, dot(R, world)) + vec3(.1, .16, .3) * smoothstep(.2, 1., R.y) * .5 + vec3(1.6, 1.5, 1.3) * pow(max(dot(N, H), 0.), 220.); }
+  else l = c * 1.35;
+  l = l / (1. + .28 * l) * 1.12; o = vec4(pow(l, vec3(1. / 2.2)), 1);
+}`;
+/** Its engine flames, as in the game. */
+export const FLAME_V = `${HEAD}
+layout(location=0) in vec3 a; layout(location=1) in vec3 nrm; layout(location=2) in vec2 e;
+uniform vec3 at, m0, m1, m2, ax, ay, az; uniform float size, len; uniform vec4 lens; out vec3 p, n; out float l; ${PROJECT}
+void main() {
+  vec3 v = a + vec3(0, 0, e.x * e.y * len); p = at + m0 * v.x + m1 * v.y + m2 * v.z; n = m0 * nrm.x + m1 * nrm.y + m2 * nrm.z; l = e.x;
+  gl_Position = project(p); gl_Position.z = clamp((dot(p, az) - dot(at, az)) / size, -1., 1.) * gl_Position.w;
+}`;
+export const FLAME_F = `${HEAD}
+uniform float t, power; in vec3 p, n; in float l; out vec4 o;
+void main() {
+  float side = pow(clamp(abs(dot(normalize(n), normalize(p))), 0., 1.), 2.2), k = side * pow(1. - l, 1.9) * smoothstep(0., .02, l) * (.9 + .1 * sin(l * 46. - t * 60.)) * power;
+  vec3 c = mix(vec3(.06, .28, 1.), vec3(.6, .88, 1.), pow(side, 1.5) * pow(1. - l, 3.)) * k * 1.5; o = vec4(pow(c, vec3(1. / 1.6)), clamp(k * .55, 0., 1.));
+}`;
+export const PASTE = `${HEAD}
+uniform sampler2D pic; uniform float alpha; out vec4 o; void main() { o = texelFetch(pic, ivec2(gl_FragCoord.xy), 0) * alpha; }`;

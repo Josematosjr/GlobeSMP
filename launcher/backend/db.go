@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -90,27 +91,86 @@ CREATE TABLE IF NOT EXISTS places (
 ) STRICT, WITHOUT ROWID;
 `
 
-// Columns added after the first release, for databases that already exist.
-var added = []struct{ table, name, def string }{
-	{"players", "globe", "TEXT"},
-	{"servers", "universe", "TEXT"},
-	{"servers", "game_time", "REAL"},
-	{"servers", "game_time_ms", "INTEGER NOT NULL DEFAULT 0"},
-	{"worlds", "orbit", "TEXT"},
-	{"worlds", "glow", "TEXT"},
+// steps bring a database to the current format, which PRAGMA user_version counts. A change to the tables is a new
+// step at the end. A step that shipped is never edited: player data on real computers went through it.
+var steps = []func(*sql.Tx) error{
+	func(t *sql.Tx) error { _, err := t.Exec(schema); return err }, // 0.1.x made these tables without a number
+	func(t *sql.Tx) error { // 0.2.0: solar system and orbit pictures
+		return addColumns(t, [][3]string{
+			{"players", "globe", "TEXT"},
+			{"servers", "universe", "TEXT"},
+			{"servers", "game_time", "REAL"},
+			{"servers", "game_time_ms", "INTEGER NOT NULL DEFAULT 0"},
+			{"worlds", "orbit", "TEXT"},
+			{"worlds", "glow", "TEXT"},
+		})
+	},
+	func(t *sql.Tx) error { // 0.3.0: the ship a player left the game in
+		return addColumns(t, [][3]string{{"players", "ship", "TEXT"}})
+	},
 }
 
-func addColumns(db *sql.DB) error {
-	for _, c := range added {
+// addColumns skips the ones that are there, because unreleased builds added some without a number.
+func addColumns(t *sql.Tx, cols [][3]string) error {
+	for _, c := range cols {
 		var n int
-		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name=?`, c.table, c.name).Scan(&n); err != nil {
+		if err := t.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name=?`, c[0], c[1]).Scan(&n); err != nil {
 			return err
 		}
 		if n == 0 {
-			if _, err := db.Exec("ALTER TABLE " + c.table + " ADD COLUMN " + c.name + " " + c.def); err != nil {
+			if _, err := t.Exec("ALTER TABLE " + c[0] + " ADD COLUMN " + c[1] + " " + c[2]); err != nil {
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+// problem is why a database can't be used, in a form the server program understands.
+type problem struct {
+	Code    string `json:"code"` // damaged, newer, upgrade, no_access
+	Message string `json:"message"`
+}
+
+func (p *problem) Error() string { return p.Message }
+
+// upgrade runs every missing step in one transaction, so a stop in the middle leaves the old format.
+func upgrade(db *sql.DB) error {
+	var fine string
+	if err := db.QueryRow(`PRAGMA quick_check(1)`).Scan(&fine); err != nil {
+		// A full disk must not look like damage, because damage is answered with an older backup.
+		if w := err.Error(); !strings.Contains(w, "malformed") && !strings.Contains(w, "not a database") {
+			return &problem{"no_access", "The accounts can't be read right now: " + w}
+		}
+		return &problem{"damaged", "The accounts database is damaged: " + err.Error()}
+	} else if fine != "ok" {
+		return &problem{"damaged", "The accounts database is damaged: " + fine}
+	}
+	t, err := db.Begin()
+	if err != nil {
+		return &problem{"upgrade", err.Error()}
+	}
+	defer t.Rollback()
+	var v int
+	if err := t.QueryRow(`PRAGMA user_version`).Scan(&v); err != nil {
+		return &problem{"no_access", err.Error()}
+	}
+	if v > len(steps) {
+		return &problem{"newer", fmt.Sprintf("These accounts were saved by a newer version (format %d, this version knows %d).", v, len(steps))}
+	}
+	if v == len(steps) {
+		return nil
+	}
+	for i := v; i < len(steps); i++ {
+		if err := steps[i](t); err != nil {
+			return &problem{"upgrade", fmt.Sprintf("Update step %d of the accounts failed, nothing was changed: %v", i+1, err)}
+		}
+	}
+	if _, err := t.Exec(fmt.Sprintf("PRAGMA user_version=%d", len(steps))); err != nil {
+		return &problem{"upgrade", err.Error()}
+	}
+	if err := t.Commit(); err != nil {
+		return &problem{"upgrade", "The update of the accounts could not be saved, nothing was changed: " + err.Error()}
 	}
 	return nil
 }
@@ -131,11 +191,9 @@ func openStore(dir string) (*Store, error) {
 		return nil, err
 	}
 	w.SetMaxOpenConns(1)
-	if _, err := w.Exec(schema); err != nil {
-		return nil, fmt.Errorf("prepare database: %w", err)
-	}
-	if err := addColumns(w); err != nil {
-		return nil, fmt.Errorf("update database: %w", err)
+	if err := upgrade(w); err != nil {
+		w.Close()
+		return nil, err
 	}
 	r, err := sql.Open("sqlite", "file:"+path+"?"+q.Encode())
 	if err != nil {

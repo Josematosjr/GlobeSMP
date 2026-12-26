@@ -3,6 +3,7 @@ extends RefCounted
 ## Draws every block texture and item icon from the colours in the data files, so new blocks need no art.
 
 static var array_: Texture2DArray
+static var small_: Texture2DArray
 static var icons := {}
 static var faces: Array = [] ## Image per layer
 
@@ -19,6 +20,8 @@ static func soft(x: int, y: int, s: int, n: int) -> float: # tiling value noise,
 	return lerpf(lerpf(h(ix % n, iy % n, s), h((ix + 1) % n, iy % n, s), tx), lerpf(h(ix % n, (iy + 1) % n, s), h((ix + 1) % n, (iy + 1) % n, s), tx), ty)
 
 static func draw(l: Dictionary, s: int) -> Image:
+	if l.pattern.begins_with("st_") or l.id in ["exchange_terminal", "station_window"]: return StationArt.draw(l, s)
+	if l.pattern == "loot": return TexLoot.draw(l, s)
 	var im := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	var c: Color = l.color
 	for y in 16:
@@ -98,7 +101,7 @@ static func draw(l: Dictionary, s: int) -> Image:
 					k = 0.95 + 0.06 * r
 					if x % 5 == 0 or y % 5 == 0: k = 0.72
 				"plant": o = Color(0, 0, 0, 0)
-				_: k = 1.0
+				_: o = TexPlaces.px(l, x, y, s, m, r)
 			if l.pattern == "ore":
 				var g := soft(x, y, s + 5, 5)
 				if g > 0.64: o = l.ore; k = 0.9 + 0.25 * r
@@ -114,6 +117,7 @@ static func _plant(im: Image, l: Dictionary, s: int) -> void:
 	var c: Color = l.color
 	var id: String = l.id
 	var green := Color(0.36, 0.55, 0.26)
+	if id.contains("vines"): return TexPlaces.vines(im, c, s)
 	if id == "torch":
 		for y in range(6, 16): for x in [7, 8]: im.set_pixel(x, y, sh(Color(0.5, 0.35, 0.18), 0.9 + 0.2 * h(x, y, s)))
 		for y in range(3, 6): for x in range(6, 10): im.set_pixel(x, y, Color(1, 0.75 + 0.05 * y, 0.35))
@@ -153,7 +157,21 @@ static func _plant(im: Image, l: Dictionary, s: int) -> void:
 				var v = Vector2i(px, 15 - top) + q
 				if v.y >= 0: im.set_pixelv(v, Color(1, 0.95, 0.6) if q == Vector2i.ZERO else c)
 
-static func blocks() -> Texture2DArray:
+## low: half as sharp, a quarter of the memory.
+static func blocks(low := false) -> Texture2DArray:
+	if low:
+		if not small_:
+			blocks()
+			small_ = Texture2DArray.new()
+			var half: Array[Image] = []
+			for i in array_.get_layers():
+				var im := array_.get_layer_data(i)
+				im.clear_mipmaps()
+				im.shrink_x2()
+				im.generate_mipmaps()
+				half.append(im)
+			small_.create_from_images(half)
+		return small_
 	if array_: return array_
 	var list: Array[Image] = []
 	for i in Data.layers.size():

@@ -17,7 +17,9 @@ export class Renderer {
       cells: this.#program(S.FULL, S.CELLS), clouds: this.#program(S.FULL, S.CLOUDS), world: this.#program(S.FULL, S.WORLD), sun: this.#program(S.FULL, S.SUN),
       nebula: this.#program(S.FULL, S.NEBULA), sky: this.#program(S.FULL, S.SKY), star: this.#program(S.STAR_V, S.STAR_F), line: this.#program(S.LINE_V, S.LINE_F),
       land: this.#program(S.LAND_V, S.LAND_F), box: this.#program(S.BOX_V, S.BOX_F),
+      ship: this.#program(S.SHIP_V, S.SHIP_F), flame: this.#program(S.FLAME_V, S.FLAME_F), paste: this.#program(S.FULL, S.PASTE),
     };
+    this.ships = new Map();
     this.none = gl.createVertexArray(); this.fbo = gl.createFramebuffer();
     this.clouds = this.#texture(gl.R8, 768, 128, gl.NEAREST); this.cloudsAt = -1;
     this.black = this.#texture(gl.RGBA8, 1, 1, gl.NEAREST);
@@ -168,8 +170,9 @@ export class Renderer {
     const gl = this.gl, d = Math.hypot(...at), x = dot(at, cam.R), y = dot(at, cam.U), z = dot(at, cam.F);
     let box = [view.x, view.y, view.W, view.H];
     if (d > r * 1.05) {
-      const a = Math.asin(r / d), px = (side, k, off, size) => {
-        const t = Math.atan2(side, z), lo = t - a, hi = t + a, lim = 1.5;
+      const px = (side, k, off, size) => {
+        const D = Math.hypot(side, z); if (D <= r) return [0, size]; // seen along this axis the eye is inside the ball
+        const a = Math.asin(r / D), t = Math.atan2(side, z), lo = t - a, hi = t + a, lim = 1.5;
         if (lo > lim || hi < -lim) return null;
         const f = (q) => (Math.tan(Math.max(-lim, Math.min(lim, q))) * k + off + 1) / 2 * size;
         return [Math.max(0, Math.floor(f(lo))), Math.min(size, Math.ceil(f(hi)))];
@@ -211,6 +214,53 @@ export class Renderer {
     gl.viewport(view.x, view.y, view.W, view.H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.clear(gl.DEPTH_BUFFER_BIT);
     this.#use(this.p.box, { at: b.at, ax: cam.R, ay: cam.U, az: cam.F, lens: L.lens, sun, size: b.r });
     gl.bindVertexArray(this.station.vao); gl.drawArrays(gl.TRIANGLES, 0, this.station.n); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST);
+  }
+
+  // ---- the player's ship ----
+  /** model: { mesh, jets, min, max } from ships/; plates: the paint's panel lines */
+  setShip(item, { mesh, jets, min, max }, plates) {
+    const gl = this.gl, data = Uint8Array.from(atob(mesh), (c) => c.charCodeAt(0));
+    if (!this.plates) {
+      this.plates = this.#texture(gl.RGBA8, plates.width, plates.height, gl.NEAREST, Math.floor(Math.log2(plates.width)) + 1);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, plates); gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    const hull = this.#buffer([[0, 3, gl.SHORT, true, 14, 0], [1, 3, gl.BYTE, true, 14, 6], [2, 1, gl.UNSIGNED_BYTE, true, 14, 9], [3, 3, gl.UNSIGNED_BYTE, true, 14, 10]]);
+    this.#fill(hull, data, data.length / 14, gl.STATIC_DRAW);
+    const v = [], A = 14, R = [[0, 1], [0.06, 1.06], [0.3, 0.86], [1, 0.3]];
+    for (const [x, y, z, r] of jets) for (let k = 0; k < 3; k++) for (let i = 0; i < A; i++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) {
+      const [l, w] = R[k + a], t = ((i + b) / A) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); v.push(x + c * w * r, y + s * w * r, z, c, s, 0, l, r);
+    }
+    const flame = this.#buffer([[0, 3, gl.FLOAT, false, 32, 0], [1, 3, gl.FLOAT, false, 32, 12], [2, 2, gl.FLOAT, false, 32, 24]]);
+    this.#fill(flame, new Float32Array(v), v.length / 8, gl.STATIC_DRAW);
+    this.ships.set(item, { hull, flame, r: Math.hypot(...max.map((m, i) => Math.max(m, -min[i]))) + 8 });
+  }
+  /** A canvas-sized layer with smooth edges for the ship. */
+  #smooth(W, H) {
+    const gl = this.gl, s = this.soft;
+    if (s?.W === W && s.H === H) return s;
+    if (s) { gl.deleteFramebuffer(s.many); gl.deleteFramebuffer(s.one); gl.deleteRenderbuffer(s.col); gl.deleteRenderbuffer(s.dep); gl.deleteTexture(s.tex); }
+    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), n = { W, H, many: gl.createFramebuffer(), one: gl.createFramebuffer(), col: gl.createRenderbuffer(), dep: gl.createRenderbuffer(), tex: this.#texture(gl.RGBA8, W, H, gl.NEAREST) };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, n.many);
+    for (const [r, f, a] of [[n.col, gl.RGBA8, gl.COLOR_ATTACHMENT0], [n.dep, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, f, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, n.one); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, n.tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return (this.soft = n);
+  }
+  /** s: { item, at, m: three axes, thrust, alpha }; world: which way the closest world is, shine: the light it throws back */
+  ship(view, cam, s, sun, world, shine, day) {
+    const gl = this.gl, k = this.ships.get(s.item), L = this.#lens(view, cam);
+    if (!k || s.alpha <= 0 || dot(s.at, cam.F) < 0.5 || !this.#clip(view, cam, L, s.at, k.r)) return;
+    const box = gl.getParameter(gl.SCISSOR_BOX), layer = this.#smooth(view.W, view.H), [x, y, w, h] = box;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, layer.many); gl.viewport(0, 0, view.W, view.H);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+    const same = { at: s.at, m0: s.m[0], m1: s.m[1], m2: s.m[2], ax: cam.R, ay: cam.U, az: cam.F, lens: L.lens, size: k.r * 2 };
+    this.#bind(0, this.plates); this.#use(this.p.ship, { ...same, plates: 0, sun, world, shine, day });
+    gl.bindVertexArray(k.hull.vao); gl.drawArrays(gl.TRIANGLES, 0, k.hull.n);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    this.#use(this.p.flame, { ...same, t: this.t, len: (5 + 9 * s.thrust) * s.thrust, power: 0.45 + 0.75 * s.thrust });
+    gl.bindVertexArray(k.flame.vao); gl.drawArrays(gl.TRIANGLES, 0, k.flame.n); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, layer.many); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, layer.one);
+    gl.blitFramebuffer(x, y, x + w, y + h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.#bind(0, layer.tex); this.#use(this.p.paste, { pic: 0, alpha: s.alpha }); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
   }
 
   // ---- discovered ground ----
