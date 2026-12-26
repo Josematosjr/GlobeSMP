@@ -8,7 +8,7 @@ from PIL import Image
 src, dst = sys.argv[1], os.path.join(sys.argv[2], "data")
 os.makedirs(dst, exist_ok=True)
 h = hashlib.sha256()
-for f in ["blocks", "items", "recipes", "planets", "animals", "tutorial", "rules", "intro", "crash_sites", "places"]:
+for f in ["blocks", "items", "recipes", "planets", "animals", "tutorial", "rules", "intro", "crash_sites", "places", "info"]:
     d = json.load(open(f"{src}/data/{f}.json"))
     raw = json.dumps(d, separators=(",", ":"), sort_keys=True).encode()
     h.update(raw)
