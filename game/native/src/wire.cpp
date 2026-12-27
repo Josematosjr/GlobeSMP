@@ -22,6 +22,7 @@ int GlobeWire::start(int port, int most, int channels, const Ref<TLSOptions> &se
 	net->connect("peer_connected", callable_mp(this, &GlobeWire::came));
 	net->connect("peer_disconnected", callable_mp(this, &GlobeWire::left));
 	patience = patience_;
+	looks = secret.is_valid() ? 2 : 1;
 	ends = ring = false;
 	open = true;
 	runner = std::thread([this] { run(); });
@@ -49,7 +50,7 @@ void GlobeWire::run() {
 	for (bool last = false; !last;) {
 		{
 			std::unique_lock<std::mutex> l(m);
-			bell.wait_for(l, std::chrono::milliseconds(2), [this] { return ring || ends; });
+			bell.wait_for(l, std::chrono::milliseconds(looks > 1 ? 1 : 2), [this] { return ring || ends; });
 			if (ring || ends) std::swap(say, out);
 			ring = false;
 			last = ends;
@@ -66,7 +67,7 @@ void GlobeWire::run() {
 			net->put_packet(i.data);
 		}
 		say.clear();
-		net->poll();
+		for (int i = 0; i < looks; i++) net->poll();
 		while (net->get_available_packet_count() > 0) {
 			Item i{ MESSAGE, net->get_packet_peer(), net->get_packet_channel(), net->get_packet_mode() };
 			i.data = net->get_packet();

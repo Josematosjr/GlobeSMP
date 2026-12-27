@@ -31,6 +31,7 @@ class GlobeWire : public godot::MultiplayerPeerExtension {
 	TransferMode mode = TRANSFER_MODE_RELIABLE;
 	bool open = false, refuses = false;
 	int patience = 0;
+	int looks = 1; // with encryption ENet lets in one new player each time it looks and forgets who comes while 16 wait: 300 who come back at once would try for minutes
 	// of the thread
 	std::map<int, bool> there;
 	std::vector<Item> heard;

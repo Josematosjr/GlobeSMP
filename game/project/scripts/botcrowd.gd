@@ -94,6 +94,7 @@ func _ready() -> void:
 		b.net.failed.connect(func(t): b.why = t)
 		b.net.join("127.0.0.1", int(Main.arg("--port", "24711")))
 		bots.append(b)
+		await get_tree().create_timer(0.02).timeout # an encrypted server lets in a few hundred a second
 	if not await until(func(b): return b.net.online(), 60.0): return end("not everybody could connect")
 	for b in bots:
 		b.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": b.name, "token": "", "skin": skins[b.i % 4]}])
