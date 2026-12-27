@@ -9,7 +9,8 @@
 #
 # Options after the address: --key PUBLICKEY  for a new server of a Globe that already has a signing key
 #                            --players N      how many may play at once (default 300)
-#                            --backup-disk D  an extra, empty disk such as /dev/vdb, for a second copy of every backup
+#                            --backup-disk D  an extra, empty disk for a second copy of every backup: its name, such as
+#                                             /dev/vdb, or the word auto if only one empty disk is there
 main() {
 	set -euo pipefail
 	umask 022
@@ -19,7 +20,7 @@ main() {
 		case $1 in
 			--key) key=${2:?--key needs the public key}; shift 2 ;;
 			--players) players=${2:?--players needs a number}; shift 2 ;;
-			--backup-disk) spare=${2:?--backup-disk needs a disk, such as /dev/vdb}; shift 2 ;;
+			--backup-disk) spare=${2:?--backup-disk needs a disk, such as /dev/vdb, or auto}; shift 2 ;;
 			*) stop "I don't know the option $1." ;;
 		esac
 	done
@@ -160,12 +161,23 @@ main() {
 say() { printf '%s\n' "$*"; }
 stop() { printf '\n%s\n' "$*" >&2; exit 1; }
 
+empty_disk() { [ -z "$(wipefs -n "$1")" ] && [ "$(lsblk -no NAME "$1" | wc -l)" = 1 ] && ! findmnt "$1" > /dev/null; }
+
 # Makes an empty disk ready for second copies of the backups. A disk with anything on it is never touched.
 backup_disk() {
-	local disk=$1 at=/var/lib/globe/backup-disk
+	local disk=$1 at=/var/lib/globe/backup-disk d found=()
+	if [ "$disk" = auto ]; then
+		mountpoint -q "$at" && return
+		disk=$(blkid -L globe-backups || true) # from an earlier run
+		if [ -z "$disk" ]; then
+			for d in $(lsblk -dnbpo NAME,TYPE,SIZE | awk '$2 == "disk" && $3 >= 5e9 {print $1}'); do ! empty_disk "$d" || found+=("$d"); done
+			[ ${#found[@]} = 1 ] || stop "I found ${#found[@]} empty disks (${found[*]:-none}), so I can't choose. All disks: $(lsblk -dnpo NAME,SIZE | tr -s ' ' | paste -sd, -)"
+			disk=${found[0]}
+		fi
+	fi
 	[ -b "$disk" ] || stop "There is no disk $disk. These are here: $(lsblk -dnpo NAME,SIZE | tr -s ' ' | paste -sd, -)"
 	if [ "$(blkid -p -s LABEL -o value "$disk" 2>/dev/null || true)" != globe-backups ]; then
-		[ -z "$(wipefs -n "$disk")" ] && [ "$(lsblk -no NAME "$disk" | wc -l)" = 1 ] && ! findmnt "$disk" > /dev/null || stop "The disk $disk isn't empty, so I left it alone. Give me the name of an empty one."
+		empty_disk "$disk" || stop "The disk $disk isn't empty, so I left it alone. Give me the name of an empty one."
 		mkfs.ext4 -q -L globe-backups "$disk"
 	fi
 	mkdir -p "$at"
