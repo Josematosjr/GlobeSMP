@@ -1,0 +1,23 @@
+# Ben asks Ann to be friends and to join Ann's nation. Run by tools/test_hud.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reset()
+gd c.intro_done()
+until c.playing()
+cmd tutorial skip
+wait 1
+cmd tp meridian
+until v.body >= 0 and data.planets[v.body].id == 'meridian'
+cmd tp 224 67 248
+until not card_of('Ann').is_empty()
+act friend [card_of('Ann').id, true]
+until c.friends.size() == 1 and c.friends[0][2] == 'friend'
+check Ben hears that they are friends :: c.friends[0][2] == 'friend'
+until c.part('news').queue.on.get('title','') == 'You are friends now'
+check with a card, not a line that passes :: c.part('news').queue.on.get('title','') == 'You are friends now'
+until not c.nations.is_empty()
+act nation ['ask', c.nations.keys()[0]]
+until c.my_nation().get('name','') == 'Northwind'
+check and Ben is in the nation :: c.my_nation().get('name','') == 'Northwind'

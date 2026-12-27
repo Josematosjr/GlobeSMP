@@ -68,6 +68,7 @@ func shot_hit(_what: Variant, _shot: Dictionary, _at: Array) -> void: pass ## sh
 func boom(_b: int, _pos: Array, _r: float, _what: String, _by: Dictionary) -> void: pass ## something burst: "fire", "plasma", "pulse" (stops machines for 5 seconds) or "smoke". Players and creatures are taken care of.
 func plays(_p: Dictionary, _what: String, _level: int) -> void: pass ## somebody plays an instrument (guitar, flute, hand_drum, piano): when they begin and with every change of height, 0 low to 7 high, at most eight times a second. They stand at p.b, p.pos. Whatever listens to music starts here.
 func answered(_p: Dictionary, _id: String, _n: int) -> void: pass ## the player chose answer _n of an alert that this part sent, see part_news.gd
+func saw(_p: Dictionary, _id: String) -> void: pass ## the player sees this alert now: its seconds begin. It may have waited behind others for up to 90 seconds.
 func loaded(_p: Dictionary) -> void: pass ## a player's save was read, before they are put into the world and told about it
 func stops(_p: Dictionary, _kind: String, _a: Array) -> bool: return false ## a request of a player ("break", "drop", "trade", ...) before anybody deals with it. True: it doesn't happen. Call s.undo() for blocks.
 ## What this player is in the middle of. Only asked when they have done nothing for a long time and are about to be let go,

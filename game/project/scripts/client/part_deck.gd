@@ -94,10 +94,10 @@ func says(_target: Dictionary, _item: Dictionary) -> String:
 			"helm": return "[key:F] Sit down" if c.player.pilot or ship().get("pilot", 0) == 0 else "[key:F] Take the controls" if may_fly() else ""
 			"shelf":
 				if not may_fly(): return ""
-				return "[key:F] Put it on the shelf" if c.player.held().has("id") else "[key:F] Take the last thing off the shelf" if ship().get("room", {}).get("shelf", []).any(func(q): return q != null) else "Hold something to show it here"
+				return "[key:F] Put on the shelf" if c.player.held().has("id") else "[key:F] Take from the shelf" if ship().get("room", {}).get("shelf", []).any(func(q): return q != null) else "Hold a thing to show it here"
 		return "[key:F] " + Deck.PLANS[ship().item].spots[spot][1]
 	if c.player.aim_ent.get("kind") == "ship" and c.player.aim_ent.has("name") and not _near_ship().is_empty():
-		return "[key:F] Get in    [key:Z] Go inside    [key:H] Hold    [key:P] Pack up"
+		return "[key:F] Get in   [key:Z] Go inside   [key:H] Hold   [key:P] Pack up"
 	return ""
 
 func key(k: Key) -> bool:

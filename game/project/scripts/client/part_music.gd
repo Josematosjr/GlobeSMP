@@ -107,7 +107,7 @@ func use(t: Dictionary, it: Dictionary) -> bool:
 
 func says(t: Dictionary, it: Dictionary) -> String:
 	if it.get("instrument", false) and not (t.has("id") and Data.blocks[t.id].has("use")):
-		return "Hold [key:RMB] Play" if mine_ < 0 else "Look up or down for other notes" + ("" if song == "" else ". You play along with %s" % Tunes.tune(song).name)
+		return "[key:RMB] Hold to play" if mine_ < 0 else "[key:Mouse] Up or down: other notes" + ("" if song == "" else "   Along with %s" % Tunes.tune(song).name)
 	if t.has("id"): return "[key:RMB] Play this record" if Data.base(t.id) == "record_player" and Tunes.record(it.get("id", "")) != "" else ""
 	return "[key:RMB] Choose a station" if it.get("id", "") == "radio" else ""
 
