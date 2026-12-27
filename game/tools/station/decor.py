@@ -109,6 +109,13 @@ class Decor:
             self.spots.append(self.spot("sit", cx, cz, a + math.pi))
             self.box(cx + math.sin(a) * 0.3, 0.5, cz + math.cos(a) * 0.3, 0.62, 0.62, 0.62 if abs(math.sin(a)) < 0 else 0.12, WOODC)
 
+    def game_table(self):
+        """A real Game Table of four blocks, where the frame stands or up to three blocks beside it, with room for the stools."""
+        X, Y, Z = (int(round(float(v))) for v in self.o)
+        free = lambda x, z: not self.V[Y:Y + 3, z - 2:z + 2, x - 2:x + 2].any() and self.V[Y - 1, z - 2:z + 2, x - 2:x + 2].all()
+        x, z = min(((x, z) for x in range(X - 3, X + 4) for z in range(Z - 3, Z + 4) if free(x, z)), key=lambda p: math.hypot(p[0] - X, p[1] - Z))
+        for i in range(4): self.V[Y, z - 1 + i // 2, x - 1 + i % 2] = B["game_table" + ("~part%d" % i if i else "")]
+
     def crate(self, x, y, z, s, col=WOODC, solid=True):
         self.box(x, y, z, s, s, s, col, solid=solid and y < 1.5)
         for sx in (-1, 1):
@@ -341,7 +348,10 @@ class Decor:
                 self.polar(p, a, 158.6, 108, 0, 0).bench()
             if 282 < a < 348 and abs(a - 315) > 6:
                 if b % 2: 
-                    for v in (-3.2, 3.2): self.polar(p, a, 172.5 if v > 0 else 164.5, 108, v).table(0, 0, 4, b * 0.7)
+                    for v in (-3.2, 3.2):
+                        self.polar(p, a, 172.5 if v > 0 else 164.5, 108, v)
+                        if v > 0 and b % 4 == 1: self.game_table()  # Orbit is played here
+                        else: self.table(0, 0, 4, b * 0.7)
                 else: self.polar(p, a, 163.4, 108, 0, 0).bench()
             if 192 < a < 258:
                 if b % 2 == 0:
@@ -379,6 +389,8 @@ class Decor:
         for ang, name, title in ((90, "commons", "THE COMMONS"), (270, "workshops", "WORKSHOPS"), (180, "transit", "TRANSIT HALL")):
             for v in (-17, 17): self.polar("ring%d" % (ang // 30), ang, 156.5, 108, v, 0).gate(name, "")
             for v in (-9, -4, 4, 9): self.polar("ring%d" % (ang // 30), ang, 162, 108, v, 0).bench()
+            if name == "commons":
+                for v in (-9, 9): self.polar("ring3", ang, 174, 108, v, 0).game_table()  # out of the way of the sweepers
             self.polar("ring%d" % (ang // 30), ang, 153.9, 117.2, 0, 0)
             self.box(0, 0, 0, 11, 1.6, 0.3, DEEP); self.box(0, -0.1, 0.02, 11.2, 0.1, 0.34, BLUEL, 1.0); self.sign(title, 72, 0.8, 0.2)
         for a, name in ((45, "market"), (135, "homes"), (315, "promenade")): self.polar(self.arc(a // 30), a + (2.5 if a != 315 else 9), 158.2, 108, 0, 0).gate(name, "")

@@ -1,5 +1,6 @@
 {"controls": [
 {"when": "foot", "key": "1", "pad": "right", "name": "Say hello at a table, or choose what to break as the Stowaway", "asked": true},
 {"when": "foot", "key": "2", "pad": "down", "name": "Laugh at a table, or break it as the Stowaway", "asked": true},
-{"when": "foot", "key": "C", "pad": "down", "name": "Call Last Light at a table", "asked": true}
+{"when": "foot", "key": "C", "pad": "down", "name": "Call Last Light at a table", "asked": true},
+{"when": "foot", "key": "Z", "pad": "right", "name": "Take back the last step in Showpiece", "asked": true}
 ]}

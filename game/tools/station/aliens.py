@@ -15,7 +15,7 @@ import sys
 import time
 import numpy as np
 from numba import njit
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, maximum_filter
 import build
 import black
 import decor
@@ -165,7 +165,8 @@ def walkable(V, low, y):
     """Free ground on a grid of half blocks, and how far each point is from the next obstacle, in blocks."""
     names = np.array([p in ("air", "station_vine") for p in PALETTE])
     floor = np.array([p not in ("air", "water", "station_leaves", "station_blossom", "station_vine", "station_barrier") for p in PALETTE])
-    free = names[V[y]] & names[V[y + 1]] & floor[V[y - 1]]
+    table = np.array([p.startswith("game_table") for p in PALETTE])[V[y]]
+    free = names[V[y]] & names[V[y + 1]] & floor[V[y - 1]] & ~maximum_filter(table, 3) # nobody walks through people who play
     free = np.repeat(np.repeat(free, 2, 0), 2, 1)
     for lo, hi, q in low:                                 # furniture finer than a block, chairs too
         if hi < y + 0.16 or lo > y + 1.85: continue

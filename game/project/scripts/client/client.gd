@@ -615,6 +615,9 @@ func land_name(p: Array) -> String:
 
 ## Says why this block can't be broken here, before the hand even starts.
 func guarded(t: Dictionary) -> String:
+	var game: GameView = part("games").view
+	var no: Variant = game.guard(t) if game else null
+	if no != null: return no
 	if role == "admin" and creative(): return ""
 	if parts.any(func(q): return q.allow(t)): return ""
 	if Data.blocks[t.id].get("use") == "loot": return "Loot chests can't be broken. Open them with [key:RMB]."

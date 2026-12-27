@@ -120,6 +120,6 @@ func taker(w: Dictionary) -> void:
 func after(w: Dictionary) -> void:
 	inside(w, "a sudden stop of the server: back in space", -1, luna([-900.0, 7000.0, 50.0]), true)
 	ok("and same direction after the stop", turned(ship.q))
-	await rest(4.0)
+	await rest(12.0) # Ben starts his game meanwhile, slowly beside other tests
 func friend(w: Dictionary) -> void:
 	inside(w, "Ben is back beside Ann", -1, luna([-900.0, 7000.0, 50.0]), false)

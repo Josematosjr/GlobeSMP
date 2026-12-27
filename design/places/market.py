@@ -99,6 +99,11 @@ def rent(wood):
     return {"w": w, "d": d, "blocks": b, "spots": []}
 
 
+def table(wood):
+    """A Game Table and the room its stools need, see game/project/scripts/server/game_seats.gd."""
+    return {"w": 4, "d": 4, "blocks": [[1, 0, 1, "game_table", "n"]], "spots": []}
+
+
 YARD = 25
 
 
@@ -131,7 +136,7 @@ def yard(deck, rim, box):
 
 def plan(shop, wood="oak"):
     if shop in SHOPS: return stall(shop, wood)
-    return {"smith": smithy, "tailor": tailor, "barber": barber, "tavern": tavern, "bench": seats, "rent": rent}[shop](wood)
+    return {"smith": smithy, "tailor": tailor, "barber": barber, "tavern": tavern, "bench": seats, "rent": rent, "table": table}[shop](wood)
 
 
 def turned(p, t):

@@ -296,7 +296,7 @@ func step(dt: float) -> void:
 				a = b.name
 				if b.use == "loot" and not b.open: a += "  (yours to open)"
 			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "" and (c.part("games").view == null or c.part("games").view.d.get("slot") == null): a = b.name + "  (needs a better pickaxe)"
-		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
+		if hold_name > 0 and c.inv.size() and (game == null or game.bag()): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
 		if game and not game.bag(): h = ""
 		for q in c.parts:
@@ -856,7 +856,9 @@ func _fill_creative(list: VBoxContainer) -> void:
 	g.columns = 9
 	g.add_theme_constant_override("h_separation", 4)
 	g.add_theme_constant_override("v_separation", 4)
+	var game: GameView = c.part("games").view
 	for id in Data.items:
+		if game and not game.offers(id): continue
 		if search != "" and not (Data.item_name(id).to_lower().contains(search.to_lower()) or id.contains(search)): continue
 		var b := _item_button(id, 50)
 		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Controls.down(KEY_CTRL) > 0 else mini(99, int(Data.item(id).stack))]))

@@ -283,28 +283,37 @@ PackedByteArray GlobeWorld::get_kept(int cx, int cz) const {
 	return out;
 }
 bool GlobeWorld::kept_ok(const PackedByteArray &b) { return kept::decode(b.ptr(), size_t(b.size()), [](int, uint16_t) {}); }
-// What the generator of this version makes here, without player changes, in the form that is stored.
-PackedByteArray GlobeWorld::land(int cx, int cz) const {
-	ColPtr c = gen->generate(wrap_col(cx), cz, nullptr);
-	std::vector<uint8_t> b = kept::encode([&](int x, int y, int z) { uint16_t id = c->get(x, y, z); return id < REG.to_save.size() ? REG.to_save[id] : id; });
+static PackedByteArray saved_form(const Column &c) {
+	thread_local std::vector<uint16_t> all(size_t(CS) * CS * WH);
+	for (int s = 0; s < SECS; s++) {
+		uint16_t *to = &all[size_t(s) * CS * CS * CS];
+		c.sec[s]->unpack(to);
+		for (int i = 0; i < CS * CS * CS; i++) if (to[i] < REG.to_save.size()) to[i] = REG.to_save[to[i]];
+	}
+	const uint16_t *from = all.data();
+	std::vector<uint8_t> b = kept::encode([from](int x, int y, int z) { return from[x | z << 5 | y << 10]; });
 	PackedByteArray out;
 	out.resize(b.size());
 	memcpy(out.ptrw(), b.data(), b.size());
 	return out;
 }
-// The same, made and packed by the worker threads. The answers come with take_land(): [cx, cz, packed bytes, ...].
+// What the generator of this version makes here, without player changes, in the form that is stored.
+PackedByteArray GlobeWorld::land(int cx, int cz) const {
+	return saved_form(*gen->generate(wrap_col(cx), cz, nullptr));
+}
+// The same, made (or taken from what is loaded) and packed by the worker threads. The answers come with take_land(): [cx, cz, packed bytes, ...].
 void GlobeWorld::ask_land(int cx, int cz, bool soon) {
 	uint64_t k = ck(cx, cz);
 	if (!land_asked.insert(k).second) return;
 	auto g = gen; auto s = sh;
 	int wx = wrap_col(cx);
-	Pool::get().push([g, s, k, wx, cz] {
-		ColPtr c = g->generate(wx, cz, nullptr);
-		std::vector<uint8_t> b = kept::encode([&](int x, int y, int z) { uint16_t id = c->get(x, y, z); return id < REG.to_save.size() ? REG.to_save[id] : id; });
-		PackedByteArray raw;
-		raw.resize(b.size());
-		memcpy(raw.ptrw(), b.data(), b.size());
-		PackedByteArray p = raw.compress(FileAccess::COMPRESSION_GZIP);
+	// Land that is loaded and as nature made it is what the generator would make again.
+	ColPtr had;
+	auto c = cols.find(k);
+	auto e = edits.find(k);
+	if (c != cols.end() && !kept.count(k) && (e == edits.end() || e->second.empty())) had = c->second;
+	Pool::get().push([g, s, k, wx, cz, had] {
+		PackedByteArray p = saved_form(had ? *had : *g->generate(wx, cz, nullptr)).compress(FileAccess::COMPRESSION_GZIP);
 		std::lock_guard<std::mutex> l(s->m);
 		s->lands.emplace_back(k, p);
 	}, soon);
@@ -529,6 +538,21 @@ PackedInt32Array GlobeWorld::missing(const PackedInt32Array &list) const {
 		const int id = get_block(list[i], list[i + 1], list[i + 2]);
 		if (id >= 0 && id != list[i + 3]) for (int k = 0; k < 4; k++) out.push_back(list[i + k]);
 	}
+	return out;
+}
+// Where this block is in loaded land, from one corner to the other: [x, y, z, ...]. For checks; whole sections without it cost nothing.
+PackedInt32Array GlobeWorld::find_block(const Vector3i &a, const Vector3i &b, int id) const {
+	PackedInt32Array out;
+	for (int z = a.z; z <= b.z; z++)
+		for (int x = a.x; x <= b.x; x++) {
+			const Column *c = col(wrapx(x), z);
+			if (!c) continue;
+			for (int y = std::max(0, a.y); y <= std::min(WH - 1, b.y); y++) {
+				const Section &s = *c->sec[y >> 5];
+				if (s.wide.empty() && (s.idx.empty() ? s.uniform != id : std::find(s.pal.begin(), s.pal.end(), uint16_t(id)) == s.pal.end())) { y |= CS - 1; continue; }
+				if (s.get(sidx(x & 31, y & 31, z & 31)) == id) { out.push_back(x); out.push_back(y); out.push_back(z); }
+			}
+		}
 	return out;
 }
 double GlobeWorld::height(int64_t x, int64_t z) const {
@@ -1571,7 +1595,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_share", "games"), &GlobeWorld::set_share);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(find_block, "from", "to", "id"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	ClassDB::bind_method(D_METHOD("roofs", "x", "z", "n", "y"), &GlobeWorld::roofs, DEFVAL(999)); // y: whose roofs, only asked in worlds with two lands
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
