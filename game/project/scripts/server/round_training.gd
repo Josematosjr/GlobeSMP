@@ -213,7 +213,7 @@ func over() -> void: _clear()
 func _clear() -> void: for i in lanes.size(): _sweep(i)
 
 # ------------------------------------------------------------------ people
-func allows(_p: Dictionary, kind: String, _a: Array) -> bool: return kind.begins_with("combat_") and kind != "combat_pvp" or kind == "hit"
+func allows(_p: Dictionary, kind: String, _a: Array) -> bool: return kind.begins_with("combat_") or kind == "hit"
 ## Nobody is hurt here, it only costs points.
 func soften(p: Dictionary, _n: float, _why: String, by: Dictionary) -> float:
 	var i := seats.find(seat(p.id))

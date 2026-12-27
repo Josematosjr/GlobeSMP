@@ -30,7 +30,8 @@ func obey(a: PackedStringArray) -> void:
 	match a[0]:
 		"guard": Net.act("combat_guard", [a[1] == "1"])
 		"dodge": Net.act("combat_dodge")
-		"pvp": Net.act("combat_pvp", [a[1] == "1"])
+		"friend": Net.act("friend", [peers.Ann.id, true])
+		"back": cmd("tp 0.5 %d %f" % [Y + 1, Z + 0.5 - float(a[1])])
 		"turn": yaw = float(a[1])
 		"hold": hold(a[1])
 		"wear": wear(a[1])
@@ -43,10 +44,10 @@ func heal() -> void:
 	cmd("heal Ben")
 	await rest(0.15)
 ## One blow at Ben. Returns what the server said about it, or [].
-func strike(gap := 1.0) -> Array:
+func strike(gap := 1.0, aimed := true) -> Array:
 	await rest(gap)
 	hits.clear()
-	Net.act("combat_hit", [2, peers.Ben.peer, yaw, pitch, Arms.ONE])
+	Net.act("combat_hit", [2 if aimed else 0, peers.Ben.peer if aimed else 0, yaw, pitch, Arms.ONE])
 	await wait(func(): return hits.size() > 0, 0.7)
 	return hits[0] if hits else []
 func shoot(kind: String, sec := 1.5) -> Array: # what it did to Ben, and how it ended
@@ -58,7 +59,7 @@ func shoot(kind: String, sec := 1.5) -> Array: # what it did to Ben, and how it 
 	await rest(0.1)
 	return [hits[0] if hits else [], flown.values()[0] if flown else -1]
 
-func _place() -> void: # Ann makes a floor and takes Ben there
+func _place(learned := true) -> void: # Ann makes a floor and takes Ben there
 	cmd("gamemode creative")
 	await go(0.5, Y + 1, Z + 0.5)
 	await rest(0.8)
@@ -66,6 +67,8 @@ func _place() -> void: # Ann makes a floor and takes Ben there
 	cmd("fill -8 %d %d 8 %d %d air" % [Y + 1, Z - 14, Y + 8, Z + 8])
 	got.ready = true
 	ok("Ben is there", await wait(func(): return peers.has("Ben"), 20))
+	var since := Time.get_ticks_msec()
+	if learned: for q in ["Ann", "Ben"]: cmd("tutorial skip " + q)
 	cmd("tp Ben Ann")
 	await rest(0.3)
 	cmd("bring Ben")
@@ -76,16 +79,48 @@ func _place() -> void: # Ann makes a floor and takes Ben there
 	cmd("give Ben iron_sword")
 	await hold("iron_sword")
 	await heal()
+	if learned: await wait(func(): return Time.get_ticks_msec() - since > 10500, 11) # nobody may touch those who have just joined
+
+## Asks why Ben can't be hurt.
+func why() -> String:
+	got.erase("tip")
+	Net.act("combat_why", [peers.Ben.peer])
+	await wait(func(): return got.has("tip"), 0.6)
+	return str(got.get("tip", ""))
 
 func build() -> void: # Ann, first part: the rules
-	await _place()
-	ok("nobody is hurt who didn't agree to it", await strike() == [])
-	await say("pvp 1")
-	ok("one alone is not enough", await strike() == [])
-	Net.act("combat_pvp", [true])
+	await _place(false)
+	var t := await why()
+	ok("nobody fights during the tutorial", await strike() == [] and "tutorial" in t, t)
+	cmd("tutorial skip Ann")
+	await rest(0.3)
+	t = await why()
+	ok("nor against somebody who still learns", await strike() == [] and "Ben is still learning" in t, t)
+	cmd("tutorial skip Ben")
+	await rest(0.3)
+	t = await why()
+	ok("nor against somebody who has just joined", t == "" or "just arrived" in t, t)
+	for i in 12: if await why() != "": await rest(0.6)
 	ok("the game hears whom it may fight", await wait(func(): return got.get("foes", []) == [peers.Ben.peer], 3), str(got.get("foes")))
+	Net.act("friend", [peers.Ben.id, true])
+	await say("friend")
+	await wait(func(): return friends.size() == 1 and friends[0][2] == "friend", 2)
+	ok("a friend is spared by a blow that was not meant for them", await strike(1.0, false) == [])
+	Net.act("nation", ["plot"])
+	await rest(0.4)
+	t = await why()
+	ok("nobody fights on claimed land", await strike() == [] and "claimed" in t, t)
+	Net.act("nation", ["unplot"])
+	await rest(0.4)
 	var a := await strike()
-	ok("a sword hurts", a.size() > 4 and a[4] and is_equal_approx(a[1], 4.2) and a[2] > 15.0, str(a))
+	ok("a sword hurts, nothing had to be switched on", a.size() > 4 and a[4] and is_equal_approx(a[1], 4.2) and a[2] > 15.0, str(a))
+	await say("back 3.1")
+	ok("a sword reaches somebody three steps away", (await strike()).size() > 0)
+	await say("back 4.3")
+	ok("and nobody further off", await strike() == [])
+	await say("back 2.5")
+	await heal()
+	await strike()
 	var b := await strike(0.68)
 	var d := await strike(0.68)
 	ok("the third blow in a row is the strongest", b and d and d[1] > b[1] * 1.3, "%s %s" % [b, d])
@@ -171,9 +206,6 @@ func build() -> void: # Ann, first part: the rules
 		await strike(0.7)
 		if hits and hits[0][2] <= 0: break
 	ok("everybody hears who won", await wait(func(): return chat.any(func(t): return "Ben was beaten by Ann" in t), 2), str(chat))
-	Net.act("combat_pvp", [false])
-	await rest(0.3)
-	ok("nobody leaves in the middle of a fight", got.combat.pvp)
 	await say("quit")
 
 ## Puts on what has a place of its own on the body.
@@ -196,9 +228,6 @@ func bag(id: String) -> int: return Game.count_of(got.inv, id)
 
 func arms() -> void: # Ann, second part: weapons from the bag, and a shield
 	await _place()
-	await say("pvp 1")
-	Net.act("combat_pvp", [true])
-	await rest(0.5)
 	for g in ["bow", "arrow 9", "fire_arrow 5", "blaster", "energy_cell 2", "pulse_cell 1", "throwing_axe 4", "grenade 2"]: cmd("give Ann " + g)
 	cmd("give Ben iron_shield")
 	await hold("bow")
