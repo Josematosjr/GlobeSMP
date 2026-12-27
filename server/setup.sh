@@ -9,15 +9,17 @@
 #
 # Options after the address: --key PUBLICKEY  for a new server of a Globe that already has a signing key
 #                            --players N      how many may play at once (default 300)
+#                            --backup-disk D  an extra, empty disk such as /dev/vdb, for a second copy of every backup
 main() {
 	set -euo pipefail
 	umask 022
-	local address=${1:-} key="" players="" from=${GLOBE_UPDATE_FROM:-https://github.com/Josematosjr/GlobeSMP/releases/latest/download}
+	local address=${1:-} key="" players="" spare="" from=${GLOBE_UPDATE_FROM:-https://github.com/Josematosjr/GlobeSMP/releases/latest/download}
 	[ $# -gt 0 ] && shift
 	while [ $# -gt 0 ]; do
 		case $1 in
 			--key) key=${2:?--key needs the public key}; shift 2 ;;
 			--players) players=${2:?--players needs a number}; shift 2 ;;
+			--backup-disk) spare=${2:?--backup-disk needs a disk, such as /dev/vdb}; shift 2 ;;
 			*) stop "I don't know the option $1." ;;
 		esac
 	done
@@ -54,6 +56,7 @@ main() {
 	id globe > /dev/null 2>&1 || useradd --system --home-dir /var/lib/globe --shell /usr/sbin/nologin globe
 	install -d -o globe -g globe -m 700 /var/lib/globe /var/lib/globe/home
 	install -d -m 755 /usr/local/lib/globe /etc/globe
+	[ -z "$spare" ] || backup_disk "$spare"
 	local secret=""
 	if [ -n "$key" ]; then
 		[ "$(printf %s "$key" | base64 -d 2>/dev/null | wc -c)" = 32 ] || stop "The public key after --key is not complete."
@@ -69,7 +72,8 @@ main() {
 	# A second run keeps the number of players that was chosen before.
 	[ -n "$players" ] || players=$(sed -n 's/.*"max_players": \([0-9]*\).*/\1/p' /var/lib/globe/home/settings.json 2>/dev/null || true)
 	local second
-	second=$(sed -n 's/.*"backup_copy_to": "\(.*\)".*/\1/p' /var/lib/globe/home/settings.json 2>/dev/null || true)
+	[ -z "$spare" ] || second=/var/lib/globe/backup-disk/backups
+	[ -n "${second:-}" ] || second=$(sed -n 's/.*"backup_copy_to": "\(.*\)".*/\1/p' /var/lib/globe/home/settings.json 2>/dev/null || true)
 	cat > /var/lib/globe/home/settings.json <<-E1
 		{
 		  "backend_address": "127.0.0.1:8787",
@@ -155,6 +159,20 @@ main() {
 
 say() { printf '%s\n' "$*"; }
 stop() { printf '\n%s\n' "$*" >&2; exit 1; }
+
+# Makes an empty disk ready for second copies of the backups. A disk with anything on it is never touched.
+backup_disk() {
+	local disk=$1 at=/var/lib/globe/backup-disk
+	[ -b "$disk" ] || stop "There is no disk $disk. These are here: $(lsblk -dnpo NAME,SIZE | tr -s ' ' | paste -sd, -)"
+	if [ "$(blkid -p -s LABEL -o value "$disk" 2>/dev/null || true)" != globe-backups ]; then
+		[ -z "$(wipefs -n "$disk")" ] && [ "$(lsblk -no NAME "$disk" | wc -l)" = 1 ] && ! findmnt "$disk" > /dev/null || stop "The disk $disk isn't empty, so I left it alone. Give me the name of an empty one."
+		mkfs.ext4 -q -L globe-backups "$disk"
+	fi
+	mkdir -p "$at"
+	grep -q '^LABEL=globe-backups ' /etc/fstab || echo "LABEL=globe-backups $at ext4 defaults,nofail 0 2" >> /etc/fstab
+	mountpoint -q "$at" || mount "$disk" "$at"
+	install -d -o globe -g globe -m 700 "$at/backups"
+}
 
 write_programs() {
 	# Fetches the first version: the same checks as in server/online.go, done with openssl.

@@ -23,7 +23,10 @@ cp "$out"/globe-release.json "$out"/Globe-Server-*-Linux.tar.gz "$web"; chmod 64
 systemctl restart globe; sleep 5
 ok "a version signed with another key is not used" 'journalctl -u globe -o cat | grep -q "not signed with this server" && [ ! -e /var/lib/globe/home/state.json ]'
 
-GLOBE_UPDATE_FROM=http://127.0.0.1:8900 ./setup.sh $A --key "$key" --players 250 > /tmp/setup2.log
+truncate -s 3G /tmp/full.img /tmp/spare.img; mkfs.ext4 -q -L holiday-photos /tmp/full.img
+full=$(losetup -f --show /tmp/full.img); spare=$(losetup -f --show /tmp/spare.img)
+ok "a disk with something on it is left alone" '! ./setup.sh $A --backup-disk "$full" > /tmp/setup3.log 2>&1 && grep -q "left it alone" /tmp/setup3.log && [ "$(blkid -p -s LABEL -o value "$full")" = holiday-photos ]'
+GLOBE_UPDATE_FROM=http://127.0.0.1:8900 ./setup.sh $A --key "$key" --players 250 --backup-disk "$spare" > /tmp/setup2.log
 ok "a second run shows no key" '! grep -q "signing key" /tmp/setup2.log'
 for _ in $(seq 120); do [ "$(curl -ksm 5 https://$A/v1/servers | jq -r '.servers[0].online' 2>/dev/null)" = true ] && break; sleep 2; done
 journalctl -u globe -o cat | tail -25
@@ -46,6 +49,7 @@ look() { HOME=/tmp GLOBE_SERVER_CERT=$1 GLOBE_TEST_TOKEN=$(jq -r .play_token <<<
 ok "a player gets in over the encrypted connection" 'look /tmp/server.crt | tee /tmp/look.log | grep -q PICTURE || { tail -5 /tmp/look.log; false; }'
 ok "and not without it" '! look "" | grep -q PICTURE'
 globe user promote Tester; globe backup | tail -1
+ok "the backup is on the second disk too" 'findmnt "$spare" > /dev/null && find /var/lib/globe/backup-disk/backups -type f -size +10k | grep -q .'
 
 game_pid() { pgrep -u globe -f "Globe.x86_64.*--server"; }
 g=$(game_pid); kill -9 "$g"
