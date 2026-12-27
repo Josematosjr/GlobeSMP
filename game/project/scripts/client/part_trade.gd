@@ -25,6 +25,10 @@ func msg(kind: String, d: Variant) -> bool:
 			if _open():
 				view.board = d
 				view.fill()
+		"contracts":
+			if _open():
+				view.deals = d
+				view.fill()
 		"shop_cheer": if c.part("aliens"): c.part("aliens").cheer()
 		_: return false
 	return true

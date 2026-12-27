@@ -23,10 +23,12 @@ var _beside := 0.0 ## blocks between the head and the camera beside it
 var _turning := false
 var _was_swing := 0.0
 var saved := [0.0, -9.0] ## the last fall that water broke: blocks and when
+var vel_deck := Vector3.ZERO ## how fast they walk in the room of a ship
 var _over_k := 0.0
 var _open_k := 0.0 ## 0 to 1: the camera makes room for a wing
 
 func anim() -> int:
+	if on_deck: return Avatar.WALK if Vector2(vel_deck.x, vel_deck.z).length() > 0.4 else Avatar.STAND
 	if veh != "" or not sit.is_empty(): return sit.get("pose", Avatar.SIT) if veh == "" else Avatar.SIT
 	if fly: return Avatar.FLY
 	if aloft != "" and (aloft != "jet" or push > 0.2): return {"glider": Avatar.GLIDE, "chute": Avatar.CHUTE, "jet": Avatar.JET, "hook": Avatar.HOOK}[aloft]
@@ -285,7 +287,7 @@ func _turn_body(dt: float) -> float:
 
 ## The player's own body, seen from outside.
 func _body(dt: float) -> void:
-	if veh != "": body_yaw = yaw
+	if veh != "": body_yaw = head.x if on_deck else yaw
 	var turn := _turn_body(dt) if veh == "" else 0.0
 	if avatar.swing > _was_swing + 0.01: swings = (swings + 1) & 255
 	avatar.visible = veh == "" and third > 0

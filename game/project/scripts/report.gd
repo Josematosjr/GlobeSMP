@@ -1,13 +1,14 @@
 class_name Report
 ## Where everybody is, 15 times a second. The server packs each person and creature once, small, and hands the same bytes to
 ## everybody who sees them (GlobeWorld.share_out and share_near pick who that is); net.gd unpacks them again. In the game it looks like this:
-## person: [peer, body, x, y, z, yaw, pitch, anim, item in hand, ship or craft, how that is turned, flies it, body yaw, swings, eats, bits of Arms]
+## person: [peer, body, x, y, z, yaw, pitch, anim, item in hand, ship or craft, how that is turned, flies it, body yaw, swings, eats, bits of Arms, place in the room of the ship]
 ## creature: [number, kind, x, y, z, yaw, hurt, look], and for one that fights like a person also [item in hand, other hand, bits of Arms, pitch].
 ## Those four travel in a second record right behind the first, so that all other creatures stay small.
 ## A new value goes at the end of all of these: the list above, put_person() and people().
 
 const FINE := 512.0 ## places are exact to 2 mm, up to 4 million blocks from the middle
 const TURN := 32767.0 / PI
+const DECK := 4000.0 ## where somebody stands in the room of a ship, up to 8 metres from its middle
 const BEAST := 23 ## bytes of a creature
 const ARMS := 0xffff ## stands where the kind is: this record belongs to the creature before it
 static var _ids: Array = [] ## of items. Both sides have the same ones, or they would not play together
@@ -30,7 +31,8 @@ static func put_person(to: PackedByteArray, e: Array) -> void:
 	var at := to.size()
 	var veh: PackedByteArray = e[9].to_utf8_buffer()
 	var q: Array = e[10]
-	to.resize(at + 34 + veh.size() + q.size() * 2)
+	var deck: Array = e[16] if e.size() > 16 else []
+	to.resize(at + 34 + veh.size() + q.size() * 2 + deck.size() * 2)
 	to.encode_u32(at, e[0])
 	to.encode_s8(at + 4, e[1])
 	_place(to, at + 5, e[2], e[3], e[4])
@@ -38,7 +40,7 @@ static func put_person(to: PackedByteArray, e: Array) -> void:
 	to.encode_s16(at + 19, _yaw(e[6]))
 	to.encode_u8(at + 21, e[7])
 	to.encode_u16(at + 22, _num.get(e[8], 0))
-	to.encode_u8(at + 24, int(e[11]) | int(e[14]) << 1)
+	to.encode_u8(at + 24, int(e[11]) | int(e[14]) << 1 | (4 if deck.size() == 3 else 0))
 	to.encode_s16(at + 25, _yaw(e[12]))
 	to.encode_u8(at + 27, e[13] & 255)
 	to.encode_u32(at + 28, e[15])
@@ -48,6 +50,8 @@ static func put_person(to: PackedByteArray, e: Array) -> void:
 	for i in veh.size(): to[at + i] = veh[i]
 	at += veh.size()
 	for i in q.size(): to.encode_s16(at + i * 2, clampi(roundi(float(q[i]) * (32767.0 if i < 4 else 1024.0)), -32767, 32767)) # the turn, then the engines
+	at += q.size() * 2
+	for i in deck.size(): to.encode_s16(at + i * 2, clampi(roundi(float(deck[i]) * DECK), -32767, 32767))
 
 static func people(d: PackedByteArray) -> Array:
 	if _ids.is_empty(): _items()
@@ -56,14 +60,15 @@ static func people(d: PackedByteArray) -> Array:
 	while at + 34 <= d.size():
 		var n := d.decode_u8(at + 32)
 		var m := d.decode_u8(at + 33)
-		var end := at + 34 + n + m * 2
+		var in_room := at + 33 < d.size() and d.decode_u8(at + 24) & 4 != 0
+		var end := at + 34 + n + m * 2 + (6 if in_room else 0)
 		if end > d.size(): break
 		var q := []
 		for i in m: q.append(d.decode_s16(at + 34 + n + i * 2) / (32767.0 if i < 4 else 1024.0))
 		var item := d.decode_u16(at + 22)
 		var f := d.decode_u8(at + 24)
 		out.append([d.decode_u32(at), d.decode_s8(at + 4), d.decode_s32(at + 5) / FINE, d.decode_s32(at + 9) / FINE, d.decode_s32(at + 13) / FINE, d.decode_s16(at + 17) / TURN, d.decode_s16(at + 19) / TURN,
-			d.decode_u8(at + 21), _name(item), d.slice(at + 34, at + 34 + n).get_string_from_utf8(), q, f & 1 == 1, d.decode_s16(at + 25) / TURN, d.decode_u8(at + 27), f & 2 == 2, d.decode_u32(at + 28)])
+			d.decode_u8(at + 21), _name(item), d.slice(at + 34, at + 34 + n).get_string_from_utf8(), q, f & 1 == 1, d.decode_s16(at + 25) / TURN, d.decode_u8(at + 27), f & 2 == 2, d.decode_u32(at + 28), [d.decode_s16(end - 6) / DECK, d.decode_s16(end - 4) / DECK, d.decode_s16(end - 2) / DECK] if in_room else []])
 		at = end
 	return out
 

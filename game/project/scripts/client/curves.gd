@@ -99,7 +99,7 @@ static func _tone(col, z: float, a: float) -> Color: return col if col is Color 
 func body(sec: Array, col, sides := 24, step := 0.35, cuts := [], seams := [], m := BODY, grow := 0.0) -> void:
 	var lo: float = sec[0][0]
 	var hi: float = sec[-1][0]
-	if rough:
+	if coarse:
 		sides = 6
 		step = maxf((hi - lo) / 3.0, 1.2)
 		seams = []
@@ -114,7 +114,7 @@ func body(sec: Array, col, sides := 24, step := 0.35, cuts := [], seams := [], m
 	zs.sort()
 	var clean := [zs[0]]
 	for q in zs:
-		if q - clean[-1] > (0.3 if rough else 0.012) and q <= hi: clean.append(q)
+		if q - clean[-1] > (0.3 if coarse else 0.012) and q <= hi: clean.append(q)
 	if hi - clean[-1] > 0.001: clean.append(hi)
 	var must := cuts.duplicate()
 	for q in seams: must.append_array([q - 0.022, q + 0.022])
@@ -128,7 +128,7 @@ func body(sec: Array, col, sides := 24, step := 0.35, cuts := [], seams := [], m
 			var f: float = (z - a[0]) / (d[0] - a[0])
 			var off := 0.0
 			for i in range(1, 6): off = maxf(off, absf(lerpf(a[i], d[i], f) - b[i]))
-			if off < (0.05 if rough else 0.006) and d[0] - a[0] < 2.6:
+			if off < (0.05 if coarse else 0.006) and d[0] - a[0] < 2.6:
 				clean.remove_at(k_)
 				continue
 		k_ += 1
@@ -150,10 +150,9 @@ func body(sec: Array, col, sides := 24, step := 0.35, cuts := [], seams := [], m
 		for i in sides:
 			var a := absf(-1.0 + 2.0 * (i + 0.5) / sides)
 			var f := [rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]]
-			if gap: for j in 4: f[j] = [f[j][0] - f[j][1] * 0.03, f[j][1], f[j][2]]
 			quad(f.map(func(q): return q[0]), f.map(func(q): return q[1]), f.map(func(q): return q[2]), BLACK if gap else _tone(col, z, a), m)
 	for e in [0, -1]: # ends
-		if rough: break
+		if coarse: break
 		var s := at(sec, clean[e])
 		if maxf(s[1], s[2]) < 0.02: continue
 		var mid := Vector3(s[5], float(s[4]) + (float(s[2]) - float(s[3])) * 0.5, clean[e])
@@ -162,9 +161,9 @@ func body(sec: Array, col, sides := 24, step := 0.35, cuts := [], seams := [], m
 
 ## A raised plate on the surface of a body, from z0 to z1 and from a0 to a1, with sloping edges.
 func plate(sec: Array, z0: float, z1: float, a0: float, a1: float, col: Color, high := 0.045, m := BODY) -> void:
-	if rough and (z1 - z0) * absf(a1 - a0) < 0.7: return
-	var nz := 1 if rough else maxi(1, ceili((z1 - z0) / 0.45))
-	var na := 1 if rough else maxi(1, ceili(absf(a1 - a0) / 0.09))
+	if coarse and (z1 - z0) * absf(a1 - a0) < 0.7: return
+	var nz := 1 if coarse else maxi(1, ceili((z1 - z0) / 0.45))
+	var na := 1 if coarse else maxi(1, ceili(absf(a1 - a0) / 0.09))
 	var edge := 0.035
 	var wide := maxf(0.05, on(sec, (z0 + z1) * 0.5, a0).distance_to(on(sec, (z0 + z1) * 0.5, a1)))
 	var ea := (a1 - a0) * minf(0.3, edge / wide)
@@ -179,7 +178,7 @@ func plate(sec: Array, z0: float, z1: float, a0: float, a1: float, col: Color, h
 	for k in nz: for i in na:
 		var f := [top[k][i], top[k][i + 1], top[k + 1][i + 1], top[k + 1][i]]
 		quad(f.map(func(q): return q[0]), f.map(func(q): return q[1]), f.map(func(q): return q[2]), col, m)
-	if rough: return
+	if coarse: return
 	var mid := _normal(sec, (z0 + z1) * 0.5, (a0 + a1) * 0.5)
 	var rim := func(p: Vector3, q: Vector3, zp: float, ap: float, zq: float, aq: float, out: Vector3) -> void:
 		var o := (out + mid * 0.8).normalized()
@@ -200,9 +199,9 @@ func plate(sec: Array, z0: float, z1: float, a0: float, a1: float, col: Color, h
 ## col: Color or function (rib position 0..1, chord 0..1, on top?).
 func wing(ribs: Array, col, up := Vector3.UP, m := BODY, fine := 3) -> void:
 	const X := [0.0, 0.025, 0.09, 0.22, 0.42, 0.66, 0.86, 1.0]
-	var xs := [0.0, 0.2, 1.0] if rough else X
+	var xs := [0.0, 0.2, 1.0] if coarse else X
 	var all := []
-	var steps := (ribs.size() - 1) * (1 if rough else fine)
+	var steps := (ribs.size() - 1) * (1 if coarse else fine)
 	for k in steps + 1:
 		var w := float(k) / steps * (ribs.size() - 1)
 		var i := mini(int(w), ribs.size() - 2)
@@ -238,7 +237,7 @@ static func _foil(x: float) -> float: return 0.5 * (2.969 * sqrt(x) - 1.26 * x -
 ## A turned part along Z around a centre: [z, radius, colour of the piece up to the next, material].
 ## Neighbours of the same colour are shaded smoothly when they meet at a flat angle.
 func turn(o: Vector3, prof: Array, sides := 18, wide := 1.0) -> void:
-	if rough:
+	if coarse:
 		if absf(prof[-1][0] - prof[0][0]) < 0.8: return
 		sides = 5
 	var dirs := []
@@ -267,9 +266,9 @@ func turn(o: Vector3, prof: Array, sides := 18, wide := 1.0) -> void:
 
 ## A round engine that ends at o: cowl, a gap, petals of the nozzle and the glow inside.
 func jet(o: Vector3, r: float, l: float, shell := WHITE, band := ORANGE, wide := 1.0) -> void:
-	if rough: turn(o, [[-l, r * 0.8, shell], [-l * 0.3, r * 0.97, STEEL], [0.0, r * 0.7, STEEL]], 5, wide)
+	if coarse: turn(o, [[-l, r * 0.8, shell], [-l * 0.3, r * 0.97, STEEL], [0.0, r * 0.7, STEEL]], 5, wide)
 	else: _jet(o, r, l, shell, band, wide)
-	if rough:
+	if coarse:
 		face([o + Vector3(r * wide, 0, 0) * 0.7, o + Vector3(0, r, 0) * 0.7, o - Vector3(r * wide, 0, 0) * 0.7, o - Vector3(0, r, 0) * 0.7], Vector3(0, 0, 1), Color(0.35, 0.72, 1.0), GLOW)
 		return
 	turn(o, [[-l * 0.1, r * 0.6, Color(0.35, 0.72, 1.0), GLOW], [-l * 0.105, r * 0.3, Color(0.8, 0.95, 1.0), GLOW], [-l * 0.106, 0.0, Color.WHITE, GLOW]], 14, wide)
@@ -289,7 +288,7 @@ func gun(o: Vector3, l: float, r := 0.09) -> void:
 
 ## A round pipe through points.
 func pipe(pts: Array, r: float, col: Color) -> void:
-	if rough: return
+	if coarse: return
 	for k in pts.size() - 1:
 		var a: Vector3 = pts[k]
 		var b: Vector3 = pts[k + 1]

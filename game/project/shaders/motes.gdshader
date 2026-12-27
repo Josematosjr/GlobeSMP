@@ -52,6 +52,7 @@ void vertex() {
 			shape = 33554431;
 		} else on = roofed > 0.0 ? step(top, at.y) : step(at.y + 0.5, top);
 	}
+	if (in_room(at)) on = 0.0;
 	if (sea > -900.0) on *= step(at.y, sea);
 	p = at - CAMERA_POSITION_WORLD;
 	float far = length(p) / (box.x * 0.5);

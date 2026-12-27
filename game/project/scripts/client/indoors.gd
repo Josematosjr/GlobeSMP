@@ -35,7 +35,8 @@ static func judge(r: PackedInt32Array, deep: float) -> Array:
 func look(v: View, eye: Vector3, outer: bool, deep: float, dt: float) -> void:
 	_old -= dt
 	var at := Vector3i(v.ox + floori(eye.x), floori(eye.y), v.oz + floori(eye.z))
-	if outer or v.underwater: _to = [0.0, 0.0]
+	if v.aboard: _to = [1.0, 0.0] # in the room of a ship
+	elif outer or v.underwater: _to = [0.0, 0.0]
 	elif _old <= 0.0 or at != _at and _old < 1.2:
 		_old = 1.5
 		_at = at

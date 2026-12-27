@@ -3,6 +3,7 @@ class_name StationTest
 
 class Yard:
 	func busy(_id: String) -> bool: return false
+	func used(ship: Dictionary) -> bool: return ship.pilot != 0 or not ship.get("crew", []).is_empty()
 	func may_fly(p: Dictionary, ship: Dictionary) -> bool: return ship.owner == p.id
 
 class Server: ## just enough of the real one to ask the station's half

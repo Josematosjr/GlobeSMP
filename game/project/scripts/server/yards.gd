@@ -44,7 +44,7 @@ func bring(p: Dictionary, want := "") -> void:
 	if not s.station.here(p) or p.veh != "": return
 	var ship: Dictionary = s.station.own_ship(p)
 	if ship.is_empty(): return _tell(p, "You don't have a ship yet.")
-	if ship.pilot != 0: return _tell(p, "Someone is flying your ship.")
+	if s.yard.used(ship): return _tell(p, "Someone is flying your ship." if ship.pilot != 0 else "Somebody is inside your ship.")
 	if ship.get("yard", "") != "": return _tell(p, "Your ship is on %s in the Storage Hangar." % Refit.lift(ship.yard).name)
 	if s.yard.busy(ship.id): return _tell(p, "Your ship is still flying.")
 	var free := ""
@@ -105,7 +105,7 @@ func _here(p: Dictionary, id: String) -> Dictionary:
 	var why := ""
 	if ship.is_empty() or not Ships.is_ship(ship.item) or ship.has("lent"): why = "The mechanic only works on ships of your own."
 	elif ship.owner != p.id: why = "Only its owner can have a ship changed."
-	elif ship.pilot != 0 or s.yard.busy(ship.id): why = "Your ship has to stand still for that."
+	elif s.yard.used(ship) or s.yard.busy(ship.id): why = "Your ship has to stand still for that."
 	elif Refit.yard(ship).is_empty(): why = "Bring your ship to a mechanic or a shipyard first."
 	elif ship.b != p.b or Vector3(Space.wrap_dx(Data.planets[p.b], ship.pos[0] - p.pos[0]), ship.pos[1] - p.pos[1], ship.pos[2] - p.pos[2]).length() > NEAR: why = "Go to your ship for that."
 	if why == "": return ship

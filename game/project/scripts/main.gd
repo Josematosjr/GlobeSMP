@@ -32,6 +32,7 @@ func _ready() -> void:
 	elif "--defensetest" in a: add_child(load("res://scripts/defensetest.gd").new())
 	elif "--forttest" in a: add_child(load("res://scripts/forttest.gd").new())
 	elif "--seattest" in a: add_child(load("res://scripts/seattest.gd").new())
+	elif "--decktest" in a: add_child(load("res://scripts/decktest.gd").new())
 	elif "--gamestest" in a: add_child(load("res://scripts/gamestest.gd").new())
 	elif "--coretest" in a: add_child(load("res://scripts/coretest.gd").new())
 	elif "--garagetest" in a: add_child(load("res://scripts/garagetest.gd").new())
