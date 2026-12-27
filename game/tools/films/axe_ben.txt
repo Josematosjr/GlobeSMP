@@ -1,0 +1,119 @@
+# Ben chops with every axe, with a controller. Run by tools/test_axe.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 64000
+until abs(v.absolute(p.l)[2] - 64000) < 9 and c.playing()
+cmd fill -20 139 63980 20 139 64020 stone
+cmd fill -20 140 63980 20 149 64020 air
+cmd tp 0.5 140.3 64000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+cmd give Ben wood_axe 1
+until str(c.inv).contains('wood_axe')
+cmd give Ben stone_axe 1
+until str(c.inv).contains('stone_axe')
+cmd give Ben iron_axe 1
+until str(c.inv).contains('iron_axe')
+cmd give Ben titanium_axe 1
+until str(c.inv).contains('titanium_axe')
+cmd give Ben tungsten_axe 1
+until str(c.inv).contains('tungsten_axe')
+cmd give Ben iron_sword 1
+until str(c.inv).contains('iron_sword')
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 1.5
+look 0 0
+cmd setblock 0 141 63998 oak_log
+until p.world().get_block(0, 141, 63998) == 16
+gd p.set('slot', 0)
+wait 0.8
+gd p.set_meta('was', p.struck)
+pad rt down
+wait 0.5
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' wood_axe chops and does not strike')
+wait 3.2
+gd print(['FAIL','ok  '][int(p.world().get_block(0, 141, 63998) == 0)], ' wood_axe breaks the log', p.world().get_block(0, 141, 63998))
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' holding on afterwards is no blow')
+pad rt up
+wait 0.3
+cmd setblock 0 141 63998 oak_log
+until p.world().get_block(0, 141, 63998) == 16
+gd p.set('slot', 1)
+wait 0.8
+gd p.set_meta('was', p.struck)
+pad rt down
+wait 0.5
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' stone_axe chops and does not strike')
+wait 3.2
+gd print(['FAIL','ok  '][int(p.world().get_block(0, 141, 63998) == 0)], ' stone_axe breaks the log', p.world().get_block(0, 141, 63998))
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' holding on afterwards is no blow')
+pad rt up
+wait 0.3
+cmd setblock 0 141 63998 oak_log
+until p.world().get_block(0, 141, 63998) == 16
+gd p.set('slot', 2)
+wait 0.8
+gd p.set_meta('was', p.struck)
+pad rt down
+wait 0.15
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' iron_axe chops and does not strike')
+wait 3.2
+gd print(['FAIL','ok  '][int(p.world().get_block(0, 141, 63998) == 0)], ' iron_axe breaks the log', p.world().get_block(0, 141, 63998))
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' holding on afterwards is no blow')
+pad rt up
+wait 0.3
+cmd setblock 0 141 63998 oak_log
+until p.world().get_block(0, 141, 63998) == 16
+gd p.set('slot', 3)
+wait 0.8
+gd p.set_meta('was', p.struck)
+pad rt down
+wait 0.15
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' titanium_axe chops and does not strike')
+wait 3.2
+gd print(['FAIL','ok  '][int(p.world().get_block(0, 141, 63998) == 0)], ' titanium_axe breaks the log', p.world().get_block(0, 141, 63998))
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' holding on afterwards is no blow')
+pad rt up
+wait 0.3
+cmd setblock 0 141 63998 oak_log
+until p.world().get_block(0, 141, 63998) == 16
+gd p.set('slot', 4)
+wait 0.8
+gd p.set_meta('was', p.struck)
+pad rt down
+wait 0.15
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' tungsten_axe chops and does not strike')
+wait 3.2
+gd print(['FAIL','ok  '][int(p.world().get_block(0, 141, 63998) == 0)], ' tungsten_axe breaks the log', p.world().get_block(0, 141, 63998))
+gd print(['FAIL','ok  '][int(p.fight.move == 0 and p.fight.draw == 0.0 and p.struck == p.get_meta('was'))], ' holding on afterwards is no blow')
+pad rt up
+wait 0.3
+gd p.set('slot', 0)
+wait 0.8
+gd p.set_meta('was', p.struck)
+pad rt down
+wait 0.1
+gd print(['FAIL','ok  '][int(p.struck > p.get_meta('was') and p.fight.move > 0)], ' in the open an axe still strikes')
+wait 1.5
+gd print(['FAIL','ok  '][int(p.fight.draw > 0.0 or p.fight.move == 14)], ' and holding on draws back the heavy blow', p.fight.move)
+pad rt up
+wait 1.5
+gd p.set('slot', 5)
+cmd setblock 0 141 63998 oak_log
+until p.world().get_block(0, 141, 63998) == 16
+wait 0.8
+gd p.set_meta('was', p.struck)
+pad rt down
+wait 0.1
+pad rt up
+gd print(['FAIL','ok  '][int(p.struck > p.get_meta('was'))], ' a sword strikes, also at a log')
