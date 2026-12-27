@@ -199,7 +199,7 @@ func bring_down(ship: Dictionary) -> void:
 	if Space.flat(pl) or not Ships.is_ship(ship.item): return
 	load_near(ship.b, ship.pos[0], ship.pos[2], 14.0)
 	var w: GlobeWorld = s.world(ship.b)
-	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) < 1.6: return
+	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) < 2.1: return # find_spot() takes ground that is up to 2 uneven, so the middle may be that much lower
 	var to := _any_spot(ship.b, ship.pos[0], ship.pos[2], ship.item, ship.id, ship.pos[1])
 	load_near(ship.b, to[0], to[2], Ferry.LOAD_FROM)
 	var f := Basis(Quaternion(ship.q[0], ship.q[1], ship.q[2], ship.q[3]).normalized()).z
