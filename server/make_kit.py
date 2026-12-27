@@ -6,8 +6,12 @@
 --game holds the exported game in linux/ and windows/ (game/tools/export.sh). Both go into both kits, because players
 on either system download from the server. --key is the key that players' launchers trust; it is never in the repository.
 --launcher windows=0.2.0:"Globe Launcher.exe":<folder> publishes a new launcher as well.
+
+--signed is for servers on the internet, which must not have the key: everything is signed here. --before names folders
+signed/ of earlier kits (with their about.json), so that a server can go back to them. It also writes
+globe-release.json, which tells running servers about the Linux kit. .github/workflows/release.yml does all that.
 """
-import argparse, hashlib, json, os, shutil, subprocess, tarfile, time, zipfile
+import argparse, hashlib, json, os, shutil, subprocess, tarfile, tempfile, time, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SYSTEMS = {"linux": "", "windows": ".exe"}
@@ -28,6 +32,47 @@ def sums(d):
             with open(p, "rb") as h:
                 out[os.path.relpath(p, d).replace(os.sep, "/")] = hashlib.file_digest(h, "sha256").hexdigest()
     return dict(sorted(out.items()))
+
+
+def backend(a, *args):
+    r = subprocess.run([a.tool, "--data", os.path.dirname(a.key), *args, *(["--key", a.key] if args[0] != "public-key" else [])], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(f"{args[0]}: {r.stderr or r.stdout}")
+    return r.stdout.strip()
+
+
+def sign(a, app, about, made):
+    """Signs the releases, and those of earlier versions again with a higher number. The number is the minute of the kit."""
+    build = made // 60
+    out = os.path.join(app, "signed")
+    os.makedirs(os.path.join(out, "back"))
+    for r in about["releases"]:
+        backend(a, "sign", "--product", r["product"], "--platform", r["platform"], "--version", r["version"], "--exe", r["exe"], "--notes", a.notes,
+                "--dir", os.path.join(app, r["dir"]), "--build", str(build), "--out", os.path.join(out, f"{r['product']}-{r['platform']}.json"))
+    for b in a.before:
+        old = json.load(open(os.path.join(b, "about.json")))
+        if old["made"] // 60 >= build:
+            raise SystemExit(f"{b} is not earlier than this version")
+        to = os.path.join(out, "back", old["id"])
+        os.makedirs(to)
+        for n in sorted(os.listdir(b)):
+            if n.endswith(".json") and n != "about.json":
+                backend(a, "renumber", "--in", os.path.join(b, n), "--out", os.path.join(to, n), "--build", str(build + 1))
+    with open(os.path.join(out, "about.json"), "w") as f:
+        json.dump({"id": a.version + "-" + time.strftime("%Y%m%d-%H%M%S", time.gmtime(made)), "version": a.version, "made": made}, f)
+    return backend(a, "public-key")
+
+
+def note(a, kit, made):
+    """The signed note about the newest kit, for servers that look for updates (online.go)."""
+    with open(kit, "rb") as h:
+        about = {"version": a.version, "made": made, "file": os.path.basename(kit), "size": os.path.getsize(kit), "sha256": hashlib.file_digest(h, "sha256").hexdigest()}
+    plain, out = os.path.join(a.out, "note.tmp"), os.path.join(a.out, "globe-release.json")
+    with open(plain, "w") as f:
+        json.dump(about, f)
+    backend(a, "sign-kit", "--in", plain, "--out", out)
+    os.remove(plain)
+    print(out)
 
 
 def make(system, a, made):
@@ -56,8 +101,13 @@ def make(system, a, made):
         releases.append({"product": "launcher", "platform": s, "version": version, "exe": name, "dir": "launcher-" + s})
     for n in a.news:
         shutil.copy(n, os.path.join(app, "news"))
-    shutil.copy(a.key, os.path.join(app, "release-signing.key"))
-    about = {"version": a.version, "made": made, "notes": a.notes, "releases": releases, "fewer": a.fewer, "files": sums(app)}
+    about = {"version": a.version, "made": made, "notes": a.notes, "releases": releases, "fewer": a.fewer}
+    if a.signed:
+        about["key"] = sign(a, app, about, made)
+        shutil.copytree(os.path.join(app, "signed"), os.path.join(a.out, "signed"), ignore=shutil.ignore_patterns("back"), dirs_exist_ok=True)
+    else:
+        shutil.copy(a.key, os.path.join(app, "release-signing.key"))
+    about["files"] = sums(app)
     with open(os.path.join(app, "app.json"), "w") as f:
         json.dump(about, f, indent=1)
     text = open(os.path.join(HERE, "kit/READ ME.txt")).read()
@@ -79,6 +129,8 @@ def make(system, a, made):
         name += ".tar.gz"
         with tarfile.open(name, "w:gz", compresslevel=5) as t:
             t.add(top, os.path.basename(top), filter=lambda i: (setattr(i, "uid", 0), setattr(i, "gid", 0), setattr(i, "uname", ""), setattr(i, "gname", ""), i)[-1])
+    if a.signed and system == "linux":
+        note(a, name, made)
     shutil.rmtree(os.path.dirname(top))
     print(f"{name}  {os.path.getsize(name) >> 20} MB")
 
@@ -96,9 +148,17 @@ if __name__ == "__main__":
     p.add_argument("--only", choices=list(SYSTEMS))
     p.add_argument("--made", type=int, default=int(time.time()), help="for tests: when the kit was made")
     p.add_argument("--unpacked", action="store_true", help="for tests: only the folder, no zip")
+    p.add_argument("--signed", action="store_true", help="sign here, so that the kit holds no key")
+    p.add_argument("--before", action="append", default=[], help="folder signed/ of an earlier kit")
     a = p.parse_args()
-    a.game, a.out = os.path.abspath(a.game), os.path.abspath(a.out)
+    a.game, a.out, a.key = os.path.abspath(a.game), os.path.abspath(a.out), os.path.abspath(a.key)
     os.makedirs(a.out, exist_ok=True)
+    if a.signed: # the backend is the tool that signs. It looks for the key by this name.
+        if os.path.basename(a.key) != "release-signing.key":
+            raise SystemExit("the key file has to be called release-signing.key")
+        tools = tempfile.TemporaryDirectory()
+        a.tool = os.path.join(tools.name, "globe-backend")
+        subprocess.run(["go", "build", "-o", a.tool, "."], cwd=os.path.join(HERE, "../launcher/backend"), check=True, env={**os.environ, "CGO_ENABLED": "0"})
     for s in SYSTEMS:
         if a.only in (None, s):
             make(s, a, a.made)

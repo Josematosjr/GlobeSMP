@@ -130,6 +130,7 @@ type startOpts struct {
 	kit       *Kit
 	onLine    func(from, line string)
 	proxy     bool
+	players   int // 0 leaves it to the game
 	build     int
 }
 
@@ -155,6 +156,9 @@ func startServers(ctx context.Context, o startOpts) (*servers, error) {
 	ready := make(chan struct{})
 	opened := false
 	args = []string{"--headless", "--", "--server", "--managed", "--port", fmt.Sprint(o.port), "--data", filepath.Join(o.set, "world")}
+	if o.players > 0 {
+		args = append(args, "--max-players", fmt.Sprint(o.players))
+	}
 	env := []string{"GLOBE_BACKEND_URL=http://" + o.addr, "GLOBE_SERVER_KEY=" + strings.TrimSpace(string(key)), fmt.Sprintf("GLOBE_BUILD=%d", o.build)}
 	s.game, err = start("game server", o.kit.game(), args, env, func(l string) {
 		if !opened && strings.Contains(l, " ready on port ") {

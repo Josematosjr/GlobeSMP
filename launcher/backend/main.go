@@ -23,6 +23,10 @@ const usage = `globe-backend [--data folder] <command>
   serve [--addr 127.0.0.1:8787] [--trust-proxy]   run the backend (default)
   check                                           update and check the accounts, without running the backend
   release --platform windows|linux --version 0.1.0 --exe Globe.exe --dir folder [--notes "..."] [--product game|launcher] [--build N]
+  release --signed FILE --trust PUBLICKEY --dir folder     the same with a release that was signed elsewhere
+  sign --out FILE [the same options as release]            sign a release without putting it out
+  renumber --in FILE --out FILE --build N         sign an earlier release again with a higher number
+  sign-kit --in FILE --out FILE                   sign the note about a kit
   public-key                                      show the key the launcher must trust
   user list | promote NAME | demote NAME | ban NAME | unban NAME
   server list | address ID HOST:PORT | new-key ID | save-new-key ID
@@ -63,9 +67,11 @@ func run(args []string) error {
 		return serve(*data, rest)
 	case "check":
 		return check(*data)
-	case "release":
-		f := flag.NewFlagSet("release", flag.ExitOnError)
+	case "release", "sign", "renumber", "sign-kit":
+		f := flag.NewFlagSet(cmd, flag.ExitOnError)
 		o := releaseOpts{}
+		in, out := f.String("in", "", ""), f.String("out", "", "")
+		signed, trust := f.String("signed", "", ""), f.String("trust", "", "")
 		f.StringVar(&o.product, "product", "game", "game or launcher")
 		f.StringVar(&o.platform, "platform", "", "windows or linux")
 		f.StringVar(&o.version, "version", "", "for example 0.1.0")
@@ -75,8 +81,25 @@ func run(args []string) error {
 		f.StringVar(&o.key, "key", key, "signing key file")
 		f.IntVar(&o.build, "build", 0, "build number, one higher than the last one if left out")
 		f.Parse(rest)
-		m, err := publishRelease(*data, o)
-		if err == nil {
+		var m *manifest
+		var err error
+		switch {
+		case cmd != "release" && *out == "":
+			return errors.New("--out is required")
+		case cmd == "sign":
+			m, err = signRelease(o, *out)
+		case cmd == "renumber":
+			m, err = renumber(*in, *out, o.build, o.key)
+		case cmd == "sign-kit":
+			return signNote(*in, *out, o.key)
+		case *signed != "":
+			m, err = publishSigned(*data, *signed, o.dir, *trust)
+		default:
+			m, err = publishRelease(*data, o)
+		}
+		if err == nil && cmd != "release" {
+			fmt.Printf("Signed %s %s for %s as build %d.\n", m.Product, m.Version, m.Platform, m.Build)
+		} else if err == nil {
 			fmt.Printf("Published %s %s for %s as build %d (%d files).\n", m.Product, m.Version, m.Platform, m.Build, len(m.Files))
 		}
 		return err
