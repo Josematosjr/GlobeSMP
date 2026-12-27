@@ -56,6 +56,10 @@ GAMES
 SHIPS INSIDE
   The Pelican has a room to walk in: go in by its door, or press Z at the controls to get up, also in flight.
 
+BOAT
+  Craft the Gull and set it down on water. It comes with its own dock: walk up to the boat there to build in motors, plating,
+  lockers and a harpoon gun. Sharks and bigger things go for boats. One that sinks comes back to its dock.
+
 MINING
   Geodes lie deep in every kind of rock. A miner's bench opens them, a rock finder shows ore behind the wall, and the
   journal's page "Mining" shows your level.
