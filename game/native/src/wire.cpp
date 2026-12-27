@@ -163,12 +163,19 @@ String GlobeWire::address(int id) const {
 void GlobeWire::_poll() {
 	if (!open) return;
 	flush();
-	std::vector<Item> got;
 	{
 		std::lock_guard<std::mutex> l(m);
-		std::swap(got, in);
+		for (Item &i : in) got.push_back(std::move(i));
+		in.clear();
 	}
-	for (Item &i : got) {
+	while (!got.empty()) {
+		if (got.front().kind == LEFT) { // what they said before they went is heard first: the next time is early enough
+			bool said = false;
+			for (const Item &k : mine) said = said || k.who == got.front().who;
+			if (said) break;
+		}
+		Item i = std::move(got.front());
+		got.pop_front();
 		if (i.kind == MESSAGE) mine.push_back(std::move(i));
 		else if (i.kind == CAME) {
 			places[i.who] = i.at;
@@ -223,6 +230,7 @@ void GlobeWire::_close() {
 	}
 	open = false;
 	mine.clear();
+	got.clear();
 	in.clear();
 	out.clear();
 	heard.clear();

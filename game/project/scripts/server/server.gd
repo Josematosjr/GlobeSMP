@@ -48,7 +48,7 @@ var walked := 0 ## counts how often all animals had their turn
 var dev := true
 var admins: Array = []
 var log_lines: Array = []
-var max_players := 40
+var max_players := 300
 var acc := {"state": 0.0, "tick": 0.0, "half": 0.0, "sec": 0.0, "save": 0.0, "regrow": 0.0, "day": 0.0, "tidy": 0.0}
 var stdin_thread: Thread
 var stdin_lines: Array = []
@@ -72,7 +72,7 @@ func _ready() -> void:
 	# Worlds live outside the game folder, so an update can never touch them. Early builds saved beside the game: keep using such a world.
 	var beside := OS.get_executable_path().get_base_dir().path_join("server_data")
 	var folder := Main.arg("--data", beside if FileAccess.file_exists(beside.path_join("world.db")) else OS.get_user_data_dir().path_join("server").path_join(id))
-	max_players = int(Main.arg("--max-players", "40"))
+	max_players = int(Main.arg("--max-players", "300"))
 	if Main.arg("--admin") != "": admins.append(Main.arg("--admin").to_lower())
 	managed = "--managed" in OS.get_cmdline_user_args()
 	if not store.open(folder, not managed):
@@ -114,7 +114,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var room := GlobeWorld.network_room(port, 4 << 20)
-	if room >= 0 and room < 1 << 20 and max_players > 60:
+	if room >= 0 and room < 1 << 20 and max_players > 60 and managed:
 		say("This computer keeps only %d KB of what players send. With many of them some will wait long or lose the connection. Run once as administrator: sysctl -w net.core.rmem_max=4194304 net.core.wmem_max=4194304" % (room / 1024))
 	multiplayer.peer_connected.connect(_on_join)
 	multiplayer.peer_disconnected.connect(_on_leave)

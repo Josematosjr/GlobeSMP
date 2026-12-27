@@ -41,8 +41,11 @@ static func run(ok: Callable) -> void:
 		for i in list.size():
 			var want := _people(list, list[i], hidden, turn)
 			var have := Report.people(got[i]).map(func(e): return e[0])
+			want.sort()
+			have.sort()
 			if want != have: right = false
 	ok.call("everybody is told about the right people", right)
+	_crowd(ok)
 
 	var beasts := {}
 	var at := PackedFloat64Array()
@@ -86,3 +89,22 @@ static func _people(list: Array, p: Array, hidden: Dictionary, turn: int) -> Arr
 			near.append(e[0])
 		elif e[1] == p[1] or e[1] < 0 or p[1] < 0 or turn % 15 == 0: near.append(e[0])
 	return near
+
+## Two hundred in one spot: the closest are told every time, everybody within a second, and what one is sent has an end.
+static func _crowd(ok: Callable) -> void:
+	var who := PackedFloat64Array()
+	var text := PackedByteArray()
+	var ends := PackedInt32Array()
+	for i in 200:
+		who.append_array([i + 1, 0, 1000.0 + i * 0.5, 20000.0, float(Data.planets[0].width), 0])
+		Report.put_person(text, [i + 1, 0, 1000.0 + i * 0.5, 60.0, 20000.0, 0.0, 0.0, 0, "", "", [], false, 0.0, 0, false, 0])
+		ends.append(text.size())
+	var met := {}
+	var most := 0
+	var close := true
+	for turn in 10:
+		var have := Report.people(GlobeWorld.share_out(who, text, ends, turn)[0]).map(func(e): return e[0])
+		most = maxi(most, have.size())
+		for n in range(2, 26): close = close and have.has(n)
+		for n in have: met[n] = true
+	ok.call("in a crowd the closest come every time and everybody within ten", close and met.size() == 199 and most < 70, "%d of 199, at most %d at once" % [met.size(), most])

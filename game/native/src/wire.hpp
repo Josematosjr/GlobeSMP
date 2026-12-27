@@ -25,7 +25,7 @@ class GlobeWire : public godot::MultiplayerPeerExtension {
 	std::vector<Item> out, in;
 	bool ring = false, ends = false;
 	// of the game's thread
-	std::deque<Item> mine;
+	std::deque<Item> got, mine; // not looked at yet, and messages for the engine
 	Item now;
 	std::unordered_map<int, std::vector<godot::PackedByteArray>> mail; // for whoever listens, until deliver()
 	std::map<int, godot::String> places; // who is connected, from where
