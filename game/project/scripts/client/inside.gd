@@ -200,6 +200,21 @@ static func hollow(h: Hull, sec: Array, z0: float, z1: float, under := -INF) -> 
 		h.c[m] = keep[2]
 		h.u[m] = keep[3]
 
+## Divides what reaches over this skin into smaller pieces, so that hollow cuts closer along it.
+static func finer(h: Hull, sec: Array, z0: float, z1: float) -> void:
+	if h.coarse: return
+	for m in 3:
+		var from := [h.v[m], h.n[m], h.c[m], h.u[m]]
+		var keep := [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array()]
+		for i in range(0, h.v[m].size(), 3):
+			var out := [0, 1, 2].map(func(e: int) -> bool: return _out(sec, z0, z1, h.v[m][i + e]))
+			var parts := [[0, 0], [1, 1], [2, 2]] if out[0] == out[1] and out[1] == out[2] else [[0, 0], [0, 1], [0, 2], [0, 1], [1, 1], [1, 2], [0, 2], [1, 2], [2, 2], [0, 1], [1, 2], [0, 2]]
+			for q in parts: for k in 4: keep[k].append(from[k][i + q[0]].lerp(from[k][i + q[1]], 0.5))
+		h.v[m] = keep[0]
+		h.n[m] = keep[1]
+		h.c[m] = keep[2]
+		h.u[m] = keep[3]
+
 static func _out(sec: Array, z0: float, z1: float, p: Vector3) -> bool: ## outside of the skin, or on it
 	if p.z <= z0 or p.z >= z1: return true
 	var s := at(sec, p.z)
@@ -355,13 +370,19 @@ func _pelican() -> void:
 	var plan: Dictionary = Deck.PLANS.ship_pelican
 	solids = plan.solid.filter(func(b): return b[1].y < 3.7 and b[0].y >= 1.0 and not (absf(b[0].x) > 1.6 and absf(b[1].x) > 1.6 and b[1].x * b[0].x > 0))
 	var hull := ShipShapes.PELICAN_HULL
-	var top := ShipShapes.PELICAN_GLASS
+	var top := ShipShapes.PELICAN_GLASS.slice(0, 4) # behind the glass the ceiling comes down to the roof of the room
+	top += [[-2.7, 1.13, 0.98, 0.3, 3.58, 0, 2.8], [-1.9, 1.05, 0.58, 0.3, 3.6, 0, 2.8], [-1.2, 0.8, 0.07, 0.3, 3.6, 0, 2.6]]
 	const F := Deck.LOW
 	const C := Deck.HIGH
 	var tone := func(z: float, y: float) -> Color:
 		if y > 3.3: return PANEL2
 		if y < 1.95 if z > -2.4 else y < 2.9: return PANEL2
 		return PANEL if fposmod(z + 9.0, 1.1) > 0.02 else DARKER
+	var side := func(z: float) -> float: # the angle on the hull where the canopy begins
+		var wide: float = at(top, z)[1] - 0.05
+		var a := 0.0
+		while on(hull, z, a, -0.1).x < wide and a < 0.45: a += 0.004
+		return a
 	# the hull around the room and the bridge. On top it opens into the canopy.
 	for s in [1.0, -1.0]:
 		flip = s < 0
@@ -372,23 +393,16 @@ func _pelican() -> void:
 		for k in 12: # beside the canopy
 			var z0 := lerpf(-7.0, -1.25, k / 12.0)
 			var z1 := lerpf(-7.0, -1.25, (k + 1) / 12.0)
-			var a0 := 0.5
-			var hi := 0.5
-			for q in [[z0, 0], [z1, 1]]:
-				var wide: float = at(top, q[0])[1] - 0.05
-				var a := 0.0
-				while on(hull, q[0], a, -0.1).x < wide and a < 0.45: a += 0.004
-				if q[1] == 0: a0 = a
-				else: hi = a
-			var deep := F - 0.02 if z1 > -2.4 else C - 0.02
-			_strip(hull, z0, z1, a0, hi, angle(hull, z0, deep), angle(hull, z1, deep), tone, holes)
+			_strip(hull, z0, z1, maxf(side.call(z0) - 0.015, 0.0), maxf(side.call(z1) - 0.015, 0.0), angle(hull, z0, F - 0.02), angle(hull, z1, F - 0.02), tone, holes)
 		# from the hull up to the glass, and the roof behind the glass
-		liner(top, -3.62, -1.22, 0.0, 0.56, func(_z: float, y: float) -> Color: return PANEL2 if y > 4.1 else PANEL, -0.05, [], 0.3)
+		liner(top, -3.62, -1.22, 0.0, 0.36, PANEL2, -0.05, [], 0.2)
+		liner(top, -3.62, -1.22, 0.36, 0.56, PANEL, -0.05, [], 0.2)
 		for z in [-6.1, -4.9, -3.6]: rib(top, z, 0.09, 0.03, 0.0, 0.52, RIB, -0.01)
 		rib(top, -2.4, 0.07, 0.03, 0.0, 0.5, RIB, -0.05)
+		rib(hull, -1.24, 0.12, 0.11, 0.0, angle(hull, -1.24, 3.2) if s < 0 else low, RIB, -0.02) # over the seam between the two ceilings
 		_rail(top, -6.9, -1.25, 0.5, 0.05, DARKER)
 		_rail(top, -6.6, -3.6, 0.17, 0.025, RIB)
-		for z in [-2.36, 0.36 if s < 0 else 0.62, 1.42, 2.55, 3.75]: rib(hull, z, 0.1, 0.05, 0.0, low, RIB)
+		for z in [-2.36, 0.36 if s < 0 else 0.62, 1.42, 2.55, 3.75]: rib(hull, z, 0.1, 0.05, side.call(z) if z < -1.2 else 0.0, low, RIB)
 		_rail(hull, -2.3, 4.1, angle(hull, 0.0, F + 0.05), 0.05, DARKER)
 		_rail(hull, -2.3, 4.1, 0.29, 0.035, RIB)
 	flip = false
@@ -429,25 +443,25 @@ func _facing(at: Vector3) -> void: ## a lantern that looks back into the room
 	for y in [-0.1, 0.1]: soft(at + Vector3(0, y, 0.07), Vector3(0.13, 0.03, 0.12), 0.012, DARKER)
 	soft(at + Vector3(0, 0, 0.07), Vector3(0.09, 0.17, 0.085), 0.03, WARM.lightened(0.25), GLOW)
 
-## Part of the hull whose upper edge follows the canopy.
+## Part of the hull whose upper edge follows the canopy. Next to each other such parts share their corners, so no light gets through:
+## where this side has a window (the first of holes), everything is divided at its edges.
 func _strip(sec: Array, z0: float, z1: float, a0: float, a1: float, b0: float, b1: float, tone: Callable, holes: Array) -> void:
-	var count := 9
-	var cut: Array = holes.filter(func(h): return h[0] < z1 and h[1] > z0)
-	if cut.size(): # the window reaches in here
-		var h: Array = cut[0]
-		if h[0] > z0 + 0.01:
-			var f: float = (h[0] - z0) / (z1 - z0)
-			_strip(sec, z0, h[0], a0, lerpf(a0, a1, f), b0, lerpf(b0, b1, f), tone, [])
-			_strip(sec, h[0], z1, lerpf(a0, a1, f), a1, lerpf(b0, b1, f), b1, tone, holes)
-			return
-		_strip(sec, z0, z1, a0, a1, h[2], h[2], tone, [])
-		_strip(sec, z0, z1, h[3], h[3], b0, b1, tone, [])
+	var h: Array = holes[0] if holes.size() else []
+	if h.size() and h[0] > z0 + 0.01 and h[0] < z1 - 0.01: # the window begins in here
+		var f: float = (h[0] - z0) / (z1 - z0)
+		_strip(sec, z0, h[0], a0, lerpf(a0, a1, f), b0, lerpf(b0, b1, f), tone, holes)
+		_strip(sec, h[0], z1, lerpf(a0, a1, f), a1, lerpf(b0, b1, f), b1, tone, holes)
 		return
-	for i in count:
+	var divide := func(a: float, b: float) -> Array:
+		if h.is_empty(): return range(10).map(func(i: int) -> float: return lerpf(a, b, i / 9.0))
+		return range(4).map(func(i: int) -> float: return lerpf(a, h[2], i / 4.0)) + range(3).map(func(i: int) -> float: return lerpf(h[2], h[3], i / 3.0)) + range(6).map(func(i: int) -> float: return lerpf(h[3], b, i / 5.0))
+	var front: Array = divide.call(a0, b0)
+	var back: Array = divide.call(a1, b1)
+	var open: bool = h.size() and h[0] < z1 - 0.01 and h[1] > z0 + 0.01
+	for i in front.size() - 1:
+		if open and i >= 4 and i < 7: continue
 		var p := []
-		for e in [[z0, a0, b0, i], [z0, a0, b0, i + 1], [z1, a1, b1, i + 1], [z1, a1, b1, i]]:
-			var a := lerpf(e[1], e[2], float(e[3]) / count)
-			p.append([on(sec, e[0], a, -0.1), -_normal(sec, e[0], a), Vector2(a * 4.0, e[0])])
+		for e in [[z0, front[i]], [z0, front[i + 1]], [z1, back[i + 1]], [z1, back[i]]]: p.append([on(sec, e[0], e[1], -0.1), -_normal(sec, e[0], e[1]), Vector2(e[1] * 4.0, e[0])])
 		quad(p.map(func(q): return q[0]), p.map(func(q): return q[1]), p.map(func(q): return q[2]), tone.call((z0 + z1) * 0.5, (p[0][0].y + p[1][0].y) * 0.5))
 
 ## A rail along the hull at one angle.
