@@ -33,6 +33,13 @@ static func _plan(ok: Callable, item: String) -> void:
 			if out == "" and hull and not _within(hull, q + Vector3(0, Deck.EYE, 0)): out = str(q)
 	ok.call("%s: from the door one reaches everything" % item, spots.size() == plan.spots.size() and seen.size() < 6000, "%d places, not reached: %s" % [seen.size(), plan.spots.keys().filter(func(k): return not spots.has(k))])
 	ok.call("%s: the head never leaves the hull" % item, out == "", out)
+	var bad := []
+	for i in Deck.seats(item).size():
+		var e: Array = Deck.seats(item)[i]
+		var up := (e[0] as Vector3) + Vector3(0, Deck.SITS + 0.18, 0)
+		if not Deck.free_at(item, e[2]) or not _within(hull, up) or not seen.has(Vector3i((Deck.move(item, e[2], Vector3(0, -0.1, 0))[0] * 10.0).round())) and not seen.keys().any(func(k): return Vector3(k).distance_to(e[2] * 10.0) < 2.5): bad.append(i)
+		elif Deck.near(item, e[2], (e[0] + Vector3(0, 0.5 - Deck.EYE, 0) - e[2]).normalized()) != "seat:%d" % i: bad.append("look at %d" % i)
+	ok.call("%s: every seat can be reached, seen and left, the head stays inside" % item, bad.is_empty() and Deck.seats(item).size() == int(Data.item(item).vehicle.seats) - 1, str(bad))
 	var low := INF
 	for q in seen: low = minf(low, q.y / 10.0)
 	ok.call("%s: nobody falls through the floor" % item, low > plan.room.position.y - 0.06, "%.2f" % low)

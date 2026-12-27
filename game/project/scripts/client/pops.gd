@@ -50,6 +50,10 @@ func star(at: Vector3, size := 0.5, col := Color("#ffe25a"), n := 6) -> void:
 		var b := a + TAU * i / n
 		_add(at, Vector3(cos(b), _r(0.2, 1.1), sin(b)) * size * _r(4.5, 7.0), _r(0.3, 0.45), size * _r(0.22, 0.34), col if i % 2 else Color.WHITE, SQUARE, 0.6, b, 6.0, size * 16.0)
 
+## Small pieces that fly off whoever is hit, and fall.
+func chips(at: Vector3, col: Color, n: int, size: float) -> void:
+	for i in n: _add(at, Vector3(_r(-1, 1), _r(0.5, 1.6), _r(-1, 1)) * 2.4, _r(0.4, 0.65), size * _r(0.7, 1.2), col.lightened(_r(0.0, 0.3)), SQUARE, 0.0, _r(0, 6), _r(-9, 9), 11.0)
+
 ## Somebody has seen you: a sign above the head that jumps up.
 func alarm(at: Vector3, size := 0.4) -> void:
 	for i in 3: _add(at + Vector3(0, size * (0.55 + i * 0.42), 0), Vector3(0, size * 2.2, 0), 0.75, size * 0.5, Color("#ff5a3c"), SQUARE, 0.8, 0.0, 0.0, size * 5.0)

@@ -3,19 +3,18 @@ extends Node3D
 ## One animal on screen: a skinned mesh in a single draw, moved by formulas like the people, so the feet match any speed.
 ## The mesh is shared by all of a kind, the picture by all with the same coat. Front is +z, the origin is between the feet.
 
-const FLASH := 0.35
+const FLASH := HitFlash.LONG
 const SHORN := 1 ## bits of the "look" number the server sends
 const EATS := 2
 const YOUNG := 4
 
 static var _kinds := {} ## "kind|shorn" -> {mesh, skin, shapes, coats: {n: material}} or {task: id}
-static var _red: StandardMaterial3D
 
 ## Before the graphics are shut down.
 static func clear() -> void:
 	for k in _kinds: for t in _kinds[k].tasks.values(): WorkerThreadPool.wait_for_task_completion(t)
 	_kinds.clear()
-	_red = null
+	HitFlash._made.clear()
 
 var kind := 0
 var id := 0
@@ -155,17 +154,12 @@ func dress(bits := 0, wait := false) -> bool:
 	ready_ = true
 	return true
 
-## Hit: a short red flash, and it is squeezed and springs back.
+## Hit: it lights up, and it is squeezed and springs back.
 func hurt() -> void:
 	flash = FLASH
 	_squash.y -= 5.5
 	_flop.y += 9.0
-	if _red == null:
-		_red = StandardMaterial3D.new()
-		_red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_red.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_red.albedo_color = Color(1.0, 0.12, 0.08, 0.42)
-	body.material_overlay = _red
+	body.material_overlay = HitFlash.at(flash)
 
 func set_far(on: bool) -> void:
 	far = on
@@ -194,7 +188,7 @@ func move(dt: float, speed: float, spin: float, see: Variant = null, climb := 0.
 	turn = lerpf(turn, clampf(spin, -3.0, 3.0), 1.0 - exp(-6.0 * dt))
 	if flash > 0.0:
 		flash -= dt
-		if flash <= 0.0: body.material_overlay = null
+		body.material_overlay = HitFlash.at(flash)
 	_blink -= dt
 	if _blink < -0.12: _blink = 2.0 + fposmod(time * 13.7 + id, 4.0)
 	_squash = spring(_squash, 0.0, 19.0, 0.3, dt)

@@ -1,0 +1,63 @@
+# Ann works, is asked things while a menu is open, answers with keys, and flies. Run by tools/test_hud.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reset()
+gd c.intro_done()
+until c.playing()
+cmd tutorial skip
+wait 1
+gd p.set_meta('q', c.part('news').queue)
+cmd tp meridian
+cmd tp 222 67 246
+wait 1.5
+check no work card without work :: not c.part('news').shift.visible
+gd c.ui.open('bag')
+until c.friends.size() == 1
+until p.get_meta('q').on.is_empty() and str(p.get_meta('q').waiting).contains('friend:')
+check a request waits while a menu is open :: p.get_meta('q').on.is_empty() and str(p.get_meta('q').waiting).contains('friend:')
+until c.part('news').behind.visible
+check and a line says so :: c.part('news').behind.visible
+gd c.ui.close()
+until p.get_meta('q').on.get('title','') == 'Friend request'
+check then its card is there with time to answer :: p.get_meta('q').on.title == 'Friend request' and p.get_meta('q').on.end - c.now > 5.0
+key J
+check a key in the first moment answers nothing :: not p.get_meta('q').on.is_empty()
+wait 0.6
+key J
+until c.friends[0][2] == 'friend'
+check J accepts :: c.friends[0][2] == 'friend'
+cmd credits Ann 5000
+wait 0.5
+act nation ['create', 'Northwind', 'NOR', 'Republic']
+until p.get_meta('q').on.get('title','') == 'Nation request'
+check the same card for a nation :: p.get_meta('q').on.get('title','') == 'Nation request' :: p.get_meta('q').on
+gd p.get_meta('q').on.set('end', 0.0)
+until c.part('news').chip.visible
+check without an answer it waits in the corner :: p.get_meta('q').aside.size() == 1 and c.part('news').chip.visible
+key J
+until p.get_meta('q').on.get('title','') == 'Nation request'
+wait 0.7
+check J opens it again :: p.get_meta('q').on.get('title','') == 'Nation request'
+key J
+until c.nations.values()[0].members.size() == 2
+check and accepts :: c.nations.values()[0].members.size() == 2
+act jobs_start ['headquarters','taxi','taxi_cab']
+until not c.part('jobs').shift.is_empty()
+wait 0.3
+check the work card says what to do and what it brought :: c.part('news').shift.visible and c.part('news').shift.task.text != '' and c.part('news').shift.earned.text == '%s 0' % data.rules.currency.symbol :: [c.part('news').shift.task.text, c.part('news').shift.earned.text]
+check the list on the left doesn't say it twice :: not c.part('news').rows.jobs.box.visible
+check what one can do here stands in the corner, not in the middle :: c.ui.pad_list.visible and c.ui.pad_list.near.size() > 0 and c.ui.hint.text == '' :: c.ui.pad_list.near
+cmd job ask
+until p.get_meta('q').on.get('id','') == 'jobs:offer'
+wait 0.6
+key J
+until not c.part('jobs').trip().is_empty()
+check the job is taken with J :: not c.part('jobs').trip().is_empty()
+wait 0.4
+check and the card has the new task :: c.part('news').shift.task.text == c.part('news').tracks.jobs.text :: c.part('news').shift.task.text
+act jobs_end ['headquarters']
+until c.part('jobs').shift.is_empty()
+wait 0.3
+check no shift, no card :: not c.part('news').shift.visible

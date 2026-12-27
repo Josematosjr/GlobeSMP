@@ -51,6 +51,8 @@ func dress(b := 0, wait := false) -> bool:
 func hurt() -> void:
 	flash = FLASH
 	daze = maxf(daze, 0.12)
+	man.sting()
+	if wind <= 0.0 and man.bits & Arms.AIM == 0 and (man.fight.move == 0 or man.fight.t > 0.3): man.make(Arms.HURT) # a blow on its way stays to be seen
 
 func set_far(on: bool) -> void:
 	far = on

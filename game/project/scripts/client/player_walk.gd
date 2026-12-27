@@ -28,6 +28,7 @@ var _over_k := 0.0
 var _open_k := 0.0 ## 0 to 1: the camera makes room for a wing
 
 func anim() -> int:
+	if bench >= 0: return Avatar.SIT
 	if on_deck: return Avatar.WALK if Vector2(vel_deck.x, vel_deck.z).length() > 0.4 else Avatar.STAND
 	if veh != "" or not sit.is_empty(): return sit.get("pose", Avatar.SIT) if veh == "" else Avatar.SIT
 	if fly: return Avatar.FLY
@@ -285,9 +286,11 @@ func _turn_body(dt: float) -> float:
 	body_yaw = wrapf(body_yaw, -PI, PI)
 	return angle_difference(was, body_yaw) / maxf(dt, 0.001)
 
+func _bench_yaw() -> float: return Deck.seats(c.ents.ships[veh].item)[bench][1] if c.ents.ships.has(veh) else 0.0
+
 ## The player's own body, seen from outside.
 func _body(dt: float) -> void:
-	if veh != "": body_yaw = head.x if on_deck else yaw
+	if veh != "": body_yaw = _bench_yaw() if bench >= 0 else head.x if on_deck else yaw
 	var turn := _turn_body(dt) if veh == "" else 0.0
 	if avatar.swing > _was_swing + 0.01: swings = (swings + 1) & 255
 	var seat := BoatShape.seat(c.ents.ships.get(veh, {}), c.me) if veh != "" else -1

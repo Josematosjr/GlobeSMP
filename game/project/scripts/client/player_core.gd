@@ -51,6 +51,7 @@ var _rush := Vector3.ZERO ## a lunge or a dodge: this speed for so long
 var _rush_t := 0.0
 
 ## Walking around in the room of a ship, see deck.gd. The ship flies on meanwhile: yaw, pitch, q and speed are the ship's.
+var bench := -1 ## the seat they sit in there, see Deck.seats
 var on_deck := false
 var deck := Vector3.ZERO ## the feet, in the ship's own metres
 var head := Vector2.ZERO ## yaw and pitch of the eyes in there

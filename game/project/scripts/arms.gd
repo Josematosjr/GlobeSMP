@@ -22,23 +22,24 @@ const MOVES := {
 	ONE: {"hit": 1.0, "cost": 0.0},
 	TWO: {"hit": 1.0, "cost": 0.0},
 	THREE: {"hit": 1.35, "cost": 0.0, "stun": 0.35, "push": 1.8}, ## the end of three full blows in a row
-	LUNGE: {"hit": 1.15, "cost": 14.0, "reach": 1.0, "push": 1.4}, ## out of a run
-	SLAM: {"hit": 1.3, "cost": 18.0, "round": 2.6, "push": 1.6}, ## out of a jump, hits all around
+	LUNGE: {"hit": 1.15, "cost": 14.0, "reach": 0.4, "push": 1.4}, ## out of a run
+	SLAM: {"hit": 1.3, "cost": 18.0, "round": 2.4, "push": 1.6}, ## out of a jump, hits all around
 	SWEEP: {"hit": 0.8, "cost": 10.0, "slow": 1.6, "arc": 90}, ## crouching: slows the legs
 }
 ## The heavy blow, different for each kind of weapon: drawn back for "draw" seconds, then let go. It costs strength,
 ## staggers and pushes, and takes longer than two light blows that do as much: it is for the right moment.
 const HEAVIES := {
-	"dagger": {"draw": 0.3, "hit": 1.6, "cost": 14.0, "reach": 1.2, "stun": 0.25, "push": 0.8}, ## a leap forward
+	"dagger": {"draw": 0.3, "hit": 1.6, "cost": 14.0, "reach": 0.5, "stun": 0.25, "push": 0.8}, ## a leap forward
 	"sword": {"draw": 0.45, "hit": 1.6, "cost": 20.0, "arc": 180, "stun": 0.35, "push": 1.6}, ## all the way round
 	"axe": {"draw": 0.5, "hit": 1.65, "cost": 24.0, "breaks": 2.2, "stun": 0.4, "push": 1.4}, ## splits a guard
-	"spear": {"draw": 0.45, "hit": 1.6, "cost": 20.0, "reach": 1.4, "stun": 0.3, "push": 2.4}, ## far and straight through
-	"hammer": {"draw": 0.7, "hit": 1.5, "cost": 30.0, "round": 3.4, "stun": 0.6, "push": 2.0}, ## the ground shakes
+	"spear": {"draw": 0.45, "hit": 1.6, "cost": 20.0, "reach": 0.7, "stun": 0.3, "push": 2.4}, ## far and straight through
+	"hammer": {"draw": 0.7, "hit": 1.5, "cost": 30.0, "round": 3.0, "stun": 0.6, "push": 2.0}, ## the ground shakes
 }
 const AFTER_TWO := 1.15 ## a heavy blow that ends a row of two light ones
 static func heavy(it: Dictionary) -> Dictionary: return HEAVIES.get(kind(it), {}) if Game.is_weapon(it) else {}
 static func move(it: Dictionary, m: int) -> Dictionary: return HEAVIES.get(kind(it), MOVES[ONE]) if m == HEAVY else MOVES[m]
 static func strikes(m: int) -> bool: return m >= ONE and m <= SWEEP or m == HEAVY
+const LATE := 0.6 ## blocks
 const CHAIN := 0.75 ## seconds after a weapon is ready again in which the next blow still belongs to the row
 
 ## What a player is doing, as bits in their state. The rest of the number above MOVE is the move they make.
@@ -76,7 +77,8 @@ static func effect(kind: String) -> Dictionary:
 
 static func kind(it: Dictionary) -> String: return it.get("arm", "fist" if it.is_empty() else it.get("tool", ""))
 static func style(it: Dictionary) -> Dictionary: return STYLES.get(kind(it), TOOL)
-static func reach(it: Dictionary, m := ONE) -> float: return float(it.get("reach", 3.2)) + float(move(it, m).get("reach", 0.0))
+## Blocks from the eyes to the closest part of whoever is hit. An aimed blow may be LATE further: they moved meanwhile.
+static func reach(it: Dictionary, m := ONE) -> float: return float(it.get("reach", 2.6)) + float(move(it, m).get("reach", 0.0))
 static func shoots(it: Dictionary) -> bool: return it.has("shot") and it.has("clip")
 ## Strength after so many seconds: a guard uses it up, otherwise it comes back.
 static func wind_after(now: float, sec: float, up: bool, cost := 1.0) -> float: return maxf(0.0, now - GUARD_COST * cost * sec) if up else minf(WIND, now + WIND_BACK * sec)

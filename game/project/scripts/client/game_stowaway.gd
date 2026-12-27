@@ -477,7 +477,7 @@ func says(_t: Dictionary, _i: Dictionary) -> String:
 		var left_ := left(d.ice_at)
 		out.append("[key:R] Ice %s" % seat(k).name if left_ <= 0 else "Too warm still: %d" % ceili(left_))
 	if now: out.append("[key:F] " + now[2])
-	if now and now[0] == "look" and d.bad: out.append("[key:R] Wipe it away  (when nobody looks)")
+	if now and now[0] == "look" and d.bad: out.append("[key:R] Wipe it away unseen")
 	return "     ".join(out) if out else " "
 
 func bag() -> bool: return false

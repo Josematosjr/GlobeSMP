@@ -514,19 +514,16 @@ func _lounge() -> void:
 	for z in Deck.PLANS.ship_pelican.shelf: up(Vector3(z.x, z.y - 0.02, z.z), [[0.0, 0.1, WOOD2], [0.02, 0.1, WOOD2], [0.02, 0.085, Color("d9a941")], [0.021, 0.0, Color("5a3a2a")]], 14) # for what the crew brings home
 	soft(Vector3(-1.53, F + 0.24, 0.66), Vector3(0.24, 0.3, 0.34), 0.03, Color("b98a58"))
 	soft(Vector3(-1.53, F + 0.24, 1.07), Vector3(0.24, 0.3, 0.34), 0.03, Color("8a6a4a"))
-	# sofa under the other window
-	soft(Vector3(1.4, F + 0.16, -0.03), Vector3(0.7, 0.24, 1.62), 0.05, WOOD2, BODY, 3)
-	for k in 2: soft(Vector3(1.34, F + 0.35, -0.4 + k * 0.74), Vector3(0.62, 0.2, 0.73), 0.075, SOFA, BODY, 2)
-	for k in 2: soft(Vector3(1.61, F + 0.56, -0.4 + k * 0.74), Vector3(0.2, 0.36, 0.72), 0.085, SOFA.darkened(0.08), BODY, 2)
-	for z in [-0.83, 0.77]: soft(Vector3(1.38, F + 0.36, z), Vector3(0.68, 0.36, 0.14), 0.065, SOFA.darkened(0.08))
-	soft(Vector3(1.42, F + 0.53, -0.58), Vector3(0.14, 0.3, 0.32), 0.065, CREAM)
-	soft(Vector3(1.4, F + 0.52, 0.54), Vector3(0.14, 0.28, 0.3), 0.065, COVER.lightened(0.15))
-	soft(Vector3(1.24, F + 0.457, 0.2), Vector3(0.62, 0.03, 0.34), 0.012, COVER)
-	# side table with a lamp and a mug
-	soft(Vector3(1.47, F + 0.27, 1.05), Vector3(0.42, 0.54, 0.4), 0.035, WOOD)
-	soft(Vector3(1.255, F + 0.3, 1.05), Vector3(0.02, 0.36, 0.32), 0.008, WOOD.lightened(0.12))
-	lamp_on(Vector3(1.52, F + 0.54, 1.06))
-	mug(Vector3(1.36, F + 0.54, 0.95), CREAM)
+	# sofa for three under the other window
+	soft(Vector3(1.4, F + 0.16, 0.23), Vector3(0.7, 0.24, 2.14), 0.05, WOOD2, BODY, 4)
+	for k in 3:
+		var z: float = Deck.PLANS.ship_pelican.seats[2 + k][0].z
+		soft(Vector3(1.34, F + 0.35, z), Vector3(0.62, 0.2, 0.63), 0.075, SOFA, BODY, 2)
+		soft(Vector3(1.61, F + 0.56, z), Vector3(0.2, 0.36, 0.62), 0.085, SOFA.darkened(0.08), BODY, 2)
+	for z in [-0.82, 1.24]: soft(Vector3(1.38, F + 0.36, z), Vector3(0.68, 0.36, 0.14), 0.065, SOFA.darkened(0.08))
+	soft(Vector3(1.6, F + 0.755, 0.21), Vector3(0.23, 0.03, 0.4), 0.012, COVER) # a blanket over the back
+	soft(Vector3(1.5, F + 0.6, 0.21), Vector3(0.02, 0.3, 0.4), 0.008, COVER)
+	lantern(Vector3(1.69, F + 1.36, 1.2), 1.0)
 	# rug, woven in rings
 	var c0 := Vector3(0.08, F + 0.006, -1.05)
 	for i in 7:
@@ -553,9 +550,9 @@ func _lounge() -> void:
 	for i in 13: soft(pts[i] - Vector3(0, 0.035, 0), Vector3(0.045, 0.055, 0.045), 0.02, [WARM.lightened(0.3), Color(1.0, 0.62, 0.42), Color(0.7, 0.9, 1.0)][i % 3], GLOW)
 	for q in [Vector3(1.2, 3.42, -0.95), Vector3(1.3, 3.42, 0.95), Vector3(-1.15, 3.42, 0.3)]: hang(q)
 	# pictures
-	soft(Vector3(1.66, F + 1.72, 1.0), Vector3(0.03, 0.34, 0.44), 0.012, WOOD2)
-	soft(Vector3(1.64, F + 1.72, 1.0), Vector3(0.015, 0.27, 0.37), 0.004, Color("2c3e78"))
-	soft(Vector3(1.63, F + 1.75, 0.95), Vector3(0.012, 0.13, 0.13), 0.006, Color("e8934a"))
+	soft(Vector3(1.66, F + 1.72, 0.84), Vector3(0.03, 0.34, 0.44), 0.012, WOOD2)
+	soft(Vector3(1.64, F + 1.72, 0.84), Vector3(0.015, 0.27, 0.37), 0.004, Color("2c3e78"))
+	soft(Vector3(1.63, F + 1.75, 0.79), Vector3(0.012, 0.13, 0.13), 0.006, Color("e8934a"))
 
 func hang(at: Vector3) -> void:
 	pipe([at + Vector3(0, 0.1, 0), at - Vector3(0, 0.16, 0)], 0.007, DARKER)
@@ -612,16 +609,25 @@ func _back(hull: Array) -> void:
 		for y in 4: soft(Vector3(-1.08, F + 1.5 + y * 0.07, z), Vector3(0.012, 0.025, 0.24), 0.004, DARKER)
 		soft(Vector3(-1.075, F + 0.95, z + 0.14), Vector3(0.03, 0.18, 0.03), 0.012, DARKER)
 		soft(Vector3(-1.078, F + 1.2, z + 0.13), Vector3(0.012, 0.04, 0.04), 0.004, TEAL, GLOW)
-	# cargo
-	for y in [0.1, 1.0]: soft(Vector3(1.36, F + y, 2.55), Vector3(0.68, 0.05, 2.0), 0.015, DARKER, BODY, 2)
-	for z in [1.57, 3.53]: for x in [1.06, 1.66]: soft(Vector3(x, F + 0.95, z), Vector3(0.05, 1.86, 0.05), 0.015, DARKER)
-	crate(Vector3(1.37, F + 0.42, 1.98), Vector3(0.58, 0.56, 0.72), Color("c9793a"))
-	crate(Vector3(1.37, F + 0.42, 2.94), Vector3(0.58, 0.56, 0.86), Color("7d8a94"))
-	crate(Vector3(1.37, F + 1.27, 2.2), Vector3(0.56, 0.46, 0.92), Color("4f7f8c"))
-	crate(Vector3(1.37, F + 1.23, 3.08), Vector3(0.56, 0.38, 0.6), Color("d6d3cf"))
-	soft(Vector3(1.4, F + 1.55, 2.0), Vector3(0.42, 0.12, 0.34), 0.055, Color("8a6a4a"))
-	for q in [Vector3(1.32, F, 3.86)]: # a barrel
-		up(q, [[0.0, 0.2, DARKER], [0.05, 0.22, Color("b5563a")], [0.2, 0.24, Color("b5563a")], [0.22, 0.25, DARKER], [0.26, 0.25, Color("b5563a")], [0.45, 0.24, Color("b5563a")], [0.6, 0.22, DARKER], [0.63, 0.19, DARKER], [0.63, 0.0, PANEL2]], 16)
+	# a bench for four with belts, drawers of the hold below
+	soft(Vector3(1.42, F + 0.19, 2.785), Vector3(0.6, 0.32, 2.5), 0.03, PANEL2, BODY, 5)
+	soft(Vector3(1.4, F + 0.37, 2.785), Vector3(0.68, 0.05, 2.52), 0.02, RIB, BODY, 5)
+	for k in 4:
+		var z: float = Deck.PLANS.ship_pelican.seats[5 + k][0].z
+		soft(Vector3(1.113, F + 0.2, z), Vector3(0.025, 0.25, 0.55), 0.01, [Color("c9793a"), Color("7d8a94")][k % 2])
+		soft(Vector3(1.095, F + 0.25, z), Vector3(0.03, 0.025, 0.18), 0.01, DARKER)
+		soft(Vector3(1.35, F + 0.42, z), Vector3(0.52, 0.09, 0.55), 0.04, SOFA.darkened(0.05), BODY, 2)
+		soft(Vector3(1.665, F + 0.86, z), Vector3(0.09, 0.74, 0.53), 0.035, SOFA.darkened(0.12), BODY, 2)
+		soft(Vector3(1.64, F + 1.31, z), Vector3(0.11, 0.17, 0.32), 0.045, SOFA.darkened(0.05))
+		for q in [-0.13, 0.13]: soft(Vector3(1.612, F + 0.87, z + q), Vector3(0.012, 0.7, 0.045), 0.004, DARKER)
+		soft(Vector3(1.606, F + 0.72, z), Vector3(0.02, 0.05, 0.3), 0.006, DARKER)
+		soft(Vector3(1.6, F + 0.72, z), Vector3(0.024, 0.07, 0.07), 0.01, Color("c9793a"))
+	for k in 4: # flat lockers on the wall above, so that nobody bumps their head
+		var z: float = Deck.PLANS.ship_pelican.seats[5 + k][0].z
+		soft(Vector3(1.665, F + 1.66, z), Vector3(0.1, 0.38, 0.56), 0.03, [Color("4f7f8c"), Color("c9793a"), Color("d6d3cf"), Color("4f7f8c")][k], BODY, 2)
+		soft(Vector3(1.608, F + 1.53, z), Vector3(0.025, 0.03, 0.2), 0.01, DARKER)
+	soft(Vector3(1.64, F + 1.885, 2.785), Vector3(0.14, 0.05, 2.46), 0.015, DARKER, BODY, 4)
+	soft(Vector3(1.6, F + 1.855, 2.785), Vector3(0.04, 0.02, 2.2), 0.008, WARM.lightened(0.2), GLOW)
 	# the back: a door to the engines
 	var wall := func(x: float, y: float) -> Color: return PANEL2 if y < 1.95 or y > 3.3 else PANEL
 	for i in 14: for k in 9:
@@ -639,19 +645,23 @@ func _back(hull: Array) -> void:
 func _bridge() -> void:
 	const C := Deck.HIGH
 	chair(Vector3(0, C + 0.5, -4.26), 0.0, CREAM.darkened(0.15))
-	for s in [-1.0, 1.0]: # consoles along the sides
-		soft(Vector3(s * 1.36, C + 0.4, -4.6), Vector3(0.78, 0.8, 2.5), 0.06, PANEL2, BODY, 4)
-		soft(Vector3(s * 1.34, C + 0.83, -4.6), Vector3(0.84, 0.07, 2.54), 0.03, RIB, BODY, 4)
-		soft(Vector3(s * 0.965, C + 0.42, -4.6), Vector3(0.012, 0.5, 2.1), 0.004, DARKER)
-		soft(Vector3(s * 0.955, C + 0.1, -4.6), Vector3(0.02, 0.025, 2.3), 0.006, WARM, GLOW)
+	for s in [-1.0, 1.0]: # a seat for the crew, and consoles along the sides
+		chair(Vector3(s * 0.8, C + 0.6, -3.7), 0.0, CREAM.darkened(0.22))
+		soft(Vector3(s * 1.1, C + 0.99, -4.3), Vector3(0.42, 0.22, 0.05), 0.02, DARKER)
+		soft(Vector3(s * 1.1, C + 0.99, -4.272), Vector3(0.36, 0.165, 0.006), 0.002, Color(0.03, 0.12, 0.2), GLOW)
+		for q in 4: soft(Vector3(s * 1.1 - 0.12 + q * 0.08, C + 0.95 + 0.02 * ((q * 5 + int(s)) % 3), -4.267), Vector3(0.045, 0.03 + 0.04 * ((q * 5 + int(s)) % 3), 0.004), 0.001, [TEAL, Color(1.0, 0.7, 0.3)][q % 2], GLOW)
+		soft(Vector3(s * 1.36, C + 0.4, -5.02), Vector3(0.78, 0.8, 1.66), 0.06, PANEL2, BODY, 4)
+		soft(Vector3(s * 1.34, C + 0.83, -5.02), Vector3(0.84, 0.07, 1.7), 0.03, RIB, BODY, 4)
+		soft(Vector3(s * 0.965, C + 0.42, -5.02), Vector3(0.012, 0.5, 1.4), 0.004, DARKER)
+		soft(Vector3(s * 0.955, C + 0.1, -5.02), Vector3(0.02, 0.025, 1.55), 0.006, WARM, GLOW)
 		for k in 3:
-			var at := Vector3(s * 1.3, C + 0.89, -5.3 + k * 0.62)
+			var at := Vector3(s * 1.3, C + 0.89, -5.56 + k * 0.52)
 			soft(at, Vector3(0.44, 0.045, 0.48), 0.015, DARKER)
 			soft(at + Vector3(0, 0.024, 0), Vector3(0.37, 0.006, 0.4), 0.002, Color(0.03, 0.12, 0.2), GLOW)
 			for q in 4: soft(at + Vector3(-0.1 + 0.05 * (q % 2), 0.028, -0.13 + q * 0.085), Vector3(0.1 + 0.09 * ((q * 7 + k) % 3) * 0.5, 0.004, 0.025), 0.001, [TEAL, Color(1.0, 0.7, 0.3), TEAL.darkened(0.4)][(q + k) % 3], GLOW)
 		for k in 5: soft(Vector3(s * 1.0, C + 0.88, -5.5 + k * 0.08), Vector3(0.05, 0.03, 0.045), 0.01, [WARM, TEAL, Color(1.0, 0.35, 0.2)][k % 3], GLOW)
-		pot(Vector3(s * 1.32, C + 0.87, -3.52), 0.085, [Color("4f7f8c"), Color("c9793a")][int(s > 0)], 21 + int(s))
-	mug(Vector3(0.98, C + 0.87, -4.6), Color("c9793a"))
+		pot(Vector3(s * 1.53, C + 0.87, -4.32), 0.06, [Color("4f7f8c"), Color("c9793a")][int(s > 0)], 21 + int(s))
+	mug(Vector3(0.98, C + 0.87, -4.42), Color("c9793a"))
 	# in front of the dash up to the glass
 	soft(Vector3(0, 3.46, -6.35), Vector3(1.9, 0.07, 1.5), 0.03, DARKER, BODY, 4)
 	soft(Vector3(0, 2.95, -5.62), Vector3(2.0, 1.1, 0.1), 0.03, DARKER, BODY, 3)

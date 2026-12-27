@@ -113,7 +113,7 @@ func _enter(b: int, x: int, z: int, dt: float) -> void:
 	var r: Dictionary = c.holder(o)
 	var mate: bool = o[0] == "p" and c.friends.any(func(f): return f[0] == o.substr(2) and f[2] == "friend")
 	var st := Access.rank(o, r, c.my_id, c.my_nation().get("id", ""), mate, int(Time.get_unix_time_from_system()))
-	var d := {"id": "land", "title": Access.label(o, r), "color": "#" + c.land_color(o).to_html(false), "seconds": 4.5, "text": words(o, r, st)}
+	var d := {"id": "land", "title": Access.label(o, r), "color": "#" + c.land_color(o).to_html(false), "seconds": 4.5, "stale": 6.0, "text": words(o, r, st)}
 	if o[0] == "n": d.emblem = Crest.of(r)
 	else: d.icon = "home"
 	if st == Access.OWNER and o[0] == "p": d.title = "Your plot"

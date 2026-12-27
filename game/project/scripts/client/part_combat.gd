@@ -12,8 +12,10 @@ const STANCE := 6.0 ## seconds somebody stays ready after the last thing that ha
 
 var mark := FightMark.new()
 var air := ShotsView.new()
-var me := {"pvp": false, "mag": {}, "over": {}, "arrow": "arrow"} ## as the server keeps it
+var me := {"mag": {}, "over": {}, "arrow": "arrow"} ## as the server keeps it
 var foes: Array = [] ## peers this player may hurt right now
+var rivals := {} ## peer -> when one of the two last struck the other
+var asked := -9.0 ## when it was last asked why somebody can't be hurt
 var fx := {} ## effect -> until when
 var vigor := Arms.WIND
 var spent := -9.0
@@ -57,6 +59,7 @@ func setup() -> void:
 func reset() -> void:
 	mark.foe = {}
 	foes = []
+	rivals = {}
 	fx = {}
 	load = {}
 	vigor = Arms.WIND
@@ -110,7 +113,7 @@ func _quake(m: int) -> void:
 	var at: Vector3 = c.player.l
 	c.player.shake = maxf(c.player.shake, 0.1)
 	c.sfx.play("thump", -4, 0.7)
-	if c.player.third == 0: FightRing.burst(c.player.get_parent(), at, 3.4 if m == Arms.HEAVY else 2.6)
+	if c.player.third == 0: FightRing.burst(c.player.get_parent(), at, float(Arms.move(c.player.held(), m).get("round", 3.0)))
 	if c.player.ground: c.player.call("_puff", c.player.world(), 12)
 
 # ------------------------------------------------------------------ keeping an eye on somebody
@@ -118,6 +121,25 @@ func _feet(q: Dictionary) -> Array: # [place, height] or [] when they are gone
 	var e: Dictionary = (c.ents.beasts if q.kind == "animal" else c.ents.people).get(q.id, {})
 	if e.is_empty() or not e.node.visible or e.has("fall"): return []
 	return [e.node.position, float(Data.animals[e.kind].size[1]) if q.kind == "animal" else 1.8]
+
+## Did this player and that one strike each other a moment ago?
+func rival(peer: int) -> bool: return c.now - float(rivals.get(peer, -99.0)) < 15.0
+## Who is under the crosshair and close enough for a blow of this reach, or {}.
+func foe_at(far: float) -> Dictionary:
+	var e: Dictionary = c.player.aim_ent
+	return e if e.get("kind") in ["animal", "player"] and float(e.dist) <= far else {}
+## Struck at somebody who can't be hurt: ask the server for the reason, it answers with a tip.
+func _ask_why(far: float) -> void:
+	if c.now - asked < 4.0: return
+	var from: Vector3 = c.player.eye()
+	for peer in c.ents.people:
+		var q: Dictionary = c.ents.people[peer]
+		if peer in foes or not q.node.visible or q.b != c.view.body: continue
+		var at: Vector3 = q.node.position
+		var d := Ents.ray_box(from, c.player.look(), at + Vector3(-0.36, 0, -0.36), at + Vector3(0.36, 1.85, 0.36))
+		if d < 0.0 or d > far: continue
+		asked = c.now
+		return Net.act("combat_why", [peer])
 
 ## Whoever is closest to where the eyes look, within reach of a few steps and in plain sight.
 func _pick_foe(not_him := {}) -> Dictionary:
@@ -131,7 +153,7 @@ func _pick_foe(not_him := {}) -> Dictionary:
 		var at := _feet(q)
 		if at.is_empty() or at[0].distance_to(c.player.l) > LOCK_FAR or not _seen(at): continue
 		var a: float = (at[0] + Vector3(0, at[1] * 0.6, 0) - c.player.eye()).angle_to(c.player.look())
-		if q.kind == "animal" and Data.animals[c.ents.beasts[q.id].kind].get("temper", "") not in ["hunter", "proud"]: a += 0.25 # sheep last
+		if q.kind == "animal" and Data.animals[c.ents.beasts[q.id].kind].get("temper", "") not in ["hunter", "proud"] or q.kind == "player" and not rival(q.id): a += 0.25 # sheep and people who only stand there last
 		if a < least:
 			least = a
 			best = q
@@ -208,7 +230,7 @@ func _chopping(it: Dictionary, down: bool) -> void:
 	var p: Player = c.player
 	var was := chop
 	chop = false
-	if not down or guard or draw > 0.0 or it.get("tool", "") != "axe" or not lock.is_empty() or p.aim_ent.get("kind") in ["animal", "player"]: pass
+	if not down or guard or draw > 0.0 or it.get("tool", "") != "axe" or not lock.is_empty() or not foe_at(Arms.reach(it)).is_empty(): pass
 	elif not p.target.has("x"): chop = was and not hunted
 	else: chop = not hunted or Gear.fits(it, Data.blocks[p.target.id].get("tool")) and c.guarded(p.target) == ""
 	if was and not chop: pressed = c.now # held on for a fight: a light blow comes first
@@ -297,7 +319,7 @@ func _heavy(it: Dictionary, down: bool) -> bool:
 	make(Arms.HEAVY)
 	kick = 0.0
 	c.sfx.play("swish", -6, {"dagger": 1.0, "hammer": 0.5, "axe": 0.62}.get(kind(), 0.75))
-	var foe: Dictionary = p.aim_ent if p.aim_ent.get("kind") in ["animal", "player"] else {}
+	var foe := foe_at(Arms.reach(it, Arms.HEAVY) + (1.0 if hard.has("reach") else 0.0)) # the leap comes on top
 	Net.act("combat_hit", [0 if foe.is_empty() else (1 if foe.kind == "animal" else 2), 0 if foe.is_empty() else absi(foe.id), p.yaw, p.pitch, Arms.HEAVY])
 	if foe.get("kind") == "animal": for q in c.parts: q.attack(foe, it)
 	return true
@@ -305,8 +327,9 @@ func _heavy(it: Dictionary, down: bool) -> bool:
 ## Blows. A click strikes at once, holding the button strikes each time the weapon is ready.
 func _blow(it: Dictionary, down: bool, click: bool) -> bool:
 	var p: Player = c.player
-	var foe: Dictionary = p.aim_ent if p.aim_ent.get("kind") in ["animal", "player"] else {}
+	var foe := foe_at(Arms.reach(it))
 	var weapon := Game.is_weapon(it)
+	if click and foe.is_empty(): _ask_why(Arms.reach(it))
 	if foe.is_empty() and not (weapon and (hunted or it.has("arm") or not p.target.has("x"))): return false
 	if not down: return not foe.is_empty() and not p.use_now
 	var k := p.charge()
@@ -324,7 +347,9 @@ func _blow(it: Dictionary, down: bool, click: bool) -> bool:
 		m = row
 	else:
 		row = 0
-		if m == Arms.LUNGE: p.rush(p.look() * Vector3(1, 0, 1), 8.5, 0.16)
+		if m == Arms.LUNGE:
+			foe = foe_at(Arms.reach(it, m) + 1.0) # the leap comes on top
+			p.rush(p.look() * Vector3(1, 0, 1), 8.5, 0.16)
 		elif m == Arms.SLAM: p.vel.y = minf(p.vel.y, -5.0)
 	guard = false # the server lowers it too
 	p.hit_wait = 0.1
@@ -417,6 +442,7 @@ func _gun(it: Dictionary, down: bool, click: bool) -> void:
 	if it.arm == "cannon": p.vel -= dir * Vector3(1, 0, 1) * 2.5
 	make(Arms.SHOOT)
 	Net.act("combat_shoot", [at[0], at[1], n])
+	if foe_at(99.0).is_empty(): _ask_why(40.0)
 
 func _bow(it: Dictionary, hold: bool) -> void:
 	if hold:
@@ -443,6 +469,7 @@ func _bow(it: Dictionary, hold: bool) -> void:
 	kick = k
 	make(Arms.SHOOT)
 	Net.act("combat_shoot", [at[0], at[1], n])
+	if foe_at(99.0).is_empty(): _ask_why(40.0)
 
 func _throwing(it: Dictionary, hold: bool) -> void:
 	var p: Player = c.player
@@ -500,7 +527,10 @@ func msg(what: String, d: Variant) -> bool:
 		"wind":
 			vigor = d
 			spent = c.now
-		"struck": _struck(d)
+		"rival": rivals[d] = c.now
+		"struck":
+			if d[0] < 0: rivals[-d[0]] = c.now
+			_struck(d)
 		"clash": _clash(d)
 		"beast_move": # [number, move, what it holds, bits]: a creature with a person's body
 			var who = Ents.person(c.ents.beasts.get(d[0], {}))
@@ -536,6 +566,7 @@ func _struck(d: Array) -> void:
 	alert = maxf(alert, c.now + STANCE)
 	match d[5]:
 		"hit", "broken":
+			if d[0] > 0 and d[1] > 0.0: c.ents.stung(d[0], clampf(float(d[1]) / 10.0, 0.0, 1.0))
 			c.sfx.play("thud", -3.0 if d[4] else -12.0, clampf(1.35 - float(d[1]) * 0.05, 0.6, 1.35))
 			if d[4] and move in [Arms.THREE, Arms.SLAM, Arms.LUNGE]: c.player.shake = maxf(c.player.shake, 0.07)
 		"parried": kick = 2.0
@@ -550,7 +581,9 @@ func _clash(d: Array) -> void:
 	if d.size() > 2 and d[2]: way = (c.view.loc(d[2]) + Vector3(0, 1.1, 0) - at).normalized()
 	var spot := at + way * 0.55
 	match d[1]:
-		"hit": if who is Avatar and (who.fight.move == 0 or who.fight.t > 0.3): who.make(Arms.HURT)
+		"hit":
+			if not own or c.player.third > 0: who.sting()
+			if who is Avatar and (who.fight.move == 0 or who.fight.t > 0.3): who.make(Arms.HURT)
 		"broken": c.ents.pops.star(spot, 0.6, Color("#ffb04a"), 9)
 		"parried": c.ents.pops.star(spot, 0.7, Color("#7fe9ff"), 9)
 		"blocked": c.ents.pops.star(spot, 0.22, Color("#ffe9b0"), 4)
@@ -613,7 +646,7 @@ func _hunted() -> bool:
 	for id in c.ents.beasts:
 		var b: Dictionary = c.ents.beasts[id]
 		if Data.animals[b.kind].get("temper", "") in ["hunter", "proud"] and b.node.position.distance_to(at) < 9.0: return true
-	for peer in foes: if c.ents.people.has(peer) and c.ents.people[peer].node.visible and c.ents.people[peer].node.position.distance_to(at) < 9.0: return true
+	for peer in rivals: if rival(peer) and c.ents.people.has(peer) and c.ents.people[peer].node.visible and c.ents.people[peer].node.position.distance_to(at) < 9.0: return true
 	return false
 
 ## Flames, poison and stars around whoever suffers them.
@@ -645,19 +678,11 @@ func own_shot(what: String, b: int, from: Array, v: Vector3, n_: int, muzzle := 
 # ------------------------------------------------------------------ words
 func says(_target: Dictionary, it: Dictionary) -> String:
 	var game: GameView = c.part("games").view
-	if c.now - with_at > 7.0 or game and not game.bag() or c.player.aim_ent.get("kind") == "ship": return ""
+	if c.now - with_at > 7.0 or game and not game.bag() or c.player.aim_ent.get("kind") == "ship" or Data.blocks[maxi(0, c.player.target.get("id", 0))].has("use"): return ""
 	if Arms.shoots(it): return "[key:LMB] Shoot   [key:RMB] Aim   [key:R] Reload"
-	if Arms.bow(it): return "Hold [key:RMB] and let go to shoot   [key:R] Other arrows"
-	if it.get("arm") == "bomb": return "Hold [key:RMB] to aim, let go to throw"
-	if it.get("arm") == "throw": return "[key:LMB] Strike   [key:RMB] Hold and let go to throw"
-	if it.has("arm") and it.get("tool", "") == "axe": return "[key:LMB] Chop or strike, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"
-	if it.has("arm") and Game.is_weapon(it): return "[key:LMB] Strike, hold for a heavy one   [key:RMB] Guard   [key:R] Lock on"
+	if Arms.bow(it): return "[key:RMB] Hold, let go to shoot   [key:R] Other arrows"
+	if it.get("arm") == "bomb": return "[key:RMB] Hold, let go to throw"
+	if it.get("arm") == "throw": return "[key:LMB] Strike   [key:RMB] Hold, let go to throw"
+	if it.has("arm") and it.get("tool", "") == "axe": return "[key:LMB] Chop, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"
+	if it.has("arm") and Game.is_weapon(it): return "[key:LMB] Strike, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"
 	return ""
-
-## A line for the screen with all players: fighting between players is off until both have switched it on.
-func switch() -> Control:
-	var on: bool = me.get("pvp", false)
-	return Kit.col([Kit.row([Kit.label("Fights with other players", 16), Kit.label("on" if on else "off", 16, Kit.WARM if on else Kit.DIM), Kit.space(), Kit.button("Switch off" if on else "Switch on", func():
-		Net.act("combat_pvp", [not on])
-		get_tree().create_timer(0.3).timeout.connect(func(): if c.ui.name_ == "players": c.ui.refresh.call()), not on)], 10),
-		Kit.label("You can only hurt each other when both have switched it on, and never on claimed land or in the station.", 13, Kit.DIM, true)], 3)
