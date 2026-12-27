@@ -15,6 +15,7 @@ var peer: MultiplayerPeer ## the server's is a GlobeWire (native/src/wire.hpp): 
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_steady)
+	(multiplayer as SceneMultiplayer).peer_packet.connect(_letter)
 	multiplayer.connected_to_server.connect(func(): connected.emit())
 	multiplayer.connection_failed.connect(func(): failed.emit("Could not reach the server."))
 	multiplayer.server_disconnected.connect(func(): failed.emit("The server closed the connection."))
@@ -47,32 +48,31 @@ func join(host_name: String, port: int) -> int:
 		multiplayer.multiplayer_peer = peer
 	return e
 
-## Nothing is packed by ENet itself: its range coder took nine tenths of the time of sending, on the one thread that has to do
-## everything else too. Places are small already (report.gd) and the rest is packed here, in a fiftieth of that time.
-const SMALL := 200 ## bytes that are not worth packing
-func _post_off(to: int) -> void:
-	var b := var_to_bytes(mail[to])
-	if b.size() < SMALL: _u_mail.rpc_id(to, 0, b)
-	else: _u_mail.rpc_id(to, b.size(), b.compress(FileAccess.COMPRESSION_FASTLZ))
-
 ## Handing a message to the network costs ten times as much as packing it, however small it is. So what the server has to
-## say to a player within one frame goes out as one message, in the same order: post() keeps it, deliver() sends it.
-var mail := {} ## player -> [messages as bytes]
-func post(to: int, m: PackedByteArray) -> void:
-	if mail.has(to): mail[to].append(m)
-	else: mail[to] = [m]
+## say to a player within one frame goes out as one letter, in the same order: post() keeps it, deliver() sends it.
+## The thread of the network makes the letters and packs them (wire.cpp). ENet's own packing took nine tenths of the time of
+## sending, so it is off; places are small already (report.gd). Only those who listen() are told anything.
+func listen(to: int, does: bool) -> void: if peer is GlobeWire: peer.listen(to, does)
+func post(to: int, m: PackedByteArray) -> void: if peer is GlobeWire: peer.post(to, m)
+func post_many(to: PackedInt32Array, m: PackedByteArray) -> int: return peer.post_many(to, m) if peer is GlobeWire else 0 ## returns how many are told
 ## Before anything reliable that does not go through post(), or it would overtake what was said before.
-func deliver(to: int) -> void:
-	if not mail.has(to): return
-	_post_off(to)
-	mail.erase(to)
-func deliver_all() -> void:
-	for to in mail: _post_off(to)
-	mail.clear()
-	if peer is GlobeWire: peer.flush() # and not only when the next frame begins
+func deliver(to: int) -> void: if peer is GlobeWire: peer.deliver(to)
+func deliver_all() -> void: if peer is GlobeWire: peer.deliver_all()
+func _letter(_from: int, d: PackedByteArray) -> void:
+	if server or d.size() < 4: return
+	var size := d.decode_u32(0)
+	if size > MOST: return
+	d = d.slice(4) if size == 0 else d.slice(4).decompress(size, FileAccess.COMPRESSION_FASTLZ)
+	var at := 0
+	while at + 4 <= d.size():
+		var n := d.decode_u32(at)
+		var m: Array = bytes_to_var(d.slice(at + 4, at + 4 + n))
+		at += 4 + n
+		if m[0] == "": blocks.emit(m[1], m[2])
+		else: message.emit(m[0], m[1])
+const MOST := 1 << 26 ## bytes
 
 func leave() -> void:
-	mail.clear()
 	if peer:
 		peer.close()
 		peer = null
@@ -104,9 +104,3 @@ func _s_column(body: int, cx: int, cz: int, d: PackedInt32Array) -> void: column
 ## name that sorts last keeps the numbers of the others: older games still understand "update needed".
 @rpc("authority", "call_remote", "reliable", 0)
 func _t_land(body: int, cx: int, cz: int, d: PackedByteArray) -> void: kept_land.emit(body, cx, cz, d)
-@rpc("authority", "call_remote", "reliable", 0)
-func _u_mail(size: int, b: PackedByteArray) -> void:
-	for m in bytes_to_var(b if size == 0 else b.decompress(size, FileAccess.COMPRESSION_FASTLZ)):
-		var d: Array = bytes_to_var(m)
-		if d[0] == "": blocks.emit(d[1], d[2])
-		else: message.emit(d[0], d[1])

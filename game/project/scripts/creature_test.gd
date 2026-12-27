@@ -7,7 +7,7 @@ class Quiet: ## the real server, but it writes down what it would send
 	extends "res://scripts/server/server.gd"
 	var sent := []
 	func send(p: Dictionary, k: String, d: Variant = null) -> void: sent.append([p.peer, k, d])
-	func send_to(peers: Array, k: String, d: Variant = null) -> void: for q in peers: if players.has(q): send(players[q], k, d)
+	func send_to(peers: Variant, k: String, d: Variant = null) -> void: for q in peers: if players.has(q): send(players[q], k, d)
 	func broadcast(k: String, d: Variant) -> void: sent.append([0, k, d])
 
 var s: Quiet
@@ -85,7 +85,7 @@ func run_(sec: float, until := Callable(), each := Callable()) -> bool:
 		s.ticks += 1
 		s.time += 0.2
 		life.combat.frame(0.2)
-		s._animals(b, 0.2)
+		s.part("creatures").herd(b, 0.2)
 		life.step(0.2)
 		if each.is_valid(): each.call()
 		if until.is_valid() and until.call(): return true

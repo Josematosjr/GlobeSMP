@@ -1638,6 +1638,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("network_room", "port", "bytes"), &GlobeWorld::network_room);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("within", "places", "x", "z", "width", "r"), &GlobeWorld::within);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("pairs", "places", "names", "width", "r"), &GlobeWorld::pairs);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("names_near", "places", "names", "x", "z", "width", "r"), &GlobeWorld::names_near);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("closest", "places", "x", "z", "width"), &GlobeWorld::closest);
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);

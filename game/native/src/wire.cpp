@@ -2,6 +2,7 @@
 #include <cstring>
 #include <godot_cpp/classes/e_net_connection.hpp>
 #include <godot_cpp/classes/e_net_packet_peer.hpp>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 using namespace godot;
@@ -57,7 +58,8 @@ void GlobeWire::run() {
 		}
 		for (Item &i : say) {
 			if (i.who > 0 && !there.count(i.who)) continue; // gone, and the game doesn't know yet
-			if (i.kind != MESSAGE) {
+			if (i.kind == MAIL) i.data = letter(i.mail);
+			else if (i.kind != MESSAGE) {
 				net->disconnect_peer(i.who, i.kind == DROP);
 				continue;
 			}
@@ -78,6 +80,70 @@ void GlobeWire::run() {
 		for (Item &i : heard) in.push_back(std::move(i));
 		heard.clear();
 	}
+}
+
+// What the server says to a player within one frame is one packet: handing one to the network costs the same whether it is
+// large or small. It looks like what SceneMultiplayer::send_bytes() makes, then how long it is unpacked (0: it isn't packed)
+// and every message with its length in front. net.gd takes it apart.
+constexpr uint8_t RAW = 3; // NETWORK_COMMAND_RAW of the engine
+constexpr int SMALL = 200; // bytes that are not worth packing
+PackedByteArray GlobeWire::letter(const std::vector<PackedByteArray> &mail) {
+	int64_t n = 0;
+	for (auto &m : mail) n += 4 + m.size();
+	PackedByteArray body;
+	body.resize(n);
+	uint8_t *to = body.ptrw();
+	for (auto &m : mail) {
+		const uint32_t s = uint32_t(m.size());
+		memcpy(to, &s, 4);
+		memcpy(to + 4, m.ptr(), s);
+		to += 4 + s;
+	}
+	const uint32_t whole = n < SMALL ? 0 : uint32_t(n);
+	if (whole) body = body.compress(FileAccess::COMPRESSION_FASTLZ);
+	PackedByteArray out;
+	out.resize(5 + body.size());
+	uint8_t *o = out.ptrw();
+	o[0] = RAW;
+	memcpy(o + 1, &whole, 4);
+	memcpy(o + 5, body.ptr(), body.size());
+	return out;
+}
+
+void GlobeWire::listen(int id, bool does) {
+	if (does) mail[id];
+	else mail.erase(id);
+}
+bool GlobeWire::post(int id, const PackedByteArray &m) {
+	auto i = mail.find(id);
+	if (i == mail.end()) return false;
+	i->second.push_back(m);
+	return true;
+}
+int GlobeWire::post_many(const PackedInt32Array &ids, const PackedByteArray &m) {
+	int n = 0;
+	for (int64_t k = 0; k < ids.size(); k++) n += post(ids[k], m);
+	return n;
+}
+void GlobeWire::deliver(int id) {
+	auto i = mail.find(id);
+	if (i == mail.end() || i->second.empty()) return;
+	Item o{ MAIL, id };
+	std::swap(o.mail, i->second);
+	std::lock_guard<std::mutex> l(m);
+	out.push_back(std::move(o));
+}
+void GlobeWire::deliver_all() {
+	{
+		std::lock_guard<std::mutex> l(m);
+		for (auto &i : mail) {
+			if (i.second.empty()) continue;
+			Item o{ MAIL, i.first };
+			std::swap(o.mail, i.second);
+			out.push_back(std::move(o));
+		}
+	}
+	flush();
 }
 
 void GlobeWire::flush() {
@@ -109,6 +175,7 @@ void GlobeWire::_poll() {
 			emit_signal("peer_connected", i.who);
 		} else {
 			places.erase(i.who);
+			mail.erase(i.who);
 			emit_signal("peer_disconnected", i.who);
 		}
 	}
@@ -161,11 +228,17 @@ void GlobeWire::_close() {
 	heard.clear();
 	there.clear();
 	places.clear();
+	mail.clear();
 }
 
 void GlobeWire::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("start", "port", "most", "channels", "secret", "patience"), &GlobeWire::start);
 	ClassDB::bind_method(D_METHOD("flush"), &GlobeWire::flush);
 	ClassDB::bind_method(D_METHOD("address", "id"), &GlobeWire::address);
+	ClassDB::bind_method(D_METHOD("listen", "id", "does"), &GlobeWire::listen);
+	ClassDB::bind_method(D_METHOD("post", "id", "message"), &GlobeWire::post);
+	ClassDB::bind_method(D_METHOD("post_many", "ids", "message"), &GlobeWire::post_many);
+	ClassDB::bind_method(D_METHOD("deliver", "id"), &GlobeWire::deliver);
+	ClassDB::bind_method(D_METHOD("deliver_all"), &GlobeWire::deliver_all);
 }
 }

@@ -346,7 +346,7 @@ func _wear_off(q: Dictionary) -> void: s.wear(q, Game.SLOT_OF.off)
 ## Everybody near sees and hears it: [whose peer, how, from where]
 func _clash(q: Dictionary, how: String, by := {}) -> void: near(q.b, q.pos, 48.0, "clash", [q.peer, how, _list(by.pos) if by.has("pos") else []])
 func near(b: int, pos: Array, r: float, kind: String, d: Variant) -> void:
-	s.send_to(s.nearby.people(b, pos, r).filter(func(p): return p.ready and p.b == b and shots.gap(b, p.pos, pos).length() < r).map(func(p): return p.peer), kind, d)
+	s.send_to(s.nearby.peers(b, pos, r), kind, d)
 
 ## The last one who hurt them, if that was a moment ago.
 func culprit(q: Dictionary, by: Dictionary) -> Dictionary:

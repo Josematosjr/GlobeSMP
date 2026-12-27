@@ -269,6 +269,7 @@ public:
 	static godot::Array share_near(const godot::PackedFloat64Array &eyes, const godot::PackedFloat64Array &at, const godot::PackedByteArray &text, int size, double width, double r, int turn);
 	static godot::PackedInt32Array within(const godot::PackedFloat64Array &places, double x, double z, double width, double r);
 	static godot::Array pairs(const godot::PackedFloat64Array &places, const godot::PackedInt32Array &names, double width, double r);
+	static godot::PackedInt32Array names_near(const godot::PackedFloat64Array &places, const godot::PackedInt32Array &names, double x, double z, double width, double r);
 	static int closest(const godot::PackedFloat64Array &places, double x, double z, double width);
 	godot::Dictionary survey(int cx, int cz, int n) const;
 };

@@ -176,15 +176,10 @@ func send(p: Dictionary, kind: String, data: Variant = null) -> void:
 	Net.post(p.peer, m)
 	Meter.count(kind, m.size())
 ## The same for several, packed once. to: numbers of players (peer).
-func send_to(to: Array, kind: String, data: Variant) -> void:
+func send_to(to: Variant, kind: String, data: Variant) -> void:
 	if to.is_empty(): return
 	var m := var_to_bytes([kind, data])
-	var n := 0
-	for peer in to:
-		if players.has(peer) and players[peer].ready:
-			Net.post(peer, m)
-			n += 1
-	Meter.count(kind, m.size(), n)
+	Meter.count(kind, m.size(), Net.post_many(PackedInt32Array(to), m))
 func tell(p: Dictionary, text: String, color := "") -> void: send(p, "chat", ["", text, color])
 func broadcast(kind: String, data: Variant) -> void:
 	send_to(players.keys(), kind, data)
@@ -455,6 +450,7 @@ func _enter(p: Dictionary, a: Dictionary, who: Dictionary) -> void:
 	for q in having("loaded"): q.loaded(p)
 	settle(p)
 	p.ready = true
+	Net.listen(p.peer, true)
 	p.last = Time.get_ticks_msec()
 	p.fly = p.mode == "creative"
 	send(p, "welcome", {"you": p.peer, "id": p.id, "name": p.name, "role": p.role, "time": time, "started": p.started, "b": p.b, "pos": p.pos, "yaw": p.yaw, "mode": p.mode,
@@ -512,8 +508,7 @@ func recard(p: Dictionary) -> void:
 	if not p.ready: return
 	p.card_at = 0
 	var m := _card_m(p)
-	for peer in players: if players[peer].ready: Net.post(peer, m)
-	Meter.count("who", m.size(), players.size())
+	Meter.count("who", m.size(), Net.post_many(PackedInt32Array(players.keys()), m))
 
 ## The card as a message. Kept for a moment: when many join, everybody's is needed for each of them.
 func _card_m(p: Dictionary) -> PackedByteArray:
@@ -539,7 +534,7 @@ func _on_leave(peer: int) -> void:
 	var p: Dictionary = players[peer]
 	players.erase(peer)
 	if peer in multiplayer.get_peers(): Net.deliver(peer) # why they have to go is their last message
-	Net.mail.erase(peer)
+	Net.listen(peer, false)
 	if not p.ready: return
 	look_into(p, "")
 	for q in having("left"): q.left(p)

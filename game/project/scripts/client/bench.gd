@@ -237,7 +237,7 @@ static func server_report(host: Node, n: int) -> void:
 		w.poll()
 		await host.get_tree().process_frame
 	for i in 3000: s.boxes["0:%d:1:1" % i] = {"type": "furnace" if i % 3 == 0 else "chest", "slots": [null, null, null], "burn": 0.0, "prog": 0.0}
-	for i in 100: s._animals(0, 0.2)
+	for i in 100: s.part("creatures").herd(0, 0.2)
 	var t := {"animals": 0.0, "sending": 0.0, "furnaces": 0.0}
 	var bytes := 0
 	var a := Time.get_ticks_usec()
@@ -245,7 +245,7 @@ static func server_report(host: Node, n: int) -> void:
 		for q in 5:
 			a = Time.get_ticks_usec()
 			s.ticks += 1
-			s._animals(0, 0.2)
+			s.part("creatures").herd(0, 0.2)
 			t.animals += (Time.get_ticks_usec() - a) / 1000.0
 			for r in 3:
 				a = Time.get_ticks_usec()
@@ -255,6 +255,7 @@ static func server_report(host: Node, n: int) -> void:
 		for q in 2:
 			a = Time.get_ticks_usec()
 			s._slow(0.5)
+			while not s.later.is_empty(): s.later.pop_front()[1].call()
 			t.furnaces += (Time.get_ticks_usec() - a) / 1000.0
 	print("server with %d players and %d animals: per second %.1f ms animals, %.1f ms who sees what, %.1f ms slow things; %.1f KB sent to each player; memory %d MB" % [n, s.beasts[0].size(), t.animals / 10, t.sending / 10, t.furnaces / 10, bytes / 10240.0 / n, memory_mb()])
 

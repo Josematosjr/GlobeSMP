@@ -113,6 +113,14 @@ PackedInt32Array GlobeWorld::within(const PackedFloat64Array &places, double x, 
 		if (std::abs(p[i * 2 + 1] - z) < r && std::abs(around(p[i * 2] - x, width)) < r) out.push_back(i);
 	return out;
 }
+// The same, but their names (numbers of players or creatures).
+PackedInt32Array GlobeWorld::names_near(const PackedFloat64Array &places, const PackedInt32Array &names, double x, double z, double width, double r) {
+	PackedInt32Array out;
+	const double *p = places.ptr();
+	for (int i = 0, n = int(std::min(places.size() / 2, names.size())); i < n; i++)
+		if (std::abs(p[i * 2 + 1] - z) < r && std::abs(around(p[i * 2] - x, width)) < r) out.push_back(names[i]);
+	return out;
+}
 // For each of these places [x, y, z, ...] the numbers of all others within r blocks, in their order.
 Array GlobeWorld::pairs(const PackedFloat64Array &places, const PackedInt32Array &names, double width, double r) {
 	Array out;

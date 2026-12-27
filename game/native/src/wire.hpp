@@ -3,6 +3,7 @@
 #include <condition_variable>
 #include <deque>
 #include <map>
+#include <unordered_map>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -15,8 +16,8 @@ namespace globe {
 // because one of its frames takes long. The players' games use ENetMultiplayerPeer and see no difference.
 class GlobeWire : public godot::MultiplayerPeerExtension {
 	GDCLASS(GlobeWire, godot::MultiplayerPeerExtension)
-	enum Kind { MESSAGE, CAME, LEFT, KICK, DROP };
-	struct Item { Kind kind; int who = 0, channel = 0; TransferMode mode = TRANSFER_MODE_RELIABLE; godot::PackedByteArray data; godot::String at; };
+	enum Kind { MESSAGE, MAIL, CAME, LEFT, KICK, DROP };
+	struct Item { Kind kind; int who = 0, channel = 0; TransferMode mode = TRANSFER_MODE_RELIABLE; godot::PackedByteArray data; godot::String at; std::vector<godot::PackedByteArray> mail; };
 	godot::Ref<godot::ENetMultiplayerPeer> net; // only the thread touches it while it runs
 	std::thread runner;
 	std::mutex m; // of what follows
@@ -26,6 +27,7 @@ class GlobeWire : public godot::MultiplayerPeerExtension {
 	// of the game's thread
 	std::deque<Item> mine;
 	Item now;
+	std::unordered_map<int, std::vector<godot::PackedByteArray>> mail; // for whoever listens, until deliver()
 	std::map<int, godot::String> places; // who is connected, from where
 	int to = 0, channel = 0;
 	TransferMode mode = TRANSFER_MODE_RELIABLE;
@@ -38,6 +40,7 @@ class GlobeWire : public godot::MultiplayerPeerExtension {
 	void run();
 	void came(int id);
 	void left(int id);
+	static godot::PackedByteArray letter(const std::vector<godot::PackedByteArray> &mail);
 
 protected:
 	static void _bind_methods();
@@ -47,6 +50,11 @@ public:
 	int start(int port, int most, int channels, const godot::Ref<godot::TLSOptions> &secret, int patience);
 	void flush(); // what was said until now goes out at once
 	godot::String address(int id) const;
+	void listen(int id, bool does); // only those who listen are sent what post() says
+	bool post(int id, const godot::PackedByteArray &m);
+	int post_many(const godot::PackedInt32Array &ids, const godot::PackedByteArray &m); // to how many
+	void deliver(int id); // one of them, before something reliable that doesn't go through post()
+	void deliver_all();
 
 	godot::Error _get_packet(const uint8_t **buffer, int32_t *size) override;
 	godot::Error _put_packet(const uint8_t *buffer, int32_t size) override;

@@ -210,9 +210,7 @@ func _vanish(b: int, id: int) -> void:
 	if a.has("gone"): a.gone.call(id, {})
 
 func _tell(b: int, a: Dictionary, kind: String, d: Variant) -> void:
-	var to := []
-	for p in s.nearby.people(b, [a.x, a.y, a.z], 90.0): if absf(Space.wrap_dx(Data.planets[b], p.pos[0] - a.x)) < 90 and absf(p.pos[2] - a.z) < 90: to.append(p.peer)
-	s.send_to(to, kind, d)
+	s.send_to(s.nearby.peers(b, [a.x, a.y, a.z], 90.0), kind, d)
 func _bar(b: int, id: int, a: Dictionary) -> void: _tell(b, a, "boss", [id, a.kind, a.hp, a.full])
 
 # ------------------------------------------------------------------ whom they may go for
@@ -734,10 +732,9 @@ func _have(l: Array) -> Array:
 
 ## Creatures in the square of 128 blocks around a point. A huge one counts as four. LIMITS.md: at most 24.
 func _room(set_: Dictionary, pl: Dictionary, x: float, z: float) -> int:
-	var n := CROWD
-	for id in s.nearby.beasts(Data.planet_index[pl.id], [x, 0.0, z], 64.0):
-		var a: Dictionary = set_[id]
-		if absf(a.z - z) < 64 and absf(Space.wrap_dx(pl, a.x - x)) < 64: n -= 4 if Creatures.huge(_kind(a)) else 1
+	var b: int = Data.planet_index[pl.id]
+	var n: int = CROWD - s.nearby.beasts_in(b, x, z, 64.0).size()
+	for id in s.nearby.big.get(b, []): if set_.has(id) and Creatures.huge(_kind(set_[id])) and absf(set_[id].z - z) < 64 and absf(Space.wrap_dx(pl, set_[id].x - x)) < 64: n -= 3
 	return n
 
 func _count(p: Dictionary, g: String) -> int:
