@@ -12,12 +12,16 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# Signing for Windows (release/README.md). Practice signs with a throwaway certificate; without an account, real versions go out unsigned.
+# Signing for Windows (release/README.md). Practice signs with a throwaway certificate; with SIGN_ACCOUNT empty, real versions go out unsigned.
+# None of this is a secret: Azure lets in only this repository's main branch.
 env:
   SIGN_PRACTICE: ${{ github.ref != 'refs/heads/main' && '1' || '' }}
-  SIGN_ACCOUNT: ${{ github.ref == 'refs/heads/main' && vars.SIGN_ACCOUNT || '' }}
-  SIGN_PROFILE: ${{ vars.SIGN_PROFILE }}
-  SIGN_ENDPOINT: ${{ vars.SIGN_ENDPOINT }}
+  SIGN_ACCOUNT: ${{ github.ref == 'refs/heads/main' && 'globesmp2939' || '' }}
+  SIGN_PROFILE: Globe
+  AZURE_CLIENT_ID: cb1b65ac-4312-4dce-a988-c2694754fd08
+  AZURE_TENANT_ID: 09e88a1b-f18f-454b-a615-7d0a08cd3faf
+  AZURE_SUBSCRIPTION_ID: 38a2fa12-a754-45cd-81f0-e2b167e52f9a
+  SIGN_ENDPOINT: eus.codesigning.azure.net
 
 jobs:
   plan:
@@ -85,7 +89,7 @@ jobs:
       - name: Sign in to Azure
         if: env.SIGN_ACCOUNT != '' && matrix.system == 'windows'
         uses: azure/login@v3.1.0
-        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+        with: { client-id: "${{ env.AZURE_CLIENT_ID }}", tenant-id: "${{ env.AZURE_TENANT_ID }}", subscription-id: "${{ env.AZURE_SUBSCRIPTION_ID }}" }
       - env:
           ADDRESS: ${{ needs.plan.outputs.address }}
           KEY: ${{ needs.plan.outputs.key }}
@@ -143,7 +147,7 @@ jobs:
       - name: Sign in to Azure
         if: env.SIGN_ACCOUNT != ''
         uses: azure/login@v3.1.0
-        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+        with: { client-id: "${{ env.AZURE_CLIENT_ID }}", tenant-id: "${{ env.AZURE_TENANT_ID }}", subscription-id: "${{ env.AZURE_SUBSCRIPTION_ID }}" }
       - name: Sign the game for Windows
         run: |
           [ -z "$SIGN_ACCOUNT" ] || { SIGN_TOKEN=$(az account get-access-token --resource https://codesigning.azure.net --query accessToken -o tsv); echo "::add-mask::$SIGN_TOKEN"; export SIGN_TOKEN; }
