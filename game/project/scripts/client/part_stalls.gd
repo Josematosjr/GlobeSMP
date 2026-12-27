@@ -27,6 +27,13 @@ func msg(kind: String, d: Variant) -> bool:
 
 func _open() -> bool: return view != null and is_instance_valid(view) and c.menu == view
 
+func _input(e: InputEvent) -> void:
+	if not _open() or not e is InputEventKey or not e.pressed or e.echo: return
+	var k: Key = e.physical_keycode if e.physical_keycode else e.keycode
+	if k != KEY_ESCAPE and (k != KEY_E or get_viewport().gui_get_focus_owner() is LineEdit): return
+	get_viewport().set_input_as_handled()
+	c.show_menu(null)
+
 func says(t: Dictionary, _it: Dictionary) -> String: return "[key:RMB] See the stall" if t.has("x") and t.has("id") and Stall.is_one(t.id) else ""
 
 ## What a serving of the dish at this place costs, 0 when nobody asks for money.
