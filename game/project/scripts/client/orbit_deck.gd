@@ -27,6 +27,8 @@ void fragment() {
 static var _art: ImageTexture
 static var _mat: ShaderMaterial
 static var _index := {}
+const SIGNS := ["skip", "way", "world0", "world1", "world2", "world3"] ## small pictures behind the cards in the same picture
+const FIRST := 55 ## the cell of the first of them
 
 var cards := {} ## key -> {"card", "from", "to": Transform3D, "t", "arc", "glow", "dim", "lit"}
 var moving := true
@@ -50,7 +52,7 @@ func _paint() -> void:
 	var all := []
 	for card in Orbit.full(): if card not in all: all.append(card)
 	for i in all.size(): _index[all[i]] = i
-	var rows := ceili((all.size() + 1) / float(ROW))
+	var rows := ceili((FIRST + SIGNS.size()) / float(ROW))
 	_mat = ShaderMaterial.new()
 	_mat.shader = Shader.new()
 	_mat.shader.code = SHADER
@@ -63,7 +65,9 @@ func _paint() -> void:
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var on := Control.new()
 	on.draw.connect(func():
-		for i in all.size() + 1: OrbitCard.draw(on, (Vector2(i % ROW, i / ROW) + Vector2(0.5, 0.5)) * Vector2(CELL), CELL.x / OrbitCard.SIZE.x * 0.985, all[i] if i < all.size() else -1, 0.0))
+		for i in all.size() + 1: OrbitCard.draw(on, (Vector2(i % ROW, i / ROW) + Vector2(0.5, 0.5)) * Vector2(CELL), CELL.x / OrbitCard.SIZE.x * 0.985, all[i] if i < all.size() else -1, 0.0)
+		on.draw_set_transform(Vector2.ZERO)
+		for i in SIGNS.size(): OrbitCard.icon(on, SIGNS[i], (Vector2((FIRST + i) % ROW, (FIRST + i) / ROW) + Vector2(0.5, 0.5)) * Vector2(CELL), 60.0))
 	v.add_child(on)
 	get_tree().root.add_child(v)
 	await RenderingServer.frame_post_draw
@@ -74,12 +78,22 @@ func _paint() -> void:
 	_mat.set_shader_parameter("art", _art)
 	v.queue_free()
 
-## This card wants to be there. A new one starts at `from`, or stands there at once.
+## Puts one of the small pictures on a sprite, this many blocks high.
+static func picture(on: Sprite3D, what: String, size: float) -> void:
+	var i := FIRST + SIGNS.find(what)
+	on.texture = _art # is there as soon as the cards are painted
+	on.region_rect = Rect2(Vector2(i % ROW, i / ROW) * Vector2(CELL) + Vector2(0, (CELL.y - CELL.x) / 2.0), Vector2.ONE * CELL.x)
+	on.pixel_size = size / CELL.x
+
+## This card wants to be there. A new one starts at `from`, or stands there at once. One that sticks hangs on the camera:
+## it follows `to` without gliding, except on its first way there.
 func put(key: String, card: int, to: Transform3D, how := {}) -> void:
 	var q: Dictionary = cards.get(key, {})
 	if q.is_empty():
 		q = {"now": how.get("from", to), "from": how.get("from", to), "to": to, "t": -float(how.get("wait", 0.0)), "arc": float(how.get("arc", 0.0)), "glow": 0.0}
 		cards[key] = q
+		if how.get("stick", false) and not how.has("from"): q.t = 1.0
+	elif how.get("stick", false): q.to = to
 	elif not q.to.is_equal_approx(to):
 		q.from = q.now
 		q.to = to
@@ -96,6 +110,14 @@ func put(key: String, card: int, to: Transform3D, how := {}) -> void:
 func drop(key: String) -> void:
 	cards.erase(key)
 	moving = true
+## Lets a card lie higher or lower without disturbing its flight.
+func lift(key: String, y: float) -> void:
+	var by: float = y - cards[key].to.origin.y
+	if absf(by) < 0.00001: return
+	cards[key].to.origin.y += by
+	cards[key].from.origin.y += by
+	moving = true
+func rest(key: String) -> float: return maxf(0.0, 1.0 - cards[key].t) / cards[key].get("speed", 2.6) if cards.has(key) else 0.0 ## seconds until it is there
 func where(key: String) -> Transform3D: return cards[key].now if cards.has(key) else Transform3D()
 
 func step(dt: float) -> void:
@@ -104,7 +126,6 @@ func step(dt: float) -> void:
 	var i := 0
 	for k in cards:
 		var q: Dictionary = cards[k]
-		if q.stick: q.t = 1.0 # hangs on the camera
 		if q.t < 1.0:
 			q.t = minf(1.0, q.t + dt * q.speed)
 			moving = true

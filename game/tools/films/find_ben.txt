@@ -1,0 +1,30 @@
+# Ben stands on Earth and looks for Ann, who flies in space. Run by tools/test_find.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd tutorial skip
+cmd gamemode creative
+cmd tp earth 400 61500
+until abs(v.absolute(p.l)[2] - 61500) < 9 and c.playing()
+until c.friends.size() == 1 and c.friends[0][2] == 'wants'
+act friend [c.friends[0][0], true]
+until c.mates.size() == 1 and str(c.mates).contains('"b": -1')
+wait 0.5
+check Ben is on Earth :: v.body == 0 and p.veh == ''
+check from the ground, Ann in space has a sign :: not sign_of('Ann').is_empty() :: sign_of('Ann')
+check it points at the spot where Ann flies :: points_at('Ann')
+check it says how far :: sign_of('Ann').get('dist', 0) > 10000 and sign_of('Ann').get('dist', 0) < 200000 :: sign_of('Ann').get('dist')
+check it says that Ann is below the horizon :: sign_of('Ann').get('name') == 'Ann  (in space, below the horizon)' :: sign_of('Ann').get('name')
+until sign_of('Ann').get('name') == 'Ann  (in space)'
+check when Ann comes over, the sign is up in the sky :: sign_of('Ann').get('name') == 'Ann  (in space)' and sign_of('Ann').at.y > v.cam.position.y + 100 :: sign_of('Ann')
+wait 4
+cmd tp luna
+until v.body == data.planet_index.luna and c.playing()
+wait 0.5
+check from another world the sign is there as well :: not sign_of('Ann').is_empty() :: sign_of('Ann')

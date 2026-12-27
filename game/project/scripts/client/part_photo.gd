@@ -206,7 +206,7 @@ func pages() -> Array:
 
 func _page() -> Control:
 	var v := Kit.col([], 10)
-	if guide.is_empty(): v.add_child(Kit.label("Make a camera at the crafting table, hold it and press the right button. Animals, ruins, towns and wonders all belong in here. The first picture of each is worth a few credits, and a better one a few more.", 14, Kit.DIM, true))
+	if guide.is_empty(): v.add_child(Kit.keys("Make a camera at the crafting table, hold it and press [key:RMB@foot]. Animals, ruins, towns and wonders all belong in here. The first picture of each is worth a few credits, and a better one a few more.", 14, Kit.DIM, 520))
 	for world in ["earth", "oruna"]:
 		var l := Data.animals.filter(func(a): return a.get("planet", "earth") == world)
 		v.add_child(Kit.head("Animals of %s  %d / %d" % [Data.planets[Data.planet_index[world]].name, l.filter(func(a): return guide.has(a.id)).size(), l.size()], 15))

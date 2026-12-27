@@ -11,6 +11,7 @@ static func run(ok: Callable) -> void:
 	_used(ok)
 	_brands(ok)
 	_texts(ok)
+	_no_keys(ok)
 	_split(ok)
 
 static func _table(ok: Callable) -> void:
@@ -49,7 +50,7 @@ static func _used(ok: Callable) -> void:
 	for f in files + _files("res://data", ".json"):
 		var t := FileAccess.get_file_as_string(f)
 		for m in spoken.search_all(t):
-			var n := m.get_string(2)
+			var n := m.get_string(2).get_slice("@", 0) # [key:R@ship]
 			if (n not in PadArt.BUTTONS) if m.get_string(1) == "pad" else not (known.has(n.to_upper()) or n.to_upper() in FREE): bad.append("%s in %s" % [m.get_string(), f.get_file()])
 		if f.get_file() in own or f.ends_with(".json"): continue
 		for m in pressed.search_all(t):
@@ -79,6 +80,43 @@ static func _texts(ok: Callable) -> void:
 	ok.call("the chat gets words", Controls.plain("[key:F] Talk") == "Y Talk", Controls.plain("[key:F] Talk"))
 	Controls.pad = false
 	Controls.family = "xbox"
+
+## Whoever plays with a controller never reads about a key, the mouse or a click.
+static func _no_keys(ok: Callable) -> void:
+	Controls.pad = true
+	Controls.at = "ship"
+	ok.call("a key drawn by itself becomes its button", is_equal_approx(Keys.width("W", 20.0), PadArt.width("rt", 20.0)), str(Keys.width("W", 20.0)))
+	ok.call("and nothing when no button does it", Keys.width("F11", 20.0) == 0.0)
+	ok.call("the list in a vehicle knows sticks and buttons", PadHints.pictures("W S") != [] and PadHints.pictures("W S").all(func(b): return b.begins_with("pad:")), str(PadHints.pictures("W S")))
+	Controls.at = "foot"
+	ok.call("what a controller can't do isn't offered", Controls.words("[key:F] Talk   [key:F11] Whole screen") == "[pad:x] Talk", Controls.words("[key:F] Talk   [key:F11] Whole screen"))
+	Controls.at = "menu"
+	ok.call("a thing in the inventory tells the button for the hand", Controls.words("[key:RMB] throws it.", "foot") == "[pad:lt] throws it." and Controls.words("Press [key:RMB@foot].") == "Press [pad:lt].")
+	ok.call("words for the controller", Controls.words("<<Drag to turn||[pad:rs] Turn>>") == "[pad:rs] Turn")
+	Controls.at = "ship"
+	var steps: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tutorial.json")).steps
+	ok.call("the first steps say how to walk, also in a ship", Controls.words(steps[0].text).begins_with("Climb out. [pad:ls] to walk, [pad:a] to jump"), Controls.words(steps[0].text))
+	Controls.at = "menu"
+	ok.call("and how to open the inventory while it is open", Controls.words(steps[2].text).begins_with("Open your inventory with [pad:y]."), Controls.words(steps[2].text))
+	Controls.pad = false
+	ok.call("and others for the keyboard", Controls.words("<<Drag to turn||[pad:rs] Turn>> [key:RMB@foot]") == "Drag to turn [key:RMB]")
+	Controls.at = "foot"
+	var hand := RegEx.create_from_string("(?i)\\b((left|right|middle)[ -]?click\\w*|(left|right) (mouse )?button|mouse button|mouse wheel|scroll wheel|(then|to|and|or|you) (click|scroll)|wasd|space ?bar|(press|hold|tap|hit) (the )?(esc|escape|enter|shift|ctrl|tab|space|[b-z])( key)?(?![\\w'\\]]))")
+	var text := RegEx.create_from_string("\"((?:[^\"\\\\\\n]|\\\\.)*)\"")
+	var flat := RegEx.create_from_string("Kit\\.(label|head|button)\\(\"[^\"]*\\[(key|pad|kb):")
+	var bad := []
+	var n := 0
+	for f in _files("res://scripts", ".gd") + _files("res://data", ".json"):
+		if f.ends_with("test.gd") or f.contains("/bots/") or f.get_file() in ["film.gd", "bench.gd", "controls.gd", "split.gd"]: continue # in split.gd somebody chooses the keyboard
+		for line in FileAccess.get_file_as_string(f).split("\n"):
+			if line.strip_edges().begins_with("#"): continue
+			if flat.search(line): bad.append("%s: Kit.keys draws keys, not Kit.label: %s" % [f.get_file(), line.strip_edges().left(90)])
+			for m in text.search_all(line):
+				n += 1
+				var t := Controls._sub(m.get_string(1), "<<.*?>>", func(_m): return "")
+				var hit := hand.search(t) if t.contains(" ") else null
+				if hit: bad.append("%s: \"%s\" in %s" % [f.get_file(), hit.get_string(), t.left(110)])
+	ok.call("no text speaks of keys, clicks or the mouse in words", bad.is_empty() and n > 5000, "%d texts %s" % [n, "\n".join(bad)])
 
 static func _split(ok: Callable) -> void:
 	var wide := Rect2i(1920, 0, 2561, 1440)

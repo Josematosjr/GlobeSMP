@@ -244,7 +244,7 @@ func _world_button(id: String) -> Button:
 		var rr := face.custom_minimum_size.x / 2
 		if id == planet: b.draw_arc(m, rr + 3.5, 0, TAU, 40, Kit.GLOW, 2.0, true)
 		if id != ALL and c.view.body == Data.planet_index[id]: b.draw_colored_polygon(_arrow(m + Vector2(rr + 3, -rr), 0.0, 6.0), Kit.GLOW)
-		elif id != ALL and c.mates.values().any(func(q): return q.b == Data.planet_index[id]): b.draw_circle(m + Vector2(rr + 2, -rr + 2), 3.5, c.FRIEND))
+		elif c.mates.values().any(func(q): return q.b < 0 if id == ALL else q.b == Data.planet_index[id]): b.draw_circle(m + Vector2(rr + 2, -rr + 2), 3.5, c.FRIEND))
 	b.pressed.connect(func():
 		c.sfx.play("click", -14)
 		show_planet(id))
@@ -786,6 +786,9 @@ func _draw_worlds() -> void:
 	worlds.draw_circle(m, 25, Color(1.0, 0.86, 0.52), true, -1, true)
 	var over := _disc_at(Controls.mouse(self))
 	var in_space: String = Space.nearest(c.player.pos()).id if c.view.body < 0 and c.player.pos_ok else ""
+	var near := {} # world -> friends who fly in space, closest to it
+	for peer in c.mates:
+		if c.mates[peer].b < 0 and c.ents.people.get(peer, {}).has("card"): near.get_or_add(Space.nearest(c.mates[peer].pos).id, []).append(c.ents.people[peer].card.name + " (in space)")
 	for id in discs:
 		var d: Dictionary = discs[id]
 		if id == over: worlds.draw_arc(d.at, d.r + 6, 0, TAU, 48, Kit.GLOW, 2.0, true)
@@ -795,6 +798,7 @@ func _draw_worlds() -> void:
 		elif in_space == id: names.append(["You are flying near here", Kit.GLOW])
 		var friends := []
 		for peer in c.mates: if c.mates[peer].b == b and c.ents.people.get(peer, {}).has("card"): friends.append(c.ents.people[peer].card.name)
+		friends.append_array(near.get(id, []))
 		if friends: names.append([", ".join(friends.slice(0, 3)) + (" and %d more" % (friends.size() - 3) if friends.size() > 3 else ""), c.FRIEND])
 		var y: float = d.at.y + d.r + 20
 		for q in names:

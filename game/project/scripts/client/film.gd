@@ -166,6 +166,33 @@ func _ready() -> void:
 						Controls.me.pointer.choose(found[0])
 						break
 					await get_tree().process_frame
+			"push": # push Close: the mouse presses the button or key hint with these words, there where it really is
+				var hit: Control = null
+				var spot := Vector2(9, 9)
+				for i in 2: # the mouse moves first, far enough to count as a hand on it (controls.gd _really): what is there for a controller goes away
+					for w in 120:
+						if w > 5 and not c.controls.pad: break
+						var over := InputEventMouseMotion.new()
+						over.position = spot
+						over.global_position = spot
+						over.relative = Vector2(20, 0)
+						over.screen_relative = over.relative
+						Input.parse_input_event(over)
+						await get_tree().process_frame
+					hit = null
+					for n in c.find_children("*", "Control", true, false):
+						if n.is_visible_in_tree() and (n is Button and n.text.to_lower() == rest.to_lower() or n is KeyText and n.mouse_filter == Control.MOUSE_FILTER_STOP and n.text.ends_with("] " + rest)): hit = n
+					if hit: spot = hit.get_viewport().get_screen_transform() * hit.get_global_transform_with_canvas() * (hit.size / 2)
+				if hit == null: print("FAIL there is nothing to click: ", rest)
+				else:
+					for down in [true, false]:
+						var e := InputEventMouseButton.new()
+						e.button_index = MOUSE_BUTTON_LEFT
+						e.pressed = down
+						e.position = spot
+						e.global_position = e.position
+						Input.parse_input_event(e)
+						await get_tree().process_frame
 			"padno": pad_no = int(a[1]) # which controller the next lines are
 			"stick": # stick ls 0.5 -1 [seconds]: right and down are positive, stays there without a time
 				for v in [Vector2(float(a[2]), float(a[3])), Vector2.ZERO]:
@@ -272,6 +299,32 @@ func _draw_on(v: bool) -> void:
 	Engine.time_scale = 0.01 if v else 1.0 # drawing a frame takes seconds there: splashes and sparks would be over in the picture
 	RenderingServer.render_loop_enabled = v
 	RenderingServer.viewport_set_update_mode(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS if v else RenderingServer.VIEWPORT_UPDATE_DISABLED)
+
+## For films, which can't write a func of their own: the sign of somebody or something, the card of a player, one's own ship.
+func sign_of(who: String) -> Dictionary:
+	for m in c.markers(): if m.name.begins_with(who): return m
+	return {}
+func card_of(who: String) -> Dictionary:
+	for q in c.ents.people.values(): if q.get("card", {}).get("name", "") == who: return q.card
+	return {}
+func my_ship() -> String:
+	for id in c.ents.ships: if c.ents.ships[id].owner == c.my_id: return id
+	return ""
+## Flies the ship to a place in space high over a friend.
+func fly_over(who: String, high: float) -> void:
+	var m: Dictionary = c.mates[card_of(who).peer]
+	c.player.place_at(-1, Space.to_space(Data.planets[m.b], m.pos[0], high, m.pos[2], c.view.time))
+## Whether a sign lies exactly where somebody is, seen from the eye.
+func points_at(who: String) -> bool:
+	var m := sign_of(who)
+	var q: Dictionary = c.mates.get(card_of(who).get("peer", 0), {})
+	if m.is_empty() or q.is_empty(): return false
+	return (m.at - c.view.cam.position).normalized().dot((c.view.appear(q.b, q.pos).origin - c.view.cam.position).normalized()) > 0.9999
+
+## For lines of a script, which don't know "is": lies this screen over the game? shows("ShopView")
+func shows(kind: String) -> bool: return c.menu != null and c.menu.get_script() != null and c.menu.get_script().get_global_name() == kind
+func writes() -> bool: return get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
+func write_first() -> void: c.menu.find_children("*", "LineEdit", true, false)[0].grab_focus() ## the first field of the screen
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()

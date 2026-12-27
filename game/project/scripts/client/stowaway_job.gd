@@ -203,7 +203,7 @@ func paint(u: float) -> void: # over the screen of the console. The world stays 
 			var p := o + Vector2((i - 2) * 110, 0) * u
 			box(Rect2(p - Vector2(34, 74) * u, Vector2(68, 148) * u), Color("#101938"), Kit.WARM if goal[i] else Kit.LINE, 2)
 			box(Rect2(p + Vector2(-24, -64 if goal[i] else 4) * u, Vector2(48, 60) * u), Color("#FFC46B") if goal[i] else Color("#4A567A"))
-			line(str(i + 1), p + Vector2(0, 100) * u, 18, Kit.TEXT)
+			if not Controls.pad: line(str(i + 1), p + Vector2(0, 100) * u, 18, Kit.TEXT)
 			hit(Rect2(p - Vector2(34, 74) * u, Vector2(68, 148) * u), key.bind(KEY_1 + i))
 		"leak":
 			var turn := at * PI / 6

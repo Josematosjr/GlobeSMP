@@ -35,7 +35,13 @@ static func head(t: String, size := 20, c := TEXT) -> Label:
 	var l := label(t.to_upper(), size, c)
 	l.add_theme_font_override("font", wide())
 	return l
-static func keys(t: String, size := 15, c := TEXT, wrap_width := 0.0) -> KeyText: return KeyText.make(t, size, c, wrap_width)
+static func keys(t: String, size := 15, c := TEXT, wrap_width := 0.0) -> KeyText:
+	var k := KeyText.make(t, size, c, wrap_width)
+	if t.begins_with("[key:Esc]"): # "Esc Close" can be clicked too
+		k.mouse_filter = Control.MOUSE_FILTER_STOP
+		k.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		k.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: Controls.tap(KEY_ESCAPE))
+	return k
 
 static func box(c: Color, radius := 10, pad := 0, border := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

@@ -47,7 +47,7 @@ func acts() -> Dictionary: return {"jobs_open": 0, "jobs_start": 3, "jobs_end": 
 func start() -> void:
 	Jobs.start()
 	Jobs.height = func(b: int, x: float, z: float) -> float: return s.world(b).height(posmod(int(floor(x)), Data.planets[b].width), int(floor(z)))
-	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = Jobs.stop(Quests.place(o.place)) # looking at the ground takes a while the first time
+	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = _stand(o) # looking at the ground takes a while the first time
 	dice.randomize()
 	var now := int(Time.get_unix_time_from_system())
 	for id in s.ships.keys():
@@ -79,6 +79,21 @@ func _offices() -> void:
 		if not _land("office:" + o.id, st, 50.0): continue
 		settle_office(o, st)
 
+## Around here an office is put up: beside its town, or where the data says so.
+func _stand(o: Dictionary) -> Dictionary:
+	var st := Jobs.stop(Quests.place(o.place))
+	if o.has("spot"): st.merge({"x": float(o.spot[0]), "z": float(o.spot[1])}, true)
+	return st
+
+## Where the offices stand, for the marks that lead there: {id: [x, y, z]}. Until somebody was near one, about there.
+func _desks() -> Dictionary:
+	var d := {}
+	for o in Jobs.book.offices:
+		if Data.places_off.has(o.get("place", "")): continue
+		if desks.has(o.id): d[o.id] = desks[o.id].pos
+		elif stands.has(o.id): d[o.id] = [stands[o.id].x, maxf(Space.SEA, s.world(int(stands[o.id].b)).height(int(stands[o.id].x), int(stands[o.id].z))) + 1.0, stands[o.id].z]
+	return d
+
 func settle_office(o: Dictionary, st: Dictionary) -> void:
 	var pl: Dictionary = Data.planets[st.b]
 	var w: GlobeWorld = s.world(st.b)
@@ -93,6 +108,7 @@ func settle_office(o: Dictionary, st: Dictionary) -> void:
 func _open(o: Dictionary, b: int, at: Array, yaw: float, stand: Array) -> void:
 	desks[o.id] = {"b": b, "pos": at, "yaw": yaw, "stand": stand}
 	s.part("spots").add({"id": "office:" + o.id, "kind": "office", "from": name, "b": b, "x": at[0], "y": at[1], "z": at[2], "yaw": yaw, "name": o.name, "hint": "Sign on for a shift", "see": 260, "reach": NEAR - 3.0})
+	for p in s.players.values(): if p.ready: s.send(p, "jobs_desks", _desks()) # now it is known exactly
 
 func spot(p: Dictionary, o: Dictionary) -> void:
 	if o.id.begins_with("office:"): show(p, o.id.get_slice(":", 1))
@@ -921,6 +937,7 @@ func joined(p: Dictionary) -> void:
 			s.yard.bring_down(ship)
 		rest[p.id] = 8.0
 		if shift(p).trip: _show(p, shift(p).trip)
+	if Jobs.book.on: s.send(p, "jobs_desks", _desks())
 	tell(p)
 
 # ------------------------------------------------------------------ what the player sees

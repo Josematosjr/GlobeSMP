@@ -56,7 +56,8 @@ func _status() -> String:
 	return ""
 
 func _room() -> Array: return [["Z", "Walk around"]] if Deck.has(p.c.ents.ships.get(p.veh, {}).get("item", "")) else []
-func _keys() -> Array:
+## [[keys, what they do], ...] for this vehicle now. With a controller PadHints lists them.
+func keys() -> Array:
 	var game = p.c.part("games").view
 	return game.driving(_usual()) if game else _usual()
 
@@ -142,7 +143,7 @@ func _draw() -> void:
 		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP", "LOCKING ON"] or _mode.ends_with("ATMOSPHERE") or p.flight.auto.on or p.flight.auto.holding else clampf(3.5 - _mode_t, 0.0, 1.0)
 		var c := WARM if _mode in ["TERRAIN", "BOOST"] or _mode.ends_with("ATMOSPHERE") else TEXT
 		if a > 0: _word(Vector2(m.x - 200, size.y * (0.25 if in_seat else 0.2)), _mode, 17, Color(c, a), HORIZONTAL_ALIGNMENT_CENTER, 400)
-	if _hint > 0.01: _show_keys(_keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 66), _hint)
+	if _hint > 0.01 and not (Controls.pad and p.c.opt.pad_list): _show_keys(keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 66), _hint)
 
 ## The hull of a boat, and the aim of its harpoon gun: a ring that closes while the next one is loaded.
 func _boat(at: Vector2) -> void:
@@ -324,12 +325,13 @@ func _show_keys(list: Array, at: Vector2, a: float) -> void:
 	if list.is_empty(): return
 	var f := get_theme_default_font()
 	var w := 0.0
+	list = list.map(func(k): return [PadHints.pictures(k[0]), k[1]]).filter(func(k): return k[0].size())
 	for k in list:
-		for one in k[0].split(" "): w += Keys.width(one, 24.0) + 3.0
+		for one in k[0]: w += Keys.width(one, 24.0) + 3.0
 		w += f.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
 	var x := at.x - w / 2
 	draw_style_box(Kit.box(Color(BACK, BACK.a * a), 10), Rect2(x - 12, at.y - 19, w + 4, 38))
 	for k in list:
-		for one in k[0].split(" "): x += Keys.draw(self, Vector2(x, at.y - 12), one, 24.0, a) + 3.0
+		for one in k[0]: x += Keys.draw(self, Vector2(x, at.y - 12), one, 24.0, a) + 3.0
 		draw_string(f, Vector2(x + 4, at.y + 5), k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, a * 0.9))
 		x += f.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0

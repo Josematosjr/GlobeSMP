@@ -23,12 +23,12 @@ def piece(id, name, info, kind, box, color, stats, **more):
     items.append({"id": id, "info": info, "type": kind, "stats": [{"icon": i, "text": t} for i, t in stats]})
 
 
-piece("miners_bench", "Miner's Bench", "Cracks geodes, and gets more metal out of ore than a furnace. Right click with a geode or raw metal in your hand.", "Mining",
+piece("miners_bench", "Miner's Bench", "Cracks geodes, and gets more metal out of ore than a furnace. Press [key:RMB] with a geode or raw metal in your hand.", "Mining",
       [0.6, 0, 1.4, 15.4, 13.4, 14.6], "#8a6242", [("tool", "Opens geodes"), ("star", "%d raw metal and %d coal give %d ingots" % (lode["refine"]["ore"], lode["refine"]["coal"], lode["refine"]["ingots"]))],
       use="miner", hint="Miner's bench", hardness=1.0, tool="axe")
 make("miners_bench", "4 #planks,3 #stones,2 iron_ingot")
 
-items.append({"id": "rock_finder", "name": "Rock Finder", "color": "#d8a84e", "icon": "generic", "stack": 1, "durability": 320, "type": "Mining", "info": "Right click to listen into the rock. Ore close by answers with a light you can see through the stone. Better miners hear farther, and rarer things.",
+items.append({"id": "rock_finder", "name": "Rock Finder", "color": "#d8a84e", "icon": "generic", "stack": 1, "durability": 320, "type": "Mining", "info": "[key:RMB] to listen into the rock. Ore close by answers with a light you can see through the stone. Better miners hear farther, and rarer things.",
               "stats": [{"icon": "tool", "text": "Shows ore through rock"}]})
 make("rock_finder", "3 copper_ingot,1 iron_ingot,2 quartz")
 

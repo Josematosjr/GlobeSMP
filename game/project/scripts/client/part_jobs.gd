@@ -7,6 +7,8 @@ var me := {} ## what the server says about this player: points, rides, earned, t
 var shift: Dictionary: get = _shift
 var ride := TaxiRide.new()
 var office := "" ## the counter the player stands at
+var desks := {} ## office id -> [x, y, z], where its counter stands
+var seeks := "" ## the office the player asked the way to
 var last := {} ## how the last shift ended
 var screen: JobsScreen
 var starting := false ## the player has just signed on, the counter closes when the shift is there
@@ -21,6 +23,7 @@ func setup() -> void:
 func reset() -> void:
 	me = {}
 	office = ""
+	seeks = ""
 	last = {}
 	ride.reset()
 
@@ -81,8 +84,12 @@ func msg(kind: String, d: Variant) -> bool:
 				if c.ui.name_ == "office": c.ui.close()
 				c.sfx.play("chime", -4, 1.0)
 			_fresh()
+		"jobs_desks":
+			desks = d
+			if seeks and c.part("news").tracks.has("jobs:way"): show_way(Jobs.office(seeks))
 		"jobs_office":
 			office = d
+			if seeks == d: found()
 			last = {}
 			c.ui.open("office")
 		"jobs_no":
@@ -132,7 +139,7 @@ func _done(d: Dictionary) -> void:
 func offices() -> Array:
 	var out := []
 	for o in Jobs.book.offices:
-		var q: Dictionary = {"x": o.at[0], "z": o.at[2]} if o.has("at") else Quests.place(o.place)
+		var q := desk(o)
 		if q.is_empty() or Data.places_off.has(o.get("place", "")): continue
 		var here: bool = c.view.body >= 0 and Data.planets[c.view.body].id == Jobs.world(o)
 		var at: Array = c.player.pos()
@@ -140,10 +147,20 @@ func offices() -> Array:
 	out.sort_custom(func(a, b): return (a.far if a.far >= 0.0 else 1e9) < (b.far if b.far >= 0.0 else 1e9))
 	return out
 
+## Its counter, not the middle of its town: {"x", "y", "z"}
+func desk(o: Dictionary) -> Dictionary:
+	var at: Array = o.get("at", desks.get(o.id, []))
+	return Quests.place(o.get("place", "")) if at.is_empty() else {"x": at[0], "y": at[1], "z": at[2]}
+
+func found() -> void:
+	seeks = ""
+	c.part("news").track("jobs:way", {})
+
 func show_way(o: Dictionary) -> void:
-	var q: Dictionary = {"x": o.at[0], "z": o.at[2], "y": o.at[1]} if o.has("at") else Quests.place(o.place)
+	var q := desk(o)
+	seeks = o.id
 	var w := Jobs.world(o)
-	c.part("news").track("jobs:way", {"title": "Meridian office", "text": o.name + ("" if c.view.body >= 0 and Data.planets[c.view.body].id == w else ", " + Data.planets[Data.planet_index[w]].name), "icon": "taxi", "color": "#ffa63d", "mark": o.name, "seconds": 600, "at": [Data.planet_index[w], q.x, q.get("y", 96.0) + 3.0, q.z]})
+	c.part("news").track("jobs:way", {"title": "Meridian office", "text": o.name + ("" if c.view.body >= 0 and Data.planets[c.view.body].id == w else ", " + Data.planets[Data.planet_index[w]].name), "icon": "taxi", "color": "#ffa63d", "mark": o.name, "at": [Data.planet_index[w], q.x, q.get("y", 96.0) + 3.0, q.z]})
 
 func bump(n: float) -> void: Net.act("jobs_bump", [snappedf(n, 0.1)])
 

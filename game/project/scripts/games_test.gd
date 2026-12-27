@@ -10,6 +10,7 @@ static func run(ok: Callable) -> void:
 		ok.call("%s: its options can be chosen" % g.id, u.keys().all(func(k): return Games.may(g, k, u[k])) and not Games.may(g, "nonsense", 1))
 	shares(ok)
 	orbit(ok)
+	orbit_table(ok)
 	freighter(ok)
 	stowaway(ok)
 	races(ok)
@@ -69,6 +70,43 @@ static func orbit(ok: Callable) -> void:
 	o.hands[0] = [16 + 5, 32 + 7, 3, 4 * 16 + Orbit.WORMHOLE, 40]
 	ok.call("Orbit: same number, same world and the Wormhole fit, others don't", o.fits(21) and not o.fits(39) and o.fits(3) and o.fits(78))
 	ok.call("Orbit: nobody plays a card they don't have", o.play(6).is_empty() and o.play(39).is_empty())
+
+## What one sees of it: the pile, and a sign for everything a move can do.
+static func orbit_table(ok: Callable) -> void:
+	var near := INF
+	for top in 40:
+		var at := range(maxi(0, top - OrbitBoard.LEFT + 1), top + 1).map(func(n): return OrbitBoard.on_pile(n, top).origin.y)
+		for i in range(1, at.size()): near = minf(near, at[i] - at[i - 1])
+	ok.call("Orbit: every card of the pile lies above the one before", near > 0.002, str(near))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var kinds := {}
+	var missed := []
+	for game in 60:
+		var o := Orbit.new()
+		o.stack = game % 2 == 0
+		o.deal(4, 0, rng)
+		for t in 400:
+			var was := {"world": o.world, "dir": o.dir, "due": o.due, "turn": o.turn}
+			var m := o.think()
+			var ev: Array = o.play(m[0], m[1]) if m[0] >= 0 else (o.draw() if o.drew < 0 else o.pass_on())
+			if ev.any(func(e): return e[0] == "win"): break
+			var now := {"world": o.world, "dir": o.dir, "due": o.due, "turn": o.turn}
+			var l := OrbitSigns.read(ev, now, was)
+			var has := func(k: String) -> bool: return l.any(func(x): return x.k == k)
+			for x in l: kinds[x.k] = true
+			if o.world != was.world and not has.call("world"): missed.append("world")
+			if o.dir != was.dir and not has.call("way"): missed.append("way")
+			if o.due > was.due and not has.call("due"): missed.append("due")
+			if ev.any(func(e): return e[0] == "skip") != has.call("skip"): missed.append("skip")
+			var special: bool = m[0] >= 0 and Orbit.kind(m[0]) >= 10
+			var words := OrbitSigns.words(ev, now, was, func(i): return "You" if i == 0 else "P%d" % i, 0)
+			if (special or l.any(func(x): return x.k in ["world", "way", "skip"])) and words == "": missed.append("words")
+	ok.call("Orbit: a new world, a turned direction, a skip and cards to draw all have a sign", missed.is_empty() and kinds.size() == 5, "%s %s" % [missed.slice(0, 5), kinds.keys()])
+	var say := func(ev: Array, now: Dictionary) -> String: return OrbitSigns.words(ev, now, {"world": 0}, func(i): return ["You", "Pim", "Odo"][i], 0)
+	var a: String = say.call([["play", 1, 4 * 16 + Orbit.WORMHOLE]], {"world": 2, "due": 0, "turn": 2})
+	var b: String = say.call([["play", 1, Orbit.GRAVITY], ["draw", 0, 2], ["skip", 0]], {"world": 0, "due": 0, "turn": 2})
+	ok.call("Orbit: the words are right for oneself and for others", a == "Pim plays Wormhole and chooses Ashka" and b == "Pim plays Earth Gravity. You draw 2 and are skipped", "%s | %s" % [a, b])
 
 static func freighter(ok: Callable) -> void:
 	ok.call("Stowaway: every job, panel, duct and seat on the freighter can be reached", Freighter.faults().is_empty(), str(Freighter.faults()))
