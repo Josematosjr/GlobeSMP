@@ -35,7 +35,7 @@ Players can't change the address. To test another one on your own network, start
 ## Before the public can use it
 
 1. Set up a rented server with `server/setup.sh`. It also makes the real signing key. Losing that key means every player has to download the launcher again.
-2. Buy a Windows code signing certificate. Without one, Windows warns people when they open the installer.
+2. Set up signing for Windows, see `release/README.md`. Without it, Windows warns people or refuses to open the installer.
 
 The backend also serves the website (`backend/site.go`, `backend/page/`), where players download the newest published launcher, look at the worlds and ships, read the news and sign in to see their own map. It uses the launcher's own `ui/style.css`, `ui/space/`, `ui/ships/`, `ui/worlds/` and `icon.png` through `src/embed.go`, so a change there changes both. Pictures from the game are `backend/page/shots/<world>-<n>.webp` (1280x720, and `-s` at 240x135), their captions are in `backend/page/site.js`.
 
