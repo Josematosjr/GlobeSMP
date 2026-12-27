@@ -74,11 +74,12 @@ func _lobby(p: Dictionary, r: Round, a: Array) -> void:
 				r.changed = true
 				return
 		"option":
-			if a.size() > 2 and Games.may(r.game, str(a[1]), a[2]):
+			if a.size() > 2 and str(a[1]) not in r.fixed() and Games.may(r.game, str(a[1]), a[2]):
 				r.options[str(a[1])] = a[2]
+				if "stake" in r.fixed(): r.stake = 0
 				_unready(r)
 		"stake":
-			if a.size() > 1 and (a[1] is int or a[1] is float) and r.game.get("stakes", [0]).any(func(n): return int(n) == int(a[1])):
+			if a.size() > 1 and "stake" not in r.fixed() and (a[1] is int or a[1] is float) and r.game.get("stakes", [0]).any(func(n): return int(n) == int(a[1])):
 				r.stake = int(a[1])
 				_unready(r)
 		"start": begin(r, p)
@@ -155,7 +156,8 @@ func join(p: Dictionary, r: Round, show_it := false) -> void:
 		return
 	var was := r.seat(p.id)
 	if round_of(p) == r and not was.is_empty(): return
-	if r.phase != Games.LOBBY and was.is_empty():
+	var late: bool = r.phase == Games.PLAY and was.is_empty() and r.stake == 0 and r.seats.size() < r.most() and trouble(p) == "" and r.takes(p)
+	if r.phase != Games.LOBBY and was.is_empty() and not late:
 		if r.game.where == "table": s.tell(p, "They are playing already. You can watch at the table and join the next game.", "#ffd27a")
 		watch(p, r)
 		return
@@ -178,6 +180,10 @@ func join(p: Dictionary, r: Round, show_it := false) -> void:
 		tables.sit(r, p)
 	r.changed = true
 	stale = true
+	if late:
+		r.back(r.seats[-1])
+		_push(r, p)
+		r.show(p)
 	if show_it: s.send(p, "games", {"k": "show"})
 
 func watch(p: Dictionary, r: Round) -> void:
@@ -232,6 +238,11 @@ func trouble(p: Dictionary) -> String:
 	return ""
 
 func begin(r: Round, by: Dictionary) -> void:
+	if r.wait() != "":
+		s.tell(by, r.wait(), "#ffd27a")
+		r.soon = s.time + 40.0
+		return
+	r.soon = 0.0
 	for q in r.people():
 		var p := r.who(q)
 		if p.is_empty(): continue

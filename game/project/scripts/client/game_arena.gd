@@ -164,6 +164,7 @@ func _where(i: int) -> Vector3:
 	var p: Dictionary = c.ents.people.get(int(seat(i).get("peer", 0)), {})
 	return Stage.local(d.slot, p.pos) if p else Vector3(0.5, 1, 0.5)
 
+func _best_ones() -> Array: return w.won ## seats that throw their arms up at the end
 ## Somebody who plays to the crowd or has won throws the arms up.
 func _pose_all(off: bool) -> void:
 	for i in round_.get("seats", []).size():
@@ -171,7 +172,7 @@ func _pose_all(off: bool) -> void:
 		if a == null: continue
 		var t: float = c.now - salutes.get(i, -9.0)
 		var k := clampf(minf(t, Arena.SALUTE - t) * 6.0, 0.0, 1.0)
-		if not off and w.get("state", -1) == Arena.END and i in w.won: k = 1.0
+		if not off and w.get("state", -1) == Arena.END and i in _best_ones(): k = 1.0
 		if off or k <= 0.0:
 			if a.extra.has("won"): a.extra = {}
 			continue
@@ -233,17 +234,9 @@ func marks() -> Array:
 func _paint() -> void:
 	if w.is_empty(): return
 	var s := bar.size
-	var f := Kit.bold()
-	var mid := func(t: String, x: float, y: float, px: int, col: Color, font: Font = f) -> void:
-		var wide := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		bar.draw_string_outline(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
-		bar.draw_string(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
-	if w.state == Arena.INTRO and (flight() < 1.0 or stands < 0.5): # as in a film
-		var k := smoothstep(0.0, 0.12, flight()) * (1.0 - smoothstep(0.9, 1.0, flight())) if stands >= 0.5 else 1.0
-		for y in [0.0, s.y - s.y * 0.1 * k]: bar.draw_rect(Rect2(0, y, s.x, s.y * 0.1 * k), Color(0.01, 0.01, 0.015))
-		bar.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.015, 1.0 - smoothstep(0.0, 0.1, flight()) * smoothstep(0.4, 1.0, stands))) # until everything stands
-		mid.call(ground.TITLE, s.x / 2, s.y * 0.44, 58, Color(GOLD, k), Kit.wide())
-		mid.call({"ffa": "All against all", "teams": "Red against blue", "cup": "Tournament", "waves": "Together against %s" % ground.HOST}[w.mode], s.x / 2, s.y * 0.44 + 40, 21, Color(1, 1, 1, k))
+	var mid := _mid
+	if w.state == Arena.INTRO and (flight() < 1.0 or stands < 0.5):
+		_film(s, ground.TITLE, {"ffa": "All against all", "teams": "Red against blue", "cup": "Tournament", "waves": "Together against %s" % ground.HOST}[w.mode])
 		return
 	if w.state != Arena.END: _heads(s, mid)
 	var sec: float = c.view.time - w.began
@@ -255,15 +248,33 @@ func _paint() -> void:
 		elif i >= 0: mid.call(_when(i), s.x / 2, s.y - 60, 17, Kit.DIM)
 	if choosing(): _kits(s, mid)
 	if cup() and (not up(my_seat()) or w.state != Arena.FIGHT): _bracket(Vector2(28, 150))
+	_shout(s, 0.34 if w.state != Arena.END else 0.26)
+
+## Words in the middle, with an edge.
+func _mid(t: String, x: float, y: float, px: int, col: Color, font: Font = Kit.bold()) -> void:
+	var wide := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	bar.draw_string_outline(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
+	bar.draw_string(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+## While the camera flies: as in a film, with the name of the place.
+func _film(s: Vector2, big: String, small: String) -> void:
+	var k := smoothstep(0.0, 0.12, flight()) * (1.0 - smoothstep(0.9, 1.0, flight())) if stands >= 0.5 else 1.0
+	for y in [0.0, s.y - s.y * 0.1 * k]: bar.draw_rect(Rect2(0, y, s.x, s.y * 0.1 * k), Color(0.01, 0.01, 0.015))
+	bar.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.015, 1.0 - smoothstep(0.0, 0.1, flight()) * smoothstep(0.4, 1.0, stands))) # until everything stands
+	_mid(big, s.x / 2, s.y * 0.44, 58, Color(GOLD, k), Kit.wide())
+	_mid(small, s.x / 2, s.y * 0.44 + 40, 21, Color(1, 1, 1, k))
+
+## What was announced last (_say), large and only for a moment.
+func _shout(s: Vector2, high: float) -> void:
 	var t: float = c.now - title[2]
 	var long := 0.9 if str(title[0]).length() == 1 else 2.6
 	if title[0] != "" and t < long:
 		var a := clampf(minf(t * 8.0, (long - t) * 3.0), 0.0, 1.0)
 		var px := int(lerpf(96.0, 64.0, 1.0 - pow(1.0 - clampf(t * 5.0, 0.0, 1.0), 3.0)))
 		px = mini(px, int(px * s.x * 0.6 / Kit.wide().get_string_size(str(title[0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x))
-		var y := s.y * (0.34 if w.state != Arena.END else 0.26)
-		mid.call(str(title[0]).to_upper(), s.x / 2, y, px, Color(title[3], a), Kit.wide())
-		if title[1]: mid.call(title[1], s.x / 2, y + 38, 20, Color(1, 1, 1, a))
+		var y := s.y * high
+		_mid(str(title[0]).to_upper(), s.x / 2, y, px, Color(title[3], a), Kit.wide())
+		if title[1]: _mid(title[1], s.x / 2, y + 38, 20, Color(1, 1, 1, a))
 
 func _when(i: int) -> String:
 	if w.mode == "waves": return "You fight again in the next wave"

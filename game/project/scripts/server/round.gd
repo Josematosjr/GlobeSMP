@@ -21,18 +21,21 @@ var results: Array = []
 var split: Array = [] ## how this round shares the pot, [] as its entry in games.json says
 var chairs: Array = [] ## those one can sit on, for a game at a table. Each seat has its "chair". See game_seats.gd.
 var near := {} ## player id -> true: everybody close enough to see the table
+var soon := 0.0 ## until this server time it starts by itself when nothing is in the way any more, see wait()
 var changed := true ## tell everybody in it how things stand
 var stage: Stage ## its place in space, if it has one
 var rng := RandomNumberGenerator.new()
 
 # ------------------------------------------------------------------ for each game
 func begin() -> void: pass ## the countdown is over. Every seat is "in".
+func wait() -> String: return "" ## why it can't start yet, as a sentence for the host. "": it can.
 func ready_up() -> void: pass ## the countdown starts: build the stage, lend(), put people in their places
 func tick(_dt: float) -> void: pass ## five times a second while it is played
 func act(_seat: Dictionary, _what: String, _a: Array) -> void: pass ## a player of the game asks for something: Net.act("game", ["do", what, ...])
 func facts(_p: Dictionary) -> Dictionary: return {} ## everything this player may know now: at the start, for watchers, and after coming back
 func gone(_seat: Dictionary) -> void: pass ## this seat is "away" or "out" now
 func back(_seat: Dictionary) -> void: pass ## and is "in" again. facts() is sent afterwards.
+func takes(_p: Dictionary) -> bool: return false ## may somebody new come in while it is played? Then back() is called for their seat, the last one.
 func watch(_p: Dictionary) -> void: pass ## somebody starts watching: lend() them if they have to be there
 func finished() -> void: pass ## the game is over, everybody still is where they were
 func over() -> void: pass ## everybody went home
@@ -42,6 +45,9 @@ func soften(_p: Dictionary, _n: float, _why: String, _by: Dictionary) -> float: 
 func downed(_p: Dictionary, _by: Dictionary, _why: String) -> void: pass ## no health left, it is full again already. They are not sent home: move them or call out().
 func clashed(_p: Dictionary, _how: String, _o: Dictionary) -> void: pass ## what p did in a fight: hit, broken (a guard), parried, dodged. o: way, what, move
 func names() -> Array: return Games.CREW
+func side(_i: int) -> String: return "" ## on which side this seat is, for the lobby
+func title() -> String: return "" ## what this one is called, "": as its game
+func fixed() -> Array: return [] ## options (their ids) that make no sense here and are not shown in the lobby, "stake": nobody bets
 func board() -> Dictionary: return {} ## at a table: what everybody who stands around may see, no secrets
 func most() -> int: return mini(int(game.max), chairs.size()) if chairs else int(game.max) ## how many can play here
 
@@ -87,12 +93,14 @@ func unseen(p: Dictionary, on: bool) -> void: hub.unseen(p, on)
 
 ## Builds a place for this game in space, see stage.gd. It is taken away by itself when everybody has gone home.
 func raise(build: Callable) -> void:
+	site()
+	build.call(stage)
+	stage.show(s)
+func site() -> void: ## only keeps the place free: for one that is put together bit by bit. stage.show(s) when it is ready.
 	var used: Array = hub.rounds.values().filter(func(r): return r.stage).map(func(r): return r.stage.slot)
 	var n := 0
 	while n in used: n += 1
 	stage = Stage.new(n)
-	build.call(stage)
-	stage.show(s)
 func spot(p: Vector3) -> Array: return Stage.at(stage.slot, p)
 
 # ------------------------------------------------------------------ the end
@@ -101,5 +109,5 @@ func finish(ranks: Array) -> void: hub.finish(self, ranks)
 
 ## What everybody may know about this game, for the list and the lobby.
 func card() -> Dictionary:
-	return {"id": id, "game": game.id, "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "most": most(), "until": until, "at": at, "results": results, "split": split if split else game.get("split", [1.0]), "watching": watchers.size(),
-		"seats": seats.map(func(q): return {"id": q.id, "name": q.name, "bot": q.bot, "ready": q.ready, "state": q.state, "chair": q.get("chair", -1), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})}
+	return {"id": id, "game": game.id, "title": title(), "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "fixed": fixed(), "most": most(), "until": until, "at": at, "results": results, "split": split if split else game.get("split", [1.0]), "watching": watchers.size(),
+		"seats": seats.map(func(q): return {"id": q.id, "name": q.name, "side": side(seats.find(q)), "bot": q.bot, "ready": q.ready, "state": q.state, "chair": q.get("chair", -1), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})}

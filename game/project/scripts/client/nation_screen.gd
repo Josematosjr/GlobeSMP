@@ -5,8 +5,8 @@ extends RefCounted
 
 const W := 760.0 ## the page
 const H := 470.0
-const ALONE := [["join", "flag", "Nations"], ["found", "star", "Found a nation"], ["land", "map", "My land"], ["plot", "home", "My plot"], ["guard", "armor", "Defenses"]]
-const PAGES := [["over", "flag", "Overview"], ["people", "people", "People"], ["land", "map", "Territory"], ["guests", "pass", "Visitors"], ["guard", "armor", "Defenses"], ["others", "hands", "Diplomacy"], ["rules", "gear", "Settings"], ["plot", "home", "My plot"]]
+const ALONE := [["join", "flag", "Nations"], ["found", "star", "Found a nation"], ["land", "map", "My land"], ["plot", "home", "My plot"], ["guard", "armor", "Defenses"], ["forts", "games", "Fortresses"]]
+const PAGES := [["over", "flag", "Overview"], ["people", "people", "People"], ["land", "map", "Territory"], ["guests", "pass", "Visitors"], ["guard", "armor", "Defenses"], ["forts", "games", "Fortresses"], ["others", "hands", "Diplomacy"], ["rules", "gear", "Settings"], ["plot", "home", "My plot"]]
 const JOIN := {"open": "Anyone may join", "ask": "People ask, officers answer", "invite": "By invitation only"}
 const BORDER := ["Anybody may come in.", "Anybody may come in. Sensors report who does.", "Only visa holders, friends and allies may come in.", "Only citizens, diplomats and allies may come in."]
 const RELATION := {"neutral": "Neutral", "friendly": "Friendly", "allied": "Allied", "embargo": "Embargo"}
@@ -576,3 +576,38 @@ func _share(k: float) -> Control:
 static func ago(t: int) -> String:
 	var m := int((Time.get_unix_time_from_system() - t) / 60.0)
 	return "just now" if m < 1 else "%d min ago" % m if m < 60 else "%d h ago" % (m / 60) if m < 2880 else "%d days ago" % (m / 1440)
+
+# ------------------------------------------------------------------ fortresses, server/part_fort.gd
+func _page_forts(v: VBoxContainer) -> void:
+	v.add_child(_head("Fortresses", "A nation raises a war banner on its land, others may storm it. They fight over a copy with lent weapons: nobody loses land, blocks or belongings."))
+	var n := nation()
+	var ask := func(a: Array) -> void: Net.act("fort", a)
+	var list := Kit.col([], 6)
+	if n.has("fort"):
+		list.add_child(_part("Your fortress"))
+		var war: Dictionary = n.get("war", {})
+		var more := Fort.left(war)
+		list.add_child(Kit.row([_tile(Glyph.tex("armor"), str(int(war.get("held", 0))), "sieges held"), _tile(Glyph.tex("flag"), str(int(war.get("taken", 0))), "fortresses taken"), _tile(Glyph.tex("star"), Fort.title(war), "%d more for the next name" % more if more else "there is no higher name")], 8))
+		var row := [Kit.icon(Crest.tex_of(n), 38), _twins(n.name, "Open to challenges" if n.fort.get("open", true) else "Takes no challenges"), Kit.space()]
+		if can("claim"): row.append(Kit.button("Close it" if n.fort.get("open", true) else "Open it", func(): ask.call(["open", not n.fort.get("open", true)])))
+		row.append(Kit.button("Drill against raiders", func(): ask.call(["drill"]), true))
+		list.add_child(_line(row))
+		var won := Kit.row([], 8)
+		for q in war.get("prizes", []): if int(q.until) > Time.get_unix_time_from_system(): won.add_child(Kit.row([Kit.icon(Crest.tex(int(q.emblem.shape), int(q.emblem.a), int(q.emblem.b)), 24), Kit.label("%s, %s" % [q.name, when(int(q.until))], 13, Kit.DIM)], 6))
+		if won.get_child_count(): list.add_child(Kit.row([Kit.label("Won crests on your banner:", 13, Kit.DIM), won], 10))
+	elif not n.is_empty(): list.add_child(_line([Kit.icon(Glyph.tex("flag"), 26), _twins("Your nation has no fortress yet", "Make a War Banner at a crafting table and raise it on your nation's land.")]))
+	list.add_child(_part("To storm"))
+	list.add_child(_line([Kit.icon(Crest.tex(Fort.KEEP_CREST.shape, Fort.KEEP_CREST.a, Fort.KEEP_CREST.b), 38), _twins(Fort.KEEP, "Belongs to nobody. Alone or together against its guards, or in two teams."), Kit.space(), Kit.button("Play", func(): ask.call(["keep"]), true)]))
+	var all: Array = c.nations.values().filter(func(o): return o.has("fort") and o.id != n.get("id", ""))
+	all.sort_custom(func(a, b): return Fort.worth(a.get("war", {})) > Fort.worth(b.get("war", {})))
+	for o in all:
+		var war: Dictionary = o.get("war", {})
+		var here: int = c.ents.people.values().filter(func(q): return q.has("card") and q.card.get("nation", "") == o.id).size()
+		var r := [Kit.icon(Crest.tex_of(o), 38), _twins("%s  [%s]" % [o.name, o.tag], "%s, %d held, %d taken. %s" % [Fort.title(war), int(war.get("held", 0)), int(war.get("taken", 0)), "%d online to defend it" % here if here else "Only guards are there now"]), Kit.space()]
+		if o.fort.get("open", true): r.append(Kit.button("Challenge", func(): ask.call(["challenge", o.id]), true))
+		else: r.append(Kit.label("Takes no challenges", 14, Kit.DIM))
+		list.add_child(_line(r))
+	if all.is_empty(): list.add_child(Kit.label("No other nation has a fortress yet.", 14, Kit.DIM))
+	v.add_child(Kit.scroll(list, W, H - 90))
+
+func _twins(big: String, small: String) -> VBoxContainer: return Kit.col([Kit.label(big, 16), Kit.label(small, 13, Kit.DIM)], 0)
