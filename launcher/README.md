@@ -17,6 +17,8 @@ What players download: it signs them in, installs and updates the game, shows ne
 
     npm run build
 
+On Linux, `linux/shortcut.sh` fetches the launcher into `~/Applications` and puts Globe into the app menu with its icon.
+
 Building the Windows installer on Linux needs Wine with its 32-bit part. Before building, set `src/config.json`:
 
 - `backendUrl`: where the backend is hosted. It must be https unless it is your own PC or home network.
