@@ -48,8 +48,22 @@ func _find() -> String:
 	if c.view.body < 0 or c.player.veh != "" or c.state != "play" or c.hide_ui: return ""
 	for s in c.ents.ships.values():
 		if s.owner != c.my_id or s.b != c.view.body or s.pilot != 0 or s.has("ferry") or s.has("lent") or not s.node.visible: continue
-		if (s.node.position as Vector3).distance_to(c.player.l) < FAR and not Refit.yard(s).is_empty(): return s.id
+		if (s.node.position as Vector3).distance_to(c.player.l) < FAR and not Refit.yard(s).is_empty() and (card != null and s.id == id or _seen(s)): return s.id
 	return ""
+
+## Is some of the ship in sight, so its labels don't show through a hill or a wall?
+var _sight := {} ## ship -> [seen, when to look again]
+func _seen(s: Dictionary) -> bool:
+	var was: Array = _sight.get(s.id, [false, 0.0])
+	if c.now < was[1]: return was[0]
+	var from: Vector3 = c.view.cam.position
+	var o := Ships.spec(s.item)
+	var on := false
+	for p: Vector3 in [Vector3(0, o.high * 0.6, 0), Vector3(0, o.high * 0.5, -o.long * 0.6), Vector3(0, o.high * 0.7, o.long * 0.6)]:
+		var go: Vector3 = s.node.transform * p - from
+		on = on or go.length() < 2.0 or Arms.wall(c.view.here(), c.view.ox, c.view.oz, from, go.normalized(), go.length()).is_empty()
+	_sight = {s.id: [on, c.now + 0.25]}
+	return on
 
 func step(dt: float) -> void:
 	var now := _find()
