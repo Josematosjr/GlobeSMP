@@ -14,6 +14,7 @@ var fires := MultiMeshInstance3D.new()
 var gifts := {} ## number -> node
 var joy := 0.0 ## how loud they are now; it calms down by itself
 var wave := -1.0
+var thrown := Vector2(27.0, 9.0) ## how far out and how high the hands are that throw something in
 
 func _init() -> void:
 	_people()
@@ -149,12 +150,16 @@ func _flames(n: int) -> MultiMesh:
 	mm.instance_count = n
 	return mm
 
+func _bowls() -> Array: ## where fires burn all the time: [place, size]
+	var out := []
+	for i in 16: out.append([Arena.toward(TAU * (i + 0.5) / 16.0, Arena.FLOOR + 0.55, Arena.WALL + 3.0), 1.5]) # over the lamps on the wall
+	for i in 8: out.append([Arena.toward(TAU * (i + 0.5) / 8.0, 37.9, Arena.TOP + 1.0), 3.0])
+	return out
+
 func _fires() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/flame.gdshader")
-	var bowls := []
-	for i in 16: bowls.append([Arena.toward(TAU * (i + 0.5) / 16.0, Arena.FLOOR + 0.55, Arena.WALL + 3.0), 1.5]) # over the lamps on the wall
-	for i in 8: bowls.append([Arena.toward(TAU * (i + 0.5) / 8.0, 37.9, Arena.TOP + 1.0), 3.0])
+	var bowls := _bowls()
 	fires.multimesh = _flames(bowls.size())
 	for i in bowls.size():
 		fires.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * bowls[i][1]), bowls[i][0]))
@@ -174,30 +179,34 @@ func close_in(r: float) -> void: ## the ring of fire at this distance, 0: none
 
 # ------------------------------------------------------------------ gifts
 const GIFT := {"health": ["#E5484D", "Health"], "strength": ["#58C6FF", "Strength"], "grenade": ["#7BC86C", "A grenade"], "smoke": ["#C9CEDA", "A smoke bomb"]}
+func about(what: String) -> Array: return GIFT[what] ## colour, name
 func gift(n: int, g: Array) -> void:
 	if gifts.has(n): return
 	var box := MeshInstance3D.new()
-	var col := Color(GIFT[g[1]][0])
+	var col := Color(about(g[1])[0])
 	box.mesh = StowawayProps._mesh([
 		[StowawayProps.mat(Color("#8A5A34")), [[Vector3(0, 0.26, 0), Vector3(0.72, 0.5, 0.56)]]],
 		[StowawayProps.mat(Color("#E3B04B")), [[Vector3(0, 0.53, 0), Vector3(0.8, 0.1, 0.64)], [Vector3(0, 0.05, 0), Vector3(0.8, 0.1, 0.64)], [Vector3(-0.3, 0.3, 0), Vector3(0.08, 0.5, 0.62)], [Vector3(0.3, 0.3, 0), Vector3(0.08, 0.5, 0.62)]]],
 		[StowawayProps.mat(col, true), [[Vector3(0, 0.34, 0.3), Vector3(0.22, 0.22, 0.06)], [Vector3(0, 0.34, -0.3), Vector3(0.22, 0.22, 0.06)]]]])
-	var beam := MeshInstance3D.new() # seen from everywhere
+	box.add_child(_beam(col, 7.0))
+	box.set_meta("g", g)
+	add_child(box)
+	gifts[n] = box
+
+func _beam(col: Color, high: float) -> MeshInstance3D: # seen from everywhere
+	var beam := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 0.16
 	c.bottom_radius = 0.16
-	c.height = 7.0
+	c.height = high
 	c.radial_segments = 8
 	c.cap_top = false
 	c.cap_bottom = false
 	c.material = StowawayProps.mat(Color(col, 0.28), true)
 	beam.mesh = c
-	beam.position.y = 3.6
+	beam.position.y = high * 0.5 + 0.1
 	beam.name = "beam"
-	box.add_child(beam)
-	box.set_meta("g", g)
-	add_child(box)
-	gifts[n] = box
+	return beam
 
 func taken(n: int) -> void:
 	if gifts.has(n): gifts[n].queue_free()
@@ -207,7 +216,7 @@ func fly(time: float) -> void: ## from the seats down to the sand
 	for n in gifts:
 		var g: Array = gifts[n].get_meta("g")
 		var k := clampf((time - (float(g[2]) - 14.0)) / 1.2, 0.0, 1.0)
-		var from := (g[0] as Vector3 - Vector3(0.5, 0, 0.5)).normalized() * 27.0 + Vector3(0.5, 9.0, 0.5)
+		var from := (g[0] as Vector3 - Vector3(0.5, 0, 0.5)).normalized() * thrown.x + Vector3(0.5, thrown.y, 0.5)
 		gifts[n].position = from.lerp(g[0], k) + Vector3(0, sin(k * PI) * 5.0, 0)
 		gifts[n].rotation = Vector3((1.0 - k) * 9.0, time * 0.8, 0)
 		gifts[n].get_node("beam").visible = k >= 1.0

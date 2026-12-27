@@ -13,6 +13,7 @@ static func run(ok: Callable) -> void:
 	ok.call("there are enough waves for the longest match", W.WAVES.size() >= W.LONG.values().max())
 	_cups(ok)
 	_ranks(ok)
+	_pit(ok)
 	var st := Stage.new(1)
 	Arena.raise(st)
 	var n := 0
@@ -40,6 +41,26 @@ static func run(ok: Callable) -> void:
 	for k in st.cols: for ix in st.cols[k]: if w.get_block(k.x * 32 + (ix & 31), ix >> 10, k.y * 32 + ((ix >> 5) & 31)) != 0: left += 1
 	ok.call("it is put up and cleared away at once", most < 400000, "%d ms at most" % (most / 1000))
 	ok.call("and nothing of it stays", left == 0, "%d blocks" % left)
+
+## The other place for the same match.
+static func _pit(ok: Callable) -> void:
+	var st := Stage.new(1)
+	Pit.raise(st)
+	var n := 0
+	for k in st.cols: n += st.cols[k].size()
+	ok.call("the Pit is small enough to send", n < 30000, "%d blocks in %d columns" % [n, st.cols.size()])
+	var bad := []
+	for many in range(2, 7): for i in many: if not _free(st, Pit.start(i, many)) or Pit.outside(Pit.start(i, many)): bad.append(Pit.start(i, many))
+	for i in 4: if not _free(st, Pit.gate(i)): bad.append(Pit.gate(i))
+	ok.call("everybody begins on free ground there too", bad.is_empty(), str(bad))
+	for e in Pit.seats(): if not _seat(st, e[0]): bad.append(e)
+	ok.call("and all who look on sit on something", bad.is_empty() and Pit.seats().size() > 200, "%d of %d don't, %s" % [bad.size(), Pit.seats().size(), str(bad.slice(0, 3))])
+	for i in 10: if st.block(floori(Pit.watch(i).x), floori(Pit.watch(i).y), floori(Pit.watch(i).z)) != 0: bad.append(Pit.watch(i))
+	ok.call("whoever watches is not in a wall", bad.is_empty(), str(bad))
+	ok.call("everything that is thrown in exists and lasts a while, not for ever", Pit.THINGS.keys().all(func(id): return Data.items.has(id) and Pit.THINGS[id] <= 6))
+	var W: GDScript = load("res://scripts/server/round_pit.gd")
+	ok.call("the house has enough people", W.HOUSE.size() >= W.LONG.values().max() and W.HOUSE.all(func(l): return l.all(func(e): return Data.animal_by_id.has(e[0]))))
+static func _seat(st: Stage, p: Vector3) -> bool: return st.block(floori(p.x), floori(p.y - 0.5), floori(p.z)) > 0 and st.block(floori(p.x), floori(p.y + 0.5), floori(p.z)) == 0
 
 static func _cups(ok: Callable) -> void:
 	var rng := RandomNumberGenerator.new()

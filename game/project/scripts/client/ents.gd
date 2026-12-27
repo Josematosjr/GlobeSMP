@@ -134,7 +134,7 @@ func states(d: Array) -> void: # time, players, animals
 	for a in d[2]:
 		var x: Dictionary = beasts.get(a[0], {})
 		if x.is_empty():
-			x = {"node": Beast.new(a[1], a[0]), "wait": 0.0, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "sp": 0.0, "hurt": 0.0}
+			x = {"node": Beast.make(a[1], a[0]), "wait": 0.0, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "sp": 0.0, "hurt": 0.0}
 			x.node.visible = false
 			x.node.on_step = _dust.bind(x)
 			add_child(x.node)
@@ -147,6 +147,7 @@ func states(d: Array) -> void: # time, players, animals
 			if x.node.visible: pops.star(x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0), clampf(float(big[1]) * 0.26, 0.2, 0.45))
 		x.hurt = a[6]
 		x.look = int(a[7]) if a.size() > 7 else 0 # see Beast: shorn, eating, young
+		if a.size() > 11 and x.node is PersonBeast: x.node.arms(a[8], a[9], a[10], a[11])
 		x.b = view.body
 		x.seen = c.now
 
@@ -224,7 +225,8 @@ func _seated(peer: int, p: Dictionary, dt: float) -> void:
 ## Somebody took a bite.
 func _crumbs(at: Vector3, id: String) -> void: if id != "": view.bits.pop(at, Meal.color(id), 6, "bite")
 
-const FAR := 40.0 ## animals beyond this many blocks throw no shadow and move in fewer steps
+const FAR := 40.0 ## animals beyond this many blocks have a plain shape, throw no shadow and move in fewer steps
+const FAR_LOW := 22.0 ## the same on Low. Nothing is ever left out: whoever strikes must be seen
 func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	var n: Beast = a.node
 	if a.has("fall"): # just killed: it tips over
@@ -246,8 +248,10 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	a.yaw = yaw
 	a.climb = lerpf(a.get("climb", 0.0), go.y, 0.1)
 	n.transform = view.appear(a.b, a.pos) * Transform3D(Basis(Vector3.UP, a.yaw), Vector3.ZERO)
+	if n is PersonBeast: n.step_v = n.step_v.lerp(go.rotated(Vector3.UP, -a.yaw) * Vector3(-1, 1, -1), 1.0 - exp(-10.0 * dt)) # they also walk sideways
 	var off := n.position.distance_squared_to(eye)
-	if n.far != (off > FAR * FAR): n.set_far(not n.far)
+	var most := FAR if view.shadows else FAR_LOW
+	if n.far != (off > most * most): n.set_far(not n.far)
 	a.wait += dt
 	if (off > 400.0 and (frame + id) % 2) or (n.far and (frame + id) % 4): return
 	var see: Variant = null # animals close by look at us now and then
@@ -256,6 +260,11 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 		see = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 	n.move(minf(a.wait, 0.2), a.sp, a.spin, see, clampf(atan2(a.climb, maxf(a.sp, 0.8)), -0.6, 0.6))
 	a.wait = 0.0
+
+## The Avatar of a player or of a creature with a person's body, or null.
+static func person(x: Dictionary) -> Avatar:
+	var n = x.get("node")
+	return n.man if n is PersonBeast else n as Avatar
 
 ## In the middle of a jump: the way is known, so it is as smooth as the screen. See part_creatures.gd.
 func _fly(a: Dictionary, was: Array, dt: float) -> void:
