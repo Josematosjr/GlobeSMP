@@ -1,5 +1,5 @@
 extends ServerPart
-## Ships in a fight and in the shipyard: blasters, shield and hull, and what is built in. The numbers are in
+## Ships and boats in a fight and in the shipyard: blasters, shield and hull, and what is built in. The numbers are in
 ## data/space.json, the rules both sides share in scripts/refit.gd. A ship is never lost: when its hull gives in, the
 ## people aboard wake up at home, and the ship lands by itself or is towed to the station.
 
@@ -13,9 +13,10 @@ var hushed := {} ## player id -> when they were told that nobody shoots here
 var yards: Yards ## where ships are worked on
 
 func start() -> void: yards = Yards.new(s)
-func acts() -> Dictionary: return {"space_fire": 4, "space_yard": 2}
+func acts() -> Dictionary: return {"boat_fire": 3, "space_fire": 4, "space_yard": 2}
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	if kind == "space_fire": fire(p, a)
+	elif kind == "boat_fire": harpoon(p, a)
 	elif kind == "space_yard": yards.act(p, a)
 
 func _fight() -> ServerPart: return s.part("combat")
@@ -52,6 +53,63 @@ func fire(p: Dictionary, a: Array) -> void:
 	var kind := Refit.shot(p.b)
 	var k := Arms.shot(kind)
 	_fight().shoot(p.b, [float(a[1][0]), float(a[1][1]), float(a[1][2])], dir * float(k.speed) + drift, kind, {"player": p.id}, {"n": a[0], "hit": float(k.hit) * g.hit, "drift": drift})
+
+# ------------------------------------------------------------------ boats
+## Is this player in a boat that swims? Then what lives in the sea may go for it, and the hull takes what they would.
+func afloat(p: Dictionary) -> bool:
+	if p.veh == "" or p.b < 0: return false
+	var v: Dictionary = s.ships.get(p.veh, {})
+	return not v.is_empty() and Refit.is_boat(v.item) and Data.watery(s.world(p.b).get_block(posmod(int(floor(p.pos[0])), Data.planets[p.b].width), int(floor(p.pos[1] - 0.35)), int(floor(p.pos[2]))))
+
+## The gun on the bow. a: the player's count, where it starts [x, y, z], direction
+func harpoon(p: Dictionary, a: Array) -> void:
+	var v: Dictionary = s.ships.get(p.veh, {})
+	if v.is_empty() or v.pilot != p.peer or p.b < 0 or not (a[0] is int and _point(a[1]) and a[2] is Vector3 and a[2].is_finite()): return
+	var g := Refit.harpoon(v)
+	if g.is_empty() or _fight().has(p, "jam") or not afloat(p): return
+	if _off(p.b, p.pos, a[1]).length() > 14.0: return
+	var dir: Vector3 = a[2].normalized()
+	var nose := Quaternion(v.q[0], v.q[1], v.q[2], v.q[3]).normalized() * Vector3.FORWARD
+	if absf(Vector2(nose.x, nose.z).angle_to(Vector2(dir.x, dir.z))) > deg_to_rad(float(Refit.boats().arc) + 12.0): return
+	var h: Dictionary = hot.get_or_add(v.id, {"heat": 0.0, "at": s.time, "next": 0.0, "stuck": false})
+	if s.time < h.next - 0.15: return
+	h.next = maxf(h.next, s.time - 0.15) + g.gap
+	_fight().shoot(p.b, [float(a[1][0]), float(a[1][1]), float(a[1][2])], dir * float(Arms.shot("harpoon").speed), "harpoon", {"player": p.id}, {"n": a[0], "hit": g.hit})
+
+## What would hurt somebody in a boat hits the boat, once for everybody in it.
+func soften(p: Dictionary, n: float, why: String, by: Dictionary) -> float:
+	if why in ["hunger", "air", "void", "fall", "poison", "ship"] or not afloat(p): return n
+	var v: Dictionary = s.ships[p.veh]
+	if v.pilot == p.peer: harm(v, n, by)
+	return 0.0
+
+## Its hull gave in: everybody swims, and the boat is back at its dock, where it mends.
+func _sink(v: Dictionary) -> void:
+	var at: Array = v.pos.duplicate()
+	var b: int = v.b
+	var aboard: Array = ([v.pilot] + v.crew).filter(func(q): return s.players.has(q)).map(func(q): return s.players[q])
+	var n := 0
+	for p in aboard:
+		n += 1
+		s.teleport(p, b, [fposmod(at[0] + cos(n * 2.1) * 1.6, float(Data.planets[b].width)), at[1] + 0.2, at[2] + sin(n * 2.1) * 1.6])
+		s.tell(p, "The %s sank. Nothing is lost: it is pulled back to its dock and mends there." % Data.item_name(v.item), "#ffd27a")
+	for q in s.players.values(): if q.ready and q.b == b and _off(b, at, q.pos).length() < 200.0: s.send(q, "boat_sunk", at)
+	v.dent = float(Refit.boats().sunk)
+	worn.erase(v.id)
+	s.part("garage").tow(v)
+	s.mark("ship", v.id)
+	s.broadcast("ship", v)
+
+## At its dock a boat gets sound again by itself.
+func _mend(v: Dictionary, dt: float) -> void:
+	if v.pilot != 0 or not Refit.docked(v): return
+	var was := float(v.dent)
+	var now := maxf(0.0, was - dt / float(Refit.boats().mend))
+	v.dent = now
+	if now <= 0.0: v.erase("dent")
+	elif int(now * 20.0) == int(was * 20.0): return
+	s.mark("ship", v.id)
+	s.broadcast("ship", v)
 
 func _off(b: int, from: Array, to: Array) -> Vector3:
 	return Vector3(Space.wrap_dx(Data.planets[b], to[0] - from[0]) if b >= 0 else to[0] - from[0], to[1] - from[1], to[2] - from[2])
@@ -123,11 +181,12 @@ func harm(ship: Dictionary, n: float, by := {}) -> void:
 
 ## how: 0 it only comes back, 1 the shield took it, 2 the hull did
 func _tell(ship: Dictionary, w: Dictionary, how: int) -> void:
-	var d := [ship.id, clampf(w.hull / Refit.hull(ship), 0, 1), clampf(w.shield / Refit.shield(ship), 0, 1), how]
+	var d := [ship.id, clampf(w.hull / Refit.hull(ship), 0, 1), clampf(w.shield / maxf(1.0, Refit.shield(ship)), 0, 1), how]
 	for p in s.players.values():
 		if p.ready and (p.veh == ship.id or how > 0 and p.b == ship.b and _off(ship.b, ship.pos, p.pos).length() < 3000.0): s.send(p, "space_hull", d)
 
 func _wreck(ship: Dictionary, by: Dictionary) -> void:
+	if Refit.is_boat(ship.item): return _sink(ship)
 	var aboard: Array = ([ship.pilot] + ship.crew).filter(func(q): return s.players.has(q)).map(func(q): return s.players[q])
 	worn[ship.id].merge({"hull": sound(ship) * 0.4, "shield": 0.0}, true)
 	_fight().boom_at(ship.b, ship.pos.duplicate(), 9.0, 0.0, "plasma", by)
@@ -149,7 +208,10 @@ func step(dt: float) -> void:
 
 func slow(dt: float) -> void:
 	yards.tick(dt)
-	for ship in s.ships.values(): if Ships.is_ship(ship.item) and (ship.pilot != 0 or ship.has("fuel")): _burn(ship, dt)
+	for ship in s.ships.values():
+		if Ships.is_ship(ship.item):
+			if ship.pilot != 0 or ship.has("fuel"): _burn(ship, dt)
+		elif ship.has("dent") and Refit.is_boat(ship.item): _mend(ship, dt)
 	for id in worn.keys():
 		var ship: Dictionary = s.ships.get(id, {})
 		if ship.is_empty():

@@ -352,7 +352,7 @@ func _flight(p: Player) -> String:
 	var s := "%d m/s" % absf(p.speed) if absf(p.speed) < 3000 else "%.1f km/s" % (absf(p.speed) / 1000.0)
 	var up := ""
 	if kind == "ship" and c.view.body >= 0 and not Space.flat(Data.planets[c.view.body]): up = "     altitude " + dist_text(maxf(0, p.l.y - Space.SEA))
-	var keys := {"ship": "[pad:ls] Steer   [key:W] Fly   [key:Shift] Boost   [key:R] Cruise   [key:S] Brake   [key:Space][key:C] Up and down   [key:F] Land", "rover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:F] Get out", "hover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:Shift] Faster   [key:F] Get out", "submersible": "[pad:ls] Steer   [key:W] Go   [key:Space][key:C] Up and down   [key:F] Get out"}.get(kind, "") as String
+	var keys := {"ship": "[pad:ls] Steer   [key:W] Fly   [key:Shift] Boost   [key:R] Cruise   [key:S] Brake   [key:Space][key:C] Up and down   [key:F] Land", "rover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:F] Get out", "hover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:Shift] Faster   [key:F] Get out", "boat": "[key:W][key:A][key:S][key:D] Drive   [key:Shift] Faster   [key:F] Get out", "submersible": "[pad:ls] Steer   [key:W] Go   [key:Space][key:C] Up and down   [key:F] Get out"}.get(kind, "") as String
 	if not p.pilot: keys = "Passenger   [key:F] Get out"
 	return s + ("  cruise" if p.cruise else "") + up + "\n" + (keys if c.now - c.boarded < 25 else "")
 

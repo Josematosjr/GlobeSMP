@@ -1,0 +1,3 @@
+{"about": "The boat (client/part_boat.gd), see controls.json for the columns", "controls": [
+{"when": "drive", "key": "LMB", "pad": "rb", "name": "Shoot the harpoon"}
+]}

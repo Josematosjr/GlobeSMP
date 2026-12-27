@@ -15,7 +15,7 @@ static func kind(id: String) -> String:
 	var it := Data.item(id)
 	if it.has("type"): return it.type
 	if it.has("tool"): return "Weapon" if it.tool == "sword" else "Tool"
-	if it.has("vehicle"): return {"ship": "Spaceship", "rover": "Land vehicle", "submersible": "Boat"}.get(it.vehicle.get("kind", ""), "Vehicle")
+	if it.has("vehicle"): return {"ship": "Spaceship", "rover": "Land vehicle", "submersible": "Boat", "boat": "Boat"}.get(it.vehicle.get("kind", ""), "Vehicle")
 	if it.has("slot"): return {"head": "Worn on the head", "body": "Worn on the body", "back": "Worn on the back"}.get(it.slot, "Worn")
 	if float(it.get("food", 0)) > 0: return "Food"
 	if it.has("block"):

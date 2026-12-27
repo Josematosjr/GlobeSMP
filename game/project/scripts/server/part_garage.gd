@@ -1,7 +1,7 @@
 extends ServerPart
 ## Vehicle pads and landing pads.
 ##
-## Setting down a rover, a hovercraft or a submarine also builds its pad (a dock for the submarine). The vehicle can
+## Setting down a rover, a hovercraft, a submarine or a boat also builds its pad (a dock for those that swim). The vehicle can
 ## be left anywhere. It is put away when its owner leaves the game and is back where it stood when they return; at the
 ## pad the owner can bring it back. A landing pad is where a called ship lands when it is close enough.
 ##
@@ -33,13 +33,31 @@ func joined(p: Dictionary) -> void:
 	s.send(p, "pads", pads)
 	for v in s.ships.values(): if v.owner == p.id: _wake(v)
 
-func slow(_dt: float) -> void:
+func slow(dt: float) -> void:
+	_clear_yards(dt)
 	for v in s.ships.values():
 		if Ships.is_ship(v.item) or v.pilot != 0 or not v.crew.is_empty(): continue
 		if _here(v.owner): _wake(v)
 		else: _put_away(v)
 
 func _here(owner: String) -> bool: return s.by_id.has(owner) and s.by_id[owner].ready
+
+var _alone := {} ## ship in the yard of a town -> seconds without its owner in that town
+const ALONE := 40.0
+## A yard is for everybody: a ship whose owner left the town flies to open ground outside and waits there.
+func _clear_yards(dt: float) -> void:
+	for ship in s.ships.values():
+		if ship.b < 0 or not Ships.is_ship(ship.item) or s.yard.used(ship) or s.yard.busy(ship.id): continue
+		for y in Pads.yards(ship.b):
+			if _off(y, ship.pos) > 6.0: continue
+			var own: Dictionary = s.by_id.get(ship.owner, {})
+			if own and own.ready and own.b == ship.b and Towns.at(own.b, own.pos[0], own.pos[2], 40.0) == y.town:
+				_alone.erase(ship.id)
+				continue
+			_alone[ship.id] = _alone.get(ship.id, 0.0) + dt
+			if _alone[ship.id] < ALONE: continue
+			_alone.erase(ship.id)
+			s.yard.make_room(ship, y.pos)
 
 ## The owner left: the vehicle waits outside the world, in the same place.
 func _put_away(v: Dictionary) -> void:
@@ -65,7 +83,7 @@ func place(p: Dictionary, item: String) -> void:
 	if pl.kind == "belt":
 		s.tell(p, "The %s needs solid ground and more weight than an asteroid gives." % name_, "#ffd27a")
 		return
-	var wet: bool = Data.item(item).vehicle.kind == "submersible"
+	var wet := Pads.WET.has(item)
 	var pad := _water(p, item) if wet else _ground(p, item)
 	if pad.has("why"):
 		s.tell(p, pad.why, "#ffd27a")
@@ -77,6 +95,8 @@ func place(p: Dictionary, item: String) -> void:
 	cargo.resize(int(Data.item(item).vehicle.get("cargo", 9)))
 	var q := Quaternion(Vector3.UP, pad.yaw)
 	s.ships[id] = {"id": id, "item": item, "owner": p.id, "owner_name": p.name, "b": p.b, "pos": _stand(pad), "q": [q.x, q.y, q.z, q.w], "cargo": cargo, "pilot": 0, "crew": [], "home": pad.id}
+	if wet: s.ships[id].dock = pad.pos.duplicate()
+	s.part("space").unpacked(p, s.ships[id])
 	Game.take_slot(p.inv, p.slot, 1)
 	p.inv_dirty = true
 	s.mark("ship", id)
@@ -107,7 +127,7 @@ func _add(p: Dictionary, pad: Dictionary) -> void:
 	s.broadcast("pad", pad)
 
 func _under(pad: Dictionary) -> Vector3i: return Vector3i(int(floor(pad.pos[0])), int(round(pad.pos[1])) - 1, int(floor(pad.pos[2])))
-func _stand(pad: Dictionary) -> Array: return [pad.pos[0], pad.pos[1] + (0.05 if pad.cells.size() else -1.3), pad.pos[2]]
+func _stand(pad: Dictionary) -> Array: return [pad.pos[0], pad.pos[1] + (-float(Pads.WET[pad.item][0]) if Pads.WET.has(pad.item) else 0.05), pad.pos[2]]
 
 ## Many blocks at once.
 func _blocks(b: int, ch: PackedInt32Array) -> void:
@@ -209,14 +229,14 @@ func _water(p: Dictionary, item: String) -> Dictionary:
 						if Data.watery(w.get_block(cx, cy, cz)):
 							y = cy
 							break
-				good = y > 0 and w.get_block(cx, y + 1, cz) == 0 and range(4).all(func(k): return Data.watery(w.get_block(cx, y - k, cz)))
+				good = y > 0 and w.get_block(cx, y + 1, cz) == 0 and range(Pads.WET[item][1]).all(func(k): return Data.watery(w.get_block(cx, y - k, cz)))
 				if not good: break
 			if not good: break
 		if not good: continue
 		if not s.can_build(p, p.b, posmod(int(floor(at.x)), pl.width), int(floor(at.y))): return {"why": "You can't put a dock here."}
 		if s.yard.others(p.b).any(func(c): return Vector2(Space.wrap_dx(pl, c[0] - at.x), c[1] - at.y).length() < c[2] + 5.0): continue
 		return {"item": item, "veh": "", "yaw": yaw, "pos": [fposmod(at.x, pl.width), y + 0.9, at.y], "names": [], "cells": PackedInt32Array()}
-	return {"why": "The %s needs deep, open water. Stand at the shore and look out over it." % name_}
+	return {"why": "The %s needs %sopen water. Stand at the shore and look out over it." % [name_, "deep, " if Pads.WET[item][1] > 3 else ""]}
 
 # ------------------------------------------------------------------ at the pad
 func act(p: Dictionary, kind: String, a: Array) -> void:
@@ -242,10 +262,12 @@ func call_back(p: Dictionary, pad: Dictionary) -> void:
 		s.tell(p, "Someone is in the %s." % name_, "#ffd27a")
 		return
 	if home(v, pad): return
-	var why := _blocked(pad, v.item)
-	if why != "":
-		s.tell(p, why, "#ffd27a")
-		return
+	if _bring(v, pad): s.tell(p, "The %s is back %s." % [name_, "at its dock" if Pads.WET.has(v.item) else "on its pad"], "#9ff0b0")
+	else: s.tell(p, _blocked(pad, v.item), "#ffd27a")
+
+## Puts it where it belongs, unless something is in the way.
+func _bring(v: Dictionary, pad: Dictionary, anyhow := false) -> bool:
+	if not anyhow and _blocked(pad, v.item) != "": return false
 	var q := Quaternion(Vector3.UP, pad.yaw)
 	v.erase("away")
 	v.b = pad.b
@@ -254,7 +276,11 @@ func call_back(p: Dictionary, pad: Dictionary) -> void:
 	s.mark("ship", v.id)
 	s.broadcast("ship", v)
 	s.broadcast("garage_home", pad.id)
-	s.tell(p, "The %s is back on its pad." % name_, "#9ff0b0")
+	return true
+
+## A boat that sank is pulled up and lies at its dock again, whatever is there.
+func tow(v: Dictionary) -> void:
+	if pads.has(v.get("home", "")): _bring(v, pads[v.home], true)
 
 func _blocked(pad: Dictionary, item: String) -> String:
 	s.yard.load_near(pad.b, pad.pos[0], pad.pos[2], 14.0)
@@ -284,6 +310,7 @@ func pack(p: Dictionary, pad: Dictionary) -> void:
 		s.tell(p, "Your bag is full.", "#ffd27a")
 		return
 	if not v.is_empty():
+		s.part("space").packed(p, v)
 		s.ships.erase(v.id)
 		s.mark("ship", v.id)
 		s.broadcast("ship_gone", v.id)
@@ -311,12 +338,12 @@ func remove(pad: Dictionary) -> void:
 	_blocks(pad.b, ch)
 
 # ------------------------------------------------------------------ landing pads
-## The closest free landing pad of the player or their nation, for a ship that is called. {} when there is none.
+## The closest free landing pad of the player, their nation or a town, for a ship that is called. {} when there is none.
 func landing(p: Dictionary, ship: Dictionary) -> Dictionary:
 	var best := {}
 	var least := CALL_REACH
-	for pad in pads.values():
-		if pad.item != "landing_pad" or pad.b != p.b or not friendly(p, pad.owner): continue
+	for pad in pads.values() + Pads.yards(p.b):
+		if pad.item != "landing_pad" or pad.b != p.b or not pad.has("town") and not friendly(p, pad.owner): continue
 		var d := _off(pad, p.pos)
 		if d < least and _blocked(pad, ship.item) == "" and Ships.open_above(s.world(pad.b), pad.pos, pad.yaw, ship.item):
 			least = d
@@ -328,5 +355,5 @@ func friendly(p: Dictionary, owner: String) -> bool: return owner == p.id or p.n
 ## Circles where other ships must not come down: [x, z, radius].
 func taken(b: int, but := "") -> Array:
 	var out := []
-	for pad in pads.values(): if pad.b == b and pad.id != but: out.append([pad.pos[0], pad.pos[2], Pads.half(pad.item).y + 0.5])
+	for pad in pads.values() + Pads.yards(b): if pad.b == b and pad.id != but: out.append([pad.pos[0], pad.pos[2], Pads.half(pad.item).y + 0.5])
 	return out

@@ -127,10 +127,13 @@ func _start(id: String, k: Dictionary) -> void:
 	var pl: Dictionary = Data.planets[b]
 	var w: GlobeWorld = s.world(b)
 	load_near(b, k.to[0], k.to[2], 52.0)
+	var pad_yaw := 0.0
 	if k.pad != "": # still there and free?
 		var pad: Dictionary = garage.landing(p, ship)
 		k.pad = pad.get("id", "")
-		if k.pad != "": k.to = pad.pos.duplicate()
+		if k.pad != "":
+			k.to = pad.pos.duplicate()
+			pad_yaw = pad.yaw
 	if k.pad == "": k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1], k.to[1]) # still free?
 	if k.to.is_empty():
 		s.tell(p, "The landing place was blocked, so your ship turned back.", "#ffd27a")
@@ -145,7 +148,7 @@ func _start(id: String, k: Dictionary) -> void:
 	k.sky = sky
 	var from := _comes_from(k, ship, b)
 	var faces := []
-	if k.pad != "": for i in 4: faces.append(garage.pads[k.pad].yaw + i * PI / 2)
+	if k.pad != "": for i in 4: faces.append(pad_yaw + i * PI / 2)
 	ship.b = b
 	var plan := Ferry.make(w, pl, id, ship.item, from, yaw, k.to, s.time, false, sky, 0.0, [p.pos[0], p.pos[2]], faces)
 	plan.pad = k.pad
@@ -176,6 +179,18 @@ func _any_spot(b: int, x: float, z: float, item: String, id: String, y := 999.0)
 	var top := 1.0
 	for dz in range(-n, n + 1): for dx in range(-n, n + 1): top = maxf(top, Ships.floor_at(w, pl, int(floor(x)) + dx, clampi(int(floor(z)) + dz, 0, pl.depth - 1), y))
 	return [x, top, z]
+
+## Out of the yard of a town, to the closest open ground around it.
+func make_room(ship: Dictionary, from: Array) -> void:
+	var pl: Dictionary = Data.planets[ship.b]
+	var w: GlobeWorld = s.world(ship.b)
+	load_near(ship.b, from[0], from[2], 130.0)
+	var to := Ships.find_spot(w, pl, from[0], from[2], ship.item, 24.0, 120.0, 0.0, others(ship.b, ship.id) + people(ship.b), -99.0, from[1] + 30.0)
+	if to.is_empty(): return
+	var f := Basis(Quaternion(ship.q[0], ship.q[1], ship.q[2], ship.q[3]).normalized()).z
+	var plan := Ferry.make(w, pl, ship.id, ship.item, ship.pos.duplicate(), atan2(f.x, f.z), to, s.time)
+	plan.quiet = true
+	fly(ship, plan)
 
 ## A ship whose pilot is gone comes down by itself.
 func bring_down(ship: Dictionary) -> void:

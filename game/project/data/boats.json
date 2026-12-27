@@ -1,0 +1,25 @@
+{
+"about": "Boats: what they are made of and what is built onto them at their own dock. hulls: hull is how much it takes, agile how fast it turns. refits: like those of ships in space.json (read by scripts/refit.gd), but paid with materials only; every number (speed, agile, hull) is a share of what the boat had, cargo adds slots. harpoon: hit is the damage, gap the seconds between two shots. arc: how far the gun turns to each side, degrees. mend: seconds in which a boat at its dock is as good as new. sunk: the share of the hull that is gone when it is back at its dock after it sank. coat: the dye each paint of space.json takes.",
+"hulls": {"gull": {"hull": 60, "agile": 1.0}},
+"arc": 110, "mend": 150, "sunk": 0.6,
+"parts": ["motor", "plates", "locker", "harpoon"],
+"refits": {
+	"motor": {"name": "Motors", "text": "Faster over the water.", "steps": [
+		{"name": "Tuned motors", "says": "15% faster", "but": "Turns 5% slower", "parts": [["copper_ingot", 8], ["iron_ingot", 6]], "speed": 1.15, "agile": 0.95},
+		{"name": "Third motor", "says": "30% faster", "but": "Turns 10% slower, the hull takes 5% less", "parts": [["steel_ingot", 8], ["fuel_cell", 2], ["circuit", 2]], "speed": 1.3, "agile": 0.9, "hull": 0.95},
+		{"name": "Jet motors", "says": "45% faster", "but": "Turns 15% slower, the hull takes 10% less", "parts": [["titanium_ingot", 8], ["fuel_cell", 4], ["pearl", 2]], "speed": 1.45, "agile": 0.85, "hull": 0.9}]},
+	"plates": {"name": "Hull plating", "text": "Teeth and tentacles have to get through this first.", "steps": [
+		{"name": "Bow plates", "says": "The hull takes 40% more", "but": "3% slower", "parts": [["iron_ingot", 16]], "hull": 1.4, "speed": 0.97},
+		{"name": "Steel sides", "says": "The hull takes 90% more", "but": "7% slower", "parts": [["steel_ingot", 14], ["shell_plate", 4]], "hull": 1.9, "speed": 0.93},
+		{"name": "Leviathan armor", "says": "The hull takes 2.6 times as much", "but": "12% slower, turns 5% slower", "parts": [["titanium_ingot", 12], ["great_scale", 2]], "hull": 2.6, "speed": 0.88, "agile": 0.95}]},
+	"locker": {"name": "Hold", "text": "Room for fish, finds and everything else.", "steps": [
+		{"name": "Side lockers", "says": "9 more slots", "but": "2% slower", "parts": [["#planks", 16], ["iron_ingot", 4]], "cargo": 9, "speed": 0.98},
+		{"name": "Roof box", "says": "18 more slots", "but": "4% slower, turns 4% slower", "parts": [["aluminium_ingot", 8], ["#planks", 16]], "cargo": 18, "speed": 0.96, "agile": 0.96},
+		{"name": "Barrel racks", "says": "27 more slots", "but": "7% slower, turns 8% slower", "parts": [["steel_ingot", 10], ["#planks", 24]], "cargo": 27, "speed": 0.93, "agile": 0.92}]},
+	"harpoon": {"name": "Harpoon gun", "text": "On the bow. It slows down whatever it hits.", "steps": [
+		{"name": "Harpoon gun", "says": "Shoots harpoons, one every 1.8 seconds", "but": "2% slower", "parts": [["iron_ingot", 10], ["copper_ingot", 4], ["stick", 4]], "hit": 11, "gap": 1.8, "speed": 0.98},
+		{"name": "Harpoon gun with a reel", "says": "45% more damage, one every 1.5 seconds", "but": "4% slower", "parts": [["steel_ingot", 8], ["circuit", 2], ["fang", 4]], "hit": 16, "gap": 1.5, "speed": 0.96},
+		{"name": "Twin harpoons", "says": "Twice the damage, one every 1.3 seconds", "but": "6% slower, turns 4% slower", "parts": [["titanium_ingot", 6], ["great_scale", 1], ["circuit", 4]], "hit": 22, "gap": 1.3, "speed": 0.94, "agile": 0.96}]}
+},
+"coat": {"white": "white_dye", "night": "black_dye", "desert": "orange_dye", "forest": "green_dye", "ocean": "blue_dye", "cherry": "red_dye", "gold": "yellow_dye", "plum": "purple_dye"}
+}

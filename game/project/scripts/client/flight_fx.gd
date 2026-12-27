@@ -323,6 +323,10 @@ func sound(_dt: float, on: bool) -> void:
 			var k := clampf(absf(p.speed) / 14.0, 0, 1)
 			e = 0.04 + k * 0.1
 			pitch = 0.5 + k * 0.6
+			if p.veh_info().get("kind", "") == "boat": # lower, and the water along the hull
+				pitch = 0.42 + clampf(absf(p.speed) / 32.0, 0.0, 1.0) * 0.5
+				w = k * 0.22
+				wp = 0.7
 	elif on and p.view.body >= 0: w = clampf(p.vel.length() / 45.0, 0, 1) * 0.3
 	s.engine.volume_db = linear_to_db(maxf(0.0001, e)) if e > 0 else -80.0
 	s.engine.pitch_scale = pitch

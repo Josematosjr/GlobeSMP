@@ -290,8 +290,13 @@ func _body(dt: float) -> void:
 	if veh != "": body_yaw = head.x if on_deck else yaw
 	var turn := _turn_body(dt) if veh == "" else 0.0
 	if avatar.swing > _was_swing + 0.01: swings = (swings + 1) & 255
-	avatar.visible = veh == "" and third > 0
-	if avatar.visible:
+	var seat := BoatShape.seat(c.ents.ships.get(veh, {}), c.me) if veh != "" else -1
+	avatar.visible = (veh == "" or seat >= 0) and third > 0
+	if seat >= 0 and third > 0: # at the wheel or on the bench of an open boat
+		avatar.transform = Transform3D(Basis(q), l) * BoatShape.sits(seat)
+		avatar.hold("")
+		avatar.animate(dt, Avatar.SIT, 0.0, {"vel": Vector3.ZERO, "head": 0.0, "turn": 0.0})
+	elif avatar.visible:
 		avatar.transform = Transform3D(Basis(Vector3.UP, body_yaw), l)
 		avatar.hold(in_hand())
 		avatar.eating = meal > 0.0
