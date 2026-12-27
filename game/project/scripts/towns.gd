@@ -34,14 +34,19 @@ static func at(b: int, x: float, z: float, more := 0.0) -> String:
 		if Vector2(Space.wrap_dx(p, x - float(t.x)), z - float(t.z)).length() < float(t.r) + more: return t.id
 	return ""
 
-## The house at this place, {} if there is none.
+## The house at this place, {} if there is none. With more, the closest one.
 static func house(b: int, x: float, z: float, more := 0.0) -> Dictionary:
 	if b < 0: return {}
 	var p: Dictionary = Data.planets[b]
+	var best := {}
+	var far := more
 	for h in houses().values():
 		if h.world != p.id or absf(float(h.z) - z) > float(h.r) + more or Data.places_off.has(h.id): continue
-		if Vector2(Space.wrap_dx(p, x - float(h.x)), z - float(h.z)).length() < float(h.r) + more: return h
-	return {}
+		var d := Vector2(Space.wrap_dx(p, x - float(h.x)), z - float(h.z)).length() - float(h.r)
+		if d < far:
+			far = d
+			best = h
+	return best
 
 ## The crowd of people around this place: a town, or a house and its town. "" if nobody lives here.
 static func folk(b: int, x: float, z: float, more := 0.0) -> String:

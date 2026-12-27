@@ -16,6 +16,13 @@ static func run(ok: Callable) -> void:
 	var kinds := {}
 	for h in cards.values(): kinds[h.what] = kinds.get(h.what, 0) + 1
 	ok.call("every house is known", bad.is_empty() and kinds.size() == 3, "%s %s" % [kinds, bad.slice(0, 6)])
+	bad = []
+	Jobs.start()
+	for h in cards.values(): if h.what == "meridian":
+		var o: Array = Jobs.book.offices.filter(func(q): return q.get("building", "") == h.id)
+		var want: Dictionary = recs[h.id].house
+		if o.size() != 1 or str(o[0].get("desk")) != str(want.desk) or str(o[0].get("park")) != str(want.park): bad.append(h.id)
+	ok.call("every office building has its counter in jobs.json", bad.is_empty(), str(bad) + (" run tools/folk/offices.py" if bad.size() else ""))
 	_menus(ok, cards)
 	bad = []
 	var chairs := 0

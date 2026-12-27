@@ -215,7 +215,7 @@ func step(dt: float) -> void:
 		if b.label: b.label.visible = b.far < 200.0 and not c.hide_ui and b.said == null
 		if may and b.far < 90.0:
 			var to := n.position + Vector3(0, 1.3 * s, 0) - eye
-			if a.job != "clerk" and n.position.distance_squared_to(me) < (TALK * TALK if a.job != "band" else 60.0): # the band stands on a stage
+			if a.job != "clerk" and not (a.waiter and c.part("dine").place.size()) and n.position.distance_squared_to(me) < (TALK * TALK if a.job != "band" else 60.0): # the band stands on a stage
 				var d := to.normalized().dot(front)
 				if d > best:
 					best = d
@@ -510,7 +510,7 @@ func _sounds(dt: float, eye: Vector3) -> void:
 		var list := order.filter(func(b): return b.node.visible and b.wants and b.far < 260.0 and b.said == null and not b.who.walks and lines.has(b.who.doing()) and not (talk and talk.who == b) and b.node.move not in ASLEEP)
 		if list.size():
 			var b: Body = list.pick_random()
-			var of: Array = lines.get(b.who.job + ":" + b.who.doing(), lines[b.who.doing()]) # words of their job come first
+			var of: Array = lines.get(b.who.card.get("shop", b.who.job) + ":" + b.who.doing(), lines[b.who.doing()]) # words of their job come first
 			say(b, of.pick_random(), 2.8)
 	_spark -= dt
 	if _spark <= 0.0:
@@ -530,18 +530,20 @@ func _sounds(dt: float, eye: Vector3) -> void:
 func _hint() -> void:
 	hint = ""
 	if near and near.who.card.get("does", "") == "seat": hint = "[key:F] Ask %s for a table" % near.who.card.name
-	elif near and near.who.card.get("shop", "") == "barber": hint = "[key:F] Sit down at %s's" % near.who.card.name
+	elif near and near.who.card.get("shop", "") == "barber": hint = "[key:F] Sit down at %s's" % near.who.card.name if _works(near.who) else "[key:F] Say hello. %s is on a break" % near.who.card.name
 	elif near: hint = "[key:F] Talk to %s" % near.who.card.name if near.who.card.size() else "[key:F] Say hello"
 
 func says(_target: Dictionary, _item: Dictionary) -> String: return hint
 
 func key(k: Key) -> bool:
 	if k != KEY_F or near == null or talk: return false
-	if near.who.card.is_empty(): _hello(near)
+	if near.who.card.is_empty() or near.who.card.get("shop", "") == "barber" and not _works(near.who): _hello(near)
 	elif near.who.card.get("does", "") == "seat": _lead(near, "dine_in", [near.who.i], ["This way, please.", "A table? Right here.", "Have a seat. I'll be with you."])
 	elif near.who.card.get("shop", "") == "barber": _lead(near, "aliens_trade", [near.who.i, where], ["Have a seat.", "You're next.", "Sit, sit."])
 	else: _talk(near)
 	return true
+
+static func _works(a: AlienRound) -> bool: return a.doing() in ["sell", "attend"] and not a.walks
 
 ## Those who show the player to a chair don't stop for a talk.
 func _lead(b: Body, what: String, with: Array, words: Array) -> void:

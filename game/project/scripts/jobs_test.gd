@@ -7,12 +7,12 @@ static func run(ok: Callable) -> void:
 	Jobs.start()
 	var bad := []
 	for o in Jobs.book.offices:
-		if not o.has("at") and Quests.place(o.place).is_empty(): bad.append(o.id)
+		if not o.has("at") and Quests.place(o.get("place", o.get("building", ""))).is_empty(): bad.append(o.id)
 		if Jobs.offers(o).is_empty(): bad.append(o.id + " offers nothing")
 	ok.call("every office has a place and work", bad.is_empty(), str(bad))
 	var worlds := {}
 	for o in Jobs.book.offices: worlds[Jobs.world(o)] = true
-	ok.call("there is an office on every world with people", worlds.size() == 6, str(worlds.keys()))
+	ok.call("there is an office on every world with people", worlds.size() == 7, str(worlds.keys()))
 	ok.call("close and far", Jobs.scope("earth", "earth") == "local" and Jobs.scope("meridian", "earth") == "local" and Jobs.scope("earth", "luna") == "near" and Jobs.scope("oruna", "mirel") == "near" and Jobs.scope("luna", "ashka") == "far")
 	for j in Jobs.all.values(): _job(ok, j)
 

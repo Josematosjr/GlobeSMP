@@ -68,10 +68,11 @@ func _sits() -> void:
 	if seat.is_empty() and c.player.served: c.player.stop_meal()
 	if place.size() and mine.is_empty(): show_menu()
 
-func show_menu() -> void:
-	var w := waiter(place.house.id)
+func show_menu(at := "") -> void: ## at: of this restaurant, else of the one where the player sits
+	var h: Dictionary = Towns.houses()[at] if at else place.house
+	var w := waiter(h.id)
 	view = DishView.new()
-	view.open(c, place.house, w.card.name if w else "")
+	view.open(c, h, w.card.name if w else "")
 	c.show_menu(view)
 
 func served() -> bool: return mine.has("there") and c.view.time >= mine.there and place.size() and place.house.id == mine.house.id and place.table == mine.table

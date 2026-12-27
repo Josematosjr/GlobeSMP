@@ -347,7 +347,7 @@ func end(p: Dictionary, where: String, home := false) -> void:
 	if home and back and not from.is_empty() and sh.office != where and s.parts.all(func(q): return q.tied(p) == ""): # the staff bus
 		var at := [from.pos[0] + sin(from.yaw) * 4.0, from.pos[1], from.pos[2] + cos(from.yaw) * 4.0]
 		if Data.planets[from.b].kind == "station": s.station.move(p, at, from.yaw)
-		else: s.teleport(p, from.b, [fposmod(at[0], Data.planets[from.b].width), s.ground(from.b, at[0], at[2]), at[2]])
+		else: s.teleport(p, from.b, [fposmod(at[0], Data.planets[from.b].width), from.pos[1] if not _house(Jobs.office(sh.office)).is_empty() else s.ground(from.b, at[0], at[2]), at[2]])
 
 ## The shift is over, whatever the reason.
 func _close(p: Dictionary, more: int, why: String) -> void:

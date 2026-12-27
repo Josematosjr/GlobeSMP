@@ -22,6 +22,7 @@ func open(client, h: Dictionary, waiter: String) -> void:
 		b.custom_minimum_size = Vector2(560, 58)
 		b.disabled = not can
 		b.set_meta("id", d[0])
+		words.size_flags_vertical = SIZE_SHRINK_CENTER
 		line.set_anchors_preset(PRESET_FULL_RECT)
 		line.offset_left = 14
 		line.offset_right = -14

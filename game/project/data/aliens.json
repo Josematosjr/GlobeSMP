@@ -1020,6 +1020,11 @@
    "Oh, pretty.",
    "Is this fresh?"
   ],
+  "barber:sell": [
+   "Next, please!",
+   "Sit still.",
+   "Just a little off the top."
+  ],
   "sell": [
    "Fresh today!",
    "Best on the ring!",

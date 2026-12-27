@@ -58,6 +58,7 @@
 "bubble":{"greet": ["Next, please.", "Taxi or parcel?", "Mind the ship outside."], "attend": ["Next, please!", "Sit still.", "Just a little off the top."], "serve": ["Table for one?", "Good evening. Or morning.", "Sit anywhere you like."], "cook": ["Order up!", "More salt.", "Hot, hot, hot!"], "wait": ["Any minute now.", "Is there a line?"], 
 "chat":["and then it just took off!", "No! Really?", "He landed on my roof again.", "You should see Mirel.", "That is not how bread works.", "Ha!", "Twelve diamonds, I tell you.", "We leave tomorrow.", "The price of wool, honestly.", "It was THIS big.", "Did you hear that in the night?", "She said yes!"],
 "browse":["Hmm.", "How much?", "Oh, pretty.", "Is this fresh?", "I'll take two."],
+"barber:sell":["Next, please!", "Sit still.", "Just a little off the top."],
 "sell":["Fresh today!", "Have a look!", "Special price!", "Come closer, I don't bite."],
 "smith:hammer":["Clang.", "Nearly straight.", "One more."],
 "gaze":["Beautiful.", "Look at that.", "I could stay here."],
