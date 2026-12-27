@@ -2,7 +2,7 @@ name: Release
 # See release/README.md. A pull request to main only practices. Merging one with a new VERSION puts it out.
 on:
   push:
-    branches: [main, claude/project-thread-eiytjh]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
