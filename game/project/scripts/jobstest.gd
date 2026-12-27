@@ -109,6 +109,7 @@ func shifts() -> void:
 	var d := desk("riviera")
 	var pl: Dictionary = Data.planets[d.b]
 	_all_offices()
+	_office_left_out(ann)
 	ok("the office stands beside a place for the taxi", w._far(d.b, d.pos, d.stand) > Ships.radius("taxi_liner") + 3.0 and w._far(d.b, d.pos, d.stand) < 45.0 and absf(d.pos[1] - d.stand[1]) < 8.0, [d, w._far(d.b, d.pos, d.stand)])
 	ok("at the edge of its town", absf(Quests.off(d.b, d.pos, Quests.place("earth_riviera_town"))) < 90.0, Quests.off(d.b, d.pos, Quests.place("earth_riviera_town")))
 	var mine_ := own(ann, d.b, [d.pos[0] + 60.0, d.pos[1], d.pos[2]])
@@ -857,6 +858,18 @@ func cost() -> void: ## forty drivers with a passenger, a minute long
 	var ms := (Time.get_ticks_usec() - t0) / 60000.0
 	ok("forty drivers cost next to nothing", w.out.size() >= 40 and ms < 3.0, "%d taxis, %.2f ms a second" % [w.out.size(), ms])
 	print("COST %.3f ms for each second with %d drivers" % [ms, w.out.size()])
+
+## Somebody built where an office far from any town would stand: it is left out, and everything else goes on.
+func _office_left_out(p: Dictionary) -> void:
+	var was: Dictionary = Data.places_off.duplicate()
+	var gone: Dictionary = Jobs.office("red_centre")
+	Data.leave_out(was.merged({gone.building: true}))
+	w.find_stands()
+	ok("an office whose ground was taken is left out", not w.stands.has("red_centre") and not Jobs.open(gone) and w.stands.size() == Jobs.book.offices.filter(func(q): return not q.has("at")).size() - 1, w.stands.keys())
+	var near: String = s.part("ride")._nearest(p)
+	ok("and a taxi still knows the closest other one", near != "" and near != "red_centre" and not s.part("ride")._aim(p, "office:" + near).is_empty(), near)
+	Data.leave_out(was)
+	w.find_stands()
 
 ## Every office stands on dry ground near its town, and the way that is shown leads to its counter.
 func _all_offices() -> void:

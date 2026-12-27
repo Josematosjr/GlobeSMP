@@ -52,8 +52,8 @@ func acts() -> Dictionary: return {"jobs_open": 0, "jobs_start": 3, "jobs_end": 
 func start() -> void:
 	Jobs.start()
 	Jobs.height = func(b: int, x: float, z: float) -> float: return s.world(b).height(posmod(int(floor(x)), Data.planets[b].width), int(floor(z)))
-	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = _stand(o)
-	for st in stands.values(): if not st.is_empty(): s.world(int(st.b)) # opening a world takes up to half a second: now, not when somebody joins
+	find_stands()
+	for st in stands.values(): s.world(int(st.b)) # opening a world takes up to half a second: now, not when somebody joins
 	dice.randomize()
 	var now := int(Time.get_unix_time_from_system())
 	for id in s.ships.keys():
@@ -61,6 +61,13 @@ func start() -> void:
 		if q.get("lent", "") != Jobs.LENT: continue
 		if now - int(q.get("seen", now)) > int(Jobs.book.away): _remove(id)
 		else: out[id] = true
+
+## An office far from any town has no place in a world where somebody had built there before it came.
+func find_stands() -> void:
+	stands.clear()
+	for o in Jobs.book.offices:
+		var st := {} if o.has("at") else _stand(o)
+		if not st.is_empty(): stands[o.id] = st
 
 func shift(p: Dictionary) -> Dictionary: return mine(p).shift
 func on(p: Dictionary) -> bool: return not mine(p).shift.is_empty()
