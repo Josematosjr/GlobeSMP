@@ -107,6 +107,7 @@ func _ready() -> void:
 	add_child(backend)
 	dev = not backend.active
 	Net.server = self
+	Race.road(0, 0, 0) # reads the courses now and not when the first block is broken
 	var e := Net.host(port, max_players)
 	if e != OK:
 		say("Could not open port %d (error %d). Is another server running?" % [port, e])

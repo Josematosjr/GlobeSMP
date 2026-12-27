@@ -29,9 +29,10 @@ func _steady(id: int) -> void:
 
 func _patience() -> int: return 300000 if "--patient" in OS.get_cmdline_user_args() else 0 ## ms. Filming without a graphics card: one picture takes many seconds
 
-func host(port: int, max_players: int) -> int:
+## secret: TLSOptions.server(...) to encrypt everything; that is work for the thread of the network too.
+func host(port: int, max_players: int, secret: TLSOptions = null) -> int:
 	peer = GlobeWire.new()
-	var e: int = peer.start(port, max_players, 4, null, _patience())
+	var e: int = peer.start(port, max_players, 4, secret, _patience())
 	if e == OK:
 		multiplayer.server_relay = false # or every game would be told of every other one, and 300 who come back at once are 90,000 messages
 		multiplayer.multiplayer_peer = peer

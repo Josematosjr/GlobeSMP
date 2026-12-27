@@ -254,7 +254,8 @@ func _clear(b: int, a: Dictionary, k: Dictionary, p: Dictionary, d: Vector3) -> 
 	return s.world(b).raycast(int(floor(a.x)), int(floor(a.z)), from, to - from, maxf(0.0, from.distance_to(to) - 0.3), false).is_empty()
 
 ## May this creature hurt this player right now? For whoever else deals its blows (the combat part).
-func may(a: Dictionary, p: Dictionary) -> bool: return _prey(a, _kind(a), p)
+## Its last shot still flies when it is gone already.
+func may(a: Dictionary, p: Dictionary) -> bool: return _prey(a, _kind(a), p) if a else _fair(p) and mode != "off"
 
 ## How hard it hits, on top of what its attack says: the server's mode, its own strength, how wild the world is.
 func force(a: Dictionary) -> float: return a.power * (1.0 if a.kept else Creatures.MODES[mode][1])
