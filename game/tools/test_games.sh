@@ -2,7 +2,7 @@
 # Group games: lobbies, bets, bots, leaving and coming back, a sudden stop of the server in the middle, belongings.
 # Four servers side by side: a whole game, lost connections, a game that lends things and places, races. Then two who build.
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24691}
-serve() { $G --headless --path . -- --server --port $2 --data $D/$2 --quick > $D/server$1.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server$1.log && break; sleep 0.2; done; }
+serve() { $G --headless --path . -- --server --games-anywhere --port $2 --data $D/$2 --quick > $D/server$1.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server$1.log && break; sleep 0.2; done; }
 bot() { timeout 240 $G --headless --path . -- --gamestest --who $1 --part $2 --port $3 > $D/$2.log 2>&1; }
 whole() { serve 1 $PORT; bot Ben guest $PORT & local b=$!
 	for i in $(seq 400); do grep -q "Ben ran /credits" $D/server1.log && break; sleep 0.2; done # who is online is invited

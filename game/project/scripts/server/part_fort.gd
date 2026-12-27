@@ -83,7 +83,7 @@ func act(p: Dictionary, _kind: String, a: Array) -> void:
 			if not forts.has(p.nation): return s.tell(p, "Your nation has no fortress. Raise a war banner on its land.", TIP)
 			var r := _open(p, "drill", p.nation)
 			if r: for q in _folk(p.nation): if q != p: _call(q, r, "Drill at %s" % own.name, "%s wants to practise against raiders." % p.name, "Join", own)
-		"keep": _open(p, "keep", "")
+		"keep": if Games.anywhere or not _hub().door(p, "fort").is_empty(): _open(p, "keep", "")
 		"open":
 			if a.size() < 2 or not own.has("fort") or not s.nations.can(p, "claim"): return
 			own.fort.open = bool(a[1])

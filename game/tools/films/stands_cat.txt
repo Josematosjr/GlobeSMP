@@ -1,0 +1,65 @@
+# Cat plays where games are played, and nowhere else. Dan is far away and is shown the way.
+cmd tutorial skip
+wait 1
+gd ui.open("games")
+wait 0.4
+check the guide shows every game :: ui.name_ == "games" and c.part("games").menu.guide and c.part("games").round_.is_empty()
+gd c.part("games").menu.go("race")
+wait 0.2
+check the races say where they are :: c.part("games").menu._places({"where": "world", "id": "race"}).size() == 8
+key Escape
+wait 0.4
+gd ui.open("games")
+wait 0.3
+gd c.part("games").menu.go("showpiece")
+gd ui.close()
+act game ["open", "showpiece"]
+act game ["open", "orbit"]
+wait 1
+check nobody opens a game from anywhere :: c.part("games").round_.is_empty()
+act arena_find [true]
+wait 0.6
+check nor looks for an opponent :: not c.part("arena").looks()
+cmd tp meridian
+until c.view.body != 0
+wait 0.5
+cmd tp 433.4 108 251.5
+until c.part("spots").near.get("id", "") == "game:showpiece"
+check a stand says what is played :: c.part("spots").near.hint == "Play Showpiece"
+key F
+until ui.name_ == "game_door"
+wait 0.4
+check its screen opens :: ui.name_ == "game_door" and c.part("games").place.id == "showpiece"
+pad b
+wait 0.4
+check and closes with a controller :: ui.name_ == "" and c.playing()
+key F
+until ui.name_ == "game_door"
+wait 0.4
+push Open a game
+until ui.name_ == "games"
+wait 0.4
+check there a game is opened :: c.part("games").round_.game == "showpiece" and c.part("games").round_.door == "showpiece"
+wait 6
+check nobody far away came in :: c.part("games").round_.seats.size() == 1
+act game ["leave"]
+until c.part("games").round_.is_empty()
+wait 0.3
+check leaving closes the screen :: ui.name_ == ""
+cmd tp earth 211868 50800
+until c.view.body == 0
+wait 1
+cmd tp 211868 90 50800
+cmd fly
+until not c.part("spots").one("game:race").is_empty()
+do "tp %f %f %f" % [c.part("spots").one("game:race").x + 2.5, c.part("spots").one("game:race").y + 0.2, c.part("spots").one("game:race").z]
+until c.part("spots").near.get("id", "") == "game:race:dune"
+act game ["open", "race"]
+until not c.part("games").round_.is_empty()
+wait 0.3
+act game ["option", "course", "canyon"]
+act game ["option", "laps", 3]
+until int(c.part("games").round_.options.laps) == 3
+check a race is the one of its place :: c.part("games").round_.options.course == "dune" and "course" in c.part("games").round_.fixed
+act game ["leave"]
+wait 0.5
