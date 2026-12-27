@@ -142,6 +142,8 @@ func war_ben() -> void:
 # ------------------------------------------------------------------ the server dies in the middle
 func cut_ann() -> void:
 	await here()
+	await wait(func(): return banner() == "war_banner", 8) # what was built here comes a moment after oneself
+	await rest(0.5)
 	cmd("give Ann apple 2")
 	await wait(func(): return count("apple") == 7)
 	print("NOTE Ann bag ", JSON.stringify(bag()))
@@ -163,6 +165,8 @@ func after_ann() -> void:
 	await wait(func(): return inv.size() > 0 and P.has("pos"))
 	ok("Ann is on Earth, not on a stage", P.b == 0 and not on_stage(), str(P))
 	await here()
+	await wait(func(): return banner() == "war_banner", 8) # what was built here comes a moment after oneself
+	await rest(0.5)
 	print("NOTE Ann bag ", JSON.stringify(bag()))
 	print("NOTE Ann land ", ground())
 	for n in nations.values(): if n.name == "Auria": nid = n.id
