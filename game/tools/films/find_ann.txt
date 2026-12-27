@@ -1,0 +1,51 @@
+# Ann flies in space and looks for Ben, who stands on Earth. Run by tools/test_find.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd tutorial skip
+cmd gamemode creative
+cmd tp earth 0 61000
+until abs(v.absolute(p.l)[2] - 61000) < 9 and c.playing()
+cmd fill -20 139 60980 20 139 61020 stone
+cmd fill -20 140 60980 20 149 61020 air
+cmd tp 0.5 140.3 61000.5
+wait 1
+cmd give Ann ship_wren
+until c.inv.find(['ship_wren',1,0]) >= 0
+gd p.set('slot', c.inv.find(['ship_wren',1,0]))
+act slot [c.inv.find(['ship_wren',1,0])]
+act place [int(p.pos()[0]), int(p.pos()[1]), int(p.pos()[2]) + 3]
+until my_ship() != ''
+act board [my_ship()]
+until p.veh != ''
+go space 0 9000 66000
+wait 1
+check Ann is in space :: v.body == -1 and p.veh != ''
+until not card_of('Ben').is_empty()
+act friend [card_of('Ben').id, true]
+until c.mates.size() == 1 and str(c.mates).contains('"b": 0')
+wait 0.5
+check from space, Ben on Earth has a sign of his own :: not sign_of('Ben').is_empty() :: sign_of('Ben')
+check it points at the spot where Ben stands :: points_at('Ben')
+check it says how far :: sign_of('Ben').get('dist', 0) > 10000 and sign_of('Ben').get('dist', 0) < 200000 :: sign_of('Ben').get('dist')
+check worlds keep their own names :: sign_of('Earth').get('name') == 'Earth' :: sign_of('Earth').get('name')
+check it says that Ben is on the other side :: sign_of('Ben').get('name') == 'Ben  (other side of Earth)' :: sign_of('Ben').get('name')
+gd ui.open('players')
+wait 0.5
+check the list of players names world and distance :: c.mate_where(c.mates.values()[0]).begins_with('Earth, ') :: c.mate_where(c.mates.values()[0])
+gd ui.close()
+wait 4
+gd fly_over('Ben', 20000.0)
+wait 1
+check over Ben it only says Earth :: sign_of('Ben').get('name') == 'Ben  (Earth)' :: sign_of('Ben')
+key M
+wait 0.5
+check the map opens in space :: ui.name_ == 'map'
+gd ui.close()
+wait 10

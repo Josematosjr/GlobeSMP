@@ -226,23 +226,51 @@ func _draw_marks() -> void:
 	var list: Array = c.markers()
 	list.sort_custom(func(a, b): return a.get("main", false) and not b.get("main", false))
 	var taken: Array[Rect2] = [] # what the important signs say; nothing else is written over that
+	var said: Array[Rect2] = [] # the names of friends, one above the other where they are in the same direction
 	for m in list:
 		var at: Vector3 = m.at
-		if c.view.cam.is_position_behind(at): continue
-		var p: Vector2 = c.view.cam.unproject_position(at)
-		if p.x < 0 or p.y < 0 or p.x > marks.size.x or p.y > marks.size.y: continue
+		var behind: bool = c.view.cam.is_position_behind(at)
+		var p: Vector2 = Vector2.INF if behind else c.view.cam.unproject_position(at)
 		var col: Color = m.get("color", Color.WHITE)
+		if behind or p.x < 0 or p.y < 0 or p.x > marks.size.x or p.y > marks.size.y:
+			if m.get("mate", false) and not compass.visible: _draw_aside(m, f, said)
+			continue
 		if m.get("main", false):
 			var k := 1.0 + 0.12 * sin(c.now * 4)
 			for i in 4: marks.draw_line(p + Vector2(0, -11 * k).rotated(i * PI / 2), p + Vector2(11 * k, 0).rotated(i * PI / 2), col, 2.0, true)
 		else: marks.draw_circle(p, 3.0, Color(col, 0.8))
 		var t: String = m.name + "  " + dist_text(m.dist)
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		if m.get("mate", false): # over the dot: under it stands the name of the world they are on
+			_say_mate(f, Vector2(clampf(p.x - w / 2, 12, marks.size.x - w - 12), p.y - 10), t, w, col, said)
+			continue
 		var r := Rect2(p.x - w / 2, p.y + 16, w, 14)
 		if m.get("main", false): taken.append(r)
 		elif taken.any(func(o: Rect2) -> bool: return o.intersects(r)): continue
 		marks.draw_string_outline(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.6))
 		marks.draw_string(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 0.92))
+
+func _say_mate(f: Font, at: Vector2, t: String, w: float, col: Color, said: Array[Rect2]) -> void:
+	var r := Rect2(at.x, at.y - 12, w, 14)
+	for i in 8:
+		if not said.any(func(o: Rect2) -> bool: return o.intersects(r)): break
+		r.position.y -= 16
+	said.append(r)
+	at = r.position + Vector2(0, 12)
+	marks.draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.6))
+	marks.draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 0.92))
+
+## In a ship there is no compass: an arrow at the edge of the screen says which way to turn for a friend.
+func _draw_aside(m: Dictionary, f: Font, said: Array[Rect2]) -> void:
+	var d: Vector3 = (m.at - c.view.cam.position) * c.view.cam.basis
+	var way := Vector2(d.x, -d.y).normalized() if Vector2(d.x, d.y).length() > 0.01 else Vector2.DOWN
+	var half: Vector2 = marks.size / 2 - Vector2(48, 110)
+	var p: Vector2 = marks.size / 2 + way * minf(half.x / maxf(absf(way.x), 0.001), half.y / maxf(absf(way.y), 0.001))
+	var side := way.orthogonal() * 6
+	marks.draw_colored_polygon([p + way * 9, p + side, p - side], Color(m.color, 0.9))
+	var t: String = m.name + "  " + dist_text(m.dist)
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_say_mate(f, Vector2(clampf(p.x - w / 2, 12, marks.size.x - w - 12), p.y - 14), t, w, m.color, said)
 
 static func dist_text(d: float) -> String:
 	return "%d m" % d if d < 1000 else ("%.1f km" % (d / 1000.0) if d < 100000 else "%s km" % Kit.commas(int(d / 1000)))
@@ -990,12 +1018,11 @@ func _players() -> void:
 			var m: Dictionary = c.mates.get(q.card.peer, {})
 			var where := "online"
 			if not m.is_empty():
-				where = "in space" if m.b < 0 else Data.planets[m.b].name
-				if m.b == c.view.body and m.b >= 0: where += ", " + dist_text(Space.dist([Space.wrap_dx(Data.planets[m.b], m.pos[0] - c.player.pos()[0]), m.pos[1], m.pos[2]], [0.0, c.player.pos()[1], c.player.pos()[2]])) + " away"
+				where = c.mate_where(m)
 			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card, c.nations.get(q.card.get("nation", ""), {})))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
 		body.add_child(c.part("combat").switch())
-		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet.", 13, Kit.DIM, true))
+		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet and in space.", 13, Kit.DIM, true))
 	refresh.call()
 
 ## The emblem of a nation in front of something, or only that for people without one.
