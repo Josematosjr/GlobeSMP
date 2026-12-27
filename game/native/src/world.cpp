@@ -540,6 +540,21 @@ PackedInt32Array GlobeWorld::missing(const PackedInt32Array &list) const {
 	}
 	return out;
 }
+// Where this block is in loaded land, from one corner to the other: [x, y, z, ...]. For checks; whole sections without it cost nothing.
+PackedInt32Array GlobeWorld::find_block(const Vector3i &a, const Vector3i &b, int id) const {
+	PackedInt32Array out;
+	for (int z = a.z; z <= b.z; z++)
+		for (int x = a.x; x <= b.x; x++) {
+			const Column *c = col(wrapx(x), z);
+			if (!c) continue;
+			for (int y = std::max(0, a.y); y <= std::min(WH - 1, b.y); y++) {
+				const Section &s = *c->sec[y >> 5];
+				if (s.wide.empty() && (s.idx.empty() ? s.uniform != id : std::find(s.pal.begin(), s.pal.end(), uint16_t(id)) == s.pal.end())) { y |= CS - 1; continue; }
+				if (s.get(sidx(x & 31, y & 31, z & 31)) == id) { out.push_back(x); out.push_back(y); out.push_back(z); }
+			}
+		}
+	return out;
+}
 double GlobeWorld::height(int64_t x, int64_t z) const {
 	int wx = wrapx(x);
 	float h = gen->height_f(wx, int(z));
@@ -1580,7 +1595,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_share", "games"), &GlobeWorld::set_share);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(find_block, "from", "to", "id"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	ClassDB::bind_method(D_METHOD("roofs", "x", "z", "n", "y"), &GlobeWorld::roofs, DEFVAL(999)); // y: whose roofs, only asked in worlds with two lands
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
