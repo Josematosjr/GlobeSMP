@@ -105,7 +105,15 @@ func _ready() -> void:
 	add_child(backend)
 	dev = not backend.active
 	Net.server = self
-	var e := Net.host(port, max_players)
+	var secret: TLSOptions = null
+	if backend.active or "--encrypt" in OS.get_cmdline_user_args():
+		secret = Net.certificate(folder)
+		if secret == null:
+			say("Could not write the key for encrypted connections to %s." % folder)
+			get_tree().quit(1)
+			return
+		backend.tell_certificate(FileAccess.get_file_as_string(folder.path_join("connection.crt")))
+	var e := Net.host(port, max_players, secret)
 	if e != OK:
 		say("Could not open port %d (error %d). Is another server running?" % [port, e])
 		get_tree().quit(1)

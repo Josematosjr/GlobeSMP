@@ -5,7 +5,7 @@
 
 --next should differ from --game (another data format, other terrain) to be a real update. The full disk case needs
 permission to mount."""
-import argparse, atexit, base64, json, os, random, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, threading, time, urllib.request
+import argparse, atexit, base64, http.server, json, os, random, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +27,47 @@ def kit(name, version, made, game):
     subprocess.run([sys.executable, HERE + "/make_kit.py", "--version", version, "--made", str(made), "--game", game, "--key", KEY, "--out", out, "--only", "linux", "--unpacked"], check=True, capture_output=True)
     KITS[name] = f"{out}/work-linux/Globe-Server-{version}"
     KITS[name + " made"] = made
+
+
+def signed_kit(name, version, made, game, key, before=()):
+    """A kit as GitHub makes it: signed there, with the note that running servers look for."""
+    out = os.path.join(TMP, "kit-" + name)
+    subprocess.run([sys.executable, HERE + "/make_kit.py", "--version", version, "--made", str(made), "--game", game, "--key", key, "--out", out, "--only", "linux", "--signed",
+                    *[x for b in before for x in ("--before", b + "/signed")]], check=True, capture_output=True)
+    d = os.path.join(out, "unpacked")
+    os.makedirs(d)
+    subprocess.run(["tar", "-xzf", f"{out}/Globe-Server-{version}-Linux.tar.gz", "-C", d], check=True)
+    KITS[name] = f"{d}/Globe-Server-{version}"
+    return out
+
+
+class Web:
+    """A web folder like that of a release on GitHub. It can break off in the middle of a file."""
+    def __init__(self):
+        web = self
+        self.dir, self.cut, self.asked = None, 0, []
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def do_GET(self):
+                f = os.path.join(web.dir or "/nowhere", os.path.basename(self.path))
+                web.asked.append((os.path.basename(self.path), self.headers.get("Range")))
+                if not os.path.exists(f):
+                    return self.send_error(404)
+                b = open(f, "rb").read()
+                at = int((self.headers.get("Range") or "bytes=0-")[6:-1])
+                self.send_response(206 if at else 200)
+                self.send_header("Content-Length", str(len(b) - at))
+                self.end_headers()
+                b = b[at:]
+                if web.cut and f.endswith(".gz"):
+                    web.cut -= 1
+                    self.wfile.write(b[:len(b) // 2])
+                    self.close_connection = True
+                    return self.connection.shutdown(socket.SHUT_RDWR)
+                self.wfile.write(b)
+        self.s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.s.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.s.server_port}/latest"
 
 
 def wrapped(name, when):
@@ -86,8 +127,8 @@ class Home:
         os.makedirs(self.dir)
         json.dump({"backend_address": f"127.0.0.1:{self.port}", "game_port": self.port + 1}, open(self.dir + "/settings.json", "w"))
 
-    def start(self, k, *args, user=EMPTY):
-        return Run(self, k, args, user)
+    def start(self, k, *args, user=EMPTY, env={}):
+        return Run(self, k, args, user, env)
 
     def do(self, k, *args, user=EMPTY, timeout=100):
         r = self.start(k, *args, user=user)
@@ -144,10 +185,10 @@ class Home:
 
 
 class Run:
-    def __init__(self, home, k, args, user):
+    def __init__(self, home, k, args, user, env={}):
         self.home, self.text = home, ""
         exe = KITS[k] + "/Globe-Server" if k in KITS else k
-        self.p = subprocess.Popen([exe, *args, "--home", home.dir], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, "HOME": user})
+        self.p = subprocess.Popen([exe, *args, "--home", home.dir], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, "HOME": user, **env})
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
@@ -315,7 +356,11 @@ def case_player():
         return json.load(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(q, timeout=5))
     t = post("play", {}, post("auth/login", {"username": "tester", "password": "correct horse battery"})["access_token"])
     game = KITS["v2"] + "/app/game-linux/Globe.x86_64"
-    o = subprocess.run([game, "--headless", "--", "--savetest", "look", "--port", str(h.port + 1)], env={**os.environ, "HOME": EMPTY, "GLOBE_TEST_TOKEN": t.get("token") or t.get("play_token", "")}, capture_output=True, text=True, timeout=60).stdout
+    cert = {}
+    if t.get("cert"):  # what the launcher does with it
+        cert["GLOBE_SERVER_CERT"] = f"{TMP}/player.crt"
+        open(cert["GLOBE_SERVER_CERT"], "w").write(t["cert"])
+    o = subprocess.run([game, "--headless", "--", "--savetest", "look", "--port", str(h.port + 1)], env={**os.environ, "HOME": EMPTY, "GLOBE_TEST_TOKEN": t["play_token"], **cert}, capture_output=True, text=True, timeout=60).stdout
     ok("the account from the old kit signs in and plays", "PICTURE" in o and r.saw("Tester joined", 5), o + r.text)
     time.sleep(0.5)
     ok("from then on the program doesn't go back by itself", before is False and h.state()["played"] is True)
@@ -453,6 +498,55 @@ def case_take_over():
         f.write(b"oops")
     r = h.do(k + "/Globe-Server", "--no-run")
     ok("a kit with a damaged file is refused", "is damaged or was changed" in r.text and h.version() == "0.2.0" and h.fine(), r.text)
+
+
+def case_online():
+    """A server on the internet: it holds no key, finds new versions by itself and trusts only signed ones."""
+    keys = []
+    for n in ["ours", "theirs"]:
+        os.makedirs(f"{TMP}/key-{n}")
+        keys.append(f"{TMP}/key-{n}/release-signing.key")
+        open(keys[-1], "w").write(base64.b64encode(os.urandom(32)).decode())
+    now = int(time.time())
+    a = signed_kit("on1", "0.3.0", now - 9000, A.game, keys[0])
+    b = signed_kit("on2", "0.3.1", now - 6000, A.next, keys[0], [a])
+    bad = signed_kit("bad", "0.3.9", now - 3000, A.next, keys[1])
+    trust = json.load(open(KITS["on1"] + "/app/app.json"))["key"]
+    web, h = Web(), Home("online")
+    s = json.load(open(h.dir + "/settings.json"))
+    json.dump({**s, "update_from": web.url, "update_key": trust, "public_address": "play.example.com:24565", "max_players": 123}, open(h.dir + "/settings.json", "w"))
+    env = {"GLOBE_TEST_MINUTE": "3s", "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
+    r = h.start("on1", "--service", "--empty", env=env)
+    ok("online: a signed kit starts", r.up() and h.version() == "0.3.0", r.text)
+    ok("online: there is no key on the server", not [f for f in tree(h.dir) if f.endswith("release-signing.key")])
+    row = lambda: sqlite3.connect(h.db("accounts")).execute("SELECT address, max_players FROM servers").fetchone()
+    time.sleep(2)
+    ok("online: players are sent to the public address, and there is room for more", row() == ("play.example.com:24565", 123), str(row()))
+    ok("online: without a release it stays quiet", web.asked and "Looking for" not in r.text, r.text)
+    web.dir = bad
+    ok("online: a version signed by somebody else is left alone", r.saw("not signed with Globe's key", 40), r.text)
+    mixed = f"{TMP}/web-mixed"
+    os.makedirs(mixed)
+    shutil.copy(b + "/globe-release.json", mixed)
+    f = "Globe-Server-0.3.1-Linux.tar.gz"
+    shutil.copy(bad + "/Globe-Server-0.3.9-Linux.tar.gz", f"{mixed}/{f}")
+    size = os.path.getsize(f"{b}/{f}")
+    with open(f"{mixed}/{f}", "ab") as g:
+        g.truncate(size)
+    web.dir = mixed
+    ok("online: a changed file is thrown away", r.saw("damaged or was changed", 60) and h.version() == "0.3.0", r.text)
+    web.cut, web.dir, pid = 1, b, r.p.pid
+    done = r.saw("Updated to 0.3.1", 90) and r.up(2)
+    ok("online: the right one goes in by itself, also after a broken download", done and h.version() == "0.3.1" and r.p.poll() is None and r.p.pid == pid and any(x[1] for x in web.asked), r.text)
+    n = h.release()["build"]
+    q = h.do("on1", "return")
+    ok("online: return works without the key", r.up(3) and h.version() == "0.3.0" and h.release()["version"] == "0.3.0" and h.release()["build"] == n + 1, q.text + r.text)
+    time.sleep(20)
+    ok("online: the version that was sent back doesn't come again", h.version() == "0.3.0" and r.text.count("is out. Downloading") <= 3, r.text)
+    game = [p for p in h.pids() if b"--server" in open(f"/proc/{p}/cmdline", "rb").read()]
+    os.kill(game[0], signal.SIGSTOP)
+    ok("online: a game server that hangs is started again", len(game) == 1 and r.saw("does not answer any more", 200) and r.saw(" is running. Players", 100, 4), r.text)
+    h.do("on1", "stop")
 
 
 if __name__ == "__main__":

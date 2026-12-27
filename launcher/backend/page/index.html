@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globe</title>
+<meta name="description" content="A voxel world you share with everybody. Land, build, and fly to other planets.">
+<meta property="og:title" content="Globe">
+<meta property="og:description" content="A voxel world you share with everybody. Land, build, and fly to other planets.">
+<meta property="og:image" content="/page/space.jpg">
+<link rel="icon" href="/page/icon.png">
+<link rel="stylesheet" href="/page/style.css">
+</head>
+<body>
+<main>
+  <p class="wordmark" role="img" aria-label="Globe"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></p>
+  <h1>One world for everybody</h1>
+  <p class="lead">Crash on Earth or Oruna, repair a ship, and go anywhere. What you build stays, and everyone can visit it.</p>
+  {{if .Files}}
+  <p class="get">{{range $i, $f := .Files}}<a class="{{if $i}}other{{else}}go{{end}}" href="/download/{{$f.Platform}}">{{if $i}}{{$f.Name}}{{else}}Download for {{$f.Name}}{{end}} <small>{{$f.MB}} MB</small></a>{{end}}</p>
+  <p class="soft">The launcher installs the game and keeps it up to date.</p>
+  {{else}}
+  <p class="soft">The first version isn't out yet.</p>
+  {{end}}
+  <p class="state">{{.State}}</p>
+  {{if .Windows}}<p class="soft small">Windows may say that it doesn't know Globe yet. Choose “More info”, then “Run anyway”.</p>{{end}}
+</main>
+</body>
+</html>
