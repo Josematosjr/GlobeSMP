@@ -4,8 +4,8 @@ extends RefCounted
 ## name in NAMES and needs no line in server.gd. Every function here may be left out; the comments say when
 ## each is called. CONTRACTS.md section 6 has the rules.
 
-const NAMES := ["tutorial", "farm", "drops", "deck", "home", "signs", "garage", "combat", "ways", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
-	"bank", "news", "land", "defense", "creatures", "trade", "quests", "rep", "spots", "calls", "events", "treasure", "photo", "fish", "museum", "plate", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "idle", "pad", "stalls", "meals", "cozy", "music", "miner", "perils", "orders", "rocks", "boat"] ## a name without a file on one side is fine. Hooks are asked in this order.
+const NAMES := ["tutorial", "farm", "drops", "home", "signs", "garage", "combat", "ways", "places", "eat", "aliens", "wardrobe", "traffic", "mood", "nature",
+	"bank", "news", "land", "defense", "creatures", "trade", "quests", "rep", "spots", "calls", "events", "treasure", "photo", "fish", "museum", "plate", "bounty", "gear", "space", "aeris", "arena", "games", "jobs", "idle", "pad", "stalls", "meals", "cozy", "music", "miner", "perils", "songs", "orders", "rocks", "deck", "boat"] ## a name without a file on one side is fine. Hooks are asked in this order.
 
 var s ## the server
 var name := ""
