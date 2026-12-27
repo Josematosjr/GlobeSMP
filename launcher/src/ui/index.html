@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'">
 <title>Globe</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -138,13 +138,15 @@
   </div>
 </dialog>
 
-<section id="welcome" aria-label="Welcome to Globe" hidden>
-  <video id="w-film" disablepictureinpicture><track kind="captions" srclang="en" label="English" default></video>
-  <div id="w-end" hidden>
-    <h1>Welcome to Globe</h1>
-    <p>Globe is free to play. If you'd like to help with the cost of running it, a donation of any size keeps the worlds online.</p>
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <p class="wordmark" role="img" aria-label="Globe"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></p>
+  <h2 id="welcome-title">Welcome to Globe</h2>
+  <p>Globe is free to play. Keeping its worlds online day and night costs money every month, so if you'd like to help, a donation of any size makes a difference.</p>
+  <p class="help">You'll only see this once.</p>
+  <div class="row">
+    <button class="plain" id="welcome-help">Donate on Ko-fi</button>
+    <button class="go" id="welcome-done" autofocus>Start exploring</button>
   </div>
-  <div class="row"><button class="plain" id="w-help" hidden>Support Globe</button><button class="go" id="w-skip">Skip</button></div>
-</section>
+</dialog>
 </body>
 </html>

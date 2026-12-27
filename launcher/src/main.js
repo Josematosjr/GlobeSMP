@@ -16,7 +16,7 @@ const config = JSON.parse(readFileSync(path.join(here, 'config.json'), 'utf8'));
 const platform = process.platform === 'win32' ? 'windows' : 'linux';
 const ORIGIN = 'globe://app';
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'globe', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'globe', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const wanted = process.argv.find((a) => a.startsWith('--globe-address='))?.slice(16);
 const testing = testAddress(wanted, config.backendUrl, app.isPackaged);
 const base = testing ?? checkBackendUrl(config.backendUrl);
@@ -236,14 +236,16 @@ async function applyLauncher(relaunch) {
   launcherReady = null;
 }
 
-// ---- the welcome film ----
-// It plays once on a computer: whoever closes the launcher in the middle of it has seen it, too.
-const film = path.join(here, 'ui', 'welcome', 'film.mp4');
-const seenFile = () => path.join(app.getPath('userData'), 'welcome.json');
-/** Where people can help with the running costs, or null as long as there is no such page or no connection. */
-async function donatePage() {
-  const { donate } = await account.request('GET', '/v1/links').catch(() => ({}));
-  return typeof donate === 'string' && donate.startsWith('https://') && URL.canParse(donate) ? donate : null;
+// ---- the welcome ----
+/** Where people can help with the running costs, but only once on a computer and never again. Without a donation page or a
+ *  quick answer it is null and nothing is remembered, so the welcome comes on a later start instead of in the middle of things. */
+async function welcome() {
+  const file = path.join(app.getPath('userData'), 'welcome.json');
+  if (existsSync(file)) return null;
+  const { donate } = await Promise.race([account.request('GET', '/v1/links').catch(() => ({})), new Promise((r) => setTimeout(r, 4000, {}))]);
+  if (typeof donate !== 'string' || !donate.startsWith('https://') || !URL.canParse(donate)) return null;
+  await writeAtomic(file, JSON.stringify({ seen: new Date().toISOString() }));
+  return donate;
 }
 
 // ---- calls the window may make ----
@@ -258,9 +260,7 @@ const api = {
   register: (u, p) => account.register(text(u), text(p)),
   recover: (u, c, p) => account.recover(text(u), text(c), text(p)),
   signOut: async (everywhere) => { await account.signOut(everywhere === true); await keepSpace({ globe: null, ship: null }); },
-  welcome: () => existsSync(film) && !existsSync(seenFile()),
-  welcomeSeen: () => writeAtomic(seenFile(), JSON.stringify({ seen: new Date().toISOString() })),
-  donatePage,
+  welcome,
   news: () => account.request('GET', '/v1/news'),
   servers: () => account.request('GET', '/v1/servers'),
   me: async () => { const m = await account.call('GET', '/v1/me'); await keepSpace({ globe: m.globe ?? null, ship: m.ship ?? null }); return m; },
@@ -285,7 +285,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1200, height: 760, minWidth: 900, minHeight: 600, show: false, title: 'Globe', backgroundColor: '#05070f', autoHideMenuBar: true,
     icon: path.join(here, 'icon.png'),
-    webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', devTools: !app.isPackaged },
+    webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: !app.isPackaged },
   });
   win.setMenu(null);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

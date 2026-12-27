@@ -1,7 +1,6 @@
 import { Scene } from './space/scene.js';
 import { Discoveries } from './space/discoveries.js';
 import { height } from './space/ship.js';
-import { welcome } from './welcome.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, ...kids) => { const e = document.createElement(tag); if (text != null) e.textContent = text; e.append(...kids); return e; };
@@ -295,6 +294,15 @@ for (const k of ['bed', 'plot', 'nation']) $(`to-${k}`).onclick = () => scene?.g
 $('open-map').onclick = () => go('map');
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && page === 'map' && !scene?.back()) go('home'); });
 
+// ---- the welcome on the first start ----
+async function showWelcome() {
+  const donate = await call('welcome').catch(() => null);
+  if (!donate) return;
+  $('welcome-help').onclick = () => { call('openLink', donate).catch(() => {}); $('welcome').close(); };
+  $('welcome-done').onclick = () => $('welcome').close();
+  $('welcome').showModal();
+}
+
 // ---- profile ----
 async function loadProfile() {
   $('p-name').textContent = S.username; $('p-error').textContent = '';
@@ -311,7 +319,6 @@ async function loadProfile() {
 // ---- start ----
 S = (await window.globe.call('start')).ok;
 running = S.running;
-await welcome(call);
 try {
   scene = new Scene($('space'), $('tags'), {
     focus: (id) => { current = id; if (scene) showCard(); },
@@ -323,7 +330,7 @@ $('s-version').textContent = `Launcher ${S.version}.${S.remembers ? '' : " This 
 $('s-test').textContent = S.testing ? `Testing with Globe at ${S.testing}` : ''; $('s-test').hidden = !S.testing;
 showUpdate(S.update); showLauncher(S.launcher); showWhere(null);
 if (S.signedIn) enter(); else { go(null); setMode('in'); }
-loadSpace();
+loadSpace(); showWelcome();
 setInterval(() => { if (!document.hidden && S.signedIn && page === 'map') loadMap(); }, 5000);
 setInterval(() => { if (!document.hidden && S.signedIn && page === 'home') { loadServer(); loadMap(); } }, 30000);
 setInterval(() => { if (!document.hidden) loadSpace(); }, 60000);

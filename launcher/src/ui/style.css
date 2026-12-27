@@ -173,6 +173,9 @@ article li::marker { color: var(--cyan); }
 dialog { border: 1px solid var(--line); border-radius: 18px; padding: 30px; max-width: 460px; background: #0a1430; color: var(--ink); }
 dialog::backdrop { background: #05070fb3; }
 dialog > * + * { margin-top: 14px; }
+#welcome { max-width: 480px; padding: 36px; }
+#welcome h2 { font-size: 30px; margin-top: 26px; }
+#welcome .row { margin-top: 26px; }
 #split-dialog { width: 640px; max-width: 94vw; }
 /* The two halves of the screen, as they will be. */
 #halves { display: grid; grid-template-columns: 1fr 1.35fr; background: #050b1d; border: 1px solid var(--line); }
@@ -185,17 +188,6 @@ dialog > * + * { margin-top: 14px; }
 #d-form label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
 #d-weak { color: var(--amber); }
 #code { display: block; background: #050b1d; border: 1px solid var(--line); padding: 14px; font-size: 21px; font-weight: 700; letter-spacing: .04em; text-align: center; user-select: text; }
-
-/* ---- the film on the first start ---- */
-#welcome { position: fixed; inset: 0; z-index: 10; background: var(--space); transition: opacity .5s; }
-#welcome.gone { opacity: 0; pointer-events: none; }
-#w-film { width: 100%; height: 100%; object-fit: contain; transition: opacity .5s; }
-#w-film::cue { font: 600 22px/1.4 Nunito, sans-serif; background: #05070fb3; color: var(--ink); }
-.ended #w-film { opacity: .15; }
-#welcome .row { position: absolute; right: 40px; bottom: 32px; }
-#welcome .row button { font: 500 17px/1.2 Jost, sans-serif; padding: 11px 24px; }
-#w-end { position: absolute; left: 48px; top: 50%; translate: 0 -50%; max-width: 460px; display: grid; gap: 14px; }
-#w-end p { font-size: 18px; }
 
 @media (max-width: 1000px) { #dock button { width: 64px; } .moons button { width: 54px !important; } #map-tools { bottom: 122px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } }
