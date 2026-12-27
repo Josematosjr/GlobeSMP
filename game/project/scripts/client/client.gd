@@ -657,17 +657,7 @@ func markers() -> Array:
 				var at := v.loc(s.pos) + Vector3(0, 3, 0)
 				var d := at.distance_to(player.l)
 				if d > 25 and d < 6000: out.append({"name": Data.item(s.item).name, "at": at, "dist": d, "color": Kit.ACCENT})
-	for peer in mates: # friends and nation members, wherever they are
-		var m: Dictionary = mates[peer]
-		var q: Dictionary = ents.people.get(peer, {})
-		if not q.has("card"): continue
-		if m.b == v.body:
-			var live: bool = q.b == m.b and now - q.get("seen", -9.0) < 1.5
-			var at := v.loc(q.pos if live else m.pos) + Vector3(0, 2.6, 0)
-			var d := at.distance_to(player.l)
-			if d > 40: out.append({"name": q.card.name, "at": v.cam.position + (at - v.cam.position).limit_length(1500), "dist": d, "color": FRIEND})
-		elif far and m.b >= 0:
-			for o in out: if o.name == Data.planets[m.b].name: o.name += "  (%s)" % q.card.name
+	out.append_array(_mate_marks())
 	for q in ents.people.values():
 		if mates.has(q.get("card", {}).get("peer", 0)): continue
 		if q.has("card") and q.veh != "" and q.veh != player.veh and q.b == v.body:
@@ -675,6 +665,42 @@ func markers() -> Array:
 			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
 	for q in parts: out.append_array(q.marks())
 	return out
+
+## Friends and nation members, wherever they are: on this world, on another one or in space.
+const FAR_SIGNS := 8 ## how many of those who are somewhere else get a sign, the closest first
+func _mate_marks() -> Array:
+	var out := []
+	var away := []
+	for peer in mates:
+		var m: Dictionary = mates[peer]
+		var q: Dictionary = ents.people.get(peer, {})
+		if not q.has("card"): continue
+		var same: bool = m.b == view.body
+		var live: bool = q.b == m.b and now - q.get("seen", -9.0) < 1.5
+		var at: Vector3 = view.appear(m.b, q.pos if live else m.pos).origin + (Vector3(0, 2.6, 0) if same else Vector3.ZERO)
+		var d := at.distance_to(player.l)
+		if same and d <= 40: continue
+		(out if same else away).append({"name": q.card.name if same else "%s  (%s)" % [q.card.name, _mate_place(m.b, at)],
+			"at": view.cam.position + (at - view.cam.position).limit_length(1500), "dist": d, "color": FRIEND, "mate": true})
+	away.sort_custom(func(a, b): return a.dist < b.dist)
+	return out + away.slice(0, FAR_SIGNS)
+## The word behind the name of somebody who is somewhere else. A sign shines through a world, so it says when they are behind it.
+func _mate_place(b: int, at: Vector3) -> String:
+	if view.body >= 0 and _hidden_by(view.body, at): return ("in space" if b < 0 else Data.planets[b].name) + ", below the horizon"
+	if b < 0: return "in space"
+	return ("other side of " if _hidden_by(b, at) else "") + Data.planets[b].name
+## Whether a round world lies between the eye and a place.
+func _hidden_by(b: int, at: Vector3) -> bool:
+	var p: Dictionary = Data.planets[b]
+	if Space.flat(p): return false
+	var mid: Vector3 = view.cam.position + view.to_local.basis * Space.diff(Space.POS[p.id], view.eye_space)
+	var way := at - view.cam.position
+	var near := view.cam.position + way * clampf((mid - view.cam.position).dot(way) / maxf(1.0, way.length_squared()), 0.0, 1.0)
+	return near.distance_to(mid) < float(p.radius) * 0.995 # hills and the ground one stands on don't count
+## In words, for lists: "in space near Luna, 120 km away".
+func mate_where(m: Dictionary) -> String:
+	var far := Ui.dist_text(view.appear(m.b, m.pos).origin.distance_to(player.l)) + " away"
+	return "%s, %s" % ["in space near " + Space.nearest(m.pos).name if m.b < 0 else Data.planets[m.b].name, far]
 
 # ------------------------------------------------------------------ frame
 var tidy_at := 0.0
