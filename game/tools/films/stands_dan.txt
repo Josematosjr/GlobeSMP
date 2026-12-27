@@ -1,9 +1,9 @@
 # Dan is on Earth when Cat opens a game on the station.
 cmd tutorial skip
-until str(c.part("news").waiting).contains("game:")
-gd c.part("news").set("waiting", c.part("news").waiting.slice(-1))
-check an invitation says where to go :: str(c.part("news").waiting).contains("Show me the way") and str(c.part("news").waiting).contains("The Commons")
-until c.part("news").shown.begins_with("game:")
+until str(c.part("news").queue.waiting + [c.part("news").queue.on]).contains("game:")
+check an invitation says where to go :: str(c.part("news").queue.waiting + [c.part("news").queue.on]).contains("Show me the way") and str(c.part("news").queue.waiting + [c.part("news").queue.on]).contains("The Commons")
+until c.part("news").queue.on.get("id", "").begins_with("game:")
+wait 1.2
 key J
 until not c.part("games").going.is_empty()
 wait 0.6

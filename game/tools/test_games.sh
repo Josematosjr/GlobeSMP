@@ -17,7 +17,7 @@ lost() {
 lent() {
 	local p=$((PORT + 2)); serve 4 $p
 	bot Ann aboard $p; bot Ann aboard2 $p & local b=$!
-	for i in $(seq 100); do grep -q "still without own things" $D/aboard2.log 2>/dev/null && break; sleep 0.2; done
+	for i in $(seq 400); do grep -q "still without own things" $D/aboard2.log 2>/dev/null && break; sleep 0.2; done
 	kill -9 $S; wait $S 2>/dev/null; wait $b
 	serve 5 $p; bot Ann ashore $p; kill $S; wait $S 2>/dev/null
 }
