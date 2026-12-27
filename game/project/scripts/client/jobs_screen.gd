@@ -302,7 +302,7 @@ func _jobs() -> void:
 	for i in l.size():
 		var j: Dictionary = l[i]
 		var b := Kit.button("", _pick.bind(i), i == pick)
-		b.custom_minimum_size = Vector2(178, 212)
+		b.custom_minimum_size = Vector2(178, 226)
 		var pay := Kit.row([], 2)
 		for n in 3: pay.add_child(_dim(Kit.icon(Glyph.tex("trade"), 16), n >= int(j.level)))
 		var words := Kit.col([Kit.icon(Glyph.tex(j.icon), 40), Kit.head(j.title, 17, color(j)), Kit.grow(Kit.label(j.does, 14, Kit.TEXT, true), true), Kit.row([Kit.label("Pay", 13, Kit.DIM), pay], 8)], 8)
