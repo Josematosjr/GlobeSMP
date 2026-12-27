@@ -1,0 +1,56 @@
+# Ann shoots a bow with the mouse: one button aims, the other shoots. Run by tools/test_bow.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 63000
+until abs(v.absolute(p.l)[2] - 63000) < 9 and c.playing()
+cmd fill -20 139 62980 20 139 63020 stone
+cmd fill -20 140 62980 20 149 63020 air
+cmd tp 0.5 140.3 63000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+cmd give Ann bow 1
+until str(c.inv).contains('bow')
+cmd give Ann arrow 9
+until c.inv[1] != null and c.inv[1][1] == 9
+cmd gamemode survival
+until c.stats.mode == 'survival'
+gd c.show_menu(null)
+gd p.set('slot', 0)
+look 0 0.1
+wait 1.5
+gd p.set_meta('was', p.fight.n)
+mouse 1 down
+wait 0.6
+gd print(['FAIL','ok  '][int(p.fight.n == p.get_meta('was') and p.fight.draw == 0.0)], ' the shooting button alone does nothing ', p.fight.draw)
+mouse 1 up
+wait 0.2
+mouse 2 down
+wait 1.4
+gd print(['FAIL','ok  '][int(p.fight.draw > 0.0 and p.fight.drawn() >= 1.0 and p.fight.n == p.get_meta('was'))], ' aiming draws the string and holds it ', p.fight.draw)
+mouse 2 up
+wait 0.6
+gd print(['FAIL','ok  '][int(p.fight.draw == 0.0 and p.fight.n == p.get_meta('was') and c.inv[1][1] == 9)], ' letting go of the aim keeps the arrow ', c.inv[1])
+mouse 2 down
+wait 1.4
+mouse 1 down
+wait 0.1
+mouse 1 up
+wait 0.5
+gd print(['FAIL','ok  '][int(p.fight.n == p.get_meta('was') + 1 and c.inv[1][1] == 8)], ' the other button shoots ', c.inv[1])
+wait 1.2
+gd print(['FAIL','ok  '][int(p.fight.draw > 0.0 and p.fight.drawn() >= 1.0)], ' still aiming, the next arrow is drawn ', p.fight.draw)
+mouse 1 down
+wait 0.1
+mouse 1 up
+wait 0.5
+gd print(['FAIL','ok  '][int(p.fight.n == p.get_meta('was') + 2 and c.inv[1][1] == 7)], ' and shot ', c.inv[1])
+mouse 2 up

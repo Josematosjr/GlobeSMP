@@ -39,6 +39,7 @@ var go := false ## the heavy blow strikes as soon as it is drawn back
 var told_full := false
 var lock := {} ## whom the eyes follow: {"kind", "id", "lost"}
 var zoom := 1.0
+var loose := false ## a bow lets go as soon as the string is far enough back
 var chop := false ## an axe works as a tool until the left button is let go
 var others := false ## the right button does something else until it is let go
 var hunted := false ## somebody dangerous is close
@@ -210,7 +211,7 @@ func hands() -> bool:
 		_gun(it, left_, left_ and not p.was_down)
 		return not others
 	if Arms.bow(it):
-		_bow(it, left_ or right_)
+		_bow(it, right_, left_ and not p.was_down)
 		return not others
 	if Arms.throws(it):
 		_throwing(it, right_ or (left_ and it.arm == "bomb"))
@@ -444,9 +445,15 @@ func _gun(it: Dictionary, down: bool, click: bool) -> void:
 	Net.act("combat_shoot", [at[0], at[1], n])
 	if foe_at(99.0).is_empty(): _ask_why(40.0)
 
-func _bow(it: Dictionary, hold: bool) -> void:
-	if hold:
-		if draw > 0.0 or c.now - shot_at < 0.3: return
+## One button aims and draws, the other shoots, like a blaster. Whoever stops aiming lowers the bow and keeps the arrow.
+func _bow(it: Dictionary, aims: bool, shoots: bool) -> void:
+	if not aims:
+		if draw > 0.0: rest_arm()
+		elif shoots: c.ui.tip("Hold [key:RMB] to aim, then shoot with [key:LMB].")
+		return
+	if draw <= 0.0:
+		loose = false
+		if c.now - shot_at < 0.3: return
 		if _any(it) == "":
 			if c.now - with_at > 0.3 and mark.no_t <= 0.0: mark.no("No arrows")
 			return
@@ -454,11 +461,13 @@ func _bow(it: Dictionary, hold: bool) -> void:
 		alert = c.now + STANCE
 		Net.act("combat_draw", [true])
 		return c.sfx.play("creak", -10, 1.0 / float(it.draw))
-	if draw <= 0.0: return
+	loose = loose or shoots
 	var k := drawn()
-	draw = 0.0
+	if not loose or k < Arms.BOW_LEAST: return
+	loose = false
 	var arrow := _any(it)
-	if k < Arms.BOW_LEAST or arrow == "": return Net.act("combat_draw", [false])
+	if arrow == "": return rest_arm()
+	draw = 0.0
 	n += 1
 	shot_at = c.now
 	var at := _line()
@@ -680,7 +689,7 @@ func says(_target: Dictionary, it: Dictionary) -> String:
 	var game: GameView = c.part("games").view
 	if c.now - with_at > 7.0 or game and not game.bag() or c.player.aim_ent.get("kind") == "ship": return ""
 	if Arms.shoots(it): return "[key:LMB] Shoot   [key:RMB] Aim   [key:R] Reload"
-	if Arms.bow(it): return "Hold [key:RMB] and let go to shoot   [key:R] Other arrows"
+	if Arms.bow(it): return "Hold [key:RMB] to aim   [key:LMB] Shoot   [key:R] Other arrows"
 	if it.get("arm") == "bomb": return "Hold [key:RMB] to aim, let go to throw"
 	if it.get("arm") == "throw": return "[key:LMB] Strike   [key:RMB] Hold and let go to throw"
 	if it.has("arm") and it.get("tool", "") == "axe": return "[key:LMB] Chop or strike, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"

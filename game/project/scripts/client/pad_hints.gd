@@ -63,8 +63,9 @@ func _foot() -> Array:
 	var p = c.player
 	var it: Dictionary = p.held()
 	var arm: bool = Game.is_weapon(it) or it.has("arm")
-	if not p.on_deck: _add(out, "LMB", "Shoot" if Arms.shoots(it) else "Chop or strike" if it.get("tool", "") == "axe" else "Strike" if arm else "Hit" if p.aim_ent.get("kind", "") in ["animal", "player"] else "Break")
+	if not p.on_deck: _add(out, "LMB", "Shoot" if Arms.shoots(it) or Arms.bow(it) else "Chop or strike" if it.get("tool", "") == "axe" else "Strike" if arm else "Hit" if p.aim_ent.get("kind", "") in ["animal", "player"] else "Break")
 	if p.on_deck: pass
+	elif Arms.shoots(it) or Arms.bow(it): _add(out, "RMB", "Aim")
 	elif it.has("block"): _add(out, "RMB", "Place")
 	elif float(it.get("food", 0)) > 0: _add(out, "RMB", "Eat")
 	elif it.has("vehicle"): _add(out, "RMB", "Set it down")
