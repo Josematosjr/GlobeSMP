@@ -65,6 +65,10 @@ func _news(k: String, d: Variant) -> void:
 		if (d[0] == "facts" and d[1].game == "orbit" and d[1].has("turn")) or d[0] == "now": now = d[1].merged({"me": facts.get("me", -1)})
 
 func g(what: String, a := []) -> void: Net.act("game", [what] + a)
+func stay_ready() -> void: # until the game begins: a new option takes it back
+	while phase() == Games.LOBBY:
+		if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
+		await rest(0.4)
 func phase() -> int: return int(rnd.get("phase", -1))
 func credits() -> int: return int(stats.get("credits", 0))
 
@@ -450,7 +454,7 @@ func show2() -> void: # Ben, at the same time: the connection breaks while he bu
 	ok("Ben is asked", await wait(func(): return invited != "", 90))
 	Net.act("news_answer", [invited, 0])
 	await wait(func(): return phase() == Games.LOBBY)
-	g("ready")
+	await stay_ready()
 	ok("Ben builds", await wait(func(): return show_state() == Showground.CHOOSE, 30))
 	g("do", ["wish", 1])
 	await wait(func(): return show_state() == Showground.BUILD, 10)
@@ -485,11 +489,8 @@ func builder() -> void:
 		Net.act("news_answer", [invited, 0])
 		invited = ""
 		await wait(func(): return phase() == Games.LOBBY)
-		for i in 240: # a new option takes it back
-			if show_state() == Showground.BUILD: break
-			if phase() == Games.LOBBY and rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
-			await rest(0.5)
-		if show_state() == Showground.BUILD: await a_work()
+		await stay_ready()
+		if await wait(func(): return show_state() == Showground.BUILD, 60): await a_work()
 
 func a_work() -> void: # one round
 	var me := int(facts.me)
@@ -527,9 +528,7 @@ func many() -> void:
 		g("look", [false])
 		g("join", [rounds[0].id])
 		ok("joined", await wait(func(): return phase() == Games.LOBBY, 5))
-		while phase() == Games.LOBBY: # a new option takes it back
-			if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
-			await rest(0.5)
+		await stay_ready()
 	if game == "race":
 		track = Race.new("dune")
 		ok("the race begins", await wait(func(): return racing() and phase() == Games.PLAY and float(facts.get("go", 0.0)) > 0.0, 40))
