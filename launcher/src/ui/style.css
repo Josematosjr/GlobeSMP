@@ -52,6 +52,11 @@ button:disabled { cursor: default; }
 input { width: 100%; background: #071028cc; border: 1px solid var(--line); border-radius: 0; padding: 10px 12px; user-select: text; }
 input:focus-visible { border-color: var(--cyan); outline-offset: 0; }
 
+/* Always in the top right corner, on every page. The header makes room for it. */
+#give { position: fixed; z-index: 1; right: 40px; top: 21px; display: flex; align-items: center; gap: 7px; }
+#give svg { width: 16px; height: 16px; fill: var(--amber); }
+#give:not([hidden]) ~ #shell header { padding-right: 160px; }
+
 #gate { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; padding: 34px 48px; pointer-events: none; }
 #gate .wordmark { font-size: 34px; }
 #auth { pointer-events: auto; align-self: center; width: 350px; display: grid; gap: 16px; }

@@ -26,7 +26,7 @@ const run = async (who, look) => {
   } finally { await app.close(); }
 };
 const seen = (who) => fs.stat(path.join(tmp, who, 'welcome.json')).then(() => true, () => false);
-const never = (who, ms = 2000) => run(who, async (w, _app, box) => { await w.waitForTimeout(ms); assert.ok(await box.isHidden(), who); });
+const never = (who, ms = 2000) => run(who, async (w, _app, box) => { await w.waitForTimeout(ms); assert.ok(await box.isHidden(), who); assert.equal(await w.locator('#give').isVisible(), !!links && String(links.donate).startsWith('https:'), 'the button in the corner'); });
 try {
   // An older backend, no address yet, a wrong one, or a slow answer: nothing shows, and it still comes another day.
   await never('a');
@@ -38,6 +38,8 @@ try {
       await app.evaluate(({ shell }) => { shell.openExternal = async (u) => { globalThis.opened = u; }; });
       await box.waitFor(); await w.waitForTimeout(2500); if (process.env.SHOTS) await w.screenshot({ path: path.join(process.env.SHOTS, 'welcome.png') });
       await w.getByRole('button', { name: 'Donate on Ko-fi' }).click(); await box.waitFor({ state: 'hidden' });
+      assert.equal(await app.evaluate(() => globalThis.opened), donate);
+      await app.evaluate(() => { globalThis.opened = null; }); await w.getByRole('button', { name: 'Donate', exact: true }).click(); await w.waitForTimeout(200);
       assert.equal(await app.evaluate(() => globalThis.opened), donate);
     }),
     run('b', async (w, _app, box) => { await box.waitFor(); await w.keyboard.press('Enter'); await box.waitFor({ state: 'hidden' }); }),

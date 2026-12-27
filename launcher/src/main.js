@@ -236,14 +236,19 @@ async function applyLauncher(relaunch) {
   launcherReady = null;
 }
 
-// ---- the welcome ----
-/** Where people can help with the running costs, but only once on a computer and never again. Without a donation page or a
- *  quick answer it is null and nothing is remembered, so the welcome comes on a later start instead of in the middle of things. */
+// ---- donations and the welcome ----
+/** Where people can help with the running costs, or null without such a page or a connection. */
+async function donatePage() {
+  const { donate } = await account.request('GET', '/v1/links').catch(() => ({}));
+  return typeof donate === 'string' && donate.startsWith('https://') && URL.canParse(donate) ? donate : null;
+}
+/** The same for the welcome, but only once on a computer and never again. Without a donation page or a quick answer nothing
+ *  is remembered, so the welcome comes on a later start instead of in the middle of things. */
 async function welcome() {
   const file = path.join(app.getPath('userData'), 'welcome.json');
   if (existsSync(file)) return null;
-  const { donate } = await Promise.race([account.request('GET', '/v1/links').catch(() => ({})), new Promise((r) => setTimeout(r, 4000, {}))]);
-  if (typeof donate !== 'string' || !donate.startsWith('https://') || !URL.canParse(donate)) return null;
+  const donate = await Promise.race([donatePage(), new Promise((r) => setTimeout(r, 4000, null))]);
+  if (!donate) return null;
   await writeAtomic(file, JSON.stringify({ seen: new Date().toISOString() }));
   return donate;
 }
@@ -260,6 +265,7 @@ const api = {
   register: (u, p) => account.register(text(u), text(p)),
   recover: (u, c, p) => account.recover(text(u), text(c), text(p)),
   signOut: async (everywhere) => { await account.signOut(everywhere === true); await keepSpace({ globe: null, ship: null }); },
+  donatePage,
   welcome,
   news: () => account.request('GET', '/v1/news'),
   servers: () => account.request('GET', '/v1/servers'),
