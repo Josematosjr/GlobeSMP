@@ -2,8 +2,8 @@
 # Runs setup.sh for real on a computer that is thrown away afterwards (release.yml does it), with a kit from a local web
 # folder, and looks at it from outside. test_setup.sh <folder with the kit and globe-release.json> <public key>
 set -euo pipefail
-cd "$(dirname "$0")"
-out=$(realpath "$1") key=$2 A=play.localhost bad=0
+out=$(realpath "$1"); cd "$(dirname "$0")"
+key=$2 A=play.localhost bad=0
 ok() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; bad=1; fi; }
 grep -q $A /etc/hosts || echo "127.0.0.1 $A" >> /etc/hosts
 web=$(mktemp -d); chmod 755 "$web"
