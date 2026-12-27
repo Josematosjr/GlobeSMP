@@ -4,6 +4,8 @@
 "title": "Taxi driver",
 "icon": "taxi",
 "color": "#ffa63d",
+"level": 1,
+"does": "Pick people up, fly them where they want to go, set them down.",
 "about": "Pick up passengers and take them to their destination safely.",
 "head": ["Taxi job", "Passenger transport"],
 "points": [["taxi", "Use a Meridian Taxi (for the shift)"], ["trade", "Earn credits for every trip"], ["people", "Always other passengers"], ["map", "Local and interstellar routes"], ["star", "Reputation and tips"]],

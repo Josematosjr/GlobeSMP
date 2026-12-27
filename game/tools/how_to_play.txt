@@ -87,7 +87,8 @@ WORK
   Meridian has an office in the station's hangar hall and in ten towns. Choose a profession there with F: taxi driver,
   courier, medic, mechanic or surveyor. You get a ship for the shift; your own waits. J takes a request. Aim at the
   orange mark and hold R: the ship flies there and lands. Some jobs are done on foot: get out, walk to each mark, press F.
-  The second page of Y shows your rank and the closest offices, with a free ride there.
+  The second page of Y shows the jobs and takes you to the nearest office for free. During a shift it is where you give up
+  a job or end the shift. Bring the ship back to any office for a bonus: a tenth of what you earned.
 
 AWAY FROM THE KEYBOARD
   After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,
