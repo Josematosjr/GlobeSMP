@@ -42,7 +42,12 @@ func note(p: Dictionary) -> void:
 	p.seat.id = ship.id
 	p.seat.item = ship.item
 	p.seat.air = flying(ship)
-	if s.part("deck").place(p) != null: p.seat.deck = p.deck.slice(1) # they walked around in there
+	var room: ServerPart = s.part("deck")
+	if room.place(p) != null: # they walked around in there, or sat
+		var on: int = room.bench(p)
+		var at: Vector3 = Deck.seats(ship.item)[on][2] if on >= 0 else room.place(p)
+		p.seat.deck = [at.x, at.y, at.z]
+		p.seat.bench = on
 
 ## For the launcher: the ship somebody is flying or left the game in, or null.
 ## Positions are measured from the centre of `near`; over a planet for the moment when its turn is 0.
@@ -106,14 +111,24 @@ func back(p: Dictionary) -> bool:
 	if ship.pilot == 0 and s.yard.may_fly(p, ship): ship.pilot = p.peer
 	else: ship.crew.append(p.peer)
 	p.veh = ship.id
-	p.deck = [ship.id] + seat.deck if seat.has("deck") and Deck.has(ship.item) else []
+	var room: ServerPart = s.part("deck")
+	p.deck = []
+	p.bench = -1
+	var n := -1
+	if seat.has("deck") and Deck.has(ship.item):
+		n = int(seat.get("bench", -1))
+		if n >= Deck.seats(ship.item).size() or n >= 0 and not room.is_free(ship, n): n = -1
+		p.deck = [ship.id] + seat.deck
+		if n >= 0: room.sit(p, ship, n)
+	elif ship.pilot != p.peer and Deck.has(ship.item): # somebody else flies now
+		n = int(room.ride(p, ship).seat)
 	p.b = ship.b
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	s.mark("ship", ship.id)
 	s.broadcast("ship", ship)
 	p.back = {"id": ship.id, "pilot": ship.pilot == p.peer, "air": flying(ship)}
-	if p.deck: p.back.deck = p.deck.slice(1)
+	if p.deck: p.back.merge({"deck": p.deck.slice(1), "seat": n})
 	return true
 
 func _same_place(ship: Dictionary, seat: Dictionary) -> bool:

@@ -687,11 +687,11 @@ func own_shot(what: String, b: int, from: Array, v: Vector3, n_: int, muzzle := 
 # ------------------------------------------------------------------ words
 func says(_target: Dictionary, it: Dictionary) -> String:
 	var game: GameView = c.part("games").view
-	if c.now - with_at > 7.0 or game and not game.bag() or c.player.aim_ent.get("kind") == "ship": return ""
+	if c.now - with_at > 7.0 or game and not game.bag() or c.player.aim_ent.get("kind") == "ship" or Data.blocks[maxi(0, c.player.target.get("id", 0))].has("use"): return ""
 	if Arms.shoots(it): return "[key:LMB] Shoot   [key:RMB] Aim   [key:R] Reload"
-	if Arms.bow(it): return "Hold [key:RMB] to aim   [key:LMB] Shoot   [key:R] Other arrows"
-	if it.get("arm") == "bomb": return "Hold [key:RMB] to aim, let go to throw"
-	if it.get("arm") == "throw": return "[key:LMB] Strike   [key:RMB] Hold and let go to throw"
-	if it.has("arm") and it.get("tool", "") == "axe": return "[key:LMB] Chop or strike, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"
-	if it.has("arm") and Game.is_weapon(it): return "[key:LMB] Strike, hold for a heavy one   [key:RMB] Guard   [key:R] Lock on"
+	if Arms.bow(it): return "[key:LMB] Shoot   [key:RMB] Aim   [key:R] Other arrows"
+	if it.get("arm") == "bomb": return "[key:RMB] Hold, let go to throw"
+	if it.get("arm") == "throw": return "[key:LMB] Strike   [key:RMB] Hold, let go to throw"
+	if it.has("arm") and it.get("tool", "") == "axe": return "[key:LMB] Chop, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"
+	if it.has("arm") and Game.is_weapon(it): return "[key:LMB] Strike, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"
 	return ""

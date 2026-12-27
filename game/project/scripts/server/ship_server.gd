@@ -303,24 +303,27 @@ func board(p: Dictionary, a: Array) -> void:
 	if ship.get("stored", false) or ship.get("yard", "") != "": # there is no way to fly out of the hangar's hall
 		s.station.launch(p, ship.id)
 		return
-	if not may_fly(p, ship):
+	var guest: bool = not may_fly(p, ship) and s.part("deck").may_ride(p, ship)
+	if not may_fly(p, ship) and not guest:
 		s.tell(p, "This belongs to %s. Join their nation to fly together." % ship.owner_name, "#ffd27a")
 		return
 	var seats := int(Data.item(ship.item).vehicle.seats)
-	if ship.pilot != 0 and s.part("deck").seated(ship) >= seats:
+	var room: bool = (guest or ship.pilot != 0) and s.part("deck").may_ride(p, ship) # they sit down in there
+	if room and s.part("deck").free_seat(ship) < 0 or not room and ship.pilot != 0 and s.part("deck").seated(ship) >= seats:
 		s.tell(p, "No free seat.", "#ffd27a")
 		return
-	if ship.pilot == 0: ship.pilot = p.peer
+	if ship.pilot == 0 and not guest: ship.pilot = p.peer
 	else: ship.crew.append(p.peer)
 	p.veh = ship.id
 	p.deck = []
+	var where: Dictionary = s.part("deck").ride(p, ship) if room else {}
 	p.dirty = true
 	s.mark("ship", ship.id)
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	if ship.pilot == p.peer and ship.owner == p.id and Data.item(ship.item).vehicle.kind == "ship": p.ship = ship.id
 	s.broadcast("ship", ship)
-	s.send(p, "aboard", {"id": ship.id, "pilot": ship.pilot == p.peer})
+	s.send(p, "aboard", {"id": ship.id, "pilot": ship.pilot == p.peer}.merged(where))
 	if Data.item(ship.item).vehicle.kind == "ship": s.tut(p, "enter_ship", "", 1)
 
 ## `gone`: they left the game. A ship in flight then waits for them instead of landing.
@@ -334,6 +337,7 @@ func leave(p: Dictionary, gone := false) -> void:
 	if ship.pilot == p.peer:
 		ship.pilot = s.part("deck").next(ship)
 		if ship.pilot != 0 and s.players.has(ship.pilot): s.send(s.players[ship.pilot], "aboard", {"id": ship.id, "pilot": true, "air": aloft.flying(ship)})
+		if s.players.has(ship.pilot) and s.part("deck").place(s.players[ship.pilot]) != null: s.tell(s.players[ship.pilot], "The controls are free. The ship is yours to fly now.", "#ffd27a")
 		if gone and ship.pilot == 0 and aloft.flying(ship): aloft.park(ship)
 		elif ship.pilot == 0 and ship.b < 0:
 			# left in open space: the autopilot brings it to the station

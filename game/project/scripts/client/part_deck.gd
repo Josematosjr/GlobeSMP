@@ -32,6 +32,9 @@ func msg(kind: String, d: Variant) -> bool:
 	if kind != "deck": return false
 	match d.k:
 		"sit": c.player.sit_down()
+		"seat":
+			c.player.take_seat(int(d.n))
+			c.sfx.play("soft", -8, 0.9)
 		"rest":
 			night = 2.6
 			c.sfx.play("soft", -4, 0.6)
@@ -46,12 +49,18 @@ func step(dt: float) -> void:
 	if not things.visible or not p.cabin.room.visible:
 		spot = ""
 		return
-	spot = Deck.near(s.item, p.deck, Basis(Vector3.UP, p.head.x) * Basis(Vector3.RIGHT, p.head.y) * Vector3.FORWARD) if p.on_deck and c.ui.name_ == "" and c.menu == null else ""
+	spot = Deck.near(s.item, p.deck, Basis(Vector3.UP, p.head.x) * Basis(Vector3.RIGHT, p.head.y) * Vector3.FORWARD, _taken(s)) if p.on_deck and p.bench < 0 and c.ui.name_ == "" and c.menu == null else ""
 	if night > 0.0:
 		night -= dt
 		c.ui.flash.color = Color(0.01, 0.01, 0.03, 0.97 * smoothstep(0.0, 0.9, night))
 	_table(s, dt)
 	_shelf(s)
+
+## Seats somebody else sits in.
+func _taken(s: Dictionary) -> Array:
+	var on := []
+	for q in c.ents.people.values(): if q.veh == c.player.veh and q.anim == Avatar.SIT and q.get("deck", []).size() == 3: on.append(Vector3(q.deck[0], q.deck[1], q.deck[2]))
+	return range(Deck.seats(s.item).size()).filter(func(i): return on.any(func(at): return at.distance_to(Deck.seats(s.item)[i][0]) < 0.2))
 
 # ------------------------------------------------------------------ what stands in the room
 func _table(s: Dictionary, dt: float) -> void:
@@ -89,20 +98,31 @@ func _near_ship() -> Dictionary: ## the ship outside that one can walk into
 
 func says(_target: Dictionary, _item: Dictionary) -> String:
 	if inside():
+		if c.player.bench >= 0: return "" if c.player.rested > 8.0 and not _landed() else ("[key:F] Get out    " if _landed() else "") + "[key:Space] Get up    [key:V] %s" % ("Look from outside" if c.player.third == 0 else "Look from your seat")
+		if spot.begins_with("seat:"): return "[key:F] Sit down"
 		match spot:
 			"": return ""
 			"helm": return "[key:F] Sit down" if c.player.pilot or ship().get("pilot", 0) == 0 else "[key:F] Take the controls" if may_fly() else ""
 			"shelf":
 				if not may_fly(): return ""
-				return "[key:F] Put it on the shelf" if c.player.held().has("id") else "[key:F] Take the last thing off the shelf" if ship().get("room", {}).get("shelf", []).any(func(q): return q != null) else "Hold something to show it here"
+				return "[key:F] Put on the shelf" if c.player.held().has("id") else "[key:F] Take from the shelf" if ship().get("room", {}).get("shelf", []).any(func(q): return q != null) else "Hold a thing to show it here"
 		return "[key:F] " + Deck.PLANS[ship().item].spots[spot][1]
 	if c.player.aim_ent.get("kind") == "ship" and c.player.aim_ent.has("name") and not _near_ship().is_empty():
-		return "[key:F] Get in    [key:Z] Go inside    [key:H] Hold    [key:P] Pack up"
+		return "[key:F] Get in   [key:Z] Go inside   [key:H] Hold   [key:P] Pack up"
 	return ""
 
 func key(k: Key) -> bool:
 	var p: Player = c.player
 	if inside():
+		if p.bench >= 0:
+			match k:
+				KEY_F: if _landed(): p.step_out()
+				KEY_Z: p.get_up()
+				KEY_V, KEY_F5:
+					p.third = (p.third + 1) % 2
+					p.chase.reset()
+					p.rested = 0.5
+			return k in [KEY_F, KEY_Z, KEY_V, KEY_F5, KEY_R, KEY_Q]
 		if k == KEY_F:
 			if spot != "": _do(spot)
 			return true
@@ -120,7 +140,10 @@ func key(k: Key) -> bool:
 	Net.act("deck", ["in", s.id])
 	return true
 
+func _landed() -> bool: return c.view.body >= 0 and (c.player.flight.mode == Flight.GROUND if c.player.pilot else c.player.flight.gear > 0.9 and c.player.speed < 0.5)
+
 func _do(what: String) -> void:
+	if what.begins_with("seat:"): return Net.act("deck", ["seat", int(what.get_slice(":", 1))])
 	match what:
 		"helm": Net.act("deck", ["helm"])
 		"door": c.player.step_out()

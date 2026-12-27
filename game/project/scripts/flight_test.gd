@@ -30,7 +30,12 @@ class Game_ extends RefCounted:
 	var opt := {"invert": 1.0}
 	func playing() -> bool: return true
 	var jobs = null
-	func get_node_or_null(n): return jobs if n == "part_jobs" else null
+	var garage = null
+	func get_node_or_null(n): return {"part_jobs": jobs, "part_garage": garage}.get(n)
+class Yard extends ClientPart: ## and for client/part_garage.gd: a landing pad right here
+	var at := []
+	var pads := {}
+	func landing(_p, _reach: float) -> Dictionary: return {"pos": at, "yaw": 0.0, "b": 0, "item": "landing_pad"}
 class Ride extends RefCounted: ## stands in for client/part_jobs.gd: a passenger at a place
 	var at := []
 	var slow := INF
@@ -239,4 +244,13 @@ static func _landing(ok: Callable) -> void:
 			if need <= o.y: rose = maxf(rose, o.up)
 			longest = maxf(longest, o.t)
 			done(p)
+	var p2 := pilot(0, [204592.0, 200.0, 38110.0])
+	p2.c.garage = Yard.new()
+	p2.c.garage.at = [204600.0, 100.0, 38110.0]
+	var alone: Array = p2.flight.place_to_land(Flight.PAD_REACH).pos
+	p2.c.jobs = Ride.new()
+	p2.c.jobs.at = [204652.0, 100.0, 38110.0]
+	ok.call("a taxi lands at its stop, also with a landing pad closer by", alone == p2.c.garage.at and p2.flight.place_to_land(Flight.PAD_REACH).pos == p2.c.jobs.at, "")
+	p2.c.garage.free()
+	done(p2)
 	ok.call("F goes straight down", bad.is_empty() and n > 20, "%d landings, longest %.1f s, rises at most %.2f when nothing is in the way %s" % [n, longest, rose, bad])

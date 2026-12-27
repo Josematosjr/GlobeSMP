@@ -341,6 +341,7 @@ func _reset() -> void:
 	inv = []
 	stats = {}
 	friends = []
+	ui._owns = -1
 	mates = {}
 	looted = {}
 	home = {}
@@ -407,6 +408,10 @@ func _forget_land() -> void:
 	for id in view.cores: view.cores[id].clear_render()
 	view.cores.clear()
 
+func _into_room(d: Dictionary, yaw: float) -> void: ## of a ship, on foot or into a seat
+	player.walk_in(Vector3(d.deck[0], d.deck[1], d.deck[2]), yaw)
+	if int(d.get("seat", -1)) >= 0: player.take_seat(int(d.seat))
+
 func _msg(k: String, d: Variant) -> void:
 	match k:
 		"lights": view.more_lights(d)
@@ -428,7 +433,7 @@ func _msg(k: String, d: Variant) -> void:
 				if b.has("id"):
 					boarded = now
 					player.board(b.id, b.pilot, b.air)
-					if b.has("deck"): player.walk_in(Vector3(b.deck[0], b.deck[1], b.deck[2]), d.yaw)
+					if b.has("deck"): _into_room(b, d.yaw)
 				elif b.has("why"): ui.tip(b.why)
 				show_menu(null)
 				state = "play"
@@ -501,7 +506,7 @@ func _msg(k: String, d: Variant) -> void:
 		"aboard":
 			boarded = now
 			player.board(d.id, d.pilot, d.get("air", false))
-			if d.has("deck"): player.walk_in(Vector3(d.deck[0], d.deck[1], d.deck[2]), d.yaw)
+			if d.has("deck"): _into_room(d, d.yaw)
 			elif d.has("sit"): player.sit_down()
 		"nation":
 			if d[1] == null: nations.erase(d[0])
