@@ -573,19 +573,19 @@ def s(id, title, text, typ, item=None, n=1, reward=(), secs=30):
     if item: g["item"] = item
     return dict(id=id, title=title, text=text, goal=g, reward=[dict(item=i, count=c) for i, c in reward], target_seconds=secs)
 TU = [
- s("wake", "You made it", "Climb out. [key:W][key:A][key:S][key:D] to walk, [key:Space] to jump, [key:Ctrl] to run.", "move", n=5, reward=[("pod_core", 1), ("travel_meal", 2), ("torch", 4)], secs=15),
- s("wood", "Gather wood", "Your pod's core still works, but it needs a new ship. Hold [key:LMB] on a tree trunk.", "collect", "#logs", 5, secs=40),
- s("bench", "Build a workbench", "Open your inventory with [key:E]. Make planks, then a workbench.", "craft", "crafting_table", 1, secs=30),
- s("pick", "Make a pickaxe", "Choose the workbench with [key:Wheel] and place it with [key:RMB]. Then make sticks and a wooden pickaxe with [key:E].", "craft", "wood_pickaxe", 1, secs=30),
- s("stone", "Break some stone", "Hold the pickaxe and mine the rocks nearby with [key:LMB].", "collect", "#cobble", 11, secs=45),
- s("furnace", "Better tools", "Make a stone pickaxe, then a furnace, and place it with [key:RMB].", "place", "furnace", 1, secs=40),
+ s("wake", "You made it", "Climb out. [key:W@foot][key:A@foot][key:S@foot][key:D@foot] to walk, [key:Space@foot] to jump, [key:Ctrl@foot] to run.", "move", n=5, reward=[("pod_core", 1), ("travel_meal", 2), ("torch", 4)], secs=15),
+ s("wood", "Gather wood", "Your pod's core still works, but it needs a new ship. Hold [key:LMB@foot] on a tree trunk.", "collect", "#logs", 5, secs=40),
+ s("bench", "Build a workbench", "Open your inventory with [key:E@foot]. Make planks, then a workbench.", "craft", "crafting_table", 1, secs=30),
+ s("pick", "Make a pickaxe", "Choose the workbench with [key:Wheel@foot] and place it with [key:RMB@foot]. Then make sticks and a wooden pickaxe with [key:E@foot].", "craft", "wood_pickaxe", 1, secs=30),
+ s("stone", "Break some stone", "Hold the pickaxe and mine the rocks nearby with [key:LMB@foot].", "collect", "#cobble", 11, secs=45),
+ s("furnace", "Better tools", "Make a stone pickaxe, then a furnace, and place it with [key:RMB@foot].", "place", "furnace", 1, secs=40),
  s("coal", "Find fuel", "Mine the dark or glowing ore near the crash.", "collect", "#coal", 4, secs=30),
- s("iron", "Smelt iron", "Mine iron ore. Open the furnace with [key:RMB] and add ore and fuel.", "collect", "iron_ingot", 6, secs=80),
+ s("iron", "Smelt iron", "Mine iron ore. Open the furnace with [key:RMB@foot] and add ore and fuel.", "collect", "iron_ingot", 6, secs=80),
  s("copper", "Smelt copper", "Same again, with copper.", "collect", "copper_ingot", 3, secs=45),
  s("ship", "Build the Wren", "At the workbench, make 3 hull plates, wiring and a fuel cell. Add the pod core.", "craft", "ship_wren", 1, secs=45),
- s("board", "Climb in", "Place the Wren on open ground with [key:RMB], then press [key:F] to get in.", "enter_ship", reward=[("space_helmet", 1)], secs=20),
- s("space", "Go up", "[key:Space] to take off, then hold [key:W] and climb to the stars.", "reach_space", secs=60),
- s("station", "Dock at Meridian", "Follow the marker. Close to the station press [key:F] to land, then use an Exchange Terminal with [key:RMB].", "talk", "exchange_terminal", 1, secs=70)]
+ s("board", "Climb in", "Place the Wren on open ground with [key:RMB@foot], then press [key:F@foot] to get in.", "enter_ship", reward=[("space_helmet", 1)], secs=20),
+ s("space", "Go up", "[key:Space@ship] to take off, then hold [key:W@ship] and climb to the stars.", "reach_space", secs=60),
+ s("station", "Dock at Meridian", "Follow the marker. Close to the station press [key:F@ship] to land, then use an Exchange Terminal with [key:RMB@foot].", "talk", "exchange_terminal", 1, secs=70)]
 
 # ================= RULES =================
 SELL = dict(fang=3, old_bone=2, shell_plate=4, dark_shard=5, golem_core=22, pearl=20, great_scale=45, tin_ingot=3, silver_ingot=8, bronze_ingot=4, quartz=2, ruby=14, sapphire=14, emerald=16, diamond=28, sunstone=14, fire_opal=20, coal=1, emberstone=1, iron_ingot=4, copper_ingot=3, gold_ingot=12, aluminium_ingot=6, titanium_ingot=14, tungsten_ingot=30, lumite=16, helion=18, frostglass=18, rubber=6,

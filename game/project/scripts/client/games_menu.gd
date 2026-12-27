@@ -225,6 +225,6 @@ func _results() -> void:
 
 ## The key beside a button.
 static func cap(k: String) -> KeyText:
-	var x := Kit.keys("[key:%s]" % k, 13, Kit.DIM)
+	var x := Kit.keys("[kb:%s]" % k, 13, Kit.DIM) # with a controller the pointer goes to the button beside it
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return x

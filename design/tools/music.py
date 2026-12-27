@@ -25,15 +25,15 @@ def piece(id, name, info, recipe, box, color, states, stats, **more):
     make(id, recipe)
 
 
-piece("radio", "Radio", "Four stations, on the air all day. Set it down, or hold it and right click into the air to carry the music with you.", "2 iron_ingot,1 copper_ingot,2 #planks",
+piece("radio", "Radio", "Four stations, on the air all day. Set it down, or hold it and press [key:RMB] into the air to carry the music with you.", "2 iron_ingot,1 copper_ingot,2 #planks",
       [2, 0, 5, 14, 9.6, 11], "#c8553d", [{"name": "playing", "model": "radio_on", "light": 4}], [("music", "Four stations"), ("people", "Everybody near hears it")], hint="Choose a station", solid=False)
 piece("record_player", "Record Player", "Plays the records you find, buy or swap with others.", "4 #planks,1 copper_ingot,1 gold_ingot",
       [1, 0, 1, 15, 8, 15], "#7b5234", [{"name": "loaded", "model": "record_player_loaded"}, {"name": "playing", "model": "record_player_on"}], [("music", "Plays records")], hint="Play a record")
 
 for id, name, info, recipe, color in (
-        ("guitar", "Guitar", "Hold the right button to play. Look up for higher notes, down for lower ones. It always fits what others play around you.", "5 #planks,2 #wool,1 iron_ingot", "#c4772f"),
-        ("flute", "Flute", "Hold the right button to play. Every look up or down is another note, so this one carries the melody.", "2 reeds,1 copper_ingot", "#d8a657"),
-        ("hand_drum", "Hand Drum", "Hold the right button to play. Look down for a calm beat, up for a busy one.", "3 #planks,1 leather,1 #wool", "#b8603a")):
+        ("guitar", "Guitar", "Hold [key:RMB] to play. Look up for higher notes, down for lower ones. It always fits what others play around you.", "5 #planks,2 #wool,1 iron_ingot", "#c4772f"),
+        ("flute", "Flute", "Hold [key:RMB] to play. Every look up or down is another note, so this one carries the melody.", "2 reeds,1 copper_ingot", "#d8a657"),
+        ("hand_drum", "Hand Drum", "Hold [key:RMB] to play. Look down for a calm beat, up for a busy one.", "3 #planks,1 leather,1 #wool", "#b8603a")):
     items.append({"id": id, "name": name, "color": color, "icon": "generic", "stack": 1, "info": info, "type": "Instrument", "art": id, "instrument": True, "stats": [{"icon": "music", "text": "Plays along with others"}]})
     make(id, recipe)
 

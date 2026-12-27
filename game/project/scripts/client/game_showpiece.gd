@@ -387,7 +387,7 @@ func _paint() -> void:
 				_jury(s.y - 188, e.jury)
 			elif own: _hint_box(s, "This one is yours. Listen to what they say!", 0)
 			elif int(d.me) < 0: _hint_box(s, "The players are giving their stars", 0)
-			else: _hint_box(s, "How many stars?   1 to 5, or turn the wheel", picked + 1)
+			else: _hint_box(s, "How many stars?   " + Controls.plain("<<1 to 5, or turn the wheel||[pad:lb] and [pad:rb] choose>>"), picked + 1)
 
 func _hint_box(s: Vector2, t: String, n: int) -> void:
 	var k: bool = n > 0 or t.begins_with("How")

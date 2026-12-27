@@ -151,7 +151,7 @@ func judge(fps: float, ms: float, screen_hz: float) -> void:
 		slow = slow + 1 if fps < 20.0 else 0
 		if slow >= 4 and not told:
 			told = true
-			c.ui.say("", "These graphics settings are heavy for this computer. Press Esc, then Settings, then Automatic to let Globe choose.")
+			c.ui.say("", "These graphics settings are heavy for this computer. Press [key:Esc], then Settings, then Automatic to let Globe choose.")
 		return
 	var goal := minf(28.0 if opt.level == 0 else 42.0, hz * 0.75)
 	slow = slow + 1 if fps < goal else 0

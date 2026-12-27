@@ -60,7 +60,11 @@ func _build(id: String, left: int) -> void:
 	names.get_child(0).add_theme_font_override("font", Kit.bold())
 	var v := Kit.col([Kit.row([Kit.icon(Tex.icon(id), BIG), names], 12)], 8)
 	var words := ItemInfo.about(id)
-	if words != "": v.add_child(Kit.sized(Kit.keys(words, 13, Kit.DIM, WIDE), WIDE))
+	if words != "": 
+		var t := KeyText.new() # the buttons for when it is in the hand, not those of the inventory
+		t.when = "foot"
+		v.add_child(Kit.sized(t, WIDE))
+		t.setup(words, 13, Kit.DIM, WIDE)
 	var stats := ItemInfo.stats(id)
 	if not stats.is_empty():
 		var l := Kit.col([], 3)

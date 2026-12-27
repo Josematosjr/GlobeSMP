@@ -6,8 +6,12 @@ extends RefCounted
 const WIDE := {"Space": 2.6, "Shift": 1.9, "Ctrl": 1.6, "Tab": 1.6, "Esc": 1.45, "Enter": 1.8, "F10": 1.35, "F11": 1.35}
 const MOUSE := ["LMB", "RMB", "MMB", "Wheel", "Mouse"]
 
+## While a controller is used no key is ever drawn, whoever asks: its buttons are, or nothing.
+static func _buttons(key: String) -> Array: return Controls.buttons(key)
+
 static func width(key: String, h: float) -> float:
 	if key.begins_with("pad:"): return PadArt.width(key.substr(4), h)
+	if Controls.pad: return _buttons(key).reduce(func(w, b): return w + PadArt.width(b, h), 0.0)
 	if key in MOUSE: return h * 0.78
 	return h * WIDE.get(key, 1.0 if key.length() < 2 else 1.25)
 
@@ -15,6 +19,9 @@ static func width(key: String, h: float) -> float:
 static func draw(on: CanvasItem, p: Vector2, key: String, h: float, alpha := 1.0) -> float:
 	if key.begins_with("pad:"): return PadArt.draw(on, p, key.substr(4), h, Controls.family, alpha)
 	var w := width(key, h)
+	if Controls.pad:
+		for b in _buttons(key): p.x += PadArt.draw(on, p, b, h, Controls.family, alpha)
+		return w
 	if key in MOUSE:
 		_mouse(on, Rect2(p, Vector2(w, h)), key, alpha)
 		return w
@@ -57,27 +64,27 @@ static func _mouse(on: CanvasItem, r: Rect2, key: String, alpha: float) -> void:
 	on.draw_line(r.position + Vector2(1, top), r.position + Vector2(w - 1, top), dark, 1.2)
 	on.draw_style_box(_box(hot if key in ["Wheel", "MMB"] else dark, 2), Rect2(r.position + Vector2(w / 2 - 2, top * 0.3), Vector2(4, top * 0.52)))
 
-## A text split into words and keys: [[is_key, text, space before]...]
+## A text split into words and keys: [[is_key, text, spaces before]...]
 static func parse(t: String) -> Array:
 	var out := []
 	for part in t.split("\n"):
-		if not out.is_empty(): out.append([2, "", false])
+		if not out.is_empty(): out.append([2, "", 0])
 		var i := 0
-		var gap := false
+		var gap := 0
 		while i < part.length():
 			if part.substr(i, 5) in ["[key:", "[pad:"]:
 				var e := part.find("]", i)
 				out.append([1, part.substr(i + (5 if part[i + 1] == "k" else 1), e - i - (5 if part[i + 1] == "k" else 1)), gap])
 				i = e + 1
-				gap = false
+				gap = 0
 			elif part[i] == " ":
-				gap = true
+				gap += 1
 				i += 1
 			else:
 				var j := i
 				while j < part.length() and part[j] != " " and not part.substr(j, 5) in ["[key:", "[pad:"]: j += 1
 				out.append([0, part.substr(i, j - i), gap])
-				gap = false
+				gap = 0
 				i = j
 	return out
 static func plain(t: String) -> String:
