@@ -37,6 +37,7 @@ var dish_at := Vector3i.ZERO
 var dish_until := 0.0 ## the plate stays in the hands for a moment after a serving
 var shoulder := 0.0 ## 0 to 1: how far the camera is over the shoulder, for fighting in third person
 var sent := 0.0
+var news := 0.066 ## seconds between two messages of where the player is: the server says how often
 var shake := 0.0
 var fov_now := 75.0
 var smooth_y := 0.0

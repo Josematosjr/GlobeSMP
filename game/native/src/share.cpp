@@ -113,6 +113,24 @@ PackedInt32Array GlobeWorld::within(const PackedFloat64Array &places, double x, 
 		if (std::abs(p[i * 2 + 1] - z) < r && std::abs(around(p[i * 2] - x, width)) < r) out.push_back(i);
 	return out;
 }
+// For each of these places [x, y, z, ...] the numbers of all others within r blocks, in their order.
+Array GlobeWorld::pairs(const PackedFloat64Array &places, const PackedInt32Array &names, double width, double r) {
+	Array out;
+	const double *p = places.ptr();
+	const int n = int(std::min(places.size() / 3, names.size()));
+	for (int i = 0; i < n; i++) {
+		PackedInt32Array l;
+		for (int j = 0; j < n; j++) {
+			if (i == j) continue;
+			const double dz = p[j * 3 + 2] - p[i * 3 + 2];
+			if (std::abs(dz) >= r) continue;
+			const double dx = around(p[j * 3] - p[i * 3], width), dy = p[j * 3 + 1] - p[i * 3 + 1];
+			if (dx * dx + dy * dy + dz * dz < r * r) l.push_back(names[j]);
+		}
+		out.push_back(l);
+	}
+	return out;
+}
 int GlobeWorld::closest(const PackedFloat64Array &places, double x, double z, double width) {
 	int out = -1;
 	double best = 1e300;

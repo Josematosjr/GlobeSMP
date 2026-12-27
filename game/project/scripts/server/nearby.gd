@@ -59,6 +59,7 @@ func moved() -> void:
 	people_at = -1
 	crowd_at = -1
 	beasts_at.clear()
+	groups_at.clear()
 
 ## The numbers of the creatures, for s.beasts[b]. All of them are still there.
 func beasts(b: int, pos: Array, r: float) -> Array:
@@ -85,6 +86,19 @@ func beasts(b: int, pos: Array, r: float) -> Array:
 	for id in _from(beasts_in[b], b, pos, r + SLACK + WIDE): if all.has(id): out.append(id)
 	for id in big[b]: if all.has(id): out.append(id)
 	return out
+
+## How many wild creatures of a group (data/animals) are within a square of r blocks to each side: for the question whether there is
+## room for more. Those that came or went since the step began don't count yet.
+var groups := {} ## planet -> {group: their x and z}
+var groups_at := {} ## planet -> step
+func count(b: int, x: float, z: float, r: float, group: String) -> int:
+	if groups_at.get(b, -1) != s.ticks:
+		groups_at[b] = s.ticks
+		var g := {}
+		for a in s.beasts.get(b, {}).values(): if not a.kept: g.get_or_add(Data.animals[a.kind].group, PackedFloat64Array()).append_array([a.x, a.z])
+		groups[b] = g
+	var l: PackedFloat64Array = groups[b].get(group, PackedFloat64Array())
+	return 0 if l.is_empty() else GlobeWorld.within(l, x, z, 0.0 if Space.flat(Data.planets[b]) else float(Data.planets[b].width), r).size()
 
 func _sort(to: Dictionary, b: int, x: float, z: float, what: Variant) -> void:
 	var k := Vector2i(posmod(int(floorf(x)) >> 5, int(Data.planets[b].width) >> 5), int(floorf(z)) >> 5)

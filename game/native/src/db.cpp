@@ -72,6 +72,12 @@ int GlobeDB::bind(sqlite3_stmt *st, const Array &args) {
 			case Variant::BOOL: case Variant::INT: sqlite3_bind_int64(st, i + 1, int64_t(v)); break;
 			case Variant::FLOAT: sqlite3_bind_double(st, i + 1, double(v)); break;
 			case Variant::PACKED_BYTE_ARRAY: { PackedByteArray b = v; sqlite3_bind_blob64(st, i + 1, b.ptr(), b.size(), SQLITE_TRANSIENT); } break;
+			case Variant::PACKED_STRING_ARRAY: { // one text in pieces: they are put together here, on the thread that writes
+				const PackedStringArray l = v;
+				std::string s;
+				for (int k = 0; k < l.size(); k++) { const CharString u = l[k].utf8(); s.append(u.get_data(), u.length()); }
+				sqlite3_bind_text(st, i + 1, s.data(), int(s.size()), SQLITE_TRANSIENT);
+			} break;
 			default: { CharString s = String(v).utf8(); sqlite3_bind_text(st, i + 1, s.get_data(), s.length(), SQLITE_TRANSIENT); }
 		}
 	}

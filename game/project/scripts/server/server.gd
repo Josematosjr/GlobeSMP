@@ -159,6 +159,7 @@ func stop() -> void:
 	Net.deliver_all()
 	say("Saved. Goodbye." if save_fails == 0 else "Closing WITHOUT saving the changes since %s: %s" % [Time.get_datetime_string_from_unix_time(saved_at, true), store.trouble])
 	await get_tree().create_timer(0.4).timeout
+	if sharing >= 0: _hand_out()
 	Net.leave()
 	settle_save()
 	store.db.close()
@@ -341,11 +342,12 @@ const KEEP := ["id", "name", "role", "b", "pos", "yaw", "hp", "food", "inv", "cr
 func save_player(p: Dictionary) -> void:
 	yard.aloft.note(p)
 	loot.save(p)
-	store.write("INSERT INTO players VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, data=excluded.data, updated=excluded.updated", [p.id, p.name, player_text(p), int(Time.get_unix_time_from_system())])
+	store.write("INSERT INTO players VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, data=excluded.data, updated=excluded.updated", [p.id, p.name, player_pieces(p), int(Time.get_unix_time_from_system())])
 
 const BIG := ["skin", "disc", "seen", "more"] ## long and seldom different: their text is kept
 ## Reads back like var_to_str() of a dictionary with everything in KEEP, and is ten times faster.
-static func player_text(p: Dictionary) -> String:
+static func player_text(p: Dictionary) -> String: return "".join(player_pieces(p))
+static func player_pieces(p: Dictionary) -> PackedStringArray: ## the long ones are not copied: whoever writes the text puts it together
 	var out := PackedStringArray()
 	for k in KEEP:
 		var text := ""
@@ -355,8 +357,10 @@ static func player_text(p: Dictionary) -> String:
 			if p.texts.get(k, [null])[0] != h: p.texts[k] = [h, var_to_str(p[k])]
 			text = p.texts[k][1]
 		else: text = var_to_str(p[k])
-		out.append("\"%s\": %s" % [k, text])
-	return "{\n" + ",\n".join(out) + "\n}"
+		out.append(("{\n\"" if out.is_empty() else ",\n\"") + k + "\": ")
+		out.append(text)
+	out.append("\n}")
+	return out
 
 func fresh_player() -> Dictionary:
 	var inv := []
@@ -391,7 +395,7 @@ func hello(p: Dictionary, a: Dictionary) -> void:
 		if n == "":
 			refuse(p, "Choose a name with 2 to 20 letters.")
 			return
-		var local: bool = Net.peer.get_peer(p.peer).get_remote_address() in ["127.0.0.1", "::1", "0:0:0:0:0:0:0:1", "::ffff:127.0.0.1"]
+		var local: bool = Net.peer.address(p.peer) in ["127.0.0.1", "::1", "0:0:0:0:0:0:0:1", "::ffff:127.0.0.1"]
 		who = {"player_id": "local_" + n.to_lower().validate_filename(), "username": n, "role": "admin" if local or n.to_lower() in admins else "player"}
 	else:
 		p.id = "checking"
@@ -464,7 +468,8 @@ func _enter(p: Dictionary, a: Dictionary, who: Dictionary) -> void:
 	for q in having("joined"): q.joined(p)
 	tut_push(p)
 	announce("%s joined" % p.name, "#8fd3ff")
-	player_text(p) # the long texts are kept, so the first save has them already
+	if rate != 15: send(p, "rate", rate)
+	player_pieces(p) # the long texts are kept, so the first save has them already
 
 ## Puts a returning player somewhere they can stand, if the place where they left is gone.
 func settle(p: Dictionary) -> void:
@@ -620,7 +625,8 @@ func _process(dt: float) -> void:
 		if worlds[b]: worlds[b].poll()
 	Meter.add("land", t)
 	for k in acc: acc[k] += dt
-	if acc.state >= 1.0 / 15:
+	if sharing >= 0 and WorkerThreadPool.is_task_completed(sharing): _hand_out()
+	if acc.state >= 1.0 / rate and sharing < 0:
 		acc.state = 0.0
 		_send_states()
 	if acc.tick >= 0.2 and work.is_empty():
@@ -641,6 +647,7 @@ func _process(dt: float) -> void:
 			Meter.paces.append(snappedf(Meter.pace(1), 0.01))
 			began += Meter.now() - t
 		if sky != "" and time > sky_until: set_sky("")
+		_pace()
 		if until_empty: # started by a player's own game: close shortly after they leave
 			alone = alone + 1 if players.is_empty() else 0
 			if alone > (6 if visited else 90): stop()
@@ -690,19 +697,42 @@ func _process(dt: float) -> void:
 	Meter.add(Meter.WHOLE, began)
 	if Meter.turn() and Meter.print_it: print(Meter.line())
 
+## With very many players everybody's place goes out, and comes in, ten times a second instead of fifteen. The games glide in between.
+var rate := 15
+func _pace() -> void:
+	var r := 10 if players.size() > (100 if rate == 10 else 120) else 15
+	if r == rate: return
+	rate = r
+	for p in players.values(): if p.ready: send(p, "rate", rate)
+
 ## Where everybody is, 15 times a second. Animals only move with each tick, so they are sent once per tick,
 ## and those that stand still twice a second.
 func _send_states() -> void:
 	var t := Meter.now()
-	var all := states()
+	var d := _see()
+	if d.who.size() < 40 * 6: shared = _share(d)
+	else: sharing = WorkerThreadPool.add_task(func(): shared = _share(d), true, "who sees what")
 	Meter.add("who sees what", t)
-	t = Meter.now()
-	for m in all:
+	if sharing < 0: _hand_out()
+
+## Sends what _share() has found out. With many players a thread does that, and this is one frame later.
+var sharing := -1 ## the task of it
+var shared := []
+func _hand_out() -> void:
+	if sharing >= 0: WorkerThreadPool.wait_for_task_completion(sharing)
+	sharing = -1
+	var t := Meter.now()
+	for m in shared:
+		if not players.has(m[0]): continue # gone since
 		Net._s_states.rpc_id(m[0], m[1])
 		Meter.count("(people and animals)", m[1][1].size() + m[1][2].size() + 24)
+	shared = []
 	Meter.add("sending positions", t)
 
-func states() -> Array: # [player, [time, people, animals]], packed as in report.gd
+func states() -> Array: return _share(_see()) # [player, [time, people, animals]], packed as in report.gd
+
+## Everybody and every animal that has news, packed: all that _share() needs. It runs on another thread and must not look at the game.
+func _see() -> Dictionary:
 	turn += 1
 	var who := PackedFloat64Array() # peer, body, x, z, how wide the world is, 1 flies or drives + 2 not seen by others
 	var text := PackedByteArray()
@@ -715,22 +745,30 @@ func states() -> Array: # [player, [time, people, animals]], packed as in report
 		Report.put_person(text, [p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, "dish:" + p.dish if p.get("eats", false) and p.get("dish", "") else p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if riding else [], riding and ships.get(p.veh, {}).get("pilot", 0) == p.peer, p.body_yaw, p.swings, p.get("eats", false), arms.bits(p), p.deck.slice(1) if riding and p.get("deck", []) and p.deck[0] == p.veh else []])
 		ends.append(text.size())
 		who.append_array([p.peer, p.b, p.pos[0], p.pos[2], wide[p.b] if p.b >= 0 else 0, int(riding) + (2 if unseen.has(p.peer) else 0)])
-	var people := GlobeWorld.share_out(who, text, ends, turn)
-	var near := _animals_for(who) if walked != told else []
+	var herds := _animals_for(who) if walked != told else []
 	told = walked
+	return {"who": who, "text": text, "ends": ends, "turn": turn, "time": time, "herds": herds, "ticks": ticks}
+
+static func _share(d: Dictionary) -> Array:
+	var who: PackedFloat64Array = d.who
+	var people := GlobeWorld.share_out(who, d.text, d.ends, d.turn)
+	var near := []
+	near.resize(people.size())
+	near.fill(PackedByteArray())
+	for h in d.herds:
+		var got := GlobeWorld.share_near(h[1], h[2], h[3], Report.BEAST, h[4], 90.0, d.ticks)
+		for i in got.size(): near[h[0][i]] = got[i]
 	var out := []
-	for i in people.size(): out.append([int(who[i * 6]), [time, people[i], near[i] if near else PackedByteArray()]])
+	for i in people.size(): out.append([int(who[i * 6]), [d.time, people[i], near[i]]])
 	return out
 
-## Animals that have news, for everybody within 90 blocks of them.
+## Animals that have news, for everybody within 90 blocks of them: for each planet [who (numbers), their eyes, places, texts, how wide it is].
 func _animals_for(who: PackedFloat64Array) -> Array:
 	var out := []
-	out.resize(who.size() / 6)
-	out.fill(PackedByteArray())
 	for b in beasts:
 		var here := PackedInt32Array()
 		var eyes := PackedFloat64Array()
-		for i in out.size():
+		for i in who.size() / 6:
 			if int(who[i * 6 + 1]) != b: continue
 			here.append(i)
 			eyes.append_array([who[i * 6 + 2], who[i * 6 + 3]])
@@ -752,8 +790,7 @@ func _animals_for(who: PackedFloat64Array) -> Array:
 				at.append(a.x)
 				at.append(a.z)
 				n += 1
-		var got := GlobeWorld.share_near(eyes, at, text, Report.BEAST, Data.planets[b].width, 90.0, ticks)
-		for i in here.size(): out[here[i]] = got[i]
+		if n: out.append([here, eyes, at, text, float(Data.planets[b].width)])
 	return out
 
 ## What happens five times a second and what happens twice a second is a list of small jobs, done one after the other over the
@@ -1359,6 +1396,7 @@ func near_world(p: Dictionary, x: int, y: int, z: int) -> GlobeWorld:
 	return w
 
 const FEEL := 1500 ## ms
+var firm := {} ## planet, square of 8 blocks and height -> until when it is known that people get away from there
 ## Remembers the last firm ground a player walked on before they fell in somewhere. Asked for every few blocks they move.
 func footing(p: Dictionary) -> void:
 	if p.b < 0 or p.veh != "" or Space.flat(Data.planets[p.b]): return
@@ -1369,7 +1407,11 @@ func footing(p: Dictionary) -> void:
 	var w := world(p.b)
 	if absf(p.pos[1] - roundf(p.pos[1])) > 0.02 or w.get_block(int(floor(p.pos[0])), int(roundf(p.pos[1])) - 1, int(floor(p.pos[2]))) <= 0: return
 	p.felt = now
-	if Places.stuck(w, p.b, p.pos): return
+	var near := Vector4i(p.b, int(floor(p.pos[0])) >> 3, int(roundf(p.pos[1])), int(floor(p.pos[2])) >> 3) # _climb_place() looks again before it uses the spot
+	if now > firm.get(near, 0):
+		if Places.stuck(w, p.b, p.pos): return
+		if firm.size() > 4000: firm.clear()
+		firm[near] = now + 30000
 	p.footing = {"b": p.b, "pos": p.pos.duplicate()}
 
 ## Out of a hole in a protected place: back to where the player last stood before it, and never to a spot they have not

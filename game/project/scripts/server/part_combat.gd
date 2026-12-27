@@ -663,25 +663,47 @@ func frame(dt: float) -> void:
 func step(_dt: float) -> void: if ill: _sick()
 
 ## Each game hears whom its player may hurt, when that changes: it aims at them and shows it.
+## Two who have both switched it on and stand on free land may: that is most of them, and quickly found. Only those for whom
+## something else may count (a match, a bounty) are asked about one by one, spread over the next frames.
+const SIGHT := 90.0
+const ASK := 8 ## players in one job
 func slow(_dt: float) -> void:
-	var free := {} ## who has switched it on and stands on free land
-	var special := {} ## for whom something else may count: a match, a bounty
+	var free := {} ## planet -> [their places, their peers]
+	var special := {} ## id -> true
+	var here := []
 	for p in s.players.values():
 		if not p.ready or p.b < 0 or p.veh != "": continue
-		if mine(p).get("pvp", false) and p.mode != "creative" and _open(p): free[p.id] = true
+		here.append(p)
 		if deciders.any(func(d): return d.has_say(p)): special[p.id] = true
-	for p in s.players.values():
-		if not p.ready or not p.started: continue
-		var l := []
-		if p.b >= 0 and p.veh == "":
-			var by := {"player": p.id}
-			if special or free.has(p.id): for q in s.nearby.people(p.b, p.pos, 90.0):
-				if q.id == p.id or not q.ready or q.b != p.b or q.veh != "": continue
-				var ask: bool = special.has(p.id) or special.has(q.id)
-				if (ask or free.has(p.id) and free.has(q.id)) and shots.gap(p.b, p.pos, q.pos).length() < 90 and (not ask or may(by, q)): l.append(q.peer)
-		if told.get(p.id, []) == l: continue
-		told[p.id] = l
-		s.send(p, "foes", l)
+		elif mine(p).get("pvp", false) and p.mode != "creative" and _open(p):
+			var f: Array = free.get_or_add(p.b, [PackedFloat64Array(), PackedInt32Array()])
+			f[0].append_array([p.pos[0], p.pos[1], p.pos[2]])
+			f[1].append(p.peer)
+	var may_ := {} ## peer -> peers
+	for b in free:
+		var l := GlobeWorld.pairs(free[b][0], free[b][1], 0.0 if Space.flat(Data.planets[b]) else float(Data.planets[b].width), SIGHT)
+		for i in l.size(): may_[free[b][1][i]] = l[i]
+	if special.is_empty():
+		for p in s.players.values(): _foes(p, may_.get(p.peer, PackedInt32Array()))
+		return
+	for p in s.players.values(): if p.b < 0 or p.veh != "": _foes(p, PackedInt32Array())
+	for i in range(0, here.size(), ASK): s.soon("part combat", _ask_foes.bind(here.slice(i, i + ASK), special, may_))
+
+func _ask_foes(ps: Array, special: Dictionary, may_: Dictionary) -> void:
+	for p in ps:
+		if not s.players.has(p.peer) or p.b < 0: continue
+		var l: PackedInt32Array = may_.get(p.peer, PackedInt32Array())
+		var by := {"player": p.id}
+		for q in s.nearby.people(p.b, p.pos, SIGHT):
+			if q.id == p.id or not (special.has(p.id) or special.has(q.id)) or not q.ready or q.b != p.b or q.veh != "": continue
+			if shots.gap(p.b, p.pos, q.pos).length() < SIGHT and may(by, q): l.append(q.peer)
+		l.sort()
+		_foes(p, l)
+
+func _foes(p: Dictionary, l: PackedInt32Array) -> void:
+	if not p.ready or not p.started or told.get(p.id, PackedInt32Array()) == l: return
+	told[p.id] = l
+	s.send(p, "foes", Array(l))
 
 # ------------------------------------------------------------------ for the other parts
 func shoot(b: int, from: Array, v: Vector3, what: String, by := {}, more := {}) -> int: return shots.shoot(b, from, v, what, by, more)

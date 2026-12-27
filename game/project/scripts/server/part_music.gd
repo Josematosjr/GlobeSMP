@@ -134,18 +134,25 @@ func _near(q: Dictionary) -> Array:
 		had[c] = true
 	return out
 const MOST := 6 ## things that play around one player at once, the closest ones
-func _far(q: Dictionary, o: Array) -> float: return 0.0 if o[0] == "with" else Vector3(Space.wrap_dx(Data.planets[q.b], o[1] + 0.5 - q.pos[0]), o[2] - q.pos[1], o[3] + 0.5 - q.pos[2]).length()
+func _far(q: Dictionary, o: Array) -> float: return Vector3(Space.wrap_dx(Data.planets[q.b], o[1] + 0.5 - q.pos[0]), o[2] - q.pos[1], o[3] + 0.5 - q.pos[2]).length()
 func _tell(q: Dictionary) -> void:
 	var out := []
+	var close := [] # [how far, key]
 	for k in _near(q):
 		var a: Array = on[k]
 		if a[0] != q.b or absf(Space.wrap_dx(Data.planets[q.b], a[1] + 0.5 - q.pos[0])) > HEAR or absf(a[3] + 0.5 - q.pos[2]) > HEAR or absf(a[2] - q.pos[1]) > HEAR: continue
+		close.append([_far(q, a), k])
+	if carried and q.b >= 0: for r in s.nearby.people(q.b, q.pos, HEAR): if carried.has(r.peer) and Space.dist(r.pos, q.pos) < HEAR: out.append(["with", r.peer, carried[r.peer]])
+	if close.size() > MOST - out.size(): # nobody can tell more apart
+		close.sort()
+		close.resize(maxi(0, MOST - out.size()))
+	var keys := close.map(func(e): return e[1])
+	keys.sort() # who only walks a few steps is not told the same again in another order
+	for k in keys:
+		var a: Array = on[k]
 		var o: Dictionary = boxes[k]
 		out.append(["at", a[1], a[2], a[3], o.s if o.has("s") else Tunes.record(o.r), o.get("t", 0.0)])
-	if carried and q.b >= 0: for r in s.nearby.people(q.b, q.pos, HEAR): if carried.has(r.peer) and Space.dist(r.pos, q.pos) < HEAR: out.append(["with", r.peer, carried[r.peer]])
-	if out.size() > MOST: # nobody can tell more apart
-		out.sort_custom(func(x, y): return _far(q, x) < _far(q, y))
-		out.resize(MOST)
+	if out.size() > MOST: out.resize(MOST)
 	if out == told.get(q.peer, []): return
 	told[q.peer] = out
 	s.send(q, "music", out)

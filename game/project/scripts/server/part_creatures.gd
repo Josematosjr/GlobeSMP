@@ -739,18 +739,12 @@ func _room(set_: Dictionary, pl: Dictionary, x: float, z: float) -> int:
 		if absf(a.z - z) < 64 and absf(Space.wrap_dx(pl, a.x - x)) < 64: n -= 4 if Creatures.huge(_kind(a)) else 1
 	return n
 
-func _count(set_: Dictionary, pl: Dictionary, p: Dictionary, g: String) -> int:
-	var n := 0
-	var x: float = p.pos[0]
-	var z: float = p.pos[2]
-	for id in s.nearby.beasts(p.b, p.pos, AREA):
-		var a: Dictionary = set_[id]
-		if absf(a.z - z) < AREA and not a.kept and Data.animals[a.kind].group == g and absf(Space.wrap_dx(pl, a.x - x)) < AREA: n += 1
-	return n
+func _count(p: Dictionary, g: String) -> int:
+	return s.nearby.count(p.b, p.pos[0], p.pos[2], AREA, g)
 
 ## Peaceful animals of the landscape around a player.
 func _wildlife(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, set_: Dictionary) -> void:
-	if randf() > dt * 0.9 or _count(set_, pl, p, "herd") >= MOST.herd: return
+	if randf() > dt * 0.9 or _count(p, "herd") >= MOST.herd: return
 	var ang := randf() * TAU
 	var r := randf_range(24, 56)
 	var x: float = fposmod(p.pos[0] + cos(ang) * r, pl.width)
@@ -792,7 +786,7 @@ func _threats(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, s
 
 func _appear(b: int, p: Dictionary, g: String, w: GlobeWorld, pl: Dictionary, set_: Dictionary, many: float) -> void:
 	if _room(set_, pl, p.pos[0], p.pos[2]) < 4: return
-	if _count(set_, pl, p, g) >= maxi(1, int(round(MOST[g] * many))): return
+	if _count(p, g) >= maxi(1, int(round(MOST[g] * many))): return
 	for i in 8:
 		var r: float = {"cave": randf_range(12, 28), "sea": randf_range(18, 34), "deep": randf_range(38, 56), "raid": randf_range(34, 46)}.get(g, randf_range(26, 44))
 		var ang := randf() * TAU

@@ -11,7 +11,7 @@ signal column(body: int, cx: int, cz: int, data: PackedInt32Array)
 
 const PORT := 24565
 var server: Node = null
-var peer: ENetMultiplayerPeer
+var peer: MultiplayerPeer ## the server's is a GlobeWire (native/src/wire.hpp): the network has a thread of its own
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_steady)
@@ -22,14 +22,16 @@ func _ready() -> void:
 ## When the time to the server jumps about (Wi-Fi, a busy computer), ENet starts to throw away unreliable messages on the
 ## sender's side, up to all of them: a player would freeze for everybody else. Ours are small and few, so never do that.
 func _steady(id: int) -> void:
-	if peer == null or (server == null and id != 1): return
-	var p := peer.get_peer(id)
+	if not peer is ENetMultiplayerPeer or id != 1: return # the server's side does the same in wire.cpp
+	var p: ENetPacketPeer = peer.get_peer(id)
 	if p: p.throttle_configure(1000, 32, 0)
-	if p and "--patient" in OS.get_cmdline_user_args(): p.set_timeout(0, 300000, 300000) # filming without a graphics card: one picture takes many seconds
+	if p and _patience() > 0: p.set_timeout(0, _patience(), _patience())
+
+func _patience() -> int: return 300000 if "--patient" in OS.get_cmdline_user_args() else 0 ## ms. Filming without a graphics card: one picture takes many seconds
 
 func host(port: int, max_players: int) -> int:
-	peer = ENetMultiplayerPeer.new()
-	var e := peer.create_server(port, max_players, 4)
+	peer = GlobeWire.new()
+	var e: int = peer.start(port, max_players, 4, null, _patience())
 	if e == OK:
 		multiplayer.server_relay = false # or every game would be told of every other one, and 300 who come back at once are 90,000 messages
 		multiplayer.multiplayer_peer = peer
@@ -37,8 +39,9 @@ func host(port: int, max_players: int) -> int:
 
 func join(host_name: String, port: int) -> int:
 	leave()
-	peer = ENetMultiplayerPeer.new()
-	var e := peer.create_client(host_name, port, 4)
+	var way := ENetMultiplayerPeer.new()
+	var e := way.create_client(host_name, port, 4)
+	peer = way
 	if e == OK:
 		multiplayer.multiplayer_peer = peer
 	return e
@@ -65,6 +68,7 @@ func deliver(to: int) -> void:
 func deliver_all() -> void:
 	for to in mail: _post_off(to)
 	mail.clear()
+	if peer is GlobeWire: peer.flush() # and not only when the next frame begins
 
 func leave() -> void:
 	mail.clear()

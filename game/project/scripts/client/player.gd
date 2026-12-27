@@ -60,7 +60,7 @@ func step(dt: float) -> void:
 	_aim(dt)
 	_climb_out(dt)
 	sent += dt
-	if sent > 0.066:
+	if sent > news:
 		sent = 0.0
 		send()
 

@@ -525,6 +525,7 @@ func _msg(k: String, d: Variant) -> void:
 			player.can_fly = d
 			player.fly = d
 		"role": role = d
+		"rate": player.news = 0.99 / d
 		"time": view.time = d
 		"sky": view.forced = d
 		"log": ui.console_line(d)

@@ -31,6 +31,7 @@ class Bot:
 	var hole := []
 	var ground: Callable
 	var kept := {} ## for the parts
+	var why := "" ## the server let go of it
 	func act(kind: String, a: Array = []) -> void: net.act(kind, a)
 	func cmd(t: String) -> void: act("command", [t])
 	func near(r: float) -> Array: return beasts.values().filter(func(e): return Vector2(e[2] - P.pos[0], e[4] - P.pos[2]).length() < r)
@@ -90,6 +91,7 @@ func _ready() -> void:
 		holder.add_child(b.net)
 		b.net.message.connect(b.news)
 		b.net.states.connect(b.states)
+		b.net.failed.connect(func(t): b.why = t)
 		b.net.join("127.0.0.1", int(Main.arg("--port", "24711")))
 		bots.append(b)
 	if not await until(func(b): return b.net.online(), 60.0): return end("not everybody could connect")
@@ -115,7 +117,8 @@ func _ready() -> void:
 		while not FileAccess.file_exists(go):
 			await get_tree().create_timer(0.1).timeout # they stay connected, and stand still
 			if Time.get_ticks_msec() - walked > 180000: return end("the others never came")
-	for b in bots: b.net.peer.host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)
+	for b in bots: if b.net.online(): b.net.peer.host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)
+	for b in bots: if not b.net.online(): print("%s has lost the server before it began: %s" % [b.name, b.why])
 	print("BUSY %d" % count)
 	var t := 0.0
 	var step := 0.0
@@ -131,7 +134,7 @@ func _ready() -> void:
 		frames += 1
 		step += dt
 		half += dt
-		if step >= 1.0 / 15:
+		if step >= 1.0 / bots[0].got.get("rate", 15):
 			for b in bots: _walk(b, minf(step, 0.3))
 			step = 0.0
 		if half >= 0.5:
@@ -151,6 +154,7 @@ func _ready() -> void:
 	var enemies := {}
 	for b in bots: for e in b.near(60.0): if Data.animals[e[1]].group != "herd": enemies[e[0]] = true
 	for b in bots:
+		if not b.net.online(): continue
 		var kb: float = b.net.peer.host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA) / 1024.0 / t
 		all += kb
 		most = maxf(most, kb)
