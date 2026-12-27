@@ -1,0 +1,16 @@
+{
+"about": "The miner's path. Levels are those of the reputation path miner (reputation.json, gains with do: ore and crack). ores: how each thing in the rock is seen by the rock finder: from which level, and its color. perks: what every level adds. geodes: a stone that was never touched by a player hides one now and then; below = under this height on a planet, sky = on moons and asteroids. Every geode gives one mineral (one of three, the last is rare) and perhaps a gem. Ids are in people's saves.",
+"perks": {"more": 0.04, "care": 0.05, "luck": 0.1, "reach": 7},
+"ores": {
+ "coal": [0, "#8d8d9c"], "quartz": [0, "#f0ece2"], "sulfur": [0, "#e8dc58"], "raw_iron": [0, "#e0ab84"], "raw_copper": [0, "#f08a50"], "raw_tin": [0, "#c4d2dc"], "raw_aluminium": [0, "#d8b0a0"], "emberstone": [0, "#ff7a3c"],
+ "raw_silver": [2, "#e6eefc"], "raw_gold": [2, "#ffd257"], "ruby": [3, "#ff5a6e"], "sapphire": [3, "#5c9bff"], "emerald": [3, "#4ee08a"], "sunstone": [3, "#ffb84e"], "fire_opal": [4, "#ff8a5c"],
+ "raw_titanium": [4, "#54dcff"], "frostglass": [4, "#b6f2ff"], "lumite": [5, "#7dffd8"], "helion": [5, "#fff08a"], "diamond": [5, "#b8fbff"], "raw_tungsten": [6, "#b98aff"]},
+"chance": 0.006,
+"below": 52,
+"geodes": {
+ "geode": {"minerals": [["agate", 58], ["pyrite", 31], ["azurite", 11]], "gems": [["crystal_shard", 30], ["quartz", 25], ["emerald", 6]]},
+ "deep_geode": {"minerals": [["garnet", 58], ["celestite", 31], ["dioptase", 11]], "gems": [["crystal_shard", 25], ["ruby", 10], ["sapphire", 10], ["diamond", 5]]},
+ "star_geode": {"minerals": [["pallasite", 58], ["moldavite", 31], ["star_opal", 11]], "gems": [["crystal_shard", 25], ["sunstone", 10], ["fire_opal", 8], ["frostglass", 6]]}},
+"refine": {"level": 2, "ore": 4, "coal": 1, "ingots": 5, "seconds": 3.0},
+"crack": 1.6
+}

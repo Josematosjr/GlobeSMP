@@ -3,7 +3,7 @@ class_name Ships
 ## The origin is on the ground between the landing gear, the nose points to -Z.
 
 const SPEC := {
-	"ship_wren": {"half": 4.7, "long": 5.2, "high": 3.3, "eye": Vector3(0, 2.12, -1.25), "cam": 13.5, "class": "Interceptor"},
+	"ship_wren": {"half": 4.7, "long": 5.2, "high": 3.3, "eye": Vector3(0, 2.02, -1.15), "cam": 13.5, "class": "Interceptor"},
 	"ship_heron": {"half": 6.6, "long": 7.2, "high": 4.9, "eye": Vector3(0, 2.6, -3.1), "cam": 19.0, "class": "Explorer"},
 	"ship_pelican": {"half": 7.6, "long": 9.6, "high": 6.4, "eye": Vector3(0, 3.75, -4.3), "cam": 25.0, "class": "Hauler"},
 	"taxi_cab": {"half": 4.4, "long": 6.0, "high": 4.3, "eye": Vector3(0, 2.3, -2.7), "cam": 16.0, "class": "Taxi"},

@@ -56,6 +56,7 @@ const ART := {
 	"r_guardian": ["nnnnnnnnn", "nccccCCCn", "nccccCCCn", "nccccCCCn", "nCCCCcccn", "nCCCCcccn", " nCCCccn ", "  nCCcn  ", "   nnn   "],
 	"r_champion": ["OOOOOOOOO", "O OyyyO O", "O OyyyO O", " OOyyyOO ", "   yyy   ", "    y    ", "    y    ", "   yyy   ", "  bbbbb  "],
 	"r_hunter": ["    r    ", "  rrrrr  ", " r  r  r ", " r     r ", "rrr r rrr", " r     r ", " r  r  r ", "  rrrrr  ", "    r    "],
+	"r_miner": [" GGGGG   ", "GGgggGGG ", "      bGG", "     bbgG", "    bb  G", "   bb   G", "  bb     ", " bb      ", "bb       "],
 	"r_diplomat": ["       ww", "  www www", " wwwwwwww", "wwewwwww ", " wwwwww  ", "  wwww l ", "   ww lL ", "  w w ll ", "      l  "],
 	"r_veteran": [" n rrr n ", " n rrr n ", "  nrrrn  ", "   nnn   ", "  yyyyy  ", " yyOOOyy ", " yOOOOOy ", " yyOOOyy ", "  yyyyy  "],
 	"trade": ["    yy    ", "  yyyyyy  ", " yy yy yy ", " yy yy    ", "  yyyyyy  ", "    yy yy ", " yy yy yy ", "  yyyyyy  ", "    yy    ", "          "],
