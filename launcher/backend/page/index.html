@@ -2,28 +2,148 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
 <title>Globe</title>
 <meta name="description" content="A voxel world you share with everybody. Land, build, and fly to other planets.">
 <meta property="og:title" content="Globe">
 <meta property="og:description" content="A voxel world you share with everybody. Land, build, and fly to other planets.">
-<meta property="og:image" content="/page/space.jpg">
-<link rel="icon" href="/page/icon.png">
-<link rel="stylesheet" href="/page/style.css">
+<meta property="og:image" content="{{.Picture}}">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/page/site.css">
+<script type="module" src="/page/site.js"></script>
 </head>
-<body>
-<main>
-  <p class="wordmark" role="img" aria-label="Globe"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></p>
-  <h1>One world for everybody</h1>
-  <p class="lead">Crash on Earth or Oruna, repair a ship, and go anywhere. What you build stays, and everyone can visit it.</p>
-  {{if .Files}}
-  <p class="get">{{range $i, $f := .Files}}<a class="{{if $i}}other{{else}}go{{end}}" href="/download/{{$f.Platform}}">{{if $i}}{{$f.Name}}{{else}}Download for {{$f.Name}}{{end}} <small>{{$f.MB}} MB</small></a>{{end}}</p>
-  <p class="soft">The launcher installs the game and keeps it up to date.</p>
-  {{else}}
-  <p class="soft">The first version isn't out yet.</p>
-  {{end}}
-  <p class="state">{{.State}}</p>
-  {{if .Windows}}<p class="soft small">Windows may say that it doesn't know Globe yet. Choose “More info”, then “Run anyway”.</p>{{end}}
-</main>
+<body class="no-3d">
+<canvas id="space" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="tags" aria-hidden="true"></div>
+
+<div id="shell">
+  <header>
+    <a class="wordmark" href="#" aria-label="Globe, home"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></a>
+    <nav aria-label="Main" hidden>
+      <a href="#" data-page="home">Home</a>
+      <a href="#worlds" data-page="worlds">Worlds</a>
+      <a href="#ships" data-page="ships">Ships</a>
+      <a href="#nations" data-page="nations" id="to-nations" hidden>Nations</a>
+      <a href="#news" data-page="news">News</a>
+    </nav>
+    <div id="aside">
+      {{with .YouTube}}<a href="{{.}}" target="_blank" rel="noopener">YouTube</a>{{end}}
+      {{with .Donate}}<a class="give" href="{{.}}" target="_blank" rel="noopener">Support Globe</a>{{end}}
+      <a href="#you" data-page="you" id="who" hidden>Sign in</a>
+    </div>
+  </header>
+
+  <main id="page-home">
+    <div class="launch">
+      <h1 tabindex="-1">One world for everybody</h1>
+      <p class="lead">Crash on Earth or Oruna, repair a ship, and go anywhere. What you build stays, and everyone can visit it.</p>
+      {{if and .Files .Phone}}
+      <p class="soft">Globe is played on a computer with Windows or Linux. Send yourself the link and open it there.</p>
+      <p class="get"><button class="go" id="send" hidden>Send the link</button></p>
+      {{else if .Files}}
+      <p class="get">{{range $i, $f := .Files}}<a class="{{if $i}}other{{else}}go{{end}}" href="/download/{{$f.Platform}}" data-system="{{$f.Platform}}">{{if $i}}{{$f.Name}}{{else}}Download for {{$f.Name}}{{end}} <small>{{$f.MB}} MB</small></a>{{end}}</p>
+      <p class="soft">The launcher installs the game and keeps it up to date.</p>
+      {{else}}
+      <p class="soft">The first version isn't out yet.</p>
+      {{end}}
+      <p id="state" role="status">{{.State}}</p>
+      <p id="together" class="soft" hidden></p>
+      {{if and .Windows (not .Phone)}}<noscript><p class="soft">Windows may say that it doesn't know Globe yet. Choose “More info”, then “Run anyway”.</p></noscript>{{end}}
+    </div>
+    <section id="latest" aria-label="Latest news"></section>
+    <div id="cards">
+      {{with .Donate}}<section class="glass">
+        <h2>Help keep Globe online</h2>
+        <p>Globe runs around the clock on a rented server. If you enjoy it, you can help with what that costs.</p>
+        <a class="plain give" href="{{.}}" target="_blank" rel="noopener">Support Globe</a>
+      </section>{{end}}
+      <section class="glass" id="where" hidden><h2 id="w-name"></h2><p id="w-text"></p><a class="plain" id="w-go" href="#worlds">Explore the worlds</a></section>
+    </div>
+  </main>
+
+  <main id="page-worlds" hidden>
+    <section id="card" aria-live="polite">
+      <h1 id="c-name" tabindex="-1"></h1>
+      <p id="c-tag"></p>
+      <p id="c-day"></p>
+      <p id="c-seen"></p>
+      <div id="c-shots"></div>
+    </section>
+    <div id="map-tools">
+      <button id="zoom-in" class="tool" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button>
+      <button id="zoom-out" class="tool" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+      <button id="find-me" class="tool wide" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 14-6-3.6L4 17z"/></svg>Find me</button>
+      <button id="to-bed" class="tool wide" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l8 7h-2.5v7h-11v-7H2z"/></svg>My home</button>
+      <button id="to-plot" class="tool wide" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h1.8v1H16l-3 3.5L16 10H6.8v8H5z"/></svg>My plot</button>
+      <button id="to-nation" class="tool wide" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v7l-7 8-7-8z"/></svg>My nation</button>
+    </div>
+    <nav id="dock" aria-label="Worlds"></nav>
+  </main>
+
+  <main id="page-ships" hidden>
+    <div class="launch">
+      <h1 id="s-name" tabindex="-1"></h1>
+      <p id="s-text" class="lead"></p>
+      <dl id="s-facts" class="facts"></dl>
+      <div id="s-pick" class="row" role="group" aria-label="Ships"></div>
+      <p class="soft">Drag the ship to turn it.</p>
+    </div>
+  </main>
+
+  <main id="page-nations" class="sheet" hidden>
+    <h1 tabindex="-1">Nations</h1>
+    <p class="soft">Founded by players. Where they live is for you to find out.</p>
+    <ul id="nations"></ul>
+  </main>
+
+  <main id="page-news" class="sheet" hidden><h1 tabindex="-1">News</h1><div id="posts"></div></main>
+
+  <main id="page-you" class="sheet" hidden>
+    <div id="y-out">
+      <h1 tabindex="-1">Sign in</h1>
+      <p class="soft">See your ship, your map and your home from here, with the account you play with.</p>
+      <form id="auth" novalidate>
+        <label>Username<input id="f-user" autocomplete="username" spellcheck="false" autocapitalize="off" maxlength="16" required></label>
+        <label>Password<input id="f-pass" type="password" autocomplete="current-password" maxlength="256" required></label>
+        <p id="auth-error" class="error" role="alert"></p>
+        <button class="go" id="auth-go" type="submit">Sign in</button>
+      </form>
+      <p class="soft">No account yet, or forgot your password? The launcher takes care of both.</p>
+    </div>
+    <div id="y-in" hidden>
+      <h1 id="p-name" tabindex="-1"></h1>
+      <p id="p-where" class="lead"></p>
+      <dl id="p-facts"></dl>
+      <div class="row"><a class="plain" href="#worlds">Open my map</a><button class="plain" id="sign-out">Sign out</button></div>
+      <p id="p-error" class="error" role="alert"></p>
+    </div>
+  </main>
+</div>
+
+<dialog id="started" aria-labelledby="started-title">
+  <h2 id="started-title">Your download has started</h2>
+  <ol>
+    <li data-for="windows">Open <b>Globe-Launcher-Setup</b> from your downloads. If Windows says that it doesn't know Globe yet, choose “More info”, then “Run anyway”.</li>
+    <li data-for="linux">Allow <b>Globe-Launcher</b> to run as a program in its file properties, then open it.</li>
+    <li>Create your account and save the recovery code.</li>
+    <li>Choose “Install”, then “Play”.</li>
+  </ol>
+  {{with .Donate}}<div class="ask">
+    <h3>While you wait</h3>
+    <p>Globe runs around the clock on a rented server. If you'd like to help with what that costs, thank you.</p>
+    <a class="plain give" href="{{.}}" target="_blank" rel="noopener">Support Globe</a>
+  </div>{{end}}
+  <div class="row"><button class="plain" data-close>Close</button></div>
+</dialog>
+
+<dialog id="photo" aria-label="Picture from the game">
+  <img id="ph-img" alt="">
+  <p id="ph-text"></p>
+  <div class="row"><button class="plain" id="ph-back">Previous</button><button class="plain" id="ph-next">Next</button><button class="plain" data-close>Close</button></div>
+</dialog>
 </body>
 </html>

@@ -95,12 +95,14 @@ func TestPage(t *testing.T) {
 	if b, h := get("/download/windows", 200); b != "installer" || h.Get("Content-Disposition") != `attachment; filename="Globe-Launcher-Setup-0.6.0.exe"` {
 		t.Fatal(b, h)
 	}
-	for _, f := range []string{"style.css", "space.jpg", "jost-latin-wght-normal.woff2", "nunito-sans-latin-wght-normal.woff2", "icon.png"} {
-		if _, h := get("/page/"+f, 200); h.Get("Content-Type") == "" {
+	for _, f := range []string{"/style.css", "/page/site.css", "/page/site.js", "/page/space.jpg", "/page/shots/earth-1.webp", "/fonts/jost-latin-wght-normal.woff2", "/space/scene.js", "/ships/ship_wren.js", "/ships/plates.png", "/worlds/earth.webp", "/icon.png"} {
+		if _, h := get(f, 200); h.Get("Content-Type") == "" || h.Get("ETag") == "" {
 			t.Fatal(f)
 		}
 	}
 	get("/page/index.html", 404)
+	get("/index.html", 404)
+	get("/page/", 404)
 	get("/download/mac", 404)
 	get("/other", 404)
 }

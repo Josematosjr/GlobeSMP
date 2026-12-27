@@ -82,6 +82,10 @@ Land, for the map:
 
 If the backend is down, keep the game running and retry later; only new joins fail.
 
+Open to everyone, for the website and the launcher:
+- `GET /v1/links` `{"donate":"https://...","youtube":null}`: `null` means there is none, show nothing.
+- `GET /v1/community` `{"players":12,"hours":340,"nations":[{"name":"Auria","color":"#3f86d8","emblem":[...]}]}`, at most a minute old. It must never say where a nation's land is, or who the players are.
+
 ## 4. Releases
 
 A release is a folder per platform, exported from Godot. Publish with:
