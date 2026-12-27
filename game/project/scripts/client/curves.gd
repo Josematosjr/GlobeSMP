@@ -264,6 +264,13 @@ func turn(o: Vector3, prof: Array, sides := 18, wide := 1.0) -> void:
 			if absf(prof[k][1] - prof[k + 1][1]) < 1e-5 and absf(prof[k][0] - prof[k + 1][0]) < 1e-5: continue
 			quad(p, nn, uv, prof[k][2], prof[k][3] if prof[k].size() > 3 else BODY)
 
+## The same around an upright line, y instead of z.
+func turn_up(o: Vector3, prof: Array, sides := 18) -> void:
+	var was := t
+	t = was * Transform3D(Basis(Vector3.RIGHT, -PI / 2), o)
+	turn(Vector3.ZERO, prof, sides)
+	t = was
+
 ## A round engine that ends at o: cowl, a gap, petals of the nozzle and the glow inside.
 func jet(o: Vector3, r: float, l: float, shell := WHITE, band := ORANGE, wide := 1.0) -> void:
 	if coarse: turn(o, [[-l, r * 0.8, shell], [-l * 0.3, r * 0.97, STEEL], [0.0, r * 0.7, STEEL]], 5, wide)

@@ -23,10 +23,16 @@ const PLACES := {
 		"ring": [[-3.9, 1.98, 1.44, 2.38], [4.55, 1.98, 1.44, 2.38]],
 		"boxes": [[[Vector3(0, 0.96, 1.2), Vector3(2.3, 0.5, 5.2)]], [[Vector3(3.55, 1.36, 0.1), Vector3(1.0, 0.7, 2.4)]], [[Vector3(0, 5.32, 1.55), Vector3(2.1, 0.6, 4.4)]]]},
 }
+## Where an emblem goes: on both sides [z, y, half its height] and on the wings [x, z, half its height].
+const EMBLEM := {"ship_wren": [[1.3, 1.62, 0.42], [2.2, 1.5, 0.62]], "ship_heron": [[-3.2, 1.95, 0.45], [3.2, 1.6, 0.9]], "ship_pelican": [[-5.2, 2.65, 0.7], [3.6, 4.5, 0.85]]}
+## Rows of lights along both sides: [height, from z, to z].
+const ROWS := {"ship_wren": [[1.0, -2.6, 2.4]], "ship_heron": [[1.5, -4.2, 3.4]], "ship_pelican": [[1.4, -5.6, 5.4]]}
 static var _made := {}
+static var _rows := {}
 
 ## Where a part of a ship is, seen from the ship: for the labels in the shipyard.
 static func spot(item: String, what: String) -> Vector3:
+	if Refit.is_boat(item): return BoatShape.spot(what)
 	var p: Dictionary = PLACES.get(item, PLACES.ship_wren)
 	var s: Dictionary = Vehicle.built.get(item, {})
 	var o := Ships.spec(item)
@@ -41,11 +47,17 @@ static func spot(item: String, what: String) -> Vector3:
 
 ## A hull together with what was built into it. levels: guns, engines, shield, hold.
 static func with(item: String, plain: ArrayMesh, shape: Dictionary, levels: Array) -> ArrayMesh:
-	if levels.max() == 0 or not PLACES.has(item): return plain
+	var boat := Refit.is_boat(item)
+	if levels.max() == 0 or not boat and not PLACES.has(item): return plain
 	var k := "%s %s" % [item, levels]
 	if _made.has(k): return _made[k]
 	var h := Curved.new()
-	var p: Dictionary = PLACES[item]
+	if boat: BoatShape.built(h, levels)
+	else: _ship(h, PLACES[item], shape, levels)
+	_made[k] = _join(plain, h)
+	return _made[k]
+
+static func _ship(h: Curved, p: Dictionary, shape: Dictionary, levels: Array) -> void:
 	for at in shape.guns: _gun(h, at, p.wide, levels[0], signf(at.x) if absf(at.x) > 0.3 else signf(at.x) * 0.8)
 	for q in shape.jets: _engine(h, q[0], q[1] / 0.6, levels[1])
 	if levels[2] > 0: h.pair(func() -> void: for i in mini(levels[2] + 1, p.domes.size()): _dome(h, p.domes[i][0], p.domes[i][1], p.wide * (1.5 + 0.35 * levels[2]), levels[2]))
@@ -53,6 +65,33 @@ static func with(item: String, plain: ArrayMesh, shape: Dictionary, levels: Arra
 	for i in levels[3]: for b in p.boxes[i]:
 		if absf(b[0].x) < 0.05: _box(h, b[0], b[1], i)
 		else: h.pair(func() -> void: _box(h, b[0], b[1], i))
+
+## A hull with rows of lights that follow its sides, in one colour.
+static func lit(item: String, m: ArrayMesh, col: Color) -> ArrayMesh:
+	if not ROWS.has(item): return m
+	var k := [item, m, col]
+	if _made.has(k): return _made[k]
+	if not _rows.has(item): # where the hull is there, found once by looking at it from the side
+		var solid: TriangleMesh = Vehicle.built[item].body.generate_triangle_mesh()
+		_rows[item] = ROWS.get(item, []).map(func(r: Array) -> Array:
+			var out := []
+			for i in 25:
+				var hit := solid.intersect_ray(Vector3(12.0, r[0], lerpf(r[1], r[2], i / 24.0)), Vector3.LEFT)
+				if hit: out.append(hit.position)
+			return out)
+	var h := Curved.new()
+	for row: Array in _rows[item]: h.pair(func() -> void:
+		for i in row.size() - 1:
+			var a: Vector3 = row[i]
+			var b: Vector3 = row[i + 1]
+			if absf(a.x - b.x) > 0.5: continue # a step in the hull
+			var up := Vector3(0.0, 0.028, 0.0)
+			var out := Vector3(0.02, 0.0, 0.0)
+			h.face([a + out - up, b + out - up, b + out + up, a + out + up], Vector3.RIGHT, col, Hull.GLOW))
+	_made[k] = _join(m, h)
+	return _made[k]
+
+static func _join(plain: ArrayMesh, h: Curved) -> ArrayMesh:
 	var a := plain.surface_get_arrays(0)
 	var e := h.mesh().surface_get_arrays(0)
 	var n: int = a[Mesh.ARRAY_VERTEX].size()
@@ -65,7 +104,6 @@ static func with(item: String, plain: ArrayMesh, shape: Dictionary, levels: Arra
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	out.surface_set_material(0, Hull.paint())
-	_made[k] = out
 	return out
 
 static func _gun(h: Curved, at: Vector3, r: float, n: int, side: float) -> void:

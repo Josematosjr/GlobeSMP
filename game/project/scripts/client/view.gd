@@ -794,6 +794,22 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sky_falls.follow(self, pl, eye, sea_of_clouds and sunk < 0.5, plain_light)
 	sky_life.follow(self, pl if not outer else {}, dt)
 	if not simple: _foam(pl, eye, outer, dt)
+	if not outer and pl.get("liquid") != null and eye.y < 400.0: _depth(eye, dt)
+
+## How deep the water is around here, so the shader knows where a look through it would find no floor any more.
+var _deep_old := 0.0
+var _deep_to := 14.0
+var _deep := 0.0
+func _depth(eye: Vector3, dt: float) -> void:
+	_deep_old -= dt
+	if _deep_old <= 0.0:
+		_deep_old = 0.7
+		var sum := 0.0
+		for o: Vector2i in [Vector2i.ZERO, Vector2i(20, 0), Vector2i(-20, 0), Vector2i(0, 20), Vector2i(0, -20)]: sum += here().height(ox + int(eye.x) + o.x, oz + int(eye.z) + o.y)
+		_deep_to = clampf(Space.SEA - sum / 5.0, 6.0, 90.0)
+	if absf(_deep - _deep_to) < 0.05: return
+	_deep = _deep_to if _deep <= 0.0 else lerpf(_deep, _deep_to, 1.0 - exp(-dt * 2.0))
+	mats[2].set_shader_parameter("deep", _deep)
 
 ## Foam where the sea meets land, piers and boats: a small picture of the coast around the player for the water shader.
 func _foam(pl: Dictionary, eye: Vector3, outer: bool, dt: float) -> void:

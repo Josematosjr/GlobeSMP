@@ -22,6 +22,8 @@ func setup() -> void:
 	c.ui.root.add_child(yard)
 	c.ui.root.move_child(yard, 0) # it stays while the card is open, unlike the rest of the display
 	yard.setup(c)
+	add_child(trails)
+	trails.setup(c)
 	c.sfx.lib.ship_shot = c.sfx.make(0.26, func(t, r): return sin(t * (5200.0 * exp(-t * 11.0) + 500.0)) * exp(-t * 13.0) * 0.5 + r * exp(-t * 60.0) * 0.25)
 	c.sfx.lib.ship_hot = c.sfx.make(0.5, func(t, r): return r * exp(-t * 6.0) * 0.35, 0.5)
 	c.sfx.lib.ship_hit = c.sfx.make(0.5, func(t, r): return sin(t * 420.0 * exp(-t * 2.0)) * exp(-t * 9.0) * 0.6 + r * exp(-t * 14.0) * 0.4, 0.4)
@@ -94,6 +96,7 @@ func msg(kind: String, d: Variant) -> bool:
 	return true
 
 # ------------------------------------------------------------------ the shipyard
+var trails := Trails.new()
 var yard := YardView.new() ## signs and cards at the ship
 var lifts: Node3D ## the two platforms in the station's hangar
 var free_lift := "" ## the empty lift the player stands at
@@ -196,6 +199,7 @@ func step(dt: float) -> void:
 	_lifts()
 	_sparks(dt)
 	yard.step(dt)
+	trails.step(dt)
 	shook = maxf(0.0, shook - dt)
 	var ship: Dictionary = c.ents.ships.get(p.veh, {})
 	if not armed():
