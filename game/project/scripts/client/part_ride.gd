@@ -85,7 +85,8 @@ func _drive(f: Flight, dt: float) -> void:
 				f.undock()
 		Flight.FLY:
 			_t = 0.0
-			if f.auto.on or _wait > 0.0 or to().is_empty(): return
+			if _wait > 0.0 or to().is_empty(): return
+			if f.auto.on and not (to().place == "station" and p.view.body == Station.body()): return
 			if enough:
 				if p.view.body >= 0: _down(f)
 			elif to().place == "station":
@@ -97,6 +98,7 @@ func _drive(f: Flight, dt: float) -> void:
 
 func _down(f: Flight) -> void:
 	_wait = 2.5
+	if f.auto.on: f.auto.stop()
 	f.land()
 
 ## F on the way: land here and get out.

@@ -106,7 +106,7 @@ func _list() -> void:
 		for q in g[1]:
 			rows.append(q)
 			list.add_child(_row(q))
-	if not rows.any(func(q): return q.id == pick): pick = next((func(q): return not q.has("no")))
+	if not rows.any(func(q): return q.id == pick): pick = next((func(q): return not q.has("no"))) if ride.state() != "ride" or search.strip_edges() else "" # on the way nothing changes by itself
 	_mark()
 	_side()
 
@@ -171,6 +171,7 @@ func _side() -> void:
 		side.add_child(Kit.row([work._cap("Enter"), Kit.grow(b)], 10))
 		if why: side.add_child(Kit.label(why, 14, Kit.WARM, true))
 		elif not riding: side.add_child(Kit.label("It picks you up right where you are. A player on duty may take the call, otherwise Meridian sends a driver.", 13, Kit.DIM, true))
+	if q.is_empty() and ride.state() == "ride": side.add_child(Kit.label("Somewhere else after all? Choose another place on the left or on the map, your driver turns around.", 14, Kit.DIM, true))
 	if is_instance_valid(work.note):
 		if work.note.get_parent(): work.note.get_parent().remove_child(work.note)
 		side.add_child(work.note)
@@ -183,7 +184,7 @@ func _driver() -> Control:
 		var words := Kit.col([Kit.label(d.who.name, 17), Kit.label(text, 14, Kit.DIM, true)], 2)
 		out.append(Kit.row(([Bust.of(TaxiRide.look(d.who), 84, 84)] if d.who.has("species") else []) + [Kit.grow(words)], 12))
 	else: out.append(Kit.label(text, 15, Kit.TEXT, true))
-	if d.state != "ride": out.append(work._sum("taxi", "To " + d.to.name, "Free" if int(d.pay) == 0 else Kit.money(int(d.pay))))
+	if d.has("to"): out.append(work._sum("taxi", "To " + d.to.name, "Free" if int(d.pay) == 0 else Kit.money(int(d.pay))))
 	var foot := Kit.row([], 8)
 	if d.state == "here" and d.get("npc", false): foot.add_child(Kit.row([work._cap("Enter"), Kit.sized(Kit.button("Get in", main, true), 120, 42)], 8))
 	if d.state in ["ask", "come", "here"]: foot.add_child(Kit.row([work._cap("X"), Kit.button("Call it off", off)], 8))

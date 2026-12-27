@@ -50,6 +50,7 @@ var on_screen := [] ## [point, mark] of the last drawing
 var last := []
 var redraw_t := 0.0
 var offer: PanelContainer ## "Taxi here", where the player clicked
+var offer_on := Vector2.ZERO ## that place, in blocks
 var moved := 0.0 ## how far the mouse was dragged since it was pressed
 var discs := {} ## planet -> {node, at, r} in the picture of all worlds
 var minis := [] ## [material, planet] waiting for their pictures
@@ -158,6 +159,7 @@ func _title() -> void:
 		elif n > 0: t = "You've uncovered %s %s and found %s %s." % [Kit.commas(n), "area" if n == 1 else "areas", Kit.commas(f) if f else "no", "place" if f == 1 else "places"]
 		out = [Kit.label(p.name, 24), Kit.label(p.tagline, 14, Kit.DIM, true)]
 		if t: out.append(Kit.label(t, 14, Kit.WARM, true))
+		if not _belt() and c.part("ride").cant() == "" and c.part("ride").state() in ["", "ride"]: out.append(Kit.label("Click a place, and a taxi takes you there.", 13, Kit.ACCENT, true))
 	for l in out: l.custom_minimum_size.x = 236 # known before the text is wrapped, or the card gets far too tall
 	var col := Kit.col(out, 3)
 	card.add_child(col)
@@ -338,6 +340,7 @@ func zoom_by(k: float, at = null) -> void:
 	if k < 1.0 and want_r <= _r_min() * 1.01:
 		if r < _r_min() * 1.15: show_planet(ALL)
 		return
+	_no_offer()
 	want_r = clampf(want_r * k, _r_min(), _r_max())
 	goal = null
 	var q: Vector2 = (at if at != null else size / 2) - size / 2
@@ -706,6 +709,9 @@ func _draw_marks() -> void:
 			marks.draw_arc(at, 12, 0, TAU, 28, Color(m.col, 0.55), 1.2, true)
 			marks.draw_texture_rect(m.icon, Rect2(at - Vector2(9, 9), Vector2(18, 18)), false)
 	for q in names: _text(f, q[0], q[1], 13, q[2].lerp(Color.WHITE, 0.4))
+	if offer:
+		var at := at_block(offer_on.x, offer_on.y)
+		if at.is_finite(): for k in [[5.0, 3.0], [13.0, 2.0]]: marks.draw_arc(at, k[0], 0, TAU, 32, Kit.WARM, k[1], true)
 
 ## The card and the line of text for what is under the mouse.
 func _point(at: Vector2) -> void:
@@ -876,6 +882,7 @@ func _offer(at: Vector2) -> void:
 	var b := _block(ll)
 	var q: Dictionary = c.part("ride").on_map(Data.planet_index[planet], b.x, b.y, mark)
 	if q.is_empty(): return
+	offer_on = Vector2(q.to.x, q.to.z)
 	offer = Kit.panel(10)
 	var go := Kit.button("Taxi here   " + ("Free" if q.cost == 0 else Kit.money(q.cost)), func(): c.part("ride").call_to(q.id), true)
 	go.icon = Glyph.tex("taxi")

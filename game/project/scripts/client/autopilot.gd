@@ -303,7 +303,7 @@ func steer(dt: float) -> Dictionary:
 	if to in OWN: return _steer_home()
 	var goal: Dictionary = Space.planet(to)
 	var here := _here()
-	left = Space.dist(here, Space.POS[to]) - close(goal)
+	left = Space.dist(here, Space.POS[to]) - (close(goal) if not (f.guest and goal.kind == "station") else 0.0) # a driver goes right in, see part_ride.gd
 	if left < (30.0 if Space.flat(goal) else 350.0): stopping = true
 	if stopping and absf(p.speed) < 3.0:
 		p.c.ui.tip("%s is right ahead. The ship is yours." % goal.name)
