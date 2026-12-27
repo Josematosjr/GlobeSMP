@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -17,11 +16,9 @@ import (
 	"time"
 )
 
-// The page that people see at the server's address, where they download the launcher. It comes from the newest release of
-// the launcher, so there is nothing to upload anywhere.
+// The website's page (see site.go), where people download the launcher. The download is the newest release of the
+// launcher, so there is nothing to upload anywhere.
 
-//go:embed page
-var pageFiles embed.FS
 var pageHTML = template.Must(template.ParseFS(pageFiles, "page/index.html"))
 
 type download struct {
@@ -59,10 +56,17 @@ func (a *API) page(w http.ResponseWriter, r *http.Request) {
 		Files   []download
 		State   string
 		Windows bool
-	}{}
+		Phone   bool // Globe needs a computer
+		Picture string
+		Donate  *string
+		YouTube *string
+	}{Picture: "https://" + r.Host + "/page/space.jpg", Donate: siteLinks.Donate, YouTube: siteLinks.YouTube}
 	order := []string{"windows", "linux"}
 	if ua := r.UserAgent(); strings.Contains(ua, "Linux") && !strings.Contains(ua, "Android") {
 		order = []string{"linux", "windows"}
+	}
+	for _, p := range []string{"Android", "iPhone", "iPad", "Mobile"} {
+		v.Phone = v.Phone || strings.Contains(r.UserAgent(), p)
 	}
 	for _, p := range order {
 		if f, err := a.installer(p); err == nil {
@@ -89,26 +93,13 @@ func (a *API) page(w http.ResponseWriter, r *http.Request) {
 	}
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-cache")
 	if err := pageHTML.Execute(w, v); err != nil {
 		slog.Error("download page", "err", err)
 	}
-}
-
-func (a *API) pageFile(w http.ResponseWriter, r *http.Request) {
-	n := r.PathValue("name")
-	b, err := pageFiles.ReadFile("page/" + n)
-	if err != nil || n == "index.html" {
-		http.NotFound(w, r)
-		return
-	}
-	w.Header().Set("Content-Type", map[string]string{".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}[path.Ext(n)])
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "public, max-age=3600")
-	w.Write(b)
 }
 
 func (a *API) download(w http.ResponseWriter, r *http.Request) {

@@ -26,6 +26,8 @@
     "productName": "Globe Launcher",
     "files": [
       "src/**/*",
+      "!src/embed.go",
+      "!src/go.mod",
       "package.json"
     ],
     "directories": {

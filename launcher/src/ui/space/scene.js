@@ -111,6 +111,8 @@ export class Scene {
   spin(b) { return b.day_minutes ? ((TAU * this.time()) / (b.day_minutes * 60)) % TAU : 0; }
   get H() { return Math.max(1, this.canvas.clientHeight); }
   get W() { return Math.max(1, this.canvas.clientWidth); }
+  /** 1 on a phone held upright, which only the website meets: there the worlds sit above the words instead of beside them. */
+  get tall() { return clamp((0.95 - this.W / this.H) / 0.2, 0, 1); }
 
   /** The angle that shows a world three quarters lit with its neighbours behind it. */
   #angle(b) {
@@ -138,13 +140,13 @@ export class Scene {
     const v = look(at.m, this.shipView[0] + this.shipTurn[0] + 0.2 * Math.sin(t / 13), clamp(this.shipView[1] + this.shipTurn[1] + 0.045 * Math.sin(t / 19), -1.3, 1.3));
     const same = (k, x) => (this.steady?.ship === this.ship ? this.steady[k] + turn(x - this.steady[k]) : x), az = same('az', v.az), roll = same('roll', v.roll); // never a full turn between two frames
     this.steady = { ship: this.ship, az, roll };
-    return { c: at.pos.map((p, i) => p + at.m[1][i] * r * 0.24), az, el: v.el, roll, d: distFor(r, this.H * size, this.H), ox, oy: aside ? 0 : 0.1 };
+    return { c: at.pos.map((p, i) => p + at.m[1][i] * r * 0.24), az, el: v.el, roll, d: distFor(r, mix(this.H * size, Math.min(this.H * size, this.W * 0.52), this.tall), this.H), ox: mix(ox, 0, this.tall), oy: mix(aside ? 0 : 0.1, 0.42, this.tall) };
   }
   #homeState() {
     if (this.shipHere) return this.#shipState();
     const b = this.body(this.homeId), a = this.#angle(b), t = this.still.matches ? 0 : performance.now() / 1000, aside = this.pose === 'aside';
     const narrow = clamp((this.W / this.H - 1.25) / 0.45, 0, 1);
-    return { c: b.pos, az: a.az - (this.still.matches ? 0 : (t - this.born) * 0.0105), el: a.el + 0.06 * Math.sin((t - this.born) / 61), d: distFor(b.radius, this.H * (aside ? 0.36 : 0.45), this.H), ox: aside ? mix(0.78, 0.66, narrow) : mix(0.58, 0.46, narrow), oy: 0.02 };
+    return { c: b.pos, az: a.az - (this.still.matches ? 0 : (t - this.born) * 0.0105), el: a.el + 0.06 * Math.sin((t - this.born) / 61), d: distFor(b.radius, mix(this.H * (aside ? 0.36 : 0.45), Math.min(this.H * 0.45, this.W * 0.62), this.tall), this.H), ox: mix(aside ? mix(0.78, 0.66, narrow) : mix(0.58, 0.46, narrow), 0.3, this.tall), oy: mix(0.02, 0.46, this.tall) };
   }
   #centre(b, d) { const k = this.#wide(d); return b.pos.map((v, i) => mix(v, this.u.mid[i], k)); }
   /** 0 close to a world, 1 when the whole universe is in view. */
@@ -163,7 +165,7 @@ export class Scene {
   #overState(b) {
     const at = this.#spot(b), a = this.#angle(b);
     const az = at ? at[0] + this.spin(b) : a.az, el = at ? clamp(at[1] * 0.75, -0.9, 0.9) : 0.18;
-    return { c: b.pos, az, el, d: distFor(b.radius, this.H * (b.kind === 'station' ? 0.3 : 0.52), this.H), ox: 0, oy: b.kind === 'station' ? 0.02 : 0.03 };
+    return { c: b.pos, az, el, d: distFor(b.radius, Math.min(this.H, mix(this.H, this.W * 0.86, this.tall)) * (b.kind === 'station' ? 0.3 : 0.52), this.H), ox: 0, oy: mix(b.kind === 'station' ? 0.02 : 0.03, 0.2, this.tall) };
   }
   #universeState() {
     const { mid, sunPos, planets } = this.u, d = this.#far(), all = [sunPos, ...planets.map((p) => p.pos)];
@@ -177,7 +179,7 @@ export class Scene {
         if (score > best) { best = score; this.wideAngle = az; }
       }
     }
-    return { c: mid, az: this.wideAngle, el: 0.4, d, ox: 0, oy: 0.06 };
+    return { c: mid, az: this.wideAngle, el: 0.4, d, ox: 0, oy: mix(0.06, 0.2, this.tall) };
   }
 
   // ---- flights ----
@@ -303,7 +305,7 @@ export class Scene {
     }
     if (Math.hypot(...this.vel) > 0.05) { this.#turn(...this.vel.map((v) => v * dt * 60)); this.vel = this.vel.map((v) => v * Math.exp(-dt * 4.5)); }
     const settle = 1 - Math.exp(-dt * 5), far = this.#wide(c.d);
-    c.ox -= c.ox * settle; c.oy += (mix(0.03, 0.06, far) - c.oy) * settle;
+    c.ox -= c.ox * settle; c.oy += (mix(mix(0.03, 0.06, far), 0.2, this.tall) - c.oy) * settle;
     if (this.slip) { this.slip = this.slip.map((v) => v * (1 - settle)); if (len(this.slip) < c.d * 1e-5) this.slip = null; }
     c.c = this.#centre(b, c.d).map((v, i) => v + (this.slip?.[i] ?? 0));
   }
@@ -428,7 +430,7 @@ export class Scene {
     const items = [], W = this.W, H = this.H, map = this.mode === 'map', near = map && alt < focus.radius * 0.5;
     for (const q of this.drawn) {
       const b = this.body(q.id), mine = b === focus && wide < 0.5;
-      if (q.hidden || (mine && (map || !ship || q.px > H * 0.22)) || near || (this.pose === 'aside' && !map) || (!map && q.x < W * 0.42)) continue;
+      if (q.hidden || (mine && (map || !ship || q.px > H * 0.22)) || near || (this.pose === 'aside' && !map) || (!map && (this.tall || q.x < W * 0.42))) continue;
       if (b.kind !== 'planet' && b.home !== focus.id && wide < 0.5 && q.px < 3 && map) continue;
       items.push({ id: `b:${b.id}`, x: q.x, y: q.y + q.px + 6, kind: 'body', name: b.name, b: b.id, rank: b.kind === 'planet' ? 3 : 2, here: !!this.data.get(b.id)?.you });
     }
