@@ -3,6 +3,7 @@ extends GameView
 ## plays, keys, and few words. What everybody sees of the game is orbit_board.gd. The rules: scripts/orbit.gd.
 
 const EYE := Vector3(0, 1.5, 0.1) ## of the seated view, from the chair
+const SHOWN := 1.6 ## seconds a sign stays on the screen
 const HELD := Vector3(0.02, -0.265, -0.62) ## the middle of the own cards, from the eyes
 
 var now := {} ## how the table stands: counts, top, world, turn, hand...
@@ -10,7 +11,10 @@ var board: OrbitBoard
 var pick := 0
 var asks := -1 ## a card that waits for the choice of a world
 var world_ := 0 ## and the one that is chosen
-var rise := {} ## card's place in the hand -> how far it is up
+var rise := {} ## name of an own card -> how far it is up
+var slot := {} ## and its place in the fan, on its way to the right one
+var sent := {} ## the card that was played and still waits for the server's word: {"card", "left", "t"}
+var signs: Array = [] ## what the last move did, one after the other in the middle of the screen: {"wait", "t", "icon", "text", "col"}
 var word := ""
 var word_t := 0.0
 var hint: KeyText
@@ -46,8 +50,9 @@ func changed() -> void:
 func hand() -> Array:
 	var h: Array = now.get("hand", []).duplicate()
 	h.sort()
+	if sent: h.erase(sent.card)
 	return h
-func mine() -> bool: return now.get("turn", -1) == now.get("me", -2) and now.last.is_empty() and playing()
+func mine() -> bool: return sent.is_empty() and now.get("turn", -1) == now.get("me", -2) and now.last.is_empty() and playing()
 func who(i: int) -> String: return "You" if i == now.get("me", -1) else seat(i).get("name", "")
 
 func fits(card: int) -> bool:
@@ -65,20 +70,25 @@ func _take(x: Dictionary) -> void:
 	var was := now
 	now = x
 	now.me = d.get("me", -1)
-	for e in now.get("ev", []):
+	var ev: Array = now.get("ev", [])
+	var own := false ## did the word about the card that was sent come with this?
+	if sent and now.get("hand", []).count(sent.card) <= sent.left:
+		own = true
+		sent = {}
+	for e in ev:
 		match e[0]:
 			"play":
-				c.sfx.play("place", -4, 1.2)
+				if not own: c.sfx.play("place", -4, 1.2)
 				focus = 1.0
-				if int(e[2]) % 16 >= 10: _say("%s %s %s" % [who(e[1]), "play" if e[1] == now.me else "plays", Orbit.title(e[2])])
 			"draw": c.sfx.play("swish", -10, 1.3)
-			"caught": _say("%s forgot Last Light. %s noticed." % [who(e[1]), who(e[2])])
-			"skip": _say("You are skipped" if e[1] == now.me else "%s is skipped" % who(e[1]))
-			"turn": _say("The other way round")
 			"call": c.sfx.play("chime", -8, 1.3)
-			"leave": _say("%s left the table" % who(e[1]))
 			"win": c.sfx.play("chime", -2)
-			"deal": _say("New round")
+			"deal":
+				signs.clear()
+				slot.clear()
+	var says := OrbitSigns.words(ev, now, was if was.has("world") else now, who, int(now.me))
+	if says != "": _say(says)
+	if was.has("world") and not ev.any(func(e): return e[0] in ["deal", "win"]): _show(ev, was, 0.0 if own else 0.35)
 	if now.turn == now.me and was.get("turn", -1) != now.me and now.last.is_empty():
 		c.sfx.play("pop", -6, 1.2)
 		Controls.rumble(0.35, 0.1)
@@ -91,7 +101,36 @@ func _take(x: Dictionary) -> void:
 
 func _say(x: String) -> void:
 	word = x
-	word_t = 3.0
+	word_t = 4.0
+
+## What changes for everybody and what hits oneself, large in the middle. The others have their signs at their places.
+func _show(ev: Array, was: Dictionary, wait: float) -> void:
+	signs = signs.filter(func(x): return x.t < 0.3) # what was not seen yet still comes
+	for x in OrbitSigns.read(ev, now, was):
+		var q := {"wait": wait, "t": 0.0, "icon": "", "text": "", "col": Color("#FFC46B"), "k": x.k}
+		match x.k:
+			"world":
+				q.icon = "world%d" % x.world
+				q.text = Orbit.WORLDS[x.world]
+				q.col = OrbitCard.COLORS[x.world].lightened(0.35)
+			"way":
+				q.icon = "way"
+				q.text = "The other way round"
+				q.col = Color.WHITE
+			"due":
+				if x.seat != now.me: continue
+				q.text = "+%d for you" % x.n
+			"skip":
+				if x.seat != now.me: continue
+				q.icon = "skip"
+				q.text = "You are skipped"
+				q.col = Color("#FF9A8C")
+				Controls.rumble(0.5, 0.2)
+			"draw":
+				if not x.forced or x.seat != now.me: continue # others have it at their place on the table
+				q.text = "You draw %d" % x.n
+		signs.append(q)
+		wait += 0.3
 
 # ------------------------------------------------------------------ keys
 func key(k: Key) -> bool:
@@ -152,7 +191,15 @@ func click() -> void:
 
 func _play(card: int, w: int) -> void:
 	asks = -1
+	if not mine() or not fits(card): return
+	sent = {"card": card, "left": now.hand.count(card) - 1, "t": 0.0}
+	if board and is_instance_valid(board): # it flies now, not when the server has answered
+		board.play_early(card, board.deck.where(_name_of(card)) if board.deck.cards.has(_name_of(card)) else board._taken(chair()))
+		c.sfx.play("place", -4, 1.2)
+	pick = clampi(pick, 0, maxi(0, hand().size() - 1))
 	do("play", [card, w])
+
+func _name_of(card: int, i := -1) -> String: return "own%d:%d" % [card, i if i >= 0 else hand().count(card)]
 
 func _hint() -> String:
 	if chair() < 0: return ""
@@ -178,6 +225,15 @@ func step(dt: float) -> void:
 	t += dt
 	word_t -= dt
 	focus = move_toward(focus, 0.0, dt * 0.7)
+	if sent:
+		sent.t += dt
+		if sent.t > 3.0: # no word: it was too late, or the connection hangs. The card comes back
+			sent = {}
+			if board and is_instance_valid(board): board.take_back()
+	for x in signs:
+		x.wait -= dt
+		if x.wait <= 0.0: x.t += dt
+	signs = signs.filter(func(x): return x.t < SHOWN)
 	board = part.boards.get(round_.get("id", ""))
 	if board and chair() >= 0 and c.view.body == int(board.d.at.b): _seat(dt)
 	else: _up()
@@ -216,32 +272,44 @@ func _seat(dt: float) -> void:
 		var to := at.affine_inverse() * (board.head(turn).lerp(OrbitBoard.PILE, 0.25 + 0.75 * minf(1.0, focus * 1.5)) if turn != i else OrbitBoard.PILE)
 		want = Vector3(clampf(angle_difference(angle_difference(yaw, p.yaw), atan2(-to.x, -to.z)), -0.6, 0.6) * 0.14, -0.03 * focus, clampf(to.x, -1, 1) * 0.07)
 	lean = lean.lerp(want, 1.0 - exp(-2.4 * dt))
-	if p.third > 0: return _cards(null)
+	if p.third > 0: return _cards(null, dt)
 	var b := Basis(Vector3.UP, p.yaw + lean.x) * Basis(Vector3.RIGHT, p.pitch + lean.y)
 	c.view.cam.transform = Transform3D(b, mid + at * (EYE + Vector3(lean.z, sin(t * 1.3) * 0.004, -0.1 * focus)))
 	c.view.cam.fov = lerpf(c.view.cam.fov, 62.0, 0.999)
-	_cards(c.view.cam.transform)
+	_cards(c.view.cam.transform, dt)
 
 ## The own cards, fanned in front of the eyes. They follow the view, and the chosen one stands out.
-func _cards(eye: Variant) -> void:
+func _cards(eye: Variant, dt: float) -> void:
 	var h := hand()
 	var i := chair()
 	var toward := board.global_transform.affine_inverse()
 	var gap := minf(0.1, 0.74 / maxf(1, h.size()))
-	for k in 24:
-		var name_ := "own%d" % k
-		if k >= h.size():
-			if board.deck.cards.has(name_): board.deck.drop(name_)
-			continue
-		var x := k - (h.size() - 1) / 2.0
-		var up: float = lerpf(rise.get(k, 0.0), 1.0 if k == pick else 0.0, 0.25)
-		rise[k] = up
+	var soft := 1.0 - exp(-12.0 * dt)
+	var there := {}
+	var fresh := 0
+	for k in h.size():
+		var name_ := _name_of(h[k], h.slice(0, k).count(h[k]))
+		there[name_] = true
+		var is_new: bool = not board.deck.cards.has(name_)
+		var x: float = k - (h.size() - 1) / 2.0
+		x = x if is_new else lerpf(slot.get(name_, x), x, soft) # the others close the gap
+		slot[name_] = x
+		var up: float = lerpf(rise.get(name_, 0.0), 1.0 if k == pick else 0.0, soft)
+		rise[name_] = up
 		var can := fits(h[k])
-		if eye == null: board.deck.put(name_, h[k], board.in_hand(i, k, h.size()), {"lit": 0.42})
+		var how := {"stick": true, "lit": 0.42}
+		if is_new: # from the deck into the hand, one after the other
+			how.merge({"from": OrbitBoard.from_deck(), "arc": 0.12, "wait": fresh * 0.1})
+			fresh += 1
+		if eye == null: board.deck.put(name_, h[k], board.in_hand(i, k, h.size()), how)
 		else:
 			var at: Transform3D = eye * Transform3D(Basis(Vector3.BACK, -x * 0.05) * Basis(Vector3.RIGHT, 0.12), HELD + Vector3(x * gap, -absf(x) * absf(x) * 0.0028 + up * 0.055, k * 0.0015 + up * 0.03))
-			board.deck.put(name_, h[k], toward * at, {"stick": true, "glow": 0.9 * up if can else 0.0, "dim": 0.0 if can or not mine() else 0.45, "lit": 0.55})
+			board.deck.put(name_, h[k], toward * at, how.merged({"glow": 0.9 * up if can else 0.0, "dim": 0.0 if can or not mine() else 0.45, "lit": 0.55}, true))
 			if k == pick: board.set_meta("own", toward * at)
+	for name_ in board.deck.cards.keys(): if name_.begins_with("own") and not there.has(name_):
+		board.deck.drop(name_)
+		slot.erase(name_)
+		rise.erase(name_)
 
 func _up() -> void:
 	if not seated: return
@@ -259,7 +327,7 @@ func done() -> void: _up()
 func _middle(x: String, y: float, px: int, col: Color, w := 0.0) -> void:
 	var f := Kit.bold()
 	var at := Vector2(size.x / 2 + w - f.get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, y)
-	draw_string_outline(f, at, x, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85))
+	draw_string_outline(f, at, x, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85 * col.a))
 	draw_string(f, at, x, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 func _draw() -> void:
@@ -282,7 +350,9 @@ func _state() -> void:
 	var left_ := left(now.ends)
 	if now.turn == now.me: _middle("Your turn" + ("   %d" % ceili(left_) if left_ < 10 else ""), 78, 26, Kit.WARM if left_ < 10 else Kit.GLOW)
 	else: _middle("%s's turn" % who(now.turn), 74, 17, Kit.TEXT)
-	if word_t > 0: _middle(word, 106, 19, Color(1, 1, 1, minf(1.0, word_t)))
+	_world()
+	if word_t > 0: _middle(word, 142, 18, Color(1, 1, 1, minf(1.0, word_t)))
+	_signs()
 	var h := hand()
 	if asks >= 0:
 		for w in 4:
@@ -291,7 +361,43 @@ func _state() -> void:
 			draw_set_transform(Vector2.ZERO)
 			if w == world_: draw_arc(at, 50, 0, TAU, 48, Kit.GLOW, 3, true)
 			_middle(Orbit.WORLDS[w], at.y + 74, 16, OrbitCard.COLORS[w].lightened(0.35), (w - 1.5) * 120)
-	elif pick < h.size() and Orbit.kind(h[pick]) >= 10: _middle("%s: %s" % [Orbit.title(h[pick]), Orbit.DOES[Orbit.kind(h[pick])]], 130, 14, Kit.DIM)
+	elif pick < h.size() and Orbit.kind(h[pick]) >= 10: _middle("%s: %s" % [Orbit.title(h[pick]), Orbit.DOES[Orbit.kind(h[pick])]], 166, 14, Kit.DIM)
+
+## The world that has to be matched, always in sight, and who comes next.
+func _world() -> void:
+	var w := int(now.world)
+	var f := Kit.bold()
+	var name_: String = Orbit.WORLDS[w]
+	var next := _next()
+	var then := "then %s" % ("you" if next == now.me else who(next)) if next >= 0 else ""
+	var a := f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var b := f.get_string_size(then, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if then else 0.0
+	var x := -(a + 34.0 + (b + 20.0 if then else 0.0)) / 2.0
+	OrbitCard.planet(self, w, Vector2(size.x / 2 + x + 12, 104), 10.0)
+	_middle(name_, 111, 18, OrbitCard.COLORS[w].lightened(0.35), x + 32 + a / 2)
+	if then: _middle(then, 110, 15, Kit.DIM, x + 32 + a + 20 + b / 2)
+
+func _next() -> int:
+	var n: int = round_.seats.size()
+	var i := int(now.turn)
+	for k in n:
+		i = posmod(i + int(now.get("dir", 1)), n)
+		if round_.seats[i].state != "out": return i if i != int(now.turn) else -1
+	return -1
+
+func _signs() -> void:
+	var l := signs.filter(func(x): return x.wait <= 0.0)
+	var y := size.y * 0.33
+	for i in l.size():
+		var x: Dictionary = l[i]
+		var a := minf(1.0, x.t * 8.0) * clampf((SHOWN - x.t) * 3.0, 0.0, 1.0)
+		var big := 1.0 + 0.6 * exp(-x.t * 10.0)
+		var off := (i - (l.size() - 1) / 2.0) * 190.0
+		if x.icon != "":
+			draw_set_transform(Vector2(size.x / 2 + off, y), 0.0, Vector2.ONE * big * minf(1.0, a * 1.4))
+			OrbitCard.icon(self, x.icon, Vector2.ZERO, 36.0, Color(1, 1, 1, a))
+			draw_set_transform(Vector2.ZERO)
+		_middle(x.text, y + (64.0 if x.icon != "" else 12.0), int((19 if x.icon != "" else 38) * lerpf(1.0, big, 0.3)), Color(x.col, a), off)
 
 func _end() -> void:
 	var y := 110.0

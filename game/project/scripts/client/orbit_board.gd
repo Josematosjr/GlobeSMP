@@ -8,6 +8,9 @@ const TOP := 0.745 ## height of the table
 const FAN := Vector3(-0.06, 1.0, -0.4) ## the cards in somebody's hand, seen from their chair
 const PILE := Vector3(0.3, TOP, 0.0)
 const DECK := Vector3(-0.3, TOP, 0.0)
+const LEAST := 0.006 ## the lowest card of the pile lies this high over the table
+const THICK := 0.003 ## and every other one this much higher, or they shine through each other
+const LEFT := 8 ## cards of the pile that are drawn
 
 var c ## the client
 var d := {} ## what the server's GameSeats said: id, at, phase, seats, now
@@ -16,8 +19,11 @@ var people := {} ## chair -> {"node": Avatar of the crew or null, "stool", "name
 var mine := -1 ## the own chair, whose cards are drawn by game_orbit.gd
 var table: MeshInstance3D
 var marker: MeshInstance3D ## glows in front of whoever's turn it is
-var ring: MeshInstance3D ## around the pile, in the colour of the world that counts
-var top := 0
+var signs := OrbitSigns.new() ## what the last move did
+var top := 0 ## number of the uppermost card of the pile
+var early := -1 ## the own card that is on its way before the server has said yes
+var later: Array = [] ## [seconds, what to do then]: signs wait until the card lies there
+var visits: Array = [] ## chairs the light in front of the players goes to, one after the other: [seconds, chair, skipped]
 var seen := {} ## the newest state that was drawn
 var turned := 0.0
 var bubbles: Array = []
@@ -31,9 +37,9 @@ func setup() -> void:
 		table.position = Vector3(-1, 0, -1)
 		add_child(table)
 	marker = _glow(0.8, 0.86, 0.75)
-	ring = _glow(0.6, 0.635, TAU)
 	marker.visible = false
-	ring.visible = false
+	add_child(signs)
+	signs.setup(self)
 	take(d)
 
 func _light() -> Vector2:
@@ -81,6 +87,7 @@ func chair_of(i: int) -> int: return int(d.seats[i].chair) if i >= 0 and i < d.s
 func seat_at(chair: int) -> Dictionary:
 	for q in d.seats: if int(q.chair) == chair: return q
 	return {}
+static func before(chair: int) -> Vector3: return at_chair(chair) * Vector3(0, TOP + 0.52, -0.6) ## where one sees it without looking up
 func head(chair: int) -> Vector3: return at_chair(chair) * Vector3(0, 1.42, 0)
 
 # ------------------------------------------------------------------ the server tells
@@ -156,25 +163,30 @@ func _clear() -> void:
 	seen = {}
 	top = 0
 	marker.visible = false
-	ring.visible = false
+	signs.visible = false
+	later.clear()
+	visits.clear()
+	early = -1
 
 # ------------------------------------------------------------------ cards
 func _cards(n: Dictionary) -> void:
 	if not n.has("counts"): return
 	var ev: Array = n.get("ev", [])
+	var was := seen
 	if seen.is_empty() or ev.any(func(e): return e[0] == "deal"): # a new round: everything is dealt from the deck
 		_clear()
-		for i in 5: deck.put("deck%d" % i, -1, flat(DECK + Vector3(0, 0.004 + i * 0.006, 0), 0.1 * sin(i * 2.0), false))
-		deck.put("p0", int(n.top), flat(PILE + Vector3(0, 0.004, 0), 0.15))
+		was = {}
+		for i in 5: deck.put("deck%d" % i, -1, flat(DECK + Vector3(0, LEAST + i * 0.006, 0), 0.1 * sin(i * 2.0), false))
+		deck.put("p0", int(n.top), on_pile(0, 0))
+		signs.stand(n)
 	for e in ev:
 		match e[0]:
 			"play":
 				var i := chair_of(e[1])
-				top += 1
-				var from := _taken(i, seen.get("counts", [0]).size())
-				deck.put("p%d" % top, int(e[2]), flat(PILE + Vector3(sin(top * 5.1) * 0.02, 0.004 + mini(top, 7) * 0.003, cos(top * 3.3) * 0.02), sin(top * 2.3) * 0.5), {"from": from, "arc": 0.18, "speed": 2.4})
-				if top > 7: # the pile stays low: the oldest go
-					deck.drop("p%d" % (top - 8))
+				if i == mine and early == int(e[2]): early = -1 # it is on its way already
+				else:
+					take_back()
+					_lay(int(e[2]), _taken(i))
 				act(i, "play")
 			"draw", "caught": act(chair_of(e[1]), "draw")
 			"call": act(chair_of(e[1]), "call", "Last Light!")
@@ -188,17 +200,64 @@ func _cards(n: Dictionary) -> void:
 			var key := "h%d:%d" % [chair, k]
 			if k < many:
 				var shown: int = open[k] if k < open.size() else 54
-				deck.put(key, shown, _open(chair, k, many) if open else in_hand(chair, k, many), {"from": flat(DECK + Vector3(0, 0.05, 0), 0, false), "arc": 0.25, "wait": k * 0.12 if seen.is_empty() else 0.1})
+				deck.put(key, shown, _open(chair, k, many) if open else in_hand(chair, k, many), {"from": from_deck(), "arc": 0.25, "wait": k * 0.12 if was.is_empty() else (0.1 + 0.16 * maxi(0, k - int(was.counts[i])) if not deck.cards.has(key) else 0.0)})
 			elif deck.cards.has(key): deck.drop(key)
+	if was: _show(ev, n, was)
 	seen = n
-	ring.visible = true
 	marker.visible = n.get("last", {}).is_empty()
+
+# ------------------------------------------------------------------ the pile
+## Card n of the pile while the uppermost one is number `top_`. No two that are drawn lie at the same height.
+static func on_pile(n: int, top_: int) -> Transform3D:
+	return flat(PILE + Vector3(sin(n * 5.1) * 0.02, LEAST + (n - maxi(0, top_ - LEFT + 1)) * THICK, cos(n * 3.3) * 0.02), sin(n * 2.3) * 0.5)
+
+func _lay(card: int, from: Transform3D) -> void:
+	top += 1
+	deck.put("p%d" % top, card, on_pile(top, top), {"from": from, "arc": 0.18, "speed": 2.6})
+	_settle()
+
+## The oldest go, and the others sink by as much.
+func _settle() -> void:
+	for k in deck.cards.keys():
+		if not k.begins_with("p"): continue
+		var n := int(k.substr(1))
+		if n <= top - LEFT or n > top: deck.drop(k)
+		else: deck.lift(k, on_pile(n, top).origin.y)
+
+## The own card leaves the hand at once, from where it is seen. The server's word follows, or take_back() after a while.
+func play_early(card: int, from: Transform3D) -> void:
+	early = card
+	_lay(card, from)
+
+func take_back() -> void:
+	if early < 0: return
+	early = -1
+	top -= 1
+	_settle()
+
+func _then(wait: float, what: Callable) -> void: later.append([wait, what])
+
+## The signs of a move come one after the other, once its card lies on the pile.
+func _show(ev: Array, n: Dictionary, was: Dictionary) -> void:
+	var t := deck.rest("p%d" % top) * 0.85 if ev.any(func(e): return e[0] == "play") else 0.0
+	visits = []
+	var l := OrbitSigns.read(ev, n, was)
+	for x in l:
+		var same := l.filter(func(y): return y.k != x.k and y.k in ["draw", "skip"] and y.seat == x.seat) if x.k in ["draw", "skip"] else []
+		if x.k == "draw" and same: continue # one sign says both
+		if same: x.n = same[0].n
+		_then(t, signs.show_.bind(x))
+		if x.k == "skip": visits.append([0.75, chair_of(x.seat), true])
+		if x.k in ["world", "way"]: t += 0.3
+	if t > 0.0: visits.push_front([t, chair_of(was.get("turn", n.turn)), false])
+	_then(t, signs.agree.bind(n))
 
 ## At the end of a round everybody lays down what they still have.
 func _open(chair: int, i: int, n: int) -> Transform3D:
 	return at_chair(chair) * flat(Vector3((i - (n - 1) / 2.0) * minf(0.13, 0.75 / n), TOP + 0.005 + i * 0.002, -GameSeats.FAR + 0.78), 0)
 
-func _taken(chair: int, _n: int) -> Transform3D:
+static func from_deck() -> Transform3D: return flat(DECK + Vector3(0, 0.05, 0), 0, false)
+func _taken(chair: int) -> Transform3D:
 	if chair == mine and get_meta("own", null) is Transform3D: return get_meta("own")
 	return in_hand(chair, 0, 1)
 
@@ -258,17 +317,27 @@ func step(dt: float) -> void:
 	turned += dt
 	for b in bubbles:
 		b.t += dt
-		b.node.position = head(b.chair) + Vector3(0, 0.62 + 0.12 * ease(minf(b.t, 1.0), 0.3), 0)
+		b.node.position = before(b.chair) + Vector3(0, 0.3 + 0.12 * ease(minf(b.t, 1.0), 0.3), 0)
 		b.node.modulate.a = clampf(3.0 - b.t, 0.0, 1.0)
 		b.node.outline_modulate.a = b.node.modulate.a
 		if b.t > 3.0: b.node.queue_free()
 	bubbles = bubbles.filter(func(b): return b.t <= 3.0)
-	if n.has("world"):
-		var col: Color = OrbitCard.COLORS[int(n.world)]
-		ring.material_override.albedo_color = Color(col, 0.55 + 0.2 * sin(turned * 2.0))
-		var to := at_chair(turn).basis.get_euler().y
-		marker.rotation.y = lerp_angle(marker.rotation.y, to, 1.0 - exp(-6.0 * dt))
-		marker.material_override.albedo_color = Color(Color("#FFC46B"), 0.55 + 0.35 * sin(turned * 5.0))
+	for l in later.duplicate():
+		l[0] -= dt
+		if l[0] <= 0.0:
+			later.erase(l)
+			l[1].call()
+	if n.has("turn"):
+		var skips := false
+		var goes := turn
+		if visits:
+			visits[0][0] -= dt
+			goes = visits[0][1]
+			skips = visits[0][2]
+			if visits[0][0] <= 0.0: visits.pop_front()
+		marker.rotation.y = lerp_angle(marker.rotation.y, at_chair(goes).basis.get_euler().y, 1.0 - exp(-9.0 * dt))
+		marker.material_override.albedo_color = Color(Color("#FF5A4A") if skips else Color("#FFC46B"), 0.6 + 0.35 * sin(turned * 5.0))
+	signs.step(dt)
 	deck.step(dt)
 
 func done() -> void:
