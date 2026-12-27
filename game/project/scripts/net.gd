@@ -31,7 +31,7 @@ func host(port: int, max_players: int) -> int:
 	peer = ENetMultiplayerPeer.new()
 	var e := peer.create_server(port, max_players, 4)
 	if e == OK:
-		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
+		multiplayer.server_relay = false # or every game would be told of every other one, and 300 who come back at once are 90,000 messages
 		multiplayer.multiplayer_peer = peer
 	return e
 
@@ -40,9 +40,16 @@ func join(host_name: String, port: int) -> int:
 	peer = ENetMultiplayerPeer.new()
 	var e := peer.create_client(host_name, port, 4)
 	if e == OK:
-		peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
 		multiplayer.multiplayer_peer = peer
 	return e
+
+## Nothing is packed by ENet itself: its range coder took nine tenths of the time of sending, on the one thread that has to do
+## everything else too. Places are small already (report.gd) and the rest is packed here, in a fiftieth of that time.
+const SMALL := 200 ## bytes that are not worth packing
+func _post_off(to: int) -> void:
+	var b := var_to_bytes(mail[to])
+	if b.size() < SMALL: _u_mail.rpc_id(to, 0, b)
+	else: _u_mail.rpc_id(to, b.size(), b.compress(FileAccess.COMPRESSION_FASTLZ))
 
 ## Handing a message to the network costs ten times as much as packing it, however small it is. So what the server has to
 ## say to a player within one frame goes out as one message, in the same order: post() keeps it, deliver() sends it.
@@ -53,10 +60,10 @@ func post(to: int, m: PackedByteArray) -> void:
 ## Before anything reliable that does not go through post(), or it would overtake what was said before.
 func deliver(to: int) -> void:
 	if not mail.has(to): return
-	_u_mail.rpc_id(to, mail[to])
+	_post_off(to)
 	mail.erase(to)
 func deliver_all() -> void:
-	for to in mail: _u_mail.rpc_id(to, mail[to])
+	for to in mail: _post_off(to)
 	mail.clear()
 
 func leave() -> void:
@@ -93,8 +100,8 @@ func _s_column(body: int, cx: int, cz: int, d: PackedInt32Array) -> void: column
 @rpc("authority", "call_remote", "reliable", 0)
 func _t_land(body: int, cx: int, cz: int, d: PackedByteArray) -> void: kept_land.emit(body, cx, cz, d)
 @rpc("authority", "call_remote", "reliable", 0)
-func _u_mail(l: Array) -> void:
-	for m in l:
+func _u_mail(size: int, b: PackedByteArray) -> void:
+	for m in bytes_to_var(b if size == 0 else b.decompress(size, FileAccess.COMPRESSION_FASTLZ)):
 		var d: Array = bytes_to_var(m)
 		if d[0] == "": blocks.emit(d[1], d[2])
 		else: message.emit(d[0], d[1])

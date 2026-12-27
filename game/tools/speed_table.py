@@ -31,6 +31,8 @@ def row(name, ms, limit, calls="", longest=""):
 	bad += over
 	print("%-30s %8.1f %8s %8s %8s%s" % (name, ms, "" if limit is None else "%.0f" % limit, calls, longest, "   OVER" if over else ""))
 row("everything counted", total, limits["everything"] * share)
+main = sum(map(int, marks[1][6:8])) - sum(map(int, marks[0][6:8]))
+row("the one main thread", main * 10.0 / seconds, limits["main thread"] * share) # the rest is land and the disk, on others
 row("processor, network included", ticks * 10.0 / seconds, limits["processor"] * share)
 known = limits["parts"]
 row("work that no row weighs", (use[whole][0] - sum(v[0] for k, v in use.items() if k != whole and not k.startswith(("> ", "  ")))) / n, limits["not weighed"])
@@ -41,7 +43,9 @@ for k, v in sorted(use.items(), key=lambda e: -e[1][0]):
 print("longest frame %.1f ms" % use[whole][2])
 if use[whole][2] > limits["longest frame"] * slack:
 	bad += 1; print("   OVER: the limit is %d ms" % limits["longest frame"])
-net = json.loads(next(l for l in bots.splitlines() if l.startswith("NET "))[4:])
+nets = [json.loads(l[4:]) for l in bots.splitlines() if l.startswith("NET ")]
+net = {"average": sum(q["average"] * q["players"] for q in nets) / players, "most": max(q["most"] for q in nets), "foes": sum(q["foes"] for q in nets)}
+if min(q["fps"] for q in nets) < 25: print("The players themselves were slow (%s pictures a second): a real crowd would ask for more." % ", ".join(str(q["fps"]) for q in nets))
 print("sent to a player each second: %.1f KB on average, %.1f KB at most (limit %d)%s" % (net["average"], net["most"], limits["KB sent"], "   OVER" if net["most"] > limits["KB sent"] else ""))
 bad += net["most"] > limits["KB sent"]
 print("enemies around the players at the end: %d" % net.get("foes", 0))

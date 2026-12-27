@@ -45,7 +45,7 @@ static func face(client, q: Dictionary) -> Texture2D:
 	var png := PackedByteArray()
 	if q.get("id", "") == client.my_id: return _cut("me", client.skin_image())
 	var p: Dictionary = client.ents.people.get(int(q.get("peer", 0)), {})
-	if p.has("card"): png = p.card.skin
+	if p.has("card"): png = client.ents.skin_of(int(q.peer))
 	if png.size() > 0:
 		var k := "%s:%d" % [q.id, png.size()]
 		if _faces.has(k): return _faces[k]

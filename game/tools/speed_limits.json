@@ -1,6 +1,7 @@
 {
 	"about": "Limits of the server with 40 busy players, in milliseconds of work for each second of play (tools/test_speed.sh). Owner: Optimize Globe. Why these numbers: LIMITS.md. Over the limit? Make it cheaper or ask there, don't raise it here.",
 	"everything": 350,
+	"main thread": 450,
 	"processor": 700,
 	"longest frame": 60,
 	"KB sent": 45,

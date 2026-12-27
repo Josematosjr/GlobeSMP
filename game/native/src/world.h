@@ -57,6 +57,7 @@ class GlobeWorld : public godot::RefCounted {
 		std::vector<MeshResult> meshes;
 		std::vector<LodResult> lods;
 		std::vector<std::pair<uint64_t, godot::PackedByteArray>> lands;
+		std::vector<std::tuple<int64_t, int64_t, godot::PackedInt32Array>> starters;
 	};
 	struct PartR { godot::RID mesh, inst; bool shown = false; int tris = 0; };
 	struct ChunkR { PartR lit, dark; uint32_t want = 0, have = 0; bool dirty = false, full = false, rough = false; }; // full: the pitch-dark faces were asked for too
@@ -123,6 +124,8 @@ class GlobeWorld : public godot::RefCounted {
 	uint64_t ck(int cx, int cz) const { return uint64_t(uint32_t(wrap_col(cx))) << 32 | uint32_t(cz); }
 	const Column *col(int x, int z) const;
 	KeptPtr find_kept(uint64_t k) const { auto it = kept.find(k); return it == kept.end() ? nullptr : it->second; }
+	std::unordered_map<uint64_t, KeptPtr> kept_around(int64_t sx, int64_t sz) const;
+	static godot::PackedInt32Array starter_of(const Generator &g, const std::unordered_map<uint64_t, KeptPtr> &kp, int64_t sx, int64_t sz);
 	static ColPtr make_base(const Generator &g, int cx, int cz, const KeptPtr &kp); // safe on worker threads
 	ColPtr base_column(int cx, int cz) const { return make_base(*gen, wrap_col(cx), cz, find_kept(ck(cx, cz))); }
 	ColPtr with_edits(const ColPtr &c, const std::unordered_map<uint32_t, uint16_t> &e) const;
@@ -193,6 +196,10 @@ public:
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
 	godot::PackedInt32Array restore(const godot::PackedInt32Array &places);
 	godot::PackedInt32Array starter(int64_t x, int64_t z) const;
+	void ask_starter(int64_t sx, int64_t sz);
+	godot::Array take_starters();
+	void look_after(const godot::PackedInt32Array &centres, int r, const godot::PackedInt32Array &also);
+	static int network_room(int port, int bytes);
 	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
 	godot::PackedInt32Array find_block(const godot::Vector3i &a, const godot::Vector3i &b, int id) const;
 	double height(int64_t x, int64_t z) const;
@@ -258,7 +265,8 @@ public:
 	static int64_t process_memory();
 	static void tidy_memory();
 	static godot::Array share_out(const godot::PackedFloat64Array &who, const godot::PackedByteArray &text, const godot::PackedInt32Array &ends, int turn);
-	static godot::Array share_near(const godot::PackedFloat64Array &eyes, const godot::PackedFloat64Array &at, const godot::PackedByteArray &text, int size, double width, double r);
+	static godot::Array share_near(const godot::PackedFloat64Array &eyes, const godot::PackedFloat64Array &at, const godot::PackedByteArray &text, int size, double width, double r, int turn);
+	static int closest(const godot::PackedFloat64Array &places, double x, double z, double width);
 	godot::Dictionary survey(int cx, int cz, int n) const;
 };
 

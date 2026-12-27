@@ -165,7 +165,7 @@ func _freeze(i: int, at: Vector3) -> void:
 	var a := Avatar.new()
 	n.add_child(a)
 	var p: Dictionary = c.ents.people.get(int(seat(i).get("peer", 0)), {})
-	if p.has("card"): a.set_skin(p.card.skin)
+	if p.has("card"): a.set_skin(c.ents.skin_of(p.card.peer))
 	else: a.wear(GameView.look_of(seat(i)))
 	a.extra = {"arm_r": Vector3(0.8, 0, 0.12), "arm_l": Vector3(0.45, 0, -0.12), "head": Vector3(0.2, 0.3, 0)}
 	a.animate(0.1, Avatar.STAND, 0.0)
@@ -393,7 +393,7 @@ func _airlock(i: int) -> void:
 	world.add_child(guest)
 	var p: Dictionary = c.ents.people.get(int(seat(i).get("peer", 0)), {})
 	if i == d.me: guest.set_skin(c.skin_image().save_png_to_buffer())
-	elif p.has("card"): guest.set_skin(p.card.skin)
+	elif p.has("card"): guest.set_skin(c.ents.skin_of(p.card.peer))
 	else: guest.wear(GameView.look_of(seat(i)))
 	film(6.4, [Vector3(5.7, 2.9, 5.0), Vector3(6.3, 2.6, 5.7)], [Vector3(10.0, 2.0, 6.5), Vector3(12.5, 2.6, 6.2)], 62.0)
 	for n in hulls.size(): hulls[n].visible = n < Freighter.ROOMS.size() and Freighter.ROOMS[n][0] == "Airlock" # nothing of the ship before the window

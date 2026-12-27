@@ -443,6 +443,7 @@ func _msg(k: String, d: Variant) -> void:
 			if player.veh != "": player.leave()
 			player.place_at(d.b, d.pos)
 		"who": ents.who(d)
+		"skin": ents.skin(d)
 		"gone": ents.gone(d)
 		"chat":
 			ui.say(d[0], d[1], d[2])

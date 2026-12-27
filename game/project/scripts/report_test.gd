@@ -61,7 +61,7 @@ static func run(ok: Callable) -> void:
 		at.append_array([beasts[id].x, beasts[id].z])
 		n += 1
 	var eyes := PackedFloat64Array([10.0, 20100.0, wide_ - 40.0, 20300.0, 5000.0, 20300.0])
-	var lots := GlobeWorld.share_near(eyes, at, bytes, Report.BEAST, wide_, 90.0)
+	var lots := GlobeWorld.share_near(eyes, at, bytes, Report.BEAST, wide_, 90.0, 0)
 	right = true
 	for i in 3:
 		var have := Report.beasts(lots[i])

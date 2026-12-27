@@ -1,7 +1,7 @@
 extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
-const PROTOCOL := 1
+const PROTOCOL := 2
 const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
 const VERSION := "0.10.0"
 

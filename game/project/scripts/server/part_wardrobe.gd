@@ -92,20 +92,24 @@ func crest(p: Dictionary) -> Dictionary:
 ## Whoever joined, left or logged in, or whose nation has a new emblem, gets the clothes of their nation painted again.
 ## Called by the nations at once, and looked at every second for everything else.
 func dress_nation(_id := "") -> void:
-	for p in s.players.values():
-		if not p.ready or p.skin.is_empty(): continue
-		var em := crest(p)
-		if p.get("crest") == em or jobs.any(func(j): return j.p == p): continue
-		p.crest = em.duplicate()
-		var o := Wear.who(p.skin)
-		var now := Wear.crested(o.duplicate(), em)
-		if now == o: continue
-		var j := {"p": p, "png": PackedByteArray()}
-		var png: PackedByteArray = p.skin
-		var base: PackedByteArray = mine(p).base
-		var worn := Wear.pieces(o)
-		j.task = WorkerThreadPool.add_task(func(): j.png = _picture(png, base, worn, em))
-		jobs.append(j)
+	for p in s.players.values(): if p.ready: _dress(p)
+
+func joined(p: Dictionary) -> void: _dress(p) # opening a picture takes a while: one after the other, while they come in
+
+func _dress(p: Dictionary) -> void:
+	if p.skin.is_empty(): return
+	var em := crest(p)
+	if p.get("crest") == em or jobs.any(func(j): return j.p == p): return
+	p.crest = em.duplicate()
+	var o := Wear.who(p.skin)
+	var now := Wear.crested(o.duplicate(), em)
+	if now == o: return
+	var j := {"p": p, "png": PackedByteArray()}
+	var png: PackedByteArray = p.skin
+	var base: PackedByteArray = mine(p).base
+	var worn := Wear.pieces(o)
+	j.task = WorkerThreadPool.add_task(func(): j.png = _picture(png, base, worn, em))
+	jobs.append(j)
 
 func slow(_dt: float) -> void: dress_nation()
 
@@ -115,7 +119,7 @@ func step(_dt: float) -> void:
 		jobs.erase(j)
 		if not _done(j): s.tell(j.p, "Your painted picture has too much fine detail to go with this.", "#ffd27a")
 		elif j.p.ready:
-			s.broadcast("who", s.card(j.p))
+			s.reface(j.p)
 			if j.has("cost"): s.send(j.p, "shop_done", "hair")
 
 func _done(j: Dictionary) -> bool:

@@ -2,7 +2,8 @@ class_name BotCrowd
 extends Node
 ## Many busy players in one program, each with a real connection, for tools/test_speed.sh: `-- --bots 40 --port N --seconds 30`.
 ## They walk, look, dig, build, hit animals, craft and talk. Where: 40% in New York, the rest alone or in small groups on Earth,
-## a tenth on Oruna and a tenth in the station.
+## a tenth on Oruna and a tenth in the station. `--place spread`: nobody sees more than a few others. `--place crowd`: all in one field.
+## More than a hundred need several programs: `--first 100` counts on from there, and `--go FILE` lets them all begin when that file is there.
 ## A feature makes them busy in its own way with a file scripts/bots/bot_<part>.gd:
 ##   static func begin(b: BotCrowd.Bot) -> void     once, after they arrived
 ##   static func busy(b: BotCrowd.Bot, n: int) -> void     twice a second, n counts up
@@ -51,13 +52,17 @@ var worlds := {}
 var busy := [] ## the files of the parts
 var count := 40
 var seconds := 30.0
+var first := 0
+var place := ""
 
 func _ready() -> void:
 	var Main := preload("res://scripts/main.gd")
 	count = int(Main.arg("--bots", "40"))
 	seconds = float(Main.arg("--seconds", "30"))
+	first = int(Main.arg("--first", "0"))
+	place = Main.arg("--place", "")
 	Engine.max_fps = 60
-	seed(1)
+	seed(1 + first)
 	for n in ServerPart.NAMES:
 		var path := "res://scripts/bots/bot_%s.gd" % n
 		if ResourceLoader.exists(path): busy.append(load(path))
@@ -65,8 +70,8 @@ func _ready() -> void:
 	for k in 4: skins.append(SkinArt.paint(SkinArt.DEFAULT).save_png_to_buffer())
 	for i in count:
 		var b := Bot.new()
-		b.i = i
-		b.name = "Bot%02d" % i
+		b.i = first + i
+		b.name = "Bot%02d" % b.i
 		_where(b)
 		b.ground = ground
 		var holder := Node.new()
@@ -80,32 +85,43 @@ func _ready() -> void:
 		b.net.states.connect(b.states)
 		b.net.join("127.0.0.1", int(Main.arg("--port", "24711")))
 		bots.append(b)
-	if not await until(func(b): return b.net.online(), 20.0): return end("not everybody could connect")
-	for b in bots: b.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": b.name, "token": "", "skin": skins[b.i % 4]}])
-	if not await until(func(b): return b.got.has("welcome"), 40.0): return end("not everybody was let in")
+	if not await until(func(b): return b.net.online(), 60.0): return end("not everybody could connect")
+	for b in bots:
+		b.act("hello", [{"protocol": Data.PROTOCOL, "hash": Data.content_hash, "name": b.name, "token": "", "skin": skins[b.i % 4]}])
+		await get_tree().create_timer(0.02).timeout # all in one moment is more than a socket of this computer can hold
+	if not await until(func(b): return b.got.has("welcome"), 90.0): return end("not everybody was let in")
 	for b in bots: b.act("start", ["oruna" if b.world == "oruna" else "earth"])
-	if not await until(func(b): return b.got.has("arrive"), 60.0): return end("not everybody arrived")
+	if not await until(func(b): return b.got.has("arrive"), 120.0): return end("not everybody arrived")
 	for b in bots:
 		b.cmd("tutorial skip")
 		for e in ["iron_pickaxe 1", "iron_sword 1", "stone 99", "torch 40", "bread 30", "oak_log 60"]: b.cmd("give %s %s" % [b.name, e])
 		b.got.erase("tp")
 		if b.world == "meridian": b.cmd("tp meridian")
 		else: b.cmd("tp %.1f %.1f %.1f" % [b.at[0], ground(b.world, b.at[0], b.at[1]) + 2.0, b.at[1]])
-	if not await until(func(b): return b.got.has("tp"), 20.0): return end("not everybody reached their place")
+	if not await until(func(b): return b.got.has("tp"), 60.0): return end("not everybody reached their place")
 	for s in busy: if s.has_method("begin"): for b in bots: s.begin(b)
 	await get_tree().create_timer(4.0).timeout
+	var go: String = Main.arg("--go", "")
+	if go != "":
+		print("THERE %d" % count)
+		var walked := Time.get_ticks_msec()
+		while not FileAccess.file_exists(go):
+			await get_tree().create_timer(0.1).timeout # they stay connected, and stand still
+			if Time.get_ticks_msec() - walked > 180000: return end("the others never came")
 	for b in bots: b.net.peer.host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)
 	print("BUSY %d" % count)
 	var t := 0.0
 	var step := 0.0
 	var half := 0.0
 	var n := 0
+	var frames := 0
 	var last := Time.get_ticks_usec()
 	while t < seconds:
 		await get_tree().process_frame
 		var dt := (Time.get_ticks_usec() - last) / 1e6
 		last = Time.get_ticks_usec()
 		t += dt
+		frames += 1
 		step += dt
 		half += dt
 		if step >= 1.0 / 15:
@@ -125,7 +141,7 @@ func _ready() -> void:
 		var kb: float = b.net.peer.host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA) / 1024.0 / t
 		all += kb
 		most = maxf(most, kb)
-	print("NET ", JSON.stringify({"average": snappedf(all / count, 0.1), "most": snappedf(most, 0.1), "foes": foes.size()}))
+	print("NET ", JSON.stringify({"average": snappedf(all / count, 0.1), "most": snappedf(most, 0.1), "foes": foes.size(), "players": count, "fps": roundi(frames / t)}))
 	print("lost ", bots.filter(func(b): return not b.net.online()).size())
 	end("")
 
@@ -146,7 +162,11 @@ func until(f: Callable, sec: float) -> bool:
 func _where(b: Bot) -> void:
 	var k := b.i % 10
 	b.world = "earth"
-	if k < 4: b.home = [CITY[0] + randf_range(-20, 20), CITY[1] + randf_range(-20, 20)]
+	if place == "crowd": b.home = [FIELD[0] + (b.i % 18) * 3.5, FIELD[1] + (b.i / 18) * 3.5]
+	elif place == "spread": # groups of four, 700 blocks apart
+		if k == 4: b.world = "oruna"
+		b.home = [(120000.0 if k == 4 else HILLS[0]) + (b.i / 4 % 12) * 700.0 + b.i % 4 * 6.0, (60000.0 if k == 4 else HILLS[1]) + (b.i / 48) * 700.0]
+	elif k < 4: b.home = [CITY[0] + randf_range(-20, 20), CITY[1] + randf_range(-20, 20)]
 	elif k == 4: b.world = "oruna"; b.home = [120000.0 + b.i * 9.0, 60000.0]
 	elif k == 5: b.world = "meridian"
 	elif k < 8: b.home = [FIELD[0] + (b.i / 10) * 40.0 + k * 3.0, FIELD[1]]

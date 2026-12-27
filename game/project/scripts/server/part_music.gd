@@ -113,9 +113,27 @@ func _has_radio(p: Dictionary) -> bool: return p.inv.slice(0, 9).any(func(q): re
 
 ## Everything one can hear at this place: ["at", x, y, z, station or record, world time it began] and ["with", peer, station].
 func _around(b: int, pos: Array) -> void: for q in s.nearby.people(b, pos, HEAR): _tell(q)
+const SQUARE := 7 ## bits: 128 blocks, more than one can hear
+var squares := {} ## planet and square -> [keys of `on`], made anew when `on` is another one
+var squares_of := []
+func _near(q: Dictionary) -> Array:
+	var now: Array = on.keys()
+	if now != squares_of:
+		squares_of = now
+		squares.clear()
+		for k in on: squares.get_or_add(Vector3i(on[k][0], on[k][1] >> SQUARE, on[k][3] >> SQUARE), []).append(k)
+	var out := []
+	if q.b < 0 or on.is_empty(): return out
+	var wide: int = int(Data.planets[q.b].width)
+	var had := {}
+	for x in [q.pos[0] - HEAR, q.pos[0] + HEAR]: for z in [q.pos[2] - HEAR, q.pos[2] + HEAR]:
+		var c := Vector3i(q.b, posmod(int(floorf(x)), wide) >> SQUARE, int(floorf(z)) >> SQUARE)
+		if not had.has(c): out.append_array(squares.get(c, []))
+		had[c] = true
+	return out
 func _tell(q: Dictionary) -> void:
 	var out := []
-	for k in on:
+	for k in _near(q):
 		var a: Array = on[k]
 		if a[0] != q.b or absf(Space.wrap_dx(Data.planets[q.b], a[1] + 0.5 - q.pos[0])) > HEAR or absf(a[3] + 0.5 - q.pos[2]) > HEAR or absf(a[2] - q.pos[1]) > HEAR: continue
 		var o: Dictionary = boxes[k]
@@ -123,8 +141,8 @@ func _tell(q: Dictionary) -> void:
 	for peer in carried:
 		var r: Dictionary = s.players.get(peer, {})
 		if r.has("b") and r.b == q.b and Space.dist(r.pos, q.pos) < HEAR: out.append(["with", peer, carried[peer]])
-	if out.is_empty() and not told.get(q.peer, false): return
-	told[q.peer] = not out.is_empty()
+	if out == told.get(q.peer, []): return
+	told[q.peer] = out
 	s.send(q, "music", out)
 
 # ------------------------------------------------------------------ instruments

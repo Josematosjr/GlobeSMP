@@ -42,7 +42,14 @@ func beasts(b: int, pos: Array, r: float) -> Array:
 	var all: Dictionary = s.beasts.get(b, {})
 	if all.is_empty(): return []
 	var at: Array = beasts_at.get(b, [-1, 0])
-	if at[0] != s.ticks or at[1] != s.next_id:
+	if at[0] == s.ticks and at[1] != s.next_id: # only those that came since then
+		var to: Dictionary = beasts_in[b]
+		for id in range(at[1] + 1, s.next_id + 1):
+			if not all.has(id): continue
+			if half[all[id].kind] > WIDE: big[b].append(id)
+			else: _sort(to, b, all[id].x, all[id].z, id)
+		at[1] = s.next_id
+	elif at[0] != s.ticks:
 		var to := {}
 		big[b] = []
 		for id in all:

@@ -399,6 +399,19 @@ void GlobeWorld::unload(int cx, int cz, bool drop) {
 	asked.erase(k);
 	if (drop) { edits.erase(k); dirty_cols.erase(k); }
 }
+// For the server: loads the land around these columns [cx, cz, ...] and lets go of all other land, except the columns in "also".
+void GlobeWorld::look_after(const PackedInt32Array &centres, int r, const PackedInt32Array &also) {
+	std::unordered_set<uint64_t> want;
+	for (int i = 0; i + 1 < also.size(); i += 2) want.insert(ck(also[i], also[i + 1]));
+	for (int i = 0; i + 1 < centres.size(); i += 2)
+		for (int z = centres[i + 1] - r; z <= centres[i + 1] + r; z++)
+			for (int x = centres[i] - r; x <= centres[i] + r; x++)
+				if (want.insert(ck(x, z)).second) request(x, z);
+	if (cols.size() <= want.size() + 40) return;
+	std::vector<uint64_t> out;
+	for (auto &c : cols) if (!want.count(c.first)) out.push_back(c.first);
+	for (uint64_t k : out) unload(int(k >> 32), int(int32_t(k & 0xFFFFFFFF)), false);
+}
 PackedInt32Array GlobeWorld::loaded_columns() const {
 	PackedInt32Array out;
 	for (auto &c : cols) { out.push_back(int(c.first >> 32)); out.push_back(int(int32_t(c.first & 0xFFFFFFFF))); }
@@ -507,8 +520,39 @@ PackedInt32Array GlobeWorld::restore(const PackedInt32Array &at) {
 }
 // The boulders, rocks, trees and bushes the tutorial needs around this crash site, as the land was made: [x, y, z, id, ...].
 PackedInt32Array GlobeWorld::starter(int64_t sx, int64_t sz) const {
+	return starter_of(*gen, kept_around(sx, sz), sx, sz);
+}
+// The stored land that a site may stand on, for a worker thread.
+std::unordered_map<uint64_t, GlobeWorld::KeptPtr> GlobeWorld::kept_around(int64_t sx, int64_t sz) const {
+	std::unordered_map<uint64_t, KeptPtr> out;
+	constexpr int R = StarterPlans::MID + 8;
+	for (int cz = int(sz - R) >> 5; cz <= int(sz + R) >> 5; cz++)
+		for (int cx = int(sx - R) >> 5; cx <= int(sx + R) >> 5; cx++)
+			if (KeptPtr p = find_kept(ck(cx, cz))) out[ck(cx, cz)] = p;
+	return out;
+}
+// The same list, made by the worker threads: it takes a tenth of a second. It comes with take_starters(): [x, z, list, ...].
+void GlobeWorld::ask_starter(int64_t sx, int64_t sz) {
+	auto g = gen; auto s = sh;
+	auto kp = kept_around(sx, sz);
+	Pool::get().push([g, s, kp, sx, sz] {
+		PackedInt32Array l = starter_of(*g, kp, sx, sz);
+		std::lock_guard<std::mutex> lock(s->m);
+		s->starters.push_back({ sx, sz, l });
+	}, true);
+}
+Array GlobeWorld::take_starters() {
+	Array out;
+	std::lock_guard<std::mutex> l(sh->m);
+	for (auto &d : sh->starters) { out.push_back(std::get<0>(d)); out.push_back(std::get<1>(d)); out.push_back(std::get<2>(d)); }
+	sh->starters.clear();
+	return out;
+}
+PackedInt32Array GlobeWorld::starter_of(const Generator &g, const std::unordered_map<uint64_t, KeptPtr> &kp, int64_t sx, int64_t sz) {
 	PackedInt32Array out;
+	const Generator *gen = &g;
 	if (!gen->starters || !gen->s_iron) return out;
+	auto wrapx = [&](int64_t x) { return int(((x % g.W) + g.W) % g.W); };
 	std::unordered_map<uint64_t, ColPtr> bases;
 	std::unordered_set<uint64_t> seen;
 	auto plan = gen->starters->at(*gen, wrapx(sx), int(sz));
@@ -519,8 +563,12 @@ PackedInt32Array GlobeWorld::starter(int64_t sx, int64_t sz) const {
 			for (int dx = -r; dx <= r; dx++) {
 				const int x = wrapx(sx + s.x + dx), z = int(sz) + s.z + dz;
 				if (z < 0 || z >= gen->D) continue;
-				ColPtr &base = bases[ck(x >> 5, z >> 5)];
-				if (!base) base = base_column(x >> 5, z >> 5);
+				const uint64_t k = uint64_t(uint32_t(x >> 5)) << 32 | uint32_t(z >> 5);
+				ColPtr &base = bases[k];
+				if (!base) {
+					auto st = kp.find(k);
+					base = make_base(g, x >> 5, z >> 5, st == kp.end() ? nullptr : st->second);
+				}
 				for (int y = tree || food ? s.h + 1 : s.h; y <= s.h + (tree ? 16 : (food ? 1 : 3)) && y < WH; y++) {
 					const uint16_t id = base->get(x & 31, y, z & 31);
 					if (!id || REG[id].shape == SHAPE_LIQUID || (tree && id != gen->s_log && id != gen->s_leaves) || (food && id != gen->s_food)) continue;
@@ -1586,7 +1634,9 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("process_memory"), &GlobeWorld::process_memory);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("tidy_memory"), &GlobeWorld::tidy_memory);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("share_out", "who", "text", "ends", "turn"), &GlobeWorld::share_out);
-	ClassDB::bind_static_method("GlobeWorld", D_METHOD("share_near", "eyes", "at", "text", "size", "width", "r"), &GlobeWorld::share_near);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("share_near", "eyes", "at", "text", "size", "width", "r", "turn"), &GlobeWorld::share_near);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("network_room", "port", "bytes"), &GlobeWorld::network_room);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("closest", "places", "x", "z", "width"), &GlobeWorld::closest);
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
 	B(apply_edits, "cx", "cz", "pairs", "saved_ids"); B(get_edits, "cx", "cz", "saved_ids"); B(edit_count, "cx", "cz"); B(take_dirty);
@@ -1595,7 +1645,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("set_share", "games"), &GlobeWorld::set_share);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("kept_ok", "bytes"), &GlobeWorld::kept_ok);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("land_code"), &GlobeWorld::land_code);
-	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(missing, "list"); B(find_block, "from", "to", "id"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
+	B(rocks); B(regrow, "x", "z", "rmin", "rmax", "ids"); B(restore, "places"); B(starter, "x", "z"); B(ask_starter, "x", "z"); B(take_starters); B(look_after, "centres", "r", "also"); B(missing, "list"); B(find_block, "from", "to", "id"); B(height, "x", "z"); B(biome, "x", "z"); B(biome_at, "x", "z", "y"); B(height_at, "x", "z", "y"); B(top_at, "x", "z", "y"); B(floor_y, "x", "y", "z"); B(sky_falls, "x", "z", "r"); B(sky_vents, "x", "z", "r"); B(cave_at, "x", "y", "z"); B(hidden_near, "x", "z", "r"); B(top_y, "x", "z"); B(room, "x", "y", "z"); B(shore, "x", "z", "n"); B(plumes, "x", "z", "r"); B(sky_open, "x", "y", "z"); B(spots, "x", "y", "z", "r", "h", "kinds", "luck"); B(pocket, "x", "y", "z", "most"); B(forage, "x", "y", "z", "r", "ids");
 	ClassDB::bind_method(D_METHOD("roofs", "x", "z", "n", "y"), &GlobeWorld::roofs, DEFVAL(999)); // y: whose roofs, only asked in worlds with two lands
 	B(natural, "x", "y", "z"); B(origin, "x", "y", "z"); B(was_natural); B(set_grown, "cx", "cz", "list"); B(get_grown, "cx", "cz"); B(add_grown, "xyz"); B(take_grown);
 	B(falling_logs, "x", "y", "z", "id"); B(loose_leaves, "logs", "id"); B(tree_shape, "kind", "log", "leaves", "seed");
