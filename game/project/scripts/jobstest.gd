@@ -802,7 +802,7 @@ func more_jobs() -> void:
 	ok("then one of them flies along", t.state == "ride", t)
 	fly(lea, t.to)
 	pass_(1.0)
-	ok("at the doctor's the stretcher comes out again", t.state == "work" and Jobs.wants(t.to.work[0]) == "stretcher", t)
+	ok("at the doctor's the stretcher comes out again", t.state == "off" if t.to.place == "station" else t.state == "work" and Jobs.wants(t.to.work[0]) == "stretcher", t) # the clinic of the station fetches them
 	ask(lea, "jobs_drop", [])
 	pass_(1.0)
 	ok("nothing stays behind of a job that was given up", not trip(lea) and not things.keys().any(func(q): return str(q).ends_with(lea.id) or str(q).begins_with("work:" + lea.id)), things.keys())
