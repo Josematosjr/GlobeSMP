@@ -5,6 +5,8 @@ extends Beast
 ## "wear" [head, body, back], "arms" (what they may carry). "pose" how they carry themselves.
 ## What they hold comes with the herd rows (report.gd, put_arms).
 
+static var crest := {} ## the emblem of the nation whose guards ("crest" in the data) are near: they wear its colours
+
 var man := Avatar.new()
 var held := ""
 var off_hand := ""
@@ -41,7 +43,7 @@ func dress(b := 0, wait := false) -> bool:
 		pose = k.get("pose", {})
 		var w: Array = k.get("wear", ["", "", ""])
 		man.gear = [w[0], w[1], w[2]]
-		man.wear(look_of(k, id))
+		man.wear(Wear.crested(look_of(k, id), crest) if k.get("crest", false) else look_of(k, id))
 	if man.fig == null: man._collect()
 	ready_ = man.fig != null
 	return ready_

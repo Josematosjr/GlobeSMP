@@ -63,7 +63,8 @@ func _to(pl: Dictionary, a: Dictionary, pos: Array) -> Vector3: return Vector3(S
 # ------------------------------------------------------------------ for other parts
 ## Puts a creature into the world for an arena, a trap or a quest. o: target (peer it goes for), only (peers it may hurt at all),
 ## home ([pos, radius] it never leaves), power and health (factors), loot (false: leaves nothing), held and off (what a person's body carries), gone (Callable(id, by) when it
-## dies or vanishes, by {} when nobody did it). It stays until remove() or its end, and no land is closed to it. Returns its number.
+## dies or vanishes, by {} when nobody did it), guide (Callable(pos) -> where to walk next, [] when it is there: it has somewhere
+## to be, and goes for players only within heed blocks or when they hurt it). It stays until remove() or its end, and no land is closed to it. Returns its number.
 func spawn(kind: String, b: int, pos: Array, o := {}) -> int:
 	var i := Data.animals.find(Data.animal_by_id.get(kind))
 	if i < 0 or b < 0: return 0
@@ -75,6 +76,7 @@ func spawn(kind: String, b: int, pos: Array, o := {}) -> int:
 	a.hp *= float(o.get("health", 1.0))
 	a.full = a.hp
 	if o.has("gone"): a.gone = o.gone
+	if o.has("guide"): a.merge({"guide": o.guide, "trek": clock, "heed": float(o.get("heed", 10.0))})
 	if o.has("held") or o.has("off"): arm(a, o.get("held", a.get("held", "")), o.get("off", ""))
 	if o.has("target"):
 		a.who = o.target
@@ -309,6 +311,7 @@ func step(dt: float) -> void:
 	for b in s.beasts: for a in s.beasts[b].values(): if a.mood in ["wind", "go"] or a.get("act", 0.0) > clock: busy[a.who] = busy.get(a.who, 0) + 1
 
 func _mood(b: int, id: int, a: Dictionary, m: String, sec := 0.0) -> void:
+	if m == "leave" and a.has("guide"): m = "roam" # it goes on where it wanted to go
 	if a.mood == m and sec == 0.0: return
 	var told: bool = m != a.mood and (m in ["warn", "hunt", "daze", "leave"]) and not (m == "hunt" and a.mood == "rest")
 	a.mood = m
@@ -352,8 +355,9 @@ func _think(b: int, id: int, a: Dictionary, p: Variant, dt: float, w: GlobeWorld
 					speed = k.run
 			elif p != null and clock > a.sulk and (temper != "calm" or a.angry > clock) and (s.ticks + id) % 3 == 0 and _prey(a, k, p):
 				var close := float(k.get("space", 6.0))
-				if a.angry > clock or temper == "hunter" and _sees(b, a, k, p, d): _mood(b, id, a, "hunt")
+				if a.angry > clock or temper == "hunter" and d.length() < a.get("heed", 1e6) and _sees(b, a, k, p, d): _mood(b, id, a, "hunt")
 				elif temper == "proud" and d.length() < close and _sees(b, a, k, p, d): _mood(b, id, a, "warn")
+			if a.has("guide") and a.mood == "roam": return _led(a, k, w, pl, dt)
 			if a.home and a.mood == "roam": # stays around its home
 				var h := _to(pl, a, a.home[0])
 				if Vector2(h.x, h.z).length() > float(a.home[1]) * 0.7: a.yaw = atan2(h.x, h.z)
@@ -375,6 +379,20 @@ func _think(b: int, id: int, a: Dictionary, p: Variant, dt: float, w: GlobeWorld
 			if a.mood == "rest" and p != null and k.habitat != "water" and d.length() < 4.0 and not Creatures.huge(k): _move(a, k, w, atan2(-d.x, -d.z), float(k.speed) * 0.45, dt, 0.0, true)
 			elif a.mood == "rest" and k.habitat == "water": _move(a, k, w, a.yaw + dt * 0.8, float(k.speed), dt, 0.0)
 			if a.t <= 0.0: _mood(b, id, a, "hunt")
+
+## One that wants to get somewhere (spawn's "guide"): a function that says for its place where to walk next, [] when it is there.
+func _led(a: Dictionary, k: Dictionary, w: GlobeWorld, pl: Dictionary, dt: float) -> void:
+	var to: Array = a.guide.call([a.x, a.y, a.z])
+	if to.is_empty():
+		a.trek = clock
+		return
+	var h := _to(pl, a, to)
+	var from := Vector3(a.x, a.y, a.z)
+	if Vector2(h.x, h.z).length() > 0.05: _move(a, k, w, atan2(h.x, h.z), minf(float(k.run), Vector2(h.x, h.z).length() / dt), dt, h.y)
+	if from.distance_squared_to(Vector3(a.x, a.y, a.z)) > 0.01: a.trek = clock
+	elif clock - a.get("trek", clock) > 1.0: # a ladder, water, somebody's furniture: over it, it is one block
+		a.x = to[0]; a.y = to[1]; a.z = to[2]
+		a.trek = clock
 
 ## Targets of a training ground ("post" in the data) stay where they were put. rail: slides to and fro, gaze: "you" or "round".
 func _posted(a: Dictionary, dt: float) -> void:
@@ -399,8 +417,8 @@ func fire_at(b: int, id: int, p: Dictionary, wind: float) -> void:
 
 ## After somebody: gets close, waits for its turn, picks an attack that fits the distance.
 func _hunt(b: int, id: int, a: Dictionary, k: Dictionary, p: Variant, d: Vector3, dt: float, w: GlobeWorld, pl: Dictionary) -> void:
-	var far := float(k.get("sight", 16.0)) * 1.6
-	if p == null or d.length() > maxf(far, 24.0) or not _prey(a, k, p):
+	var far: float = a.heed * 1.8 if a.has("heed") else maxf(float(k.get("sight", 16.0)) * 1.6, 24.0)
+	if p == null or d.length() > far or not _prey(a, k, p):
 		a.sulk = clock + 5.0
 		_mood(b, id, a, "roam" if d.length() > 30.0 else "leave")
 		return

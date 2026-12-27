@@ -81,6 +81,7 @@ func _choose(i: int) -> void:
 	fresh()
 
 func _tile(on: bool, color: Color) -> StyleBoxFlat: return Kit.box(Color(color, 0.24) if on else Kit.CARD, 6, 12, color if on else Color(Kit.LINE, 0.5))
+func _name(r: Dictionary) -> String: return r.title if r.get("title", "") != "" else Games.info(r.game).name
 func _color(g: Dictionary) -> Color: return Color(g.color)
 func _many(g: Dictionary) -> String: return "%d to %d players" % [int(g.min), int(g.max)]
 
@@ -92,7 +93,7 @@ func _browse() -> void:
 		var g: Dictionary = Games.all()[i]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(270, 66)
+		b.custom_minimum_size = Vector2(270, 60)
 		for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, _tile(i == pick or st == "hover", _color(g)))
 		var v: VBoxContainer = c.ui.full(Kit.col([Kit.head(g.name, 16, _color(g).lightened(0.35)), Kit.label("%s, %s" % [g.tag, _many(g)], 13, Kit.DIM)], 3))
 		v.offset_left = 14
@@ -131,7 +132,7 @@ func _row(r: Dictionary) -> Control:
 	p.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 5, 9, Color(_color(g), 0.5)))
 	var waiting: bool = int(r.phase) == Games.LOBBY
 	var text := "%s   %d/%d" % [Games.PHASES[int(r.phase)], names.size(), int(g.max)] + ("   Bet %s" % Kit.money(int(r.stake)) if int(r.stake) > 0 else "")
-	p.add_child(Kit.row([Kit.sized(Kit.head(g.name, 14, _color(g).lightened(0.35)), 96), Kit.grow(Kit.col([Kit.label(", ".join(names), 14), Kit.label(text, 12, Kit.DIM)], 1)), Kit.button("Join" if waiting else "Watch", func(): _enter(r), waiting)], 10))
+	p.add_child(Kit.row([Kit.sized(Kit.head(_name(r), 14, _color(g).lightened(0.35)), 96), Kit.grow(Kit.col([Kit.label(", ".join(names), 14), Kit.label(text, 12, Kit.DIM)], 1)), Kit.button("Join" if waiting else "Watch", func(): _enter(r), waiting)], 10))
 	return p
 
 func _enter(r: Dictionary) -> void: Net.act("game", ["join" if int(r.phase) == Games.LOBBY else "watch", r.id])
@@ -140,17 +141,18 @@ func _enter(r: Dictionary) -> void: Net.act("game", ["join" if int(r.phase) == G
 func _lobby() -> void:
 	var r: Dictionary = part.round_
 	var g := Games.info(r.game)
-	body.add_child(c.ui.title(g.name, [Kit.label("Close this screen and go on playing. You are told when it starts.", 13, Kit.DIM)]))
+	body.add_child(c.ui.title(_name(r), [Kit.label("Close this screen and go on playing. You are told when it starts.", 13, Kit.DIM)]))
 	var seats := GridContainer.new()
 	seats.columns = 2
 	for k in ["h_separation", "v_separation"]: seats.add_theme_constant_override(k, 8)
 	for i in int(g.max): seats.add_child(_seat(r, r.seats[i] if i < r.seats.size() else {}, g))
 	var right := Kit.col([], 10)
 	right.custom_minimum_size.x = 330
-	for o in g.get("options", []): right.add_child(_choice(o.name, Games.choices(o), r.options.get(o.id), func(v): Net.act("game", ["option", o.id, v])))
-	right.add_child(_choice("Bet of each player", g.get("stakes", [0]).map(func(n): return [n, "For fun" if int(n) == 0 else Kit.money(int(n))]), r.stake, func(v): Net.act("game", ["stake", int(v)])))
+	for o in g.get("options", []): if o.id not in r.get("fixed", []): right.add_child(_choice(o.name, Games.choices(o), r.options.get(o.id), func(v): Net.act("game", ["option", o.id, v])))
+	if "stake" not in r.get("fixed", []): right.add_child(_choice("Bet of each player", g.get("stakes", [0]).map(func(n): return [n, "For fun" if int(n) == 0 else Kit.money(int(n))]), r.stake, func(v): Net.act("game", ["stake", int(v)])))
 	var who := "The winner gets it all."
 	if r.options.get("mode", "") == "cup" and r.seats.size() > 3: who = "The winner gets 70 percent, the other one in the final the rest."
+	elif r.game == "fort": who = "The side that wins shares it."
 	elif g.get("split", [1]).size() > 2: who = "The first three share it."
 	if int(r.stake) > 0: right.add_child(Kit.label(who + " Whoever leaves early loses their bet.", 13, Kit.WARM, true))
 	body.add_child(Kit.row([Kit.scroll(seats, 560, 380), Kit.grow(right)], 24))
@@ -173,6 +175,7 @@ func _seat(r: Dictionary, q: Dictionary, g: Dictionary) -> Control:
 		p.add_child(Kit.label("Free place", 14, Color(Kit.DIM, 0.6)))
 		return p
 	var what := "Host" if q.id == r.host else ("Station crew" if q.bot else ("Ready" if q.ready else "Not ready"))
+	if q.get("side", "") != "": what = "%s, %s" % [q.side, what.to_lower()]
 	var row := Kit.row([Kit.icon(GameView.face(c, q), 40), Kit.grow(Kit.col([Kit.label(q.name, 15), Kit.label(what, 12, Kit.GOOD if q.ready and not q.bot else Kit.DIM)], 0))], 10)
 	if _host() and q.id != c.my_id: row.add_child(Kit.button("Remove", func(): Net.act("game", ["drop", q.id])))
 	p.add_child(row)
@@ -199,7 +202,7 @@ func _running() -> void:
 func _results() -> void:
 	var r: Dictionary = part.round_
 	var g := Games.info(r.game)
-	body.add_child(c.ui.title(g.name))
+	body.add_child(c.ui.title(_name(r)))
 	var won: Array = r.results.filter(func(e): return int(e.place) == 1).map(func(e): return e.name)
 	var me: Dictionary = {}
 	for e in r.results: if e.id == c.my_id: me = e

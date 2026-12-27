@@ -1,0 +1,4 @@
+{"about":"The banner that makes a piece of land a fortress: shape in client/models_fort.gd, cloth in client/part_fort.gd, rules in server/part_fort.gd. Ids are in saves: never rename one.",
+"blocks": [
+{"id": "war_banner", "name": "War Banner", "shape": "model", "solid": true, "transparent": true, "light": 0, "color": "#a3202a", "hardness": 3.0, "tool": "axe", "tier": 0, "drops": [{"item": "war_banner", "count": 1, "chance": 1.0}], "piece": true, "use": "fort", "hint": "Fortress", "model": "war_banner", "turns": 4, "boxes": [[4, 0, 4, 12, 16, 12]], "cells": [{}, {"at": [0, 1, 0], "model": "", "boxes": [[6, 0, 6, 10, 16, 10]]}, {"at": [0, 2, 0], "model": "", "boxes": [[6, 0, 6, 10, 16, 10]]}]}
+]}

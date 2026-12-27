@@ -1,0 +1,9 @@
+{"games": [
+{"id": "fort", "name": "Fortress", "tag": "Siege", "color": "#E08A3C", "icon": "flag", "min": 1, "max": 12, "fill": 1, "where": "stage", "watch": true, "late": true, "bots": false, "dead_win": false,
+ "text": "Storm a castle, or keep one. Ember Keep belongs to nobody and is open to everybody.",
+ "how": ["The attackers have to stand beside the banner for 20 seconds. The defenders win when the time is up.", "What was won of the banner in thirds stays won. Nobody takes it while a defender stands there too.", "Whoever falls comes back after a moment, with any weapons they like.", "If there is a wall in the way, the guns of the ship open it after a while.", "Guards fill the smaller side. The fortresses of nations are on the nation screen."],
+ "options": [
+  {"id": "mode", "name": "Sides", "list": [["storm", "Together against the guards"], ["teams", "Two teams"]], "use": 0},
+  {"id": "length", "name": "Time", "list": [[3, "3 minutes"], [5, "5 minutes"], [8, "8 minutes"]], "use": 1}],
+ "stakes": [0, 50, 200, 1000], "split": [1.0], "reward": {"play": 10, "win": 50}}
+]}
