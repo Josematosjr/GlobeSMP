@@ -23,6 +23,7 @@ const release = async (v) => {
 };
 await fs.writeFile(path.join(game, 'Globe.pck'), Buffer.alloc(300e6, 'voxels'));
 await release('0.1.0');
+await fs.mkdir(path.join(tmp, 'profile')); await fs.writeFile(path.join(tmp, 'profile/welcome.json'), '{}'); // the welcome has its own test, welcome.js
 let server;
 const up = async () => { server = spawn(be, ['--data', data, 'serve', '--addr', '127.0.0.1:8799'], { stdio: ['ignore', 'ignore', process.env.VERBOSE ? 'inherit' : 'ignore'] });
   for (let i = 0; i < 50; i++) { try { await fetch(`${url}/v1/health`); return; } catch { await new Promise((r) => setTimeout(r, 100)); } } throw new Error('backend'); };

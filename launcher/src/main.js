@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, session, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -236,6 +236,18 @@ async function applyLauncher(relaunch) {
   launcherReady = null;
 }
 
+// ---- the welcome ----
+/** Where people can help with the running costs, but only once on a computer and never again. Without a donation page or a
+ *  quick answer it is null and nothing is remembered, so the welcome comes on a later start instead of in the middle of things. */
+async function welcome() {
+  const file = path.join(app.getPath('userData'), 'welcome.json');
+  if (existsSync(file)) return null;
+  const { donate } = await Promise.race([account.request('GET', '/v1/links').catch(() => ({})), new Promise((r) => setTimeout(r, 4000, {}))]);
+  if (typeof donate !== 'string' || !donate.startsWith('https://') || !URL.canParse(donate)) return null;
+  await writeAtomic(file, JSON.stringify({ seen: new Date().toISOString() }));
+  return donate;
+}
+
 // ---- calls the window may make ----
 
 const text = (v, max = 300) => { if (typeof v !== 'string' || v.length > max) throw new ApiError(0, 'bad_input', 'That text is too long.'); return v; };
@@ -248,6 +260,7 @@ const api = {
   register: (u, p) => account.register(text(u), text(p)),
   recover: (u, c, p) => account.recover(text(u), text(c), text(p)),
   signOut: async (everywhere) => { await account.signOut(everywhere === true); await keepSpace({ globe: null, ship: null }); },
+  welcome,
   news: () => account.request('GET', '/v1/news'),
   servers: () => account.request('GET', '/v1/servers'),
   me: async () => { const m = await account.call('GET', '/v1/me'); await keepSpace({ globe: m.globe ?? null, ship: m.ship ?? null }); return m; },

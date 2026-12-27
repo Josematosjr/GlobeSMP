@@ -28,6 +28,8 @@ If the game crashes within 15 seconds and before its own code runs (it writes `s
 
 Split screen (`src/split.js`): the button under Play opens a window where the second player signs in, then two games start. Both must be different accounts. On a computer with fewer than 8 threads, less than 12 GB of memory or no separate graphics card it says that it may run slowly, and starts anyway. If one half closes, the other plays on over the whole screen. The launcher comes back when both have closed.
 
+On the first start on a computer a welcome window asks for help with the running costs, once and never again. It appears only when the backend's `/v1/links` names a donation page. `xvfb-run node test/welcome.js` checks it.
+
 Players can't change the address. To test another one on your own network, start a launcher that was built for a local address with `--globe-address=http://192.168.1.20:8787`. It keeps its own sign-in and game folder. A launcher built for the real https address ignores this.
 
 ## Before the public can use it
