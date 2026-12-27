@@ -84,7 +84,7 @@ func run_(sec: float, until := Callable(), each := Callable()) -> bool:
 	for i in int(sec * 5):
 		s.ticks += 1
 		s.time += 0.2
-		life.combat.frame(0.2)
+		for k in 2: life.combat.frame(0.1)
 		s.part("creatures").herd(b, 0.2)
 		life.step(0.2)
 		if each.is_valid(): each.call()

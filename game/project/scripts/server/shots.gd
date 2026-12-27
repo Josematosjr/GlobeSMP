@@ -62,7 +62,8 @@ func frame(dt: float) -> void:
 		acc = 0.0
 		return
 	acc = minf(acc + dt, 0.5)
-	while acc >= Arms.TICK:
+	for i in 2: # what is left after a long frame is caught up with in the next ones, or they would be long too
+		if acc < Arms.TICK: break
 		acc -= Arms.TICK
 		beat += 1
 		for id in air.keys(): if air.has(id): _fly(air[id])
