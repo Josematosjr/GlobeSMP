@@ -10,6 +10,7 @@ extends ServerPart
 const LIGHTS := ["warm", "bright", "dim"]
 const CLOTHS := ["ember", "ocean", "forest", "dusk"]
 const SHELF := 3
+const STANDS := 2 ## so many more than there are seats may be in the room
 const NEW := {"light": "warm", "cloth": "ember", "guests": 1, "shelf": [null, null, null]}
 
 func fresh() -> Dictionary: return {"bed": "", "rooms": {}} # the ship they slept in, and rooms of ships that are packed up
@@ -19,7 +20,8 @@ func acts() -> Dictionary: return {"deck": 1}
 func place(p: Dictionary) -> Variant:
 	var d: Array = p.get("deck", [])
 	return Vector3(d[1], d[2], d[3]) if p.veh != "" and d.size() == 4 and d[0] == p.veh else null
-func walks(peer: int) -> bool: return s.players.has(peer) and place(s.players[peer]) != null
+func bench(p: Dictionary) -> int: return int(p.get("bench", -1)) if place(p) != null else -1 ## the seat of the room they sit in, see Deck.seats
+func walks(peer: int) -> bool: return s.players.has(peer) and place(s.players[peer]) != null and bench(s.players[peer]) < 0
 func seated(ship: Dictionary) -> int: return ([ship.pilot] + ship.crew).filter(func(q): return q != 0 and not walks(q)).size()
 
 func room(ship: Dictionary) -> Dictionary:
@@ -54,10 +56,16 @@ func act(p: Dictionary, _kind: String, a: Array) -> void:
 		if place(p) == null: _stand(p, ship, Deck.PLANS[ship.item].helm)
 		return
 	if place(p) == null: return
+	if what == "stand":
+		if bench(p) >= 0: _stand(p, ship, Deck.seats(ship.item)[bench(p)][2])
+		return
+	if what == "seat":
+		if (more is int or more is float) and is_finite(more): _take(p, ship, int(more))
+		return
 	var near := func(spot: String) -> bool: return _off(ship, place(p), spot)
 	match what:
 		"helm": if near.call("helm"): _sit(p, ship)
-		"out": if near.call("door"): _out(p, ship, a)
+		"out": if near.call("door") or bench(p) >= 0: _out(p, ship, a)
 		"rest": if near.call("bed"): _rest(p, ship)
 		"hold":
 			if s.yard.may_fly(p, ship): s.act_hold(p, [ship.id])
@@ -77,7 +85,39 @@ func _off(ship: Dictionary, at: Vector3, spot: String) -> bool:
 	var o: Array = Deck.PLANS[ship.item].spots[spot]
 	return Vector2(o[0].x - at.x, o[0].z - at.z).length() < float(o[2]) + 0.6
 
-func _stand(p: Dictionary, ship: Dictionary, at: Vector3) -> void: p.deck = [ship.id, at.x, at.y, at.z]
+func _stand(p: Dictionary, ship: Dictionary, at: Vector3) -> void:
+	p.bench = -1
+	p.deck = [ship.id, at.x, at.y, at.z]
+
+# ------------------------------------------------------------------ seats of the room
+## The first free seat, -1 if there is none.
+func free_seat(ship: Dictionary) -> int:
+	for i in Deck.seats(ship.item).size(): if is_free(ship, i): return i
+	return -1
+func is_free(ship: Dictionary, i: int) -> bool: return not ([ship.pilot] + ship.crew).any(func(q): return s.players.has(q) and bench(s.players[q]) == i)
+
+## Puts them into this seat. The others see them there, their own game hears of it from whoever calls this.
+func sit(p: Dictionary, ship: Dictionary, i: int) -> void:
+	var at: Array = Deck.seats(ship.item)[i]
+	_stand(p, ship, at[0])
+	p.bench = i
+	p.anim = Avatar.SIT
+	p.body_yaw = at[1]
+	p.yaw = at[1]
+
+func _take(p: Dictionary, ship: Dictionary, i: int) -> void:
+	if i < 0 or i >= Deck.seats(ship.item).size() or place(p).distance_to(Deck.seats(ship.item)[i][0]) > 2.6: return
+	if not is_free(ship, i): return s.tell(p, "Somebody sits there.", "#ffd27a")
+	sit(p, ship, i)
+	s.send(p, "deck", {"k": "seat", "n": i})
+
+## A guest or the crew gets in: straight into a seat.
+func may_ride(p: Dictionary, ship: Dictionary) -> bool: return Deck.has(ship.item) and not ship.has("lent") and may_visit(p, ship)
+func ride(p: Dictionary, ship: Dictionary) -> Dictionary: ## what "aboard" says about it
+	var i := free_seat(ship)
+	if i < 0: _stand(p, ship, Deck.PLANS[ship.item].door)
+	else: sit(p, ship, i)
+	return {"deck": p.deck.slice(1), "yaw": Deck.seats(ship.item)[i][1] if i >= 0 else float(Deck.PLANS[ship.item].door_yaw), "seat": i}
 
 func _in(p: Dictionary, id: String) -> void:
 	var ship: Dictionary = s.ships.get(id, {})
@@ -87,7 +127,7 @@ func _in(p: Dictionary, id: String) -> void:
 	if s.yard.busy(ship.id) or s.yard.aloft.flying(ship): why = "Wait until it has landed."
 	elif ship.get("yard", "") != "" or ship.get("stored", false): why = "The door is shut while the ship stands in the hangar."
 	elif not may_visit(p, ship): why = "%s keeps the door of this ship shut." % ship.owner_name
-	elif ship.crew.size() >= int(Data.item(ship.item).vehicle.seats) + 6: why = "It is full."
+	elif ship.crew.size() + int(ship.pilot != 0) >= int(Data.item(ship.item).vehicle.seats) + STANDS: why = "It is full."
 	else: for q in s.parts: if why == "": why = q.tied(p)
 	if why != "": return s.tell(p, why, "#ffd27a")
 	if ship.pilot == 0 and s.yard.may_fly(p, ship): ship.pilot = p.peer
@@ -109,15 +149,17 @@ func _sit(p: Dictionary, ship: Dictionary) -> void:
 		p.deck = []
 		return s.send(p, "deck", {"k": "sit"})
 	var other: int = ship.pilot
-	if other != 0 and not walks(other): # the seat beside the pilot
-		if seated(ship) >= int(Data.item(ship.item).vehicle.seats): return s.tell(p, "No free seat.", "#ffd27a")
-	else:
-		ship.crew.erase(p.peer)
-		ship.pilot = p.peer
-		if s.players.has(other):
-			ship.crew.append(other)
-			s.send(s.players[other], "aboard", {"id": ship.id, "pilot": false})
-			s.tell(s.players[other], "%s is at the controls now." % p.name, "#9ff0b0")
+	if s.players.has(other) and place(s.players[other]) == null: # somebody flies: a seat beside them
+		var i := free_seat(ship)
+		if i in [0, 1]: _take(p, ship, i) # the first two are on the bridge
+		else: s.tell(p, "Both seats beside the pilot are taken.", "#ffd27a")
+		return
+	ship.crew.erase(p.peer)
+	ship.pilot = p.peer
+	if s.players.has(other):
+		ship.crew.append(other)
+		s.send(s.players[other], "aboard", {"id": ship.id, "pilot": false})
+		s.tell(s.players[other], "%s is at the controls now." % p.name, "#9ff0b0")
 	p.deck = []
 	_changed(ship)
 	s.send(p, "aboard", {"id": ship.id, "pilot": ship.pilot == p.peer, "air": s.yard.aloft.flying(ship), "sit": true})

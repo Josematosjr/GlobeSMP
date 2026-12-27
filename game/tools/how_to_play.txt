@@ -58,6 +58,8 @@ GAMES
 
 SHIPS INSIDE
   The Pelican has a room to walk in: go in by its door, or press Z at the controls to get up, also in flight.
+  It has ten seats: two beside the pilot, a sofa and a bench in the hold. Friends get in with F and sit down at once.
+  Look at a free seat and press F to sit, walk or jump to get up, V to look at the ship from outside.
 
 BOAT
   Craft the Gull and set it down on water. It comes with its own dock: walk up to the boat there to build in motors, plating,
