@@ -57,5 +57,9 @@ padno 2
 pad a 0.2
 wait 0.6
 gd print(['FAIL','ok  '][int(c.split.theirs == 2 and c.controls.only == 1)], ' the right half keeps its own')
+# the left half leaves at this tick
+clock 3
+wait 1.5
+gd print(['FAIL','ok  '][int(c.split.single)], ' the whole screen comes at once when the other player leaves')
 until c.split.single
 gd print(['FAIL','ok  '][int(c.split.single and c.playing())], ' when one player leaves, the other gets the whole screen')
