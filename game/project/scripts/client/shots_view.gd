@@ -258,7 +258,7 @@ func step(dt: float) -> void:
 		# bolts, balls and the line behind an arrow
 		var wide: float = {"bolt": 0.075, "ball": 0.3}.get(k.look, 0.035) * size
 		wide = maxf(wide, dist * 0.0028)
-		var long: float = {"bolt": 1.15 * size, "ball": wide}.get(k.look, 1.5)
+		var long: float = {"bolt": 1.15 * size, "ball": wide}.get(k.look, float(k.get("line", 1.5))) # a harpoon pulls its whole line behind it
 		long = minf(long, maxf(q.t * go.length(), 0.05)) if k.look != "ball" else wide
 		var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT
 		var turned := Basis.looking_at(dir, up)
