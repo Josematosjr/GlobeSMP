@@ -55,6 +55,12 @@ func _font() -> Font: return get_theme_default_font()
 func _w(p: Array) -> float:
 	return Keys.width(p[1], px * 1.55) if p[0] == 1 else _font().get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
+## The room before a word or picture. Three spaces in a text stand between two things one can do: more room there.
+func _gap(i: int) -> float:
+	var p: Array = parts[i]
+	if int(p[2]) > 2: return px * 1.1
+	return px * 0.32 if p[2] else (3.0 if p[0] == 1 and parts[i - 1][0] == 1 else 0.0)
+
 func _flow() -> void:
 	rows = []
 	line = px * (1.75 if (said.contains("[key:") or said.contains("[pad:")) else 1.4)
@@ -69,7 +75,7 @@ func _flow() -> void:
 			x = 0
 			continue
 		var w := _w(p)
-		var gap := px * 0.32 if p[2] and i > first else (3.0 if i > first and (p[0] == 1 and parts[i - 1][0] == 1) else 0.0)
+		var gap := _gap(i) if i > first else 0.0
 		if x + gap + w > room and i > first:
 			rows.append([first, i, x])
 			first = i
@@ -90,7 +96,7 @@ func _draw() -> void:
 		var mid := (n + 0.5) * line
 		for i in range(r[0], r[1]):
 			var p: Array = parts[i]
-			if i > r[0]: x += px * 0.32 if p[2] else (3.0 if p[0] == 1 and parts[i - 1][0] == 1 else 0.0)
+			if i > r[0]: x += _gap(i)
 			if p[0] == 1: x += Keys.draw(self, Vector2(x, mid - px * 0.775), p[1], px * 1.55)
 			else:
 				var at := Vector2(x, mid + (f.get_ascent(px) - f.get_descent(px)) / 2)

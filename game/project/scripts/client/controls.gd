@@ -169,7 +169,7 @@ static func words(t: String, when := "") -> String:
 		var offers := Array(t.split("   ", false))
 		var can := offers.filter(func(q: String): return not q.strip_edges().begins_with("[key:") or _shown(q.strip_edges().trim_prefix("[key:").get_slice("]", 0), when))
 		if can.size() < offers.size(): t = "   ".join(can)
-	t = _sub(t, "\\[kb:[^\\]]*\\] ?", func(_m): return "").replace("[key:1]-[key:9]", "")
+	t = _sub(t, "\\[kb:[^\\]]*\\] ?", func(_m): return "").replace("[key:1]-[key:9]", "").replace("[key:A] [key:D]", "[key:A][key:D]") # left and right are one stick
 	if at == "menu" and when == "": t = t.replace("[key:Shift][key:LMB]", "[key:Quick]")
 	return _sub(t, "(\\[key:[^\\]]*\\])+", func(m: RegExMatch) -> String:
 		var out := []

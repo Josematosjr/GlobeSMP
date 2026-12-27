@@ -64,27 +64,27 @@ static func _mouse(on: CanvasItem, r: Rect2, key: String, alpha: float) -> void:
 	on.draw_line(r.position + Vector2(1, top), r.position + Vector2(w - 1, top), dark, 1.2)
 	on.draw_style_box(_box(hot if key in ["Wheel", "MMB"] else dark, 2), Rect2(r.position + Vector2(w / 2 - 2, top * 0.3), Vector2(4, top * 0.52)))
 
-## A text split into words and keys: [[is_key, text, space before]...]
+## A text split into words and keys: [[is_key, text, spaces before]...]
 static func parse(t: String) -> Array:
 	var out := []
 	for part in t.split("\n"):
-		if not out.is_empty(): out.append([2, "", false])
+		if not out.is_empty(): out.append([2, "", 0])
 		var i := 0
-		var gap := false
+		var gap := 0
 		while i < part.length():
 			if part.substr(i, 5) in ["[key:", "[pad:"]:
 				var e := part.find("]", i)
 				out.append([1, part.substr(i + (5 if part[i + 1] == "k" else 1), e - i - (5 if part[i + 1] == "k" else 1)), gap])
 				i = e + 1
-				gap = false
+				gap = 0
 			elif part[i] == " ":
-				gap = true
+				gap += 1
 				i += 1
 			else:
 				var j := i
 				while j < part.length() and part[j] != " " and not part.substr(j, 5) in ["[key:", "[pad:"]: j += 1
 				out.append([0, part.substr(i, j - i), gap])
-				gap = false
+				gap = 0
 				i = j
 	return out
 static func plain(t: String) -> String:
