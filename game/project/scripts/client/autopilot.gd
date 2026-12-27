@@ -86,7 +86,7 @@ func step(dt: float) -> void:
 				else: f.keep_speed()
 			_held = -1.0
 	if not holding and not on: lock = move_toward(lock, 0.0, dt * 3.0)
-	if on and p.down(KEY_A) + p.down(KEY_D) + p.down(KEY_Q) + p.down(KEY_E) + p.down(KEY_SPACE) + p.down(KEY_C) + p.down(KEY_UP) + p.down(KEY_DOWN) + p.down(KEY_LEFT) + p.down(KEY_RIGHT) > 0.25: stop()
+	if on and f._key(KEY_A) + f._key(KEY_D) + f._key(KEY_Q) + f._key(KEY_E) + f._key(KEY_SPACE) + f._key(KEY_C) + f._key(KEY_UP) + f._key(KEY_DOWN) + f._key(KEY_LEFT) + f._key(KEY_RIGHT) > 0.25: stop()
 
 func go(id: String) -> void:
 	to = id

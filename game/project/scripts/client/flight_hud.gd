@@ -63,6 +63,7 @@ func keys() -> Array:
 
 func _usual() -> Array:
 	if not p.pilot: return [["F", "Get out"], ["V", "View"]] + _room()
+	if p.flight.guest: return [["V", "View"], ["Y", "Somewhere else"], ["F", "Get out" if p.flight.landed else "Land here"]] if p.view.body >= 0 else [["V", "View"], ["Y", "Somewhere else"]]
 	match p.veh_info().get("kind", ""):
 		"rover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Faster"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]
 		"hover": return [["W S", "Drive"], ["A D", "Steer"], ["Shift", "Boost"], ["Space", "Jump"], ["V", "View"], ["F", "Get out"]]

@@ -20,7 +20,7 @@ const NEAR := 9.0 ## blocks from the counter
 const REACH := 34.0 ## a taxi that stands this close to its stop is there
 const SHOW := 1400.0 ## from here on the land around a stop is looked at
 const ASK := 28.0 ## seconds a request can be answered
-const CALLING := 300.0 ## seconds a player's own call for a taxi stays open
+const NPC := "meridian" ## in `fares`: one of Meridian's own drivers comes, see part_ride.gd
 const STEP_OUT := 90.0 ## seconds a player who rides along may stay outside before the ride is over
 const LOST := 150.0 ## and how long their seat is kept when they lose the connection
 const SITE := 58.0 ## blocks around a stop that are looked at before anything is put there
@@ -33,7 +33,7 @@ var rest := {} ## player id -> seconds until the next request
 var asks := {} ## player id -> the trip they are asked about, and "until"
 var moments := {} ## player id -> the event they are asked about
 var loads := {} ## "player or office" -> {"cols", "since", "turn"}: land that is on its way
-var fares := {} ## player id -> their own call for a taxi: {"to", "pay", "until", "driver", "out"}
+var fares := {} ## player id -> their own call for a taxi: {"to", "pay", "send": when Meridian sends a driver, "driver", "out"}
 var hands := {} ## player id -> [which piece of work they are at, since when]
 var bumped := {} ## player id -> when they last hit something
 var still := {} ## vehicle id -> where it was half a second ago, near its stop
@@ -729,28 +729,36 @@ func _forget(p: Dictionary, t: Dictionary) -> void:
 	if f.is_empty() or f.driver != p.id: return
 	if t.state == "ride": return _refund(t.who.player, "Your driver had to stop. You have your money back.")
 	f.driver = ""
-	f.until = s.time + CALLING
+	f.send = s.time + 5.0
 	if s.by_id.has(t.who.player): s.part("news").track(s.by_id[t.who.player], "taxi", {"title": "Taxi called", "text": "Looking for another driver.", "icon": "taxi", "color": "#ffa63d"})
 
 # ------------------------------------------------------------------ players who ride along
 ## A player calls a taxi to where they are. What it costs is set aside until they are there.
 func hail(p: Dictionary, place: String) -> void:
-	if fares.has(p.id): return _no(p, "You have called one already.")
+	if fares.has(p.id):
+		var cab: Dictionary = s.part("ride").cabs.get(p.id, {})
+		if cab: s.part("ride").turn(p, place)
+		else: _no(p, "You have called one already.")
+		return
 	if on(p): return _no(p, "You are on a shift yourself.")
 	if s.part("tutorial").learning(p) or p.b < 0: return
 	for q in s.parts: if q.tied(p) != "": return _no(p, q.tied(p))
-	var at := Quests.place(place)
-	if place != "station" and (at.is_empty() or Data.places_off.has(place) or at.get("kind", "") in Jobs.AWAY): return
-	var to := Jobs.station() if place == "station" else Jobs.stop(at)
-	if to.b == p.b and (place == "station" or Jobs.away(_by(p), to) < 300.0): return _no(p, "You are there already.")
-	var j := Jobs.of("taxi")
-	var n := int(Jobs.fare(j, _by(p), to))
-	if s.purse(p.id) < n or not s.pay(p.id, "pot:ride:" + p.id, n, "taxi"): return _no(p, "The ride costs %d credits." % n)
-	fares[p.id] = {"to": to, "pay": n, "until": s.time + CALLING, "driver": "", "no": {}, "out": 0.0}
-	s.part("news").track(p, "taxi", {"title": "Taxi called", "text": "To %s for %d credits. Drivers nearby are asked." % [to.name, n], "icon": "taxi", "color": "#ffa63d", "seconds": CALLING})
-	for id in out: # whoever is free hears it at once
-		var q: Dictionary = s.by_id.get(s.ships[id].owner, {})
-		if not q.is_empty() and on(q) and not shift(q).trip and not asks.has(q.id): rest[q.id] = 0.0
+	if p.veh != "": return _no(p, "Get out of your ship first.")
+	var a: Dictionary = s.part("ride").aim(p, place)
+	if a.has("no"): return _no(p, a.no)
+	var to: Dictionary = a.to
+	var n := 0 if a.get("free", false) else int(Jobs.fare(Jobs.of("taxi"), _by(p), to))
+	if n > 0 and (s.purse(p.id) < n or not s.pay(p.id, "pot:ride:" + p.id, n, "taxi")): return _no(p, "The ride costs %d credits." % n)
+	fares[p.id] = {"to": to, "pay": n, "send": s.time, "driver": "", "no": {}, "out": 0.0}
+	if n > 0: # players who are on duty and free hear it at once, and have a moment to take it
+		for id in out:
+			var q: Dictionary = s.by_id.get(s.ships.get(id, {}).get("owner", ""), {})
+			if q.is_empty() or not on(q) or shift(q).trip or not _reaches(q, job(q), fares[p.id]): continue
+			if not asks.has(q.id): rest[q.id] = 0.0
+			fares[p.id].send = s.time + s.part("ride").PATIENCE
+	if fares[p.id].send > s.time: s.part("news").track(p, "taxi", {"title": "Taxi called", "text": "To %s for %d credits. Players on duty are asked first." % [to.name, n], "icon": "taxi", "color": "#ffa63d"})
+	else: _fare(p.id)
+	s.part("ride").tell(p)
 
 func _reaches(p: Dictionary, j: Dictionary, f: Dictionary) -> bool:
 	var may: Array = j.ranks[Jobs.rank(j, _points(p, j.id))].scope
@@ -759,6 +767,7 @@ func _reaches(p: Dictionary, j: Dictionary, f: Dictionary) -> bool:
 func unhail(p: Dictionary, why: String) -> void:
 	var f: Dictionary = fares.get(p.id, {})
 	if f.is_empty(): return
+	if s.part("ride").cabs.get(p.id, {}).get("state", "") == "ride": return _no(p, "You are on your way already. Press [key:F] to get out here.")
 	var d: Dictionary = s.by_id.get(f.driver, {})
 	if not d.is_empty() and on(d) and shift(d).trip:
 		if shift(d).trip.state == "ride": return _no(p, "You are on your way already.")
@@ -777,7 +786,16 @@ func _refund(id: String, why: String) -> void:
 
 func _fare(id: String) -> void:
 	var f: Dictionary = fares[id]
-	if f.driver == "" and s.time > f.until: _refund(id, "No driver is free right now. You have your money back.")
+	if f.driver != "" or s.time < f.send or not s.by_id.has(id): return
+	f.driver = NPC
+	var why: String = s.part("ride").send(s.by_id[id])
+	if why != "": _refund(id, why + " You have your money back.")
+
+## A ride with a driver of Meridian is over: they keep this part of the fare.
+func settle(id: String, part: float, why: String) -> void:
+	var n := int(s.purse("pot:ride:" + id) * part)
+	if n > 0: s.pay("pot:ride:" + id, "globe", n, "taxi")
+	_refund(id, why)
 
 func _with_player(p: Dictionary, sh: Dictionary, t: Dictionary, ship: Dictionary, dt: float) -> void:
 	var id: String = t.who.player
@@ -804,6 +822,7 @@ func _with_player(p: Dictionary, sh: Dictionary, t: Dictionary, ship: Dictionary
 		return
 	t.left -= dt
 	t.rode += dt
+	if t.to.has("friend"): s.part("ride").follow(t, t.to, p)
 	_look(p, t.to, sh.item)
 	if there(ship, t.to): return _paid(p, sh, t, 1.0)
 	if q.is_empty(): # they lost the connection: the seat stays theirs for a while
@@ -830,12 +849,13 @@ func _paid(p: Dictionary, sh: Dictionary, t: Dictionary, part: float) -> void:
 
 ## May this player sit in a taxi that isn't theirs? Asked by ShipServer.may_fly.
 func rides(p: Dictionary, ship: Dictionary) -> bool:
+	if ship.get("cab", false): return s.part("ride").rides(p, ship)
 	return ship.get("lent", "") == Jobs.LENT and ship.pilot != 0 and fares.get(p.id, {}).get("driver", "-") == ship.owner
 
 # ------------------------------------------------------------------ what doesn't go on a shift
 func tied(p: Dictionary) -> String: return "You are on a shift. End it first." if on(p) else ("You are waiting for a taxi." if fares.has(p.id) else "")
 
-func _lent(id: String) -> bool: return s.ships.get(id, {}).get("lent", "") == Jobs.LENT
+func _lent(id: String) -> bool: return s.ships.get(id, {}).get("lent", "") == Jobs.LENT and not s.ships[id].has("cab")
 func stops(p: Dictionary, kind: String, a: Array) -> bool:
 	if out.is_empty(): return false
 	match kind:
@@ -891,7 +911,7 @@ func left(p: Dictionary) -> void:
 				fares[p.id].driver = ""
 				_refund(p.id, "")
 				_drop(d, "%s has left the game." % p.name)
-		if fares.has(p.id): _refund(p.id, "")
+		if fares.has(p.id) and s.part("ride").cabs.get(p.id, {}).get("state", "") != "ride": _refund(p.id, "")
 
 ## Their save was read. A shift that is too old, or whose taxi is gone, has ended while they were away.
 func loaded(p: Dictionary) -> void:

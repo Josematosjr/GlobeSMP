@@ -21,6 +21,7 @@ func _ready() -> void:
 	cards()
 	away()
 	together()
+	cabs()
 	more_jobs()
 	cost()
 	print("RESULT %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails])
@@ -447,11 +448,14 @@ func together() -> void:
 	gus.credits = 300
 	ask(gus, "jobs_hail", ["earth_riviera_town"])
 	ask(gus, "jobs_unhail", [])
-	ok("called off, the money comes back", heard("Gus", "track").any(func(d): return d[1].get("title") == "Taxi called") and gus.credits == 300 and w.fares.is_empty())
+	ok("called off, the money comes back", heard("Gus", "track").any(func(d): return d[1].get("title") == "Taxi called") and not w.fares.has("Gus") and gus.credits == 300 and w.fares.is_empty())
 	ask(gus, "jobs_hail", ["earth_riviera_town"])
 	w.fares.Gus.no["Fay"] = true
-	pass_(w.CALLING + 3.0)
-	ok("also when nobody comes", gus.credits == 300 and w.fares.is_empty())
+	pass_(w.s.part("ride").PATIENCE + 3.0)
+	ok("Meridian sends a driver when no player comes", w.fares.Gus.driver == w.NPC and s.part("ride").cabs.has("Gus") and s.purse("pot:ride:Gus") > 0)
+	ask(gus, "jobs_unhail", [])
+	drive(1.0)
+	ok("called off, that one leaves again and the money comes back", gus.credits == 300 and w.fares.is_empty() and s.part("ride").cabs.is_empty())
 	ask(gus, "jobs_hail", ["earth_riviera_town"])
 	leave(gus)
 	ok("and when they leave", gone.Gus.credits == 300 or s.purse("pot:owed:Gus") + gone.Gus.credits == 300, [gone.Gus.credits, s.purse("pot:owed:Gus")])
@@ -494,6 +498,130 @@ func together() -> void:
 	leave(fay)
 	ok("a driver who is cut off leaves nobody falling: the passenger flies and has their money back", gus.veh == ship.id and ship.pilot == gus.peer and ship.b == 0 and gus.credits == 300, [gus.veh, ship.pilot, gus.credits])
 	ask(gus, "exit", [])
+
+## The drivers Meridian sends: down to the caller wherever they are, and off to wherever they like.
+func drive(sec: float) -> void:
+	for i in int(sec * 2):
+		s.time += 0.5
+		for k in s.yard.waiting.values(): k.since = 0 # the land comes off another thread
+		s.yard.tick()
+		w.slow(0.5)
+		s.part("ride").slow(0.5)
+func cab(p: Dictionary) -> Dictionary: return s.part("ride").cabs.get(p.id, {})
+func come(p: Dictionary, what: String) -> Dictionary: ## calls one and waits until it stands there
+	ask(p, "jobs_hail", [what])
+	for i in 120: if cab(p).get("state", "") == "come": drive(0.5)
+	return s.ships.get(cab(p).get("ship", ""), {})
+func cabs() -> void:
+	var ivy := player("Ivy", 21)
+	var jon := player("Jon", 22)
+	var kim := player("Kim", 23)
+	var d := desk("riviera")
+	var ground := [d.pos[0] + 60.0, d.pos[1], d.pos[2] + 30.0]
+	put(ivy, 0, ground)
+	ivy.credits = 500
+	var before: int = s.ships.size()
+	var ship := come(ivy, "earth_maple_court")
+	ok("a taxi comes though no player is on duty", cab(ivy).get("state", "") == "here" and ship.get("cab", false), cab(ivy))
+	ok("it lands beside them", w._flat(0, ship.pos, {"x": ivy.pos[0], "z": ivy.pos[2]}) < 60.0 and w._flat(0, ship.pos, {"x": ivy.pos[0], "z": ivy.pos[2]}) > Ships.radius(ship.item), [ship.pos, ivy.pos])
+	ok("they are told who drives", heard("Ivy", "ride").back().who.name != "" and heard("Ivy", "alert").any(func(a): return a.id == "ride:in"), heard("Ivy", "ride").back())
+	put(kim, 0, ship.pos)
+	ask(kim, "board", [ship.id])
+	ok("nobody else takes it", kim.veh == "")
+	ask(ivy, "news_answer", ["ride:in", 0])
+	drive(1.0)
+	ok("one key and they sit in it", ivy.veh == ship.id and cab(ivy).state == "ride", [ivy.veh, cab(ivy)])
+	ask(ivy, "hold", [ship.id])
+	ok("nothing can be packed or put away in it", veto(ivy, "pack", [ship.id]) and veto(ivy, "hold", [ship.id]))
+	var pot: int = s.purse("pot:ride:Ivy")
+	ask(ivy, "jobs_hail", ["earth_riviera_town"])
+	ok("the place they come from is no place to go", w.fares.Ivy.to.place == "earth_maple_court" or w.fares.Ivy.to.place == "earth_riviera_town")
+	ask(ivy, "jobs_hail", ["earth_maple_court"])
+	s.yard.load_near(0, w.fares.Ivy.to.x, w.fares.Ivy.to.z, 70.0)
+	put(ivy, 0, [w.fares.Ivy.to.x, 200.0, w.fares.Ivy.to.z])
+	drive(1.0)
+	ok("a landing place is found there", w.fares.Ivy.to.has("at"), w.fares.Ivy.to)
+	put(ivy, 0, w.fares.Ivy.to.at)
+	drive(1.0)
+	ok("there: the fare is paid once", w.fares.is_empty() and s.purse("pot:ride:Ivy") == 0 and ivy.credits == 500 - pot and pot > 0, [ivy.credits, pot])
+	ask(ivy, "exit", [])
+	drive(40.0)
+	ok("the taxi flies off and is gone", cab(ivy).is_empty() and not s.ships.has(ship.id) and s.ships.size() == before, [s.ships.size(), before])
+	# friends
+	put(jon, 0, [ground[0] + 700.0, ground[1], ground[2]])
+	ask(ivy, "jobs_hail", ["friend:Jon"])
+	ok("no rides to strangers", w.fares.is_empty() and heard("Ivy", "jobs_no").back().contains("friends"), heard("Ivy", "jobs_no"))
+	ask(ivy, "friend", ["Jon", true])
+	ask(jon, "friend", ["Ivy", true])
+	ivy.credits = 500
+	ship = come(ivy, "friend:Jon")
+	ok("a ride to a friend", w.fares.Ivy.to.friend == "Jon" and cab(ivy).state == "here", w.fares)
+	ask(ivy, "news_answer", ["ride:in", 0])
+	put(jon, 0, [ground[0] + 1100.0, ground[1], ground[2]])
+	drive(6.0)
+	ok("the ride follows a friend who walks on", absf(w.fares.Ivy.to.x - jon.pos[0]) < 1.0, w.fares.Ivy.to)
+	s.yard.load_near(0, jon.pos[0], jon.pos[2], 70.0)
+	put(ivy, 0, [jon.pos[0], 200.0, jon.pos[2]])
+	drive(1.0)
+	put(ivy, 0, w.fares.Ivy.to.at)
+	drive(1.0)
+	ok("they are let out beside the friend", w.fares.is_empty() and w._flat(0, ivy.pos, {"x": jon.pos[0], "z": jon.pos[2]}) < 90.0)
+	ask(ivy, "exit", [])
+	drive(40.0)
+	# water, home, the station, somewhere on the map, work
+	var sea := _sea()
+	put(ivy, 0, sea)
+	ivy.credits = 500
+	ship = come(ivy, "station")
+	ok("a swimmer is picked up too", cab(ivy).get("state", "") == "here", [cab(ivy), sea])
+	ask(ivy, "news_answer", ["ride:in", 0])
+	ok("and gets in", ivy.veh != "" and ivy.veh == ship.get("id", "-"))
+	drive(1.0)
+	leave(ivy)
+	drive(20.0)
+	ok("their seat is kept when they lose the connection", cab(ivy).has("lost") and w.fares.has("Ivy"))
+	ivy = back("Ivy", 24)
+	drive(1.0)
+	ok("they sit in it again", ivy.veh == ship.id and cab(ivy).state == "ride" and not cab(ivy).has("lost"), [ivy.veh, cab(ivy)])
+	ask(ivy, "ride_out", [])
+	ask(ivy, "exit", [])
+	drive(1.0)
+	ok("out on the way costs half", w.fares.is_empty() and ivy.credits < 500 and ivy.credits > 250, ivy.credits)
+	drive(40.0)
+	put(ivy, Station.body(), Station.spawn())
+	ivy.spawn = {"b": 0, "pos": ground}
+	ivy.credits = 900
+	ship = come(ivy, "home")
+	ok("home from the station", cab(ivy).get("state", "") == "here" and w.fares.Ivy.to.name == "Home" and int(ship.get("pad", -1)) >= 0, [cab(ivy), ship])
+	ask(ivy, "station", ["launch"])
+	drive(1.0)
+	ok("any door of the dock leads to it", ivy.veh == ship.id and cab(ivy).state == "ride", [ivy.veh, ship.id])
+	put(ivy, 0, [ground[0], 200.0, ground[2]])
+	drive(1.0)
+	put(ivy, 0, w.fares.Ivy.to.get("at", ground))
+	drive(1.0)
+	ask(ivy, "exit", [])
+	drive(40.0)
+	ivy.credits = 0
+	put(ivy, 0, [ground[0] + 900.0, ground[1], ground[2]])
+	come(ivy, "office:riviera")
+	ok("to work it costs nothing", w.fares.get("Ivy", {}).get("pay", -1) == 0 and cab(ivy).get("state", "") == "here", [w.fares, cab(ivy)])
+	ask(ivy, "jobs_unhail", [])
+	ivy.credits = 500
+	come(ivy, "at:0:%d:%d" % [int(ground[0]) - 2000, int(ground[2])])
+	ok("a spot on the map", w.fares.get("Ivy", {}).get("to", {}).get("x", 0.0) == fposmod(floorf(ground[0]) - 2000.0, Data.planets[0].width), w.fares)
+	ask(ivy, "jobs_unhail", [])
+	for bad in ["at:0:nan:5", "at:99:5:5", "at:0:inf:5", "friend:", "friend:Nobody", "office:x", "nowhere", "at"]: ask(ivy, "jobs_hail", [bad])
+	ok("nonsense leads nowhere", w.fares.is_empty() and ivy.credits == 500, w.fares)
+	drive(60.0)
+	ok("no taxi is left behind", s.ships.size() == before and s.part("ride").leaving.is_empty(), [s.ships.values().filter(func(q): return q.has("cab")), s.part("ride").leaving, s.time])
+func _sea() -> Array:
+	for i in 400:
+		var x := 1000.0 + i * 700.0
+		var z := 60000.0
+		s.yard.load_near(0, x, z, 60.0)
+		if range(-40, 41, 20).all(func(k): return s.world(0).top_y(int(x) + k, int(z)) < Space.SEA - 4 and s.world(0).top_y(int(x), int(z) + k) < Space.SEA - 4): return [x, Space.SEA + 0.5, z]
+	return []
 
 ## The professions beside the taxi: a round, work at one place, a part that is fetched first, people hurt somewhere.
 func begin(p: Dictionary, job: String, item: String, kind: String, rank_ := 0) -> Dictionary:

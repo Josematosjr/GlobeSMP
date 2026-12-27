@@ -134,7 +134,7 @@ func _start(id: String, k: Dictionary) -> void:
 		if k.pad != "":
 			k.to = pad.pos.duplicate()
 			pad_yaw = pad.yaw
-	if k.pad == "": k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1], k.to[1]) # still free?
+	if k.pad == "" and not k.get("firm", false): k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1], k.to[1]) # still free?
 	if k.to.is_empty():
 		s.tell(p, "The landing place was blocked, so your ship turned back.", "#ffd27a")
 		p.recall = 0
