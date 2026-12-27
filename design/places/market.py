@@ -64,12 +64,23 @@ def tailor(wood):
     return {"w": w, "d": d, "blocks": b, "spots": [["counter", 2, 1, "s"], ["browse", 1, 3.55, "n"], ["browse", 2.2, 3.55, "n"], ["browse", 4, 3.55, "n"]]}
 
 
-def barber(wood):
+def barber(wood, style=0):
+    """0: a pink tent with one chair. 1: two chairs under the open sky beside a parasol. 2: a long red and white awning, two chairs."""
     w, d, b = 5, 4, []
-    roof(b, w, 3, "pink")
-    posts(b, wood, [(0, 0), (4, 0), (0, 2), (4, 2)])
-    for x, y, z, n, k in [(2, 0, 0, "vanity_table", "n"), (1, 0, 0, "barrel", "n"), (1, 1, 0, "lantern", "n"), (3, 0, 0, "crate", "n"), (2, 0, 1, "barber_chair", "s"), (4, 0, 3, "barber_pole", "n"), (0, 2, 3, "sign_scissors", "n")]: b.append([x, y, z, n, k])
-    return {"w": w, "d": d, "blocks": b, "spots": [["counter", 1, 1.9, "e"], ["browse", 2.4, 3.6, "n"], ["wait", 1.2, 4.4, "n"]]}
+    if style == 0:
+        roof(b, w, 3, "pink")
+        posts(b, wood, [(0, 0), (4, 0), (0, 2), (4, 2)])
+        for x, y, z, n, k in [(2, 0, 0, "vanity_table", "n"), (1, 0, 0, "barrel", "n"), (1, 1, 0, "lantern", "n"), (3, 0, 0, "crate", "n"), (2, 0, 1, "barber_chair", "s"), (4, 0, 3, "barber_pole", "n"), (0, 2, 3, "sign_scissors", "n")]: b.append([x, y, z, n, k])
+        return {"w": w, "d": d, "blocks": b, "spots": [["counter", 1, 1.9, "e"], ["browse", 2.4, 3.6, "n"], ["wait", 1.2, 4.4, "n"]]}
+    if style == 1:
+        for x, y, z, n, k in [(0, 0, 0, "barber_pole", "n"), (2, 0, 0, "crate", "n"), (2, 1, 0, "lantern", "n"), (4, 0, 0, "parasol", "n"), (4, 0, 2, wood + "_chair", "e")]: b.append([x, y, z, n, k])
+    else:
+        for x in range(w):
+            for z in range(3): b.append([x, 2, z, ("red" if x % 2 == 0 else "white") + "_awning", "n"])
+        posts(b, wood, [(0, 0), (4, 0), (0, 2), (4, 2)])
+        for x, y, z, n, k in [(2, 0, 0, "barrel", "n"), (2, 1, 0, "lantern", "n"), (4, 0, 3, "barber_pole", "n"), (0, 0, 3, "potted_plant", "n"), (2, 2, 3, "sign_scissors", "n")]: b.append([x, y, z, n, k])
+    for x in (1, 3): b += [[x, 0, 0, "vanity_table", "n"], [x, 0, 1, "barber_chair", "s"]]
+    return {"w": w, "d": d, "blocks": b, "spots": [["counter", 2, 1.3, "s"], ["browse", 2, 3.7, "n"], ["wait", 3.2, 4.4, "n"]]}
 
 
 def tavern(wood):
@@ -134,9 +145,10 @@ def yard(deck, rim, box):
     return {"w": n, "d": n, "blocks": b, "spots": []}
 
 
-def plan(shop, wood="oak"):
+def plan(shop, wood="oak", style=0):
+    if shop == "barber": return barber(wood, style)
     if shop in SHOPS: return stall(shop, wood)
-    return {"smith": smithy, "tailor": tailor, "barber": barber, "tavern": tavern, "bench": seats, "rent": rent, "table": table}[shop](wood)
+    return {"smith": smithy, "tailor": tailor, "tavern": tavern, "bench": seats, "rent": rent, "table": table}[shop](wood)
 
 
 def turned(p, t):

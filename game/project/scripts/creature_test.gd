@@ -479,5 +479,5 @@ static func _finds(ok: Callable) -> void:
 	bad.clear()
 	for q in [["raw_meat", "cook"], ["venison", "cook"], ["crab_meat", "fisher"], ["steak", "tavern"], ["frost_pelt", "tailor"], ["antler", "grocer"]]:
 		if not Data.item(q[0]).has("food") and Trade.worth(q[0]) <= 0.0: bad.append(q[0])
-		if not Trade.data().shops.any(func(s): return s.id == q[1] and s.buys.any(func(b): return b == q[0] or (b.begins_with("#") and Data.matches(b, q[0])))): bad.append("%s: %s" % [q[1], q[0]])
+		if not Trade.data().shops.any(func(s): return s.id == q[1] and s.get("buys", []).any(func(b): return b == q[0] or (b.begins_with("#") and Data.matches(b, q[0])))): bad.append("%s: %s" % [q[1], q[0]])
 	ok.call("shops buy what fits them", bad.is_empty(), str(bad))

@@ -3,7 +3,8 @@
 design/places/market.json. Bake those towns afterwards (design/places/build.py). A town that already has its stalls in the
 dumped land must be dumped without them first: set MARKET=no while baking.
 stalls.py --tables <folder> [town ...]: leaves the stalls as they are and finds places for Game Tables, in land with the stalls
-and without tables (MARKET=stalls while baking)."""
+and without tables (MARKET=stalls while baking).
+stalls.py --barbers <folder> [town ...]: one more stall for a barber in towns that have none, in land as it is now. Nothing else moves."""
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -95,7 +96,7 @@ def tables(folder, id, m, many=2):
     q = L.info["piece"]; hx, hz, hy = L.info["x"] + q["dx"], L.info["z"] + q["dz"], L.info["heights"][0]
     n, px, pz = L.N, [], []
     for s in m["stalls"]: # nobody plays in front of a counter
-        p = market.turned(market.plan(s["shop"], t["wood"]), s["turn"])
+        p = market.turned(market.plan(s["shop"], t["wood"], s.get("style", 0)), s["turn"])
         x, z, e = s["x"] - L.ox, s["z"] - L.oz, 1 if s["shop"] == "bench" else 3
         ok &= ~((n[:, 0] >= x - e) & (n[:, 0] < x + p["w"] + e) & (n[:, 2] >= z - e) & (n[:, 2] < z + p["d"] + e))
     if "yard" in m: ok &= np.maximum(abs(n[:, 0] + L.ox - m["yard"][0]), abs(n[:, 2] + L.oz - m["yard"][2])) > 15
@@ -112,6 +113,38 @@ def tables(folder, id, m, many=2):
             m["tables"].append({"x": int(x + L.ox), "y": int(y), "z": int(z + L.oz), "blocks": [[int(x + a + L.ox - hx), int(y + h - hy), int(z + c + L.oz - hz), b, s] for a, h, c, b, s in over + p["blocks"]]})
             break
     print(id, "tables:", " ".join("%d blocks away" % np.hypot(a - cx, b - cz) for a, b in zip(px, pz)) or "none", flush=True)
+    return m
+
+
+def barbers(folder, id, m, style):
+    """A stall for a barber beside those that are there already."""
+    if any(s["shop"] == "barber" for s in m["stalls"]): return m
+    t, L = living.TOWNS[id], land.Land(folder, id)
+    ok, _ = bare(L, t.get("under"))
+    if "level" in t: ok &= np.abs(L.N[:, 1] - t["level"]) < 3
+    cx, cy, cz = m["middle"][0] - L.ox, m["middle"][1], m["middle"][2] - L.oz
+    q = L.info["piece"]; hx, hz, hy = L.info["x"] + q["dx"], L.info["z"] + q["dz"], L.info["heights"][0]
+    n, px, pz = L.N, [], []
+    for s in m["stalls"] + [{**b, "shop": "table", "turn": 0} for b in m.get("tables", [])]: # the way to other counters and tables stays free
+        p = market.turned(market.plan(s["shop"], t["wood"], s.get("style", 0)), s["turn"])
+        x, z, e = s["x"] - L.ox, s["z"] - L.oz, 1 if s["shop"] in ("bench", "table") else 3
+        ok &= ~((n[:, 0] >= x - e) & (n[:, 0] < x + p["w"] + e) & (n[:, 2] >= z - e) & (n[:, 2] < z + p["d"] + e))
+        if e == 3: px.append(x + (p["w"] - 1) / 2); pz.append(z + (p["d"] - 1) / 2)
+    if "yard" in m: ok &= np.maximum(abs(n[:, 0] + L.ox - m["yard"][0]), abs(n[:, 2] + L.oz - m["yard"][2])) > 15
+    best = []
+    for turn in range(4):
+        p, out = market.turned(market.plan("barber", t["wood"], style), turn), np.empty(len(n), np.float64)
+        _try(L.idx, ok, L.reach, L.N, np.array(px), np.array(pz), p["w"], p["d"], turn, cx, cy, cz, 60, 8.0, np.array(p["sides"], np.int64).reshape(-1, 2), out)
+        best += [(out[i], turn, int(i), p) for i in np.argsort(out)[:30] if out[i] < 1e8]
+    for s, turn, i, p in sorted(best, key=lambda b: b[0])[:60]:
+        if fits(L, p, i) is None: continue
+        x, y, z = L.N[i, :3].astype(int)
+        over = [[a, h, c, "air", "n"] for a in range(p["w"]) for c in range(p["d"]) for h in range(3) if L.V[z + c, x + a, y + h]]
+        m["blocks"] += [[int(x + a + L.ox - hx), int(y + h - hy), int(z + c + L.oz - hz), b, k] for a, h, c, b, k in over + p["blocks"]]
+        m["stalls"].append({"shop": "barber", "x": int(x + L.ox), "y": int(y), "z": int(z + L.oz), "turn": turn, "score": round(float(s), 1), "style": style})
+        print(id, "barber, score %.1f, %d blocks from the middle" % (s, np.hypot(x - cx, z - cz)), flush=True)
+        return m
+    print(id, "no place for a barber", flush=True)
     return m
 
 
@@ -184,10 +217,12 @@ def town(folder, id):
 if __name__ == "__main__":
     have = json.load(open(FILE)) if os.path.exists(FILE) else {}
     args = sys.argv[1:]
+    more = args[0] == "--barbers"
     only = args[0] == "--tables"
-    if only: del args[0]
+    if only or more: del args[0]
     ids = args[1:] or list(living.TOWNS)
     with ProcessPoolExecutor(3) as ex:
-        go = ex.map(tables, [args[0]] * len(ids), ids, [have[i] for i in ids]) if only else ex.map(town, [args[0]] * len(ids), ids)
+        if more: go = ex.map(barbers, [args[0]] * len(ids), ids, [have[i] for i in ids], [1 + k % 2 for k in range(len(ids))])
+        else: go = ex.map(tables, [args[0]] * len(ids), ids, [have[i] for i in ids]) if only else ex.map(town, [args[0]] * len(ids), ids)
         for id, r in zip(ids, go): have[id] = r
     with open(FILE, "w") as f: f.write("{\n" + ",\n".join('"%s":%s' % (k, json.dumps(have[k], separators=(",", ":"))) for k in sorted(have)) + "\n}\n")

@@ -23,6 +23,12 @@ def say(t):
     print("BAD ", t)
 
 
+def apart(p, q):
+    """How far two places stay from each other. Offices, salons and restaurants stand beside their own town and beside each other there."""
+    a, b = p.get("house", {}).get("by"), q.get("house", {}).get("by")
+    return 0 if a and (a == q["id"] or a == b) or b and b == p["id"] else 32
+
+
 def far(p, x, z):
     w = WIDTH[p["planet"]]
     return math.hypot((x - p["x"] + w / 2) % w - w / 2, z - p["z"])
@@ -41,7 +47,7 @@ for i, p in enumerate(built):
         if c["grade"] not in ("crate", "chest", "vault"): say(f"{p['id']} has a chest of grade {c['grade']}")
     if sum(c["grade"] == "vault" for c in p["chests"]) > 1: say(f"{p['id']} has more than one vault")
     for q in built[:i] + wild:
-        if q["planet"] == p["planet"] and {p["id"], q["id"]} not in NEIGHBOURS and far(p, q["x"], q["z"]) < p["r"] + q["r"] + 32: say(f"{p['id']} touches {q['id']}")
+        if q["planet"] == p["planet"] and {p["id"], q["id"]} not in NEIGHBOURS and far(p, q["x"], q["z"]) < p["r"] + q["r"] + apart(p, q): say(f"{p['id']} touches {q['id']}")
     w = WIDTH[p["planet"]]
     for s in sites.get(p["planet"], []):
         d = far(p, s["u"] * w, s["v"] * w / 2)

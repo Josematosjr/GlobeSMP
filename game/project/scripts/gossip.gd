@@ -63,10 +63,10 @@ static func hello(id: String, known: Dictionary, you: String, day: int) -> Strin
 ## What this person has heard today, the most useful first: [[text, name of a place, its x, its z], ...], the last three only
 ## where there is somewhere to go. at: x and z of the person.
 static func news(id: String, b: int, at: Vector2, day: int) -> Array:
-	var town := id.get_slice("/", 0) if id.contains("/") else ""
+	var town := Towns.crowd(id.get_slice("/", 0)) if id.contains("/") else ""
 	var p: Dictionary = Data.planets[b]
 	var out := []
-	for q in Towns.of(town).get("people", []): # what the neighbours are short of
+	for q in Towns.all().get(town, {}).get("people", []): # what the neighbours are short of
 		if q.id == id: continue
 		var d := Trade.Stand.from({"id": q.job, "place": town, "world": p.id, "day": day})
 		var o := d.order()

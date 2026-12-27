@@ -160,7 +160,7 @@ static func leads(q: Dictionary, g: Dictionary) -> Dictionary:
 static func board(p: Dictionary) -> Dictionary:
 	var a: float = hash(p.id) % 628 / 100.0
 	return {"id": "board:" + p.id, "x": p.x + cos(a) * p.r * 0.75, "z": p.z + sin(a) * p.r * 0.75, "yaw": PI * 0.5 - a}
-static func has_board(p: Dictionary) -> bool: return not Data.places_off.has(p.id) and (p.has("pieces") or from.has("place:" + p.id)) and p.get("kind", "") != "cavern"
+static func has_board(p: Dictionary) -> bool: return not Data.places_off.has(p.id) and (p.has("pieces") or from.has("place:" + p.id)) and p.get("kind", "") != "cavern" and not p.has("house")
 
 # ------------------------------------------------------------------ what is on offer
 ## who: {"id", "done": {code: true}, "open": {}, "seen": {}, "rep": {path: level}, "known": {person: what they remember}}

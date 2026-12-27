@@ -151,16 +151,27 @@ func start_meal(from := "", at := Vector3i.ZERO) -> void:
 	if hungry() or (from != "" and not use_was):
 		meal = 0.001
 		meal_id = armed
+		served = false
 		dish = from
 		dish_at = at
 		if from != "": Net.act("meals_take", [at.x, at.y, at.z])
 	elif not use_was: c.ui.tip("You are not hungry.")
 
+## A plate that somebody brought to the table (part_dine.gd). Nobody has to hold a button for it.
+func serve(id: String) -> void:
+	meal = 0.001
+	meal_id = armed
+	dish = id
+	served = true
+func stop_meal() -> void:
+	meal = 0.0
+	served = false
+
 ## Bite by bite while the button is held; only a finished meal counts.
 func _eat(dt: float) -> void:
-	var there := dish == "" or Data.base(maxi(0, world().get_block(dish_at.x, dish_at.y, dish_at.z))) == dish
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or not there or (dish == "" and (not hungry() or float(held().get("food", 0)) <= 0)) or armed != meal_id:
-		meal = 0.0
+	var there := dish == "" or served or Data.base(maxi(0, world().get_block(dish_at.x, dish_at.y, dish_at.z))) == dish
+	if not (served or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) or not there or (dish == "" and (not hungry() or float(held().get("food", 0)) <= 0)) or armed != meal_id:
+		stop_meal()
 		return
 	var was := Meal.bites(meal)
 	meal += dt
@@ -173,6 +184,9 @@ func _eat(dt: float) -> void:
 	_raise = Vector2(0.8, 0.0) # the next piece comes up
 	if dish == "": return Net.act("eat", [])
 	dish_until = c.now + 0.45
+	if served:
+		served = false
+		return c.part("dine").bite()
 	Net.act("meals_eat", [dish_at.x, dish_at.y, dish_at.z])
 
 ## Which blocks go with the next blow. Looked up again when something about it changes, and now and then.

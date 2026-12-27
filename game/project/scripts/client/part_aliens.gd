@@ -17,6 +17,7 @@ const DOES := {
 	"gaze": ["look_up", "point_up", "awe", "behind", "look_up", "photo", "crossed"], "lotus": ["lotus", "lotus", "float"], "type": ["type", "press", "type", "think", "tablet"], "lean": ["lean", "lean", "lean_point", "look_round"],
 	"scope": ["scope", "scope", "point_up"], "wait": ["shift", "tap_foot", "check_wrist", "look_up", "crossed", "yawn", "tablet", "idle", "stretch"], "dance": ["dance_step", "dance_arms", "dance_twist", "dance_robot", "dance_spin", "dance_step", "clap"],
 	"sweep": ["sweep", "sweep", "sweep", "lean_broom"], "water": ["water", "water", "kneel_plants"], "stack": ["stack"], "lift": ["stack"], "deliver": ["deliver"], "weld": ["weld", "weld", "inspect", "wipe"], "hammer": ["hammer", "hammer", "inspect", "wipe"],
+	"attend": ["wipe", "shift", "sell_sort", "look_round", "hips", "wipe"], "serve": ["wait_tray", "look_round", "wait_tray", "shift", "hips"], "cook": ["stir", "stir", "sell_sort", "wipe", "stir"],
 	"guard": ["attention", "behind", "look_round", "attention", "shift"], "greet": ["welcome", "tablet", "idle", "wave", "look_round"], "sell": ["sell_call", "sell_sort", "sell_offer", "sell_count", "hips", "crossed", "sell_sort"],
 	"sing": ["sing", "sing", "sing_big"], "strum": ["strum"], "drum": ["drum"], "keys": ["keys"], "signal": ["signal_in", "signal_side", "signal_rest", "signal_in"], "play": ["jump", "tease", "puff", "laugh", "cheer"], "chat": ["idle", "look_round", "tablet"], "lurk": ["crossed", "crossed", "look_round", "behind", "check_wrist", "shift", "tap_foot"],
 }
@@ -214,7 +215,7 @@ func step(dt: float) -> void:
 		if b.label: b.label.visible = b.far < 200.0 and not c.hide_ui and b.said == null
 		if may and b.far < 90.0:
 			var to := n.position + Vector3(0, 1.3 * s, 0) - eye
-			if n.position.distance_squared_to(me) < (TALK * TALK if a.job != "band" else 60.0): # the band stands on a stage
+			if a.job != "clerk" and n.position.distance_squared_to(me) < (TALK * TALK if a.job != "band" else 60.0): # the band stands on a stage
 				var d := to.normalized().dot(front)
 				if d > best:
 					best = d
@@ -239,8 +240,8 @@ func _go_where() -> void:
 	if b >= 0 and b == Station.body(): to = AlienRound.STATION
 	elif b >= 0 and c.view.cam:
 		var at: Array = c.view.absolute(c.view.cam.position)
-		to = Towns.at(b, at[0], at[2], 40.0)
-		if to == "" and town.size() and Towns.at(b, at[0], at[2], 90.0) == where: to = where
+		to = Towns.folk(b, at[0], at[2], 40.0)
+		if to == "" and town.size() and Towns.folk(b, at[0], at[2], 90.0) == where: to = where
 	if to == where: return
 	var on := goal if goal.get("b", -1) == b else {} # still on the way to where somebody pointed
 	_leave()
@@ -391,7 +392,7 @@ func _move(b: Body, dt: float, me: Vector3) -> void:
 	var to_me := me - n.position
 	var dist := to_me.length()
 	var stop := stopped(a.i)
-	var at := a.k * 4 + int(a.walks) * 2 + int(stop)
+	var at := a.k * 4 + int(a.walks) * 2 + int(stop) + (1000 if a.waiter and a.waiter.tray else 0)
 	b.think -= dt
 	if (b.think <= 0.0 or b.was != at) and b.clip_until <= c.now:
 		b.think = 0.2 + 0.1 * (a.i % 3)
@@ -402,7 +403,7 @@ func _move(b: Body, dt: float, me: Vector3) -> void:
 		if a.walks and not stop:
 			var style := _style(a, pals, mine)
 			var info: Array = AlienMoves.LIST[style]
-			n.carry(info[2])
+			n.carry("tray:" + a.waiter.tray if a.waiter and a.waiter.tray else info[2])
 			b.stride = info[0] / (info[3] * (KID if a.job == "kid" else 1.0))
 			n.act(style, a.speed * b.stride, 0.25)
 			if pals > 1 and style in ["walk_talk", "walk_listen"]: b.turned.y = 0.55 if mine > 0 else -0.55
@@ -429,6 +430,7 @@ func _style(a: AlienRound, pals: int, mine: int) -> String:
 	if pals > 1:
 		if a.job == "kid": return "bounce"
 		return "walk_talk" if int((c.view.time + a.pals[0] * 3.1) / 5.0) % pals == mine else "walk_listen"
+	if a.waiter and a.waiter.tray: return "walk_serve"
 	if JOB_WALK.has(a.job): return JOB_WALK[a.job]
 	var h := hash(a.i * 31 + a.k / 2) % 10
 	if a.speed > 2.15: return "hurry" if h < 6 else "bounce"
@@ -436,6 +438,7 @@ func _style(a: AlienRound, pals: int, mine: int) -> String:
 
 func _stay(b: Body, pals: int, mine: int) -> void:
 	var a := b.who
+	if a.waiter and a.waiter.puts: return _do(b, "put_down", -1.0)
 	var what := a.doing()
 	var long: float = LONG.get(what, 7.0)
 	var beat := what in MUSIC
@@ -464,7 +467,7 @@ func _stay(b: Body, pals: int, mine: int) -> void:
 	_do(b, move, fposmod(c.view.time, 9600.0) if beat else -1.0)
 
 func _do(b: Body, move: String, offset: float) -> void:
-	b.node.carry(AlienMoves.prop(move))
+	b.node.carry("tray:" + b.who.waiter.tray if move == "put_down" and b.who.waiter.tray else AlienMoves.prop(move))
 	if b.node.move != move: b.node.act(move, 1.0 if offset >= 0.0 else 0.92 + 0.16 * (hash(b.who.i) % 100) * 0.01, 0.35, offset if offset >= 0.0 else randf() * 0.4)
 
 func _pal(a: AlienRound, j: int) -> AlienRound:
@@ -526,15 +529,30 @@ func _sounds(dt: float, eye: Vector3) -> void:
 
 func _hint() -> void:
 	hint = ""
-	if near: hint = "[key:F] Talk to %s" % near.who.card.name if near.who.card.size() else "[key:F] Say hello"
+	if near and near.who.card.get("does", "") == "seat": hint = "[key:F] Ask %s for a table" % near.who.card.name
+	elif near and near.who.card.get("shop", "") == "barber": hint = "[key:F] Sit down at %s's" % near.who.card.name
+	elif near: hint = "[key:F] Talk to %s" % near.who.card.name if near.who.card.size() else "[key:F] Say hello"
 
 func says(_target: Dictionary, _item: Dictionary) -> String: return hint
 
 func key(k: Key) -> bool:
 	if k != KEY_F or near == null or talk: return false
 	if near.who.card.is_empty(): _hello(near)
+	elif near.who.card.get("does", "") == "seat": _lead(near, "dine_in", [near.who.i], ["This way, please.", "A table? Right here.", "Have a seat. I'll be with you."])
+	elif near.who.card.get("shop", "") == "barber": _lead(near, "aliens_trade", [near.who.i, where], ["Have a seat.", "You're next.", "Sit, sit."])
 	else: _talk(near)
 	return true
+
+## Those who show the player to a chair don't stop for a talk.
+func _lead(b: Body, what: String, with: Array, words: Array) -> void:
+	if held.has(b.who.i): return
+	held[b.who.i] = c.now + 1.2
+	tell(b.who.i, words[int(c.now) % words.size()])
+	voice(b.who.i)
+	Net.act(what, with)
+
+## Somebody who is on the screen says this.
+func tell(i: int, text: String) -> void: if bodies.has(i) and bodies[i].node.visible: say(bodies[i], text)
 
 func _hello(b: Body) -> void:
 	var a := b.who
