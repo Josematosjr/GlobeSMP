@@ -194,6 +194,7 @@ public:
 	godot::PackedInt32Array restore(const godot::PackedInt32Array &places);
 	godot::PackedInt32Array starter(int64_t x, int64_t z) const;
 	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
+	godot::PackedInt32Array find_block(const godot::Vector3i &a, const godot::Vector3i &b, int id) const;
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
 	int biome_at(int64_t x, int64_t z, double y) const;

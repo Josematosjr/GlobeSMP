@@ -39,15 +39,11 @@ static func run(ok: Callable) -> void:
 				if h.title == "" or "%" in h.title or h.text == "": bad.append("%s has no name" % h.key)
 				if kinds[n].get("box") == null: continue
 				var box := Data.bid(kinds[n].box)
-				var at := []
-				for z in range(h.z - 40, h.z + 41):
-					for x in range(h.x - 40, h.x + 41):
-						for y in range(maxi(6, h.y - 70), mini(250, h.y + 70)):
-							if w.get_block(x, y, z) == box: at.append(Vector3i(x, y, z))
-				if at.size() != 1:
-					bad.append("%s %s: %d chests" % [h.kind, h.key, at.size()])
+				var at := w.find_block(Vector3i(h.x - 40, maxi(6, h.y - 70), h.z - 40), Vector3i(h.x + 40, mini(249, h.y + 69), h.z + 40), box)
+				if at.size() != 3:
+					bad.append("%s %s: %d chests" % [h.kind, h.key, at.size() / 3])
 					continue
-				var c: Vector3i = at[0]
+				var c := Vector3i(at[0], at[1], at[2])
 				if not Data.blocks[w.get_block(c.x, c.y - 1, c.z)].solid: bad.append("%s %s: the chest hangs in the air" % [h.kind, h.key])
 				if Hidden.relic(Hidden.around(b, w, c.x, c.z)) != Hidden.relics().get(kinds[n].get("people", ""), ""): bad.append("%s %s: not what these people left" % [h.kind, h.key])
 				var free := 0
