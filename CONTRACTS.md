@@ -557,7 +557,7 @@ One system for work: a player signs on at an office of Meridian, borrows a vehic
 - **How far**: `Jobs.scope(world, world)` is `"local"`, `"near"` (worlds close together) or `"far"`. The station counts as Earth's.
 - **Events on the way**: a question of the passenger with two or three `answers`. An answer may have `pay` (part of the fare), `comfort`, `clock` (seconds more), `hurry` + `pay` (less time, more bonus), `turn` (another destination of the event's `to`), `call` (a distress call from `calls`), `item`, `rep`. Or a `hazard` (`rocks` in space, `storm` in real bad weather) that lasts `seconds`. At most one on a ride, none on the first.
 - **Vehicles** are items with `vehicle.kind` `"ship"`, `cargo` 0 and `"bound": true`, plus a line in `Ships.SPEC`. They can't be crafted, bought or found.
-- **Offices**: `place` is a town, the office finds level ground at its edge when the first player comes near; the station's has a fixed `at`.
+- **Offices**: `place` is a town, the office finds level ground at its edge (or near `spot` `[x, z]`) when the first player comes near; the station's has a fixed `at`. It stands about 50 to 130 blocks from the middle of the town, so a mark that leads there uses `c.part("jobs").desk(office)`, never the town's own place.
 
 ### What others need to know
 - A borrowed vehicle is an ordinary ship with `"lent": "jobs"`, `owner` is the driver. No weapons, no hold, no upgrades, no packing; nobody else gets in but a player who called it. It is gone when the shift ends. Skip `lent` ships when you list what a player owns.

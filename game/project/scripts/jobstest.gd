@@ -107,6 +107,7 @@ func shifts() -> void:
 	var ben := player("Ben", 3)
 	var d := desk("riviera")
 	var pl: Dictionary = Data.planets[d.b]
+	_all_offices()
 	ok("the office stands beside a place for the taxi", w._far(d.b, d.pos, d.stand) > Ships.radius("taxi_liner") + 3.0 and w._far(d.b, d.pos, d.stand) < 45.0 and absf(d.pos[1] - d.stand[1]) < 8.0, [d, w._far(d.b, d.pos, d.stand)])
 	ok("at the edge of its town", absf(Quests.off(d.b, d.pos, Quests.place("earth_riviera_town"))) < 90.0, Quests.off(d.b, d.pos, Quests.place("earth_riviera_town")))
 	var mine_ := own(ann, d.b, [d.pos[0] + 60.0, d.pos[1], d.pos[2]])
@@ -626,3 +627,21 @@ func cost() -> void: ## forty drivers with a passenger, a minute long
 	var ms := (Time.get_ticks_usec() - t0) / 60000.0
 	ok("forty drivers cost next to nothing", w.out.size() >= 40 and ms < 3.0, "%d taxis, %.2f ms a second" % [w.out.size(), ms])
 	print("COST %.3f ms for each second with %d drivers" % [ms, w.out.size()])
+
+## Every office stands on dry ground near its town, and the way that is shown leads to its counter.
+func _all_offices() -> void:
+	for o in Jobs.book.offices:
+		if o.has("at"): continue
+		if not w.desks.has(o.id):
+			s.yard.load_near(w.stands[o.id].b, w.stands[o.id].x, w.stands[o.id].z, 60.0)
+			var about: Array = w._desks()[o.id]
+			w.settle_office(o, w.stands[o.id])
+			ok("%s: the way leads close to it before anybody was there" % o.id, w._flat(w.desks[o.id].b, about, {"x": w.desks[o.id].pos[0], "z": w.desks[o.id].pos[2]}) < 120.0, about)
+		var d: Dictionary = w.desks[o.id]
+		var pl: Dictionary = Data.planets[d.b]
+		var wet := 0
+		for dz in range(-6, 7, 2): for dx in range(-6, 7, 2):
+			s.world(d.b).ensure((int(floor(d.pos[0])) + dx) >> 5, (int(floor(d.pos[2])) + dz) >> 5)
+			if pl.get("liquid") and s.world(d.b).top_y(int(floor(d.pos[0])) + dx, int(floor(d.pos[2])) + dz) < Space.SEA: wet += 1
+		ok("%s: dry ground around the office" % o.id, wet < 5, wet)
+		ok("%s: the mark is at the counter" % o.id, w._desks()[o.id] == d.pos)
