@@ -147,3 +147,23 @@ func seated() -> void:
 	await go([AT[0], AT[1], AT[2]])
 	Net.act("recall", [])
 	ok("lands on the landing pad when called", await wait(func(): return near(ship("ship_wren").pos, lp.pos, 0.6), 45), "%s, pad %s, %s" % [ship("ship_wren").get("pos"), lp.pos, chat.slice(-2)])
+
+## The yard of a town is a landing pad for everybody, and gets free again when the owner of a ship has left.
+func town() -> void:
+	var yard: Dictionary = Pads.yards(0)[0]
+	await give("ship_wren")
+	await go([yard.pos[0], 220.0, yard.pos[2] + 400.0])
+	cmd("fill %d %d %d %d %d %d stone" % [P.pos[0] - 12, P.pos[1] - 1, P.pos[2] - 12, P.pos[0] + 12, P.pos[1] - 1, P.pos[2] + 12])
+	await rest(0.4)
+	await go([yard.pos[0], 220.0, yard.pos[2] + 400.0])
+	Net.act("place", [int(P.pos[0]), int(P.pos[1]), int(P.pos[2]) - 2, 0])
+	ok("a ship outside the town", await wait(func(): return ships.values().any(func(q): return q.item == "ship_wren" and q.owner_name == who), 4), str(chat.slice(-2)))
+	var own := func() -> Dictionary: return ships.values().filter(func(q): return q.item == "ship_wren" and q.owner_name == who)[0]
+	await go([yard.pos[0] + 14.0, yard.pos[1] + 1.0, yard.pos[2] + 14.0])
+	Net.act("recall", [])
+	ok("a called ship lands on the yard of the town", await wait(func(): return near(own.call().pos, yard.pos, 0.8), 45), "%s, yard %s, %s" % [own.call().get("pos"), yard.pos, chat.slice(-2)])
+	await rest(3.0)
+	ok("and stays while its owner is there", near(own.call().pos, yard.pos, 0.8))
+	await go([AT[0], AT[1], AT[2]])
+	ok("it makes room when they are gone", await wait(func(): return Space.dist(own.call().pos, yard.pos) > 20.0, 75), str(own.call().pos))
+	ok("and waits close by on the ground", own.call().b == 0 and Space.dist(own.call().pos, yard.pos) < 140.0, str(own.call().pos))
