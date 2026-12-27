@@ -164,6 +164,114 @@ static func icon(t: Texture2D, s := 32.0) -> TextureRect:
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
+# ------------------------------------------------------------------ pieces of screens, see "Menus" in CONTRACTS.md, section 8
+## A button that shows whether it is the chosen one: tabs, tiles, rows. Whatever lies on it doesn't catch the mouse.
+static func pick(inner: Control, on: bool, f: Callable, pad := 8, color := ACCENT) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.clip_contents = true
+	mark(b, on, color)
+	b.pressed.connect(f)
+	if inner:
+		quiet(inner)
+		b.add_child(inner)
+		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		for q in [["left", 1], ["right", -1], ["top", 1], ["bottom", -1]]: inner.set("offset_" + q[0], pad * q[1])
+	return b
+static func mark(b: Button, on: bool, color := ACCENT) -> void:
+	b.add_theme_stylebox_override("normal", box(Color(color, 0.3) if on else Color(CARD, 0.07), 5, 6, color if on else Color(LINE, 0.35)))
+	for k in ["hover", "pressed", "hover_pressed"]: b.add_theme_stylebox_override(k, box(Color(color, 0.38) if on else CARD_HI, 5, 6, GLOW))
+	b.add_theme_stylebox_override("disabled", box(Color(CARD, 0.03), 5, 6, Color(LINE, 0.2)))
+static func quiet(n: Node) -> void:
+	if n is Control: n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for q in n.get_children(): quiet(q)
+
+## Pages of a screen side by side: list is [[id, text, icon or null, number or 0], ...]. pick(id) opens one. On a controller
+## the triggers turn them, or the shoulders where the screen has no tabs of its own at the top.
+static func tabs(list: Array, now: String, go: Callable, high := 38.0) -> HBoxContainer:
+	var r := row([], 6)
+	r.add_child(turner(-1))
+	for q in list:
+		var bits := []
+		if q.size() > 2 and q[2] != null: bits.append(icon(q[2], 20))
+		bits.append(label(q[1], 15, Color.WHITE if q[0] == now else TEXT))
+		if q.size() > 3 and int(q[3]) > 0: bits.append(label(str(int(q[3])), 13, WARM))
+		var inner := row(bits, 8)
+		inner.alignment = BoxContainer.ALIGNMENT_CENTER
+		var b := pick(inner, q[0] == now, go.bind(q[0]), 0)
+		b.custom_minimum_size = Vector2(inner.get_combined_minimum_size().x + 30, high)
+		b.set_meta("says", q[1]) # tests find it by this
+		r.add_child(b)
+	r.add_child(turner(1))
+	turn(r, list.map(func(q): return q[0]), now, go)
+	return r
+static func turn(on: Control, ids: Array, now: String, go: Callable) -> void:
+	on.set_meta("turn", func(by: int): if ids.size() > 1: go.call(ids[posmod(ids.find(now) + by, ids.size())]))
+## The picture of the button that turns the pages beside it, only there with a controller.
+static func turner(by: int) -> KeyText:
+	var k := KeyText.make("[pad:%s]" % ("lb" if by < 0 else "rb") if not Controls.me or not Controls.me.c.ui.framed() else "[pad:%s]" % ("lt" if by < 0 else "rt"), 15)
+	k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return k
+
+## The same as a column on the left.
+static func rail(list: Array, now: String, go: Callable, wide := 210.0) -> VBoxContainer:
+	var v := col([], 5)
+	v.custom_minimum_size.x = wide
+	for q in list:
+		var bits := []
+		if q.size() > 2 and q[2] != null: bits.append(icon(q[2], 20))
+		bits.append(grow(label(q[1], 15, Color.WHITE if q[0] == now else TEXT)))
+		if q.size() > 3 and int(q[3]) > 0: bits.append(label(str(int(q[3])), 14, WARM))
+		var b := pick(row(bits, 11), q[0] == now, go.bind(q[0]), 11)
+		b.custom_minimum_size = Vector2(wide, 42)
+		b.set_meta("says", q[1])
+		if q[0] == now: b.set_meta("first", true)
+		v.add_child(b)
+	return v
+
+## One line of any list: a picture, a name with a note under it, and buttons at the end.
+static func line(pic: Texture2D, name_: String, note := "", buttons := [], item := "", note_color := DIM) -> PanelContainer:
+	var p := card()
+	var words := col([label(name_, 15)], 0)
+	if note != "": words.add_child(label(note, 13, note_color, true))
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var r := row(([icon(pic, 32)] if pic else []) + [grow(words)], 11)
+	for b in buttons:
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(b)
+	p.add_child(r)
+	if item != "": p.set_meta("item", item)
+	return p
+static func card(pad := 8, color := LINE, back := CARD) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", box(back, 5, pad, Color(color, 0.4)))
+	return p
+
+## What stands where a list has nothing in it: what it is for and what to do about it.
+static func empty(pic: Texture2D, title: String, text: String, button_: Button = null) -> Control:
+	var i := icon(pic, 56)
+	i.modulate = Color(1, 1, 1, 0.55)
+	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var h := head(title, 17)
+	var l := sized(label(text, 15, DIM, true), 420) as Label
+	for q in [h, l]: q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var v := col([i, h, l], 10)
+	if button_:
+		button_.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(button_)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var m := CenterContainer.new()
+	m.add_child(v)
+	return grow(grow(m), true)
+static func bar(share: float, color := ACCENT, high := 6.0) -> Control:
+	var b := Control.new()
+	b.custom_minimum_size.y = high
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.draw.connect(func():
+		b.draw_style_box(box(Color(1, 1, 1, 0.09), 3), Rect2(Vector2.ZERO, b.size))
+		if share > 0.0: b.draw_style_box(box(color, 3), Rect2(0, 0, maxf(high, b.size.x * minf(1.0, share)), b.size.y)))
+	return b
+
 static func clear(n: Node) -> void: for c in n.get_children(): c.queue_free()
 static func money(n: int) -> String: return Data.rules.currency.symbol + " " + commas(n)
 static func commas(n: int) -> String:

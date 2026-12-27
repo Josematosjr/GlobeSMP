@@ -10,7 +10,7 @@ var menu: GamesMenu
 var again := 0.0
 var boards := {} ## round id -> OrbitBoard: games at tables close by, whoever plays them
 
-func screens() -> Dictionary: return {"games": {"draw": draw, "key": KEY_B, "tab": ["games", "Games", "B"]}}
+func screens() -> Dictionary: return {"games": {"draw": draw, "key": KEY_B, "under": "pause"}}
 
 func reset() -> void:
 	_end()

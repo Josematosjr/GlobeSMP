@@ -1,0 +1,9 @@
+until c.state in ['choose','story','play']
+wait 0.3
+act start ['earth']
+until c.state in ['intro','play']
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+gd c.cine.reset()
+gd c.opt.set('cine', false)
+until c.playing()

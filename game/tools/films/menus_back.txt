@@ -1,0 +1,4 @@
+# Ben again, after Ann sent something while nobody was here.
+until c.playing()
+wait 1
+check what came while away is there :: int(c.stats.credits) == 100 + 11 + 5 :: [c.stats.credits]

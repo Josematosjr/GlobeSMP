@@ -26,12 +26,14 @@ func reset() -> void:
 	for k in plates.keys(): _off(k)
 	who = {}
 
-func screens() -> Dictionary: return {"profile": {"draw": _draw_profile, "key": KEY_I, "tab": ["star", "Profile", "I"]}}
+func screens() -> Dictionary: return {"profile": {"draw": _draw_profile, "key": KEY_I, "under": "players"}}
 
 func msg(kind: String, d: Variant) -> bool:
-	if kind != "profile": return false
-	who = d
-	if c.ui.name_ == "profile" and c.ui.refresh.is_valid(): c.ui.refresh.call()
+	match kind:
+		"profile": who = d
+		"sent": PlayersScreen.answer = d
+		_: return false
+	if c.ui.name_ in ["profile", "players"] and c.ui.refresh.is_valid(): c.ui.refresh.call()
 	return true
 
 # ------------------------------------------------------------------ over the heads
@@ -124,59 +126,18 @@ func _paint(peer: int, p: Dictionary) -> void:
 	plates[peer]["for"] = made_for
 	look_at = 0.0
 
-# ------------------------------------------------------------------ the profile
+# ------------------------------------------------------------------ the profile, a side of the list of players (players_screen.gd)
 func show_of(id: String) -> void:
-	who = {"wait": id}
-	c.ui.open("profile")
+	PlayersScreen.chosen = id
+	c.ui.open("players")
+
+func look_up(id: String) -> void:
 	who = {"wait": id}
 	Net.act("profile", [id])
 
-func _draw_profile() -> void:
-	if not who.has("wait"): # opened with the key: oneself
-		who = {"wait": ""}
-		Net.act("profile", [""])
-	var p := Kit.panel()
-	var body := Kit.sized(Kit.col([], 12), 1050)
-	p.add_child(body)
-	c.ui.center(p)
-	c.ui.refresh = func():
-		Kit.clear(body)
-		body.add_child(c.ui.title("Profile"))
-		body.add_child(_profile() if who.has("facts") else Kit.sized(Kit.label("One moment...", 15, Kit.DIM), 0, 420))
-		if who.has("facts"): who.erase("wait")
-	c.ui.refresh.call()
-
-func _profile() -> Control:
-	var me: bool = who.id == c.my_id
-	var card: Dictionary = c.ents.people.get(who.peer, {}).get("card", {}) if not me else {}
-	var top := {"id": who.id, "name": who.name, "tag": "", "rep": who.show if who.show[1] > 0 else []}
-	top.title = card.get("title", []) if not me else c.part("ways").title()
-	top.nation = card.get("nation", "") if not me else c.my_nation().get("id", "")
-	var left := Kit.col([Kit.sized(c.ui._portrait(card), 260, 290), face(top)], 10)
-	left.add_child(Kit.label("Citizen of %s" % who.nation if who.nation else "Belongs to no nation", 14, Kit.DIM))
-	if me: left.add_child(Kit.button("Choose the badge", func(): c.part("quests").tab = "rep"; c.ui.open("quests")))
-	else:
-		var state := ""
-		for f in c.friends: if f[0] == who.id: state = f[2]
-		left.add_child(Kit.row(c.ui._friend_buttons(who.id, state), 8))
-	var facts := GridContainer.new()
-	facts.columns = 3
-	facts.add_theme_constant_override("h_separation", 8)
-	facts.add_theme_constant_override("v_separation", 8)
-	for f in who.facts:
-		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 9, Color(Kit.LINE, 0.4)))
-		var words := Kit.col([Kit.label(str(f[2]), 18), Kit.label(f[1], 12, Kit.DIM)], -1)
-		box.add_child(Kit.sized(Kit.row([Kit.icon(Glyph.tex(f[0] if Glyph.ART.has(f[0]) else "star"), 26), words], 11), 228))
-		facts.add_child(box)
-	var known := Kit.col([], 7)
-	for k in Repute.paths:
-		if int(who.rep.get(k, 0)) < 1: continue
-		var q: Dictionary = Repute.paths[k]
-		known.add_child(Kit.row([Kit.icon(Glyph.tex(q.icon), 24), Kit.sized(Kit.label(q.name, 15, Color(q.color)), 140), _steps(int(who.rep[k]), Color(q.color)), Kit.label("Lv. %d" % int(who.rep[k]), 14)], 11))
-	if known.get_child_count() == 0: known.add_child(Kit.label("Not known for anything yet. Quests, discoveries, photographs and helping others change that.", 14, Kit.DIM, true))
-	var right := Kit.col([Kit.head("What they have done" if not me else "What you have done", 14), facts, Kit.sized(Control.new(), 0, 4), Kit.head("Known as", 14), known], 9)
-	return Kit.row([Kit.sized(left, 260), Kit.scroll(right, 768, 470)], 22)
+func _draw_profile() -> void: # opened with the key: oneself
+	PlayersScreen.chosen = ""
+	PlayersScreen.new(c).open()
 
 func _steps(n: int, col: Color) -> Control: ## ten small marks
 	var on := Control.new()
