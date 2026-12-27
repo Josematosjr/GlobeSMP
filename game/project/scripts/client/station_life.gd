@@ -5,7 +5,7 @@ extends Node3D
 ## Sweepers and carts wait for people who stand near them. Shapes: StationToys. Particles: StationSpecks.
 ##
 ## Room for people: whatever flies stays 3.2 blocks above a floor. On the floor there are only the sweepers (radius 168 in the
-## ring, 20 in the concourse) and two carts on the painted line in the hangar (z = 256).
+## ring, 20 in the concourse) and two carts in the hangar, one on each side of the lifts (z = 256 -/+ 12.7).
 
 const RAIL := 164.0 ## radius of the tram line under the ceiling of the ring
 const MIDDLE := Vector3(256, 0, 256)
@@ -211,7 +211,7 @@ func _fill() -> void:
 	for i in 5: _add("jelly", _jelly_way.bind(i * 0.2 + 0.05), MIDDLE + Vector3(0, 167, 0), 34, 110, 2.5, Vector2(0.9, 0.4))
 	for i in 9: _add("koi", _orbit_way.bind(9.5 + 2.2 * (i % 3), 149.42, (0.09 + 0.02 * (i % 4)) * (1 if i % 2 else -1), 0.8, 0.0, i * 0.11), MIDDLE + Vector3(0, 149, 0), 15, 45, 0.6, Vector2(0.9, 0.5))
 	for i in 2: _add("trolley", _line_way.bind(Vector3(224 + i * 34, 84.1, 256), Vector3(252 + i * 36, 84.1, 256), 11.0 + i, 3.0, false, 0.0), Vector3(256, 80, 256), 36, 100, 5, Vector2(0, 0.7))
-	for i in 2: _add("tug", _line_way.bind(Vector3(229 + i * 31, 67, 256), Vector3(253 + i * 36, 67, 256), 9.0 + 2 * i, 2.5, true, 0.06), Vector3(256, 67, 256), 36, 90, 2.5, Vector2(0, 0.6)).shy = true
+	for i in 2: _add("tug", _line_way.bind(Vector3(229 + i * 6, 67, 268.7 - i * 25.4), Vector3(289 - i * 4, 67, 268.7 - i * 25.4), 14.0 + 2 * i, 2.5, true, 0.06), Vector3(256, 67, 268.7 - i * 25.4), 36, 90, 2.5, Vector2(0, 0.6)).shy = true
 	for i in 6: _add("courier", _orbit_way.bind(20.0, 75.0 + i % 3, 0.16 if i % 2 else -0.13, 6.0, 1.0, i * 0.17, 0.2), MIDDLE + Vector3(0, 76, 0), 26, 80, 1.2, Vector2(0, 0.55))
 	# outside: rounds above the inner court and below the pads, where no autopilot ever flies
 	for i in 6: _add("shuttle", _orbit_way.bind([100.0, 126.0, 112.0][i % 3], [152.0, 143.0, 166.0][i % 3], [0.10, -0.085, 0.075][i % 3], 6.0, 5.0, i / 6.0, 0.35), MIDDLE + Vector3(0, 152, 0), 135, 420, 4, Vector2(1, 0.2))

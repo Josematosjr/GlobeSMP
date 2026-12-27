@@ -8,6 +8,7 @@ uniform sampler2D skin : source_color, filter_nearest;
 uniform sampler2D skin_raw : filter_nearest;
 uniform float bump = 1.1;
 uniform float blink = 0.0;
+uniform vec3 glare = vec3(0.0); // eyes that shine out of a dark face, for people of the black market
 const vec4 EYES = vec4(17.0, 23.0, 31.0, 26.0) / 256.0; // where the painter puts the eyes
 const float SOFT = 0.42; // width of the soft edges in 1/16 blocks
 varying vec4 face;
@@ -28,6 +29,12 @@ void fragment() {
 		NORMAL = normalize(NORMAL - (TANGENT * hx - BINORMAL * hy) * bump);
 		m = texture(skin_raw, uv + vec2(0.0, 0.5)).rgb;
 		c.rgb *= mix(0.86, 1.04, h);
+	}
+	if (glare != vec3(0.0) && uv.x < 0.25 && uv.y > 0.0625 && uv.y < 0.125) {
+		vec2 e = (uv - EYES.xy) * 256.0;
+		bool eye = e.y > 0.0 && e.y < 3.0 && ((e.x > 1.0 && e.x < 5.0) || (e.x > 9.0 && e.x < 13.0)) && blink < 0.5;
+		c.rgb = eye ? glare : c.rgb * 0.3;
+		m.b = eye ? 1.6 : 0.0;
 	}
 	vec2 wide = min(vec2(SOFT), face.zw * 0.35);
 	vec2 rim = clamp((abs(face.xy) - face.zw + wide) / wide, 0.0, 1.0) * clamp(1.6 - fwidth(face.xy) / wide, 0.0, 1.0);

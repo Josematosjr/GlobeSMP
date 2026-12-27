@@ -207,12 +207,13 @@ it("raw_rubber", "Raw Rubber", "#efe8d2", "lump"); it("rubber", "Rubber", "#3a3a
 it("clay_brick", "Brick", "#a4533f", "ingot"); it("leather", "Leather", "#a0683c", "generic")
 it("wheat", "Wheat", "#e4c455", "food"); it("wheat_seeds", "Wheat Seeds", "#9cb45a", "seed", places="wheat_sprout")
 it("sungrain", "Sungrain", "#ffcf4a", "food"); it("sungrain_seeds", "Sungrain Seeds", "#d39a3c", "seed", places="sungrain_sprout")
+MEALS = dict(raw_meat="meats", raw_fish="fishes", cooked_meat="cooked_meats", cooked_fish="cooked_fishes") # more of each: creatures.py
 for id, n, c, f in [("apple", "Apple", "#d8343a", 4), ("berries", "Berries", "#b8324a", 2), ("ember_fruit", "Ember Fruit", "#ff8a3a", 4), ("bread", "Bread", "#c98f45", 6),
-                    ("sunbread", "Sunbread", "#f2b742", 6), ("raw_meat", "Raw Meat", "#d86a6a", 2), ("cooked_meat", "Cooked Meat", "#8c4a2c", 8),
+                    ("sunbread", "Sunbread", "#f2b742", 6), ("raw_meat", "Game Meat", "#d86a6a", 2), ("cooked_meat", "Cooked Meat", "#8c4a2c", 8),
                     ("raw_fish", "Raw Fish", "#8fb4c4", 2), ("cooked_fish", "Cooked Fish", "#d2a878", 6), ("travel_meal", "Travel Meal", "#5cae7a", 12),
                     ("cherries", "Cherries", "#d02a48", 3), ("coconut", "Coconut", "#8a5f3a", 4), ("star_fruit", "Star Fruit", "#ffd84a", 5), ("maple_syrup", "Maple Syrup", "#c8691f", 5), ("dried_kelp", "Dried Kelp", "#4a5a2a", 2),
                     ("mushroom_stew", "Mushroom Stew", "#b9805a", 8), ("fish_stew", "Fish Stew", "#d8945a", 10), ("fruit_salad", "Fruit Salad", "#f0a04a", 9), ("glow_broth", "Glow Broth", "#5ce1d0", 9), ("berry_pie", "Berry Pie", "#b0486a", 9)]:
-    it(id, n, c, "food", food=f)
+    it(id, n, c, "food", food=f, **({"groups": [MEALS[id]]} if id in MEALS else {}))
 TOOLS = [("wood", "Wooden", "#b58d57", 1, 2, 60, 0), ("stone", "Stone", "#8a8a90", 2, 4, 140, 1), ("iron", "Iron", "#d9dbe0", 3, 6, 260, 2),
          ("titanium", "Titanium", "#b9c9d4", 4, 8, 1200, 3), ("tungsten", "Tungsten", "#7f8d84", 4, 10, 2400, 4)]
 for t, n, c, tier, sp, dur, dm in TOOLS:
@@ -248,7 +249,7 @@ for i, tm in (("iron", 4), ("copper", 4), ("gold", 6), ("aluminium", 6), ("titan
 r("charcoal", 1, f, ("#logs", 1), time=6); r("glass", 1, f, ("#sand", 1), time=4); r("rubber", 1, f, ("raw_rubber", 1), time=4)
 r("clay_brick", 2, f, ("clay", 1), time=5); r("stone", 1, f, ("cobblestone", 1), time=4)
 r("cooked_meat", 1, f, ("raw_meat", 1), time=5); r("cooked_fish", 1, f, ("raw_fish", 1), time=5)
-r("bread", 1, h, ("wheat", 3)); r("sunbread", 1, h, ("sungrain", 3)); r("travel_meal", 2, t, ("bread", 1), ("sunbread", 1), ("cooked_meat", 1))
+r("bread", 1, h, ("wheat", 3)); r("sunbread", 1, h, ("sungrain", 3)); r("travel_meal", 2, t, ("bread", 1), ("sunbread", 1), ("#cooked_meats", 1))
 r("brick_block", 1, t, ("clay_brick", 4)); r("stone_bricks", 4, t, ("stone", 4)); r("violet_bricks", 4, t, ("violet_cobble", 4))
 for m in ("iron", "copper", "gold", "titanium"):
     r(f"{m}_block", 1, t, (f"{m}_ingot", 9)); r(f"{m}_ingot", 9, h, (f"{m}_block", 1), id=f"{m}_ingot_from_block")
@@ -285,8 +286,8 @@ for c_, l_ in DYE_FROM.items():
 r("pink_dye", 2, h, ("red_dye", 1), ("daisy", 1), id="pink_dye_mixed")
 for c_, _, _ in DYES: r(f"{c_}_wool", 4, h, ("#wool", 4), (f"{c_}_dye", 1))
 for c_ in ("red", "yellow", "green", "blue", "purple"): r(f"{c_}_glass", 8, t, ("glass", 8), (f"{c_}_dye", 1))
-r("maple_syrup", 1, f, ("maple_log", 1), time=8); r("dried_kelp", 1, f, ("kelp", 1), time=3); r("mushroom_stew", 1, h, ("red_mushroom", 1), ("brown_mushroom", 1), ("berries", 1)); r("fish_stew", 1, t, ("cooked_fish", 1), ("dried_kelp", 1), ("brown_mushroom", 1))
-r("fruit_salad", 2, h, ("apple", 1), ("cherries", 1), ("coconut", 1)); r("fruit_salad", 2, h, ("ember_fruit", 1), ("star_fruit", 1), ("berries", 1), id="fruit_salad_two_worlds"); r("glow_broth", 1, t, ("glow_kelp", 2), ("raw_fish", 1)); r("berry_pie", 1, t, ("wheat", 2), ("berries", 3))
+r("maple_syrup", 1, f, ("maple_log", 1), time=8); r("dried_kelp", 1, f, ("kelp", 1), time=3); r("mushroom_stew", 1, h, ("red_mushroom", 1), ("brown_mushroom", 1), ("berries", 1)); r("fish_stew", 1, t, ("#cooked_fishes", 1), ("dried_kelp", 1), ("brown_mushroom", 1))
+r("fruit_salad", 2, h, ("apple", 1), ("cherries", 1), ("coconut", 1)); r("fruit_salad", 2, h, ("ember_fruit", 1), ("star_fruit", 1), ("berries", 1), id="fruit_salad_two_worlds"); r("glow_broth", 1, t, ("glow_kelp", 2), ("#fishes", 1)); r("berry_pie", 1, t, ("wheat", 2), ("berries", 3))
 
 # third round: ores, then everything in library.py
 r("bronze_ingot", 3, t, ("copper_ingot", 2), ("tin_ingot", 1))
@@ -310,6 +311,8 @@ oak, birch, spruce, palm, aca = (tree(k, k) for k in ("oak", "birch", "spruce", 
 rub = lambda d: T("oak", "rubber_log", "palm_leaves", d)
 jungle, redwood, cherry, maple, bamboo, mangrove, cypress = tree("jungle", "oak"), tree("redwood", "redwood"), tree("cherry", "cherry"), tree("maple", "maple"), tree("bamboo", "bamboo"), tree("mangrove", "mangrove"), tree("cypress", "cypress")
 gl, dusk, puff, crimson, cap = tree("maple", "goldleaf"), tree("oak", "duskwood"), tree("puff", "duskwood"), tree("flat", "crimson"), tree("mushroom", "glowcap")
+willow, pine, baobab = tree("willow", "oak"), tree("pine", "spruce"), tree("baobab", "acacia")
+coil = lambda log, leaf, d: T("coil", f"{log}_log", f"{leaf}_leaves", d)
 bush = lambda leaf, d, log="oak_log": T("bush", log, leaf, d)
 rock_ = lambda a, d, b=None: T("boulder", a, b, d)
 log_ = lambda w, d, m=None: T("log", f"{w}_log", m, d)
@@ -324,29 +327,29 @@ earth = [
  bio("deep_ocean", "Deep Ocean", "gravel", "gravel", "basalt", dict(rough=.6, crack=.7), [T("vent", "basalt", "magma_rock", .006), rock_("basalt", .02), T("fanpile", "pale_coral", None, .008)], P(anemone=.02, gold_fan=.01), "Something very large is breathing down there.", sea=True, crack_fill="magma_rock"),
  bio("coral_reef", "Coral Reef", "sand", "sand", "limestone", dict(rough=.3, step=.4), [coral("coral_block", "orange_coral", .10), coral("purple_coral", "blue_coral", .08), T("tubes", "yellow_coral", "purple_coral", .07), T("fanpile", "red_coral", None, .05), T("tubes", "sponge", None, .02)], P(sea_grass=.12, pink_fan=.12, blue_fan=.10, gold_fan=.08, anemone=.07), "A city, built by no one.", sea=True, heads=REEF),
  bio("beach", "Beach", "sand", "sand", "sandstone", .05, [palm(.05), rock_("limestone", .01)], P(agave=.01, dry_grass=.03, pebbles=.02), "Your first footprints here. Anyone's first."),
- bio("grassland", "Grassland", G, DI, S, dict(rough=.2, river=.9), [oak(.04), rock_("stone", .006, "mossy_stone"), bush("oak_leaves", .02)], patch("tall_grass", .55) + P(tall_grass=.22, wild_wheat=.03, berry_bush=.012, daisy=.03, wildflower=.03) + patch("poppy", .05) + patch("bluebell", .05) + patch("lavender", .06) + patch("clover", .08) + pads(.05), "Good ground for a town.", falls=1),
- bio("temperate_forest", "Temperate Forest", G, DI, S, dict(rough=.4, river=.9), [oak(.36), birch(.14), log_("oak", .03, "moss_block"), rock_("mossy_stone", .02, "stone"), bush("oak_leaves", .06)], patch("tall_grass", .30) + P(tall_grass=.07, fern=.10, berry_bush=.03, brown_mushroom=.012) + patch("bluebell", .07) + patch("lavender", .06) + patch("clover", .05) + pads(.08), "Every tree here planted itself."),
- bio("taiga", "Taiga", "cold_grass", DI, "granite", dict(rough=.5, river=.8), [spruce(.42), log_("spruce", .03, "moss_block"), rock_("granite", .03, "mossy_stone")], P(fern=.12, berry_bush=.04, red_mushroom=.012, brown_mushroom=.01, tall_grass=.05) + patch("clover", .03), "Quiet enough to hear snow land.", snow_y=150, snow="snow_block"),
+ bio("grassland", "Grassland", G, DI, S, dict(rough=.2, river=.9), [oak(.028), rock_("stone", .006, "mossy_stone"), bush("oak_leaves", .02)], patch("tall_grass", .55) + P(tall_grass=.22, wild_wheat=.03, berry_bush=.012, daisy=.03, wildflower=.03) + patch("poppy", .05) + patch("bluebell", .05) + patch("lavender", .06) + patch("clover", .08) + pads(.05), "Good ground for a town.", falls=1),
+ bio("temperate_forest", "Temperate Forest", G, DI, S, dict(rough=.4, river=.9), [oak(.175), birch(.09), log_("oak", .03, "moss_block"), rock_("mossy_stone", .02, "stone"), bush("oak_leaves", .06)], patch("tall_grass", .30) + P(tall_grass=.07, fern=.10, berry_bush=.03, brown_mushroom=.012) + patch("bluebell", .07) + patch("lavender", .06) + patch("clover", .05) + pads(.08), "Every tree here planted itself."),
+ bio("taiga", "Taiga", "cold_grass", DI, "granite", dict(rough=.5, river=.8), [spruce(.30), pine(.05), log_("spruce", .03, "moss_block"), rock_("granite", .03, "mossy_stone")], P(fern=.12, berry_bush=.04, red_mushroom=.012, brown_mushroom=.01, tall_grass=.05) + patch("clover", .03), "Quiet enough to hear snow land.", snow_y=150, snow="snow_block"),
  bio("tundra", "Tundra", "snow_block", DI, "slate", dict(rough=.25, river=.6), [spruce(.01), rock_("slate", .012, "snow_block")], P(dead_bush=.02, snow_grass=.16, pebbles=.02), "Flat, white and honest."),
  bio("ice_cap", "Ice Cap", "snow_block", "packed_snow", "ice", dict(rough=.35, crack=.6, spire=.10), [T("icespike", "blue_ice", "packed_snow", .003)], (), "The top of the world. Or the bottom.", crack_fill="blue_ice"),
  bio("desert", "Desert", "sand", "sand", "sandstone", dict(rough=.15, dune=1), [T("cactus", "cactus", None, .025), T("dead", "acacia_log", None, .003), rock_("sandstone", .004)], P(dead_bush=.02, dry_grass=.02, agave=.006), "The sand keeps nothing it is given.", strata=SAND, arches=.02),
- bio("savanna", "Savanna", "savanna_grass", DI, "red_sandstone", dict(rough=.2, river=.5, mesa=.12), [aca(.07), bush("acacia_leaves", .03, "acacia_log"), rock_("red_sandstone", .01)], P(dry_grass=.4, tall_grass=.05, wild_wheat=.02, berry_bush=.01), "Everything here can see everything else."),
- bio("rainforest", "Rainforest", "jungle_grass", DI, "limestone", dict(rough=.55, river=1), [jungle(.16), palm(.12), rub(.13), oak(.12), bush("palm_leaves", .15, "palm_log"), log_("rubber", .02, "moss_block")], P(fern=.12, big_fern=.12, tall_grass=.10, berry_bush=.02, orchid=.03, brown_mushroom=.01) + pads(.3), "Green above, green below, and very loud."),
- bio("wetland", "Wetland", "mud", "clay", S, dict(rough=.04, river=1.6), [cypress(.05), oak(.08), log_("oak", .02, "moss_block")], tall("reeds", .16, 2, clump=True) + tall("cattail", .08, clump=True) + P(tall_grass=.2, fern=.06) + pads(.5), "Half land, half water, undecided."),
- bio("mountains", "Mountains", G, DI, S, dict(rough=.8, alp=1), [spruce(.12), rock_("stone", .02)], patch("tall_grass", .45) + P(tall_grass=.14, daisy=.03, fern=.02) + patch("lavender", .07) + patch("poppy", .03) + patch("clover", .05), "Up here you can almost see the station.", rock_y=146, snow_y=172, snow="snow_block"),
+ bio("savanna", "Savanna", "savanna_grass", DI, "red_sandstone", dict(rough=.2, river=.5, mesa=.12), [aca(.045), baobab(.005), bush("acacia_leaves", .03, "acacia_log"), rock_("red_sandstone", .01)], P(dry_grass=.4, tall_grass=.05, wild_wheat=.02, berry_bush=.01), "Everything here can see everything else."),
+ bio("rainforest", "Rainforest", "jungle_grass", DI, "limestone", dict(rough=.55, river=1), [jungle(.10), palm(.09), rub(.08), oak(.05), bush("palm_leaves", .15, "palm_log"), log_("rubber", .02, "moss_block")], P(fern=.12, big_fern=.12, tall_grass=.10, berry_bush=.02, orchid=.03, brown_mushroom=.01) + pads(.3), "Green above, green below, and very loud."),
+ bio("wetland", "Wetland", "mud", "clay", S, dict(rough=.04, river=1.6), [cypress(.03), willow(.06), oak(.02), log_("oak", .02, "moss_block")], tall("reeds", .16, 2, clump=True) + tall("cattail", .08, clump=True) + P(tall_grass=.2, fern=.06) + pads(.5), "Half land, half water, undecided."),
+ bio("mountains", "Mountains", G, DI, S, dict(rough=.8, alp=1), [spruce(.10), pine(.03), rock_("stone", .02)], patch("tall_grass", .45) + P(tall_grass=.14, daisy=.03, fern=.02) + patch("lavender", .07) + patch("poppy", .03) + patch("clover", .05), "Up here you can almost see the station.", rock_y=146, snow_y=172, snow="snow_block"),
  bio("red_outback", "Red Outback", "red_sand", "red_sand", "red_rock", dict(rough=.25, mesa=.3, dune=.3), [aca(.02), rock_("red_rock", .008), bush("acacia_leaves", .02, "acacia_log")], P(dead_bush=.04, dry_grass=.14), "Red earth, wide sky, long shadows."),
- bio("cherry_grove", "Cherry Grove", G, DI, "granite", dict(rough=.6, river=.9, step=.3), [cherry(.24), oak(.03), bush("cherry_leaves", .03, "cherry_log"), rock_("granite", .02, "mossy_stone")], P(cherry_petals=.35, tall_grass=.1, tulip=.03, daisy=.02) + pads(.2), "Spring decided to stay."),
- bio("autumn_forest", "Autumn Forest", "autumn_grass", DI, "slate", dict(rough=.45, river=.9), [maple(.34), birch(.06), oak(.05), log_("maple", .03, "moss_block"), rock_("slate", .015, "mossy_stone")], P(fallen_leaves=.35, fern=.05, red_mushroom=.012, brown_mushroom=.015, berry_bush=.03) + pads(.05), "The whole hill is on fire, and nothing burns."),
- bio("redwood_forest", "Redwood Forest", "forest_floor", DI, "granite", dict(rough=.6, river=.8), [redwood(.17), spruce(.05), log_("redwood", .04, "moss_block"), rock_("mossy_stone", .03)], P(big_fern=.18, fern=.16, brown_mushroom=.02), "They were tall before anyone could count."),
- bio("karst_forest", "Karst Forest", "jungle_grass", DI, "limestone", dict(rough=.3, river=1, karst=1), [bamboo(.16), oak(.10), cherry(.02), bush("bamboo_leaves", .05, "bamboo_log")], P(fern=.14, tall_grass=.12, orchid=.03) + pads(.35), "Someone stood the mountains on end."),
+ bio("cherry_grove", "Cherry Grove", G, DI, "granite", dict(rough=.6, river=.9, step=.3), [cherry(.15), oak(.02), bush("cherry_leaves", .03, "cherry_log"), rock_("granite", .02, "mossy_stone")], P(cherry_petals=.35, tall_grass=.1, tulip=.03, daisy=.02) + pads(.2), "Spring decided to stay."),
+ bio("autumn_forest", "Autumn Forest", "autumn_grass", DI, "slate", dict(rough=.45, river=.9), [maple(.14), birch(.05), oak(.03), log_("maple", .03, "moss_block"), rock_("slate", .015, "mossy_stone")], P(fallen_leaves=.35, fern=.05, red_mushroom=.012, brown_mushroom=.015, berry_bush=.03) + pads(.05), "The whole hill is on fire, and nothing burns."),
+ bio("redwood_forest", "Redwood Forest", "forest_floor", DI, "granite", dict(rough=.6, river=.8), [redwood(.15), spruce(.05), log_("redwood", .04, "moss_block"), rock_("mossy_stone", .03)], P(big_fern=.18, fern=.16, brown_mushroom=.02), "They were tall before anyone could count."),
+ bio("karst_forest", "Karst Forest", "jungle_grass", DI, "limestone", dict(rough=.3, river=1, karst=1), [bamboo(.16), oak(.03), pine(.05), cherry(.02), bush("bamboo_leaves", .05, "bamboo_log")], P(fern=.14, tall_grass=.12, orchid=.03) + pads(.35), "Someone stood the mountains on end."),
  bio("canyonlands", "Canyonlands", "red_sand", "orange_claystone", "red_claystone", dict(rough=.25, mesa=.8, canyon=1), [T("hoodoo", "red_claystone", "cream_claystone", .02), T("cactus", "cactus", None, .012), bush("cypress_leaves", .01, "cypress_log")], P(dead_bush=.03, dry_grass=.06, agave=.01), "A river had a very long time and nothing else to do.", strata=CLAY, arches=.16),
- bio("mangrove", "Mangrove", "mud", "mud", S, dict(rough=.03, river=1.8), [mangrove(.3)], P(fern=.08) + tall("reeds", .08, 2, clump=True) + pads(.2), "The trees went for a walk and stopped halfway."),
- bio("flower_meadow", "Flower Meadow", G, DI, S, dict(rough=.25, river=.7), [oak(.01), bush("cherry_leaves", .01, "cherry_log")], patch("lavender", .11) + patch("poppy", .09) + patch("tulip", .08) + patch("bluebell", .07) + patch("sunflower", .02) + patch("tall_grass", .4) + P(daisy=.03, tall_grass=.12), "Somebody spilled every colour at once."),
+ bio("mangrove", "Mangrove", "mud", "mud", S, dict(rough=.03, river=1.8), [mangrove(.2)], P(fern=.08) + tall("reeds", .08, 2, clump=True) + pads(.2), "The trees went for a walk and stopped halfway."),
+ bio("flower_meadow", "Flower Meadow", G, DI, S, dict(rough=.25, river=.7), [oak(.007), willow(.004), bush("cherry_leaves", .01, "cherry_log")], patch("lavender", .11) + patch("poppy", .09) + patch("tulip", .08) + patch("bluebell", .07) + patch("sunflower", .02) + patch("tall_grass", .4) + P(daisy=.03, tall_grass=.12), "Somebody spilled every colour at once."),
  bio("basalt_coast", "Basalt Coast", "basalt", "basalt", "basalt", dict(rough=.15, hex=1), [bush("oak_leaves", .01, "oak_log")], P(fern=.04, tall_grass=.03), "Somebody very large was paving a road.", "#46505a"),
  bio("volcanic", "Volcanic Land", "black_sand", "basalt", "basalt", dict(rough=.4, volcano=1, hex=.4, crack=.35), [T("dead", "spruce_log", None, .01), rock_("basalt", .03, "obsidian")], P(ember_vent=.01, dead_bush=.02, fern=.03), "The ground is still making up its mind.", lava="magma_rock", crack_fill="magma_rock"),
  bio("kelp_forest", "Kelp Forest", "gravel", "sand", S, dict(rough=.5, step=.3), [rock_("mossy_stone", .05), T("fanpile", "orange_coral", None, .01)], tall("kelp", .28, 24, "kelp_tip", clump=True) + P(sea_grass=.12, seaweed=.06, anemone=.02), "A forest that sways to somebody else's wind.", sea=True),
  bio("steppe", "Steppe", "steppe_grass", DI, S, dict(rough=.22, river=.4), [bush("acacia_leaves", .004, "acacia_log"), rock_("stone", .005)], P(dry_grass=.42, lavender=.02, wild_wheat=.02), "Wind, grass, and more wind."),
- bio("scrubland", "Scrubland", "coarse_dirt", DI, "limestone", dict(rough=.45, river=.6), [cypress(.05), bush("cypress_leaves", .10, "cypress_log"), oak(.03), rock_("limestone", .03)], P(dry_grass=.14, lavender=.05, agave=.02, poppy=.02, tall_grass=.05), "It smells of thyme and warm stone."),
+ bio("scrubland", "Scrubland", "coarse_dirt", DI, "limestone", dict(rough=.45, river=.6), [cypress(.05), pine(.03), bush("cypress_leaves", .10, "cypress_log"), oak(.01), rock_("limestone", .03)], P(dry_grass=.14, lavender=.05, agave=.02, poppy=.02, tall_grass=.05), "It smells of thyme and warm stone."),
  bio("frozen_sea", "Frozen Sea", "gravel", "gravel", S, .3, [T("berg", "blue_ice", "packed_snow", .008)], P(seaweed=.04, anemone=.02), "The sea here creaks like an old house.", sea=True, floes=True),
  bio("oasis", "Oasis", "jungle_grass", "sand", "sandstone", dict(rough=.05, river=2), [palm(.22), bush("palm_leaves", .06, "palm_log")], P(tall_grass=.16, fern=.08, orchid=.02) + tall("reeds", .1, 2, clump=True) + pads(.3), "Proof that the desert is hiding something."),
  bio("salt_flat", "Salt Flat", "salt_block", "salt_block", "limestone", dict(rough=.02), [rock_("salt_block", .002)], (), "The sky, twice."),
@@ -355,19 +358,19 @@ oruna = [
  bio("shallow_sea", "Shallow Sea", "salt_block", "salt_block", VS, dict(rough=.3, step=.3), [coral("glow_coral", "purple_coral", .03), T("fanpile", "ember_coral", None, .015)], P(sea_lantern_weed=.10, violet_fan=.06, sea_grass=.10) + tall("glow_kelp", .04, 8, "glow_kelp_tip", clump=True), "Warm, teal and glowing from below.", sea=True),
  bio("teal_deep", "Teal Deep", OS, OS, "deep_violet", dict(rough=.7, crack=.6, hex=.3), [T("vent", "hexstone", "magma_rock", .006), T("shards", "azure_crystal", "amethyst_crystal", .008)], P(sea_lantern_weed=.03, violet_fan=.03) + tall("glow_kelp", .03, 14, "glow_kelp_tip", clump=True), "The light goes further down than it should.", sea=True, crack_fill="azure_crystal"),
  bio("salt_shore", "Salt Shore", "salt_block", "salt_block", "pale_rock", .08, [T("hoodoo", "pale_rock", "salt_block", .005)], tall("glass_reed", .06, 2, clump=True), "It crunches like snow. It is not snow."),
- bio("amber_plains", "Amber Plains", "amber_turf", OS, "ochre_rock", dict(rough=.25, river=.6, mesa=.35), [gl(.03), puff(.02), rock_("ochre_rock", .01, "rust_rock")], patch("amber_grass", .5) + P(amber_grass=.24, ember_bush=.02, lantern_flower=.015) + patch("star_bloom", .03) + patch("ember_moss", .04), "The grass is the colour of a sunset, all day.", arches=.05, strata=MESA),
- bio("goldleaf_forest", "Goldleaf Forest", "goldleaf_turf", OS, "ochre_rock", dict(rough=.45, river=.7), [gl(.36), dusk(.05), log_("goldleaf", .02, "sky_turf"), rock_("ochre_rock", .02)], patch("amber_grass", .4) + P(amber_grass=.14, ember_bush=.04, lantern_flower=.03, coil_fern=.05), "It never stops being autumn."),
+ bio("amber_plains", "Amber Plains", "amber_turf", OS, "ochre_rock", dict(rough=.25, river=.6, mesa=.35), [gl(.022), puff(.015), rock_("ochre_rock", .01, "rust_rock")], patch("amber_grass", .5) + P(amber_grass=.24, ember_bush=.02, lantern_flower=.015) + patch("star_bloom", .03) + patch("ember_moss", .04), "The grass is the colour of a sunset, all day.", arches=.05, strata=MESA),
+ bio("goldleaf_forest", "Goldleaf Forest", "goldleaf_turf", OS, "ochre_rock", dict(rough=.45, river=.7), [gl(.155), dusk(.03), log_("goldleaf", .02, "sky_turf"), rock_("ochre_rock", .02)], patch("amber_grass", .4) + P(amber_grass=.14, ember_bush=.04, lantern_flower=.03, coil_fern=.05), "It never stops being autumn."),
  bio("violet_highlands", "Violet Highlands", VS, VS, VS, dict(rough=.8, alp=1, spire=.15), [dusk(.05), T("shards", "amethyst_crystal", None, .006)], P(ribbon_grass=.12, lantern_flower=.02, crystal_cluster=.01), "Two moons, and nothing between you and them.", snow_y=196, snow="salt_block"),
  bio("crystal_fields", "Crystal Fields", "deep_violet", VS, VS, dict(rough=.45, spire=.3, canyon=.3), [T("crystal", "lumite_crystal", "amethyst_crystal", .05), T("shards", "amethyst_crystal", "azure_crystal", .10)], P(lantern_flower=.03, crystal_cluster=.10, ribbon_grass=.08), "They hum when you walk past."),
  bio("rust_desert", "Rust Desert", "red_sand", "red_sand", "rust_rock", dict(rough=.2, dune=1, mesa=.25), [T("dead", "duskwood_log", None, .004), rock_("rust_rock", .006, "plum_rock")], P(dead_bush=.02, ember_vent=.003), "Dry since before anyone could be thirsty.", strata=MESA, arches=.10),
  bio("domelands", "Domelands", "amber_turf", OS, "plum_rock", dict(rough=.15), [puff(.015)], P(ember_bush=.01, coil_fern=.10, amber_grass=.10), "Perfectly round. Nobody knows why.", features=[dict(kind="dome", block="dome_shell", radius=[25, 70])], strata=["plum_rock"]),
  bio("pale_cap", "Pale Cap", "packed_snow", "ice", "rime_rock", dict(rough=.4, spire=.25, crack=.4), [T("shards", "frost_crystal", "azure_crystal", .01)], P(frost_bloom=.02), "Cold air, lilac light.", crack_fill="blue_ice"),
  bio("mesa_lands", "Mesa Lands", "red_sand", "rust_rock", "rust_rock", dict(rough=.2, mesa=1, canyon=.5), [T("hoodoo", "rust_rock", "pale_rock", .015), puff(.012), T("dead", "duskwood_log", None, .003)], P(dead_bush=.03, ember_moss=.05, coil_fern=.02), "Whole countries, one shelf above the next.", strata=MESA, arches=.22),
- bio("bloom_thicket", "Bloom Thicket", "bloom_turf", OS, "plum_rock", dict(rough=.4, river=.8, mesa=.2), [puff(.22), dusk(.05), bush("duskwood_leaves", .05, "duskwood_log")], P(ribbon_grass=.2, dusk_petals=.22, lantern_flower=.03, star_bloom=.02), "Purple, box-shaped and very pleased with itself."),
+ bio("bloom_thicket", "Bloom Thicket", "bloom_turf", OS, "plum_rock", dict(rough=.4, river=.8, mesa=.2), [puff(.15), dusk(.03), bush("duskwood_leaves", .05, "duskwood_log")], P(ribbon_grass=.2, dusk_petals=.22, lantern_flower=.03, star_bloom=.02), "Purple, box-shaped and very pleased with itself."),
  bio("glow_marsh", "Glow Marsh", "marsh_turf", OS, "hexstone", dict(rough=.06, river=2), [cap(.10), cap(.05), bush("glowcap_leaves", .03, "glowcap_log")], P(glow_moss=.12, glow_shroom=.08) + tall("glass_reed", .10, 2, clump=True) + tall("bulb_stem", .05, 3, "bulb_flower", clump=True) + pads(.25), "Nobody here needs a torch."),
  bio("sky_isles", "Sky Isles", "sky_turf", OS, "pale_rock", dict(rough=.4, karst=.35), [gl(.06), puff(.05), rock_("pale_rock", .01)], P(sky_grass=.35, star_bloom=.03, lantern_flower=.03), "The ground forgot to come down.", isles=.62, arches=.10),
  bio("hex_barrens", "Hex Barrens", "hexstone", "hexstone", "hexstone", dict(rough=.3, hex=1, crack=.5), [T("shards", "amber_crystal", None, .008), T("spire", "hexstone", None, .003)], P(ember_vent=.01, crystal_cluster=.01), "Every stone has six sides. All of them.", crack_fill="amber_crystal"),
- bio("crimson_grove", "Crimson Grove", "crimson_turf", OS, "rust_rock", dict(rough=.35, river=.9, step=.5), [crimson(.16), log_("crimson", .02, None), rock_("rust_rock", .02, "plum_rock")], P(coil_fern=.22, ember_bush=.03, amber_grass=.10, ember_moss=.10), "Red roofs with nobody under them."),
+ bio("crimson_grove", "Crimson Grove", "crimson_turf", OS, "rust_rock", dict(rough=.35, river=.9, step=.5), [crimson(.12), log_("crimson", .02, None), rock_("rust_rock", .02, "plum_rock")], P(coil_fern=.22, ember_bush=.03, amber_grass=.10, ember_moss=.10), "Red roofs with nobody under them."),
  bio("glow_reef", "Glow Reef", "salt_block", "salt_block", "hexstone", dict(rough=.4, step=.5), [coral("glow_coral", "purple_coral", .12), coral("ember_coral", "coral_block", .07), T("tubes", "purple_coral", "glow_coral", .08), T("fanpile", "glow_coral", None, .04)], P(violet_fan=.2, sea_lantern_weed=.10, anemone=.06) + tall("glow_kelp", .06, 10, "glow_kelp_tip", clump=True), "At night it is brighter than the moons.", sea=True, heads=["glow_coral", "purple_coral", "ember_coral", "blue_coral"])]
 oruna += [ # these have no place on the map picture, the named regions bring them
  bio("obsidian_highlands", "Obsidian Highlands", "basalt", "basalt", "basalt", dict(rough=.7, mesa=.8, hex=.4), [rock_("obsidian", .03, "basalt"), T("shards", "amethyst_crystal", None, .006)], P(ember_vent=.006, coil_fern=.02), "Black glass, all the way up.", "#2c2733", strata=["basalt", "basalt", "obsidian", "basalt", "hexstone"]),
@@ -375,14 +378,14 @@ oruna += [ # these have no place on the map picture, the named regions bring the
  bio("sulfur_basin", "Sulfur Basin", "sulfur_block", "ochre_rock", "ochre_rock", dict(rough=.2, crack=.3, step=.5), [T("hoodoo", "ochre_rock", "sulfur_block", .02)], P(ember_vent=.03, ember_moss=.05), "Yellow, steaming and proud of the smell.", "#cfb648", crack_fill="magma_rock"),
  bio("redstone_mountains", "Redstone Mountains", "rust_rock", "rust_rock", "rust_rock", dict(rough=.8, alp=.9, step=.4), [puff(.01), rock_("plum_rock", .02)], P(coil_fern=.06, ember_moss=.05), "Rust, piled up to the clouds.", "#8f3f2a", strata=MESA),
  bio("copper_highlands", "Copper Highlands", "verdigris", "copper_rock", "copper_rock", dict(rough=.7, alp=.4, step=.8), [T("spire", "copper_rock", "verdigris", .004), gl(.02)], P(sky_grass=.10, amber_grass=.06), "The hills have gone green at the edges.", "#8fa07a", strata=["copper_rock", "copper_rock", "verdigris", "rust_rock", "copper_rock"]),
- bio("pale_forest", "Pale Forest", "salt_block", OS, "pale_rock", dict(rough=.35, river=.8), [T("birch", "glowcap_log", "pale_leaves", .32), T("maple", "glowcap_log", "pale_leaves", .10)], P(frost_bloom=.02, sky_grass=.05, lantern_flower=.03), "White trunks, and somebody whispering.", "#e9dff0"),
+ bio("pale_forest", "Pale Forest", "salt_block", OS, "pale_rock", dict(rough=.35, river=.8), [T("birch", "glowcap_log", "pale_leaves", .20), T("maple", "glowcap_log", "pale_leaves", .05), coil("glowcap", "pale", .03)], P(frost_bloom=.02, sky_grass=.05, lantern_flower=.03), "White trunks, and somebody whispering.", "#e9dff0"),
  bio("ember_fields", "Ember Fields", "lava_crust", "hexstone", "hexstone", dict(rough=.25, crack=1, volcano=.7), [T("dead", "duskwood_log", None, .01), rock_("basalt", .02)], P(ember_vent=.05, ember_moss=.12, ember_bush=.02), "Warm underfoot. Then warmer.", "#8a3a22", crack_fill="magma_rock", lava="magma_rock"),
  bio("mushroom_forest", "Mushroom Forest", "blue_moss_turf", OS, "hexstone", dict(rough=.4, river=1.2), [cap(.12), T("mushroom", "duskwood_log", "glowcap_leaves", .08), bush("glowcap_leaves", .03, "glowcap_log")], P(glow_shroom=.12, glow_moss=.10, lantern_flower=.04) + pads(.2), "You are the small thing here.", "#2f7fa0"),
- bio("glassleaf_wood", "Glassleaf Wood", "goldleaf_turf", OS, "pale_rock", dict(rough=.4, river=.8), [T("maple", "glowcap_log", "glassleaf_leaves", .2), T("birch", "glowcap_log", "glassleaf_leaves", .1)], P(crystal_cluster=.03, amber_grass=.12), "The wind sounds like somebody washing up.", "#9fe8f0"),
- bio("purple_swamp", "Purple Swamp", "marsh_turf", "mud", "plum_rock", dict(rough=.04, river=2), [T("mangrove", "duskwood_log", "duskwood_leaves", .22)], P(ribbon_grass=.1, glow_shroom=.02) + tall("glass_reed", .10, 2, clump=True) + pads(.35), "Roots like fingers, water like wine.", "#5a3f78"),
- bio("lantern_meadow", "Lantern Meadow", "amber_turf", OS, "ochre_rock", dict(rough=.2, river=.6), [puff(.006)], P(lantern_flower=.16, star_bloom=.14, amber_grass=.14) + tall("bulb_stem", .05, 3, "bulb_flower", clump=True), "Someone left all the lights on.", "#ffd87a"),
- bio("blue_moss", "Blue Moss", "blue_moss_turf", OS, "hexstone", dict(rough=.5, karst=.25, river=.7), [rock_("hexstone", .03, "blue_moss_turf"), T("oak", "glowcap_log", "glassleaf_leaves", .02)], P(sky_grass=.2, glow_moss=.05), "Soft, blue and a little too quiet.", "#3f6fa8"),
- bio("blackwood", "Blackwood", "bloom_turf", OS, "plum_rock", dict(rough=.45, river=.6), [T("jungle", "duskwood_log", "black_leaves", .16), T("oak", "duskwood_log", "black_leaves", .16)], P(glow_shroom=.04, coil_fern=.08, dusk_petals=.06), "Dark at noon.", "#2f2646"),
+ bio("glassleaf_wood", "Glassleaf Wood", "goldleaf_turf", OS, "pale_rock", dict(rough=.4, river=.8), [T("maple", "glowcap_log", "glassleaf_leaves", .13), T("birch", "glowcap_log", "glassleaf_leaves", .08)], P(crystal_cluster=.03, amber_grass=.12), "The wind sounds like somebody washing up.", "#9fe8f0"),
+ bio("purple_swamp", "Purple Swamp", "marsh_turf", "mud", "plum_rock", dict(rough=.04, river=2), [T("mangrove", "duskwood_log", "duskwood_leaves", .14), T("willow", "duskwood_log", "duskwood_leaves", .05)], P(ribbon_grass=.1, glow_shroom=.02) + tall("glass_reed", .10, 2, clump=True) + pads(.35), "Roots like fingers, water like wine.", "#5a3f78"),
+ bio("lantern_meadow", "Lantern Meadow", "amber_turf", OS, "ochre_rock", dict(rough=.2, river=.6), [puff(.006), coil("goldleaf", "goldleaf", .012)], P(lantern_flower=.16, star_bloom=.14, amber_grass=.14) + tall("bulb_stem", .05, 3, "bulb_flower", clump=True), "Someone left all the lights on.", "#ffd87a"),
+ bio("blue_moss", "Blue Moss", "blue_moss_turf", OS, "hexstone", dict(rough=.5, karst=.25, river=.7), [rock_("hexstone", .03, "blue_moss_turf"), coil("glowcap", "glassleaf", .035), T("oak", "glowcap_log", "glassleaf_leaves", .01)], P(sky_grass=.2, glow_moss=.05), "Soft, blue and a little too quiet.", "#3f6fa8"),
+ bio("blackwood", "Blackwood", "bloom_turf", OS, "plum_rock", dict(rough=.45, river=.6), [T("jungle", "duskwood_log", "black_leaves", .10), T("oak", "duskwood_log", "black_leaves", .07)], P(glow_shroom=.04, coil_fern=.08, dusk_petals=.06), "Dark at noon.", "#2f2646"),
  bio("petrified_forest", "Petrified Forest", "red_sand", "ochre_rock", "ochre_rock", dict(rough=.25, mesa=.3), [T("dead", "petrified_log", None, .09), T("log", "petrified_log", None, .05), T("hoodoo", "pale_rock", "ochre_rock", .006)], P(dead_bush=.03, crystal_cluster=.01), "It was a forest. It is still standing.", "#a08a78", strata=MESA)]
 def planet(**k): return k
 PL = [
@@ -438,7 +441,7 @@ PL = [
   ores=[o("frostglass_ore", 6, 200, 7, 12), o("ice_copper_ore", 6, 200, 10, 12), o("ice_silver_ore", 6, 200, 8, 10), o("ice_sapphire_ore", 4, 140, 6, 7), o("rime_rock", 20, 150, 40, 2), o("clear_ice", 30, 150, 24, 1.5), o("frost_crystal", 20, 120, 5, .8)], tagline="The frozen moon.", strengths=["Only source of frostglass, for coolant"], challenges=["No air"], discover_text="Mirel. Small, bright and very cold."),
  planet(id="meridian", name="Meridian Station", kind="station", parent=None, width=256, depth=256, gravity=1.0, breathable=True, day_minutes=20,
   sky=dict(day="#05060a", horizon="#0a0c14", sunset="#0a0c14", night="#020308"), fog="#0a0c14", water_color="#2b62ae", liquid=None, height_map=None, biome_map=None, biomes=[], ores=[],
-  tagline="Neutral ground between worlds.", rules=["No building or claiming", "No fighting", "Home of the Exchange"], discover_text="Meridian Station. The lights are on. Nobody is home.")]
+  tagline="Neutral ground between worlds.", rules=["No building or claiming", "No fighting", "Home of the Exchange"], discover_text="Meridian Station. The lights were on before anyone came.")]
 # --- planet scale: Jose wants planets about 100,000 blocks across, so about 314,000 around ---
 SIZE = dict(earth=(315392, 157696), oruna=(315392, 157696), luna=(78848, 39424), ashka=(78848, 39424), mirel=(53248, 26624), meridian=(256, 256))
 # smaller pockets of other biomes inside each large region, so a walk always has something new
@@ -478,7 +481,8 @@ CAVES = dict(
  ashka=[cave(.25, "lava_crust", None, P(ember_vent=.08), P(stalactite=.08)), cave(.18, None, None, P(crystal_cluster=.16)), cave(.12, "sulfur_block", None, P(ember_vent=.05), P(stalactite=.05))],
  mirel=[cave(.32, "packed_snow", None, P(frost_bloom=.06), tall("icicle", .22, 2)), cave(.20, None, None, P(crystal_cluster=.10, frost_bloom=.06), P(icicle=.10)), cave(.14, "blue_moss_turf", None, P(glow_shroom=.12, glow_moss=.12), P(icicle=.06), 0, 60)])
 GROUND = dict(earth=dict(deep="slate", gravel="gravel", clay="clay", cave_pool="magma_rock"), oruna=dict(deep="deep_violet", gravel="salt_block", clay="oruna_soil", cave_pool="magma_rock"), luna=dict(deep="moon_basalt"), ashka=dict(deep="basalt", cave_pool="magma_rock", pool_y=30), mirel=dict(deep="rime_rock", cave_pool="clear_ice", pool_y=24))
-import wonders
+import wonders, hidden
+HIDDEN = hidden.hidden()
 library.caves(CAVES, cave, P, tall)
 library.spread(PL, o, T)
 # Rocks with ore in them lie about on every world, so the first ore can be seen from afar.
@@ -489,7 +493,7 @@ for p in PL:
 for p in PL:
     p["width"], p["depth"] = SIZE[p["id"]]
     for q in p["biomes"]: q["patches"] = [dict(biome=x, share=y, size_blocks=z) for x, y, z in PATCH.get(q["id"], [])]
-    if p["biomes"]: p.update(scatter=SCATTER[p["id"]], caves=CAVES[p["id"]], ground=GROUND[p["id"]])
+    if p["biomes"]: p.update(hidden=HIDDEN[p["id"]], hidden_words=hidden.WORDS[p["id"]], scatter=SCATTER[p["id"]], caves=CAVES[p["id"]], ground=GROUND[p["id"]])
 PLACES = wonders.place(PL, OUT)
 b("cactus", "Cactus", "#4f9a4a", "leaves", .5)
 
@@ -504,58 +508,60 @@ MORE = dict(cow=["flower_meadow", "steppe"], horse=["steppe", "savanna"], sheep=
  brown_bear=["redwood_forest", "autumn_forest"], goat=["scrubland", "canyonlands", "volcanic"], camel=["oasis", "salt_flat"], parrot=["karst_forest", "mangrove", "oasis"], jaguar=["karst_forest"], frog=["mangrove"], duck=["oasis", "cherry_grove"], salmon=["kelp_forest", "sea_shelf", "frozen_sea"], dolphin=["sea_shelf"], sea_turtle=["sea_shelf"], clownfish=["sea_shelf"], penguin=["frozen_sea"], tuna=["ocean"],
  amber_deer=["lantern_meadow", "pale_forest", "glassleaf_wood"], lilac_sheep=["bloom_thicket", "lantern_meadow", "blue_moss"], shale_boar=["crimson_grove", "blackwood", "petrified_forest"], crest_hen=["crimson_grove", "sky_isles"], glass_fox=["glass_desert", "glassleaf_wood"], shale_goat=["mesa_lands", "hex_barrens", "redstone_mountains", "copper_highlands", "obsidian_highlands"], dune_camel=["mesa_lands", "glass_desert"], lantern_salmon=["glow_reef"], sail_ray=["glow_reef"], glass_crab=["sulfur_basin"])
 def a(id, name, pl, biomes, *r_, **k): a_(id, name, pl, biomes + [x for x in MORE.get(id, []) if x not in biomes], *r_, **k)
-M = lambda n=2: D(("raw_meat", n, 1.0)); ML = lambda n=2: D(("raw_meat", n, 1.0), ("leather", 1, .7)); F = D(("raw_fish", 1, 1.0))
+# Every animal leaves what fits it: one meat of its own, and at most two things more. Items: creatures.py.
+def M(meat, n=2, *more): return D((meat, n, 1.0), *more)
+HIDE, FEATHER, SCALE = ("leather", 1, .7), ("feather", 1, 1.0), ("fish_scale", 1, .6); F = D(("raw_fish", 1, 1.0), ("fish_scale", 1, .4))
 q = "quadruped"
-a("cow", "Cow", "earth", ["grassland"], [.9, 1.4, 1.6], "#5a3d2b", "#f2efe8", q, 1.6, 10, ML(3), prio=1)
-a("sheep", "Sheep", "earth", ["grassland"], [.8, 1.1, 1.3], "#efece4", "#4a4038", q, 1.6, 8, D(("wool", 2, 1.0), ("raw_meat", 1, 1.0)), prio=1)
-a("pig", "Pig", "earth", ["temperate_forest"], [.8, .9, 1.3], "#eba7a4", "#d98682", q, 1.7, 8, M(), prio=1)
-a("chicken", "Chicken", "earth", ["temperate_forest"], [.4, .7, .5], "#f7f5ef", "#d8343a", "bird", 1.6, 4, M(1), prio=1)
-a("deer", "Deer", "earth", ["temperate_forest", "taiga"], [.7, 1.6, 1.5], "#a06a3c", "#f0e2cc", q, 3.4, 10, ML(), prio=1)
-a("horse", "Horse", "earth", ["grassland"], [.9, 1.8, 2.0], "#7a4a2a", "#2b1d14", q, 4.0, 15, D(("leather", 1, 1.0)))
-a("rabbit", "Rabbit", "earth", ["grassland"], [.3, .4, .5], "#b59a7a", "#ffffff", q, 3.2, 3, M(1))
-a("fox", "Fox", "earth", ["temperate_forest", "tundra"], [.5, .7, 1.0], "#d9702c", "#ffffff", q, 3.4, 6, [])
-a("wolf", "Wolf", "earth", ["taiga"], [.6, .9, 1.3], "#8c8f94", "#dcdde0", q, 3.4, 10, [])
-a("brown_bear", "Brown Bear", "earth", ["taiga"], [1.2, 1.5, 2.1], "#5e4029", "#7b583a", q, 2.6, 24, ML(3), flees=False)
-a("polar_bear", "Polar Bear", "earth", ["ice_cap"], [1.3, 1.5, 2.3], "#f4f3ea", "#d9d7ca", q, 2.6, 24, ML(3), flees=False)
-a("penguin", "Penguin", "earth", ["ice_cap"], [.4, .9, .4], "#23262e", "#ffffff", "biped", 1.2, 5, [], prio=1)
-a("reindeer", "Reindeer", "earth", ["tundra"], [.8, 1.6, 1.7], "#8b7460", "#e6ddd0", q, 3.0, 12, ML())
-a("camel", "Camel", "earth", ["desert"], [1.0, 2.2, 2.2], "#c99b5c", "#a37a43", q, 2.4, 16, ML(), prio=1)
-a("elephant", "Elephant", "earth", ["savanna"], [2.0, 3.0, 3.6], "#8d8b8c", "#f0ead8", q, 1.8, 50, [], prio=1, flees=False)
-a("giraffe", "Giraffe", "earth", ["savanna"], [1.1, 4.4, 2.2], "#dba850", "#7d4e24", q, 2.8, 22, [])
-a("lion", "Lion", "earth", ["savanna"], [.9, 1.2, 1.9], "#cf9a4e", "#7a4a20", q, 3.4, 18, [], flees=False)
-a("jaguar", "Jaguar", "earth", ["rainforest"], [.8, 1.0, 1.7], "#d99a3c", "#2b2016", q, 3.4, 16, [])
-a("parrot", "Parrot", "earth", ["rainforest"], [.3, .4, .5], "#d8343a", "#2f7be0", "bird", 3.0, 3, [], "air")
-a("frog", "Frog", "earth", ["wetland"], [.3, .3, .3], "#5fa04a", "#e6d85a", q, 1.6, 3, [])
-a("duck", "Duck", "earth", ["wetland"], [.4, .5, .6], "#3f7a4a", "#b9a68c", "bird", 1.8, 4, M(1))
-a("goat", "Mountain Goat", "earth", ["mountains"], [.7, 1.2, 1.3], "#eeeae0", "#6d6257", q, 3.0, 10, M())
-a("kangaroo", "Kangaroo", "earth", ["red_outback"], [.7, 1.6, 1.0], "#b5794a", "#e8cfae", "biped", 3.8, 10, M())
-a("crab", "Crab", "earth", ["beach"], [.5, .3, .4], "#e0593a", "#f4b08a", "crab", 1.2, 3, [])
-a("salmon", "Salmon", "earth", ["ocean"], [.2, .3, .7], "#e88a72", "#8a9aa8", "fish", 2.2, 3, F, "water", prio=1)
-a("tuna", "Tuna", "earth", ["deep_ocean"], [.4, .6, 1.5], "#3d5f86", "#d4dde4", "fish", 3.6, 8, D(("raw_fish", 3, 1.0)), "water")
+a("cow", "Cow", "earth", ["grassland"], [.9, 1.4, 1.6], "#5a3d2b", "#f2efe8", q, 1.6, 10, M("beef", 3, HIDE), prio=1)
+a("sheep", "Sheep", "earth", ["grassland"], [.8, 1.1, 1.3], "#efece4", "#4a4038", q, 1.6, 8, D(("wool", 2, 1.0), ("mutton", 1, 1.0)), prio=1)
+a("pig", "Pig", "earth", ["temperate_forest"], [.8, .9, 1.3], "#eba7a4", "#d98682", q, 1.7, 8, M("pork"), prio=1)
+a("chicken", "Chicken", "earth", ["temperate_forest"], [.4, .7, .5], "#f7f5ef", "#d8343a", "bird", 1.6, 4, M("poultry", 1, FEATHER), prio=1)
+a("deer", "Deer", "earth", ["temperate_forest", "taiga"], [.7, 1.6, 1.5], "#a06a3c", "#f0e2cc", q, 3.4, 10, M("venison", 2, HIDE, ("antler", 1, .5)), prio=1)
+a("horse", "Horse", "earth", ["grassland"], [.9, 1.8, 2.0], "#7a4a2a", "#2b1d14", q, 4.0, 15, D(("leather", 2, 1.0)))
+a("rabbit", "Rabbit", "earth", ["grassland"], [.3, .4, .5], "#b59a7a", "#ffffff", q, 3.2, 3, M("raw_meat", 1, ("pelt", 1, .4)))
+a("fox", "Fox", "earth", ["temperate_forest", "tundra"], [.5, .7, 1.0], "#d9702c", "#ffffff", q, 3.4, 6, D(("pelt", 1, 1.0)))
+a("wolf", "Wolf", "earth", ["taiga"], [.6, .9, 1.3], "#8c8f94", "#dcdde0", q, 3.4, 10, D(("pelt", 1, 1.0), ("fang", 1, .5)))
+a("brown_bear", "Brown Bear", "earth", ["taiga"], [1.2, 1.5, 2.1], "#5e4029", "#7b583a", q, 2.6, 24, M("raw_meat", 3, ("pelt", 2, 1.0)), flees=False)
+a("polar_bear", "Polar Bear", "earth", ["ice_cap"], [1.3, 1.5, 2.3], "#f4f3ea", "#d9d7ca", q, 2.6, 24, M("frost_meat", 3, ("frost_pelt", 2, 1.0)), flees=False)
+a("penguin", "Penguin", "earth", ["ice_cap"], [.4, .9, .4], "#23262e", "#ffffff", "biped", 1.2, 5, D(("feather", 2, 1.0)), prio=1)
+a("reindeer", "Reindeer", "earth", ["tundra"], [.8, 1.6, 1.7], "#8b7460", "#e6ddd0", q, 3.0, 12, M("venison", 2, ("frost_pelt", 1, .7), ("antler", 1, .5)))
+a("camel", "Camel", "earth", ["desert"], [1.0, 2.2, 2.2], "#c99b5c", "#a37a43", q, 2.4, 16, M("raw_meat", 2, HIDE), prio=1)
+a("elephant", "Elephant", "earth", ["savanna"], [2.0, 3.0, 3.6], "#8d8b8c", "#f0ead8", q, 1.8, 50, M("raw_meat", 6, ("leather", 4, 1.0)), prio=1, flees=False)
+a("giraffe", "Giraffe", "earth", ["savanna"], [1.1, 4.4, 2.2], "#dba850", "#7d4e24", q, 2.8, 22, M("raw_meat", 4, ("leather", 2, 1.0)))
+a("lion", "Lion", "earth", ["savanna"], [.9, 1.2, 1.9], "#cf9a4e", "#7a4a20", q, 3.4, 18, D(("pelt", 2, 1.0), ("fang", 1, .7)), flees=False)
+a("jaguar", "Jaguar", "earth", ["rainforest"], [.8, 1.0, 1.7], "#d99a3c", "#2b2016", q, 3.4, 16, D(("pelt", 1, 1.0), ("fang", 1, .7)))
+a("parrot", "Parrot", "earth", ["rainforest"], [.3, .4, .5], "#d8343a", "#2f7be0", "bird", 3.0, 3, D(("feather", 2, 1.0)), "air")
+a("frog", "Frog", "earth", ["wetland"], [.3, .3, .3], "#5fa04a", "#e6d85a", q, 1.6, 3, M("raw_meat", 1))
+a("duck", "Duck", "earth", ["wetland"], [.4, .5, .6], "#3f7a4a", "#b9a68c", "bird", 1.8, 4, M("poultry", 1, FEATHER))
+a("goat", "Mountain Goat", "earth", ["mountains"], [.7, 1.2, 1.3], "#eeeae0", "#6d6257", q, 3.0, 10, M("mutton", 2, ("horn", 1, .5)))
+a("kangaroo", "Kangaroo", "earth", ["red_outback"], [.7, 1.6, 1.0], "#b5794a", "#e8cfae", "biped", 3.8, 10, M("raw_meat", 2, HIDE))
+a("crab", "Crab", "earth", ["beach"], [.5, .3, .4], "#e0593a", "#f4b08a", "crab", 1.2, 3, M("crab_meat", 1, ("shell_plate", 1, .4)))
+a("salmon", "Salmon", "earth", ["ocean"], [.2, .3, .7], "#e88a72", "#8a9aa8", "fish", 2.2, 3, M("salmon_fillet", 1, SCALE), "water", prio=1)
+a("tuna", "Tuna", "earth", ["deep_ocean"], [.4, .6, 1.5], "#3d5f86", "#d4dde4", "fish", 3.6, 8, M("tuna_steak", 3, SCALE), "water")
 a("clownfish", "Clownfish", "earth", ["coral_reef"], [.15, .2, .3], "#ff7f2a", "#ffffff", "fish", 1.6, 2, F, "water")
-a("dolphin", "Dolphin", "earth", ["ocean"], [.6, .7, 2.0], "#7c93a8", "#dfe7ec", "shark", 4.2, 14, [], "water", flees=False)
-a("sea_turtle", "Sea Turtle", "earth", ["ocean", "coral_reef"], [1.0, .5, 1.1], "#5a7a4a", "#c9b87a", "turtle", 1.2, 14, [], "water")
-a("blue_whale", "Blue Whale", "earth", ["deep_ocean"], [3.2, 3.0, 14.0], "#4a6f92", "#a9bfd0", "shark", 1.6, 120, [], "water", flees=False)
-a("amber_deer", "Amber Deer", "oruna", ["amber_plains", "goldleaf_forest"], [.7, 1.8, 1.5], "#d99a56", "#7fe6e0", q, 3.8, 10, ML(), like="deer", prio=1)
-a("lilac_sheep", "Lilac Sheep", "oruna", ["amber_plains"], [.8, 1.1, 1.3], "#b79ae0", "#3d2b52", q, 1.6, 8, D(("lilac_wool", 2, 1.0), ("raw_meat", 1, 1.0)), like="sheep", prio=1)
-a("shale_boar", "Shale Boar", "oruna", ["goldleaf_forest"], [.9, 1.0, 1.4], "#5d4679", "#c65cff", q, 2.0, 12, M(3), like="pig", prio=1)
-a("crest_hen", "Crest Hen", "oruna", ["goldleaf_forest", "domelands"], [.4, .9, .5], "#9c2f45", "#ffcf4a", "bird", 1.8, 4, M(1), like="chicken", prio=1)
-a("glass_fox", "Glass Fox", "oruna", ["crystal_fields", "pale_cap"], [.5, .7, 1.0], "#d9c2ff", "#ffffff", q, 3.6, 6, [], like="fox")
-a("shale_goat", "Shale Goat", "oruna", ["violet_highlands"], [.7, 1.2, 1.3], "#5d4679", "#dfe8ee", q, 3.4, 10, M(), like="goat")
-a("dune_camel", "Dune Camel", "oruna", ["rust_desert"], [1.0, 2.4, 2.3], "#c4502a", "#f0dcc8", q, 2.8, 16, ML(), like="camel", prio=1)
-a("glass_crab", "Glass Crab", "oruna", ["salt_shore"], [.6, .4, .5], "#a8f0ea", "#f0dcc8", "crab", 1.2, 4, [], like="crab")
-a("lantern_salmon", "Lantern Salmon", "oruna", ["shallow_sea"], [.2, .3, .7], "#35b5ab", "#fff07a", "fish", 2.2, 3, F, "water", like="salmon", prio=1)
-a("sail_ray", "Sail Ray", "oruna", ["shallow_sea", "teal_deep"], [2.2, .3, 2.0], "#1c6f78", "#ff8a3a", "ray", 2.0, 14, [], "water", flees=False)
+a("dolphin", "Dolphin", "earth", ["ocean"], [.6, .7, 2.0], "#7c93a8", "#dfe7ec", "shark", 4.2, 14, D(("raw_fish", 1, 1.0)), "water", flees=False)
+a("sea_turtle", "Sea Turtle", "earth", ["ocean", "coral_reef"], [1.0, .5, 1.1], "#5a7a4a", "#c9b87a", "turtle", 1.2, 14, D(("shell_plate", 2, 1.0)), "water")
+a("blue_whale", "Blue Whale", "earth", ["deep_ocean"], [3.2, 3.0, 14.0], "#4a6f92", "#a9bfd0", "shark", 1.6, 120, D(("raw_fish", 8, 1.0), ("pearl", 1, 1.0)), "water", flees=False)
+a("amber_deer", "Amber Deer", "oruna", ["amber_plains", "goldleaf_forest"], [.7, 1.8, 1.5], "#d99a56", "#7fe6e0", q, 3.8, 10, M("venison", 2, HIDE, ("antler", 1, .5)), like="deer", prio=1)
+a("lilac_sheep", "Lilac Sheep", "oruna", ["amber_plains"], [.8, 1.1, 1.3], "#b79ae0", "#3d2b52", q, 1.6, 8, D(("lilac_wool", 2, 1.0), ("mutton", 1, 1.0)), like="sheep", prio=1)
+a("shale_boar", "Shale Boar", "oruna", ["goldleaf_forest"], [.9, 1.0, 1.4], "#5d4679", "#c65cff", q, 2.0, 12, M("pork", 3, ("tusk", 1, .7)), like="pig", prio=1)
+a("crest_hen", "Crest Hen", "oruna", ["goldleaf_forest", "domelands"], [.4, .9, .5], "#9c2f45", "#ffcf4a", "bird", 1.8, 4, M("poultry", 1, FEATHER), like="chicken", prio=1)
+a("glass_fox", "Glass Fox", "oruna", ["crystal_fields", "pale_cap"], [.5, .7, 1.0], "#d9c2ff", "#ffffff", q, 3.6, 6, D(("pelt", 1, 1.0), ("crystal_shard", 1, .5)), like="fox")
+a("shale_goat", "Shale Goat", "oruna", ["violet_highlands"], [.7, 1.2, 1.3], "#5d4679", "#dfe8ee", q, 3.4, 10, M("mutton", 2, ("horn", 1, .5)), like="goat")
+a("dune_camel", "Dune Camel", "oruna", ["rust_desert"], [1.0, 2.4, 2.3], "#c4502a", "#f0dcc8", q, 2.8, 16, M("raw_meat", 2, HIDE), like="camel", prio=1)
+a("glass_crab", "Glass Crab", "oruna", ["salt_shore"], [.6, .4, .5], "#a8f0ea", "#f0dcc8", "crab", 1.2, 4, M("crab_meat", 1, ("crystal_shard", 1, .4)), like="crab")
+a("lantern_salmon", "Lantern Salmon", "oruna", ["shallow_sea"], [.2, .3, .7], "#35b5ab", "#fff07a", "fish", 2.2, 3, M("salmon_fillet", 1, SCALE), "water", like="salmon", prio=1)
+a("sail_ray", "Sail Ray", "oruna", ["shallow_sea", "teal_deep"], [2.2, .3, 2.0], "#1c6f78", "#ff8a3a", "ray", 2.0, 14, D(("raw_fish", 2, 1.0), HIDE), "water", flees=False)
 
-a("reef_shark", "Reef Shark", "earth", ["coral_reef", "ocean", "sea_shelf"], [.7, .8, 2.4], "#7f8f9c", "#e8eef2", "shark", 3.4, 18, D(("raw_fish", 2, 1.0)), "water", flees=False)
-a("manta_ray", "Manta Ray", "earth", ["sea_shelf", "deep_ocean", "coral_reef"], [2.6, .3, 2.0], "#2c3a4a", "#e6edf2", "ray", 2.0, 14, [], "water")
+a("reef_shark", "Reef Shark", "earth", ["coral_reef", "ocean", "sea_shelf"], [.7, .8, 2.4], "#7f8f9c", "#e8eef2", "shark", 3.4, 18, D(("raw_fish", 2, 1.0), ("fang", 1, .5)), "water", flees=False)
+a("manta_ray", "Manta Ray", "earth", ["sea_shelf", "deep_ocean", "coral_reef"], [2.6, .3, 2.0], "#2c3a4a", "#e6edf2", "ray", 2.0, 14, D(("raw_fish", 2, 1.0), HIDE), "water")
 a("angelfish", "Angelfish", "earth", ["coral_reef", "kelp_forest"], [.12, .5, .4], "#f7d23a", "#3a6bc8", "fish", 1.5, 2, F, "water", prio=1)
-a("jellyfish", "Jellyfish", "earth", ["ocean", "deep_ocean", "kelp_forest"], [.6, .9, .6], "#f0a8d8", "#ffffff", "jelly", .5, 3, [], "water")
-a("squid", "Squid", "earth", ["deep_ocean", "frozen_sea"], [.6, .6, 1.8], "#a8484a", "#e8b0a0", "squid", 2.4, 10, D(("black_dye", 2, 1.0)), "water")
-a("seal", "Seal", "earth", ["frozen_sea", "ice_cap"], [.7, .6, 1.6], "#8a8f98", "#d8dce0", "shark", 2.0, 12, M(), "water")
-a("bison", "Bison", "earth", ["steppe", "grassland"], [1.1, 1.8, 2.2], "#4a3322", "#2a1c12", q, 2.2, 24, ML(4), flees=False)
-a("panda", "Panda", "earth", ["karst_forest"], [1.0, 1.2, 1.5], "#f2f0ea", "#22222a", q, 1.2, 18, [], prio=1)
-a("glow_jelly", "Lantern Jelly", "oruna", ["teal_deep", "glow_reef", "shallow_sea"], [.9, 1.2, .9], "#6ff0e0", "#d35cff", "jelly", .5, 5, [], "water", prio=1)
+a("jellyfish", "Jellyfish", "earth", ["ocean", "deep_ocean", "kelp_forest"], [.6, .9, .6], "#f0a8d8", "#ffffff", "jelly", .5, 3, D(("jelly", 1, 1.0)), "water")
+a("squid", "Squid", "earth", ["deep_ocean", "frozen_sea"], [.6, .6, 1.8], "#a8484a", "#e8b0a0", "squid", 2.4, 10, M("tentacle", 2, ("black_dye", 2, 1.0)), "water")
+a("seal", "Seal", "earth", ["frozen_sea", "ice_cap"], [.7, .6, 1.6], "#8a8f98", "#d8dce0", "shark", 2.0, 12, M("frost_meat", 2, ("frost_pelt", 1, .7)), "water")
+a("bison", "Bison", "earth", ["steppe", "grassland"], [1.1, 1.8, 2.2], "#4a3322", "#2a1c12", q, 2.2, 24, M("beef", 4, HIDE, ("horn", 1, .7)), flees=False)
+a("panda", "Panda", "earth", ["karst_forest"], [1.0, 1.2, 1.5], "#f2f0ea", "#22222a", q, 1.2, 18, D(("pelt", 1, 1.0)), prio=1)
+a("glow_jelly", "Lantern Jelly", "oruna", ["teal_deep", "glow_reef", "shallow_sea"], [.9, 1.2, .9], "#6ff0e0", "#d35cff", "jelly", .5, 5, D(("jelly", 2, 1.0)), "water", prio=1)
 a("ember_eel", "Ember Eel", "oruna", ["teal_deep", "glow_reef"], [.3, .3, 2.6], "#5a2030", "#ff8a3a", "squid", 2.6, 10, F, "water")
 for id, g in {"glow_jelly": .75, "lantern_salmon": .4, "ember_eel": .5, "jellyfish": .25}.items(): next(x for x in A if x["id"] == id)["glow"] = g  # shines by itself
 for p in PL:
@@ -582,11 +588,11 @@ TU = [
  s("station", "Dock at Meridian", "Follow the marker. Close to the station press [key:F] to land, then use an Exchange Terminal with [key:RMB].", "talk", "exchange_terminal", 1, secs=70)]
 
 # ================= RULES =================
-SELL = dict(tin_ingot=3, silver_ingot=8, bronze_ingot=4, quartz=2, ruby=14, sapphire=14, emerald=16, diamond=28, sunstone=14, fire_opal=20, coal=1, emberstone=1, iron_ingot=4, copper_ingot=3, gold_ingot=12, aluminium_ingot=6, titanium_ingot=14, tungsten_ingot=30, lumite=16, helion=18, frostglass=18, rubber=6,
-            wheat=1, sungrain=2, bread=3, sunbread=6, cooked_meat=2, cooked_fish=2, wool=2, lilac_wool=3, leather=2, travel_meal=6)
+SELL = dict(fang=3, old_bone=2, shell_plate=4, dark_shard=5, golem_core=22, pearl=20, great_scale=45, tin_ingot=3, silver_ingot=8, bronze_ingot=4, quartz=2, ruby=14, sapphire=14, emerald=16, diamond=28, sunstone=14, fire_opal=20, coal=1, emberstone=1, iron_ingot=4, copper_ingot=3, gold_ingot=12, aluminium_ingot=6, titanium_ingot=14, tungsten_ingot=30, lumite=16, helion=18, frostglass=18, rubber=6,
+            wheat=1, sungrain=2, bread=3, sunbread=6, cooked_meat=2, cooked_fish=2, steak=2, roast_pork=2, roast_mutton=2, roast_poultry=2, roast_venison=3, grilled_salmon=2, seared_tuna=3, pelt=3, frost_pelt=5, antler=4, tusk=3, horn=3, feather=1, fish_scale=1, jelly=2, wool=2, lilac_wool=3, leather=2, travel_meal=6)
 BUY = dict(oak_log=4, goldleaf_log=5, glass=5, iron_ingot=12, copper_ingot=9, coal=4, bread=10, travel_meal=20, wool=8, wheat_seeds=5, sungrain_seeds=8, bed=40, chest=20, fuel_cell=30, space_helmet=60, oxygen_tank=120, space_suit=120,
            rubber=30, aluminium_ingot=30, titanium_ingot=60, lumite=70)
-RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), starting_credits=100, tutorial_reward_credits=150, nation_create_cost=500, claim_cost=25, claim_size=32, claims_per_member=8, tax_max_percent=20,
+RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), starting_credits=100, tutorial_reward_credits=150, nation_create_cost=500, claim_cost=25, claim_size=32, claims_per_member=8, plot_size=64, personal_plots=1, nation_plots_per_member=61, nation_free_plots=4, plot_cost=25, tax_max_percent=20,
  sell_prices=SELL, buy_prices=BUY, sell_daily_limit_credits=600, player_trade_fee_percent=0,
  personal_claims_free=1, nation_free_claims=4, claims_must_touch=True, claim_upkeep_per_day=1, unpaid_days_before_claims_lapse=14, lapse_never_deletes_builds=True,
  nation_min_founders=1, nation_name_length=[3, 24], nation_tag_length=[2, 4], nations_per_player=1, roles=["leader", "officer", "citizen"], leader_inactive_days_before_succession=30,

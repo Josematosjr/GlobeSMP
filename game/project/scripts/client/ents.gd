@@ -30,7 +30,7 @@ func clear() -> void:
 # ------------------------------------------------------------------ server news
 func who(k: Dictionary) -> void:
 	if k.peer == c.me:
-		c.player.avatar.set_skin(k.skin)
+		c.player.avatar.hue = k.get("hue", "")
 		c.player.avatar.set_gear(k.head, k.body, k.back)
 		return
 	if not people.has(k.peer):
@@ -53,10 +53,42 @@ func who(k: Dictionary) -> void:
 		a.on_step = func(hard: float) -> void: _kick_up(a, people[k.peer].pos, hard)
 		a.on_bite = _crumbs
 	var p: Dictionary = people[k.peer]
+	if not k.has("skin"): # it comes by itself, once they are seen: skin_of()
+		p.lacks = k.get("face", 0) != p.get("face", 0)
+		k.skin = p.get("card", {}).get("skin", PackedByteArray())
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
 	p.node.set_gear(k.head, k.body, k.back)
+	p.node.set_off(k.get("off", ""))
+	p.node.set_shine(k.get("look", []))
+	p.node.hue = k.get("hue", "")
 	p.node.set_skin(k.skin)
+
+var asking := {} ## people whose picture is needed now
+var ask_wait := 0.0
+## Somebody's picture. Empty until it has come: asking for it is what brings it.
+func skin_of(peer: int) -> PackedByteArray:
+	var p: Dictionary = people.get(peer, {})
+	if p.get("lacks", false): asking[peer] = true
+	return p.get("card", {}).get("skin", PackedByteArray())
+
+func skin(d: Dictionary) -> void:
+	if d.peer == c.me: return c.player.avatar.set_skin(d.png)
+	var p: Dictionary = people.get(d.peer, {})
+	if not p.has("card"): return
+	p.face = hash(d.png)
+	p.card.skin = d.png
+	p.node.set_skin(d.png)
+
+func _ask(dt: float) -> void:
+	ask_wait -= dt
+	if ask_wait > 0 or asking.is_empty(): return
+	ask_wait = 0.1
+	var l := asking.keys().slice(0, 8)
+	for peer in l:
+		asking.erase(peer)
+		if people.has(peer): people[peer].lacks = false
+	Net.act("skins", [l])
 
 func gone(peer: int) -> void:
 	if people.has(peer):
@@ -75,6 +107,7 @@ func ship(s: Dictionary) -> void:
 		s.node = Vehicle.new().build(s.item)
 		add_child(s.node)
 		s.show = s.pos
+	if s.has("fit"): s.node.wear(s.fit)
 	ships[s.id] = s
 
 ## A ship starts flying by itself: called, or left in the air. See ferry.gd.
@@ -93,11 +126,12 @@ func states(d: Array) -> void: # time, players, animals
 		var at := [e[2], e[3], e[4]]
 		if p.b != e[1] or Space.dist(p.pos, at) > 60: p.pos = at.duplicate()
 		var gap: float = d[0] - p.at
-		if p.b == e[1] and gap > 0.01 and gap < 0.5: # speed between two reports, for gliding on and for the feet
+		if p.b == e[1] and gap > 0.01 and gap < 0.9: # speed between two reports, for gliding on and for the feet
 			var go := Vector3(Space.wrap_dx(Data.planets[e[1]], at[0] - p.last[0]) if e[1] >= 0 else at[0] - p.last[0], at[1] - p.last[1], at[2] - p.last[2]) / gap
 			p.v = p.v.lerp(go, 0.6) if go.length() < 60.0 else Vector3.ZERO
 		elif gap > 0.01: p.v = Vector3.ZERO
 		if gap != 0.0:
+			p.every = clampf(gap * 1.5, 0.2, 1.0) # in a crowd there is less often news of those who are farther away
 			p.at = d[0]
 			p.last = at.duplicate()
 		p.b = e[1]
@@ -105,7 +139,11 @@ func states(d: Array) -> void: # time, players, animals
 		p.tyaw = e[5]
 		p.tbody = e[12] if e.size() > 12 else e[5]
 		if e.size() > 13:
-			if p.swings >= 0 and p.swings != e[13]: p.node.swing = 1.0
+			var fight: int = e[15] if e.size() > 15 else 0
+			p.node.bits = fight & (Arms.MOVE - 1)
+			if p.swings >= 0 and p.swings != e[13]:
+				if fight >= Arms.MOVE: p.node.make(fight / Arms.MOVE)
+				else: p.node.swing = 1.0
 			p.swings = e[13]
 		p.node.eating = e.size() > 14 and e[14]
 		p.pitch = e[6]
@@ -113,6 +151,7 @@ func states(d: Array) -> void: # time, players, animals
 		p.hand = e[8]
 		p.veh = e[9]
 		p.seen = c.now
+		p.deck = e[16] if e.size() > 16 else []
 		if e[11] and ships.has(e[9]):
 			var s: Dictionary = ships[e[9]]
 			if s.b != e[1]: s.show = at.duplicate()
@@ -123,7 +162,7 @@ func states(d: Array) -> void: # time, players, animals
 	for a in d[2]:
 		var x: Dictionary = beasts.get(a[0], {})
 		if x.is_empty():
-			x = {"node": Beast.new(a[1], a[0]), "wait": 0.0, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "sp": 0.0, "hurt": 0.0}
+			x = {"node": Beast.make(a[1], a[0]), "wait": 0.0, "kind": a[1], "pos": [a[2], a[3], a[4]], "yaw": a[5], "sp": 0.0, "hurt": 0.0}
 			x.node.visible = false
 			x.node.on_step = _dust.bind(x)
 			add_child(x.node)
@@ -136,6 +175,7 @@ func states(d: Array) -> void: # time, players, animals
 			if x.node.visible: pops.star(x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0), clampf(float(big[1]) * 0.26, 0.2, 0.45))
 		x.hurt = a[6]
 		x.look = int(a[7]) if a.size() > 7 else 0 # see Beast: shorn, eating, young
+		if a.size() > 11 and x.node is PersonBeast: x.node.arms(a[8], a[9], a[10], a[11])
 		x.b = view.body
 		x.seen = c.now
 
@@ -150,10 +190,12 @@ func step(dt: float) -> void:
 	for id in people:
 		var p: Dictionary = people[id]
 		var fresh: bool = c.now - p.get("seen", -99.0) < 3.0
+		if p.veh != "" and p.get("deck", []).size() == 3: continue # below, once the ships are in their place
 		p.node.visible = fresh and p.veh == "" and near(p.b, p.pos, 260)
-		if c.now - p.get("seen", -99.0) < 0.2 and p.veh == "": for i in 3: p.tp[i] += p.v[i] * dt
+		if c.now - p.get("seen", -99.0) < p.get("every", 0.2) and p.veh == "": for i in 3: p.tp[i] += p.v[i] * dt
 		p.pos = mixp(p.b, p.pos, p.tp, k)
 		if not p.node.visible: continue
+		if p.get("lacks", false): asking[id] = true
 		p.yaw = lerp_angle(p.yaw, p.tyaw, k)
 		var was: float = p.body
 		p.body = lerp_angle(p.body, p.tbody, k)
@@ -162,11 +204,14 @@ func step(dt: float) -> void:
 		p.node.animate(dt, p.anim, p.pitch, {"vel": p.v.rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": angle_difference(was, p.body) / maxf(dt, 0.001)})
 		p.node.hold(p.hand)
 	for id in ships: _craft(ships[id], dt, k)
+	for id in people: if people[id].veh != "" and people[id].get("deck", []).size() == 3: _aboard(people[id], dt, k)
+	for id in people: if people[id].veh != "": _seated(id, people[id], dt)
 	for id in beasts.keys(): _beast(id, beasts[id], dt, eye)
 	var own: Avatar = c.player.avatar
 	if own and not own.on_step.is_valid():
 		own.on_step = func(k: float) -> void: _kick_up(own, c.player.pos(), k)
 		own.on_bite = _crumbs
+	_ask(dt)
 	pops.step(dt)
 	if not view.shadows: # Low has no sun shadows
 		var who_ := [[c.player.avatar, 1.5]] if c.player.avatar.visible else []
@@ -179,10 +224,41 @@ func step(dt: float) -> void:
 		pod_wait = 0.7
 		_pods()
 
+## Somebody who walks around in the room of a ship. Only those who are in there too see them.
+func _aboard(p: Dictionary, dt: float, k: float) -> void:
+	p.node.visible = p.veh == c.player.veh and c.player.cabin.room.visible and c.now - p.get("seen", -99.0) < 3.0
+	p.pos = p.tp.duplicate()
+	if not p.node.visible: return
+	if p.get("lacks", false): asking[p.card.peer] = true
+	var to := Vector3(p.deck[0], p.deck[1], p.deck[2])
+	var was: Vector3 = p.get("stands", to)
+	p.stands = was.lerp(to, k) if was.distance_to(to) < 3.0 else to
+	p.yaw = lerp_angle(p.yaw, p.tyaw, k)
+	p.body = lerp_angle(p.body, p.tbody, k)
+	p.node.transform = Transform3D(Basis(c.player.q), c.player.l) * Transform3D(Basis(Vector3.UP, p.body), p.stands)
+	p.node.distance = p.node.position.distance_to(view.cam.position)
+	p.node.animate(dt, p.anim, p.pitch, {"vel": ((p.stands - was) / maxf(dt, 0.001)).rotated(Vector3.UP, -p.body), "head": angle_difference(p.body, p.yaw), "turn": 0.0})
+	p.node.hold(p.hand)
+
+## Somebody in an open boat.
+func _seated(peer: int, p: Dictionary, dt: float) -> void:
+	var v: Dictionary = ships.get(p.veh, {})
+	var n := BoatShape.seat(v, peer)
+	if n < 0 or not v.node.visible or c.now - p.get("seen", -99.0) > 3.0: return
+	p.node.visible = near(v.b, v.show, 200)
+	if not p.node.visible: return
+	if p.get("lacks", false): asking[peer] = true
+	p.pos = v.show.duplicate()
+	p.node.transform = v.node.transform * BoatShape.sits(n)
+	p.node.distance = p.node.position.distance_to(view.cam.position)
+	p.node.hold("")
+	p.node.animate(dt, Avatar.SIT, 0.0, {"vel": Vector3.ZERO, "head": 0.0, "turn": 0.0})
+
 ## Somebody took a bite.
 func _crumbs(at: Vector3, id: String) -> void: if id != "": view.bits.pop(at, Meal.color(id), 6, "bite")
 
-const FAR := 40.0 ## animals beyond this many blocks throw no shadow and move in fewer steps
+const FAR := 40.0 ## animals beyond this many blocks have a plain shape, throw no shadow and move in fewer steps
+const FAR_LOW := 22.0 ## the same on Low. Nothing is ever left out: whoever strikes must be seen
 func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	var n: Beast = a.node
 	if a.has("fall"): # just killed: it tips over
@@ -196,6 +272,7 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	n.visible = true
 	var was: Array = a.pos
 	a.pos = mixp(a.b, was, a.tp, 1.0 - exp(-7.0 * dt))
+	if a.has("path"): _fly(a, was, dt)
 	var go := Vector3(Space.wrap_dx(Data.planets[a.b], a.pos[0] - was[0]), a.pos[1] - was[1], a.pos[2] - was[2]) / maxf(dt, 0.001)
 	a.sp = lerpf(a.sp, Vector2(go.x, go.z).length(), 0.1)
 	var yaw := lerp_angle(a.yaw, a.tyaw, 1.0 - exp(-4.0 * dt))
@@ -203,8 +280,10 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 	a.yaw = yaw
 	a.climb = lerpf(a.get("climb", 0.0), go.y, 0.1)
 	n.transform = view.appear(a.b, a.pos) * Transform3D(Basis(Vector3.UP, a.yaw), Vector3.ZERO)
+	if n is PersonBeast: n.step_v = n.step_v.lerp(go.rotated(Vector3.UP, -a.yaw) * Vector3(-1, 1, -1), 1.0 - exp(-10.0 * dt)) # they also walk sideways
 	var off := n.position.distance_squared_to(eye)
-	if n.far != (off > FAR * FAR): n.set_far(not n.far)
+	var most := FAR if view.shadows else FAR_LOW
+	if n.far != (off > most * most): n.set_far(not n.far)
 	a.wait += dt
 	if (off > 400.0 and (frame + id) % 2) or (n.far and (frame + id) % 4): return
 	var see: Variant = null # animals close by look at us now and then
@@ -213,6 +292,21 @@ func _beast(id: int, a: Dictionary, dt: float, eye: Vector3) -> void:
 		see = Vector2(atan2(to.x, to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 	n.move(minf(a.wait, 0.2), a.sp, a.spin, see, clampf(atan2(a.climb, maxf(a.sp, 0.8)), -0.6, 0.6))
 	a.wait = 0.0
+
+## The Avatar of a player or of a creature with a person's body, or null.
+static func person(x: Dictionary) -> Avatar:
+	var n = x.get("node")
+	return n.man if n is PersonBeast else n as Avatar
+
+## In the middle of a jump: the way is known, so it is as smooth as the screen. See part_creatures.gd.
+func _fly(a: Dictionary, was: Array, dt: float) -> void:
+	var q: Dictionary = a.path
+	q.t += dt
+	var u := clampf(q.t / q.sec, 0.0, 1.0)
+	var to := mixp(a.b, q.from, q.to, u)
+	to[1] += q.high * 4.0 * u * (1.0 - u)
+	a.pos = mixp(a.b, was, to, 1.0 - exp(-30.0 * dt))
+	if q.t > q.sec + 0.15: a.erase("path")
 
 ## Somebody runs or lands.
 func _kick_up(who_: Node3D, p: Array, k: float) -> void:
@@ -251,7 +345,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 	var n: Vehicle = s.node
 	if s.id == p.veh and view.body == s.b: # the one we sit in is ahead of the server
 		s.show = p.pos()
-		n.visible = p.third > 0
+		n.visible = p.third > 0 or p.cabin.room.visible # from the room one sees the wings through the windows
 		n.transform = Transform3D(Basis(p.q), p.l)
 		var ship: bool = p.veh_info().get("kind", "") == "ship"
 		if ship:
@@ -260,6 +354,7 @@ func _craft(s: Dictionary, dt: float, k: float) -> void:
 		elif s.item == "hovercraft":
 			n.thrust(p.hover.x * 0.5, p.hover.y * 0.1, 0.25)
 			p.fx.dust(s.id, s.b, s.show, 0.14 + p.hover.x * 0.3, dt)
+		elif s.item == "gull": n.visible = true # an open boat is all there, from the seat too
 		else: n.roll(dt, p.speed * dt, p.steer)
 		return
 	var push := 0.0
@@ -370,6 +465,14 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 		if t >= 0 and t < best:
 			best = t
 			out = {"kind": "animal", "id": id, "name": Data.animals[a.kind].name, "dist": t}
+	for id in c.player.fight.foes: # people only while a fight with them is allowed
+		var q: Dictionary = people.get(id, {})
+		if q.is_empty() or not q.node.visible or q.b != view.body: continue
+		var p: Vector3 = q.node.position
+		var t := ray_box(o, d, p + Vector3(-0.36, 0, -0.36), p + Vector3(0.36, 1.85, 0.36))
+		if t >= 0 and t < best:
+			best = t
+			out = {"kind": "player", "id": -id, "name": q.card.name, "dist": t}
 	for id in ships:
 		if ships[id].b != view.body: continue
 		var p: Vector3 = ships[id].node.position
@@ -378,7 +481,7 @@ func pick(o: Vector3, d: Vector3, best: float) -> Dictionary:
 		var t := ray_box(turn * (o - p), turn * d, Vector3(-z.half * 0.8, 0, -z.long), Vector3(z.half * 0.8, z.high, z.long))
 		if t >= 0 and t < best:
 			best = t
-			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name, "dist": t}
+			out = {"kind": "ship", "id": id, "name": Data.item(ships[id].item).name, "owner": ships[id].owner_name, "dist": t, "lent": Data.item(ships[id].item).get("bound", false)}
 	return out
 
 func nearest_ship(l: Vector3, r: float) -> String:

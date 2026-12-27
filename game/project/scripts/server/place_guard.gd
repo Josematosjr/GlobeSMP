@@ -19,7 +19,26 @@ static func prepare(store: Store) -> String:
 	store.set_meta_value("places_known", JSON.stringify(known.keys()))
 	store.set_meta_value("places_off", JSON.stringify(off.keys()))
 	Data.leave_out(off)
+	_courses(store, used)
 	return store.trouble
+
+## The same for the courses of races: on their ground nobody may claim or build, so a course that is new to a save and
+## touches the plot of anything players made is left out in that world for good. Their land stays as free as it was.
+static func _courses(store: Store, used: Dictionary) -> void:
+	var known := _list(store, "courses_known")
+	var off := _list(store, "courses_off")
+	for q in Race.all():
+		if known.has(q.id): continue
+		if used.is_empty(): used = _used(store)
+		known[q.id] = true
+		var wide: int = Data.planets[Data.planet_index[q.world]].width
+		var plots := {}
+		for r in used[q.world]:
+			for x in [r.position.x, r.end.x - 1]: for z in [r.position.y, r.end.y - 1]: plots[Vector2i(posmod(x, wide) >> 6, z >> 6)] = true
+		if Race.squares(q).keys().any(func(k): return plots.has(Vector2i(posmod(k.x * 16, wide) >> 6, k.y >> 2))): off[q.id] = true
+	store.set_meta_value("courses_known", JSON.stringify(known.keys()))
+	store.set_meta_value("courses_off", JSON.stringify(off.keys()))
+	Race.leave_out(off)
 
 static func _list(store: Store, key: String) -> Dictionary:
 	var out := {}
@@ -40,6 +59,8 @@ static func _used(store: Store) -> Dictionary:
 	for k in store.things("claim"):
 		var c: PackedStringArray = k.split(":")
 		out[Data.planets[int(c[0])].id].append(Rect2i(int(c[1]) * 32, int(c[2]) * 32, 32, 32))
+	var land := store.things("land") # {holder: {world id: plot numbers}}
+	for o in land: for id in land[o]: if out.has(id): for k in land[o][id]: out[id].append(Rect2i(Plots.at(k), Vector2i.ONE * Plots.SIZE))
 	var ships := store.things("ship")
 	for k in ships:
 		var d: Dictionary = ships[k]

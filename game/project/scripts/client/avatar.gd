@@ -12,8 +12,17 @@ const PARTS := { # picture layout: size in 1/16 blocks (w, h, d) and uv corner
 	"leg_l": [Vector3(4, 12, 4), Vector2(16, 48)],
 }
 const S := Figure.S
-enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY} ## the numbers sent over the network
+enum {STAND, WALK, RUN, SWIM, SIT, CROUCH, AIR, DIVE, FLY, GLIDE, CHUTE, JET, FALL, HOOK, FLIP, LOUNGE, SOAK, RECLINE, LIE, FLOP} ## the numbers sent over the network
 const NEAR := 40.0 ## blocks; further away the light mesh is drawn
+const POSES := {"lounge": LOUNGE, "soak": SOAK, "recline": RECLINE, "lie": LIE, "flop": FLOP} ## the words for "pose" of a piece of furniture
+## Leaning back and lying, on top of sitting: [hips, chest, head, thigh, shin, arm, arm to the side, arm turned, forearm], and
+## where the eyes are: how much lower than of somebody who stands, and how far back.
+const REST := {
+	LOUNGE: {"eye": Vector2(0.44, 0.34), "p": [0.5, -0.08, -0.22, 0.95, -0.7, 0.25, 0.3, 0.0, 0.75]},
+	SOAK: {"eye": Vector2(0.38, 0.12), "p": [0.16, 0.0, -0.06, 1.35, -0.3, 0.1, 1.15, 0.0, 0.35]},
+	RECLINE: {"eye": Vector2(0.55, 0.55), "p": [0.88, 0.0, -0.3, 0.68, -0.06, 2.75, 0.75, 0.0, 2.0]},
+	LIE: {"eye": Vector2(0.86, 0.80), "p": [1.52, 0.0, -0.12, 0.04, -0.05, 0.16, 0.2, 0.75, 0.62]},
+	FLOP: {"eye": Vector2(0.86, 0.80), "p": [1.52, 0.0, -0.06, 0.05, -1.35, 2.75, 0.75, 0.0, 2.0]}}
 const PIVOT := Vector3(0, 0.95, 0) ## the body tips around this point when swimming and flying
 
 var look := {}
@@ -29,6 +38,15 @@ var hand_id := "-"
 var fig: Figure
 var extra := {} ## bone name -> Vector3 of angles added on top, for acted scenes
 var swing := 0.0
+var fight := {"kind": "", "off": false, "ready": 0.0, "guard": 0.0, "aim": 0.0, "move": 0, "t": 9.0, "kick": 0.0} ## see fight_moves.gd
+var bits := 0 ## what they are doing in a fight, see Arms
+var draw_time := 1.0 ## seconds to draw the bow in their hand
+var hand_l := Node3D.new() ## the left fist: a bow
+var arm_l := Node3D.new() ## and its forearm: a shield
+var off_id := ""
+var bow: BowRig
+var _drawn := 0.0
+var _trail: FightTrail
 var _hangs := false ## a bucket hangs straight down from the hand
 var distance := 0.0 ## from the viewer, set by whoever moves this person; far people move in fewer steps
 var _picture := ""
@@ -45,7 +63,9 @@ static var _glass: StandardMaterial3D
 ## Before the graphics are shut down.
 static func clear() -> void:
 	for d in [_figures, _pictures, _things]: d.clear()
+	Dining.clear()
 	_glass = null
+	GearView.clear()
 
 func _init() -> void:
 	mat = ShaderMaterial.new()
@@ -65,6 +85,11 @@ func _init() -> void:
 	skel.add_child(at)
 	at.bone_name = "fore_r"
 	at.add_child(hand)
+	var left := BoneAttachment3D.new()
+	skel.add_child(left)
+	left.bone_name = "fore_l"
+	left.add_child(hand_l)
+	left.add_child(arm_l)
 	_blink = randf() * 5.0
 	_time = randf() * 60.0
 	_p.resize(Figure.BONES)
@@ -103,7 +128,7 @@ func face(mood: String) -> void:
 	_mood = mood
 	_paint()
 
-func _look_key() -> String: return Look.bytes(look).hex_encode() + _mood
+func _look_key() -> String: return Look.bytes(look).hex_encode() + _mood + str(look.get("trim", "")) + str(look.get("dead", ""))
 
 func _paint() -> void:
 	var key := _look_key()
@@ -127,7 +152,7 @@ func set_gear(head: String, body: String, back: String) -> void:
 
 ## Has a picture and a mesh made in another thread. People who look the same share one order.
 func _order(png: PackedByteArray) -> void:
-	_job = "%s|%s" % [hash(png) if png else Look.bytes(look).hex_encode() + str(layers), ",".join(gear)]
+	_job = "%s|%s" % [hash(png) if png else _look_key() + str(layers), ",".join(gear)]
 	if _jobs.has(_job): return
 	var j := {"png": png, "look": look, "layers": layers, "gear": gear.duplicate()}
 	if _png.is_empty() and layers and not _pictures.has(_look_key()): j.paint = _look_key(); j.mood = _mood
@@ -183,6 +208,8 @@ func _build() -> void:
 	near_mesh.skin = sk
 	far_mesh.skin = sk
 	hand.position = Vector3(0, -fig.d.al * (1.0 - Figure.ELBOW) + 1.2, -fig.d.ad * 0.5) * S
+	hand_l.position = hand.position
+	arm_l.position = Vector3(-fig.d.ad * 0.5 - 0.9, -fig.d.al * (1.0 - Figure.ELBOW) * 0.55, 0) * S
 	if visor:
 		visor.get_parent().queue_free()
 		visor = null
@@ -218,9 +245,99 @@ func hold(id: String) -> void:
 	if id == hand_id: return
 	hand_id = id
 	_hangs = ToolArt.kind_of(id) == "bucket"
-	hand.rotation.x = 0.0
+	hand.rotation = Vector3.ZERO
 	for c in hand.get_children(): c.queue_free()
-	if id != "": hand.add_child(held_mesh(id, 0.35 if ToolArt.has(id) else 0.26)) # tools are bold, blocks fit the hand
+	if bow:
+		bow.queue_free()
+		bow = null
+	if plate: plate.get_parent().queue_free()
+	plate = null
+	var it: Dictionary = Data.item(id) if id else {}
+	fight.kind = Arms.kind(it) if id == "" or Game.is_weapon(it) or it.get("arm", "") == "bomb" else ""
+	fight.off = off_id != "" and not Arms.two_hands(it) and not Dining.is_dish(id)
+	arm_l.visible = fight.off
+	if Dining.is_dish(id): return _dine(Dining.of(id))
+	if fight.kind == "bow":
+		draw_time = float(it.draw)
+		bow = BowRig.new()
+		bow.take(id, 0.35 / 0.26)
+		bow.rotation.x = -PI * 0.5
+		hand_l.add_child(bow)
+	elif id != "":
+		var m := held_mesh(id, 0.35 if ToolArt.has(id) else 0.26) # tools are bold, blocks fit the hand
+		if shine and Game.is_weapon(it): m.add_child(FightTrail.ribbon(Ways.color(shine[0])))
+		hand.add_child(m)
+
+## A light of their own for the weapon, see Ways.looks().
+func set_shine(l: Array) -> void:
+	if l == shine: return
+	shine = l
+	var id := hand_id
+	hand_id = "?"
+	hold(id)
+
+## Where a shot leaves the weapon in the hand.
+func muzzle() -> Vector3:
+	if hand.get_child_count() == 0 or not hand.get_child(-1) is MeshInstance3D: return hand.global_position
+	var m: MeshInstance3D = hand.get_child(-1)
+	return m.global_transform * Vector3(0, ToolArt.DOT, m.mesh.get_aabb().position.z) if m.mesh else hand.global_position
+
+## The shield on the left arm, or "".
+func set_off(id: String) -> void:
+	if id == off_id: return
+	off_id = id
+	for c in arm_l.get_children(): c.queue_free()
+	if id != "":
+		var m := held_mesh(id, 0.32)
+		m.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.32 / 0.26), Vector3.ZERO)
+		arm_l.add_child(m)
+	var had := hand_id
+	hand_id = "-"
+	hold(had if had != "-" else "")
+
+## A blow, a shot, a throw, a dodge: one of the moves of Arms, from its beginning.
+func make(move: int) -> void:
+	fight.move = move
+	fight.t = 0.0
+	if move == Arms.SHOOT: fight.kick = 1.0
+
+## An instrument is played ("" ends it): it moves from the hand to where musicians hold it. strum = 1.0 with every note.
+const TUNE := { ## the bone it hangs on, place and turn there, then arms: right, its lower half, left, its lower half
+	"guitar": ["torso", Vector3(-0.47, -0.02, -0.25), Vector3(0, 0, -1.25), Vector3(0.35, 0, 0.12), Vector3(1.2, 0, -0.75), Vector3(0.72, 0, -0.42), Vector3(1.15, 0, 0.25)],
+	"flute": ["head", Vector3(0.62, 0.03, -0.31), Vector3(0, 0, 1.5), Vector3(1.05, 0, 0.35), Vector3(1.45, 0, -0.75), Vector3(1.0, 0, -0.1), Vector3(1.55, 0, 0.95)],
+	"hand_drum": ["torso", Vector3(-0.12, -0.18, -0.36), Vector3(-0.35, 0, 0.15), Vector3(0.62, 0, 0.0), Vector3(1.05, 0, -0.55), Vector3(0.5, 0, -0.1), Vector3(1.15, 0, 0.45)]}
+var tune := ""
+var strum := 0.0
+var _tune := 0.0
+var _played := ""
+var _prop: BoneAttachment3D
+func play(what: String) -> void:
+	if what == tune: return
+	tune = what
+	if _prop: _prop.queue_free()
+	_prop = null
+	if what == "": return
+	_played = what
+	_prop = BoneAttachment3D.new()
+	skel.add_child(_prop)
+	_prop.bone_name = TUNE[what][0]
+	var m := held_mesh(what, 0.3)
+	m.transform = Transform3D(Basis.from_euler(TUNE[what][2]).scaled(Vector3.ONE * 1.12), TUNE[what][1])
+	_prop.add_child(m)
+
+## A fork in the right hand and a plate in the left, see dining.gd.
+func _dine(dish: String) -> void:
+	var f := Dining.fork(dish)
+	f.rotation = Vector3(-0.4, 0, 0.5) # the prongs lean to the mouth
+	f.scale = Vector3.ONE * 0.8
+	f.position = Vector3(0, 0.02, -0.02)
+	hand.add_child(f)
+	var at := BoneAttachment3D.new()
+	skel.add_child(at)
+	at.bone_name = "fore_l"
+	plate = Dining.Plate.new(dish)
+	plate.position = hand.position + Vector3(0.05, -0.03, -0.06)
+	at.add_child(plate)
 
 ## Anything that can be held or lie on the ground. size: edge of a block; tools keep their own proportions.
 ## Meshes and materials are shared by everybody who holds the same thing.
@@ -247,7 +364,11 @@ static func _held_mesh(id: String, size: float) -> MeshInstance3D:
 		m.mesh = t[0]
 		m.material_override = t[1]
 		m.scale = Vector3.ONE * size / 0.26
-		m.rotation = Vector3(0.0 if ToolArt.kind_of(id) == "bucket" else -1.05, 0, 0) # a bucket just hangs
+		m.rotation = Vector3({"bucket": 0.0, "gun": -PI * 0.5, "bomb": -PI * 0.5, "cell": -PI * 0.5, "shield": -PI * 0.5}.get(ToolArt.kind_of(id), -1.05), 0, 0) # a bucket just hangs, a barrel points along the arm
+		if ToolArt.kind_of(id) in ToolArt.PACKS: # carried in front, to be put on
+			var size_ := m.mesh.get_aabb().size
+			m.scale = Vector3.ONE * size * 1.15 / maxf(size_.x, maxf(size_.y, size_.z))
+			m.rotation = Vector3(0, 0.4, 0)
 		return m
 	var mt := StandardMaterial3D.new()
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -298,8 +419,22 @@ var _run := 0.0
 var _air := 0.0
 var _swim := 0.0
 var _sit := 0.0
+var _rest := 0.0 ## how far they lean back or lie
+var _rests := LOUNGE
 var _crouch := 0.0
 var _fly := 0.0
+var _aloft := 0.0
+var _with := 0 ## how they are in the air: GLIDE to FLIP, see air_moves.gd
+var _bend := 0.0 ## leaning to the side in the air
+var _nod := 0.0 ## and swinging forwards and backwards
+var _dives := 0.0
+var _turned := 0.0 ## how much of a tumble is done
+var _over := Vector2.ZERO ## which way it goes
+var _air_pose := {} ## the pose above, smoothed, so one way of flying goes over into the next
+var _air_tip := 0.0
+var hue := "" ## the colour of their nation, for wings and canopies
+var _sway := AirMoves.Sway.new()
+var _gear_view: GearView ## the open wing, canopy or flames
 var _prone := 0.0
 var _tilt := 0.0
 var _dive := 0.0
@@ -316,6 +451,13 @@ var _skip := 0
 var eating := false ## holds what is in the hand to the mouth, see meal.gd
 var _eat := Vector2.ZERO ## how close the hand is to the mouth, and its speed
 var _meal := 0.0
+var plate: Dining.Plate ## in the left hand of somebody who eats from a dish
+var playing := false ## sits at a table and plays, see orbit_board.gd: cards in the left hand, playing_act with the right one
+var has_cards := false
+var playing_act := ""
+var playing_t := 0.0
+var _cards := 0.0
+var _act := 0.0
 var on_bite := Callable() ## told where the mouth is with every bite
 var on_step := Callable() ## told how hard a foot came down, at a run or after a fall
 
@@ -332,7 +474,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	dt = minf(_owed, 0.1)
 	_owed = 0.0
 	_time += dt
-	var v: Vector3 = more.get("vel", [Vector3.ZERO, Vector3(0, 0, -4.4), Vector3(0, 0, -6), Vector3(0, 0, -2.6), Vector3.ZERO, Vector3.ZERO, Vector3(0, -2, 0), Vector3(0, 0, -3), Vector3.ZERO][clampi(anim, 0, 8)])
+	var v: Vector3 = more.get("vel", [Vector3.ZERO, Vector3(0, 0, -4.4), Vector3(0, 0, -6), Vector3(0, 0, -2.6), Vector3.ZERO, Vector3.ZERO, Vector3(0, -2, 0), Vector3(0, 0, -3), Vector3.ZERO, Vector3(0, -2, -13), Vector3(0, -4, -2), Vector3(0, 3, -3), Vector3(0, -36, 0), Vector3(0, 8, -6), Vector3(0, -36, -3)][clampi(anim, 0, FLIP)])
 	var fell := _vel.y
 	_vel = _vel.lerp(v, 1.0 - exp(-14.0 * dt))
 	var flat := Vector2(_vel.x, _vel.z)
@@ -347,9 +489,37 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_run = near(_run, smoothstep(4.7, 5.8, speed) if land else 0.0, 7, dt)
 	_air = near(_air, 1.0 if anim == AIR else 0.0, 13, dt)
 	_swim = near(_swim, 1.0 if wet else 0.0, 6, dt)
-	_sit = near(_sit, 1.0 if anim == SIT else 0.0, 14, dt)
+	_sit = near(_sit, 1.0 if anim == SIT or anim in REST else 0.0, 14, dt)
+	_rest = near(_rest, 1.0 if anim in REST else 0.0, 6, dt)
+	if anim in REST and _rests != anim:
+		_rests = anim
+		if _sit < 0.5: _rest = _sit
 	_crouch = near(_crouch, 1.0 if anim == CROUCH else 0.0, 13, dt)
 	_fly = near(_fly, 1.0 if anim == FLY else 0.0, 7, dt)
+	var up_there := anim >= GLIDE and anim <= FLIP
+	if up_there and _with != anim or not up_there and _with != 0:
+		if anim == CHUTE: _sway.reset(_vel)
+		if anim == FLIP: # over the side they drift to, or head over heels
+			_over = Vector2(0, signf(_vel.x)) if absf(_vel.x) > maxf(2.0, absf(_vel.z)) else Vector2(1.0 if _vel.z > 1.0 else -1.0, 0)
+			_turned = 0.0
+		if up_there: _with = anim
+		elif _aloft < 0.01: _with = 0
+	_aloft = near(_aloft, 1.0 if up_there else 0.0, 9, dt)
+	_dives = near(_dives, smoothstep(0.5, 1.2, -pitch) * smoothstep(37.0, 47.0, -_vel.y) if anim == FALL else 0.0, 5, dt)
+	if _with == FLIP: _turned = minf(1.0, _turned + dt / AirMoves.TUMBLE)
+	var hangs := _with == CHUTE and up_there
+	if hangs: _sway.step(dt, _vel)
+	_bend = near(_bend, _sway.a.x if hangs else more.get("lean", clampf(_turn * 0.42, -0.8, 0.8) if anim == GLIDE else (clampf(-_vel.x * 0.06, -0.6, 0.6) if anim == FALL else 0.0)), 14.0 if hangs else 6.0, dt)
+	_nod = near(_nod, _sway.a.y if hangs else 0.0, 14.0 if hangs else 6.0, dt)
+	if anim in [GLIDE, CHUTE, JET] or _gear_view:
+		if _gear_view == null:
+			_gear_view = GearView.new()
+			_gear_view.position = PIVOT
+			add_child(_gear_view)
+		_gear_view.far = distance
+		_gear_view.hue = hue
+		_gear_view.step(dt, GearView.KINDS[anim - GLIDE] if anim in [GLIDE, CHUTE, JET] else "", _vel, Vector2(_bend, _nod), more.get("push", 1.0))
+	hand.visible = tune == "" and not (anim in [GLIDE, CHUTE])
 	_hold = near(_hold, 0.0 if hand_id in ["", "-"] else 1.0, 12, dt)
 	_turn = near(_turn, more.get("turn", 0.0), 12, dt)
 	_head = Vector2(near(_head.x, clampf(pitch, -1.35, 1.35), 22, dt), near(_head.y, clampf(more.get("head", 0.0), -1.35, 1.35), 22, dt))
@@ -412,11 +582,50 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		var pose := {Figure.LEG_R: Vector3(0.12 + sin(_time * 1.3) * 0.05, 0, 0.05), Figure.SHIN_R: Vector3(-0.35, 0, 0), Figure.LEG_L: Vector3(-0.05 - sin(_time * 1.3) * 0.05, 0, -0.05), Figure.SHIN_L: Vector3(-0.15, 0, 0),
 			Figure.ARM_R: Vector3(-0.35 * fast, 0, 0.35 - 0.1 * fast), Figure.FORE_R: Vector3(0.25, 0, 0), Figure.ARM_L: Vector3(-0.35 * fast, 0, -0.35 + 0.1 * fast), Figure.FORE_L: Vector3(0.25, 0, 0), Figure.TORSO: Vector3.ZERO, Figure.HIPS: Vector3.ZERO}
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _fly)
+	# ---- with something on the back: under a wing with the hands on its bar, on the lines of a canopy, or upright on two flames
+	if _aloft > 0.001:
+		var pose := AirMoves.pose(_with, _time, _vel, _dives, _turned)
+		var k := 1.0 - exp(-14.0 * dt) if _aloft > 0.15 and not _air_pose.is_empty() else 1.0
+		for b in pose:
+			_air_pose[b] = _air_pose.get(b, Vector3.ZERO).lerp(pose[b], k)
+			_p[b] = _p[b].lerp(_air_pose[b], _aloft)
+		_air_tip = lerpf(_air_tip, AirMoves.tip(_with, _vel, _dives), 1.0 - exp(-8.0 * dt) if _aloft > 0.15 else 1.0)
 	# ---- sitting
 	if _sit > 0.001:
 		var pose := {Figure.LEG_R: Vector3(1.5, 0, 0.08), Figure.SHIN_R: Vector3(-1.4, 0, 0), Figure.LEG_L: Vector3(1.5, 0, -0.08), Figure.SHIN_L: Vector3(-1.4, 0, 0), Figure.ARM_R: Vector3(0.6, 0, 0.1), Figure.FORE_R: Vector3(0.85, 0, 0),
 			Figure.ARM_L: Vector3(0.6, 0, -0.1), Figure.FORE_L: Vector3(0.85, 0, 0), Figure.TORSO: Vector3(0.04 + sin(_time * 1.7) * 0.012, 0, 0), Figure.HIPS: Vector3.ZERO}
+		if _rest > 0.001:
+			var r: Array = REST[_rests].p
+			var breath := sin(_time * 1.3) * 0.014
+			var lean := {Figure.HIPS: Vector3(r[0], 0, 0), Figure.TORSO: Vector3(r[1] + breath, 0, 0)}
+			for i in 2:
+				var out := 1.0 if i == 0 else -1.0
+				lean[Figure.LEG_R + i * 2] = Vector3(r[3], 0, out * 0.1)
+				lean[Figure.SHIN_R + i * 2] = Vector3(r[4] + (0.12 if i else 0.0), 0, 0)
+				lean[Figure.ARM_R + i * 2] = Vector3(r[5] - breath * 2.0, out * r[7], out * r[6])
+				lean[Figure.FORE_R + i * 2] = Vector3(r[8], 0, 0)
+			for b in lean: pose[b] = pose.get(b, Vector3.ZERO).lerp(lean[b], _rest)
 		for b in pose: _p[b] = _p[b].lerp(pose[b], _sit)
+		if playing or _cards > 0.01: _play(dt)
+	# ---- a fight
+	var weapon := -INF
+	var turned := 0.0
+	var fighting := _fight(dt, anim, pitch) and _swim < 0.5 and _sit < 0.5
+	if fighting:
+		var twist := _p[Figure.TORSO].y
+		var how := FightMoves.pose(_p, fight, clampf(pitch, -1.2, 1.2), 1.0 - _move)
+		weapon = how[0]
+		turned = how[1]
+		if how[2] > 0.0:
+			for i in 2:
+				_p[Figure.LEG_R + i * 2].x += 0.85 * how[2]
+				_p[Figure.SHIN_R + i * 2].x -= 1.3 * how[2]
+			low = maxf(low, how[2])
+		hand.rotation = Vector3((weapon - _p[Figure.ARM_R].x - _p[Figure.FORE_R].x - PI + 1.05) if weapon > -9.0 else 0.0, 0, how[3])
+		_twist = _p[Figure.TORSO].y - twist
+	else:
+		_twist = 0.0
+		if not _hangs: hand.rotation = Vector3.ZERO
 	# feet stay on the ground: the hips ride on whichever leg reaches lower
 	var l1: float = fig.d.ll * Figure.ELBOW
 	var l2: float = fig.d.ll - l1
@@ -428,17 +637,19 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		reach = maxf(reach, (l1 * cos(a) + l2 * cos(k)) * cos(_p[leg].z))
 		fz += (l1 * sin(a) + l2 * sin(k)) * 0.5
 	# at a run there is a moment with both feet off the ground instead
-	lift += lerpf(reach - l1 - l2, -0.6 + 1.1 * absf(sin(phase)), _run * _move) * (1.0 - maxf(maxf(_air, _fly), maxf(_swim, _sit)))
+	lift += lerpf(reach - l1 - l2, -0.6 + 1.1 * absf(sin(phase)), _run * _move) * (1.0 - maxf(maxf(_air, maxf(_fly, _aloft)), maxf(_swim, _sit)))
 	back += fz * low * (1.0 - _swim) * (1.0 - _sit)
 	lift = lerpf(lift, 8.0 - l1 - l2, _sit)
 
 	# ---- holding and swinging
 	swing = maxf(0.0, swing - dt * 3.4)
-	_p[Figure.ARM_R].x = lerpf(_p[Figure.ARM_R].x, _p[Figure.ARM_R].x * 0.55 + 0.28, _hold * (1.0 - _sit))
-	_p[Figure.FORE_R].x += 0.45 * _hold * (1.0 - _run) * (1.0 - _sit)
+	if not fighting:
+		_p[Figure.ARM_R].x = lerpf(_p[Figure.ARM_R].x, _p[Figure.ARM_R].x * 0.55 + 0.28, _hold * (1.0 - _sit))
+		_p[Figure.FORE_R].x += 0.45 * _hold * (1.0 - _run) * (1.0 - _sit)
 
 	# ---- swimming
 	var tip := -clampf(speed / 30.0, 0, 1) * 1.1 * _fly * dirf
+	tip += (_air_tip + _nod) * _aloft
 	var rollz := 0.0
 	if _swim > 0.001:
 		var go := _vel.length()
@@ -458,12 +669,15 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_p[Figure.TORSO].y += _head.y * 0.22
 	_s[Figure.TORSO].y += _head.y * 0.1
 	var hx := clampf(ph, -1.3, 1.15)
-	_p[Figure.HEAD] = Vector3(hx, _head.y * 0.78 + sw * 0.14, 0)
+	var rests := _rest * _sit
+	if rests > 0.001: hx = lerpf(hx, hx * 0.3 + REST[_rests].p[2], rests) # the head stays on the cushion
+	_p[Figure.HEAD] = Vector3(hx, clampf(_head.y * 0.78 + sw * 0.14 - _twist, -1.35, 1.35), 0) + (_p[Figure.HEAD] if fighting else Vector3.ZERO)
 	_s[Figure.HEAD] = Vector3(hx, _head.y * 0.9, 0)
 
 	# ---- whatever hangs loose lags behind
 	var hang := clampf(0.05 + speed * 0.13 * maxf(0.0, dirf) - _vel.y * 0.07 * (_air + _swim * 0.6), -0.05, 2.1) + sin(_time * 1.3) * 0.02
 	hang = lerpf(hang, 0.35 + sin(_time * 1.9) * 0.14, _swim)
+	if _with >= FALL: hang = lerpf(hang, AirMoves.hang(_with, _time, _vel, _dives), _aloft)
 	if _sit > 0.5: hang = 0.0
 	var n := ceili(dt / 0.02)
 	for i in n:
@@ -482,6 +696,7 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 		_p[Figure.COAT_R + leg].x = maxf(_p[Figure.LEG_R + leg * 2].x, -0.1) * 0.85 - _cape.x * 0.1
 		_s[Figure.COAT_R + leg].x = maxf(_s[Figure.LEG_R + leg * 2].x, -0.1) * 0.85 - _cape.x * 0.1
 	_p[Figure.COAT_B].x = minf(minf(_p[Figure.LEG_R].x, _p[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
+	_p[Figure.COAT_B].x = lerpf(_p[Figure.COAT_B].x, _p[Figure.LEG_R].x * 0.96, _sit) # who sits, sits on it
 	_s[Figure.COAT_B].x = minf(minf(_s[Figure.LEG_R].x, _s[Figure.LEG_L].x), 0.0) * 0.6 - _cape.x * 0.35
 
 	# ---- eating: the hand comes up, a push and a nod for every bite
@@ -489,29 +704,58 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	_meal = fposmod(_meal + dt, Game.MEAL) if eating else 0.0
 	_eat = Beast.spring(_eat, 1.0 if eating and _meal < Game.MEAL - 0.1 else 0.0, 16.0, 0.6, dt)
 	var push := Meal.push(_meal) if eating else 0.0
-	if hand.get_child_count(): hand.scale = Vector3.ONE * (1.25 * Meal.left(_meal) if eating else 1.0)
+	if hand.get_child_count(): hand.scale = Vector3.ONE * (1.25 * Meal.left(_meal) if eating and not plate else 1.0)
+	var fork := Meal.fork(_meal) if plate else 1.0
+	if plate and hand.get_child_count(): hand.get_child(-1).get_child(0).visible = eating and Meal.loaded(_meal)
+	if plate: plate.left(Meal.left(_meal) if eating else 0.001 if _eat.x < 0.3 else 0.58)
 	if _eat.x > 0.001: _p[Figure.HEAD].x -= (0.05 + 0.16 * push) * _eat.x
+	# ---- music: the hands move with the notes, the head with the beat
+	_tune = near(_tune, 1.0 if tune != "" else 0.0, 11.0, dt)
+	strum = maxf(0.0, strum - dt * 4.5)
+	var hit_ := strum * strum
+	if _tune > 0.01 and _tune > _eat.x: _p[Figure.HEAD] += Vector3(-0.1 * hit_ - (0.12 if _played != "flute" else 0.0), 0.12 * sin(_time * 1.7), 0.05 * sin(_time * 2.3)) * _tune
 	# ---- write it to the skeleton
 	for b in Figure.BONES:
 		var q := Quaternion.from_euler(_p[b])
 		if _swim > 0.001: q = q.slerp(Quaternion.from_euler(_s[b]), _swim)
 		if not extra.is_empty() and extra.has(Figure.NAMES[b]): q *= Quaternion.from_euler(extra[Figure.NAMES[b]])
 		if _eat.x > 0.001:
-			if b == Figure.ARM_R: q = q.slerp(Quaternion.from_euler(Vector3(0.5 + push * 0.1 + hx * 0.5, 0.95, 0)), minf(_eat.x, 1.15))
-			elif b == Figure.FORE_R: q = q.slerp(Quaternion.from_euler(Vector3(1.42 + push * 0.12, 0, 0)), minf(_eat.x, 1.15))
+			if b == Figure.ARM_R: q = q.slerp(Quaternion.from_euler(Vector3(lerpf(0.35, 0.5, fork) + push * 0.1 + hx * 0.5, lerpf(0.6, 0.95, fork), 0)), minf(_eat.x, 1.15))
+			elif b == Figure.FORE_R: q = q.slerp(Quaternion.from_euler(Vector3(lerpf(1.0, 1.42, fork) + push * 0.12, 0, 0)), minf(_eat.x, 1.15))
+			elif plate and b == Figure.ARM_L: q = q.slerp(Quaternion.from_euler(Vector3(0.3, -0.45, 0)), minf(_eat.x, 1.0))
+			elif plate and b == Figure.FORE_L: q = q.slerp(Quaternion.from_euler(Vector3(1.2, 0, 0)), minf(_eat.x, 1.0))
+		if _tune > 0.01 and b >= Figure.ARM_R and b <= Figure.FORE_L:
+			var to: Vector3 = TUNE[_played][3 + b - Figure.ARM_R]
+			if _played == "flute": to.x += (0.05 if b == Figure.FORE_R else -0.05 if b == Figure.FORE_L else 0.0) * hit_
+			elif b == Figure.FORE_R: to += Vector3(0.28, 0, 0.12) * hit_
+			elif b == Figure.FORE_L and _played == "guitar": to.x += 0.08 * sin(_time * 3.1)
+			q = q.slerp(Quaternion.from_euler(to), _tune)
 		if swing > 0.0 and not eating:
 			var hit := _chop(1.0 - swing)
 			if b == Figure.ARM_R: q = Quaternion.from_euler(Vector3(hit * 1.6, 0, -hit * 0.25)) * q
 			elif b == Figure.FORE_R: q *= Quaternion(Vector3.RIGHT, hit * 0.3)
 			elif b == Figure.TORSO: q *= Quaternion(Vector3.UP, hit * 0.2)
 		skel.set_bone_pose_rotation(b, q)
-	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), hand_id)
-	hand.rotation.x = -1.0 * _eat.x # what is eaten stands on the fist
+	if on_bite.is_valid() and eating and Meal.bites(_meal) > was_bites and distance < 24.0: on_bite.call(transform * skel.transform * skel.get_bone_global_pose(Figure.HEAD) * Vector3(0, 0.12, -0.3), Dining.of(hand_id))
+	if not fighting or eating: hand.rotation.x = -1.0 * _eat.x # what is eaten stands on the fist
+	if plate: plate.basis = (skel.get_bone_global_pose(Figure.FORE_L).basis.orthonormalized().inverse()).scaled(Vector3.ONE * Dining.SCALE) # stays level
 	if _hangs: hand.rotation.x = -skel.get_bone_pose_rotation(Figure.ARM_R).get_euler().x - skel.get_bone_pose_rotation(Figure.FORE_R).get_euler().x
+	if fight.off: # flat against the arm, or up in front of the body with its face ahead
+		var raised: float = maxf(fight.guard, fight.ready * 0.35)
+		var lying := Quaternion(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)))
+		arm_l.quaternion = lying if raised < 0.01 else lying.slerp(skel.get_bone_global_pose(Figure.FORE_L).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(0.12, 0.16, 0.06)), raised)
+	if fight.aim > 0.01 and fight.kind in ["blaster", "rifle", "cannon"]: # the barrel looks where they look
+		hand.quaternion = Quaternion.IDENTITY.slerp(skel.get_bone_global_pose(Figure.FORE_R).basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(Vector3(clampf(pitch, -1.2, 1.2) + 0.1 * fight.kick + PI * 0.5, 0, 0)), fight.aim)
 	var hip: Vector3 = fig.rest[Figure.HIPS]
 	skel.set_bone_pose_position(Figure.HIPS, (hip + Vector3(0, lift, back)) * S)
-	var tb := Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz)
+	var tb := Basis(Vector3.BACK, _bend * _aloft) * Basis(Vector3.RIGHT, tip) * Basis(Vector3.UP, rollz + turned)
 	var bob := Vector3(0, sin(_time * 2.1) * 0.05 * (1.0 - _prone) * _swim + sin(_time * 1.4) * 0.06 * _fly, 0)
+	if _with == FLIP and _turned < 1.0: tb = Basis(Vector3.RIGHT if _over.x else Vector3.BACK, smoothstep(0.0, 1.0, _turned) * TAU * (_over.x if _over.x else -_over.y)) * tb
+	if _with == CHUTE: # body and canopy swing around the middle of the cloth
+		var swing_ := Basis(Vector3.BACK, _bend * _aloft) * Basis(Vector3.RIGHT, _nod * _aloft)
+		bob += AirMoves.TOP - swing_ * AirMoves.TOP
+		if _gear_view: _gear_view.position = PIVOT + AirMoves.TOP - swing_ * AirMoves.TOP
+	elif _gear_view: _gear_view.position = PIVOT
 	skel.transform = Transform3D(tb.scaled(Vector3.ONE * fig.d.tall), PIVOT - tb * PIVOT + bob + Vector3(0, 0.12 * _swim * _prone * (1.0 - _dive), 0))
 
 	# ---- eyes
@@ -519,7 +763,67 @@ func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	if _blink < 0.0: _blink = 2.2 + randf() * 3.6
 	mat.set_shader_parameter("blink", clampf(1.0 - absf(_blink - 0.09) / 0.09, 0, 1) if layers and _mood != "asleep" and distance < 12.0 else 0.0)
 
+var shine: Array = [] ## the light of their weapons, [Ways.looks id, whether it burns longer], [] for that of the metal
+var _twist := 0.0 ## how far the shoulders are turned by a stance: the head turns back by that much
+## Moves stance, guard and aim along. False when there is nothing of a fight to show.
+func _fight(dt: float, anim: int, _pitch: float) -> bool:
+	var f := fight
+	var before: float = f.t
+	f.t += dt
+	if f.kind == "hammer" and f.move in [Arms.HEAVY, Arms.SLAM] and distance < 60.0:
+		var w := FightMoves.wind(f.kind, f.move)
+		if before < w and f.t >= w: FightRing.burst(get_parent(), global_position, 3.4 if f.move == Arms.HEAVY else 2.6)
+	f.kick = maxf(0.0, f.kick - dt * 7.0)
+	var up: bool = f.kind != "" and not eating
+	f.ready = near(f.ready, 1.0 if up and bits & Arms.READY and anim != FLY else 0.0, 11, dt)
+	f.guard = near(f.guard, 1.0 if bits & Arms.GUARD else 0.0, 26, dt)
+	f.aim = near(f.aim, 1.0 if up and bits & Arms.AIM else 0.0, 18, dt)
+	if bits & Arms.STUNNED and f.move != Arms.BROKEN and f.t > 0.4: make(Arms.BROKEN)
+	if not bits & Arms.STUNNED and f.move == Arms.BROKEN: f.move = 0
+	if bits & Arms.LOADING and f.move != Arms.RELOAD and f.t > 0.2: make(Arms.RELOAD)
+	if not bits & Arms.LOADING and f.move == Arms.RELOAD: f.move = 0
+	if bow:
+		_drawn = minf(1.0, _drawn + dt / draw_time) if bits & Arms.AIM else 0.0
+		bow.pull(_drawn if f.aim > 0.4 else 0.0, bits & Arms.AIM != 0)
+	var blow: bool = f.move != 0 and f.t < FightMoves.long(f.kind, f.move)
+	if blow and distance < 40.0 and Arms.strikes(f.move) and hand.get_child_count():
+		if _trail == null:
+			_trail = FightTrail.new()
+			add_child(_trail)
+		_trail.long = shine and shine[1]
+		_trail.color = Ways.color(shine[0]) if shine and Game.is_weapon(Data.item(hand_id)) else FightTrail.tint(hand_id)
+		_trail.at(self, f, dt)
+	elif _trail and _trail.visible: _trail.fade(dt)
+	return blow or f.ready > 0.01 or f.guard > 0.01 or f.aim > 0.01 or f.kick > 0.01
+
 ## How high the arm is while hitting: quickly up, faster down and a little too far, then it settles.
+## Hands of somebody at a table.
+func _play(dt: float) -> void:
+	_cards = near(_cards, 1.0 if playing else 0.0, 9, dt)
+	_act = near(_act, 1.0 if playing_act != "" else 0.0, 13, dt)
+	var beat := sin(playing_t * 13.0)
+	var l := [Vector3(0.95, 0, 0.12), Vector3(1.05, 0, 0.35)] if has_cards else [Vector3(0.8, 0, 0.1), Vector3(0.6, 0, 0.4)]
+	var rest := [Vector3(0.8, 0, -0.05), Vector3(0.6, 0, -0.45)]
+	var r := rest
+	var body := 0.0
+	match playing_act:
+		"play": r = [Vector3(lerpf(0.9, 1.35, sin(minf(playing_t * 4.0, PI))), 0, -0.1), Vector3(0.25, 0, -0.1)]
+		"draw": r = [Vector3(1.25, 0, 0.25), Vector3(0.3, 0, 0)]
+		"call", "wave": r = [Vector3(2.75, 0, 0.35), Vector3(0.35, 0, 0.45 * beat)]
+		"think": r = [Vector3(1.0, 0, -0.2), Vector3(1.9, 0, -0.5)]
+		"laugh":
+			body = 0.16 + 0.07 * beat
+			_head.x = maxf(_head.x, 0.25)
+		"clap":
+			r = [Vector3(1.15, 0, -0.18 + 0.16 * beat), Vector3(0.6, 0, -0.3)]
+			if not has_cards: l = [Vector3(1.15, 0, 0.18 - 0.16 * beat), Vector3(0.6, 0, 0.3)]
+	var k := _cards * _sit
+	_p[Figure.ARM_L] = _p[Figure.ARM_L].lerp(l[0], k)
+	_p[Figure.FORE_L] = _p[Figure.FORE_L].lerp(l[1], k)
+	_p[Figure.ARM_R] = _p[Figure.ARM_R].lerp(rest[0].lerp(r[0], _act), k)
+	_p[Figure.FORE_R] = _p[Figure.FORE_R].lerp(rest[1].lerp(r[1], _act), k)
+	_p[Figure.TORSO].x += body * _act
+
 static func _chop(k: float) -> float:
 	if k < 0.34: return 1.0 - pow(1.0 - k / 0.34, 2.0)
 	if k < 0.54: return lerpf(1.0, -0.22, pow((k - 0.34) / 0.2, 1.6))

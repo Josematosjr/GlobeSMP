@@ -37,7 +37,7 @@ static func _cells(b: int) -> Dictionary:
 static func touching(b: int, x: int, z: int, w := 1, d := 1) -> Dictionary:
 	if b < 0: return {}
 	var pl: Dictionary = Data.planets[b]
-	if pl.kind == "station": return {}
+	if Space.flat(pl): return {}
 	var all := _cells(b)
 	if all.is_empty(): return {}
 	var nc: int = maxi(1, pl.width / CELL)
@@ -72,11 +72,14 @@ static func stuck(w: GlobeWorld, b: int, pos: Array) -> bool:
 ## Why the plot around this spot can never belong to anyone, or "" when it can.
 static func no_claim(b: int, x: int, z: int) -> String:
 	if Data.planets[b].kind == "station": return "%s belongs to everyone." % Data.planets[b].name
+	if Data.planets[b].kind == "belt": return "Nobody can own an asteroid. The belt drifts on."
 	var far := int(Data.rules.no_claim_distance_from_crash_site)
 	if near_site(b, x, z, far): return "Too close to a crash site. Land can be claimed from %d blocks away." % far
 	var size := int(Data.rules.claim_size)
 	var p := touching(b, floori(float(x) / size) * size, floori(float(z) / size) * size, size, size)
-	return "" if p.is_empty() else "%s belongs to everyone. Claim land beside it." % p.name
+	if not p.is_empty(): return "%s belongs to everyone. Claim land beside it." % p.name
+	var road := Race.road(b, floori(float(x) / size) * size, floori(float(z) / size) * size, size, size)
+	return "" if road == "" else "%s is raced here. Claim land beside the course." % road
 
 ## The block id a player or admin put here, or -1 while the spot is as the land was made.
 static func placed(w: GlobeWorld, x: int, y: int, z: int) -> int:

@@ -25,6 +25,7 @@ const usage = `Globe Server
 Just start it. It updates to the version in its folder if that is newer, and runs Globe until you type stop.
 
   Globe-Server update <kit.zip or kit.tar.gz>   update from a downloaded kit, also while it runs as a service
+  Globe-Server update [now]                     look for a new version right away (needs update_from in settings.json)
   Globe-Server status | backup | backups | stop
   Globe-Server restore [name]                   go back to a backup, the newest one if you name none
   Globe-Server return                           go back to the version before the last update, with its data
@@ -106,6 +107,13 @@ type Program struct {
 	lines  chan request
 	active bool // someone played since the last backup
 	joined chan struct{}
+
+	found   chan *fresh // new versions from the web, see online.go
+	askLook chan struct{}
+	coming  *Coming
+	later   string // a version that didn't go in and isn't tried again before laterAt
+	laterAt time.Time
+	silent  int // checks in a row that a program did not answer
 }
 type request struct {
 	line  string
@@ -113,7 +121,7 @@ type request struct {
 }
 
 func run(o options) error {
-	p := &Program{Home: &Home{dir: o.home, log: &Log{}}, o: o, lines: make(chan request), joined: make(chan struct{}, 1)}
+	p := &Program{Home: &Home{dir: o.home, log: &Log{}}, o: o, lines: make(chan request), joined: make(chan struct{}, 1), found: make(chan *fresh), askLook: make(chan struct{}, 1)}
 	var err error
 	if p.exe, err = os.Executable(); err != nil {
 		return err
@@ -126,10 +134,11 @@ func run(o options) error {
 		fmt.Print(usage)
 		return nil
 	case "update":
-		if len(o.cmd) != 2 {
+		if len(o.cmd) == 2 && o.cmd[1] != "now" {
+			return p.updateFrom(o.cmd[1])
+		} else if len(o.cmd) > 2 {
 			return errors.New("name the downloaded kit: update <kit.zip or kit.tar.gz>")
 		}
-		return p.updateFrom(o.cmd[1])
 	}
 	for _, d := range []string{"", "data", "app", "backups", "control", "scratch"} {
 		if err := os.MkdirAll(p.path(d), 0o700); err != nil {
@@ -196,6 +205,13 @@ func run(o options) error {
 	if o.noRun {
 		return nil
 	}
+	if p.kit != nil && p.kit.id() != p.State.App { // it did not go in, perhaps for lack of space
+		p.later, p.laterAt = p.kit.id(), time.Now().Add(6*time.Hour)
+	}
+	p.clearIncoming()
+	if p.Set.UpdateFrom != "" {
+		go p.follow()
+	}
 	err = p.serve()
 	if p.next != "" {
 		lock.Close()
@@ -259,6 +275,7 @@ func (p *Program) keepProgram() {
 	os.Remove(dst + ".old")
 }
 
+var strangerRe = regexp.MustCompile(`TLS handshake error|_do_handshake|^mbedtls error`)
 var joinedRe = regexp.MustCompile(`^\[[0-9:]+\] .+ joined$`)
 
 // serve keeps both programs running until we are asked to stop.
@@ -273,7 +290,12 @@ func (p *Program) serve() error {
 			return err
 		}
 		p.say("Starting Globe %s ...", k.Version)
-		s, err := startServers(p.ctx, startOpts{set: p.data(p.State.Data), addr: p.Set.Backend, port: p.Set.GamePort, proxy: p.Set.TrustProxy, kit: k, build: p.State.Build, onLine: p.heard})
+		if a := p.Set.PublicAddress; a != "" {
+			if o, err := exec.Command(k.backend(), "--data", p.data(p.State.Data, "backend"), "server", "address", "main", a).CombinedOutput(); err != nil {
+				p.say("WARNING: the address %s could not be set: %s", a, strings.TrimSpace(string(o)))
+			}
+		}
+		s, err := startServers(p.ctx, startOpts{set: p.data(p.State.Data), addr: p.Set.Backend, port: p.Set.GamePort, proxy: p.Set.TrustProxy, players: p.Set.MaxPlayers, kit: k, build: p.State.Build, onLine: p.heard})
 		if err == nil {
 			p.say("Globe %s is running. Players open the launcher and press Play. Type help for commands, stop to save and close.", k.Version)
 			err = p.watch(s)
@@ -307,7 +329,11 @@ func (p *Program) serve() error {
 			p.played()
 		default:
 		}
-		canReturn := p.State.Prev != nil && !p.State.Played
+		canReturn := false
+		if p.State.Prev != nil && !p.State.Played {
+			to, err := p.app(p.State.Prev.App)
+			canReturn = err == nil && p.wayBack(to) == nil
+		}
 		switch {
 		case problem.Code == "damaged":
 			if err := p.rescue(p.ctx); err != nil {
@@ -333,6 +359,10 @@ func (p *Program) serve() error {
 					return nil
 				case <-t:
 					t = nil
+				case f := <-p.found: // perhaps it repairs what is wrong
+					p.next = f.exe
+					p.say("Updating to version %s now.", versionOf(f.id))
+					return nil
 				case r := <-p.lines:
 					p.answer(r, nil)
 				}
@@ -351,6 +381,9 @@ func (p *Program) heard(from, l string) {
 		}
 		return
 	}
+	if strangerRe.MatchString(l) {
+		return // anybody on the internet can send something to the port, and must not fill the log with it
+	}
 	p.say("%s", l)
 	if joinedRe.MatchString(l) {
 		select {
@@ -364,8 +397,11 @@ var errAgain = errors.New("start again")
 
 // watch waits for something to happen while both programs run. nil means stop.
 func (p *Program) watch(s *servers) error {
-	tick := time.NewTicker(time.Minute)
+	tick := time.NewTicker(minute)
 	defer tick.Stop()
+	often := time.NewTicker(5 * time.Second)
+	defer often.Stop()
+	p.silent = 0
 	p.backupIfDue()
 	for {
 		select {
@@ -379,7 +415,16 @@ func (p *Program) watch(s *servers) error {
 		case <-s.backend.done:
 			return errors.New(s.backend.why())
 		case <-tick.C:
+			if who := p.hangs(s); who != "" {
+				return errors.New("the " + who + " does not answer any more")
+			}
 			p.backupIfDue()
+		case f := <-p.found:
+			p.comes(f)
+		case <-often.C:
+			if p.updateNow(s) {
+				return nil
+			}
 		case <-p.joined:
 			p.played()
 		case r := <-p.lines:
@@ -388,6 +433,27 @@ func (p *Program) watch(s *servers) error {
 			}
 		}
 	}
+}
+
+// hangs names the program that runs but has not answered for three checks in a row, a minute apart. The game server
+// writes to the backend every 15 seconds. A computer that slept is given the same time to come back.
+func (p *Program) hangs(s *servers) string {
+	who := ""
+	if !healthy(p.Set.Backend) {
+		who = "backend"
+	} else if db, err := openDB(filepath.Join(p.data(p.State.Data), "backend", accountsDB), "rw"); err == nil {
+		var last int64
+		if db.QueryRow(`SELECT max(last_heartbeat) FROM servers`).Scan(&last) == nil && time.Now().Unix()-last > 60 { // it writes every 15
+			who = "game server"
+		}
+		db.Close()
+	}
+	if who == "" {
+		p.silent = 0
+	} else if p.silent++; p.silent >= 3 {
+		return who
+	}
+	return ""
 }
 
 func (p *Program) backupIfDue() {
@@ -474,6 +540,27 @@ func (p *Program) command(line string, s *servers) (again bool, err error) {
 		}
 	case "status":
 		p.status()
+	case "update":
+		if p.Set.UpdateFrom == "" {
+			return false, errors.New("this server has no place to look for updates, see update_from in README.md")
+		}
+		if s == nil {
+			return false, errors.New("Globe isn't running right now. Once it runs, it looks for new versions by itself")
+		}
+		if p.coming != nil && rest == "now" {
+			p.coming.at = time.Now()
+			p.say("Version %s goes in now.", versionOf(p.coming.id))
+			break
+		}
+		if p.coming != nil {
+			p.say("Version %s is ready and goes in within %d minutes. To do it at once, type: update now", versionOf(p.coming.id), int(time.Until(p.coming.at)/minute)+1)
+			break
+		}
+		select {
+		case p.askLook <- struct{}{}:
+		default:
+		}
+		p.say("Looking for a new version. If there is one, it goes in by itself. The state is in: status")
 	case "backup":
 		b, err := p.backup(p.ctx, "asked", true)
 		if err != nil {
@@ -540,6 +627,11 @@ func (p *Program) status() {
 	}
 	if p.State.Prev != nil {
 		p.say("Before that: %s. Type return to go back to it.", versionOf(p.State.Prev.App))
+	}
+	if p.coming != nil {
+		p.say("Version %s is ready and goes in within %d minutes.", versionOf(p.coming.id), int(time.Until(p.coming.at)/minute)+1)
+	} else if p.Set.UpdateFrom != "" {
+		p.say("New versions go in by themselves.")
 	}
 	for _, r := range p.State.Refused {
 		p.say("%s", &r)

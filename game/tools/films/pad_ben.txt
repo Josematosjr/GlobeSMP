@@ -1,0 +1,93 @@
+# Ben walks, uses the bag. Run by tools/test_pad.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 61000
+until abs(v.absolute(p.l)[2] - 61000) < 9 and c.playing()
+cmd fill -20 139 60980 20 139 61020 stone
+cmd fill -20 140 60980 20 149 61020 air
+cmd tp 0.5 140.3 61000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+cmd give Ben apple 5
+until str(c.inv).contains('apple')
+cmd give Ben dirt 9
+until str(c.inv).contains('dirt')
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 1.5
+look 0 0
+wait 0.2
+# on foot
+gd p.set_meta('z', v.absolute(p.l)[2])
+stick ls 0 -1 0.8
+gd print(['FAIL','ok  '][int(c.controls.pad)], ' the controller is still what counts')
+gd print(['FAIL','ok  '][int(p.get_meta('z') - v.absolute(p.l)[2] > 2.0)], ' the left stick walks ', p.get_meta('z') - v.absolute(p.l)[2])
+gd p.set_meta('z', v.absolute(p.l)[2])
+stick ls 0 -0.55 0.8
+gd print(['FAIL','ok  '][int(p.get_meta('z') - v.absolute(p.l)[2] > 0.4 and p.get_meta('z') - v.absolute(p.l)[2] < 2.6)], ' half the way walks slowly ', p.get_meta('z') - v.absolute(p.l)[2])
+stick rs 1 0 0.4
+gd print(['FAIL','ok  '][int(p.yaw < -0.5)], ' the right stick turns ', p.yaw)
+look 0 0
+wait 0.4
+pad a down
+wait 0.15
+gd print(['FAIL','ok  '][int(not p.ground)], ' A jumps')
+pad a up
+until p.ground
+gd p.set_meta('slot', p.slot)
+pad rb
+wait 0.2
+gd print(['FAIL','ok  '][int(p.slot == (int(p.get_meta('slot')) + 1) % 9)], ' the right shoulder takes the next item')
+pad lb
+wait 0.2
+gd print(['FAIL','ok  '][int(p.slot == p.get_meta('slot'))], ' the left shoulder the one before')
+pad r3
+wait 0.4
+gd print(['FAIL','ok  '][int(p.crouching())], ' a tap on the right stick sneaks and stays so')
+pad r3
+wait 0.4
+gd print(['FAIL','ok  '][int(not p.crouching())], ' and another stands up again')
+look 0 -0.9
+wait 0.3
+gd p.set_meta('n', str(p.target))
+pad lt 0.1
+wait 0.6
+# the bag
+look 0 0
+pad y
+until ui.name_ == 'bag'
+wait 0.4
+gd print(['FAIL','ok  '][int(c.controls.at == 'menu' and c.controls.pointer.on != null)], ' the inventory opens with something chosen')
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.get('index') == 0)], ' the first place in the hand')
+gd p.set_meta('was', c.controls.pointer.on)
+pad right
+wait 0.1
+gd print(['FAIL','ok  '][int(c.controls.pointer.on != p.get_meta('was'))], ' the D-pad goes to the next place')
+pad left
+pad a
+wait 0.6
+gd print(['FAIL','ok  '][int(not ui.carry.is_empty())], ' A picks up ', ui.carry)
+stick ls 0 -1 0.1
+pad a
+wait 0.6
+gd print(['FAIL','ok  '][int(ui.carry.is_empty() and c.inv[0] == null)], ' and puts it down somewhere else ', c.inv[0])
+pad y
+wait 0.6
+gd print(['FAIL','ok  '][int(c.inv[0] != null)], ' the top button sends it across ', c.inv[0])
+pad rb
+wait 0.4
+gd print(['FAIL','ok  '][int(ui.name_ != 'bag' and ui.name_ != '')], ' the shoulder turns to the next page: ', ui.name_)
+pad lb
+wait 0.4
+pad b
+wait 0.3
+gd print(['FAIL','ok  '][int(ui.name_ == '' and p.ground)], ' B closes it and does nothing else')

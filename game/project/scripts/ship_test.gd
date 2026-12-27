@@ -5,7 +5,7 @@ static func run(ok: Callable, only := "") -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 79
 	var stone: int = Data.bid("stone")
-	for id in ["earth", "oruna"]:
+	for id in ["earth", "oruna", "aeris"]:
 		if only != "" and id != only: continue
 		var pl := Space.planet(id)
 		var w := Data.make_world(id)
@@ -18,7 +18,8 @@ static func run(ok: Callable, only := "") -> void:
 		var missed := 0
 		var longest := 0.0
 		var tries := 0
-		while trips < 30 and tries < 400:
+		var want := 12 if pl.get("floating", false) else 30
+		while trips < want and tries < (6000 if pl.get("floating", false) else 400): # islands are small, most places are open air
 			tries += 1
 			var x: float = rng.randf() * pl.width
 			var z: float = rng.randf_range(0.12, 0.88) * pl.depth
@@ -71,7 +72,7 @@ static func run(ok: Callable, only := "") -> void:
 				var y: float = o.pos[1] + rng.randf() * Ships.spec(item).high
 				if y < 255 and not Ferry.blocks_way(plan, pl, early, int(floor(o.pos[0] + d.x)), int(floor(y)), int(floor(o.pos[2] + d.y))): missed += 1
 			off = maxf(off, Vector3(Space.wrap_dx(pl, last.pos[0] - b[0]), last.pos[1] - b[1], last.pos[2] - b[2]).length())
-		ok.call("%s called ships touch nothing" % id, hits == 0 and trips >= 25, "%d trips, %d hits, longest %.0f s, no room %d" % [trips, hits, longest, none])
+		ok.call("%s called ships touch nothing" % id, hits == 0 and trips >= want * 5 / 6, "%d trips, %d hits, longest %.0f s, no room %d" % [trips, hits, longest, none])
 		ok.call("%s no building in the way of a called ship" % id, missed == 0, "%d places missed" % missed)
 		ok.call("%s called ships move smoothly" % id, jump < 2.6 and spin < 0.35, "largest step %.2f blocks and %.2f rad in 0.1 s" % [jump, spin])
 		ok.call("%s called ships end on the ground" % id, off < 0.01, "%.3f blocks off" % off)
@@ -118,7 +119,7 @@ static func _autopilot(ok: Callable) -> void:
 	var low := INF
 	for q in Data.planets: for goal in Data.planets:
 		if q.id == goal.id: continue
-		for n in 8:
+		for n in 1 if q.kind == "belt" or goal.kind == "belt" else 8:
 			var u := Vector3(rng.randfn(), rng.randfn() * 0.5, rng.randfn()).normalized()
 			var start := (700.0 if q.kind == "station" else float(q.radius) + Space.TOP - Space.SEA)
 			var at := []
@@ -132,7 +133,7 @@ static func _autopilot(ok: Callable) -> void:
 				var room := INF
 				for o in Data.planets: room = minf(room, Space.dist(at, Space.POS[o.id]) - Autopilot.size(o))
 				for i in 3: at[i] += go[i] * clampf(room * 0.05, 20.0, 5000.0)
-				for o in Data.planets: if o.id != goal.id and o.kind != "station": low = minf(low, Space.altitude(o, at))
+				for o in Data.planets: if o.id != goal.id and not Space.flat(o): low = minf(low, Space.altitude(o, at))
 			if not there: lost.append("%s to %s" % [q.id, goal.id])
 	ok.call("holding R flies to every world without coming near another", lost.is_empty() and low > Space.TOP - Space.SEA - 150.0, "%s, closest %d above another world" % [lost, low])
 
@@ -144,27 +145,26 @@ static func _home(ok: Callable, auto: Autopilot, rng: RandomNumberGenerator) -> 
 	var low := INF
 	var far := 0.0
 	for q in Data.planets: for goal in Data.planets:
-		if goal.kind == "station": continue
-		for n in 8:
+		if Space.flat(goal): continue
+		for n in 1 if q.kind == "belt" or goal.kind == "belt" else 8:
 			var u := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
 			var at := []
-			for i in 3: at.append(Space.POS[q.id][i] + u[i] * (700.0 if q.kind == "station" else float(q.radius) + Space.TOP - Space.SEA + 30.0))
+			for i in 3: at.append(Space.POS[q.id][i] + u[i] * (700.0 if q.kind == "station" else float(q.radius) + 900.0 if q.kind == "belt" else float(q.radius) + Space.TOP - Space.SEA + 30.0))
 			var home := [rng.randf() * goal.width, 100.0, (0.08 + rng.randf() * 0.84) * goal.depth]
 			var there := false
 			var off := -1.0
 			for k in 6000:
 				var to := Autopilot.gate(goal, home, at, 50.0)
 				if Space.altitude(goal, at) < Space.TOP - Space.SEA - 150.0:
-					var f := Space.to_flat(goal, at, 50.0)
-					off = Vector2(Space.wrap_dx(goal, f[0] - home[0]) * sin(PI * home[2] / goal.depth), f[2] - home[2]).length()
+					off = Space.basis(goal, home[0], home[2], 50.0).y.angle_to(Space.diff(at, Space.POS[goal.id])) * goal.radius # along the ground, also over a pole
 					far = maxf(far, off / goal.radius)
-					there = off < maxf(13000.0, goal.radius * 1.35) # the rest is flown in the air
+					there = off < maxf(17000.0, goal.radius * 1.35) # the rest is flown in the air
 					break
 				var go := auto.way(at, goal, to)
 				var room := INF
 				for o in Data.planets: room = minf(room, Space.dist(at, Space.POS[o.id]) - Autopilot.size(o))
 				for i in 3: at[i] += go[i] * clampf(room * 0.03, 20.0, 5000.0)
-				for o in Data.planets: if o.id != goal.id and o.kind != "station": low = minf(low, Space.altitude(o, at))
+				for o in Data.planets: if o.id != goal.id and not Space.flat(o): low = minf(low, Space.altitude(o, at))
 			if not there: lost.append("%s to a home on %s, %d away at height %d" % [q.id, goal.id, off, Space.altitude(goal, at)])
 	ok.call("holding R flies home from anywhere", lost.is_empty() and low > Space.TOP - Space.SEA - 150.0, "%s, closest %d above another world, enters the air at most %.2f rad from home" % [lost, low, far])
 

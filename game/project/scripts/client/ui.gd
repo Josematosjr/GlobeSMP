@@ -25,6 +25,7 @@ var aim_label: Label
 var info: VBoxContainer
 var info_box: PanelContainer
 var info_l := [] ## place, biome, time, land
+var badge: TextureRect ## the emblem beside the land
 var compass: Control
 var name_label: Label
 var flight: KeyText
@@ -38,7 +39,6 @@ var refresh: Callable
 var console_text := ""
 var console_hist: Array = []
 var hist_i := 0
-var invites := {}
 var search := ""
 var only_can := false
 var picked := "" ## recipe shown in detail
@@ -46,9 +46,12 @@ var _kin_at := 0 ## how far its colours were scrolled
 var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
 var _painting := false
 var bag_tab := "craft"
+var cooking := false ## the list shows only what is made at a stove
 var hold_name := 0.0
 var ground := Kit.BG ## of the panels of the HUD, with a hint of the land, see tint()
 var edge := Kit.LINE
+
+var more := {} ## screens of the parts, see ClientPart.screens()
 
 func setup(client) -> void:
 	c = client
@@ -120,7 +123,13 @@ func _hud() -> void:
 	for q in [[13, Kit.TEXT], [14, Kit.ACCENT], [13, Kit.DIM], [13, Kit.WARM], [12, Kit.DIM]]:
 		var l := Kit.head("", q[0], q[1]) if info_l.is_empty() else Kit.label("", q[0], q[1])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		info.add_child(l)
+		if info_l.size() == 3: # the land, with the emblem of the nation that holds it
+			badge = Kit.icon(null, 20)
+			badge.visible = false
+			var r := Kit.row([badge, l], 6)
+			r.alignment = BoxContainer.ALIGNMENT_END
+			info.add_child(r)
+		else: info.add_child(l)
 		info_l.append(l)
 	tut_card = Kit.panel(14)
 	hud.add_child(tut_card)
@@ -150,7 +159,7 @@ func _hud() -> void:
 	cursor.draw.connect(func():
 		if carry.is_empty(): return
 		var s = slot_item(carry.from)
-		if s: Slot.paint(cursor, Rect2(cursor.get_local_mouse_position() - Vector2(24, 24), Vector2(48, 48)), [s[0], carry.count, s[2]]))
+		if s: Slot.paint(cursor, Rect2(Controls.mouse(cursor) - (Vector2(10, 10) if Controls.pad else Vector2(24, 24)), Vector2(48, 48)), [s[0], carry.count, s[2]]))
 	root.add_child(cursor)
 	card = ItemCard.new()
 	card.ui = self
@@ -214,7 +223,10 @@ func _draw_compass() -> void:
 func _draw_marks() -> void:
 	if not c.playing_hud(): return
 	var f := marks.get_theme_default_font()
-	for m in c.markers():
+	var list: Array = c.markers()
+	list.sort_custom(func(a, b): return a.get("main", false) and not b.get("main", false))
+	var taken: Array[Rect2] = [] # what the important signs say; nothing else is written over that
+	for m in list:
 		var at: Vector3 = m.at
 		if c.view.cam.is_position_behind(at): continue
 		var p: Vector2 = c.view.cam.unproject_position(at)
@@ -226,6 +238,9 @@ func _draw_marks() -> void:
 		else: marks.draw_circle(p, 3.0, Color(col, 0.8))
 		var t: String = m.name + "  " + dist_text(m.dist)
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var r := Rect2(p.x - w / 2, p.y + 16, w, 14)
+		if m.get("main", false): taken.append(r)
+		elif taken.any(func(o: Rect2) -> bool: return o.intersects(r)): continue
 		marks.draw_string_outline(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.6))
 		marks.draw_string(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 0.92))
 
@@ -235,16 +250,17 @@ static func dist_text(d: float) -> String:
 func step(dt: float) -> void:
 	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
 	var p: Player = c.player
-	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"]
+	var game: GameView = c.part("games").view # a group game may need neither the hotbar nor the name of the land
+	hot.visible = p.afoot() and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
-	var quiet := name_ not in ["", "chat"] # a screen is open: keep what is behind it calm
+	var quiet := name_ not in ["", "chat"] or game and game.bare() # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
 	info_box.visible = not quiet
 	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship")
 	if compass.visible: compass.queue_redraw()
-	marks.visible = not quiet
+	marks.visible = not quiet and not p.on_deck
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and (p.third == 0 or p.shoulder > 0.5) and screen == null
+	cross.visible = p.afoot() and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null and not quiet
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -269,36 +285,42 @@ func step(dt: float) -> void:
 	if p.veh == "":
 		if p.aim_ent.get("kind") == "ship":
 			a = "%s of %s" % [p.aim_ent.name, p.aim_ent.owner]
-			h = "[key:F] Get in    [key:H] Hold    [key:P] Pack up"
-		elif p.aim_ent.get("kind") == "animal":
+			h = "[key:F] Get in" + ("" if p.aim_ent.get("lent", false) else "    [key:H] Hold    [key:P] Pack up") # a taxi has neither
+		elif p.aim_ent.get("kind") in ["animal", "player"]:
 			a = p.aim_ent.name
 			h = "[key:LMB] Hit"
 		elif p.target.has("id"):
 			var b: Dictionary = Data.blocks[p.target.id]
 			if b.has("use"):
-				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
+				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Lie down, and come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
 				a = b.name
 				if b.use == "loot" and not b.open: a += "  (yours to open)"
-			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "": a = b.name + "  (needs a better pickaxe)"
-		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
+			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "" and (c.part("games").view == null or c.part("games").view.d.get("slot") == null): a = b.name + "  (needs a better pickaxe)"
+		if hold_name > 0 and c.inv.size() and (game == null or game.bag()): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
+		if game and not game.bag(): h = ""
 		for q in c.parts:
 			var own: String = q.says(p.target, p.held())
 			if own != "":
 				h = own
 				break
+	elif p.on_deck:
+		h = c.part("deck").says({}, {})
+		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
-	aim_label.text = a
+	aim_label.text = a if game == null or game.bag() else ""
 	hint.text = h
 	flight.text = _flight(p)
 	var v: View = c.view
-	if v.body >= 0:
+	if game and game.place(): _info(game.place())
+	elif p.on_deck: _info([Data.item_name(c.ents.ships.get(p.veh, {}).get("item", "ship_pelican")), c.part("deck").place(), "", ""])
+	elif v.body >= 0:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()
 		var tod := Space.local_time(pl, q[0], v.time) * 24.0
-		var bi := Data.biome_info(pl.id, v.here().biome(int(q[0]), int(q[2]))) if p.l.y < 900 and pl.kind != "station" else {}
+		var bi := Data.biome_info(pl.id, v.here().biome_at(int(q[0]), int(q[2]), p.l.y)) if p.l.y < 900 and not Space.flat(pl) else {}
 		var cl: String = c.land_name(q)
-		_info([pl.name, bi.get("name", ""), "%02d:%02d" % [int(tod), int(fmod(tod, 1.0) * 60)] if pl.kind != "station" else "", cl])
+		_info([pl.name, bi.get("name", "") if pl.kind != "belt" else c.part("rocks").here(), "%02d:%02d" % [int(tod), int(fmod(tod, 1.0) * 60)] if not Space.flat(pl) else "", cl])
 	else: _info(["Open space", "", "", ""])
 
 func _info(t: Array) -> void:
@@ -308,6 +330,9 @@ func _info(t: Array) -> void:
 		last.append("%d, %d, %d" % [q[0], q[1], q[2]])
 	if c.opt.fps: last.append("%d fps" % Engine.get_frames_per_second())
 	t.append("   ".join(last))
+	var o: String = c.land.owner(c.view.body, int(floor(c.player.pos()[0])), int(floor(c.player.pos()[2]))) if c.view.body >= 0 and t[3] != "" else ""
+	badge.visible = o.begins_with("n:")
+	if badge.visible: badge.texture = Crest.tex_of(c.holder(o))
 	for i in 5:
 		var s: String = t[i].to_upper() if i == 0 else t[i]
 		if info_l[i].text != s: info_l[i].text = s
@@ -326,8 +351,8 @@ func _flight(p: Player) -> String:
 	var kind: String = p.veh_info().get("kind", "ship")
 	var s := "%d m/s" % absf(p.speed) if absf(p.speed) < 3000 else "%.1f km/s" % (absf(p.speed) / 1000.0)
 	var up := ""
-	if kind == "ship" and c.view.body >= 0 and Data.planets[c.view.body].kind != "station": up = "     altitude " + dist_text(maxf(0, p.l.y - Space.SEA))
-	var keys := {"ship": "[key:W] Fly   [key:Shift] Boost   [key:R] Cruise   [key:S] Brake   [key:Space][key:C] Up and down   [key:F] Land", "rover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:F] Get out", "submersible": "[key:W] Go   [key:Space][key:C] Up and down   [key:F] Get out"}.get(kind, "") as String
+	if kind == "ship" and c.view.body >= 0 and not Space.flat(Data.planets[c.view.body]): up = "     altitude " + dist_text(maxf(0, p.l.y - Space.SEA))
+	var keys := {"ship": "[pad:ls] Steer   [key:W] Fly   [key:Shift] Boost   [key:R] Cruise   [key:S] Brake   [key:Space][key:C] Up and down   [key:F] Land", "rover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:F] Get out", "hover": "[key:W][key:A][key:S][key:D] Drive   [key:Space] Jump   [key:Shift] Faster   [key:F] Get out", "boat": "[key:W][key:A][key:S][key:D] Drive   [key:Shift] Faster   [key:F] Get out", "submersible": "[pad:ls] Steer   [key:W] Go   [key:Space][key:C] Up and down   [key:F] Get out"}.get(kind, "") as String
 	if not p.pilot: keys = "Passenger   [key:F] Get out"
 	return s + ("  cruise" if p.cruise else "") + up + "\n" + (keys if c.now - c.boarded < 25 else "")
 
@@ -358,7 +383,10 @@ func say(who: String, text: String, color := "") -> void:
 	l.set_meta("t", c.now)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chat_box.add_child(l)
-	if chat_box.get_child_count() > 9: chat_box.get_child(0).queue_free()
+	while chat_box.get_child_count() > 9: # at once: when many talk, several lines come in one frame
+		var old := chat_box.get_child(0)
+		chat_box.remove_child(old)
+		old.queue_free()
 
 func set_tut(t) -> void:
 	tut = t
@@ -391,11 +419,11 @@ func open(n: String) -> void:
 	carry = {}
 	refresh = Callable()
 	if n == "bag": bag_tab = "all" if c.stats.get("mode") == "creative" else "craft"
-	var maker := {"bag": _bag, "map": _map, "nation": _nation, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n) as Callable
+	var maker := {"bag": _bag, "map": _map, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n, more.get(n, {}).get("draw", Callable())) as Callable
 	screen = full(Control.new())
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
-		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" else 0.45) # settings show what they change
+		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" or n == "games" and c.part("games").view and c.part("games").view.bare() else 0.45) # settings show what they change
 		dim.mouse_filter = Control.MOUSE_FILTER_PASS
 		screen.mouse_filter = Control.MOUSE_FILTER_STOP
 		screen.add_child(dim)
@@ -408,6 +436,7 @@ func open(n: String) -> void:
 	c.mouse_free(true)
 
 func close(back := true) -> void:
+	cooking = false
 	if screen:
 		screen.queue_free()
 		screen = null
@@ -428,7 +457,7 @@ func toggle(n: String) -> void:
 const TABS := [["bag", "bag", "Inventory", "E"], ["map", "map", "Map", "M"], ["nation", "flag", "Nation", "N"], ["players", "people", "Players", "Tab"], ["pause", "gear", "Menu", "Esc"]]
 func center(p: Control) -> void:
 	var cc: CenterContainer = full(CenterContainer.new())
-	if name_ in ["bag", "map", "nation", "players"] and box_key == "":
+	if (name_ in ["bag", "map", "nation", "players"] or more.get(name_, {}).has("tab")) and box_key == "":
 		cc.add_child(Kit.col([_tabs(), p], 10))
 	else: cc.add_child(p)
 	screen.add_child(cc)
@@ -436,19 +465,22 @@ func center(p: Control) -> void:
 func _tabs() -> HBoxContainer:
 	var bar := Kit.row([], 4)
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	for t in TABS:
+	var tabs := TABS.duplicate()
+	for n in more: if more[n].has("tab"): tabs.insert(tabs.size() - 1, [n] + more[n].tab)
+	for t in tabs:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(150, 44)
+		b.custom_minimum_size = Vector2(150 if tabs.size() < 7 else 132, 44)
 		var on: bool = t[0] == name_
 		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
 		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
-		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14), KeyText.make("[key:%s]" % t[3], 11)], 8))
+		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14)] + ([KeyText.make("[kb:%s]" % t[3], 11)] if t[3] else []), 8))
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.add_child(r)
 		b.pressed.connect(func(): if name_ != t[0]: open(t[0]))
 		bar.add_child(b)
+	bar.set_meta("turn", func(by: int): open(tabs[posmod(tabs.map(func(t): return t[0]).find(name_) + by, tabs.size())][0]))
 	return bar
 
 ## The button that closes a screen.
@@ -461,6 +493,7 @@ func _esc() -> Button:
 	k.offset_top = 6
 	x.add_child(k)
 	x.tooltip_text = "Close"
+	x.set_meta("last", true)
 	x.pressed.connect(func(): close())
 	return x
 
@@ -521,6 +554,11 @@ func open_box(k: String, b: Dictionary, now: bool) -> void:
 		_bag()
 	elif k == box_key and refresh.is_valid(): refresh.call()
 
+## The block whose inside is shown.
+func _box_block() -> int:
+	var q := box_key.split(":")
+	return c.player.world().get_block(int(q[1]), int(q[2]), int(q[3])) if q.size() == 4 and q[1].is_valid_int() else 0
+
 func grid(from: int, n: int, cols: int, all: Array) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = cols
@@ -535,7 +573,7 @@ func grid(from: int, n: int, cols: int, all: Array) -> GridContainer:
 func _bag() -> void:
 	var slots := []
 	var equip := Kit.col([], 5)
-	for q in [["space_helmet", 36], ["space_suit", 37], ["oxygen_tank", 38]]:
+	for q in [["space_helmet", 36], ["space_suit", 37], ["oxygen_tank", 38], ["iron_shield", 39]]:
 		var s := Slot.new(self, q[1])
 		s.ghost = q[0]
 		slots.append(s)
@@ -543,16 +581,21 @@ func _bag() -> void:
 	equip.alignment = BoxContainer.ALIGNMENT_CENTER
 	var money := Kit.label("", 17, Kit.WARM)
 	var body := _portrait()
-	var side := Kit.col([Kit.head(c.my_name, 15), money, Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM)], 6)
+	var side := Kit.col([Kit.head(c.my_name, 15), money, _with_badge(c.my_nation(), Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM))], 6)
 	Kit.grow(side)
-	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), grid(0, 9, 9, slots), Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM), Kit.keys("[key:Q] or a click beside the window drops it on the ground", 12, Kit.DIM)], 9)
+	var belt := grid(0, 9, 9, slots)
+	belt.set_meta("first", true)
+	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), belt], 9)
+	if not Controls.pad: # a controller has them in the line at the bottom of the screen
+		left.add_child(Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM))
+		left.add_child(Kit.keys("[key:Q] or a click beside the window drops it on the ground", 12, Kit.DIM))
 	var lp := Kit.panel(16)
 	lp.add_child(left)
 	var rp := Kit.panel()
 	var right: Control
 	var redraw_right := Callable()
 	if box_key != "":
-		var t: String = {"chest": "Chest", "furnace": "Furnace", "ship": "Hold"}.get(box.type, "")
+		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Stove" if Data.base(maxi(0, _box_block())) == "stove" else "Furnace", "ship": "Hold"}.get(box.type, "")
 		if box.type == "furnace":
 			var prog := Control.new()
 			prog.custom_minimum_size = Vector2(90, 40)
@@ -567,6 +610,11 @@ func _bag() -> void:
 			kids[1].ghost = "coal"
 			var burn := Kit.label("", 13, Kit.DIM)
 			right = Kit.col([title(t), Kit.row([Kit.col([kids[0], Kit.label("Item", 12, Kit.DIM), kids[1], Kit.label("Fuel", 12, Kit.DIM)], 3), prog, kids[2]], 10), burn, Kit.label("Keeps working while you do other things.", 13, Kit.DIM, true)], 14)
+			if c.view.body >= 0 and Data.base(maxi(0, _box_block())) == "stove":
+				right.add_child(Kit.button("Cook a meal", func():
+					close()
+					cooking = true
+					open("bag"), true))
 			redraw_right = func():
 				prog.queue_redraw()
 				burn.text = "Heat left for %d items" % int(ceil(box.get("burn", 0.0)))
@@ -584,6 +632,10 @@ func _bag() -> void:
 		else:
 			var g := grid(100, box.slots.size(), 9, slots)
 			right = Kit.col([title(t), Kit.scroll(g, 520, minf(420, ceil(box.slots.size() / 9.0) * 57 + 4))], 12)
+			if box.has("lock"): # whose it is, see access.gd
+				var says := Kit.row([Kit.icon(Glyph.tex({"me": "lock", "friends": "people", "nation": "flag", "key": "key"}[box.lock]), 18), Kit.grow(Kit.label({"me": "Only you can open it.", "friends": "You and your friends can open it."}.get(box.lock if box.owner == c.my_id else "", Access.lock_says(box)), 14, Kit.DIM, true))], 8)
+				if box.lock == "key": says.add_child(Kit.button("Cut another key", func(): Net.act("home_key", [])))
+				right.add_child(says)
 	else:
 		var list := Kit.col([], 5)
 		var detail := PanelContainer.new()
@@ -605,7 +657,7 @@ func _bag() -> void:
 		if c.stats.get("mode") == "creative": tabs = [Kit.button("Recipes", func(): bag_tab = "craft"; fill.call()), Kit.button("All items", func(): bag_tab = "all"; fill.call())]
 		can.toggled.connect(func(v): only_can = v; fill.call())
 		find.text_changed.connect(func(t): search = t; fill.call())
-		right = Kit.col([title("Crafting", tabs), Kit.row([find, Kit.space(), can]), area, detail], 10)
+		right = Kit.col([title("Cooking" if cooking else "Crafting", tabs), Kit.row([find, Kit.space(), can]), area, detail], 10)
 		redraw_right = fill
 	rp.add_child(right)
 	center(Kit.row([lp, rp], 14))
@@ -615,19 +667,11 @@ func _bag() -> void:
 		if redraw_right.is_valid(): redraw_right.call()
 	refresh.call()
 
-func near_bench() -> bool:
-	if c.creative(): return true
-	var p: Player = c.player
-	if c.view.body < 0: return false
-	var id := Data.bid("crafting_table")
-	var q := p.pos()
-	var w := p.world()
-	for y in range(-2, 4): for z in range(-5, 6): for x in range(-5, 6):
-		if w.get_block(int(floor(q[0])) + x, int(floor(q[1])) + y, int(floor(q[2])) + z) == id: return true
-	return false
+func near_bench(block := "crafting_table") -> bool:
+	return c.creative() or (c.view.body >= 0 and Game.station(c.player.world(), c.player.pos(), block) != null)
 
 ## The player as others see them, turning slowly.
-func _portrait() -> Control:
+func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
 	var vp := SubViewportContainer.new()
 	vp.stretch = true
 	vp.custom_minimum_size = Vector2(170, 190)
@@ -639,8 +683,8 @@ func _portrait() -> Control:
 	vp.add_child(sv)
 	var a := Avatar.new()
 	sv.add_child(a)
-	a.set_skin(c.player.avatar.picture())
-	var id := func(i: int) -> String: return c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
+	a.set_skin(c.ents.skin_of(card.peer) if card else c.player.avatar.picture())
+	var id := func(i: int) -> String: return card[["head", "body", "back"][i - 36]] if card else c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()
 	cam.fov = 28
@@ -659,10 +703,11 @@ func _portrait() -> Control:
 	sv.add_child(we)
 	vp.draw.connect(func(): vp.draw_style_box(Kit.box(Color(0.02, 0.035, 0.09, 0.6), 4, 0, Color(Kit.LINE, 0.5)), Rect2(Vector2.ZERO, vp.size)))
 	var tick := func():
-		var now: Array = [id.call(36), id.call(37), id.call(38)]
+		var now: Array = [id.call(36), id.call(37), id.call(38), id.call(39)]
 		if str(now) != worn[0]:
 			worn[0] = str(now)
 			a.set_gear(now[0], now[1], now[2])
+			a.set_off(now[3])
 		a.rotation.y = sin(c.now * 0.5) * 0.6
 		a.animate(sv.get_process_delta_time(), 0, 0)
 	var t := Timer.new()
@@ -676,13 +721,15 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 	Kit.clear(list)
 	Kit.clear(detail)
 	var bench := near_bench()
+	var stove := near_bench("stove")
 	var rows := []
 	for r in Data.recipes:
 		var nm := Data.item_name(r.out.item)
 		if search != "" and not nm.to_lower().contains(search.to_lower()): continue
 		if r.station == "furnace" and search == "": continue
+		if cooking and not Data.item(r.out.item).has("serving"): continue
 		var have := Game.has_all(c.inv, r)
-		var ok: bool = have and (r.station == "hand" or (r.station == "crafting_table" and bench))
+		var ok: bool = have and (r.station == "hand" or (r.station == "crafting_table" and bench) or (r.station == "stove" and stove))
 		if only_can and not have: continue
 		rows.append([0 if ok else (1 if have else 2), r, nm, ok])
 	rows.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[2] < b[2])
@@ -716,7 +763,7 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.38)
 		if q[1].id == chosen[1].id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 6, Kit.GLOW))
 		b.pressed.connect(func():
-			if picked == r.id and q[3]: _make(r, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1)
+			if picked == r.id and q[3]: _make(r, 10 if Controls.down(KEY_SHIFT) > 0 else 1)
 			else:
 				picked = r.id
 				_fill_recipes(list, detail))
@@ -735,11 +782,14 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 		if i.item.begins_with("#"): box_.tooltip_text = Data.item_name(i.item)
 		else: box_.set_meta("item", i.item)
 		parts.add_child(box_)
-	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "furnace": "Made in a furnace"}[r.station]
+	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "stove": "" if stove else "Needs a stove close by", "furnace": "Made in a furnace"}[r.station]
 	var one := Kit.button("Make", func(): _make(r, 1), true)
 	var ten := Kit.button("x10", func(): _make(r, 10))
 	one.disabled = not chosen[3]
 	ten.disabled = not chosen[3]
+	if r.station == "stove": # one dish at a time, see part_meals.gd
+		one.text = "Cook"
+		ten.visible = false
 	var note: Control = Kit.label(where, 13, Kit.WARM) if where else ItemInfo.row(r.out.item, 12, Kit.DIM)
 	if where == "" and note.get_child_count() == 0: note = Kit.label(ItemInfo.about(r.out.item), 13, Kit.DIM, true)
 	var about := Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14)
@@ -772,6 +822,7 @@ func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
 func _make(r: Dictionary, n: int) -> void:
 	Net.act("craft", [r.id, n])
 	c.sfx.play("place", -6, 1.3)
+	if r.station == "stove": close() # the pot is on the stove, watch it
 
 ## Pictures of a long list are drawn a few in each frame, from the top, so opening the bag never stalls.
 func _paint() -> void:
@@ -808,10 +859,12 @@ func _fill_creative(list: VBoxContainer) -> void:
 	g.columns = 9
 	g.add_theme_constant_override("h_separation", 4)
 	g.add_theme_constant_override("v_separation", 4)
+	var game: GameView = c.part("games").view
 	for id in Data.items:
+		if game and not game.offers(id): continue
 		if search != "" and not (Data.item_name(id).to_lower().contains(search.to_lower()) or id.contains(search)): continue
 		var b := _item_button(id, 50)
-		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Input.is_physical_key_pressed(KEY_CTRL) else mini(99, int(Data.item(id).stack))]))
+		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Controls.down(KEY_CTRL) > 0 else mini(99, int(Data.item(id).stack))]))
 		g.add_child(b)
 	list.add_child(g)
 
@@ -828,94 +881,6 @@ func _map() -> void:
 	put(_esc(), screen, Control.PRESET_TOP_RIGHT, Vector2(-18, 18))
 	root.move_child(tip_label, -1)
 
-# ------------------------------------------------------------------ nations
-func _nation() -> void:
-	var p := Kit.panel()
-	var body := Kit.col([], 12)
-	p.add_child(body)
-	center(p)
-	refresh = func():
-		if root.get_viewport().gui_get_focus_owner() is LineEdit or root.get_viewport().gui_get_focus_owner() is TextEdit: return
-		_nation_body(body)
-	_nation_body(body)
-
-func act(a: Array) -> void:
-	root.get_viewport().gui_release_focus()
-	Net.act("nation", a)
-
-func _nation_body(v: VBoxContainer) -> void:
-	Kit.clear(v)
-	var n: Dictionary = c.my_nation()
-	var R: Dictionary = Data.rules
-	if n.is_empty():
-		v.add_child(title("Nations"))
-		for id in invites:
-			v.add_child(Kit.row([Kit.label("%s invited you to %s" % [invites[id][1], invites[id][0]], 16, Kit.WARM), Kit.space(), Kit.button("Join", func(): act(["join", id]); invites.erase(id), true)]))
-		var nm := Kit.field("Name", "", 240)
-		var tag := Kit.field("Tag, 2 to 4 letters", "", 170)
-		var gov := OptionButton.new()
-		gov.focus_mode = Control.FOCUS_NONE
-		for g in R.government_labels: gov.add_item(g)
-		var col := ColorPickerButton.new()
-		col.color = Kit.ACCENT
-		col.custom_minimum_size = Vector2(60, 38)
-		col.focus_mode = Control.FOCUS_NONE
-		var found := Kit.button("Found for %s" % Kit.money(int(R.nation_create_cost)), func(): act(["create", nm.text, tag.text, gov.get_item_text(gov.selected), "#" + col.color.to_html(false)]), true)
-		found.disabled = int(c.stats.get("credits", 0)) < int(R.nation_create_cost)
-		v.add_child(Kit.head("Found your own", 14, Kit.ACCENT))
-		v.add_child(Kit.row([nm, tag, gov, col]))
-		v.add_child(Kit.row([Kit.label("You have %s. Sell goods at Meridian Station to earn more." % Kit.money(int(c.stats.get("credits", 0))), 14, Kit.DIM), Kit.space(), found]))
-		v.add_child(Kit.head("Your own land", 14, Kit.ACCENT))
-		v.add_child(Kit.row([Kit.label("One free 32 by 32 plot where only you can build.", 14, Kit.DIM), Kit.space(), Kit.button("Claim here", func(): act(["claim"])), Kit.button("Give up this plot", func(): act(["unclaim"]))]))
-		if c.nations.size():
-			v.add_child(Kit.head("In the world", 14, Kit.ACCENT))
-			for o in c.nations.values(): v.add_child(Kit.label("%s [%s]  %s, %d citizens" % [o.name, o.tag, o.gov, o.members.size()], 15, Color(o.color).lightened(0.3)))
-		return
-	var me: String = n.members.get(c.my_id, {}).get("role", "citizen")
-	var lead := me == "leader"
-	v.add_child(title("%s  [%s]" % [n.name, n.tag]))
-	var plots := 0
-	for k in c.claims: if c.claims[k].get("nation") == n.id: plots += 1
-	v.add_child(Kit.label("%s led by %s.  Land %d of %d plots.  Treasury %s" % [n.gov, n.members[n.leader].name, plots, n.members.size() * int(R.claims_per_member), Kit.money(int(n.treasury))], 15, Kit.DIM))
-	var amount := Kit.field("Credits", "", 110)
-	var land := Kit.row([Kit.button("Claim this land", func(): act(["claim"]), true), Kit.button("Give up this land", func(): act(["unclaim"])), Kit.space(), amount, Kit.button("Deposit", func(): act(["deposit", int(amount.text)]))])
-	if lead: land.add_child(Kit.button("Withdraw", func(): act(["withdraw", int(amount.text)])))
-	v.add_child(land)
-	var mem := Kit.col([Kit.head("Citizens", 14, Kit.ACCENT)], 6)
-	for id in n.members:
-		var m: Dictionary = n.members[id]
-		var r := Kit.row([Kit.label(m.name, 15), Kit.label(m.role, 13, Kit.DIM), Kit.space()])
-		if lead and id != c.my_id:
-			r.add_child(Kit.button("Make citizen" if m.role == "officer" else "Make officer", func(): act(["role", id, "citizen" if m.role == "officer" else "officer"])))
-			r.add_child(Kit.button("Make leader", func(): act(["role", id, "leader"])))
-			r.add_child(Kit.button("Remove", func(): act(["role", id, "remove"])))
-		mem.add_child(r)
-	if me != "citizen":
-		for q in c.ents.people.values():
-			if q.has("card") and q.card.tag == "": mem.add_child(Kit.row([Kit.label(q.card.name, 15, Kit.DIM), Kit.space(), Kit.button("Invite", func(): act(["invite", q.card.name]))]))
-	v.add_child(Kit.scroll(mem, 760, 150))
-	v.add_child(Kit.head("Laws", 14, Kit.ACCENT))
-	var laws := TextEdit.new()
-	laws.text = n.laws
-	laws.editable = lead
-	laws.placeholder_text = "Nothing written yet."
-	laws.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	laws.custom_minimum_size = Vector2(760, 90)
-	v.add_child(laws)
-	var foot := Kit.row([Kit.button("Leave nation", func(): act(["leave"])), Kit.space()])
-	if lead: foot.add_child(Kit.button("Save laws", func(): act(["laws", laws.text]), true))
-	v.add_child(foot)
-	if c.nations.size() > 1:
-		var rel := Kit.col([Kit.head("Other nations", 14, Kit.ACCENT)], 6)
-		for o in c.nations.values():
-			if o.id == n.id: continue
-			var r := Kit.row([Kit.label("%s [%s]" % [o.name, o.tag], 15, Color(o.color).lightened(0.3)), Kit.label("they are %s towards us" % o.relations.get(n.id, "neutral"), 13, Kit.DIM), Kit.space()])
-			if lead:
-				for k in R.relations: r.add_child(Kit.button(k.capitalize(), func(): act(["relation", o.id, k]), n.relations.get(o.id, "neutral") == k))
-			else: r.add_child(Kit.label("we are " + n.relations.get(o.id, "neutral"), 13, Kit.DIM))
-			rel.add_child(r)
-		v.add_child(Kit.scroll(rel, 760, 110))
-
 # ------------------------------------------------------------------ the Exchange
 func open_exchange(d: Dictionary) -> void:
 	ex = d
@@ -928,10 +893,10 @@ func _exchange() -> void:
 	var money := Kit.label("", 18, Kit.WARM)
 	var lim := Kit.label("", 13, Kit.DIM)
 	var p := Kit.panel()
-	p.add_child(Kit.col([title("The Exchange", [money]), Kit.row([Kit.col([Kit.head("Sell", 14, Kit.ACCENT), Kit.scroll(sell, 410, 380), lim]), Kit.col([Kit.head("Buy", 14, Kit.ACCENT), Kit.scroll(buy, 410, 380), Kit.label("Hold Shift to trade 10 at a time. Other players sell cheaper.", 13, Kit.DIM)])], 18)], 12))
+	p.add_child(Kit.col([title("The Exchange", [money]), Kit.row([Kit.col([Kit.head("Sell", 14, Kit.ACCENT), Kit.scroll(sell, 410, 380), lim]), Kit.col([Kit.head("Buy", 14, Kit.ACCENT), Kit.scroll(buy, 410, 380), Kit.keys("Hold [key:Shift] to trade 10 at a time. Other players sell cheaper.", 13, Kit.DIM)])], 18)], 12))
 	center(p)
 	var line := func(id: String, price: int, side: String, note: String, ok: bool) -> Control:
-		var b := Kit.button(("Sell " if side == "sell" else "Buy ") + Kit.money(price), func(): Net.act("trade", [side, id, 10 if Input.is_physical_key_pressed(KEY_SHIFT) else 1]); c.sfx.play("pop", -8))
+		var b := Kit.button(("Sell " if side == "sell" else "Buy ") + Kit.money(price), func(): Net.act("trade", [side, id, 10 if Controls.down(KEY_SHIFT) > 0 else 1]); c.sfx.play("pop", -8))
 		b.disabled = not ok
 		var r := Kit.row([Kit.icon(Tex.icon(id), 30), Kit.label(Data.item_name(id), 15), Kit.label(note, 13, Kit.DIM), Kit.space(), b])
 		r.set_meta("item", id)
@@ -1007,7 +972,7 @@ func console_line(t: String) -> void:
 func _players() -> void:
 	var p := Kit.panel()
 	var body := Kit.col([], 7)
-	body.custom_minimum_size.x = 640
+	body.custom_minimum_size.x = 760
 	p.add_child(body)
 	center(p)
 	refresh = func():
@@ -1015,7 +980,7 @@ func _players() -> void:
 		body.add_child(title("Players"))
 		var how := {}
 		for f in c.friends: how[f[0]] = f
-		body.add_child(_person(c.my_name, "you", Kit.ACCENT, []))
+		body.add_child(_person(c.my_name, "you", Kit.ACCENT, [Kit.button("Profile", func(): c.part("plate").show_of(""))], {}, c.my_nation()))
 		var online := {}
 		for q in c.ents.people.values():
 			if not q.has("card"): continue
@@ -1027,15 +992,20 @@ func _players() -> void:
 			if not m.is_empty():
 				where = "in space" if m.b < 0 else Data.planets[m.b].name
 				if m.b == c.view.body and m.b >= 0: where += ", " + dist_text(Space.dist([Space.wrap_dx(Data.planets[m.b], m.pos[0] - c.player.pos()[0]), m.pos[1], m.pos[2]], [0.0, c.player.pos()[1], c.player.pos()[2]])) + " away"
-			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _friend_buttons(id, state)))
+			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card, c.nations.get(q.card.get("nation", ""), {})))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
+		body.add_child(c.part("combat").switch())
 		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet.", 13, Kit.DIM, true))
 	refresh.call()
 
-func _person(who: String, where: String, col: Color, buttons: Array) -> Control:
+## The emblem of a nation in front of something, or only that for people without one.
+func _with_badge(n: Dictionary, l: Control, side := 20) -> Control: return l if n.is_empty() else Kit.row([Kit.icon(Crest.tex_of(n), side), l], 7)
+
+func _person(who: String, where: String, col: Color, buttons: Array, card := {}, n := {}) -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 8, Color(Kit.LINE, 0.4)))
-	p.add_child(Kit.row([Kit.icon(Glyph.tex("people"), 20), Kit.label(who, 16, col), Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
+	var fame: Array = card.get("rep", [])
+	p.add_child(Kit.row([Kit.icon(Crest.tex_of(n) if not n.is_empty() else Glyph.tex(Repute.paths[fame[0]].icon if fame else "people"), 20), Kit.label(who, 16, col)] + ([Kit.label(card.title[0], 13, Color(card.title[1]))] if card.has("title") else [Kit.label(Repute.title(fame[0], fame[1]), 13, Color(Repute.paths[fame[0]].color))] if fame else []) + [Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
 	return p
 
 func _friend_buttons(id: String, state: String) -> Array:
@@ -1055,23 +1025,23 @@ func _pause() -> void:
 	p.add_child(v)
 	center(p)
 
+var help_on := "" ## which page of the controls is open
+## Everything one can press, straight from the table of the controls, with the keys or buttons of the device in use.
 func _help() -> void:
-	var p := Kit.panel(24)
+	var pages := {"foot": "On foot", "ship": "In a ship", "drive": "In a vehicle", "menu": "In menus"}
+	if help_on == "": help_on = c.controls.last
 	var g := GridContainer.new()
 	g.columns = 6
 	g.add_theme_constant_override("h_separation", 16)
 	g.add_theme_constant_override("v_separation", 8)
-	for q in [["[key:W][key:A][key:S][key:D]", "Move"], ["[key:E]", "Inventory and crafting"], ["[key:F]", "Get in or out"],
-		["[key:Space]", "Jump, swim up"], ["[key:M]", "Map"], ["[key:G]", "Call your ship"],
-		["[key:Ctrl]", "Sprint"], ["[key:N]", "Nation and land"], ["[key:H]", "Open its hold"],
-		["[key:Shift]", "Sneak"], ["[key:Tab]", "Players and friends"], ["[key:P]", "Pack it up"],
-		["[key:LMB]", "Break, hit"], ["[key:T]", "Chat"], ["[key:V]", "Change camera"],
-		["[key:RMB]", "Place, use, eat, wear"], ["[key:/]", "Commands"], ["[key:F1]", "Hide the screen texts"],
-		["[key:Wheel] [key:1]-[key:9]", "Choose item"], ["[key:Esc]", "Menu"], ["[key:F2]", "Take a picture"],
-		["[key:Q]", "Drop one, or all with Ctrl"], ["[key:U]", "Climb out near a crash"], ["[key:Space][key:Space]", "Fly in creative"], ["[key:F10]", "Admin console"]]:
-		g.add_child(Kit.keys(q[0], 15))
-		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 150))
-	p.add_child(Kit.col([title("Controls"), g], 18))
+	for q in Controls.table(help_on, c.role == "admin"):
+		g.add_child(KeyText.make(q[0], 15))
+		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 176))
+	var bar := Kit.row([], 6)
+	for k in pages: bar.add_child(Kit.button(pages[k], func(): help_on = k; open("help"), k == help_on))
+	bar.set_meta("turn", func(by: int): help_on = pages.keys()[posmod(pages.keys().find(help_on) + by, 4)]; open("help"))
+	var p := Kit.panel(24)
+	p.add_child(Kit.col([title("Controls"), bar, Kit.sized(g, 0, 330)], 16))
 	center(p)
 
 func _settings() -> void:

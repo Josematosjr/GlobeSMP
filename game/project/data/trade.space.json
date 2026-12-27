@@ -1,0 +1,4 @@
+{"services": {
+	"refit": {"name": "Upgrade my ship", "text": "Better blasters, engines and shields, and a larger hold."},
+	"paint": {"name": "Paint my ship", "text": "New colors for hull and stripes."}
+}}

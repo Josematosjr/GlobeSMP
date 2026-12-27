@@ -19,6 +19,7 @@ var ship_step := 0
 var sites := {} ## [body, number] -> {"list": [x, y, z, block, ...], "short": {material: seconds}}, only where somebody is learning
 var later: Array = [] ## [body, places] that somebody stands in the way of
 var beat := 0
+var lists := {} ## [body, x, z] -> what grows and lies there, false while the worker threads look
 
 ## Which material each block gives, for the five the tutorial asks for.
 static func materials() -> Dictionary:
@@ -54,7 +55,7 @@ func _owner(b: int, x: int, y: int, z: int) -> String:
 func _wrap(b: int, x: int) -> int: return posmod(x, Data.planets[b].width)
 
 func broken(p: Dictionary, x: int, y: int, z: int, _id: int, _held: Dictionary) -> void:
-	if not learning(p) or p.b < 0 or Data.planets[p.b].kind == "station" or not Places.near_site(p.b, x, z, GROUND): return
+	if not learning(p) or p.b < 0 or Space.flat(Data.planets[p.b]) or not Places.near_site(p.b, x, z, GROUND): return
 	var m := mine(p)
 	x = _wrap(p.b, x)
 	m.put.erase([p.b, x, y, z])
@@ -150,18 +151,30 @@ func slow(_dt: float) -> void:
 	for t in tries: grow(t[0], t[1])
 	var here := {}
 	for p in s.players.values():
-		if not p.ready or not learning(p) or p.b < 0 or Data.planets[p.b].kind == "station": continue
+		if not p.ready or not learning(p) or p.b < 0 or Space.flat(Data.planets[p.b]): continue
 		var i := Places.nearest_site(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])), HERE)
 		if i < 0: continue
 		var k := [p.b, i]
 		if not here.has(k): here[k] = []
 		here[k].append(p)
 	for k in sites.keys(): if not here.has(k): sites.erase(k)
-	for k in here:
-		if not sites.has(k):
-			if not _loaded(k): continue
-			_open(k, here[k])
-		_stock(sites[k], k[0], here[k], 2.0)
+	for b in s.worlds.size():
+		if s.worlds[b] == null: continue
+		var made: Array = s.worlds[b].take_starters()
+		for i in range(0, made.size(), 3): lists[[b, made[i], made[i + 1]]] = made[i + 2]
+	for k in here: s.soon(tag, _look_at.bind(k, here[k]))
+
+func _look_at(k: Array, ps: Array) -> void:
+	if not sites.has(k):
+		if not _loaded(k): return
+		var t: PackedInt32Array = Data.sites[Data.planets[k[0]].id]
+		var at := [k[0], t[k[1]], t[k[1] + 1]]
+		if not lists.has(at):
+			lists[at] = false
+			s.world(k[0]).ask_starter(at[1], at[2])
+		if not lists[at] is PackedInt32Array: return
+		_open(k, ps, lists[at])
+	_stock(sites[k], k[0], ps, 2.0)
 
 ## Is the ground of the whole site there? What isn't is on its way, for the next look.
 func _loaded(k: Array) -> bool:
@@ -175,9 +188,7 @@ func _loaded(k: Array) -> bool:
 	return all
 
 ## Somebody starts at a site where nobody else is learning: whatever is still missing there comes back first.
-func _open(k: Array, ps: Array) -> void:
-	var t: PackedInt32Array = Data.sites[Data.planets[k[0]].id]
-	var l: PackedInt32Array = s.world(k[0]).starter(t[k[1]], t[k[1] + 1])
+func _open(k: Array, ps: Array, l: PackedInt32Array) -> void:
 	var all := {}
 	for i in range(3, l.size(), 4): if gives.has(l[i]): all[gives[l[i]][0]] = all.get(gives[l[i]][0], 0) + gives[l[i]][1]
 	sites[k] = {"list": l, "all": all, "short": {}}

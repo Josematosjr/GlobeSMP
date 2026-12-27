@@ -4,6 +4,7 @@ extends Node
 var c
 var cast: Array = [] ## people put there for a picture
 var fast := false
+var pad_no := 0
 var face := false ## keep looking at the closest animal
 
 func _ready() -> void:
@@ -20,12 +21,16 @@ func _ready() -> void:
 		if fast: print("film %.1f s: %s" % [Time.get_ticks_msec() / 1000.0, l.left(70)])
 		match a[0]:
 			"fast": fast = a[1] == "1"
+			"draw": # draw 1: also while waiting with "fast 1", for the player's own camera
+				RenderingServer.render_loop_enabled = a[1] == "1"
+				RenderingServer.viewport_set_update_mode(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS if a[1] == "1" else RenderingServer.VIEWPORT_UPDATE_DISABLED)
 			"face": face = a[1] == "1"
 			"wait": await get_tree().create_timer(float(a[1])).timeout
 			"until":
 				var t := Time.get_ticks_msec()
-				while not _ev(rest) and Time.get_ticks_msec() - t < 45000: await get_tree().process_frame
+				while not _ev(rest) and Time.get_ticks_msec() - t < float(Main.arg("--patience", "45")) * 1000: await get_tree().process_frame
 			"cmd": Net.act("command", [rest])
+			"do": Net.act("command", [_ev(rest)]) # a command that has to be worked out: do "tp %f %f %f" % c.somewhere()
 			"act": Net.act(a[1], _ev(rest.substr(a[1].length() + 1)))
 			"fill": # put down this many ships, to see a busy station
 				for i in int(a[1]):
@@ -36,6 +41,7 @@ func _ready() -> void:
 				var mine: String = c.ents.ships.keys().reduce(func(x, y): return x if int(x) > int(y) else y)
 				for id in c.ents.ships: if id != mine: c.ents.ships[id].owner = "" # on this screen only: other people's ships
 			"gd": _ev(rest)
+			"check": print("%s  %s" % ["ok  " if _ev(rest.get_slice(" :: ", 1)) else "FAIL", rest.get_slice(" :: ", 0)], "  ", _ev(rest.get_slice(" :: ", 2)) if rest.count(" :: ") > 1 else "") # check <what it says> :: <expression that has to be true> [:: <what to print>]
 			"set": (c.player if a[1] == "p" else c).set(a[2], _ev(rest.split(" ", true, 2)[2]))
 			"go": # body x y z, for a ship or a walker
 				c.player.place_at(Data.planet_index[a[1]] if a[1] != "space" else -1, [float(a[2]), float(a[3]), float(a[4])])
@@ -43,6 +49,16 @@ func _ready() -> void:
 				c.player.yaw = float(a[1])
 				c.player.pitch = float(a[2])
 				c.player.q = Quaternion(Basis(Vector3.UP, c.player.yaw) * Basis(Vector3.RIGHT, c.player.pitch))
+			"meet": # meet orrin [2.2]: go and stand in front of somebody who lives here
+				var who = c.part("aliens").people.filter(func(q): return q.id == a[1])[0]
+				who.go(c.view.time)
+				var is_: Vector3 = c.part("aliens").info(who).pos
+				var on: Vector3 = is_ + Vector3(-sin(who.yaw), 0, -cos(who.yaw)) * (float(a[2]) if a.size() > 2 else 2.2)
+				Net.act("command", ["tp %f %f %f" % [on.x, on.y + 0.05, on.z]])
+				var t := Time.get_ticks_msec()
+				while Vector3(c.player.pos()[0] - on.x, 0, c.player.pos()[2] - on.z).length() > 1.0 and Time.get_ticks_msec() - t < 9000: await get_tree().process_frame
+				c.player.yaw = atan2(-(is_.x - on.x), -(is_.z - on.z))
+				c.player.pitch = 0.0
 			"at": # at <expression>: look at this place on the screen's map, such as a ship's node.position
 				var to: Vector3 = _ev(rest) - c.view.cam.position
 				c.player.yaw = atan2(-to.x, -to.z)
@@ -62,9 +78,10 @@ func _ready() -> void:
 			"beast": # beast sheep 1.5 -4 0.3 [look] [speed]: an animal beside the player, look 1 is shorn
 				var kind := -1
 				for i in Data.animals.size(): if Data.animals[i].id == a[1]: kind = i
-				var n := Beast.new(kind, cast.size())
+				var n := Beast.make(kind, cast.size())
 				c.view.add_child(n)
 				n.dress(int(a[5]) if a.size() > 5 else 0, true)
+				if n is PersonBeast: n.arms(Data.animals[kind].get("arms", [""])[0], Data.animals[kind].get("offs", [""])[-1])
 				var to: Vector3 = c.player.l + Basis(Vector3.UP, c.player.yaw) * Vector3(float(a[2]), 0, float(a[3]))
 				for h in 12: # down to the ground, or up out of it
 					var b: int = c.player.world().get_block(c.view.ox + int(floor(to.x)), int(floor(to.y + 6 - h)), c.view.oz + int(floor(to.z)))
@@ -127,6 +144,45 @@ func _ready() -> void:
 				e.keycode = e.physical_keycode
 				e.pressed = a[0] == "press"
 				Input.parse_input_event(e)
+			"pad": # pad a down | pad a up | pad a [seconds]: a button of a controller, as if one were plugged in
+				for down in [true, false]:
+					if a.size() > 2 and a[2] == ("up" if down else "down"): continue
+					var e: InputEvent
+					if a[1] in ["lt", "rt"]:
+						e = InputEventJoypadMotion.new()
+						e.axis = JOY_AXIS_TRIGGER_LEFT if a[1] == "lt" else JOY_AXIS_TRIGGER_RIGHT
+						e.axis_value = 1.0 if down else 0.0
+					else:
+						e = InputEventJoypadButton.new()
+						e.button_index = Controls.NAMES.find_key(a[1])
+						e.pressed = down
+					e.device = pad_no
+					Input.parse_input_event(e)
+					await get_tree().create_timer(float(a[2]) if down and a.size() > 2 and a[2].is_valid_float() else 0.06).timeout
+			"choose": # choose Settings: the pointer of the controller goes to the button with this text
+				for i in 300:
+					var found := Controls.me.pointer.all(Controls.me.pointer.root()).filter(func(n): return n is Button and n.text.to_lower() == rest.to_lower()) if Controls.me.pointer.root() else []
+					if found.size():
+						Controls.me.pointer.choose(found[0])
+						break
+					await get_tree().process_frame
+			"padno": pad_no = int(a[1]) # which controller the next lines are
+			"stick": # stick ls 0.5 -1 [seconds]: right and down are positive, stays there without a time
+				for v in [Vector2(float(a[2]), float(a[3])), Vector2.ZERO]:
+					for i in 2:
+						var e := InputEventJoypadMotion.new()
+						e.device = pad_no
+						e.axis = Controls.STICKS[a[1]][i]
+						e.axis_value = v[i]
+						Input.parse_input_event(e)
+					if a.size() < 5: break
+					await get_tree().create_timer(float(a[4]) if v != Vector2.ZERO else 0.05).timeout
+			"pilot": # pilot 1: drives a race by itself, with the keys of a player
+				for n in c.get_children(): if n is RacePilot: n.queue_free()
+				if a[1] == "1":
+					var n := RacePilot.new()
+					n.c = c
+					c.add_child(n)
 			"hold":
 				for down in [true, false]:
 					var e := InputEventKey.new()
@@ -158,6 +214,20 @@ func _ready() -> void:
 					await get_tree().process_frame
 					sum += Performance.get_monitor(Performance.TIME_PROCESS)
 				print("cost %s: %.2f ms of work, %d draws, %d triangles, %d MB of pictures" % [rest, sum / 30 * 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
+			"clock": # clock 4: until the computer's clock is at a multiple of 4 seconds, so two films do something together
+				var part := int(Time.get_unix_time_from_system() / float(a[1]))
+				while int(Time.get_unix_time_from_system() / float(a[1])) == part: await get_tree().process_frame
+			"takes": # what one step of something takes: takes 0.016 c.controls._process
+				var f := _ev(rest.get_slice(" ", 1).get_basename()) as Object
+				var t := Time.get_ticks_usec()
+				for i in 200: f.call(rest.get_extension(), float(a[1]))
+				print("takes %s: %.1f microseconds" % [a[2], (Time.get_ticks_usec() - t) / 200.0])
+			"nudge": # nudge 30 0: the mouse moves this many pixels, as a hand does it
+				var e := InputEventMouseMotion.new()
+				e.relative = Vector2(float(a[1]), float(a[2]))
+				e.screen_relative = e.relative
+				Input.parse_input_event(e)
+				await get_tree().process_frame
 			"point", "click", "wheel": # the mouse on a screen of 1280 by 720: point 640 300 | click 640 300 | wheel 640 300 5
 				var to := Vector2(float(a[1]), float(a[2]))
 				var e := InputEventMouseMotion.new()
@@ -205,7 +275,7 @@ func _draw_on(v: bool) -> void:
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()
-	if e.parse(s, ["c", "p", "v", "ui"]) != OK:
+	if e.parse(s, ["c", "p", "v", "ui", "data"]) != OK:
 		print("film: ", e.get_error_text(), " in ", s)
 		return null
-	return e.execute([c, c.player, c.view, c.ui], self)
+	return e.execute([c, c.player, c.view, c.ui, Data], self)

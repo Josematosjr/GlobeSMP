@@ -39,8 +39,8 @@ func of_places(b: int) -> Dictionary:
 func about(b: int, x: int, y: int, z: int) -> Dictionary:
 	var c: Dictionary = of_places(b).get(Vector3i(x, y, z), {})
 	if not c.is_empty(): return c
-	# put there by an admin
-	return {"key": "%s@%d,%d,%d" % [Data.planets[b].id, x, y, z], "place": Places.at(b, x, z).get("name", ""), "table": "wild"}
+	var h := Hidden.around(b, s.world(b), x, z) # else put there by an admin
+	return {"key": "%s@%d,%d,%d" % [Data.planets[b].id, x, y, z], "place": h.get("title", Places.at(b, x, z).get("name", "")), "table": "wild", "relic": Hidden.relic(h)}
 
 # ------------------------------------------------------------------ rolling
 func _pick(from: Array, weight: Callable) -> Variant:
@@ -52,9 +52,10 @@ func _pick(from: Array, weight: Callable) -> Variant:
 		if r < 0: return e
 	return from[-1]
 
-func roll(planet: String, table: String, grade: String) -> Array:
+func roll(planet: String, table: String, grade: String, relic := "") -> Array:
 	var slots := []
 	slots.resize(SLOTS)
+	if relic != "": slots[_free(slots)] = [relic, 1, 0] # what the people of these ruins left behind
 	var world: Dictionary = data.worlds.get(planet, data.worlds.earth)
 	var weights: Dictionary = data.tables.get(table, data.tables.ruin_common)
 	var g: Dictionary = data.grades.get(grade, data.grades.chest)
@@ -88,7 +89,7 @@ func open(p: Dictionary, x: int, y: int, z: int, bl: Dictionary) -> void:
 	var c := about(p.b, x, y, z)
 	var fresh: bool = not p.loot.has(c.key)
 	if fresh:
-		p.loot[c.key] = {"at": int(Time.get_unix_time_from_system()), "slots": roll(Data.planets[p.b].id, c.table, bl.grade)}
+		p.loot[c.key] = {"at": int(Time.get_unix_time_from_system()), "slots": roll(Data.planets[p.b].id, c.table, bl.grade, c.get("relic", ""))}
 		_changed(p, c.key)
 		s.send(p, "looted", [p.b, PackedInt32Array([x, y, z, opened(bl)]), true])
 	s.look_into(p, PRE + c.key)
@@ -149,23 +150,30 @@ func join(p: Dictionary, id: String, late: Dictionary) -> void:
 		if not sl is Array: sl = []
 		sl.resize(SLOTS)
 		p.loot[r.chest] = {"at": int(r.at), "slots": sl}
-	for key in late.get("loot_new", {}):
+	for key in late.get("loot_new", {}).merged(late.get("loot_going", {})):
 		p.loot[key] = late.loot[key]
 		p.loot_new[key] = true
 
 ## Part of the save that also holds the player's bag, so a sudden stop can neither double nor lose anything.
 ## What was written is only forgotten in saved(), after the whole save succeeded.
 func save(p: Dictionary) -> void:
-	for key in p.loot_new:
+	p.loot_going = p.loot_new
+	p.loot_new = {}
+	for key in p.loot_going:
 		var c: Dictionary = p.loot[key]
 		s.store.write("INSERT INTO loot VALUES(?,?,?,?) ON CONFLICT(player,chest) DO UPDATE SET slots=excluded.slots", [p.id, key, c.at, var_to_str(c.slots) if c.slots.any(func(q): return q != null) else "[]"])
-func saved(p: Dictionary) -> void: p.loot_new.clear()
+func saved(p: Dictionary) -> void: p.loot_going = {}
+func failed(p: Dictionary) -> void:
+	p.loot_new.merge(p.loot_going)
+	p.loot_going = {}
 
 func reset(p: Dictionary) -> int:
 	var n: int = p.loot.size()
+	if s.has_method("settle_save"): s.settle_save()
 	s.store.db.query("DELETE FROM loot WHERE player=?", [p.id])
 	p.loot.clear()
 	p.loot_new.clear()
+	p.loot_going = {}
 	if p.box.begins_with(PRE): s.look_into(p, "")
 	s.send(p, "loot_reset", null)
 	return n

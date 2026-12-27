@@ -24,6 +24,7 @@ var skel := Skeleton3D.new()
 var body := MeshInstance3D.new()
 var ready_ := false
 var far := false
+var since := 0.0 ## since it moved last, for those who draw it in bigger steps
 var plan := ""
 var sh: BeastShapes
 var phase := 0.0 ## steps taken
@@ -47,25 +48,43 @@ var _next := 0.0 ## until it looks somewhere else
 var _shake := 0.0 ## seconds left of shaking itself
 var _rest_wait := 6.0
 var _q: Array[Quaternion] = []
+# what enemies do, see MonsterMoves
+var act := "" ## the attack: bite, lunge, charge, slam ...
+var wind := 0.0 ## 0..1 while it gets ready
+var blow := 0.0 ## 1..0 right after it struck
+var jaw := 0.0 ## 0 closed, 1 wide open
+var rush := 0.0 ## 0..1 in the middle of a jump, a dive or a charge
+var daze := 0.0 ## seconds it still sees stars
+var angry := false
+var k_glare := false
+var _ready_in := 0.0
+var _rushing := 0.0
+
+## The right body for a kind.
+static func make(of: int, number: int) -> Beast: return PersonBeast.new(of, number) if about(of).get("body") == "person" else Beast.new(of, number)
 
 func _init(of := 0, number := 0) -> void:
 	kind = of
 	id = number
+	k_glare = Data.animals and about(of).has("glare")
 	time = (number * 7.31) if number else 0.0
 	add_child(skel)
 	skel.add_child(body)
 	body.skeleton = NodePath("..")
 	visible = true
 
+## What the data says about a kind. Below 0: the giants of the sky, which no server knows (client/sky_life.gd).
+static func about(of: int) -> Dictionary: return Data.animals[of] if of >= 0 else SkyLife.GIANTS[-1 - of]
+
 # ------------------------------------------------------------------ building, in the background
 static func _make(kind_: int, bald: bool, out: Dictionary) -> void:
-	var b := BeastShapes.new().build(Data.animals[kind_], bald)
+	var b := MonsterShapes.of(about(kind_)).build(about(kind_), bald)
 	out.sh = b
 	out.arrays = b.s.arrays()
 	out.images = {0: Coat.new().paint(b.s)}
 
 static func _coat(kind_: int, n: int, shapes: BeastShapes, out: Dictionary) -> void:
-	out.images[n] = Coat.new().paint(BeastShapes.new().build(Data.animals[kind_], shapes.shorn, n).s)
+	out.images[n] = Coat.new().paint(MonsterShapes.of(about(kind_)).build(about(kind_), shapes.shorn, n).s)
 
 ## The shared parts of a kind, or {} while they are being made. wait: make them now.
 static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
@@ -82,25 +101,26 @@ static func parts(kind_: int, bald := false, wait := false) -> Dictionary:
 			m.tasks.erase(t)
 	if m.tasks.has(0): return {}
 	if not m.has("mesh"):
-		m.mesh = Shaper.mesh(m.arrays)
+		m.mesh = Shaper.mesh(m.arrays, m.sh.s.plain())
 		m.erase("arrays")
 		var skin := Skin.new()
 		for r in m.sh.rest: skin.add_bind(skin.get_bind_count(), Transform3D(Basis(), -r))
 		m.skin = skin
-		var size: Array = Data.animals[kind_].size
+		var size: Array = about(kind_).size
 		var r: float = maxf(size[2], size[0]) * 0.9 + 0.3
 		m.mesh.custom_aabb = AABB(Vector3(-r, -0.3, -r), Vector3(r * 2.0, float(size[1]) * 1.4 + 0.5, r * 2.0))
 	for n in m.images.keys():
 		if m.tasks.has(n): continue
 		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://shaders/beast.gdshader")
+		mat.shader = preload("res://shaders/beast.gdshader") if kind_ >= 0 else preload("res://shaders/giant.gdshader")
 		mat.set_shader_parameter("coat", ImageTexture.create_from_image(m.images[n]))
+		if about(kind_).has("glare") or about(kind_).get("fades", false): mat.set_shader_parameter("lift", 0.2)
 		m.coats[n] = mat
 		m.images.erase(n)
 	return m
 
 func coat() -> int:
-	var n := BeastShapes.coats(Data.animals[kind].id)
+	var n := BeastShapes.coats(about(kind).id)
 	var h := Coat.h(id, 5, 1) # two of three wear the first one
 	return 0 if n < 2 or h < 0.66 or id == 0 else 1 + int((h - 0.66) / 0.3401 * (n - 1))
 
@@ -188,10 +208,41 @@ func move(dt: float, speed: float, spin: float, see: Variant = null, climb := 0.
 		"crab": _crab(dt)
 		"turtle": _turtle(dt, climb)
 		"fish": _fish(dt, climb)
-		"ray": _ray(dt, climb)
+		"ray": SeaMoves.ray(self, dt, climb)
+		"swim": SeaMoves.swim(self, dt, climb)
 		"jelly": _jelly(dt)
 		"squid": _squid(dt, climb)
 		"eel": _eel(dt, climb)
+		"whale": SeaMoves.whale(self, dt, climb)
+		_: MonsterMoves.move(self, dt, see, climb)
+	_act(dt)
+
+## It gets ready for an attack, seconds before it strikes.
+func threaten(what: String, sec: float) -> void:
+	act = what
+	_ready_in = maxf(sec, 0.05)
+	blow = 0.0
+func dash(what: String, sec: float) -> void: ## on its way through the air or straight ahead
+	act = what
+	_ready_in = 0.0
+	_rushing = sec
+	_squash.y += 5.0
+func strike(what: String) -> void:
+	act = what
+	_ready_in = 0.0
+	_rushing = 0.0
+	blow = 1.0
+	_squash.y -= 4.0 if what in ["slam", "lunge"] else 0.0
+
+func _act(dt: float) -> void:
+	_ready_in -= dt
+	_rushing -= dt
+	daze -= dt
+	wind = lerpf(wind, 1.0, 1.0 - exp(-7.0 * dt)) if _ready_in > 0.0 else lerpf(wind, 0.0, 1.0 - exp(-16.0 * dt))
+	rush = lerpf(rush, 1.0 if _rushing > 0.0 else 0.0, 1.0 - exp(-12.0 * dt))
+	blow = maxf(0.0, blow - dt * 2.6)
+	jaw = lerpf(jaw, clampf(wind + rush, 0.0, 1.0) if act != "slam" and act != "sweep" else wind * 0.4, 1.0 - exp(-18.0 * dt)) if blow <= 0.0 or blow < 0.85 else lerpf(jaw, 0.0, 1.0 - exp(-40.0 * dt))
+	MonsterMoves.pose(self)
 
 func _eyes(b: int) -> void:
 	skel.set_bone_pose_scale(b, Vector3(1, 0.12 if _blink < 0.0 or flash > 0.0 else 1.0, 1))
@@ -216,6 +267,9 @@ func _quad(dt: float, see: Variant) -> void:
 	var S := BeastShapes
 	var leg: float = sh.info.leg
 	var hop: bool = sh.info.hop
+	var gait: Dictionary = sh.info.gait
+	var bounce: float = gait.get("bounce", 1.0)
+	var roll: float = gait.get("roll", 1.0)
 	var heavy := clampf((float(sh.info.size) - 1.3) * 1.2, 0.0, 1.0)
 	# running starts at a speed that fits the length of the legs
 	var want := smoothstep(2.6, 4.2, go / sqrt(leg)) if not hop else clampf(go * 2.0, 0.0, 1.0)
@@ -241,6 +295,7 @@ func _quad(dt: float, see: Variant) -> void:
 			if look & YOUNG or hop: _squash.y += 4.5
 	_shake = maxf(0.0, _shake - dt)
 	var shake := sin(time * 42.0) * sin(clampf(_shake / 0.7, 0.0, 1.0) * PI) * (0.16 if not sh.info.trunk else 0.0)
+	var rest_ := still * (1.0 - _eat) * smoothstep(0.1, 0.4, _drift(0.13, 5.0)) if not hop else 0.0
 	# legs: back right, front right, back left, front left when walking; back pair then front pair when running
 	var amp := lerpf(0.6, 0.92, _run) * on * (1.0 - 0.2 * heavy)
 	for i in 4:
@@ -254,20 +309,37 @@ func _quad(dt: float, see: Variant) -> void:
 		var sw := sin(q + 0.35 * sin(q)) * amp # quicker forward than back
 		var lift := maxf(0.0, -cos(q)) * on # the leg comes forward
 		var up := (S.B1 if back else S.F1) + int(left)
-		_rot(up, sw * (0.95 if back else 1.0) - lift * (0.12 if back else 0.2))
-		_rot(up + 2, lift * (lerpf(0.95, 1.3, _run) if not back else lerpf(0.75, 1.0, _run)))
+		var high := lift * float(gait.get("lift", 1.0))
+		var air_ := clampf(lift * 1.6, 0.0, 1.0) # on the ground the sole lies flat, in the air the toes hang
+		if back: # knee and hock fold against each other
+			var ease := rest_ * float(int(left) == id % 2) # standing, it takes the weight off one hind leg
+			var hip := sw * 0.95 - high * 0.2 - ease * 0.16
+			var knee := high * lerpf(0.8, 1.05, _run) + ease * 0.42
+			var hock := -high * lerpf(0.55, 0.7, _run) - sw * 0.25 - ease * 0.1
+			_rot(up, hip)
+			_rot(up + 2, knee)
+			_rot(up + 4, hock)
+			_rot(up + 6, lerpf(-hip - knee - hock, high * 0.6, air_) + ease * 0.55)
+		else:
+			var arm := sw - high * 0.2
+			var knee := high * lerpf(0.95, 1.3, _run)
+			_rot(up, arm)
+			_rot(up + 2, knee)
+			_rot(up + 4, lerpf(-arm - knee, high * 0.7, air_))
 		if on > 0.5 and (_run > 0.35 or heavy > 0.3) and _beat(was, 0.75 - o): _step(sh.rest[up].x, sh.rest[up].z + leg * 0.3, maxf(run, heavy * 0.6))
 	# body: up and down twice for every walking cycle, a big bound for every running one, squeezed when it lands
 	var air := sin(p + 0.9)
 	var bob := absf(sin(p)) * 0.075 * walk + maxf(0.0, air + 0.35) * 0.2 * run * (1.7 if hop else 1.0) * (1.0 - 0.45 * heavy)
 	var jolt := sin(clampf(flash / FLASH, 0.0, 1.0) * PI)
 	var give := (absf(sin(p)) - 0.6) * 0.05 * walk + (air + 0.15) * 0.075 * run * (1.6 if hop else 1.0)
+	bob *= bounce
+	give *= bounce
 	skel.scale *= Vector3(1.0 - give * 0.6, 1.0 + give, 1.0 - give * 0.6)
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(sin(p) * 0.045 * leg * walk, bob * leg + jolt * 0.1, 0))
+	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(sin(p) * 0.045 * leg * walk * roll, bob * leg + jolt * 0.1, 0))
 	var rock := sin(p + 0.35) * 0.17 * run * (1.8 if hop else 1.0) * (1.0 - 0.4 * heavy)
-	_rot(S.HIPS, rock - jolt * 0.16, 0, sin(p) * 0.06 * walk + shake)
+	_rot(S.HIPS, rock - jolt * 0.16, 0, sin(p) * 0.06 * walk * roll + shake + rest_ * (0.05 if id % 2 else -0.05))
 	var bend := clampf(turn * 0.17, -0.36, 0.36)
-	_rot(S.CHEST, -rock * 1.4 - 0.014 * breath, bend + sin(p) * 0.05 * walk, -sin(p) * 0.075 * walk - shake * 1.6)
+	_rot(S.CHEST, -rock * 1.4 - 0.014 * breath, bend + sin(p) * 0.05 * walk * roll, -sin(p) * 0.075 * walk * roll - shake * 1.6)
 	skel.set_bone_pose_scale(S.CHEST, Vector3(1.0 + 0.02 * breath * still, 1.0 + 0.026 * breath * still, 1.0))
 	_flop = spring(_flop, (bob - 0.05) * 5.0 * on, 15.0, 0.28, dt)
 	# neck and head: nods with the steps, reaches the grass, looks around
@@ -278,8 +350,15 @@ func _quad(dt: float, see: Variant) -> void:
 	var share := 0.8 if reach.length() > 0.3 else 0.55
 	var chew := sin(time * 9.0) * 0.09 * _eat
 	var nod := sin(p * 2.0 + 0.6) * 0.09 * walk - rock * 0.55
+	# prowlers carry the head low and still, the others call now and then: up goes the head and the mouth opens
+	var low: float = float(gait.get("low", 0.0)) * on * (1.0 - 0.5 * _run)
+	var call_ := smoothstep(0.86, 0.95, _drift(0.37, 11.0)) * float(gait.get("calls", 0.0) > 0.0) * (1.0 - _eat) if fposmod(id * 0.37 + floorf(time / 9.0) * 0.61, 1.0) < float(gait.get("calls", 0.0)) else 0.0
+	nod += low * 0.35 - call_ * 0.28
+	_rot(S.JAW, maxf(0.0, sin(time * 9.0)) * 0.16 * _eat + call_ * (0.34 + 0.08 * sin(time * 31.0)) + jolt * 0.35 + jaw * 0.5 + run * float(gait.has("toes")) * (0.16 + 0.05 * sin(time * 15.0)))
 	_rot(S.NECK, nod + _eat * down * share + run * 0.18 - _gaze.y * 0.35 + jolt * -0.4, _gaze.x * 0.42 + bend * 1.3, shake * 1.5)
-	_rot(S.HEAD, chew - _eat * down * (share - 0.55) - nod * 0.7 - run * 0.1 - _gaze.y * 0.6, _gaze.x * 0.5 + bend * 0.6, _gaze.x * 0.16 - shake * 2.6)
+	if k_glare: # enemies hold the head low and forward, and throw it when they bite
+		nod += 0.16 * float(angry) + 0.3 * wind - 0.5 * blow + 0.25 * rush
+	_rot(S.HEAD, chew - _eat * down * (share - 0.55) - nod * 0.7 - low * 0.2 - run * 0.1 - _gaze.y * 0.6, _gaze.x * 0.5 + bend * 0.6, _gaze.x * 0.16 - shake * 2.6)
 	_eyes(S.EYES)
 	# ears and tail follow late; ears flick now and then and lie back when it runs or is hit
 	var f := maxf(0.0, sin(time * 1.3 + id) - 0.93) * 14.0
@@ -292,6 +371,9 @@ func _quad(dt: float, see: Variant) -> void:
 	var lift := run * 0.6 + jolt * 0.5
 	_rot(S.TAIL, lift - 0.03 + _flop.x * 0.3, wag - bend, shake * 2.0)
 	_rot(S.TAIL2, -lift * 0.4 + _flop.x * 0.35, sin(time * (2.6 + 5.0 * on) + id - 1.1) * 0.4)
+	if sh.info.wings: # folded on the back, open and fluttering in a jump, stretched now and then
+		_flap = lerpf(_flap, maxf(on, maxf(float(flash > 0.0), smoothstep(0.55, 0.8, _drift(0.31, 4.0)))), 1.0 - exp(-8.0 * dt))
+		for i in 2: _rot(S.TRUNK + i, 0.0, (1.0 - 2.0 * i) * 0.75 * (1.0 - _flap), (1.0 - 2.0 * i) * (0.95 - 0.75 * _flap + sin(time * 27.0) * 0.5 * _flap))
 	if sh.info.trunk:
 		var up := maxf(0.0, _drift(0.23, 6.0) - 0.55) * 2.6 * still
 		_rot(S.TRUNK, -sin(time * 0.9 + id) * 0.14 - sin(p) * 0.14 * on - up * 0.9, sin(time * 0.6 + id) * 0.18)
@@ -317,6 +399,7 @@ func _bird(dt: float, see: Variant) -> void:
 		_rot(S.B_NECK, 0.12, _gaze.x * 0.3)
 		_rot(S.B_HEAD, 0.0, _gaze.x * 0.4)
 		_rot(S.B_TAIL, sin(phase - 1.2) * 0.12 * _flap, turn * 0.2)
+		_rot(S.B_BEAK, maxf(0.0, _drift(0.8, 4.0) - 0.55) * (0.6 + 0.4 * sin(time * 23.0)))
 		for i in 2:
 			_rot(S.B_LEG + i, 1.2)
 			_rot(S.B_FOOT + i, 0.4)
@@ -343,6 +426,8 @@ func _bird(dt: float, see: Variant) -> void:
 	var jerk := (fposmod(phase * 2.0, 1.0) - 0.5) * 0.7 * on * (0.3 if sh.info.duck else 1.0)
 	_rot(S.B_NECK, dip * 0.9 - jerk * 0.6, _gaze.x * 0.5)
 	_rot(S.B_HEAD, dip * 0.35 + jerk * 0.6 - _gaze.y * 0.5, _gaze.x * 0.6, _gaze.x * 0.2)
+	# it talks to itself, louder when something is wrong
+	_rot(S.B_BEAK, maxf(maxf(0.0, _drift(0.9, 6.0) - 0.5) * absf(sin(time * 9.0)) * 0.9, 0.55 if flash > 0.0 else 0.0) + dip * 0.2)
 	_rot(S.B_TAIL, sin(time * 2.0 + id) * 0.05 - dip * 0.2, sin(time * 11.0) * 0.35 * maxf(0.0, _drift(0.6, 7.0) - 0.6) * 2.0)
 	_flap = lerpf(_flap, maxf(fast, 1.0 if flash > 0.0 else 0.0), 1.0 - exp(-9.0 * dt))
 	_flop = spring(_flop, hopp * 0.16, 17.0, 0.3, dt)
@@ -366,6 +451,7 @@ func _penguin(dt: float) -> void:
 	var out := 0.12 + on * 0.38 + maxf(0.0, _drift(0.4, 5.0) - 0.6) * 1.6 * absf(sin(time * 8.0)) + (0.8 if flash > 0.0 else 0.0)
 	_rot(S.P_WING, 0, 0, out)
 	_rot(S.P_WINGL, 0, 0, -out)
+	_rot(S.P_BEAK, maxf(0.0, _drift(0.5, 5.0) - 0.6) * (0.7 + 0.3 * sin(time * 19.0)) + (0.4 if flash > 0.0 else 0.0))
 	_rot(S.P_TAIL, 0, sin(time * 6.0) * 0.2 * maxf(0.0, _drift(0.5, 2.0)))
 	_eyes(S.P_EYES)
 
@@ -399,8 +485,11 @@ func _hopper(dt: float) -> void:
 		_rot(S.K_LEG + i, -lean + (0.9 if j.y < 0.5 else -0.5) * j.x - crouch * 0.3)
 		_rot(S.K_SHIN + i, -0.9 * kick + crouch * 0.3)
 		_rot(S.K_FOOT + i, 0.8 * j.x)
-		_rot(S.K_ARM + i, -0.2 * j.x + sin(time * 1.2 + id) * 0.06)
+		var box := maxf(0.0, _drift(0.45, 8.0) - 0.62) * (1.0 - clampf(go, 0.0, 1.0)) # now and then it scratches its chest
+		_rot(S.K_ARM + i, -0.2 * j.x + sin(time * 1.2 + id) * 0.06 - box * 0.8 + 0.25 * lean)
+		_rot(S.K_HAND + i, -0.45 * j.x - box * (1.2 + 0.7 * sin(time * 14.0 + i * PI)) - 0.1)
 		_rot(S.K_EAR + i, -0.3 * j.x, 0, sin(time * 17.0) * 0.2 * maxf(0.0, _drift(0.8, i * 3.0) - 0.7) * 3.0)
+	_rot(S.K_JAW, maxf(0.0, sin(time * 7.0)) * 0.13 * clampf(_drift(0.3, 2.0) * 3.0, 0.0, 1.0) * (1.0 - j.x))
 	_rot(S.K_TAIL, -lean * 0.9 + (j.y - 0.5) * 0.7 * j.x + crouch * 0.1)
 	_rot(S.K_TAIL2, (j.y - 0.5) * 0.8 * j.x - lean * 0.2, sin(time * 0.8 + id) * 0.1)
 	_eyes(S.K_EYES)
@@ -417,6 +506,10 @@ func _frog(dt: float) -> void:
 		_rot(S.G_ARM + i, (0.9 if j.y < 0.6 else -0.7) * j.x)
 		_rot(S.G_LEG + i, 1.3 * j.x * (1.0 - j.y * 0.7), (1 - 2 * i) * 0.5 * j.x)
 		_rot(S.G_SHIN + i, 1.6 * j.x * (1.0 - j.y * 0.6))
+	# the throat: quick small breaths, and a big bubble when it calls
+	var croak := smoothstep(0.35, 0.75, _drift(0.5, 3.0)) * (1.0 - j.x) * (0.5 + 0.5 * sin(time * 6.5))
+	var throat := 1.0 + 0.05 * sin(time * 13.0) * (1.0 - croak) + croak * 0.42
+	skel.set_bone_pose_scale(S.G_SAC, Vector3(1.0 + (throat - 1.0) * 0.6, throat, 1.0 + (throat - 1.0) * 0.8))
 	_eyes(S.G_EYES)
 
 func _crab(_dt: float) -> void:
@@ -446,6 +539,7 @@ func _turtle(dt: float, climb: float) -> void:
 	for i in 2:
 		var sg := 1.0 - 2.0 * i
 		_rot(S.T_FIN + i, cos(phase) * 0.35, sg * (0.15 - a * 0.25), sg * a * 0.6)
+		_rot(S.T_TIP + i, sin(phase - 0.4) * -0.2, sg * maxf(0.0, -cos(phase - 0.5)) * -0.35, sg * sin(phase - 0.9) * 0.55) # the tips follow late, like wings
 		_rot(S.T_BACK + i, 0, sg * sin(phase * 0.5 + i * PI) * 0.35, sg * 0.1 * a)
 	_look_at(dt, null, 1.0)
 	_rot(S.T_HEAD, -_gaze.y, _gaze.x * 0.6)
@@ -479,18 +573,6 @@ func _fish(dt: float, climb: float) -> void:
 
 func _blink_side(b: int) -> void: skel.set_bone_pose_scale(b, Vector3(1, 0.12 if flash > 0.0 else 1.0, 1))
 
-func _ray(dt: float, climb: float) -> void:
-	var S := BeastShapes
-	phase += dt * (1.3 + go * 0.8)
-	var a := sin(phase + 0.3 * sin(phase)) * 0.5 + 0.06
-	var b := sin(phase - 1.0) * 0.66 + 0.1
-	_rot(S.R_BODY, -climb, 0, -clampf(turn * 0.35, -0.6, 0.6))
-	skel.set_bone_pose_position(0, sh.rest[0] + Vector3(0, -sin(phase) * 0.06, 0))
-	_rot(S.R_WING, 0, 0, a); _rot(S.R_WINGL, 0, 0, -a)
-	_rot(S.R_TIP, 0, 0, b); _rot(S.R_TIPL, 0, 0, -b)
-	_rot(S.R_TAIL, sin(phase - 0.6) * 0.08, -turn * 0.25 + sin(time * 0.9) * 0.08)
-	_rot(S.R_TAIL2, sin(phase - 1.4) * 0.12, -turn * 0.3 + sin(time * 0.9 - 1.0) * 0.16)
-
 func _jelly(dt: float) -> void:
 	var S := BeastShapes
 	phase += dt * (1.7 + go)
@@ -501,6 +583,12 @@ func _jelly(dt: float) -> void:
 	_rot(S.J_BELL, _drift(0.4, 1.0) * 0.18, 0, _drift(0.33, 2.0) * 0.18)
 	_rot(S.J_ARMS, _drift(0.4, 0.2) * -0.25, sin(time * 0.5) * 0.2, _drift(0.33, 1.2) * -0.25)
 	_rot(S.J_ARMS2, sin(phase - 1.6) * 0.2, 0, sin(phase * 0.7 - 1.0) * 0.2)
+	for i in 4: # the threads trail: in with the squeeze, then they flare, the ends last
+		var w := Vector2.from_angle(TAU * i / 4.0)
+		var q := 0.16 - 0.34 * pow(maxf(0.0, sin(phase - 0.5)), 1.5) + 0.07 * sin(time * 1.1 + i * 1.9)
+		var e := 0.3 * sin(phase - 1.5) + 0.12 * sin(time * 1.4 + i * 2.3)
+		_rot(S.J_T + i, -w.y * q, 0, w.x * q)
+		_rot(S.J_TT + i, -w.y * e, 0, w.x * e)
 
 func _squid(dt: float, climb: float) -> void:
 	var S := BeastShapes
@@ -512,6 +600,7 @@ func _squid(dt: float, climb: float) -> void:
 		var sg := 1.0 - 2.0 * l
 		var open := 0.45 * (1.0 - c)
 		_rot(S.Q_A + i * 2 + l, [1.0, 0.0, -1.0][i] * open + sin(time * 2.0 + i + l) * 0.08, -sg * open * 0.7 + sin(time * 1.6 + i * 2.0) * 0.08)
+		_rot(S.Q_A2 + i * 2 + l, [-1.0, 0.0, 1.0][i] * open * 0.9 + sin(time * 2.0 + i + l - 1.1) * 0.22, sg * open * 0.9 + sin(time * 1.6 + i * 2.0 - 1.1) * 0.24)
 	for l in 2: _rot(S.Q_FIN + l, 0, 0, (1.0 - 2.0 * l) * sin(phase * 2.0) * 0.45)
 	_eyes(S.Q_EYES)
 
@@ -526,4 +615,8 @@ func _eel(dt: float, climb: float) -> void:
 	_rot(S.E_B1, 0, a.call(1.0) * 0.34 - b)
 	_rot(S.E_B2, 0, a.call(2.0) * 0.42 - b)
 	_rot(S.E_B3, 0, a.call(3.0) * 0.5 - b)
+	_rot(S.E_JAW, 0.1 + 0.07 * sin(time * 1.7) + 0.4 * maxf(0.0, _drift(0.5, 4.0) - 0.45) + (0.4 if flash > 0.0 else 0.0))
+	for i in 2:
+		var sg := 1.0 - 2.0 * i
+		_rot(S.E_FIN + i, 0, sg * -0.25 * go, sg * (sin(phase * 1.6 + 0.6) * 0.35 - 0.1))
 	_eyes(S.E_EYES)

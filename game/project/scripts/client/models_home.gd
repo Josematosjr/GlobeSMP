@@ -145,6 +145,29 @@ func round_table(m: Models.Maker) -> void:
 	m.post(0, 12.5, 0, 7.6, 1.6, PALE, 12)
 	m.post(0, 12.2, 0, 7.2, 0.4, ORANGE, 12)
 
+func game_table(m: Models.Maker) -> void: # two by two, low enough to look down on the cards
+	m.post(8, 0, 8, 8, 1.2, DARK, 8, 6.5)
+	m.post(8, 1.2, 8, 2.6, 8.4, DARK, 8)
+	m.mat = WOOD
+	m.post(8, 9.4, 8, 15.4, 2.2, WALNUT, 16, 15.8)
+	m.mat = PLATE
+	m.post(8, 11.5, 8, 14.2, 0.2, BRASS, 16)
+	m.mat = CLOTH
+	m.post(8, 11.6, 8, 13.7, 0.3, Color("26305e"), 16)
+	m.mat = PLATE
+	m.post(8, 11.8, 8, 1.7, 0.6, DARK, 8)
+	m.post(8, 12.4, 8, 1.15, 2.4, WARM, 6, -1.0, Hull.GLOW)
+	for x in [-1.5, 1.1]: for z in [-1.5, 1.1]: m.bar(8 + x, 12.2, 8 + z, 8.4 + x, 15, 8.4 + z, DARK)
+	m.post(8, 14.8, 8, 1.9, 0.7, DARK, 8, 0.8)
+
+func game_stool(m: Models.Maker) -> void: # comes with whoever sits down
+	m.post(0, 0, 0, 4.6, 0.9, DARK, 8, 3.6)
+	m.post(0, 0.9, 0, 1.2, 5.2, STEEL, 6)
+	m.mat = WOOD
+	m.post(0, 6.0, 0, 5.4, 1.0, WALNUT, 10)
+	m.mat = CLOTH
+	m.post(0, 7.0, 0, 5.2, 1.1, ORANGE, 10, 4.6)
+
 func desk(m: Models.Maker) -> void: # two wide, to the right
 	m.t = Transform3D(Basis.from_scale(Vector3(1, 16 / 14.2, 1)), Vector3.ZERO)
 	m.mat = WOOD
@@ -529,6 +552,64 @@ func chest_lid(m: Models.Maker) -> void:
 func chest(m: Models.Maker) -> void:
 	chest_box(m)
 	chest_lid(m)
+
+## Chests with a lock: painted in one colour for each kind, with a sign that glows on the front.
+const LOCKED := {"private": [Color("2b63b4"), Color("3f82da"), Color("8fd8ff")], "friends": [Color("c0641f"), Color("e58534"), Color("ffe08a")],
+	"nation": [Color("5b3aa2"), Color("7c55cc"), Color("e0c2ff")], "keyed": [Color("5f6675"), Color("828b9c"), Color("ffcf5e")]}
+func _locked_box(m: Models.Maker, kind: String) -> void:
+	var q: Array = LOCKED[kind]
+	m.mat = PLAIN
+	m.block(-6.6, 0.8, -6.4, 6.6, 8.6, 6.2, q[0], 0.4)
+	m.bar(-5.6, 8.6, -5.4, 5.6, 8.66, 5.2, Color("1c1a26"))
+	m.mat = PLATE
+	m.block(-6.9, 0, -6.6, 6.9, 1.6, 6.5, DARK, 0.3)
+	for x in [-1, 1]:
+		m.block(x * 7, 0.6, 6.7, x * 5, 8.5, 4.6, DARK, 0.3)
+		m.block(x * 7, 0.6, -6.7, x * 5, 8.5, -4.6, DARK, 0.3)
+func _locked_lid(m: Models.Maker, kind: String) -> void:
+	var q: Array = LOCKED[kind]
+	m.mat = PLAIN
+	m.block(-6.9, 8.6, -6.6, 6.9, 12.6, 6.5, q[1], 1.2, Hull.BODY, true)
+	m.mat = PLATE
+	for x in [-1, 1]: m.block(x * 7.1, 8.5, -6.7, x * 5, 12.9, 6.8, DARK, 0.9, Hull.BODY, true)
+	m.block(-2.9, 5.0, 6.3, 2.9, 11.2, 7.4, DARK, 0.5, Hull.BODY, true)
+	var glow: Color = q[2]
+	match kind:
+		"private": # a padlock
+			m.light(-1.5, 6.0, 7.4, 1.5, 8.3, 7.6, glow)
+			for x in [-1.1, 0.7]: m.light(x, 8.3, 7.4, x + 0.4, 9.6, 7.55, glow)
+			m.light(-1.1, 9.6, 7.4, 1.1, 10.0, 7.55, glow)
+		"friends": # two people
+			for x in [-1.2, 1.2]:
+				m.light(x - 0.55, 8.6, 7.4, x + 0.55, 9.8, 7.6, glow)
+				m.light(x - 0.9, 6.2, 7.4, x + 0.9, 8.1, 7.6, glow)
+		"nation": # a flag
+			m.light(-1.7, 5.8, 7.4, -1.2, 10.4, 7.6, glow)
+			m.light(-1.2, 7.8, 7.4, 1.8, 10.2, 7.6, glow)
+		"keyed": # a keyhole in brass
+			m.block(-2.2, 5.6, 7.3, 2.2, 10.6, 7.6, BRASS, 0.3, Hull.BODY, true)
+			m.bar(-0.8, 8.0, 7.6, 0.8, 9.6, 7.7, BLACK)
+			m.bar(-0.4, 6.4, 7.6, 0.4, 8.0, 7.7, BLACK)
+func chest_private_box(m: Models.Maker) -> void: _locked_box(m, "private")
+func chest_private_lid(m: Models.Maker) -> void: _locked_lid(m, "private")
+func chest_private(m: Models.Maker) -> void:
+	_locked_box(m, "private")
+	_locked_lid(m, "private")
+func chest_friends_box(m: Models.Maker) -> void: _locked_box(m, "friends")
+func chest_friends_lid(m: Models.Maker) -> void: _locked_lid(m, "friends")
+func chest_friends(m: Models.Maker) -> void:
+	_locked_box(m, "friends")
+	_locked_lid(m, "friends")
+func chest_nation_box(m: Models.Maker) -> void: _locked_box(m, "nation")
+func chest_nation_lid(m: Models.Maker) -> void: _locked_lid(m, "nation")
+func chest_nation(m: Models.Maker) -> void:
+	_locked_box(m, "nation")
+	_locked_lid(m, "nation")
+func chest_keyed_box(m: Models.Maker) -> void: _locked_box(m, "keyed")
+func chest_keyed_lid(m: Models.Maker) -> void: _locked_lid(m, "keyed")
+func chest_keyed(m: Models.Maker) -> void:
+	_locked_box(m, "keyed")
+	_locked_lid(m, "keyed")
 
 # ---------------------------------------------------------------- plants and decoration
 func _leaves(m: Models.Maker, y: float, n: int, long: float, tall: float, w: float, turn := 0.0) -> void:

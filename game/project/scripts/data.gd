@@ -1,32 +1,38 @@
 extends Node
 ## Loads the game's data files and turns them into fast lookup tables. Shared by client and server.
 
-const PROTOCOL := 1
-const WORLDGEN := 5 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.7.0"
+const PROTOCOL := 2
+const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
+const VERSION := "0.11.0"
 
-const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic"] ## extra data files, read after the main one
+const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "rocks", "aeris", "arena", "fort", "games", "jobs", "meals", "cozy", "music", "signs", "miner"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
-const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3}
-const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4}
+const SITS := {"ground": 0, "floor": 1, "sea": 2, "fixed": 3, "below": 5}
+const PAD_FLAGS := {"keep_plants": 1, "soft": 2, "seabed": 4, "below": 8}
 const FORMS := {"bush": 6, "crop": 7} ## plants that fill their block: a leafy box with twigs, and rows like a hash sign
 const SHAPES := {"air": 0, "cube": 1, "cross": 2, "liquid": 3, "model": 5} ## a model is anything that is not a full block, see pieces.gd
-const KINDS := {"planet": 0, "moon": 1, "station": 2}
+const KINDS := {"planet": 0, "moon": 1, "station": 2, "belt": 3}
 const TREES := {"oak": 0, "birch": 1, "spruce": 2, "palm": 3, "acacia": 4, "cactus": 5, "mushroom": 6, "crystal": 7, "spire": 8, "dead": 9,
 	"jungle": 10, "redwood": 11, "cherry": 12, "maple": 13, "bamboo": 14, "mangrove": 15, "cypress": 16, "bush": 17, "log": 18, "puff": 19, "flat": 20,
-	"boulder": 21, "hoodoo": 22, "coral": 23, "tubes": 24, "vent": 25, "berg": 26, "icespike": 27, "shards": 28, "fanpile": 29} ## enum TreeKind in worldgen.h
+	"boulder": 21, "hoodoo": 22, "coral": 23, "tubes": 24, "vent": 25, "berg": 26, "icespike": 27, "shards": 28, "fanpile": 29,
+	"willow": 30, "pine": 31, "baobab": 32, "coil": 33} ## enum TreeKind in worldgen.h
 const LANDS := ["rough", "river", "mesa", "canyon", "dune", "alp", "karst", "spire", "hex", "crack", "step", "volcano"] ## enum LandK
-const WONDERS := {"region": 0, "peak": 1, "volcano": 2, "crater": 3, "table": 4, "falls": 5, "springs": 6, "arch": 7, "lake": 8, "rift": 9, "spires": 10, "cavern": 11} ## enum FeatKind
+const WONDERS := {"region": 0, "peak": 1, "volcano": 2, "crater": 3, "table": 4, "falls": 5, "springs": 6, "arch": 7, "lake": 8, "rift": 9, "spires": 10, "cavern": 11,
+	"giant": 12, "sink": 13, "garden": 14, "heart": 15, "bones": 16, "star": 17, "ring": 18,
+	"arches": 19, "tower": 20, "hall": 21, "home": 22, "wreck": 23, "crash": 24, "mine": 25, "pool": 26, "city": 27} ## enum FeatKind
 const FALLING := ["sand", "red_sand", "black_sand", "gravel", "ash", "regolith", "silver_dust", "dark_dust", "cinder"]
 ## Widths are the design files' source of truth only up to launch; the game rounds nothing.
-const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 512}
+const SIZES := {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "meridian": 512, "quarry": 4096, "lantern": 4096, "cinder": 4096, "frostfall": 4096, "drift": 4096, "aeris": 163840} ## in the order of the numbers that saves use: new ones at the end
 
 var blocks: Array = [] ## index = block number
 var block_id := {} ## name -> number
 var items := {} ## id -> dictionary
+const SORTS := {"_chair": "#chairs", "_table": "#tables", "_door": "#doors", "_fence": "#fences", "_ladder": "#ladders", "_bed": "#beds", "_lamp": "#lamps"}
 var groups := {} ## "#planks" -> [ids]
 var recipes: Array = []
 var recipe_by_id := {}
+var belts := {} ## data/belts.json
+var turns := {} ## belt id -> how often it has drifted on, which makes other rocks. The server says so.
 var models := [""] ## names of the shapes in client/models_*.gd, by the number the C++ core has for them
 var planets: Array = []
 var planet_index := {}
@@ -50,8 +56,12 @@ func _ready() -> void:
 	_load_items()
 	_load_planets()
 	_load_places()
-	animals = read_json("animals").animals
-	for a in animals: animal_by_id[a.id] = a
+	for a in read_json("animals").animals: # one listed again changes the earlier one, like items
+		if animal_by_id.has(a.id): animal_by_id[a.id].merge(a, true)
+		else:
+			animal_by_id[a.id] = a
+			animals.append(a)
+	for a in animals: Creatures.ready(a)
 	tutorial = read_json("tutorial").steps
 	rules = read_json("rules")
 	intro = read_json("intro").lines
@@ -59,11 +69,12 @@ func _ready() -> void:
 ## Client and server only play together when they hold the same data and the same terrain code.
 func _hash() -> String:
 	var all := ""
-	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial"]:
+	for n in ["blocks", "items", "recipes", "planets", "animals", "rules", "tutorial", "trade", "towns", "jobs"]:
 		for e in [""] + PARTS:
 			var path := "res://data/%s%s.json" % [n, "." + e if e else ""]
 			if FileAccess.file_exists(path): all += FileAccess.get_sha256(path)
-	for f in ["earth.map", "oruna.map", "crash_sites.json"] + PLACE_FILES:
+	for f in Quests.files() + Jobs.files(): all += FileAccess.get_sha256(f)
+	for f in ["earth.map", "oruna.map", "crash_sites.json", "reputation.json", "combat.json"] + PLACE_FILES:
 		if FileAccess.file_exists("res://data/" + f): all += FileAccess.get_sha256("res://data/" + f)
 	return all.sha256_text().left(16) + "-%d" % WORLDGEN
 
@@ -76,6 +87,8 @@ func read_json(n: String) -> Dictionary:
 		if v.has(n) and FileAccess.file_exists(path): v[n].append_array(JSON.parse_string(FileAccess.get_file_as_string(path))[n])
 	return v
 
+const WILD := ["grass", "noise", "sand", "snow", "stone", "ore", "crystal", "ice", "leaves", "vines"] ## what land is made of by itself, everything else somebody built
+const LEAKY := ["lattice", "st_grate"] ## rain falls through
 const NATURAL := ["grass", "noise", "sand", "snow", "stone"] ## ground whose pictures reach into each other where two kinds meet
 func _layer(pattern: String, color: Color, extra := {}) -> int:
 	var l := {"pattern": pattern, "color": color}
@@ -156,7 +169,7 @@ func _load_blocks() -> void:
 		block_id[b.id] = num
 		var leafy: bool = pat == "leaves" and cube
 		defs.append({"shape": 0 if b.id == "air" else (4 if b.get("flat", false) else FORMS.get(b.get("form"), SHAPES[b.shape])), "solid": b.solid, "opaque": cube and not trans, "sky_block": cube and (not trans or leafy),
-			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "window": pat in ["glass", "window", "pane"], "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
+			"wood": 2 if leafy else int(pat == "log" and b.id.ends_with("_log")), "window": pat in ["glass", "window", "pane"], "leaky": pat in LEAKY or "grate" in b.id, "made": (cube and pat not in WILD) or b.get("piece", false), "wet": b.get("wet", false), "falls": b.id in FALLING or b.get("falls", false), "light": int(b.get("light", 0)), "level": int(b.get("level", 0)),
 			"top": top, "side": side, "bottom": bottom, "edge": edge, "ground": cube and not trans and pat in NATURAL and not b.id.begins_with("farmland"), "color": top_c})
 		if b.shape == "model":
 			defs[num].merge(Pieces.core(b, block_id, defs, models), true)
@@ -216,19 +229,29 @@ func _load_items() -> void:
 			var k: String = "#" + g
 			if not groups.has(k): groups[k] = []
 			groups[k].append(id)
+	for id in items: # "#chairs" is every chair there is, for quests and shops
+		for end in SORTS: if id.ends_with(end) or "_" + id == end:
+			if not groups.has(SORTS[end]): groups[SORTS[end]] = []
+			groups[SORTS[end]].append(id)
 	recipes = read_json("recipes").recipes
 	for r in recipes: recipe_by_id[r.id] = r
 
 func _load_planets() -> void:
 	planets = read_json("planets").planets
+	belts = read_json("belts")
+	for q in belts.belts: # asteroid belts are bodies too, see data/belts.json
+		q.merge({"kind": "belt", "breathable": false, "gravity": 0.3, "day_minutes": 20, "biomes": [], "ores": [], "liquid": null, "fog": "#0a0c14", "radius": 2300.0})
+		planets.append(q)
+	planets.sort_custom(func(a, b): return SIZES.keys().find(a.id) < SIZES.keys().find(b.id))
 	wonders = read_json("places").places
 	var cs: Dictionary = read_json("crash_sites")
 	for i in planets.size():
 		var p: Dictionary = planets[i]
 		p.width = SIZES[p.id]
-		p.depth = p.width if p.kind == "station" else p.width / 2
+		p.depth = p.width if Space.flat(p) else p.width / 2
 		p.index = i
-		p.radius = p.width / TAU
+		if p.kind != "belt": p.radius = p.width / TAU
+		else: Space.POS[p.id] = p.at.map(func(v): return float(v))
 		planet_index[p.id] = i
 		var s := PackedInt32Array()
 		for q in cs.sites.get(p.id, []):
@@ -303,7 +326,9 @@ func item_name(id: String) -> String:
 ## Builds the terrain generator for one planet or station.
 func make_world(planet: String) -> GlobeWorld:
 	var w := GlobeWorld.new()
-	w.configure(world_settings(planet))
+	var cfg := world_settings(planet)
+	cfg.seed += int(turns.get(planet, 0)) * 7919
+	w.configure(cfg)
 	return w
 
 ## Does this rock give something that stone tools and furnaces can be made of?
@@ -313,10 +338,14 @@ func _is_cobble(id: String) -> bool:
 ## Everything that decides what the ground looks like, apart from the C++ code. Saves compare it to notice new terrain.
 func world_settings(planet: String) -> Dictionary:
 	var p: Dictionary = planets[planet_index[planet]]
-	var cfg := {"width": p.width, "depth": p.depth, "wrap": p.kind != "station", "kind": KINDS[p.kind], "seed": 7331 + p.index * 977,
+	var cfg := {"width": p.width, "depth": p.depth, "wrap": not Space.flat(p), "kind": 4 if p.get("floating", false) else KINDS[p.kind], "seed": 7331 + p.index * 977,
 		"bedrock": bid("bedrock"), "stone": bid(p.biomes[0].rock) if not p.get("biomes", []).is_empty() else bid("stone"),
-		"water": bid("water") if p.get("liquid") == "water" else 0, "sea_rgb": Color(p.get("water_color", "#2b62ae")).to_rgba32() >> 8, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
+		"water": bid("water") if p.get("liquid") == "water" or p.get("floating", false) else 0, "sea_rgb": Color(p.get("water_color", "#2b62ae")).to_rgba32() >> 8, "sand": bid("sand") if planet == "earth" else 0, "ice": bid("ice")}
+	if p.has("seed"): cfg.seed = int(p.seed) # its land does not depend on its number
 	if p.kind == "station": cfg.merge({"layout": Station.layout(), "layout_blocks": Station.block_ids()})
+	if p.kind == "belt": cfg.merge({"rock_fill": p.rocks.fill, "rock_min": p.rocks.size[0], "rock_max": p.rocks.size[1], "rock_kinds": p.rocks.kinds.map(func(k): return {"share": float(k.share),
+		"rock": bid(k.rock), "vein": bid(k.vein), "crust": bid(k.crust), "gem": bid(k.get("gem")), "gems": k.get("gems", 0.0), "hollow": k.get("hollow", 0.0),
+		"ores": k.ores.map(func(o): return {"block": bid(o[0]), "share": o[1], "size": o[2], "deep": o[3] if o.size() > 3 else 0.0})})})
 	if planet == "earth": cfg.merge({"s_iron": bid("iron_ore"), "s_copper": bid("copper_ore"), "s_coal": bid("coal_ore"), "s_log": bid("oak_log"), "s_leaves": bid("oak_leaves"), "s_food": bid("berry_bush")})
 	if planet == "oruna": cfg.merge({"s_iron": bid("violet_iron_ore"), "s_copper": bid("violet_copper_ore"), "s_coal": bid("ember_ore"), "s_log": bid("goldleaf_log"), "s_leaves": bid("goldleaf_leaves"), "s_food": bid("ember_bush")})
 	var path := "res://data/%s.map" % planet
@@ -338,6 +367,9 @@ func world_settings(planet: String) -> Dictionary:
 		var land := PackedFloat32Array()
 		for k in LANDS: land.append(b.get("land", {}).get(k, 0.0))
 		o.land = land
+		if b.has("giant"): o.merge({"giant": b.giant.chance, "giant_log": bid(b.giant.log), "giant_leaves": bid(b.giant.leaves), "giant_other": bid(b.giant.get("other")), "giant_size": b.giant.get("size", 1.0)})
+		if b.has("tower"): o.tower = bid(b.tower)
+		if b.has("zone"): o.zone = int(b.zone)
 		if b.has("mix"): o.mix = b.mix.map(func(q): return {"top": bid(q.top), "under": bid(q.get("under")), "share": q.share, "size_blocks": int(q.size_blocks), "rock": q.get("rock", false)})
 		for t in b.get("trees", []): o.trees.append({"kind": TREES.get(t.kind, 0), "log": bid(t.log), "leaves": bid(t.get("leaves")), "density": t.density})
 		for q in b.get("patches", []): o.patches.append({"biome": bi[q.biome], "share": q.share, "size_blocks": int(q.size_blocks)})
@@ -362,21 +394,27 @@ func world_settings(planet: String) -> Dictionary:
 	cfg.deep_beds = _bids(p.get("deep_beds", []))
 	cfg.geodes = p.get("geodes", []).map(func(q): return {"shell": bid(q.shell), "lining": bid(q.lining), "min_y": int(q.min_y), "max_y": int(q.max_y), "chance": float(q.chance)})
 	cfg.caves = p.get("caves", []).map(func(c): return {"share": c.share, "wall": bid(c.get("wall")), "floor": bid(c.floor), "ceil": bid(c.ceil), "floor2": bid(c.get("floor2")), "ceil2": bid(c.get("ceil2")), "min_y": int(c.min_y), "max_y": int(c.max_y), "grows": _plants(c.grows), "hangs": _plants(c.hangs)})
+	cfg.scatter = _scatter(p.get("scatter", []), bi)
+	cfg.hidden = _scatter(p.get("hidden", []), bi)
+	cfg.wonders = wonders.filter(func(q): return q.planet == planet and WONDERS.has(q.kind)).map(func(q): return _wonder(q, bi))
+	cfg.planet = planet
+	cfg.blocks = block_id
+	cfg.places = _built(planet)
+	return cfg
+
+func _scatter(l: Array, bi: Dictionary) -> Array:
 	var scatter := []
-	for q in p.get("scatter", []):
+	for q in l:
 		var f := _wonder(q, bi)
 		f.merge({"r": q.r[0], "r2": q.r[1], "h": q.h[0], "h2": q.h[1], "chance": q.chance}, true)
 		if q.has("y"): f.merge({"y": int(q.y[0]), "y2": int(q.y[1])}, true)
 		if q.get("biomes") != null:
 			f.biomes = 0
 			for b in q.biomes: f.biomes |= 1 << int(bi[b])
+		if q.has("box"): f.box = bid(q.box)
+		if q.has("grows"): f.merge({"grows": TREES.get(q.grows.kind, 0), "log": bid(q.grows.log), "leaves": bid(q.grows.get("leaves"))})
 		scatter.append(f)
-	cfg.scatter = scatter
-	cfg.wonders = wonders.filter(func(q): return q.planet == planet and WONDERS.has(q.kind)).map(func(q): return _wonder(q, bi))
-	cfg.planet = planet
-	cfg.blocks = block_id
-	cfg.places = _built(planet)
-	return cfg
+	return scatter
 
 func _bids(l: Array) -> PackedInt32Array: return PackedInt32Array(l.map(func(n): return bid(n)))
 func _plants(l: Array, much := 1.0) -> Array:

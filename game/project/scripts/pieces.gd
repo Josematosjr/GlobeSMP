@@ -9,7 +9,10 @@ class_name Pieces
 ##   "boxes"  what one bumps into, in sixteenths: [x0, y0, z0, x1, y1, z1, joined on, not joined on, solid]
 ##   "join"   pieces with the same word connect to their neighbours, "join_solid" also to full blocks
 ##   "hold"   it needs a wall or the floor beside it and comes down with it (torches); "flip" is how it hangs on a wall
+##   "eighths" on the floor it can also stand halfway between two turns (signs): "on" is that way, bit 2 of "flip" asks for it
 ##   "lid"    the part that opens on top of the "on" model, which is the box without it, around "pivot". Only players see it move.
+##   "seat"   where one sits: [x, y, z, turned by so many quarters] for each place, and "pose" how (Avatar.REST)
+##   "live"   something about it moves for a while (part_cozy.gd): "on" is what stands still, "moves" the shape that moves around "pivot"
 ##   "look"   its front turns to an open side by itself, for what the land is made with
 ##   "model"  its shape in client/models_*.gd, "tints" its two colours, or "cut" to draw the boxes with the pictures of a full block
 
@@ -82,6 +85,9 @@ static func stance(b: Dictionary, yaw: float, n: Vector3, spot: Vector3) -> Arra
 	var t := posmod(roundi(yaw / (PI / 2)), 4) # its front looks at them
 	if b.get("wall", false) and absf(n.y) < 0.5: t = posmod(roundi(atan2(n.x, n.z) / (PI / 2)), 4)
 	var flip := 0
+	if b.get("eighths", false) and absf(n.y) > 0.5:
+		var e := posmod(roundi(yaw / (PI / 4)), 8)
+		return [e >> 1, (e & 1) * 2]
 	if b.get("hold", false): flip = 1 if absf(n.y) < 0.5 else 0
 	elif b.get("hinge", false): flip = 1 if (Basis(Vector3.UP, -t * PI / 2) * (spot - Vector3(0.5, 0, 0.5))).x > 0 else 0
 	elif b.get("halves", false): flip = 1 if n.y < -0.5 or (absf(n.y) < 0.5 and spot.y > 0.5) else 0
@@ -109,8 +115,9 @@ static func held_up(w: GlobeWorld, at: Vector3i, id: int) -> bool:
 
 ## How a torch can stand here: the way that was asked for, or else the floor, or else a wall. [] if there is nothing to hold it.
 static func hold(w: GlobeWorld, id: String, at: Vector3i, turn: int, flip: int) -> Array:
-	for q in [[turn, 1] if flip else [0, 0], [0, 0], [turn, 1], [turn + 1, 1], [turn + 3, 1], [turn + 2, 1]]:
-		if held_up(w, at, num(id, q[0], 0, 0, q[1])): return [q[0] & 3, q[1]]
+	var floor_ := [turn, 0] if Data.blocks[Data.bid(id)].get("eighths", false) else [0, 0]
+	for q in [[turn, 1] if flip & 1 else [floor_[0], flip], floor_, [turn, 1], [turn + 1, 1], [turn + 3, 1], [turn + 2, 1]]:
+		if held_up(w, at, num(id, q[0], 0, q[1] >> 1, q[1] & 1)): return [q[0] & 3, q[1]]
 	return []
 
 ## Where the front of a block is that turns to an open side by itself. The core draws it the same way, see mesh_section.
@@ -139,9 +146,9 @@ static func covered(w: GlobeWorld, at: Vector3i) -> bool:
 ## The cells a piece would take: [[place, block number]].
 static func plan(id: String, at: Vector3i, turn: int, flip: int) -> Array:
 	var b: Dictionary = Data.blocks[Data.bid(id)]
-	if not b.has("at"): return [[at, num(id, turn, 0, 0, flip)]]
+	if not b.has("at"): return [[at, num(id, turn, 0, flip >> 1, flip & 1)]]
 	var out := []
-	for i in b.at.size(): out.append([at + around(b.at[i], turn if b.get("turns", 1) > 1 else 0), num(id, turn, i, 0, flip)])
+	for i in b.at.size(): out.append([at + around(b.at[i], turn if b.get("turns", 1) > 1 else 0), num(id, turn, i, flip >> 1, flip & 1)])
 	return out
 
 ## The space to draw a frame around when this is aimed at: the whole piece, but only the part one points at where it joins others.
@@ -177,6 +184,11 @@ static func touches(id: int, feet: Vector3) -> bool:
 	var body := AABB(feet - Vector3(0.29, -0.02, 0.29), Vector3(0.58, 1.74, 0.58))
 	if b.shape != "model": return body.intersects(AABB(Vector3.ZERO, Vector3.ONE))
 	return b.get("boxes", [[0, 0, 0, 16, 16, 16]]).any(func(x): return (x.size() < 7 or x[6] == 0) and (x.size() < 9 or x[8]) and body.intersects(_turned(x, b.get("turn", 0))))
+
+## A place to sit, in blocks from the corner of the first cell, for the way this piece stands.
+static func seat(b: Dictionary, i: int) -> Vector3:
+	var q: Array = b.seat[i]
+	return Basis(Vector3.UP, b.get("turn", 0) * PI / 2) * Vector3(q[0] / 16.0 - 0.5, 0, q[2] / 16.0 - 0.5) + Vector3(0.5, q[1] / 16.0, 0.5)
 
 ## How high one stands on this block, from 0 to 1.5.
 static func top(id: int) -> float:

@@ -57,6 +57,7 @@ func setup() -> void:
 func reset() -> void:
 	near.clear()
 	_movers.clear()
+	c.view.indoors.fire = 0.0
 	flames.show_at([], [0.0, 0.0, 0.0])
 
 func step(dt: float) -> void:
@@ -95,13 +96,16 @@ func _search() -> void:
 		if not near.has(raw[i]): near[raw[i]] = []
 		near[raw[i]].append([raw[i + 1], raw[i + 2], raw[i + 3], raw[i + 4]])
 	var list := []
+	var warm := 0.0
 	for q in near.get(FIRE, []):
 		var of: String = Data.base(q[0])
+		warm = maxf(warm, (0.3 if of == "torch" else 1.0) * (1.0 - l.distance_to(_at(q)) / 9.0))
 		if of == "torch": list.append([[q[1] + 0.5, q[2] + 0.56, q[3] + 0.5], 0.5, 0.7, 0.35, 0.8])
 		elif of == "fire_pit": list.append([[q[1] + 0.5, q[2] + 0.17, q[3] + 0.5], 1.05, 4.0, 1.6, 0.85])
 		else:
 			var back := Basis(Vector3.UP, Data.blocks[q[0]].turn * PI * 0.5) * Vector3(0, 0, -0.05)
 			list.append([[q[1] + 0.5 + back.x, q[2] + 0.24, q[3] + 0.5 + back.z], 0.5, 1.5, 0.0, 1.05])
+	v.indoors.fire = warm
 	flames.show_at(list, [float(v.ox + floori(l.x)), 0.0, float(v.oz + floori(l.z))])
 
 func _at(q: Array, o := Vector3(0.5, 0.5, 0.5)) -> Vector3: return c.view.loc([q[1] + o.x, q[2] + o.y, q[3] + o.z])

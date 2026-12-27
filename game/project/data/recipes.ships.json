@@ -1,4 +1,5 @@
 {"recipes": [
 	{"id": "hovercraft", "station": "crafting_table", "time": 0, "in": [{"item": "hull_plate", "count": 3}, {"item": "circuit", "count": 1}, {"item": "fuel_cell", "count": 2}, {"item": "glass", "count": 2}], "out": {"item": "hovercraft", "count": 1}},
+	{"id": "gull", "station": "crafting_table", "time": 0, "in": [{"item": "#planks", "count": 20}, {"item": "iron_ingot", "count": 8}, {"item": "seal", "count": 2}, {"item": "fuel_cell", "count": 1}], "out": {"item": "gull", "count": 1}},
 	{"id": "landing_pad", "station": "crafting_table", "time": 0, "in": [{"item": "hull_plate", "count": 6}, {"item": "iron_ingot", "count": 4}, {"item": "lamp", "count": 4}], "out": {"item": "landing_pad", "count": 1}}
 ]}

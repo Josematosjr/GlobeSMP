@@ -15,11 +15,13 @@
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 struct sqlite3;
+struct sqlite3_stmt;
 
 namespace globe {
 
@@ -32,6 +34,8 @@ class Pool {
 public:
 	static Pool &get();
 	int threads() const { return int(t.size()); }
+	static int share; // how many games run on this computer at once
+	static int workers() { return std::max(1, int(std::thread::hardware_concurrency()) / share - 1); }
 	void start();
 	void push(std::function<void()> f, bool front = false);
 	~Pool();
@@ -53,6 +57,8 @@ class GlobeWorld : public godot::RefCounted {
 		std::vector<Fresh> cols;
 		std::vector<MeshResult> meshes;
 		std::vector<LodResult> lods;
+		std::vector<std::pair<uint64_t, godot::PackedByteArray>> lands;
+		std::vector<std::tuple<int64_t, int64_t, godot::PackedInt32Array>> starters;
 	};
 	struct PartR { godot::RID mesh, inst; bool shown = false; int tris = 0; };
 	struct ChunkR { PartR lit, dark; uint32_t want = 0, have = 0; bool dirty = false, full = false, rough = false; }; // full: the pitch-dark faces were asked for too
@@ -70,8 +76,9 @@ class GlobeWorld : public godot::RefCounted {
 	std::unordered_map<uint64_t, std::unordered_set<uint32_t>> grown; // parts of trees that grew from saplings: changes that still count as nature
 	std::unordered_set<uint64_t> grown_dirty;
 	bool last_natural = false;
-	mutable uint64_t origin_key = 0; // the column origin() looked at last, as the land was made
-	mutable ColPtr origin_col;
+	mutable std::unordered_map<uint64_t, ColPtr> origins; // columns that changed, as the land was made, for origin()
+	void remember(uint64_t k, const ColPtr &c) const;
+	std::unordered_set<uint64_t> land_asked;
 	// Stored land that replaces the generator's result (see kept.h). It outlives unload(), like edits do.
 	using KeptPtr = std::shared_ptr<const std::vector<uint8_t>>;
 	std::unordered_map<uint64_t, KeptPtr> kept;
@@ -118,6 +125,8 @@ class GlobeWorld : public godot::RefCounted {
 	uint64_t ck(int cx, int cz) const { return uint64_t(uint32_t(wrap_col(cx))) << 32 | uint32_t(cz); }
 	const Column *col(int x, int z) const;
 	KeptPtr find_kept(uint64_t k) const { auto it = kept.find(k); return it == kept.end() ? nullptr : it->second; }
+	std::unordered_map<uint64_t, KeptPtr> kept_around(int64_t sx, int64_t sz) const;
+	static godot::PackedInt32Array starter_of(const Generator &g, const std::unordered_map<uint64_t, KeptPtr> &kp, int64_t sx, int64_t sz);
 	static ColPtr make_base(const Generator &g, int cx, int cz, const KeptPtr &kp); // safe on worker threads
 	ColPtr base_column(int cx, int cz) const { return make_base(*gen, wrap_col(cx), cz, find_kept(ck(cx, cz))); }
 	ColPtr with_edits(const ColPtr &c, const std::unordered_map<uint32_t, uint16_t> &e) const;
@@ -142,6 +151,7 @@ class GlobeWorld : public godot::RefCounted {
 	godot::Transform3D spot(const ColR &c, int sy) const;
 	void free_col(ColR &c);
 	void find_visible(int pcx, int pcz, int sy, int radius);
+	uint8_t half = 255; // the sections that are drawn at all, one bit each
 	void scan(int pcx, int pcz, int sy, int radius, int64_t pax);
 	bool lod_visit(int step, int tx, int tz, int64_t pax, int64_t paz, float alt);
 	void draw_lods(const godot::Vector3 &p);
@@ -179,18 +189,35 @@ public:
 	bool set_kept(int cx, int cz, const godot::PackedByteArray &bytes, bool saved_ids);
 	godot::PackedByteArray get_kept(int cx, int cz) const;
 	godot::PackedByteArray land(int cx, int cz) const;
+	void ask_land(int cx, int cz, bool soon);
+	godot::Array take_land();
+	static void set_share(int games);
 	static bool kept_ok(const godot::PackedByteArray &bytes);
 	static godot::String land_code();
 	godot::PackedInt32Array regrow(int64_t x, int64_t z, int rmin, int rmax, const godot::PackedInt32Array &ids);
 	godot::PackedInt32Array restore(const godot::PackedInt32Array &places);
 	godot::PackedInt32Array starter(int64_t x, int64_t z) const;
+	void ask_starter(int64_t sx, int64_t sz);
+	godot::Array take_starters();
+	void look_after(const godot::PackedInt32Array &centres, int r, const godot::PackedInt32Array &also);
+	static int network_room(int port, int bytes);
 	godot::PackedInt32Array missing(const godot::PackedInt32Array &list) const;
+	godot::PackedInt32Array find_block(const godot::Vector3i &a, const godot::Vector3i &b, int id) const;
 	double height(int64_t x, int64_t z) const;
 	int biome(int64_t x, int64_t z) const;
+	int biome_at(int64_t x, int64_t z, double y) const;
+	double height_at(int64_t x, int64_t z, double y) const;
+	int top_at(int64_t x, int64_t z, double y) const;
+	int floor_y(int64_t x, int y, int64_t z) const;
+	godot::PackedFloat32Array sky_falls(double x, double z, double r) const;
+	godot::PackedFloat32Array sky_vents(double x, double z, double r) const;
+	godot::PackedFloat32Array rocks() const;
+	godot::PackedInt32Array hidden_near(int64_t x, int64_t z, int r) const;
 	int cave_at(int64_t x, int y, int64_t z) const; // the block that gives the cave here its colour, 0 in plain rock
 	godot::Array places() const;
 	int top_y(int64_t x, int64_t z) const;
-	godot::PackedByteArray roofs(int64_t x, int64_t z, int n) const;
+	godot::PackedByteArray roofs(int64_t x, int64_t z, int n, int y) const;
+	godot::PackedInt32Array room(int64_t x, int y, int64_t z) const;
 	godot::PackedByteArray shore(int64_t x, int64_t z, int n) const;
 	godot::PackedFloat32Array plumes(double x, double z, double r) const;
 	bool sky_open(int64_t x, int y, int64_t z) const;
@@ -237,6 +264,13 @@ public:
 	godot::Dictionary stats() const;
 	int64_t bench(int cx, int cz, int n);
 	static int64_t process_memory();
+	static void tidy_memory();
+	static godot::Array share_out(const godot::PackedFloat64Array &who, const godot::PackedByteArray &text, const godot::PackedInt32Array &ends, int turn);
+	static godot::Array share_near(const godot::PackedFloat64Array &eyes, const godot::PackedFloat64Array &at, const godot::PackedByteArray &text, int size, double width, double r, int turn);
+	static godot::PackedInt32Array within(const godot::PackedFloat64Array &places, double x, double z, double width, double r);
+	static godot::Array pairs(const godot::PackedFloat64Array &places, const godot::PackedInt32Array &names, double width, double r);
+	static godot::PackedInt32Array names_near(const godot::PackedFloat64Array &places, const godot::PackedInt32Array &names, double x, double z, double width, double r);
+	static int closest(const godot::PackedFloat64Array &places, double x, double z, double width);
 	godot::Dictionary survey(int cx, int cz, int n) const;
 };
 
@@ -244,6 +278,18 @@ class GlobeDB : public godot::RefCounted {
 	GDCLASS(GlobeDB, godot::RefCounted)
 	sqlite3 *db = nullptr;
 	godot::String err;
+	std::string where;
+	std::thread tidier;
+	std::mutex tidy_lock;
+	std::condition_variable tidy_wake;
+	bool tidy_stop = false, tidy_due = false;
+	void tidy_loop(std::string path);
+	void tidy();
+	sqlite3 *scribe = nullptr; // a connection of its own for save(), used only by its thread while that runs
+	std::thread writer;
+	std::atomic<int> state{ 0 }; // of save(): 0 nothing to tell, 1 writing, 2 saved, 3 failed
+	std::string trouble;
+	static int bind(sqlite3_stmt *st, const godot::Array &args);
 protected:
 	static void _bind_methods();
 public:
@@ -253,6 +299,8 @@ public:
 	godot::Array query(const godot::String &sql, const godot::Array &args);
 	bool exec(const godot::String &sql);
 	bool in_transaction() const;
+	void save(const godot::Array &batch);
+	int saved(bool wait);
 	godot::String error() const { return err; }
 };
 

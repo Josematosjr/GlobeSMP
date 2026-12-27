@@ -8,14 +8,15 @@ extends RefCounted
 ## there, server and players use the stored one instead.
 
 const MARGIN := 2 ## columns around a changed one, 64 blocks
-const PER_TICK := 3 ## columns stored in the background per server tick
+const PER_TICK := 6 ## columns the worker threads are given per server tick
 const PER_SEND := 48 ## columns sent to one player per second
 
 var store: Store
 var have := {} ## planet id -> {Vector2i: whether this version makes different ground there}
 var other := {} ## planet id -> {Vector2i: true}, only the columns that differ
 var queue := {} ## [planet id, Vector2i] still to be stored
-var fresh := [] ## [planet id, Vector2i, bytes] made, waiting for the next save
+var fresh := [] ## [planet id, Vector2i, packed bytes] made, waiting for the next save
+var making := {} ## planet id -> {Vector2i: true}, from the question to the worker threads until it is saved
 
 func _init(s: Store) -> void: store = s
 
@@ -48,13 +49,14 @@ static func around(body: String, k: Vector2i) -> Array:
 		for x in range(k.x - MARGIN, k.x + MARGIN + 1): out.append(Vector2i(posmod(x, n.x), z))
 	return out
 
-static func is_station(body: String) -> bool: return Data.planets[Data.planet_index[body]].kind == "station"
+static func is_station(body: String) -> bool: return Space.flat(Data.planets[Data.planet_index[body]])
 
 ## Runs inside the transaction that opens the save. Returns "" or what went wrong.
 func prepare() -> String:
 	for p in Data.planets:
 		have[p.id] = {}
 		other[p.id] = {}
+		making[p.id] = {}
 	for r in store.db.query("SELECT body, cx, cz, differs FROM kept"):
 		if have.has(r.body): _mark(r.body, Vector2i(r.cx, r.cz), int(r.differs) == 1)
 	var was := store.meta("land")
@@ -131,26 +133,88 @@ func differs(body: String, k: Vector2i) -> bool: return have[body].get(k, false)
 ## Something was built or claimed here: store the ground here and around it, soon.
 func need(body: String, k: Vector2i) -> void:
 	if is_station(body): return
-	for q in around(body, k): if not have[body].has(q): queue[[body, q]] = true
+	for q in around(body, k): if not have[body].has(q) and not making[body].has(q): queue[[body, q]] = true
 
-## Inside a save: a column with changes never reaches the disk without its ground.
+## A block changes here: its ground has to be there when the change is saved, two seconds from now at most.
+func touch(w: GlobeWorld, body: String, k: Vector2i) -> void:
+	if have[body].has(k) or making[body].has(k) or is_station(body): return
+	making[body][k] = true
+	w.ask_land(k.x, k.y, true)
+
+## Inside a save: a column with changes never reaches the disk without its ground. missing: whose ground the worker threads
+## still make. The save waits for it, see ready().
 func save_column(w: GlobeWorld, body: String, k: Vector2i) -> void:
 	if is_station(body) or have[body].has(k): return
-	store.write("INSERT OR IGNORE INTO kept(body, cx, cz, differs, data) VALUES(?,?,?,0,?)", [body, k.x, k.y, pack(w.land(k.x, k.y))])
 	need(body, k)
+	if fresh.any(func(f): return f[1] == k and f[0] == body): return
+	queue.erase([body, k])
+	making[body][k] = true
+	missing[[body, k]] = true
+	w.ask_land(k.x, k.y, true) # does nothing when it is asked for already
+var missing := {} ## [planet id, column]
+var going := [] ## of fresh, what the save holds that is being written
 
-func step(server, n := PER_TICK) -> void:
-	for e in queue.keys().slice(0, n):
+## The ground the save waited for goes into it. True: all of it is there. at_once: makes the rest here and now.
+func ready(server, at_once := false) -> bool:
+	if missing.is_empty(): return true
+	_collect(server)
+	for f in fresh.duplicate():
+		if not missing.erase([f[0], f[1]]): continue
+		fresh.erase(f)
+		_put(f)
+	if at_once:
+		for e in missing: _put([e[0], e[1], pack(server.world(Data.planet_index[e[0]]).land(e[1].x, e[1].y))])
+		missing.clear()
+	return missing.is_empty()
+
+func _collect(server) -> void:
+	for b in server.worlds.size():
+		if server.worlds[b] == null: continue
+		var body: String = Data.planets[b].id
+		var got: Array = server.worlds[b].take_land()
+		for i in range(0, got.size(), 3):
+			var k := Vector2i(got[i], got[i + 1])
+			if not have[body].has(k): fresh.append([body, k, got[i + 2]])
+
+func step(server) -> void:
+	_collect(server)
+	if queue.is_empty(): return
+	for e in queue.keys().slice(0, PER_TICK):
 		queue.erase(e)
-		if not have[e[0]].has(e[1]): fresh.append([e[0], e[1], server.world(Data.planet_index[e[0]]).land(e[1].x, e[1].y)])
+		if have[e[0]].has(e[1]) or making[e[0]].has(e[1]): continue
+		making[e[0]][e[1]] = true
+		server.world(Data.planet_index[e[0]]).ask_land(e[1].x, e[1].y, false)
+
+## The server closes: everything that is still missing, now.
+func finish(server) -> void:
+	step(server)
+	var all := {}
+	for e in queue: all[e] = true
+	for body in making: for k in making[body]: all[[body, k]] = true
+	for f in fresh: all.erase([f[0], f[1]])
+	queue.clear()
+	for e in all.keys().slice(0, 2000): if not have[e[0]].has(e[1]): fresh.append([e[0], e[1], pack(server.world(Data.planet_index[e[0]]).land(e[1].x, e[1].y))])
 
 func save_fresh() -> void:
-	for f in fresh: store.write("INSERT OR IGNORE INTO kept(body, cx, cz, differs, data) VALUES(?,?,?,0,?)", [f[0], f[1].x, f[1].y, pack(f[2])])
+	for f in fresh: _put(f)
+	fresh.clear()
+
+func _put(f: Array) -> void:
+	store.write("INSERT OR IGNORE INTO kept(body, cx, cz, differs, data) VALUES(?,?,?,0,?)", [f[0], f[1].x, f[1].y, f[2]])
+	going.append(f)
+
+func failed() -> void: ## nothing of it reached the disk
+	fresh = going + fresh
+	going = []
 
 func saved(columns_: Array) -> void: # after a successful commit
-	for f in fresh: if not have[f[0]].has(f[1]): have[f[0]][f[1]] = false
-	fresh.clear()
-	for c in columns_: if not is_station(c[0]) and not have[c[0]].has(c[1]): have[c[0]][c[1]] = false
+	for f in going:
+		making[f[0]].erase(f[1])
+		if not have[f[0]].has(f[1]): have[f[0]][f[1]] = false
+	going = []
+	for c in columns_: if not is_station(c[0]) and not have[c[0]].has(c[1]):
+		have[c[0]][c[1]] = false
+		making[c[0]].erase(c[1])
 
 ## Sends a player the stored ground near them that their game would make differently. Nearest first.
 func send_to(p: Dictionary, w: GlobeWorld, n := PER_SEND) -> void:
@@ -170,4 +234,5 @@ func send_to(p: Dictionary, w: GlobeWorld, n := PER_SEND) -> void:
 	else: close.sort_custom(func(a, b): return a[0] < b[0])
 	for e in close.slice(0, n):
 		p.land[[p.b, e[1]]] = true
+		Net.deliver(p.peer)
 		Net._t_land.rpc_id(p.peer, p.b, e[1].x, e[1].y, pack(w.get_kept(e[1].x, e[1].y)))

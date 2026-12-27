@@ -8,11 +8,15 @@ const HELP := {
 	"help": ["", "Show commands"], "list": ["", "Who is online"], "pay": ["<player> <credits>", "Send credits"], "where": ["", "Your position"], "spawn": ["", "Go back to your bed or crash site"],
 	"gamemode": ["survival|creative [player]", "Change mode"], "fly": ["[player]", "Turn flying on or off"], "give": ["<player> <item> [count]", "Give an item"],
 	"tp": ["<player> | <x> <y> <z> | <planet> [x z]", "Teleport"], "bring": ["<player>", "Bring a player to you"], "time": ["day|noon|night|<0-24>", "Set the time where you stand"], "weather": ["clear|rain|storm|snow|dust|fog|auto", "Set the weather everywhere for ten minutes"],
-	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
+	"heal": ["[player]", "Refill health, food and air"], "credits": ["<player> <amount>", "Give credits"], "shop": ["<shop> [town]", "Open any shop where you stand"], "setblock": ["<x> <y> <z> <block>", "Set one block"],
 	"fill": ["<x1> <y1> <z1> <x2> <y2> <z2> <block>", "Fill up to 20,000 blocks"], "tutorial": ["skip|restart [player]", "Change someone's tutorial"], "op": ["<player>", "Make an admin (local names only)"], "deop": ["<player>", "Remove an admin"],
 	"kick": ["<player> [reason]", "Remove a player"], "ban": ["<player> [reason]", "Ban a player"], "unban": ["<name>", "Lift a ban"], "say": ["<text>", "Message everyone"],
 	"loot": ["reset [player]", "Fill every loot chest again for one player"],
-	"grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
+	"enemies": ["off|calm|normal|fierce", "How many enemies there are and how hard they hit"], "summon": ["<creature> [count]", "Put a creature in front of you"], "calm": ["", "Send every enemy near you away"],
+	"idle": ["[minutes|off|usual]", "How long somebody may do nothing before they are let go"],
+	"job": ["event [name] | points <n> | ask [place]", "On a shift: something happens on the ride, set the points, a request now"],
+	"event": ["[name] [which way it goes]", "Something happens near you now"], "treasure": ["", "A treasure map for you"], "fish": ["<kind>", "What bites next"], "call": ["[name] [how it ends]", "Hear a distress call now"],
+	"shoot": ["<kind>", "Let something of data/combat.json fly from your eyes"], "grow": ["[blocks]", "Everything planted around you grows one step"], "flyby": ["[scout|patrol|trader|convoy|chase|visitors]", "Other ships pass by, now"], "drift": ["<belt>", "An asteroid belt nobody is in gets new rocks, now"], "save": ["", "Save now"], "backup": ["", "Write a backup file"], "status": ["", "Server health"], "unclaim": ["", "Free the land you stand on"], "history": ["", "Latest events"], "stop": ["", "Save and close the server"],
 }
 const OPEN := ["help", "list", "pay", "where", "spawn"]
 
@@ -49,6 +53,7 @@ func run(p: Dictionary, line: String) -> String:
 		"spawn":
 			if p.is_empty() or p.spawn.is_empty(): return ""
 			if p.tut >= 0 and not admin: return "Finish the tutorial first."
+			for q in s.parts: if q.tied(p) != "": return q.tied(p)
 			var bed: Dictionary = s.waking(p)
 			if bed.is_empty(): bed = p.spawn
 			s.teleport(p, bed.b, bed.pos)
@@ -75,9 +80,11 @@ func run(p: Dictionary, line: String) -> String:
 			return "Gave %d %s to %s." % [n, Data.item_name(a[1]), q.name]
 		"tp":
 			if p.is_empty(): return "Only in the game."
+			for q in s.parts: if q.tied(p) != "": return q.tied(p)
 			if a.size() == 1 and Data.planet_index.has(a[0]):
 				var b: int = Data.planet_index[a[0]]
 				if a[0] == "meridian": s.station.move(p, Station.spawn(), Station.data().spawn.yaw)
+				elif Space.belt(b): s.teleport(p, b, s.part("rocks").top(b, [2048.0, 128.0, 2048.0]))
 				else:
 					var c: PackedInt32Array = Data.sites[a[0]]
 					var x := float(c[0]) + 30 if c.size() else 1000.0
@@ -102,6 +109,7 @@ func run(p: Dictionary, line: String) -> String:
 		"bring":
 			var q: Dictionary = me.call(0) if a.size() == 1 else {}
 			if q.is_empty() or p.is_empty() or p.b < 0: return "Player not found."
+			for r in s.parts: if r.tied(q) != "": return "%s can't come now." % q.name
 			s.teleport(q, p.b, p.pos)
 			return "Brought %s here." % q.name
 		"time":
@@ -112,6 +120,11 @@ func run(p: Dictionary, line: String) -> String:
 			s.time += fposmod(h / 24.0 - Space.local_time(pl, x, s.time), 1.0) * float(pl.day_minutes) * 60.0
 			s.broadcast("time", s.time)
 			return "Time set to %02d:%02d here." % [int(h), int(fmod(h, 1.0) * 60)]
+		"shoot":
+			if p.is_empty() or a.is_empty() or Arms.shot(a[0]).is_empty(): return "Use /shoot <kind>, such as arrow, bolt or grenade"
+			var dir := Arms.toward(p.yaw, p.pitch)
+			s.part("combat").shoot(p.b, [p.pos[0] + dir.x * 0.4, p.pos[1] + Game.EYE + dir.y * 0.4, p.pos[2] + dir.z * 0.4], dir * float(Arms.shot(a[0]).speed), a[0], {"player": p.id})
+			return ""
 		"grow":
 			if p.is_empty() or p.b < 0: return "Only in the game."
 			for q in s.parts: if q.has_method("hurry"): return "%d plants grew." % q.hurry(p.b, p.pos[0], p.pos[2], clampf(float(a[0]) if a else 16.0, 1, 64))
@@ -120,6 +133,11 @@ func run(p: Dictionary, line: String) -> String:
 			if p.is_empty(): return "Only in the game."
 			var cast: String = s.part("traffic").send_by(p, a[0] if a else "")
 			return "Here they come: %s." % cast if cast else "No ship can pass by here."
+		"drift":
+			if a.is_empty() or not Space.belt(Data.planet_index.get(a[0], -1)): return "Use /drift <%s>" % "|".join(Data.belts.belts.map(func(q): return q.id))
+			if s.players.values().any(func(q): return q.ready and q.b == Data.planet_index[a[0]]): return "Somebody is there."
+			s.part("rocks").drift(a[0])
+			return "%s has new rocks." % Data.planets[Data.planet_index[a[0]]].name
 		"weather":
 			if a.is_empty() or (a[0] != "auto" and not Weather.KINDS.has(a[0])): return "Use /weather clear, rain, storm, snow, dust, fog or auto"
 			s.set_sky("" if a[0] == "auto" else a[0])
@@ -134,6 +152,10 @@ func run(p: Dictionary, line: String) -> String:
 			if q.is_empty() or int(a[1]) <= 0: return "Use /credits <player> <amount>"
 			s.pay("admin", q.id, int(a[1]), "given by admin")
 			return "Gave %d credits to %s." % [int(a[1]), q.name]
+		"shop":
+			if p.is_empty() or p.b < 0 or a.is_empty() or Trade.shop(a[0]).is_empty(): return "Use /shop <%s>" % "|".join(Trade.data().shops.map(func(q): return q.id))
+			s.part("trade").open(p, a[0], [p.b] + p.pos, "", a[1] if a.size() > 1 else "")
+			return "Open."
 		"setblock", "fill":
 			var n := 3 if cmd == "setblock" else 6
 			if p.is_empty() or p.b < 0 or a.size() != n + 1 or not Data.block_id.has(a[n]): return "Use /%s %s" % [cmd, HELP[cmd][0]]
@@ -209,11 +231,44 @@ func run(p: Dictionary, line: String) -> String:
 					var st: Dictionary = s.worlds[b].stats()
 					out.append("%s: %d columns, %.1f MB, %d animals, %d water updates" % [Data.planets[b].name, st.columns, st.block_mb, s.beasts[b].size(), st.fluid])
 			return "\n".join(out)
+		"cost": return Meter.text()
+		"idle":
+			var i: ServerPart = s.part("idle")
+			if a.size() > 0:
+				if a[0] not in ["off", "usual"] and (not a[0].is_valid_float() or float(a[0]) < 2.0 or float(a[0]) > 1440.0): return "Use /idle <2 to 1440 minutes>, /idle off or /idle usual"
+				i.set_minutes({"off": 0.0, "usual": -1.0}.get(a[0], float(a[0])))
+			return "Whoever does nothing is let go after %s minutes." % snappedf(i.minutes(), 0.1) if i.minutes() > 0 else "Nobody is let go for doing nothing."
+		"enemies":
+			var c: ServerPart = s.part("creatures")
+			if a.is_empty(): return "Enemies are set to %s." % c.mode
+			return "Enemies are set to %s." % a[0] if c.set_mode(a[0]) else "Use /enemies off|calm|normal|fierce"
+		"summon":
+			if p.is_empty() or p.b < 0: return "Only on a world."
+			if a.is_empty() or not Data.animal_by_id.has(a[0]): return "Use /summon <creature> [count]. Names look like %s." % ", ".join(Data.animals.filter(func(k): return k.temper != "shy").slice(-8).map(func(k): return k.id))
+			return "Here: %d of %s." % [s.part("creatures").summon(p, a[0], clampi(int(a[1]) if a.size() > 1 else 1, 1, 12)), Data.animal_by_id[a[0]].name]
+		"fish":
+			if a.is_empty() or not Fishes.by_id.has(a[0]): return "One of: " + ", ".join(Fishes.by_id.keys())
+			s.part("fish").wish = a[0]
+			for l in s.part("fish").lines.values(): if not l.told: l.at = s.time + 1.0
+			return ""
+		"treasure":
+			if p.is_empty(): return "Only in the game."
+			return "" if s.part("treasure").draw(p) else "No room for another map, or no land near here."
+		"event":
+			if p.is_empty(): return "Only in the game."
+			return "" if s.part("events").happen(p, a[0] if a else "", int(a[1]) if a.size() > 1 else -1) else "Nothing can happen here."
+		"call":
+			if p.is_empty(): return "Only in the game."
+			return "" if s.part("calls").call_for(p, a[0] if a else "", int(a[1]) if a.size() > 1 else -1) else "Nobody calls from around here."
+		"job":
+			return "Only in the game." if p.is_empty() else s.part("jobs").admin(p, a)
+		"calm":
+			if p.is_empty(): return ""
+			var n: int = s.part("creatures").clear(p)
+			return "One enemy is gone." if n == 1 else "%d enemies are gone." % n
 		"unclaim":
 			if p.is_empty() or p.b < 0: return ""
-			var k: String = s.nations.ckey(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
-			s.nations.claims.erase(k)
-			s.nations.claim_saved(k)
+			s.nations.free_at(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
 			return "Land freed."
 		"history":
 			var out := []

@@ -19,3 +19,4 @@ func act(p: Dictionary, _kind: String, _a: Array) -> void:
 	p.inv_dirty = true
 	p.stat_dirty = true
 	s.send(p, "ate", held[0])
+	s.did(p, "eat", held[0])

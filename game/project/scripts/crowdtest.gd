@@ -37,6 +37,7 @@ func _ready() -> void:
 		"build": await build()
 		"late": await late()
 		"after": await after()
+		_: await call(Main.arg("--part")) # combattest.gd, waytest.gd
 	print("RESULT %s %s (%d failed)" % [who, "FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -47,7 +48,7 @@ func core(b: int) -> GlobeWorld:
 func _news(k: String, d: Variant) -> void:
 	on_msg(k, d)
 	match k:
-		"who": peers[d.name] = d
+		"who": peers.get_or_add(d.name, {}).merge(d, true)
 		"friends": friends = d
 		"mates": mates = d
 		"fly": pass

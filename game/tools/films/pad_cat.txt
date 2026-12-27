@@ -1,0 +1,89 @@
+# Cat goes through menus, the ring, letters and the map.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tp earth 0 62000
+until abs(v.absolute(p.l)[2] - 62000) < 9 and c.playing()
+cmd fill -20 139 61980 20 139 62020 stone
+cmd fill -20 140 61980 20 149 62020 air
+cmd tp 0.5 140.3 62000.5
+wait 0.5
+gd p.set('fly', false)
+until p.ground
+cmd give Cat apple 5
+until str(c.inv).contains('apple')
+cmd give Cat dirt 9
+until str(c.inv).contains('dirt')
+cmd gamemode survival
+until c.stats.mode == 'survival'
+wait 1.5
+look 0 0
+wait 0.2
+# menu and settings
+pad start
+until ui.name_ == 'pause'
+wait 0.3
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.text == 'Continue')], ' Start opens the menu')
+pad down
+wait 0.1
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.text == 'Settings')], ' down goes to Settings')
+pad a
+until ui.name_ == 'settings'
+wait 0.3
+pad rb
+pad rb
+wait 0.3
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.get_class() == 'HSlider')], ' the third page starts at its first slider ', c.controls.pointer.on)
+gd p.set_meta('sens', c.opt.sens)
+pad right
+wait 0.1
+gd print(['FAIL','ok  '][int(c.opt.sens > p.get_meta('sens'))], ' right moves the slider ', c.opt.sens)
+pad left
+pad b
+wait 0.3
+gd print(['FAIL','ok  '][int(ui.name_ in ['', 'pause'])], ' B leaves the settings ', ui.name_)
+gd ui.close()
+wait 0.3
+# the ring
+pad up
+wait 0.4
+gd print(['FAIL','ok  '][int(c.controls.wheel.open and c.controls.wheel.items.size() > 6)], ' D-pad up opens the ring ', c.controls.wheel.names())
+pad b
+wait 0.2
+gd print(['FAIL','ok  '][int(not c.controls.wheel.open and p.ground)], ' B closes it')
+pad up
+gd c.controls.wheel.point('Chat')
+pad a
+until ui.name_ == 'chat'
+wait 0.4
+gd print(['FAIL','ok  '][int(c.controls.pointer.typing.visible)], ' writing in the chat opens letters')
+pad a
+wait 0.1
+pad y
+pad a
+wait 0.2
+gd print(['FAIL','ok  '][int(c.controls.pointer.typing.edit.text.length() == 3)], ' letters go into the field: "', c.controls.pointer.typing.edit.text, '"')
+pad x
+wait 0.2
+gd print(['FAIL','ok  '][int(c.controls.pointer.typing.edit.text.length() == 2)], ' and out of it: "', c.controls.pointer.typing.edit.text, '"')
+pad b
+wait 0.4
+gd print(['FAIL','ok  '][int(ui.name_ == '')], ' B closes the chat')
+# the map
+pad back
+until ui.name_ == 'map'
+wait 1.2
+pad back
+wait 0.4
+gd print(['FAIL','ok  '][int(ui.name_ == '')], ' View opens and closes the map')
+gd print(['FAIL','ok  '][int(c.controls.brand('Pad', '030000004c050000e60c000000000000', {}) == 'playstation' and c.controls.brand('Nintendo Switch Pro Controller', '', {}) == 'nintendo' and c.controls.brand('Pad', '', {'vendor_id': 1118}) == 'xbox')], ' controllers are told apart')
+key Up
+wait 0.1
+gd print(['FAIL','ok  '][int(not c.controls.pad)], ' a key on the keyboard brings the keys back')

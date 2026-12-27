@@ -25,11 +25,14 @@ def lands(p):
 
 def main():
     blocks, items, recipes, animals = (read(k) for k in ("blocks", "items", "recipes", "animals"))
-    planets = json.load(open(f"{DATA}/planets.json"))["planets"]
+    planets = read("planets").values()
     found = {b for p in planets for b in lands(p) if b in blocks} | {"water", "sand", "ice"}
     have = {"pod_core"}
     for p in json.load(open(f"{DATA}/tutorial.json"))["steps"]: have |= {x["item"] for x in p.get("reward", [])}
+    for f in glob.glob(f"{DATA}/jobs/*.json"): have |= {v["item"] for v in json.load(open(f))["vehicles"]}  # lent for a shift
     for a in animals.values(): have |= {d["item"] for d in a.get("drops", [])}
+    peoples = {h.get("people") for p in planets for h in p.get("hidden", []) if h.get("box")}   # their keepsakes lie in the chests of their ruins
+    have |= {i for i, x in items.items() if x.get("relic") in peoples}
     every = {**blocks, **items}; groups = {}
     for i, x in every.items():
         for g in x.get("groups", []): groups.setdefault("#" + g, set()).add(i)
@@ -37,6 +40,7 @@ def main():
         n = len(have) + len(found)
         found |= {every[i]["places"] for i in have if i in every and "places" in every[i]}
         found |= {i for i in have if i in blocks}
+        if "bucket" in have and "milk" in items: have.add("milk")   # from a cow or a goat, see part_meals.gd
         for b in list(found):
             if b not in blocks: continue
             if "grows_to" in blocks[b]: found.add(blocks[b]["grows_to"])

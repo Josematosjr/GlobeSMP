@@ -156,16 +156,27 @@ func _swap(p: Dictionary, to: String) -> void:
 
 func act(p: Dictionary, _kind: String, a: Array) -> void: # pour out a bucket
 	var x := int(a[0]); var y := int(a[1]); var z := int(a[2])
-	if p.b < 0 or p.veh != "" or p.inv[p.slot] == null or p.inv[p.slot][0] != "water_bucket" or y < 1 or y > 254 or not s.reach_ok(p, x, y, z): return
+	if _pour(p, x, y, z): return
+	if p.b < 0: return
+	s.undo(p, x, y, z) # their game shows it already
+	s.send(p, "farm_dry")
+
+func _pour(p: Dictionary, x: int, y: int, z: int) -> bool:
+	if p.b < 0 or p.veh != "" or p.inv[p.slot] == null or p.inv[p.slot][0] != "water_bucket" or y < 1 or y > 254 or not (s.reach_ok(p, x, y, z) or _below(p, x, y, z)): return false
 	var old: int = s.near_world(p, x, y, z).get_block(x, y, z)
-	if old < 0 or Data.fills(old) or not s.can_build(p, p.b, x, z): return
+	if old < 0 or Data.fills(old) or not s.can_build(p, p.b, x, z): return false
 	for i in [-8, 0, 8]: for j in [-8, 0, 8]: if not s.can_build(p, p.b, x + i, z + j, true):
 		s.tell(p, "The water would run onto land that isn't yours.", "#ffd27a")
-		return
+		return false
 	if Data.blocks[old].shape == "cross": _pull(p, x, y, z)
 	s.set_block(p.b, x, y, z, Data.bid("water"))
 	soak.append([_clock() + 4.0, p.b, x, y, z])
 	_swap(p, "bucket")
+	return true
+
+## Somebody who falls is further down by now than their last message said.
+func _below(p: Dictionary, x: int, y: int, z: int) -> bool:
+	return y < p.pos[1] and p.pos[1] - y < 16.0 and absf(Space.wrap_dx(Data.planets[p.b], x + 0.5 - p.pos[0])) < 3.0 and absf(z + 0.5 - p.pos[2]) < 3.0
 
 func apply_animal(p: Dictionary, an: Dictionary, item: Dictionary) -> bool:
 	if item.get("tool") != "shears": return false

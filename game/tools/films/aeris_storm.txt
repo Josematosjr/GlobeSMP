@@ -1,0 +1,20 @@
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd tutorial skip
+cmd time 13
+# Stormglass under the open sky is charged by a storm; below the clouds lightning strikes after a warning. Run by tools/test_aeris.sh.
+cmd tp aeris 40064 40032
+until data.planets[v.body].id == 'aeris' and c.playing() and p.l.y > 100
+cmd weather storm
+cmd setblock 40068 230 40032 stormglass
+until v.here().get_block(40068, 230, 40032) > 0
+cmd tp 40070 231 40036
+until v.here().get_block(40068, 230, 40032) != data.bid("stormglass")
+check a storm charges stormglass :: v.here().get_block(40068, 230, 40032) == data.bid("stormglass_charged")

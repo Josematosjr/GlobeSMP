@@ -4,7 +4,8 @@ global uniform mat4 g_held;
 varying vec3 held_at; // this corner in the view's frame
 varying flat vec3 held_n; // its normal, or 0 for plants, which are lit from every side
 #define HELD(w, n) held_at = w; held_n = n;
-vec3 lamp_light(float level) { return vec3(1.0, 0.76, 0.48) * pow(level, 1.65) * 1.1; }
+global uniform float g_home; // 1 at home: lamplight reaches a little further into the room
+vec3 lamp_light(float level) { return vec3(1.0, 0.76, 0.48) * pow(level, 1.65 - 0.3 * g_home) * (1.1 + 0.12 * g_home); }
 // What carried lights add to the light level of a face. "placed" is the level it already has, so two lamps never burn it out.
 vec3 held_light(float placed, float corner) {
 	if (g_held[0].w <= 0.0) return vec3(0.0);

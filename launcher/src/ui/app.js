@@ -8,6 +8,7 @@ const call = async (name, ...args) => { const r = await window.globe.call(name, 
 const num = new Intl.NumberFormat();
 const day = (s, year) => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) });
 
+let homes = {}; // where the bed, the own plot and the nation are
 let S, page = null, seen = new Map(), running = false, visit = 0, scene = null;
 
 // ---- pages ----
@@ -62,9 +63,10 @@ $('auth').addEventListener('submit', async (e) => {
     $('f-pass').value = $('f-code').value = '';
     S.signedIn = true; S.username = r.username;
     enter();
-    if (r.recoveryCode) { $('code').textContent = r.recoveryCode; $('copy-code').textContent = 'Copy code'; $('code-dialog').showModal(); }
+    showCode(r.recoveryCode);
   } catch (x) { err.textContent = x.message; $('f-pass').select(); } finally { $('auth-go').disabled = false; }
 });
+function showCode(code) { if (code) { $('code').textContent = code; $('copy-code').textContent = 'Copy code'; $('code-dialog').showModal(); } }
 $('copy-code').onclick = async () => { await navigator.clipboard.writeText($('code').textContent); $('copy-code').textContent = 'Copied'; };
 $('code-done').onclick = () => { $('code').textContent = ''; $('code-dialog').close(); };
 $('code-dialog').addEventListener('cancel', (e) => e.preventDefault()); // it is shown once, so Escape must not lose it
@@ -72,12 +74,13 @@ $('code-dialog').addEventListener('cancel', (e) => e.preventDefault()); // it is
 function enter() {
   $('who').textContent = S.username;
   $('hello').textContent = `Welcome, ${S.username}`;
-  seen = new Map(); scene?.setData(seen);
+  seen = new Map(); homes = {}; scene?.setData(seen); scene?.setHomes(homes);
   go('home');
 }
 function leave(message) {
   Object.assign(S, { signedIn: false, username: null });
-  seen = new Map(); scene?.setData(seen); scene?.setShip(null); showWhere(null);
+  $('split-dialog').close();
+  seen = new Map(); homes = {}; scene?.setData(seen); scene?.setHomes(homes); scene?.setShip(null); showWhere(null);
   go(null); setMode('in');
   $('auth-error').textContent = message ?? '';
 }
@@ -98,6 +101,7 @@ function showUpdate(u) {
     : u.phase === 'error' ? ['Try again', u.offline ? 'checkForUpdate' : 'install'] : u.phase === 'none' ? ['Check again', 'checkForUpdate']
     : u.phase === 'checking' && v ? ['Play', null, true] : ['Checking', null, true];
   b.textContent = label; b.disabled = !!off; b.dataset.act = act ?? ''; b.hidden = busy;
+  $('split').hidden = act !== 'play' || !u.installed.split;
   $('progress').hidden = !busy;
   if (busy) {
     const p = u.total ? u.done / u.total : 0, left = u.speed > 0 ? (u.total - u.done) / u.speed : 0;
@@ -124,6 +128,42 @@ $('play').onclick = async () => {
   try { await call(act); } catch (x) { if (S.signedIn) showUpdate({ ...S.update, message: x.message }); }
   if (act === 'play' && !running && S.update.phase === 'ready') $('play').disabled = false;
 };
+
+// ---- split screen: a second player with an account of their own ----
+let second = null, creating = false;
+function showSecond(name, message = '') {
+  second = name; $('d-in').hidden = !name; $('d-form').hidden = !!name; $('d-two').textContent = name ?? '';
+  $('d-play').disabled = !name; $('d-error').textContent = message;
+}
+function setCreating(on) {
+  const t = modes[on ? 'new' : 'in']; creating = on;
+  $('d-go').textContent = t.go; $('d-swap').textContent = t.swap; $('d-lpass').textContent = t.pass; $('d-pass').value = ''; $('d-error').textContent = '';
+}
+$('split').onclick = async () => {
+  const r = await call('split');
+  $('d-one').textContent = S.username; $('d-weak').textContent = r.weak ?? ''; $('d-weak').hidden = !r.weak;
+  $('d-user').value = ''; setCreating(false); showSecond(r.second); $('split-dialog').showModal();
+  $(r.second ? 'd-play' : 'd-user').focus();
+};
+$('d-swap').onclick = () => { setCreating(!creating); $($('d-user').value ? 'd-pass' : 'd-user').focus(); };
+$('d-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const u = $('d-user').value.trim(), p = $('d-pass').value;
+  if (!u || !p) { $('d-error').textContent = 'Fill in every field to continue.'; return; }
+  $('d-go').disabled = true; $('d-error').textContent = '';
+  try {
+    const r = await call(creating ? 'registerSecond' : 'signInSecond', u, p);
+    $('d-pass').value = ''; showSecond(r.username); $('d-play').focus(); showCode(r.recoveryCode);
+  } catch (x) { $('d-error').textContent = x.message; $('d-pass').select(); } finally { $('d-go').disabled = false; }
+});
+$('d-change').onclick = async () => { await call('signOutSecond').catch(() => {}); setCreating(false); showSecond(null); $('d-user').focus(); };
+$('d-close').onclick = () => $('split-dialog').close();
+$('d-play').onclick = async () => {
+  $('d-play').disabled = true; $('d-error').textContent = '';
+  try { await call('play', true); $('split-dialog').close(); } catch (x) { $('d-error').textContent = x.message; } finally { $('d-play').disabled = !second; }
+};
+window.globe.on('second', (e) => showSecond(null, e.message));
+
 $('pause').onclick = () => call('pause');
 $('repair').onclick = async () => { await call('repair'); if (S.signedIn) go('home'); };
 $('open-folder').onclick = () => call('openGameFolder');
@@ -199,7 +239,7 @@ async function loadMap() {
     await Promise.all([...next.values()].map((w) => w.refresh()));
     if (S.username !== name || me !== visit) return;
     seen = next; scene?.setData(seen);
-    scene?.setShip(profile.ship);
+    scene?.setShip(profile.ship); homes = profile.homes ?? {}; scene?.setHomes(homes);
     if (profile.globe && scene?.homeId !== profile.globe && page !== 'map') scene?.home(page && page !== 'home' ? 'aside' : 'home', profile.globe);
     showWhere(profile); $('map-note').textContent = '';
   } catch (x) { if (S.signedIn) $('map-note').textContent = x.message; }
@@ -224,6 +264,7 @@ function showCard() {
   $('c-name').textContent = b ? b.name : 'All worlds';
   $('c-tag').textContent = b ? b.tagline : 'Pick a world to fly to it.';
   $('c-seen').textContent = !b ? '' : w ? `You've uncovered ${areas(w)}${spots ? ` and found ${spots} ${spots === 1 ? 'place' : 'places'}` : ''}.` : "You haven't been here yet.";
+  for (const k of ['bed', 'plot', 'nation']) $(`to-${k}`).hidden = !scene || !homes[k] || !body(homes[k].world);
   $('find-me').hidden = !scene?.shipHere && ![...seen.values()].some((x) => x.you);
   for (const n of $('dock').querySelectorAll('[data-id]')) {
     n.setAttribute('aria-current', n.dataset.id === (current ?? '')); n.classList.toggle('you', !!seen.get(n.dataset.id)?.you);
@@ -249,6 +290,7 @@ function buildDock() {
 $('zoom-in').onclick = () => scene?.zoom(0.55);
 $('zoom-out').onclick = () => scene?.zoom(1 / 0.55);
 $('find-me').onclick = () => scene?.findMe();
+for (const k of ['bed', 'plot', 'nation']) $(`to-${k}`).onclick = () => scene?.goOver(homes[k].world, () => homes[k]);
 $('open-map').onclick = () => go('map');
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && page === 'map' && !scene?.back()) go('home'); });
 
@@ -256,9 +298,10 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && page === 'map' &&
 async function loadProfile() {
   $('p-name').textContent = S.username; $('p-error').textContent = '';
   try {
+    const on = (p) => (p && body(p.world) ? `On ${body(p.world).name}` : null);
     const m = await call('me'), h = Math.floor(m.playtime_s / 3600), min = Math.floor(m.playtime_s / 60) % 60;
     const facts = [['Joined', day(m.created_at * 1000, true)], ['Time played', m.playtime_s ? (h ? `${h} h ${min} min` : `${min} min`) : 'Not played yet'],
-      ['Last seen on', m.world_name], ['Nation', m.nation || null], ['Credits', m.credits == null ? null : num.format(m.credits)],
+      ['Last seen on', m.world_name], ['Nation', m.nation || null], ['Home', on(m.homes?.bed)], ['Own plot', on(m.homes?.plot)], ['Credits', m.credits == null ? null : num.format(m.credits)],
       ['Areas uncovered', num.format(m.cells)], ['Places found', num.format(m.places)], ['Role', m.role === 'admin' ? 'Admin' : null]];
     $('p-facts').replaceChildren(...facts.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
   } catch (x) { $('p-error').textContent = x.message; }

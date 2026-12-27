@@ -205,11 +205,12 @@ export class Updater {
     let timer;
     const alive = () => { clearTimeout(timer); timer = setTimeout(() => idle.abort(new Error('stalled')), this.idleMs); };
     alive();
-    let file;
+    const both = signal ? AbortSignal.any([signal, idle.signal]) : idle.signal;
+    let file, quit;
     try {
       const res = await fetch(`${this.baseUrl()}/v1/files/${f.sha256}`, {
         headers: have ? { Range: `bytes=${have}-` } : {}, redirect: 'error',
-        signal: signal ? AbortSignal.any([signal, idle.signal]) : idle.signal,
+        signal: both,
       });
       if (res.status !== 200 && res.status !== 206) {
         await res.body?.cancel();
@@ -220,13 +221,21 @@ export class Updater {
         have = 0;
       }
       file = await fs.open(part, have ? 'a' : 'w');
-      for await (const chunk of res.body) {
+      // fetch forgets its signal once Node tidies up memory, and a stalled download would then wait forever.
+      const reader = res.body.getReader();
+      quit = () => { reader.cancel().catch(() => {}); };
+      both.addEventListener('abort', quit, { once: true });
+      for (;;) {
+        both.throwIfAborted();
+        const { done, value: chunk } = await reader.read();
+        if (done) break;
         alive();
         have += chunk.length;
         if (have > f.size) throw new UpdateError('corrupt', "A downloaded file doesn't match the official release, so it was thrown away. Try again later.");
         await file.write(chunk);
         report(have);
       }
+      both.throwIfAborted();
       await file.sync();
       if (have < f.size) throw new Error('cut off');
     } catch (e) {
@@ -234,6 +243,7 @@ export class Updater {
       throw e;
     } finally {
       clearTimeout(timer);
+      if (quit) { both.removeEventListener('abort', quit); quit(); }
       await file?.close();
     }
   }

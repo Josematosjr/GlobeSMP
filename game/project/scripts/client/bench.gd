@@ -20,7 +20,7 @@ const RUNS := [
 	["City street", "earth", 6, 3.0, 0.0, 8.0, 0, 0],
 	["City from above", "earth", 6, 170.0, 20.0, 8.0, 0, 0],
 ]
-const PLACES := [[72820.0, 41600.0], [190300.0, 47700.0], [165100.0, 43300.0], [120000.0, 60000.0], [256.5, 283.0], [72820.0, 41600.0], [92857.0, 43336.0]] # the last: an avenue in New York
+const PLACES := [[72820.0, 41600.0], [190300.0, 47700.0], [165100.0, 43300.0], [120000.0, 60000.0], [256.5, 283.0], [72820.0, 41600.0], [92857.0, 43336.0], [41000.0, 41000.0]] # the last two: an avenue in New York, islands of Aeris
 const FOREST := 5
 const CITY := 6
 
@@ -108,6 +108,7 @@ func _one(r: Array, vp: RID) -> void:
 		if not s.busy and s.inflight == 0 and s.gen == 0 and s.lod_inflight == 0 and Time.get_ticks_msec() - t0 > 400: break
 	RenderingServer.render_loop_enabled = true
 	var load_ms := Time.get_ticks_msec() - t0
+	GlobeWorld.tidy_memory()
 	if r[6] or r[7]: _crowd(b, pos, r[6], r[7])
 	var times: Array[float] = []
 	var sum := {"draws": 0.0, "shadow_draws": 0.0, "tris": 0.0, "shadow_tris": 0.0, "script_ms": 0.0, "core_ms": 0.0, "cpu_ms": 0.0, "gpu_ms": 0.0}
@@ -120,7 +121,7 @@ func _one(r: Array, vp: RID) -> void:
 	while t < dur and not stop:
 		var p := pos.duplicate()
 		p[0] += r[4] * t
-		if b >= 0 and Data.planets[b].kind != "station" and r[4] > 0 and r[3] < 1000: # follow the ground softly
+		if b >= 0 and not Space.flat(Data.planets[b]) and r[4] > 0 and r[3] < 1000: # follow the ground softly
 			var g := 0.0
 			for k in 5: g += maxf(v.here().height(int(p[0] + (k - 1) * 16), int(p[2])), Space.SEA) / 5.0
 			p[1] = g + r[3] + (4.0 if r[3] < 10 else 0.0)
@@ -169,7 +170,7 @@ func _one(r: Array, vp: RID) -> void:
 
 ## `-- --bench-core`: terrain making and meshing alone, without drawing.
 static func core_report() -> void:
-	for r in [["plains", "earth", 0], ["hills", "earth", 1], ["coast", "earth", 2], ["oruna", "oruna", 3]]:
+	for r in [["plains", "earth", 0], ["hills", "earth", 1], ["coast", "earth", 2], ["oruna", "oruna", 3], ["aeris", "aeris", 7]]:
 		var p: Array = PLACES[r[2]]
 		var d: Dictionary = Data.make_world(r[1]).survey(int(p[0]) >> 5, int(p[1]) >> 5, 6)
 		var o := "%-8s" % r[0]
@@ -236,7 +237,7 @@ static func server_report(host: Node, n: int) -> void:
 		w.poll()
 		await host.get_tree().process_frame
 	for i in 3000: s.boxes["0:%d:1:1" % i] = {"type": "furnace" if i % 3 == 0 else "chest", "slots": [null, null, null], "burn": 0.0, "prog": 0.0}
-	for i in 100: s._animals(0, 0.2)
+	for i in 100: s.part("creatures").herd(0, 0.2)
 	var t := {"animals": 0.0, "sending": 0.0, "furnaces": 0.0}
 	var bytes := 0
 	var a := Time.get_ticks_usec()
@@ -244,7 +245,7 @@ static func server_report(host: Node, n: int) -> void:
 		for q in 5:
 			a = Time.get_ticks_usec()
 			s.ticks += 1
-			s._animals(0, 0.2)
+			s.part("creatures").herd(0, 0.2)
 			t.animals += (Time.get_ticks_usec() - a) / 1000.0
 			for r in 3:
 				a = Time.get_ticks_usec()
@@ -254,6 +255,7 @@ static func server_report(host: Node, n: int) -> void:
 		for q in 2:
 			a = Time.get_ticks_usec()
 			s._slow(0.5)
+			while not s.later.is_empty(): s.later.pop_front()[1].call()
 			t.furnaces += (Time.get_ticks_usec() - a) / 1000.0
 	print("server with %d players and %d animals: per second %.1f ms animals, %.1f ms who sees what, %.1f ms slow things; %.1f KB sent to each player; memory %d MB" % [n, s.beasts[0].size(), t.animals / 10, t.sending / 10, t.furnaces / 10, bytes / 10240.0 / n, memory_mb()])
 

@@ -88,8 +88,8 @@ func setup(client) -> void:
 	if b < 0: show_planet(ALL)
 	else:
 		show_planet(Data.planets[b].id, true)
-		if not _station(): mid = _ll(_me().x, _me().y)
-		want_r = _ground_r(last_zoom if last_zoom > 0.0 else 0.6)
+		if not _station() or _belt(): mid = _ll(_me().x, _me().y)
+		if not _belt(): want_r = _ground_r(last_zoom if last_zoom > 0.0 else 0.6)
 		if last_zoom > 0.0: r = want_r # the first time it flies down from space
 	get_viewport().disable_3d = true
 	tree_exiting.connect(func(): get_viewport().disable_3d = false)
@@ -106,12 +106,13 @@ static func forget() -> void:
 func _me() -> Vector2:
 	var q: Array = c.player.pos()
 	return Vector2(q[0], q[2])
-func _station() -> bool: return planet != ALL and p.kind == "station"
+func _station() -> bool: return planet != ALL and Space.flat(p) ## the station or an asteroid belt: a plan, not a ball
+func _belt() -> bool: return planet != ALL and p.kind == "belt"
 func _rad() -> float: return float(p.width) / TAU ## blocks for each radian
 func _ground_r(zoom: float) -> float: return zoom * _rad()
 func _zoom() -> float: return r / _rad() ## pixels per block
 func _page_from() -> float: return maxf(FROM[0], 2.6 * half / _rad())
-func _r_min() -> float: return maxf(150.0, minf(size.y * 0.36, size.x * 0.3)) if not _station() else _ground_r(0.8)
+func _r_min() -> float: return maxf(150.0, minf(size.y * 0.36, size.x * 0.3)) if not _station() else _ground_r(0.8 if not _belt() else 0.14)
 func _r_max() -> float: return _ground_r(CLOSEST)
 func _here() -> bool: return planet != ALL and c.view.body == Data.planet_index[planet]
 
@@ -136,7 +137,7 @@ func show_planet(id: String, at_once := false) -> void:
 				var k: int = d.keys()[-1]
 				mid = _ll((k >> 16) * 64 + 32, (k & 65535) * 64 + 32)
 			else: mid = Vector2(1.6, 0.25)
-		want_r = _r_min() if not _station() else _ground_r(1.05)
+		want_r = _r_min() if not _station() else _ground_r(1.05 if not _belt() else 0.17)
 		if not from.is_empty() and not at_once: r = from.r
 		else: r = want_r * 0.72
 	_title()
@@ -181,7 +182,8 @@ func _controls() -> void:
 	holder.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 	holder.grow_horizontal = GROW_DIRECTION_BOTH
 	holder.grow_vertical = GROW_DIRECTION_BEGIN
-	holder.offset_top = -16; holder.offset_bottom = -16
+	holder.offset_top = -58 if Controls.pad else -16 # above the line with the buttons
+	holder.offset_bottom = holder.offset_top
 	# all of them, then each planet with its moons and what floats nearby
 	var groups := [[ALL]]
 	for q in Data.planets:
@@ -255,6 +257,17 @@ func _bar() -> void:
 
 ## A little ball that shows a world.
 func _face(id: String, d: float) -> Control:
+	if Space.belt(Data.planet_index[id]): # a handful of rocks
+		var f := Control.new()
+		f.mouse_filter = MOUSE_FILTER_IGNORE
+		f.custom_minimum_size = Vector2(d, d) * 1.5
+		var col := Color(Data.planets[Data.planet_index[id]].map_color)
+		f.draw.connect(func():
+			for i in 13:
+				var k := (i - 6) / 6.0
+				var at := Vector2(d * (0.75 + 0.72 * k), d * (0.75 + 0.2 * sin(i * 2.4) + 0.16 * k * k))
+				f.draw_circle(at, d * (0.045 + 0.05 * absf(sin(i * 1.7))) * (1.2 - 0.6 * absf(k)), col.darkened(0.3 * absf(sin(i * 3.1))), true, -1, true))
+		return f
 	if Data.planets[Data.planet_index[id]].kind == "station":
 		var t := Kit.icon(null, d + 10)
 		t.texture_filter = TEXTURE_FILTER_LINEAR
@@ -382,7 +395,7 @@ func _process(dt: float) -> void:
 		if spots_n != c.seen.size(): _title()
 		_params() # the sun moves on
 		marks.queue_redraw()
-		_point(get_local_mouse_position())
+		_point(Controls.mouse(self))
 
 func _params() -> void:
 	mat.set_shader_parameter("size", size)
@@ -515,6 +528,7 @@ func _draw_ground() -> void:
 	clock += 1
 	if planet == ALL: return
 	var z := _zoom()
+	if _belt(): return _draw_rocks(z)
 	if _station():
 		if plan:
 			var w := float(p.width) * z
@@ -524,6 +538,24 @@ func _draw_ground() -> void:
 	var now_ := _level()
 	for l in now_ + 1: _draw_level(l, z, l == now_)
 	_draw_claims(z)
+
+## The asteroids of a belt from above, each in the colour of its stone, with its crystals.
+func _draw_rocks(z: float) -> void:
+	var w := float(p.width) * z
+	ground.draw_rect(Rect2(at_block(0, 0), Vector2(w, w)), Color(0.25, 0.42, 0.8, 0.35), false, 1.0)
+	var list: PackedFloat32Array = c.view.core(planet).rocks()
+	for i in range(0, list.size(), 7):
+		var at := at_block(list[i], list[i + 2])
+		var rr := maxf(2.0, list[i + 3] * z)
+		if not Rect2(Vector2.ZERO, size).grow(rr * 1.5).has_point(at): continue
+		var kind: Dictionary = p.rocks.kinds[int(list[i + 4])]
+		var edge := PackedVector2Array()
+		var n := 9 if rr < 8.0 else 18
+		for k in n: edge.append(at + Vector2.from_angle(TAU * k / n) * rr * (1.0 + 0.16 * sin(k * 2.7 + i) + 0.1 * sin(k * 5.1 + i * 2)))
+		var col := Color(Data.blocks[Data.bid(kind.crust)].color).lightened(0.12)
+		ground.draw_colored_polygon(edge, col)
+		if list[i + 5] > 0.0: ground.draw_circle(at, rr * 0.5, col.lightened(0.18)) # level ground
+		if kind.has("gem"): for k in 4: ground.draw_circle(at + Vector2.from_angle(k * 1.7 + i) * rr * 0.8, maxf(1.0, rr * 0.16), Color(Data.blocks[Data.bid(kind.gem)].color))
 
 ## All pages of one kind on the screen. Coarser ones only fill in until the right ones are there.
 func _draw_level(l: int, z: float, ask: bool) -> void:
@@ -550,16 +582,40 @@ func _draw_level(l: int, z: float, ask: bool) -> void:
 func _draw_claims(z: float) -> void:
 	if z < 0.04: return
 	var b: int = Data.planet_index[planet]
-	for k in c.claims:
-		var q: PackedStringArray = k.split(":")
-		if int(q[0]) != b: continue
-		var at := at_block(int(q[1]) * 32, int(q[2]) * 32)
-		var box := Rect2(at, Vector2.ONE * maxf(3, 32 * z))
+	var side := Vector2.ONE * maxf(3, Plots.SIZE * z)
+	var all: Dictionary = c.land.by[b]
+	for k in all:
+		var box := Rect2(at_block(Plots.px(k) * Plots.SIZE, Plots.pz(k) * Plots.SIZE), side)
 		if not Rect2(Vector2.ZERO, size).intersects(box): continue
-		var cl: Dictionary = c.claims[k]
-		var col := Color(c.nations[cl.nation].color) if cl.has("nation") and c.nations.has(cl.nation) else Kit.WARM
-		ground.draw_rect(box, Color(col, 0.28))
-		ground.draw_rect(box, Color(col, 0.8), false, 1.0)
+		var o: String = all[k]
+		var col: Color = c.land_color(o)
+		ground.draw_rect(box, Color(col, 0.34))
+		# a line only where the land ends, so a nation reads as one shape
+		for e in [[1, 0, Vector2(side.x, 0), Vector2(side.x, side.y)], [-1, 0, Vector2.ZERO, Vector2(0, side.y)], [0, 1, Vector2(0, side.y), Vector2(side.x, side.y)], [0, -1, Vector2.ZERO, Vector2(side.x, 0)]]:
+			var n := Plots.beside(b, k, e[0], e[1])
+			if n >= 0 and all.get(n, "") == o: continue
+			ground.draw_line(box.position + e[2], box.position + e[3], Color(0.02, 0.04, 0.1, 0.55), 4.0)
+			ground.draw_line(box.position + e[2], box.position + e[3], col.lightened(0.25), 2.0)
+	for k in c.land.odd[b]: # plots that two owners share since the days of 32 by 32
+		for i in 4:
+			var o: String = c.land.odd[b][k][i]
+			if o == "": continue
+			var box := Rect2(at_block(Plots.px(k) * Plots.SIZE + (i & 1) * 32, Plots.pz(k) * Plots.SIZE + (i >> 1) * 32), side / 2)
+			var col: Color = c.land_color(o)
+			ground.draw_rect(box, Color(col, 0.34))
+			ground.draw_rect(box, Color(col, 0.95), false, 1.0)
+	if z < 0.12: return
+	for o in c.land.own: # its emblem in the middle of a nation's land
+		if o[0] != "n": continue
+		var ks: PackedInt32Array = c.land.land(o, b)
+		if ks.is_empty(): continue
+		var mean := Vector2.ZERO
+		for k in ks: mean += Vector2(Plots.px(k), Plots.pz(k))
+		mean /= ks.size()
+		var best := ks[0]
+		for k in ks: if mean.distance_squared_to(Vector2(Plots.px(k), Plots.pz(k))) < mean.distance_squared_to(Vector2(Plots.px(best), Plots.pz(best))): best = k
+		var w := clampf(side.x * 0.7, 16.0, 48.0)
+		ground.draw_texture_rect(Crest.tex_of(c.holder(o)), Rect2(at_block(Plots.px(best) * Plots.SIZE, Plots.pz(best) * Plots.SIZE) + (side - Vector2.ONE * w) / 2, Vector2.ONE * w), false, Color(1, 1, 1, 0.9))
 
 # ------------------------------------------------------------------ marks
 func _spots() -> Array:
@@ -570,6 +626,10 @@ func _spots() -> Array:
 		if not c.seen.has("place:" + q.id): continue
 		var kind: String = q.get("kind", "")
 		spots.append({"x": float(q.x), "z": float(q.z), "name": q.name, "text": q.get("text", ""), "what": WORDS.get(kind, "Place"), "icon": Glyph.tex(KIND.get(kind, "m_nature" if q.get("natural", false) else "m_works")), "col": Kit.TEXT})
+	for key in c.seen:
+		if not str(key).begins_with("hidden:%s:" % planet): continue
+		var h := Hidden.about(key)
+		if not h.is_empty(): spots.append({"x": float(h.x), "z": float(h.z), "name": h.title, "text": h.text, "what": "Hidden place", "icon": Glyph.tex("m_nature"), "col": Kit.TEXT})
 	return spots
 
 ## Everything with a sign on this world, the most important first.
@@ -649,7 +709,7 @@ func _draw_marks() -> void:
 func _point(at: Vector2) -> void:
 	var best: Dictionary = {}
 	var near := 15.0
-	var inside: bool = get_viewport().gui_get_hovered_control() == self
+	var inside: bool = (Controls.pointed(get_viewport()) == self or Controls.pad and Controls.me.pointer.roam)
 	if inside: for q in on_screen: if q[0].distance_to(at) < near:
 		near = q[0].distance_to(at)
 		best = q[1]
@@ -682,6 +742,7 @@ func _point(at: Vector2) -> void:
 	where.text = line
 
 # ------------------------------------------------------------------ all worlds
+const BELTS := {"earth": ["quarry", "lantern"], "oruna": ["cinder", "frostfall"], "sun": ["drift"]} ## what each asteroid belt lies closest to
 ## Not to scale: planets on wide rings around the sun, moons close to their planet.
 func _place_discs() -> void:
 	var m := Vector2(size.x * 0.5, size.y * 0.47)
@@ -695,6 +756,11 @@ func _place_discs() -> void:
 			var o := Vector2(96 + 42 * j, 40 + 20 * j)
 			var b := -0.6 + 4.24 * j
 			_disc(kids[j], discs[main[i].id].at + Vector2(cos(b), sin(b)) * o, 15.0, discs[main[i].id].at, o)
+		for j in BELTS.get(main[i].id, []).size(): # further out, on the same rings
+			var o: Vector2 = Vector2(96 + 42 * (kids.size() + j), 40 + 20 * (kids.size() + j))
+			var b: float = 2.6 - 1.5 * float(j)
+			_disc(str(BELTS[main[i].id][j]), discs[main[i].id].at + Vector2(cos(b), sin(b)) * o, 13.0, discs[main[i].id].at, o)
+	for id: String in BELTS.sun: _disc(id, m + Vector2(0.12, 1.0) * Vector2(size.x, size.y * 0.33), 13.0, m, Vector2.ZERO)
 
 func _disc(id: String, at: Vector2, rr: float, around: Vector2, ring: Vector2) -> void:
 	if not discs.has(id):
@@ -718,7 +784,7 @@ func _draw_worlds() -> void:
 	worlds.draw_circle(m, 40, Color(1.0, 0.55, 0.16), true, -1, true)
 	worlds.draw_circle(m, 34, Color(1.0, 0.72, 0.3), true, -1, true)
 	worlds.draw_circle(m, 25, Color(1.0, 0.86, 0.52), true, -1, true)
-	var over := _disc_at(get_local_mouse_position())
+	var over := _disc_at(Controls.mouse(self))
 	var in_space: String = Space.nearest(c.player.pos()).id if c.view.body < 0 and c.player.pos_ok else ""
 	for id in discs:
 		var d: Dictionary = discs[id]
@@ -740,6 +806,26 @@ func _draw_worlds() -> void:
 func _disc_at(at: Vector2) -> String:
 	for id in discs: if discs[id].at.distance_to(at) < discs[id].r + 10: return id
 	return ALL
+
+# ------------------------------------------------------------------ controller
+## The left stick moves over the map, the triggers and the right stick go closer. Between the worlds the pointer moves instead.
+func pad_help() -> String: return "[pad:ls] Move   [pad:rs] Zoom"
+
+func pad_sticks(ls: Vector2, rs: Vector2, dt: float) -> bool:
+	var q: Pointer = Controls.me.pointer
+	if planet != ALL:
+		var by := -rs.y + float(Controls.me.held.get("rt", 0.0)) - float(Controls.me.held.get("lt", 0.0))
+		if absf(by) > 0.05: zoom_by(exp(by * 2.2 * dt), size / 2)
+	if ls == Vector2.ZERO: return q.roam
+	if planet == ALL:
+		if not q.roam: q.spot = size / 2 if q.on == null else q.spot
+		q.spot = (q.spot + ls * 620.0 * dt).clamp(Vector2(20, 20), size - Vector2(20, 20))
+		return true
+	goal = null
+	hold = null
+	mid += Vector2(ls.x / lerpf(maxf(0.25, cos(mid.y)), 1.0, flat_k), -ls.y) * 640.0 * dt / r
+	q.spot = size / 2
+	return true
 
 # ------------------------------------------------------------------ mouse
 func _gui_input(e: InputEvent) -> void:

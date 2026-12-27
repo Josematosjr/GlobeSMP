@@ -3,6 +3,7 @@ class_name StationTest
 
 class Yard:
 	func busy(_id: String) -> bool: return false
+	func used(ship: Dictionary) -> bool: return ship.pilot != 0 or not ship.get("crew", []).is_empty()
 	func may_fly(p: Dictionary, ship: Dictionary) -> bool: return ship.owner == p.id
 
 class Server: ## just enough of the real one to ask the station's half
@@ -37,6 +38,14 @@ static func run(ok: Callable) -> void:
 	ok.call("room to stand on both sides of the counter in every shop", info.shops.size() == 4 and cramped.is_empty(), str(cramped))
 	cramped = info.spots.filter(func(p): return p.use != "sit" and not st.can_stand([p.x, p.y, p.z]))
 	ok.call("room for everybody who works, sells or looks", cramped.is_empty(), "%d places, bad: %s" % [info.spots.size(), str(cramped.slice(0, 5))])
+	var seats := GameSeats.new({"s": s}) # six Game Tables, and room for six people at each
+	var tables := []
+	var wood := Data.bid("game_table")
+	for x in range(80, 440): for z in range(80, 300):
+		s.w.ensure(x >> 5, z >> 5)
+		if s.w.get_block(x, 108, z) == wood: tables.append(seats.chairs(seats.table_of(Station.body(), x, 108, z, wood)).size())
+	ok.call("tables to play at", tables.size() == 6 and tables.min() >= 5, "chairs: " + str(tables))
+	seats.hub = null
 	var life := StationLife.new() # moving things never go through a wall, and leave room above people's heads
 	life._fill()
 	var solid := func(p: Vector3) -> bool:

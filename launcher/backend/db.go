@@ -108,6 +108,16 @@ var steps = []func(*sql.Tx) error{
 	func(t *sql.Tx) error { // 0.3.0: the ship a player left the game in
 		return addColumns(t, [][3]string{{"players", "ship", "TEXT"}})
 	},
+	func(t *sql.Tx) error { // 0.5.0: land, and where a player lives
+		if err := addColumns(t, [][3]string{{"players", "bed", "TEXT"}, {"players", "nation_id", "TEXT"}}); err != nil {
+			return err
+		}
+		_, err := t.Exec(landTables)
+		return err
+	},
+	func(t *sql.Tx) error { // 0.11.0: encrypted connections to the game server
+		return addColumns(t, [][3]string{{"servers", "cert", "TEXT NOT NULL DEFAULT ''"}})
+	},
 }
 
 // addColumns skips the ones that are there, because unreleased builds added some without a number.

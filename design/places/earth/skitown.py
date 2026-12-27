@@ -3,7 +3,7 @@ from kit import *
 from town import house, rope_lights, fountain
 
 p = Place("earth_ski_town", "Kaltenhorn", "earth", lat=46.02, lon=7.749, shift=(25, 8), r=156, kind="settlement", lights=2,
-          text="The lifts stopped in the middle of a run. There are still skis standing in the snow outside the inn, in pairs.")
+          text="The lifts stopped in the middle of a run. Everybody agreed to stay for one more cocoa.")
 Y0, B, TOP = 138, 7, 74                 # world height of layer 0, the town's ground, the ridge
 G = B; F = B + 1
 a = p.piece("town", 280, 104, 112, sit="fixed", y=Y0, base="stone")

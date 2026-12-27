@@ -3,7 +3,7 @@ a mast up to the surface, and an old wooden wreck that was here first."""
 from kit import *
 
 p = Place("earth_blue_shelf_colony", "Blue Shelf Colony", "earth", lat=23.9, lon=-76.4, shift=(-190, 120), r=112, kind="settlement", loot="undersea", lights=14,
-          text="Air: good. Lights: on. Crew: signed out for lunch, a long time ago.")
+          text="Air: good. Lights: on. Crew: back from lunch, mostly.")
 W, D, H, G = 210, 200, 60, 5     # G: the sea floor. The surface lies 28 above it
 SURF = G + 28
 a = p.piece("reef", W, H, D, sit="sea", y=-SURF, base="stone")

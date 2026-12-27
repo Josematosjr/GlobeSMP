@@ -78,7 +78,7 @@ class Server:
     def ready(self): return self.saw("ready on port", 40)
     def bot(self, *a, p=PROJECT):
         r = subprocess.run([GODOT, "--headless", "--path", p, "--", "--savetest", *a, "--port", str(self.port)], capture_output=True, text=True, timeout=90)
-        return "\n".join(l for l in r.stdout.splitlines() if re.match("PICTURE|BAG|BUILT|AT|REFUSED", l))
+        return "\n".join(l for l in r.stdout.splitlines() if re.match("PICTURE|BAG|BUILT|AT|REFUSED|COURSE", l))
     def say(self, t):
         self.p.stdin.write(t + "\n")
         self.p.stdin.flush()
@@ -139,7 +139,9 @@ def case_new_terrain():
     s.kill()
     # and back to this version's terrain: only what 0.1.0 made differently still needs its stored ground
     c = check(d)
-    ok("the terrain of this version again", c["ok"] and c["counts"]["kept_differs"] == check(world("straight"))["counts"]["kept_differs"] <= n["kept"], str(c["counts"]["kept_differs"]))
+    # (its claim of 32 by 32 grew into a plot of 64 while the other terrain was there, so that much more ground was stored then)
+    more, grown = c["counts"]["kept_differs"] - check(world("straight"))["counts"]["kept_differs"], c["counts"]["kept"] - n["kept"]
+    ok("the terrain of this version again", c["ok"] and 0 <= more <= grown <= 16 and c["counts"]["land"] == 4, f"{more} of {grown} new areas, land {c['counts']['land']}")
 
 
 def case_new_places():
@@ -164,6 +166,35 @@ def case_new_places():
     ok("new places: the one beside a house stays away, for the player too", off(d) == ["test_near"] and PICTURE in out, f"{off(d)} {out.split('PICTURE')[-1]}")
     s.stop()
     ok("new places: decided once", check(d, p)["ok"] and off(d) == ["test_near"], str(off(d)))
+
+
+def case_new_courses():
+    """An update adds a race course over a player's house, one over the claimed plot only, and one far away."""
+    def add(d):
+        f = d + "/data/races.json"
+        j = json.load(open(f))
+        x, z = map(int, HOUSE.split(","))
+        def one(id, x, z): return {"id": id, "name": "Course " + id, "world": "earth", "kind": "air", "gates": [[x, z], [x + 400, z], [x + 400, z + 400], [x, z + 400]]}
+        j["courses"] += [one("test_house", x, z), one("test_edge", x - 400, z), one("test_far", x + 4000, z)]
+        json.dump(j, open(f, "w"))
+    def off(d):
+        db = sqlite3.connect(d + "/world.db")
+        r = json.loads(db.execute("SELECT value FROM meta WHERE key='courses_off'").fetchone()[0])
+        db.close()
+        return r
+    p, d = project("courses", add), world("courses")
+    ok("new courses: none of the eight lies where the old world is lived in", check(d)["ok"] and off(d) == [], str(off(d)))
+    c = check(d, p)
+    ok("new courses: those over a house are left out, the far one stays", c["ok"] and off(d) == ["test_house", "test_edge"], str(off(d)))
+    s = Server(d, p)
+    s.ready()
+    x, z = map(int, HOUSE.split(","))
+    home, beside, far = [s.bot("course", "--at", f"{q},{z}", p=p).split("COURSE ")[-1] for q in (x, x - 300, x + 4000)]
+    ok("new courses: the owner still builds at the house", home.startswith("built true, raced on ''"), home)
+    ok("new courses: the free land beside it stays free to build on and to claim", beside == "built true, raced on '', to claim ''", beside)
+    ok("new courses: where nobody lived nobody builds from now on", far.startswith("built false (") and "raced here" in far, far)
+    s.stop()
+    ok("new courses: decided once", check(d, p)["ok"] and off(d) == ["test_house", "test_edge"], str(off(d)))
 
 
 def case_stop_in_the_middle():
@@ -263,7 +294,14 @@ def case_vanished_block():
         p = json.load(open(d + "/data/planets.json"))
         p["planets"].insert(1, p["planets"].pop(2))
         json.dump(p, open(d + "/data/planets.json", "w"))
-    c = check(world("planets"), project("planets", planets))
+    c = check(world("shuffled"), project("shuffled", planets))
+    ok("the order in planets.json does not matter", c["ok"], c["message"])
+    def sizes(d): # this order does: it is the numbers of the worlds
+        f = d + "/scripts/data.gd"
+        t = open(f).read()
+        assert '"luna": 78848, "ashka": 78848' in t
+        open(f, "w").write(t.replace('"luna": 78848, "ashka": 78848', '"ashka": 78848, "luna": 78848'))
+    c = check(world("planets"), project("planets", sizes))
     ok("a changed planet list stops the update", not c["ok"] and c["code"] == "content", c["message"])
 
 

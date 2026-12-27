@@ -15,6 +15,8 @@ var life: StationLife ## everything that moves
 var globe: MeshInstance3D
 var far_mats: Array = []
 var boards: Array = [] ## departure boards
+var cellar: Node3D ## the black market's furniture
+var upstairs: Array = [] ## and everybody else's: from one nobody sees the other, except on the stair
 var board_t := 0.0
 var holo_map: Texture2D
 
@@ -30,6 +32,13 @@ static func apply(simple: bool, low: bool) -> void:
 	for i in mini(2, shared_mats.size()):
 		shared_mats[i].shader = View.ground_shader("station_" + ["solid", "cutout"][i], simple)
 		shared_mats[i].set_shader_parameter("tex", Tex.blocks(low))
+
+## Its blocks stand in the open air of a planet instead of space, see View.scene.
+static var _open := Vector3.ZERO
+static func open_air(light: Vector3) -> void:
+	if _open.is_equal_approx(light): return
+	_open = light
+	for m in lit: m.set_shader_parameter("open_air", light)
 
 static func _mat(shader: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -97,6 +106,11 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 		if here:
 			globe.rotate_y(dt * 0.12)
 			life.step(v, dt)
+			var eye := v.cam.position + Vector3(v.ox, 0, v.oz)
+			var way: Array = Station.data().black.way_in
+			var deep := dusk(eye)
+			cellar.visible = deep > 0.0 or eye.distance_to(Vector3(way[0], way[1], way[2])) < 26.0
+			for i in upstairs: i.visible = deep < 1.0
 			if holo_map == null:
 				var im := v.want_map("earth")
 				globe.visible = im != null
@@ -107,6 +121,12 @@ func follow(v: View, here: bool, rel: Vector3, dt: float) -> void:
 			if board_t < 0.0:
 				board_t = 5.0
 				for b in boards: b.text = departures()
+
+## 0 in the station, 1 down in the black market. p: station coordinates.
+static func dusk(p: Vector3) -> float:
+	var h: Array = Station.data().black.hall
+	if p.x < h[0] or p.x > h[3] or p.z < h[2] or p.z > h[5] or p.y < h[1]: return 0.0
+	return smoothstep(105.0, 99.0, p.y)
 
 ## Sunlight comes in a little from above near the station, so decks and rings catch it.
 static func sunlight(dir: Vector3, up: Vector3, d: float) -> Vector3:
@@ -133,7 +153,9 @@ func _furnish(v: View) -> void:
 		arr[Mesh.ARRAY_INDEX] = raw.slice(at, at + ni * 4).to_int32_array(); at += ni * 4
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		_put(m, mat, 0.0 if p[0] == "out" else INSIDE)
+		var i := _put(m, mat, 0.0 if p[0] == "out" else INSIDE)
+		if p[0] == "black": cellar = i
+		elif p[0] != "out": upstairs.append(i)
 	_banners(info.banners)
 	_fields(info.fields)
 	for s in info.signs: _sign(s)
@@ -202,7 +224,7 @@ func _sign(s: Dictionary) -> void:
 static func departures() -> String:
 	var out := "DEPARTURES\n"
 	for p in Data.planets:
-		if p.kind != "station": out += "%s\n" % String(p.name).to_upper()
+		if not Space.flat(p): out += "%s\n" % String(p.name).to_upper()
 	return out.strip_edges()
 
 ## Navy cloth with a gold edge and the ringed planet, ending in two tails.

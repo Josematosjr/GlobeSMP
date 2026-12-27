@@ -1,6 +1,7 @@
 // Reads the settings that data.gd hands over into a Generator.
 #pragma once
 #include "worldgen.h"
+#include "sky.h"
 #include "places_config.h"
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -50,13 +51,30 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 	g->bedrock = U(c, "bedrock"); g->stone = U(c, "stone"); g->water = U(c, "water"); g->sand = U(c, "sand"); g->ice = U(c, "ice");
 	g->deep = U(c, "deep"); g->gravel = U(c, "gravel"); g->clay = U(c, "clay"); g->cave_pool = U(c, "cave_pool");
 	g->pool_y = c.get("pool_y", 14);
-	g->has_liquid = g->water != 0;
+	g->has_liquid = g->water != 0 && g->kind != SKY; // no sea there, only water on the islands
+	g->sky_root = U(c, "sky_root"); g->sky_moss = U(c, "sky_moss"); g->sky_vine = U(c, "sky_vine"); g->sky_pool = U(c, "sky_pool"); g->sky_vent = U(c, "sky_vent"); g->sky_ring = U(c, "sky_ring"); g->sky_road = U(c, "sky_road");
 	const int sea = c.get("sea_rgb", 0x2b62ae);
 	for (int k = 0; k < 3; k++) g->sea_rgb[k] = float((sea >> (16 - 8 * k)) & 255);
 	PackedByteArray lay = c.get("layout", PackedByteArray());
 	PackedInt32Array lay_ids = c.get("layout_blocks", PackedInt32Array());
 	g->layout.assign(lay.ptr(), lay.ptr() + lay.size());
 	for (int i = 0; i < lay_ids.size(); i++) g->layout_ids.push_back(uint16_t(lay_ids[i]));
+	g->rock_fill = c.get("rock_fill", 0.3); g->rock_min = c.get("rock_min", 14.0); g->rock_max = c.get("rock_max", 60.0);
+	Array rk = c.get("rock_kinds", Array());
+	for (int i = 0; i < rk.size(); i++) {
+		Dictionary d = rk[i];
+		RockKind k;
+		k.rock = U(d, "rock"); k.vein = U(d, "vein"); k.crust = U(d, "crust"); k.gem = U(d, "gem");
+		k.share = d.get("share", 1.0); k.gems = d.get("gems", 0.0); k.hollow = d.get("hollow", 0.0);
+		Array os = d.get("ores", Array());
+		for (int j = 0; j < os.size(); j++) {
+			Dictionary o = os[j];
+			RockOre q;
+			q.block = U(o, "block"); q.share = o.get("share", 0.1); q.size = o.get("size", 1.5); q.deep = o.get("deep", 0.0);
+			k.ores.push_back(q);
+		}
+		g->rock_kinds.push_back(k);
+	}
 	g->starters = std::make_shared<StarterPlans>();
 	g->s_iron = U(c, "s_iron"); g->s_copper = U(c, "s_copper"); g->s_coal = U(c, "s_coal"); g->s_log = U(c, "s_log"); g->s_leaves = U(c, "s_leaves"); g->s_food = U(c, "s_food");
 	g->mw = c.get("map_w", 0); g->mh = c.get("map_h", 0);
@@ -114,6 +132,8 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 		b.isles = d.get("isles", 0.0); b.arches = d.get("arches", 0.0);
 		b.rock_y = d.get("rock_y", 999); b.snow_y = d.get("snow_y", 999);
 		b.snow = U(d, "snow"); b.crack_fill = U(d, "crack_fill"); b.lava = U(d, "lava");
+		b.giant_log = U(d, "giant_log"); b.giant_leaves = U(d, "giant_leaves"); b.giant = d.get("giant", 0.0);
+		b.giant_other = U(d, "giant_other"); b.giant_size = d.get("giant_size", 1.0); b.tower = U(d, "tower"); b.zone = d.get("zone", 0);
 		b.sea = d.get("sea", false); b.floes = d.get("floes", false);
 		g->biomes.push_back(b);
 	}
@@ -161,6 +181,18 @@ inline std::shared_ptr<Generator> make_generator(const godot::Dictionary &c) {
 		q.biomes = uint64_t(int64_t(d.get("biomes", int64_t(-1))));
 		q.chance = d.get("chance", 0.0); q.r2 = d.get("r2", q.f.r); q.H2 = d.get("h2", q.f.H); q.y2 = d.get("y2", 0);
 		g->scatter.push_back(q);
+	}
+	Array hs = c.get("hidden", Array());
+	for (int i = 0; i < hs.size(); i++) {
+		Dictionary d = hs[i];
+		ScatterDef q;
+		q.f = feat_of(d);
+		q.f.hidden = i;
+		q.f.box = U(d, "box");
+		q.f.tree.kind = uint8_t(int(d.get("grows", 0))); q.f.tree.log = U(d, "log"); q.f.tree.leaves = U(d, "leaves");
+		q.biomes = uint64_t(int64_t(d.get("biomes", int64_t(-1))));
+		q.chance = d.get("chance", 0.0); q.r2 = d.get("r2", q.f.r); q.H2 = d.get("h2", q.f.H);
+		g->hidden.push_back(q);
 	}
 	add_places(*g, c);
 	g->prepare();

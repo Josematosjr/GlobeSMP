@@ -1,6 +1,6 @@
 class_name LookTest
 ## Checks people, their clothes and hair. Run with `-- --selftest looks`; `--sheet <file.png>` also draws a page of them
-## (needs a screen: xvfb-run), `--page <women|hair|clothes|things|men>` says which.
+## (needs a screen: xvfb-run), `--page <women|hair|clothes|things|men|nation>` says which.
 
 const MOST := 2600 ## triangles of somebody dressed up to the nines
 
@@ -30,7 +30,7 @@ static func run(ok: Callable, tree: SceneTree) -> void:
 
 static func everything() -> Array:
 	var out := []
-	for page in ["women", "hair", "clothes", "things", "men"]: out.append_array(people(page))
+	for page in ["women", "hair", "clothes", "things", "men", "nation"]: out.append_array(people(page))
 	return out
 
 static func people(page: String) -> Array: ## [name, look, seen from behind]
@@ -57,6 +57,22 @@ static func people(page: String) -> Array: ## [name, look, seen from behind]
 		"men":
 			for i in Look.SPECIES.size(): out.append([Look.SPECIES[i].name, Look.of(i), false])
 			for i in 12: out.append(["", Look.random(i + 20, i % 6, 0), false])
+		"nation": # what a nation wears, and what tailors in remote places have
+			var ems := [{"shape": 1, "a": 15, "b": 9}, {"shape": 2, "a": 11, "b": 0}, {"shape": 9, "a": 18, "b": 1}, {"shape": 5, "a": 0, "b": 19}]
+			for i in 4: for back in [false, true]:
+				var o := Look.of(i, i % 2)
+				o.merge([{"outfit": 19, "head": 19}, {"outfit": 20, "back": 0}, {"outfit": 19, "back": 6, "head": 0}, {"outfit": 5, "c1": 2, "emblem": 4, "back": 6, "head": 19}][i], true)
+				o.merge({"neck": 0, "shoulder": 0, "waist": 0}, true)
+				out.append([["Uniform and cap", "Nation jacket", "Uniform and cape", "Crest, cape, cap"][i], Wear.crested(o, ems[i]), back])
+			for i in range(21, 26): for back in [false, true]:
+				var o := Look.of(i % 6, i % 2)
+				Look.dress(o, i)
+				o.merge({"neck": 0, "shoulder": 0}, true)
+				if i == 21: o.merge({"head": 18, "head_c": 5}, true)
+				out.append([Look.OUTFITS[i], o, back])
+			out.append(["Fur mantle", Look.of(3).merged({"back": 7, "back_c": 11, "head": 0}, true), false])
+			for v in [15, 16, 17]:
+				out.append([Look.HEADS[v], Look.of(v % 3, 1).merged({"head": v, "head_c": [4, 3, 11][v % 3], "outfit": 23, "neck": 0}, true), false])
 	return out
 
 static func draw(path: String, page: String, tree: SceneTree) -> void:

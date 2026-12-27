@@ -50,6 +50,21 @@ func star(at: Vector3, size := 0.5, col := Color("#ffe25a"), n := 6) -> void:
 		var b := a + TAU * i / n
 		_add(at, Vector3(cos(b), _r(0.2, 1.1), sin(b)) * size * _r(4.5, 7.0), _r(0.3, 0.45), size * _r(0.22, 0.34), col if i % 2 else Color.WHITE, SQUARE, 0.6, b, 6.0, size * 16.0)
 
+## Somebody has seen you: a sign above the head that jumps up.
+func alarm(at: Vector3, size := 0.4) -> void:
+	for i in 3: _add(at + Vector3(0, size * (0.55 + i * 0.42), 0), Vector3(0, size * 2.2, 0), 0.75, size * 0.5, Color("#ff5a3c"), SQUARE, 0.8, 0.0, 0.0, size * 5.0)
+	_add(at, Vector3(0, size * 2.2, 0), 0.75, size * 0.5, Color("#ff5a3c"), SQUARE, 0.8, 0.0, 0.0, size * 5.0)
+
+## The ground shakes in a circle: how far a blow reaches.
+func wave(at: Vector3, r: float, col: Color, wet := false) -> void:
+	for i in 22:
+		var a := TAU * i / 22.0
+		var way := Vector3(cos(a), 0, sin(a))
+		if wet: # bubbles, on all heights
+			_add(at + way * r * _r(0.2, 0.5) + Vector3(0, _r(-0.3, 0.3) * r, 0), way * r * 1.6, 0.6, 0.12 + r * 0.02, col, SQUARE, 0.0, 0.0, 0.0, 3.0)
+			continue
+		_add(at + way * r * 0.3, way * r * 2.0 + Vector3(0, 2.2, 0), 0.42, 0.34 + r * 0.04, col.lightened(_r(0.0, 0.15)), PUFF, 0.0, 0.0, 0.0, 8.0)
+
 ## Somebody is gone, or appears.
 func poof(at: Vector3, size := 1.0, col := Color("#f7f2ee")) -> void:
 	for i in 12:

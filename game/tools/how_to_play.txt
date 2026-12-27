@@ -1,4 +1,4 @@
-GLOBE prototype 0.7.0
+GLOBE prototype 0.11.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -11,20 +11,65 @@ FRIENDS
   Everyone else types that computer's address in the menu and presses Join. UDP port 24565 must be open.
   This test version trusts the name people type, so only share the address with people you know.
 
+CONTROLLER
+  Plug in an Xbox, PlayStation or Nintendo controller and use it: the hints change to its buttons by themselves.
+  Two people on one screen: press Split screen in the launcher. Each needs an account; each then presses a button on their controller.
+  Everything works with it, also menus and writing. Start (Menu, Options, +), then Controls shows all buttons.
+  D-pad up opens a ring with what has no button of its own: calling your ship, nation, chat, friends.
+
 KEYS
   W A S D move    Space jump, swim up    Ctrl sprint    Shift sneak
   Left mouse break    Right mouse place, use, wear, hold it to eat    E inventory and crafting
   Q drop what you hold    Shift + right mouse place against a door or chest
   F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
+  J K L answer a call or an alert    O quests    B group games    Y work    I look at a player's profile
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways
   (roll in space), Shift boost, R hold speed, V cockpit, F land. The mouse turns the ship;
-  hold a mouse button and drag to look around. Aim at a planet, a moon, the station
+  hold the right mouse button to look around. Aim at a planet, a moon, the station
   or the small house that marks your home, and hold R to fly there by itself.
+  W and S change the speed on the way, steering takes over.
   G calls your ship from 300 blocks away or more, once a minute.
   It comes down on your landing pad when one is near, and F close to a landing pad lands you on it.
   A rover, hovercraft or submarine comes with its own pad. Leave it anywhere: it is gone while you are away
   and back in the same spot when you return. At the pad, F brings it back and P packs both up.
+
+FIGHTING
+  Left mouse strikes: hold it to draw back, let go for a heavy blow. Right mouse raises a shield or aims.
+  X dodges    R reloads a blaster, or locks on to an opponent with a blade in hand
+  At the controls of a ship, left mouse shoots and holding the right mouse button looks around.
+  The journal has a page "Fighting" with six styles to choose from. Each has one gift and one price.
+  Players can only hurt each other when both have switched it on in the menu, or in a bounty or a game.
+
+IN THE AIR
+  Wear a parachute, glider or jetpack on your back and press Space again in the air. The jetpack climbs while you hold it
+  and must cool down. A grappling hook in the hand: right mouse pulls you there, Space lets go.
+
+PLACES TO GO
+  Aeris is a wide land above the clouds, with a dangerous land below them. Asteroid belts are for mining: land on the big
+  ones, shoot the small ones. Hold R toward either to fly there.
+
+GAMES
+  B opens the group games: Orbit, Stowaway, races by ship, sea and land, building against each
+  other in Showpiece, fights in the Colosseum and the Pit, and the training yard. Friends nearby are asked to join.
+  Every town and the station have tables for Orbit: right mouse on one sits down.
+  A nation with a war banner on its land has a fortress: others can storm a copy of it, nobody
+  loses land or belongings. N, Fortresses. Ember Keep is always open.
+
+SHIPS INSIDE
+  The Pelican has a room to walk in: go in by its door, or press Z at the controls to get up, also in flight.
+
+BOAT
+  Craft the Gull and set it down on water. It comes with its own dock: walk up to the boat there to build in motors, plating,
+  lockers and a harpoon gun. Sharks and bigger things go for boats. One that sinks comes back to its dock.
+
+MINING
+  Geodes lie deep in every kind of rock. A miner's bench opens them, a rock finder shows ore behind the wall, and the
+  journal's page "Mining" shows your level.
+
+SIGNS AND MUSIC
+  Right mouse on a sign writes on it, dye colors the words, lumite makes them glow. Radios play records, instruments
+  are played by players, and some old stones listen.
 
 STATION
   F talks to the people who live there, 1 to 9 choose an answer.
@@ -32,6 +77,16 @@ STATION
 CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
+
+WORK
+  Meridian has an office in the station's hangar hall and in ten towns. Choose a profession there with F: taxi driver,
+  courier, medic, mechanic or surveyor. You get a ship for the shift; your own waits. J takes a request. Aim at the
+  orange mark and hold R: the ship flies there and lands. Some jobs are done on foot: get out, walk to each mark, press F.
+  Work (Y) shows your rank, the closest offices, and calls a taxi that another player drives.
+
+AWAY FROM THE KEYBOARD
+  After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,
+  and a minute later you leave the server. Everything is saved and you come back to the same place, also in your ship.
 
 ADMIN
   Open the console with F10. Creative on/off, teleport, time, give items and more are buttons there.

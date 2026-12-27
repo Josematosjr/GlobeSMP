@@ -3,7 +3,7 @@ and a hundred years later a second company that dug a hole beside it, parked the
 from land import *
 
 p = Place("earth_last_chance", "Last Chance", "earth", lat=38.1, lon=-118.0, shift=(0, 0), r=125, kind="settlement", loot="industrial", lights=10,
-          text="Population 4,200. Population 900. Population 61. Population Walt.")
+          text="Population 4,200. Population 900. Population Walt. Then the pods came down, and Walt had to share.")
 W, D, H, S = 210, 180, 96, 36
 a = p.piece("camp", W, H, D, sit="fixed", y=114 - S, base="stone"); a.either = True
 V, r = p.num, rng("chance"); PX, PZ = 158, 128

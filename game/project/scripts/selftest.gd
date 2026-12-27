@@ -1,5 +1,5 @@
 extends Node
-## Automatic checks, run with `-- --selftest [world|ships|traffic|station|loot|start|starter|ui|home|looks|aliens|play]`. `play` needs a server on 127.0.0.1.
+## Automatic checks, run with `-- --selftest <name>`, names below. `play` needs a server on 127.0.0.1.
 
 var fails := 0
 var got := {}
@@ -8,6 +8,7 @@ var stats := {}
 var tut = null
 var edits := []
 var chat := []
+var answers := [] ## what the nation system answered, without the chat
 var W: GlobeWorld
 var P := {}
 
@@ -23,14 +24,22 @@ func _ready() -> void:
 	elif m == "station": StationTest.run(ok)
 	elif m == "ships": ShipTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "traffic": TrafficTest.run(ok)
+	elif m == "space": SpaceTest.run(ok)
+	elif m == "flight": FlightTest.run(ok, preload("res://scripts/main.gd").arg("--part"))
 	elif m == "loot": loot_check()
 	elif m == "home": HomeTest.run(ok)
 	elif m == "looks": await LookTest.run(ok, get_tree())
 	elif m == "start": TunerTest.run(ok)
 	elif m == "starter": StarterTest.run(ok, preload("res://scripts/main.gd").arg("--planet"))
 	elif m == "ui": UiTest.run(ok)
+	elif m == "combat": await CombatSheet.run(ok, get_tree())
 	elif m == "aliens": await AliensTest.run(ok, get_tree())
-	else: world()
+	elif m == "creatures" and "--find" in OS.get_cmdline_user_args(): CreatureSheet.find(preload("res://scripts/main.gd").arg("--find"))
+	elif m == "creatures" and "--sheet" in OS.get_cmdline_user_args(): await CreatureSheet.draw(preload("res://scripts/main.gd").arg("--sheet"), get_tree())
+	elif m == "creatures": CreatureTest.run(self, ok)
+	elif m == "fighters": FightersTest.run(self, ok)
+	elif m == "world": world()
+	else: await load("res://scripts/%s_test.gd" % m).run(ok) # any <name>_test.gd with "static func run(ok: Callable)" needs no line here
 	print("RESULT %s (%d failed)" % ["FAILED" if fails else "PASSED", fails])
 	get_tree().quit(1 if fails else 0)
 
@@ -57,7 +66,7 @@ func world() -> void:
 			var a := w.get_block(cx * 32 + x, y, cz * 32 + z)
 			if a != w2.get_block(cx * 32 + x, y, cz * 32 + z): same = false
 			n[a] = n.get(a, 0) + 1
-		ok("%s terrain is the same every time" % p.id, same and n.size() > 1, "%d kinds, setup %d ms, %s" % [n.size(), made, str(w.bench(100 if p.kind != "station" else 2, cz, 4))])
+		ok("%s terrain is the same every time" % p.id, same and (n.size() > 1 or p.kind == "belt"), "%d kinds, setup %d ms, %s" % [n.size(), made, str(w.bench(100 if p.kind != "station" else 2, cz, 4))])
 		var all := PackedInt32Array()
 		for i in 6:
 			var hx: int = (p.width / 32) * i / 6
@@ -236,6 +245,7 @@ func on_msg(k: String, d: Variant) -> void:
 		"stats": stats = d
 		"tut": tut = d
 		"chat": chat.append(d[1])
+		"land_says": chat.append(d); answers.append(d)
 		"arrive", "tp":
 			P.b = d.b
 			P.pos = d.pos
@@ -289,8 +299,8 @@ func play() -> void:
 	W.ensure(int(P.pos[0]) >> 5, int(P.pos[2]) >> 5)
 	var gx := int(P.pos[0]); var gz := int(P.pos[2])
 	var gy := W.top_y(gx, gz) + 1
-	cmd("fill %d %d %d %d %d %d stone" % [gx - 14, gy - 1, gz - 14, gx + 14, gy - 1, gz + 14]) # a level clearing, also in a forest
-	cmd("fill %d %d %d %d %d %d air" % [gx - 14, gy, gz - 14, gx + 14, gy + 20, gz + 14])
+	cmd("fill %d %d %d %d %d %d stone" % [gx - 14, gy - 1, gz - 14, gx + 14, gy - 1, gz + 14]) # a level clearing, also in a forest or between steep hills
+	for h in range(gy, gy + 60, 20): cmd("fill %d %d %d %d %d %d air" % [gx - 14, h, gz - 14, gx + 14, h + 19, gz + 14])
 	cmd("tp %d %d %d" % [gx, gy, gz])
 	await rest(0.5)
 	await hold("crafting_table")
@@ -390,7 +400,7 @@ func play() -> void:
 	cmd("tp %d 130 %d" % [int(P.pos[0]) + 200, int(P.pos[2])])
 	await rest(0.6)
 	Net.act("nation", ["claim"])
-	ok("claimed land", await wait(func(): return got.has("claim"), 3), str(chat.slice(-1)))
+	ok("claimed land", await wait(func(): return got.has("land"), 3), str(chat.slice(-1)))
 	cmd("setblock ~0 ~5 ~0 water")
 	await rest(1.5)
 	ok("water flows", edits.size() > 40)
@@ -403,7 +413,7 @@ func play() -> void:
 	print(chat[-1])
 
 func second_visit() -> void:
-	ok("remembers me", got.welcome.nations.size() == 1 and got.welcome.claims.size() >= 1 and got.welcome.ships.size() == 1, "%d nations, %d claims, %d ships" % [got.welcome.nations.size(), got.welcome.claims.size(), got.welcome.ships.size()])
+	ok("remembers me", got.welcome.nations.size() == 1 and got.welcome.land.land.size() >= 1 and got.welcome.ships.size() == 1, "%d nations, %d worlds with land, %d ships" % [got.welcome.nations.size(), got.welcome.land.land.size(), got.welcome.ships.size()])
 	ok("bag is saved", await wait(func(): return count("iron_ingot") > 5, 3))
 	var glass := false
 	P.b = got.welcome.b; P.pos = got.welcome.pos; P.seq = got.welcome.seq

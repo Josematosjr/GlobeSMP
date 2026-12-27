@@ -17,15 +17,19 @@ const COVERS := {
 	"helmet": ["hair_top", "hair_hang", "hat", "face", "ears", "ear_gear", "collar", "beard"],
 	"hat": ["hair_top", "hat"],
 	"suit": ["neck", "collar", "chest", "arms", "shoulder", "waist", "coat", "legs", "chain"],
-	"tank": ["back"],
+	"tank": ["back"], "chute": ["back"], "glider": ["back"], "jet": ["back"],
 	"hood": ["hair_top", "hair_hang", "ears", "ear_gear"],
-	"cap": ["hair_top"],
+	"cap": ["hair_top"], "mask": ["beard"], "masked": ["hair_top", "hair_hang", "ears", "ear_gear", "beard"], "mantle": ["collar"],
 	"goggles": [],
 	"shawl": ["collar"],
 	"scarf": ["collar"],
 	"cape": [], "cloak": [], "backpack": ["hair_long"], "tech": ["hair_long"], "bow": ["collar"]}
 
+static var WORN := RaiderFigure.COVERS.merged(BoneFigure.COVERS).merged(DeadFigure.COVERS) ## what creatures with a person's body wear, not items
+
 var far := false ## the light version for people 40 blocks away and more: no small pieces, no soft edges
+const FAR_MOST := 600 ## triangles of the light version, see _lighten()
+var _parts := [] # of the light version: [first index, end, how much of it one sees]
 var bevel := 0.0
 var only_arm := false ## just the right arm, for the first-person view
 var covered := {}
@@ -73,25 +77,32 @@ func setup(look: Dictionary, gear := ["", "", ""], layers := true) -> Figure:
 		Vector3(0, d.chin + d.head * 0.45, d.head * 0.42), Vector3(0, d.chin - 1.5, d.head * 0.6)]
 	covered.clear()
 	if layers:
-		for z in COVERS.get({3: "", 4: "hood", 6: "cap", 11: "cap", 12: "cap"}.get(int(o.head), ""), []): covered[z] = true
+		for z in COVERS.get({3: "", 4: "hood", 6: "cap", 11: "cap", 12: "cap", 15: "mask", 16: "mask", 17: "masked", 18: "cap", 19: "cap"}.get(int(o.head), ""), []): covered[z] = true
 		for z in COVERS.get({1: "scarf", 2: "shawl", 7: "bow"}.get(int(o.neck), ""), []): covered[z] = true
-		for z in COVERS.get({3: "backpack", 4: "tech"}.get(int(o.back), ""), []): covered[z] = true
+		for z in COVERS.get({3: "backpack", 4: "tech", 7: "mantle"}.get(int(o.back), ""), []): covered[z] = true
 	for i in 3:
-		for z in COVERS.get(gear_kind(gear[i]), []): covered[z] = true
-	_body()
+		for z in COVERS.get(gear_kind(gear[i]), WORN.get(gear[i], [])): covered[z] = true
+	if not covered.has("body") and not (far and RaiderFigure.COVERS.has(gear[1])): _body() # armour hides all of it
 	if layers:
 		_hair()
 		_face_gear()
 		_clothes()
 		_accessories()
 	_gear(gear)
+	for id in gear:
+		RaiderFigure.draw(self, id)
+		BoneFigure.draw(self, id)
+		DeadFigure.draw(self, id)
+	if far: _lighten()
 	return self
 
 ## Gear is universal: any wearable item becomes one of these shapes.
 static func gear_kind(id: String) -> String:
 	if id == "": return ""
+	if WORN.has(id): return id
 	var it: Dictionary = Data.item(id)
 	if id.contains("hat"): return "hat"
+	if it.has("gear"): return it.gear
 	return {"helmet": "helmet", "suit": "suit", "tank": "tank"}.get(it.get("icon", ""), "")
 
 # ------------------------------------------------------------------ the mesh
@@ -139,6 +150,7 @@ func tube(rings: Array, faces: Array, col: Color, xf := Transform3D.IDENTITY, be
 	if zone != "" and covered.has(zone): return
 	if only_arm and rings[0][5] != ARM_R and rings[0][5] != FORE_R: return
 	var last := rings.size() - 1
+	var first := _i.size()
 	if far and zone != "":
 		var s := [rings[0][1] * 2.0, rings[0][2] * 2.0, absf(rings[0][0] - rings[last][0])]
 		s.sort()
@@ -229,6 +241,18 @@ func tube(rings: Array, faces: Array, col: Color, xf := Transform3D.IDENTITY, be
 			_vert(xf * pts[k][j][1], ns[j], ts[j], ub, edge, r)
 			if e == 0: _i.append(c0); _i.append(c1); _i.append(c1 + 1)
 			else: _i.append(c0); _i.append(c1 + 1); _i.append(c1)
+	if far:
+		var s := [rings[0][1] * 2.0, rings[0][2] * 2.0, span]
+		s.sort()
+		_parts.append([first, _i.size(), s[1] * s[2] * (20.0 if col.b > 0.5 else 1.0)]) # what glows is seen from afar
+
+## The light version keeps its biggest pieces, as many as fit.
+func _lighten() -> void:
+	if _i.size() <= FAR_MOST * 3: return
+	_parts.sort_custom(func(a, b): return a[2] > b[2])
+	var out := PackedInt32Array()
+	for q in _parts: if out.size() + q[1] - q[0] <= FAR_MOST * 3: out.append_array(_i.slice(q[0], q[1]))
+	_i = out
 
 static func shine(patch: String) -> Color:
 	var s: Array = SHINE.get(patch, [0.0, 0.12, 0.0])
@@ -630,8 +654,45 @@ func _face_gear() -> void:
 				if o.head == 10: hb(Vector3(2.1 * k, 5.15, -4.65), Vector3(3.6, 0.5, 0.5), "hat", Vector3.ZERO, HEAD, 1.0, 0.0)
 				hb(Vector3(4.35 * k, 4.7, -1.9), Vector3(0.35, 0.5, 5.4), "hat", Vector3.ZERO, HEAD, 1.0, 0.0)
 			hb(Vector3(0, 4.4, -4.65), Vector3(1.0, 0.45, 0.4), "hat", Vector3.ZERO, HEAD, 1.0, 0.0)
+		15: # carved out of bone
+			hb(Vector3(0, 4.6, -4.75), Vector3(8.8, 7.2, 1.1), "white", Vector3.ZERO, HEAD, 0.72, 0.6)
+			for k in [-1, 1]:
+				hb(Vector3(2.0 * k, 4.9, -5.3), Vector3(2.3, 2.0, 0.4), "dark", Vector3(0, 0, 0.22 * k), HEAD, 0.8, 0.3)
+				hb(Vector3(2.1 * k, 6.6, -5.35), Vector3(3.4, 1.0, 0.7), "white", Vector3(0, 0, 0.2 * k))
+				hb(Vector3(3.6 * k, 8.8, -4.9), Vector3(1.1, 3.0, 1.0), "white", Vector3(0, 0, -0.35 * k), HEAD, 1.6, 0.2)
+				hb(Vector3(4.4 * k, 5.0, -1.8), Vector3(0.4, 0.9, 5.6), "leather")
+				hb(Vector3(0.45 * k, 3.4, -5.35), Vector3(0.5, 1.0, 0.3), "dark", Vector3(0, 0, -0.2 * k), HEAD, 1.4, 0.0)
+			for x in 5: hb(Vector3((x - 2) * 1.1, 1.3, -5.35), Vector3(0.8, 1.5, 0.4), "shirt", Vector3.ZERO, HEAD, 0.8, 0.15)
+		16: # smooth and dark, two bright slits
+			hb(Vector3(0, 4.2, -4.8), Vector3(9.0, 8.8, 1.2), "hat", Vector3.ZERO, HEAD, 0.86, 0.8)
+			for k in [-1, 1]:
+				hb(Vector3(2.0 * k, 4.7, -5.45), Vector3(2.6, 0.7, 0.25), "blue", Vector3(0, 0, 0.16 * k), HEAD, 1.0, 0.1)
+				hb(Vector3(4.6 * k, 4.4, -2.6), Vector3(0.9, 7.6, 4.4), "hat", Vector3.ZERO, HEAD, 0.9, 0.3)
+			hb(Vector3(0, 2.0, -5.5), Vector3(0.6, 4.2, 0.3), "hat2", Vector3.ZERO, HEAD, 0.6, 0.1)
 	zone = "hat"
 	match int(o.head):
+		17: # a hood with a cloth over mouth and nose
+			hb(Vector3(0, 9.0, 0.4), Vector3(10.4, 1.5, 9.8), "hat")
+			for k in [-1, 1]:
+				hb(Vector3(4.9 * k, 4.3, 0.4), Vector3(1.4, 9.0, 9.8), "hat", Vector3(0, 0, 0.03 * k))
+				hb(Vector3(3.2 * k, -0.3, -2.4), Vector3(4.4, 1.6, 5.4), "hat", Vector3(0, 0, 0.35 * k))
+			hb(Vector3(0, 8.5, -5.0), Vector3(9.4, 1.5, 1.0), "hat", Vector3(-0.2, 0, 0))
+			hb(Vector3(0, 4.3, 4.9), Vector3(9.4, 9.6, 1.5), "hat")
+			hb(Vector3(0, 7.6, 5.9), Vector3(5.4, 3.0, 1.4), "hat", Vector3(0.3, 0, 0))
+			hb(Vector3(0, 1.7, -4.7), Vector3(8.8, 4.0, 1.0), "hat2", Vector3.ZERO, HEAD, 0.9, 0.4)
+			hb(Vector3(0, 3.7, -4.9), Vector3(8.8, 0.6, 0.9), "hat")
+		18: # fur all around, flaps over the ears
+			hb(Vector3(0, 9.4, 0.2), Vector3(9.4, 2.8, 9.4), "hat", Vector3.ZERO, HEAD, 1.08, 0.8)
+			hb(Vector3(0, 8.0, -4.9), Vector3(10.0, 2.8, 1.5), "shirt", Vector3(-0.1, 0, 0), HEAD, 1.0, 0.7)
+			hb(Vector3(0, 7.8, 5.1), Vector3(10.0, 2.6, 1.4), "shirt", Vector3.ZERO, HEAD, 1.0, 0.7)
+			for k in [-1, 1]:
+				hb(Vector3(5.1 * k, 7.8, 0.1), Vector3(1.4, 2.6, 9.6), "shirt", Vector3.ZERO, HEAD, 1.0, 0.7)
+				hb(Vector3(5.2 * k, 4.4, 0.8), Vector3(1.0, 5.2, 4.4), "shirt", Vector3(0, 0, 0.05 * k), HEAD, 0.8, 0.5)
+		19: # a peaked cap with the crest of the nation
+			hb(Vector3(0, 7.9, 0.2), Vector3(9.5, 1.7, 9.5), "hat2")
+			hb(Vector3(0, 9.6, -0.1), Vector3(11.4, 1.9, 11.2), "hat", Vector3(0.1, 0, 0), HEAD, 0.86, 0.7)
+			hb(Vector3(0, 7.2, -5.7), Vector3(7.8, 0.5, 3.0), "dark", Vector3(-0.28, 0, 0), HEAD, 1.0, 0.25)
+			if o.crest: plate(_hp(Vector3(0, 9.2, -5.6)), Vector3(3.0, 3.0, 0.5) * (d.head / 8.0), "emblem", HEAD, Vector3(0.1, 0, 0))
 		4: # hood, open at the face
 			hb(Vector3(0, 9.0, 0.4), Vector3(10.4, 1.5, 9.8), "back")
 			for k in [-1, 1]:
@@ -944,7 +1005,92 @@ func _clothes() -> void:
 			sleeves(0.28, 0.6, 0.35, "c1")
 			sleeves(0.56, 0.84, 0.55, "c2", 0.0, 0.6)
 			sleeves(0.8, 0.87, 1.2, "gold")
+		19: # uniform of a nation
+			_coat("c1", "c3", 4.4, 0.5, 0.1)
+			_collar("c1", 1.9, "c3")
+			_pads("c1", "c3")
+			_belt("leather", "gold")
+			zone = "arms"
+			sleeves(-0.03, 0.8, 0.35, "c1")
+			sleeves(0.7, 0.8, 0.55, "c3")
+			zone = "chest"
+			for k in [-1, 1]: for i in 3: box(Vector3(d.sh * 0.2 * k, ty(0.8 - i * 0.2), -d.td * 0.5 - 1.0 - d.bust * 0.5), Vector3(0.8, 0.8, 0.4), "gold", TORSO, Vector3.ZERO, 1.0, 0.2)
+			_badge(0.31, 0.84, 2.3)
+			_boots("dark", 0.68, 0.36)
+		20: # the same colours for every day
+			_coat("c1", "c3", 0.0, 2.4, 0.2)
+			_collar("c3", 1.0, "c1")
+			zone = "arms"
+			sleeves(-0.03, 0.78, 0.4, "c1", 0.0, 0.15)
+			sleeves(0.74, 0.82, 0.5, "c3")
+			sleeves(0.3, 0.36, 0.5, "c3")
+			zone = "chest"
+			shell(0.13, 0.22, 0.62, "c3")
+			if o.crest and o.back == 0: plate(Vector3(0, ty(0.62), d.td * 0.5 + 1.0 + d.bust * 0.5), Vector3(5.2, 5.2, 0.4), "emblem", TORSO)
+			_badge(0.3, 0.72, 2.2)
+			_boots("dark", 0.82, 0.25)
+		21: # long coat with fur at every edge
+			_coat("c1", "c3", 8.8, 1.2, 0.1)
+			_belt("leather", "metal")
+			zone = "arms"
+			sleeves(-0.03, 0.76, 0.5, "c1", 0.0, 0.2)
+			sleeves(0.72, 0.84, 1.1, "c3")
+			_fur("c3")
+			_boots("leather", 0.7, 0.45)
+		22: # night with stars on it
+			_robe("c1", "c3", 10.6)
+			_coat("c1", "c3", 0.0, 2.0, 0.1)
+			_collar("c1", 1.8, "c3")
+			zone = "waist"
+			shell(0.14, 0.24, 0.55, "c2")
+			zone = "arms"
+			sleeves(-0.03, 0.5, 0.4, "c1")
+			sleeves(0.46, 0.82, 0.6, "c1", 0.0, 1.1)
+			sleeves(0.79, 0.85, 1.75, "c3")
+		23: # against sand and sun
+			_coat("c1", "c2", 11.4, 3.2, 0.06)
+			_collar("c1", 2.2, "c2")
+			_belt("leather", "gold")
+			zone = "arms"
+			sleeves(-0.03, 0.78, 0.4, "c1", 0.0, 0.3)
+			sleeves(0.72, 0.8, 0.8, "c2")
+			sleeves(-0.05, 0.2, 0.85, "c1", 0.0, 0.7)
+			zone = "chest"
+			box(Vector3(0, d.shoulder - 1.5, d.td * 0.5 + 0.9), Vector3(d.sh + 1.4, 4.0, 0.7), "c1", TORSO, Vector3(-0.12, 0, 0), 1.08)
+			_boots("leather", 0.7, 0.4)
+		24: # every patch from another coat
+			_coat("c1", "c2", 7.6, 2.2, 0.1)
+			_collar("c2", 1.3, "c3")
+			zone = "arms"
+			sleeves(-0.03, 0.8, 0.42, "c1", 0.0, 0.2)
+			sleeves(0.74, 0.82, 0.6, "c2")
+			_belt("leather", "gold")
+			_boots("leather", 0.78, 0.35)
+		25: # for wind and spray, buttoned up
+			_coat("c1", "c1", 7.0, 0.3, 0.08)
+			_collar("c2", 1.7, "c1")
+			zone = "arms"
+			sleeves(-0.03, 0.8, 0.5, "c1", 0.0, 0.25)
+			sleeves(0.72, 0.76, 0.85, "c2")
+			zone = "chest"
+			for i in 4: box(Vector3(0, ty(0.82 - i * 0.2), -d.td * 0.5 - 1.0 - d.bust * 0.5), Vector3(2.6, 0.7, 0.4), "leather", TORSO, Vector3.ZERO, 1.0, 0.15)
+			_boots("c2", 0.6, 0.6)
+	if o.emblem == 4 and o.crest and int(o.outfit) not in Look.NATION.outfit: _badge(0.27, 0.76, 2.2)
 	zone = ""
+
+## The crest on the left side of the chest.
+func _badge(x: float, y: float, side: float) -> void:
+	zone = "chest"
+	if o.crest: plate(Vector3(-d.sh * x, ty(y), -d.td * 0.5 - 1.05 - d.bust * 0.6), Vector3(side, side, 0.4), "emblem", TORSO)
+
+## Thick fur around neck and shoulders.
+func _fur(patch: String) -> void:
+	zone = "neck"
+	var h: float = d.head * 0.5
+	box(Vector3(0, d.shoulder + 0.5, d.td * 0.5 + 0.5), Vector3(h * 2.3, 2.6, 1.8), patch, TORSO, Vector3(-0.15, 0, 0), 1.1, 0.8)
+	for k in [-1, 1]:
+		box(Vector3(h * 1.0 * k, d.shoulder + 0.3, 0.1), Vector3(1.9, 2.4, d.td + 1.8), patch, TORSO, Vector3(0, 0, -0.2 * k), 1.1, 0.8)
+		box(Vector3(h * 0.6 * k, d.shoulder - 1.6, -d.td * 0.5 - 1.0 - d.bust * 0.3), Vector3(2.2, 4.4, 1.2), patch, TORSO, Vector3(0, 0, 0.25 * k), 0.8, 0.6)
 
 # ------------------------------------------------------------------ accessories
 func _accessories() -> void:
@@ -1015,6 +1161,13 @@ func _accessories() -> void:
 	var z: float = d.td * 0.5 + 0.9
 	match int(o.back):
 		1: _cape(sh * 2 + 1.2, d.ll * 0.62 + d.th, 1.12)
+		6:
+			_cape(sh * 2 + 1.8, d.ll * 0.7 + d.th, 1.15)
+			for k in [-1, 1]: box(Vector3(sh * 0.62 * k, y - 0.5, -d.td * 0.5 - 0.9), Vector3(1.6, 1.6, 0.6), "gold", TORSO, Vector3(0, 0, 0.785), 1.0, 0.2)
+		7:
+			_cape(sh * 2 + 2.4, d.ll * 0.5 + d.th, 1.2)
+			for k in [-1, 1]: box(Vector3((sh + 0.5) * k, y - 0.6, 0.2), Vector3(3.6, 2.6, d.td + 3.0), "shirt", TORSO, Vector3(0, 0, -0.14 * k), 1.1, 0.9)
+			_fur("shirt")
 		2:
 			_cape(sh * 2 + 3.2, d.ll * 0.86 + d.th, 1.25)
 			for k in [-1, 1]:
@@ -1107,6 +1260,7 @@ func _gear(gear: Array) -> void:
 		for i in 2: box(Vector3(0.7 + i * 1.1, ty(0.62), z - 0.65), Vector3(0.7, 0.7, 0.3), "orange" if i else "metal", TORSO, Vector3.ZERO, 1.0, 0.1)
 		box(Vector3(0, ty(0.5), z - 0.65), Vector3(3.8, 0.6, 0.3), "dark", TORSO, Vector3.ZERO, 1.0, 0.1)
 		for k in [-1, 1]: box(Vector3((rest[ARM_R].x + d.aw * 0.5 + 0.9) * k, d.shoulder - d.al * 0.16, 0), Vector3(0.4, 1.8, 2.0), "orange", ARM_R if k > 0 else ARM_L, Vector3.ZERO, 1.0, 0.12)
+	_pack(gear_kind(gear[2]))
 	if gear_kind(gear[2]) == "tank":
 		var z: float = d.td * 0.5 + 2.4
 		var y: float = d.shoulder - 4.6
@@ -1117,6 +1271,37 @@ func _gear(gear: Array) -> void:
 			box(Vector3(1.75 * k, y + 4.8, z + 0.7), Vector3(1.2, 1.2, 1.2), "metal", TORSO)
 			box(Vector3(d.sh * 0.34 * k, ty(0.62), -d.td * 0.5 - 0.95), Vector3(1.1, d.th * 0.78, 0.5), "dark", TORSO)
 		box(Vector3(0, y + 5.3, z + 0.7), Vector3(4.4, 0.6, 0.7), "metal", TORSO)
+
+## Parachute, glider and jetpack as they are carried. Open they are drawn by gear_view.gd.
+func _pack(kind: String) -> void:
+	if kind not in ["chute", "glider", "jet"]: return
+	var z: float = d.td * 0.5 + 1.0
+	var y: float = d.shoulder - 5.0
+	for k in [-1, 1]: box(Vector3(d.sh * 0.32 * k, ty(0.6), -d.td * 0.5 - 0.95), Vector3(1.2, d.th * 0.8, 0.5), "dark", TORSO)
+	match kind:
+		"chute":
+			box(Vector3(0, y, z + 1.0), Vector3(6.6, 8.2, 3.0), "orange", TORSO, Vector3.ZERO, 0.92, 0.9)
+			box(Vector3(0, y + 1.4, z + 2.5), Vector3(4.6, 3.4, 0.6), "white", TORSO, Vector3.ZERO, 1.0, 0.3)
+			for q in [2.9, -2.7]: box(Vector3(0, y + q, z + 1.1), Vector3(6.9, 0.8, 3.3), "dark", TORSO)
+			box(Vector3(0, y - 1.6, z + 2.7), Vector3(1.6, 1.0, 0.6), "metal", TORSO)
+		"glider": # both wings folded along the back, tips up
+			box(Vector3(0, y, z + 0.4), Vector3(6.6, 9.0, 1.8), "dark", TORSO)
+			box(Vector3(0, y - 1.0, z + 2.2), Vector3(1.5, 9.4, 1.5), "metal", TORSO)
+			for k in [-1, 1]:
+				var lean := Vector3(0, 0, -0.24 * k)
+				box(Vector3(2.7 * k, y + 1.0, z + 1.8), Vector3(3.3, 13.0, 1.1), "white", TORSO, lean, 0.7)
+				box(Vector3(4.5 * k, y + 8.3, z + 1.8), Vector3(2.6, 3.4, 1.3), "orange", TORSO, lean, 0.7)
+				box(Vector3(2.35 * k, y - 0.6, z + 1.9), Vector3(3.7, 1.3, 1.3), "orange", TORSO, lean)
+				box(Vector3(1.5 * k, y - 4.4, z + 1.9), Vector3(3.3, 1.6, 1.4), "dark", TORSO, lean)
+		"jet":
+			box(Vector3(0, y + 0.6, z + 0.2), Vector3(5.6, 7.6, 1.6), "dark", TORSO)
+			for k in [-1, 1]:
+				box(Vector3(2.5 * k, y + 0.8, z + 1.9), Vector3(3.9, 8.0, 3.9), "white", TORSO, Vector3.ZERO, 1.0, 0.9)
+				box(Vector3(2.5 * k, y + 5.3, z + 1.9), Vector3(2.7, 1.4, 2.7), "grey", TORSO, Vector3.ZERO, 1.3, 0.9)
+				box(Vector3(2.5 * k, y + 2.1, z + 1.9), Vector3(4.2, 1.0, 4.2), "orange", TORSO, Vector3.ZERO, 1.0, 0.7)
+				box(Vector3(2.5 * k, y - 0.6, z + 3.95), Vector3(1.6, 2.8, 0.4), "blue", TORSO, Vector3.ZERO, 1.0, 0.1)
+				box(Vector3(2.5 * k, y - 4.0, z + 1.9), Vector3(2.4, 2.0, 2.4), "grey", TORSO, Vector3.ZERO, 1.25, 0.5)
+			box(Vector3(0, y + 3.6, z + 1.6), Vector3(2.2, 1.6, 1.6), "blue", TORSO)
 
 ## The see-through part of a helmet, drawn only for people who wear one.
 func glass() -> ArrayMesh:

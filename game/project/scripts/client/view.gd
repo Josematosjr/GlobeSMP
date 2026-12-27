@@ -4,6 +4,7 @@ extends Node3D
 ## placed relative to a moving origin, so 315,000-block planets and the space between them stay precise.
 
 const FAR_CLAMP := 150000.0
+const BELT_SEEN := 120000.0 ## how far away the rocks of an asteroid belt show
 var cam := Camera3D.new()
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
@@ -21,11 +22,15 @@ const LOOM := 0.17 ## half the angle (radians) a world in the sky is made to fil
 var globes := {}
 var clouds := MeshInstance3D.new()
 var cloud_mat := ShaderMaterial.new()
+var sea_mat := ShaderMaterial.new() ## for worlds whose clouds lie below, see cloudsea.gdshader
+var soft := Vector3.ZERO ## the shade of this hour
+var scene := {} ## a game on a stage may stand under the sky of a planet: {planet, up: how high the sun is in the sky's colours, sun: where the light comes from}. {}: space
 var station_proxy: StationView
 var near_r := 0.0
 var most := 0 ## triangles of real blocks before the simpler far land takes over, 0: no limit
 var near_gap := 0 ## every column nearer than this, in columns squared, is made of real blocks
 var underwater := false
+var aboard := false ## the eyes are in the room of a ship
 var sea_now := "" ## the water colour of the planet we are on
 var old_gpu := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var day := 1.0 ## 0 night to 1 day
@@ -51,6 +56,7 @@ var cave_col := Color(0.1, 0.05, 0.03) ## of the air in there
 var _cave_to := 0.0
 var _cave_col := cave_col
 var open_sky := true ## no roof overhead
+var indoors := Indoors.new() ## in a house or a cave: weather stays outside
 var _weather_to := Weather.NONE
 var _weather_old := 0.0
 var motes := Motes.new()
@@ -58,6 +64,8 @@ var storms := Storms.new()
 var plumes := Plumes.new()
 var gusts := Gusts.new()
 var bits := Bits.new()
+var sky_falls := SkyFalls.new()
+var sky_life := SkyLife.new()
 var flecks := Flecks.new() ## leaves, rings on water, bubbles, footprints, sparks
 var _shore: ImageTexture ## how near the land is, for foam
 var _shore_at := Vector2i(1 << 30, 0)
@@ -105,6 +113,7 @@ func _ready() -> void:
 	Models.send()
 	apply({"view": radius, "shadows": true, "clouds": true, "simple": false, "bloom": false, "lowtex": false}, detail)
 	cloud_mat.shader = preload("res://shaders/clouds.gdshader")
+	sea_mat.shader = preload("res://shaders/cloudsea.gdshader")
 	clouds.mesh = disc()
 	clouds.custom_aabb = AABB(Vector3(-2, -9000, -2), Vector3(4, 18000, 4))
 	pictures = Air.pictures()
@@ -124,6 +133,8 @@ func _ready() -> void:
 	add_child(motes)
 	add_child(storms)
 	add_child(plumes)
+	add_child(sky_falls)
+	add_child(sky_life)
 	add_child(gusts)
 	bits.view = self
 	add_child(bits)
@@ -233,7 +244,7 @@ var globe_meshes := []
 func _make_globes() -> void:
 	for g in GLOBES: globe_meshes.append(globe_mesh(g[1]))
 	for p in Data.planets:
-		if p.kind == "station": continue
+		if Space.flat(p): continue
 		var root := Node3D.new()
 		var m := MeshInstance3D.new()
 		m.mesh = globe_meshes[0]
@@ -241,6 +252,7 @@ func _make_globes() -> void:
 		mt.shader = preload("res://shaders/globe.gdshader")
 		mt.set_shader_parameter("glow", Color(Air.MOODS[p.id].hor[4]))
 		mt.set_shader_parameter("haze", 1.0 if p.breathable else 0.15)
+		mt.set_shader_parameter("cloudy", 1.0 if p.get("floating", false) else 0.0)
 		m.material_override = mt
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(m)
@@ -392,6 +404,7 @@ func render(dt: float, eye: Vector3) -> void:
 	var pl: Dictionary = Data.planets[body] if body >= 0 else {}
 	var space := body < 0
 	var station: bool = not space and pl.kind == "station"
+	var belt: bool = not space and pl.kind == "belt"
 	cam.near = 0.15 if space else 0.06 # finer depth far away
 	var show := ""
 	bend_t = 0.0
@@ -414,14 +427,14 @@ func render(dt: float, eye: Vector3) -> void:
 		show = pl.id
 		bend_t = Space.bend_amount(pl, eye.y)
 		if not station:
-			var f := Space.lat(pl, oz + eye.z)
+			var f := Space.lat(pl, oz + eye.z) if not belt else 0.0
 			_ground_lights(pl, ox + eye.x, oz + eye.z)
 			_bend(here(), Vector4(pl.radius, sin(f), cos(f), bend_t), eye, Transform3D(Basis(), Vector3(eye.x, 0, eye.z)))
 		var near := eye.y < 620.0
 		here().poll()
 		here().set_most(most)
 		here().set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
-		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000), near, 2500)
+		near_r = here().update_view(eye, near_radius(), clampf(detail.far + maxf(0, alt) * 5.0, detail.far, 30000) if not belt else 12000.0, near, 2500)
 		if not near: near_r = 0.0
 		near_gap = here().near_columns() if near else 0
 	else:
@@ -430,21 +443,23 @@ func render(dt: float, eye: Vector3) -> void:
 		for q in Data.planets:
 			if q.kind == "station": continue
 			var d := Space.altitude(q, eye_space)
+			if q.kind == "belt": d = d * 32000.0 / BELT_SEEN if d > 0.0 else d
 			if d < bd: bd = d; p = q
 		if bd < 32000.0:
+			belt = p.kind == "belt"
 			show = p.id
 			var fl := Space.to_flat(p, eye_space, time)
 			var w := core(p.id)
 			var fx := int(floor(fl[0])); var fz := int(floor(fl[2]))
 			w.set_origin(fx, fz)
 			var an := Vector3(fl[0] - fx, fl[1], fl[2] - fz)
-			var f := Space.lat(p, fl[2])
+			var f := Space.lat(p, fl[2]) if not belt else 0.0
 			var foot := Space.to_space(p, fl[0], 0.0, fl[2], time)
 			_ground_lights(p, fl[0], fl[2])
-			_bend(w, Vector4(p.radius, sin(f), cos(f), 1.0), an, Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so)))
+			_bend(w, Vector4(p.radius, sin(f), cos(f), 0.0 if belt else 1.0), an, Transform3D(Space.basis(p, fl[0], fl[2], time), Space.diff(foot, so)))
 			w.set_camera(cam.get_frustum(), detail.lod, detail.deep, detail.fine)
 			w.poll()
-			w.update_view(an, radius, 30000.0, false, 2500)
+			w.update_view(an, radius, 30000.0 if not belt else BELT_SEEN * 1.1, false, 2500)
 			near_r = 0.0
 		near_gap = 0
 	if show != active:
@@ -460,7 +475,7 @@ func render(dt: float, eye: Vector3) -> void:
 	rs.global_shader_parameter_set("g_time", fposmod(clock, 3600.0))
 	# round planets. From the ground small ones look up to twice as large, as the moon does near the horizon; the higher you
 	# fly, the closer they come to their true size
-	var on_ground := 0.0 if space or station else 1.0 - smoothstep(900.0, 5200.0, eye.y)
+	var on_ground := 0.0 if space or station or belt else 1.0 - smoothstep(900.0, 5200.0, eye.y)
 	var seen := [] ## [how large, direction, id] for the glow around them
 	for id in globes:
 		var g: Dictionary = globes[id]
@@ -488,7 +503,12 @@ func render(dt: float, eye: Vector3) -> void:
 		if g.shell: g.shell.set_shader_parameter("sun", sun_dir)
 	var srel := Space.diff(Space.POS.meridian, eye_space)
 	station_proxy.follow(self, station, to_local.basis * srel, dt)
-	_light(pl, space, station, sun_dir, eye, dt)
+	if station and scene:
+		for id in globes: globes[id].node.visible = false
+		seen.clear()
+		_light(scene.planet, false, false, Vector3(scene.sun.x, scene.up, scene.sun.z).normalized(), Vector3(eye.x, 180.0, eye.z), dt)
+	else: _light(pl, space or belt, station, sun_dir, eye, dt)
+	StationView.open_air(soft if station and scene else Vector3.ZERO)
 	_halos(seen, sun_dir, on_ground)
 
 ## The glow around the largest worlds in the sky: as bright as the part of them that is lit, and only while the sky is dark.
@@ -508,8 +528,8 @@ func _halos(seen: Array, sun_dir: Vector3, ground: float) -> void:
 
 ## Where distant land finds its lights: the place of the view on the planet's picture.
 func _ground_lights(p: Dictionary, x: float, z: float) -> void:
-	var g: Dictionary = globes[p.id]
-	mats[3].set_shader_parameter("lights", g.lights)
+	mats[3].set_shader_parameter("lights", globes[p.id].lights if globes.has(p.id) else null)
+	mats[3].set_shader_parameter("steep", 1.0 if p.kind == "belt" else 0.0)
 	for i in [0, 3]: mats[i].set_shader_parameter("here", Vector4(x / p.width, z / p.depth, 1.0 / p.width, 1.0 / p.depth))
 ## How distant land curves, told to the shaders and to the code that skips what is out of view.
 func _bend(w: GlobeWorld, b: Vector4, at: Vector3, out: Transform3D) -> void:
@@ -525,6 +545,7 @@ func vista_set(o: Dictionary) -> void:
 	wish.wind = 0.35
 	for k in o: if wish.has(k) or k == "aurora": wish[k] = float(o[k])
 	wet = wish.rain
+	sky_life.posed = o
 	if o.has("strike"): # lightning that many blocks ahead of a camera looking north
 		storms.strike(self, [ox + cam.position.x + 60.0, oz + cam.position.z - float(o.strike), time], cam.position)
 
@@ -537,17 +558,18 @@ func _weather(pl: Dictionary, outer: bool, eye: Vector3, dt: float) -> void:
 		_weather_old = 0.5
 		var x := int(ox + eye.x)
 		var z := int(oz + eye.z)
-		biome = "" if outer else Data.biome_info(pl.id, here().biome(x, z)).get("id", "")
+		biome = "" if outer else Data.biome_info(pl.id, here().biome_at(x, z, eye.y)).get("id", "")
 		open_sky = outer or here().sky_open(x, int(eye.y), z)
-		_cave_to = 1.0 if not open_sky and not underwater and eye.y < here().height(x, z) - 4.0 else 0.0
+		_cave_to = 1.0 if not open_sky and not underwater and eye.y < here().height_at(x, z, eye.y) - 4.0 else 0.0
 		if _cave_to > 0.0: _cave_col = _cave_colour(pl, here().cave_at(x, int(eye.y), z))
 		_weather_to = Weather.NONE if outer else Weather.at(pl, biome, ox + eye.x, eye.y, oz + eye.z, time, forced)
+	indoors.look(self, eye, outer, _cave_to, dt)
 	var to: Array = Air.land(biome)
 	var step := 1.0 if wish else minf(1.0, dt * 0.5)
 	if to[2] == 0.0: to[0] = land[0]; to[1] = land[1]
 	elif land[2] < 0.01: land[0] = to[0]; land[1] = to[1]
 	for i in 4: land[i] = lerp(land[i], to[i], step)
-	cave = lerpf(cave, _cave_to, step if wish else minf(1.0, dt * 1.6))
+	cave = lerpf(cave, _cave_to * (1.0 - indoors.home), step if wish else minf(1.0, dt * 1.6))
 	cave_col = cave_col.lerp(_cave_col, step)
 	if wish: _weather_to = wish if not outer else Weather.NONE
 	for k in Weather.NONE: weather[k] = _weather_to[k] if wish else move_toward(weather[k], _weather_to[k], dt * 0.12)
@@ -556,7 +578,7 @@ func _weather(pl: Dictionary, outer: bool, eye: Vector3, dt: float) -> void:
 
 ## The air of a cave takes the colour of what grows there. Plain rock has the warm brown of its world.
 func _cave_colour(pl: Dictionary, block: int) -> Color:
-	var plain := {"earth": "#a06a44", "oruna": "#8a5cc0", "luna": "#5c6ca8", "ashka": "#d0502c", "mirel": "#4c94d8"}
+	var plain := {"earth": "#a06a44", "oruna": "#8a5cc0", "luna": "#5c6ca8", "ashka": "#d0502c", "mirel": "#4c94d8", "aeris": "#8a78c0"}
 	var c := Color(plain.get(pl.id, "#a06a44"))
 	if block > 0:
 		var b := Color(Data.blocks[block].color)
@@ -576,10 +598,13 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var air := 0.0 if outer else 1.0 - vac
 	var up := sd.y
 	var covered: bool = not outer and pictures.has(pl.id)
+	covered = covered and not pl.get("floating", false)
 	cloud_mat.set_shader_parameter("weather", pictures[pl.id if covered else "puffs"])
 	cloud_mat.set_shader_parameter("here", Vector4(fposmod((ox + eye.x) / float(pl.width), 1.0), (oz + eye.z) / float(pl.depth), 1.0 / pl.width, 1.0 / pl.depth) if covered else Vector4())
 	day = 1.0 if outer else smoothstep(-0.12, 0.2, up)
-	var m := Air.mood("luna" if outer else pl.id, up)
+	var m := Air.mood("luna", up) if outer else Air.at(pl, up, eye.y)
+	var sunk := 0.0 if outer else Air.sunk(pl, eye.y) # under a sea of clouds
+	var sea_of_clouds: bool = not outer and pl.get("floating", false)
 	var vis := 1.0 if outer else lerpf(smoothstep(-0.05, 0.14, up), 1.0, vac)
 	var moon := vis < 0.02
 	var power: float = 1.3 if outer else lerpf(m.light, 1.4, vac)
@@ -596,14 +621,16 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		m.zen = Color(0.16, 0.6, 0.72) * k
 		m.glow = Color(0.4, 0.95, 1.0)
 		m.shine = 0.25 * k
-	_weather(pl, outer, eye, dt)
+	_weather(pl, outer or not scene.is_empty(), eye, dt)
+	if scene: for k in weather: weather[k] = 0.0 # always a clear evening
 	if not outer and not underwater: Air.tint(m, land, up)
 	storms.follow(self, pl, m, eye, outer, dt)
 	# clouds overhead take the colour out of the light and the sky, but not for somebody above them
 	var under: float = air * (1.0 - smoothstep(300.0, 430.0, eye.y))
-	var gloom: float = clampf(weather.storm * 0.28 + weather.rain * 0.6 + weather.snow * 0.3 + weather.fog * 0.15, 0.0, 0.85) * under
+	if sea_of_clouds: vis = lerpf(vis, 1.0, sunk) # the clouds glow there, day and night
+	var gloom: float = clampf(weather.storm * 0.28 + weather.rain * 0.6 + weather.snow * 0.3 + weather.fog * 0.15, 0.0, 0.85) * under * lerpf(1.0, 0.4, sunk) # it is dark enough below
 	var dusty: float = weather.dust * under
-	env.tonemap_exposure = EXPOSURE * (1.0 - (0.14 * weather.rain + 0.2 * weather.storm) * under)
+	env.tonemap_exposure = EXPOSURE * (1.0 - (0.14 * weather.rain + 0.2 * weather.storm) * under * (1.0 - 0.6 * indoors.home)) # eyes get used to the room
 	if gloom > 0.0 or dusty > 0.0:
 		var grey: Color = m.shade
 		var dull: Color = grey.lerp(Color(1, 1, 1) * grey.get_luminance(), 0.2) * lerpf(0.9, 0.27 - 0.13 * weather.storm, clampf(weather.rain * 1.4, 0.0, 1.0))
@@ -611,30 +638,32 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 		for k in ["zen", "hor", "side", "anti", "white", "under"]: m[k] = (m[k] as Color).lerp(dull, gloom * (0.85 if k == "zen" else 0.7)).lerp(sand, dusty * 0.8)
 		power *= 1.0 - 0.75 * gloom - 0.45 * dusty
 	if storms.flash > 0.0:
-		for k in ["zen", "hor", "side", "anti"]: m[k] = m[k] + Color(0.55, 0.62, 0.8) * storms.flash * under
+		for k in ["zen", "hor", "side", "anti"]: m[k] = m[k] + Color(0.55, 0.62, 0.8) * storms.flash * under * lerpf(1.0, 0.45, sunk)
 	var v3 := func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
 	for k in ["zen", "hor", "side", "anti"]: rs.global_shader_parameter_set("g_" + k, v3.call(m[k]))
 	rs.global_shader_parameter_set("g_glow", Vector4(m.glow.r, m.glow.g, m.glow.b, m.shine * (1.0 - 0.8 * gloom) * (air if not underwater else 1.0)))
 	rs.global_shader_parameter_set("g_sun", sd)
 	rs.global_shader_parameter_set("g_under", (1.0 - 0.7 * gloom) * vis if underwater else 0.0)
-	var thick: float = m.haze * (1.0 + 7.0 * weather.rain + 14.0 * weather.snow + 60.0 * weather.dust + 26.0 * weather.fog + 2.0 * maxf(0.0, weather.ash - 0.45)) / 10000.0
+	var thick: float = m.haze * (1.0 + 7.0 * weather.rain * (1.0 - 0.8 * sunk) + 14.0 * weather.snow + 60.0 * weather.dust + 26.0 * weather.fog + 2.0 * maxf(0.0, weather.ash - 0.45)) / 10000.0
+	if sea_of_clouds: thick += 0.16 * smoothstep(0.0, 0.5, sunk) * smoothstep(1.0, 0.5, sunk) # inside the clouds nobody sees far
+	if sunk > 0.5: thick = maxf(thick, 2.6 / (near_radius() * 32.0)) # nothing is drawn beyond the last blocks there
 	if underwater:
 		rs.global_shader_parameter_set("g_haze", Vector4(0.019, 0.0001, 96.0, 1.0))
 		rs.global_shader_parameter_set("g_mist", Vector4(0, 0.1, 96.0, 0))
 	else:
 		rs.global_shader_parameter_set("g_haze", Vector4(thick * air, 1.0 / float(m.haze_top), 96.0, 0.985))
-		rs.global_shader_parameter_set("g_mist", Vector4((m.mist * 0.0035 + weather.fog * 0.02) * air, 1.0 / (13.0 + 22.0 * weather.fog), 97.0, 0.0))
+		rs.global_shader_parameter_set("g_mist", Vector4((m.mist * 0.0035 + weather.fog * 0.02) * air, 1.0 / (13.0 + 22.0 * weather.fog), 97.0 if not sea_of_clouds else (92.0 if sunk < 0.5 else 30.0), Indoors.CLEAR * indoors.inside))
 	sky_mat.set_shader_parameter("sun", sd)
 	mats[3].set_shader_parameter("sun", sd)
 	sky_mat.set_shader_parameter("air", 1.0 if underwater else air)
 	var starry := 1.0 if outer or not pl.breathable and pl.id == "luna" else maxf(1.0 - smoothstep(-0.2, 0.02, up), vac)
-	var hidden := clampf(gloom * 1.7 + dusty * 1.5, 0.0, 1.0) # clouds and sand cover stars, moons and planets
+	var hidden := clampf(gloom * 1.7 + dusty * 1.5 + sunk, 0.0, 1.0) # clouds and sand cover stars, moons and planets
 	sky_mat.set_shader_parameter("starry", 0.0 if underwater else starry * (1.0 - hidden))
 	sky_mat.set_shader_parameter("cirrus", 0.0 if underwater or outer else m.cirrus * air * (1.0 - gloom) if clouds_on else 0.0)
 	var lights: float = 0.0 if outer or underwater else _aurora(pl, eye) * (1.0 - smoothstep(-0.18, -0.02, up)) * air * (1.0 - gloom)
 	sky_mat.set_shader_parameter("aurora", lights)
 	sky_mat.set_shader_parameter("slices", AURORA[Quality.level])
-	sky_mat.set_shader_parameter("disc_color", Color(1.0, 0.93, 0.78).lerp(m.sun.linear_to_srgb(), 0.5 * air) * (0.0 if underwater else 1.0 - maxf(gloom, dusty * 0.85)))
+	sky_mat.set_shader_parameter("disc_color", Color(1.0, 0.93, 0.78).lerp(m.sun.linear_to_srgb(), 0.5 * air) * (0.0 if underwater else 1.0 - maxf(maxf(gloom, sunk), dusty * 0.85)))
 	sky_mat.set_shader_parameter("stars_basis", to_local.basis.transposed())
 	var veil: Color = (m.zen as Color).lerp(m.hor, 0.3) * air
 	for id in globes:
@@ -656,42 +685,58 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	sun.light_color = (Color(0.56, 0.7, 1.0) if moon else sun_col.linear_to_srgb())
 	sun.light_energy = 0.42 * (1.0 - gloom) * (1.0 - smoothstep(-0.12, -0.04, up)) if moon else power * vis
 	var dir := Vector3(0.35, 0.85, 0.25).normalized() if moon else sd
-	if outer: dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
+	if scene and not outer and body >= 0 and Data.planets[body].kind == "station": dir = scene.sun
+	var by_rocks := 0.0 # the sun stands over a belt a little, so that the ground one lands on is not in the dark
+	if outer:
+		dir = StationView.sunlight(sd, to_local.basis.y, Space.dist(Space.POS.meridian, eye_space))
+		if active != "" and Space.planet(active).kind == "belt": by_rocks = smoothstep(12000.0, 3000.0, Space.dist(Space.POS[active], eye_space))
+		if by_rocks > 0.0:
+			dir = (sd + to_local.basis.y * 0.62 * by_rocks).normalized()
+			mats[3].set_shader_parameter("sun", dir)
 	if absf(dir.y) > 0.999: dir = Vector3(0.05, dir.y, 0).normalized()
 	sun.transform.basis = Basis.looking_at(-dir, Vector3.UP)
-	sun.shadow_enabled = shadows and (vis > 0.02 or up < -0.06) and not space and gloom < 0.7
+	sun.shadow_enabled = shadows and (vis > 0.02 or up < -0.06) and body >= 0 and gloom < 0.7 and sunk < 0.5
 	if old_gpu: # see screen.gdshaderinc
 		var full := sun.light_color.srgb_to_linear() * sun.light_energy
 		rs.global_shader_parameter_set("g_screen", Vector4(full.r, full.g, full.b, 1.0 if sun.shadow_enabled else 0.0))
 		if sun.shadow_enabled: sun.light_energy *= 0.62 # added on top in screen colours it looks brighter, for everything else that stands in the sun
 	var amb: Vector3 = v3.call(m.shade) * lerpf(0.6, 0.62, day) * (1.0 - 0.4 * gloom) + Vector3(0.5, 0.58, 0.75) * storms.flash * under
-	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055)
+	if outer: amb = Vector3(0.42, 0.44, 0.5) if station else Vector3(0.035, 0.04, 0.055).lerp(Vector3(0.17, 0.18, 0.24), by_rocks)
 	elif vac > 0: amb = amb.lerp(Vector3(0.1, 0.11, 0.14), vac * 0.8)
+	if station: # down in the black market no sun comes in
+		var dusk := StationView.dusk(eye + Vector3(ox, 0, oz))
+		amb = amb.lerp(Vector3(0.50, 0.17, 0.42), dusk)
+		sun.light_energy *= 1.0 - 0.9 * dusk
 	if underwater: amb = amb * 0.45 + v3.call(m.zen) * 0.75
+	soft = amb
 	rs.global_shader_parameter_set("g_ambient", amb)
 	if sea_now: # water loses its colour in the dark, like everything
-		var dim := smoothstep(0.1, -0.16, sd.y) * (1.0 - vac)
+		var dim := smoothstep(0.1, -0.16, sd.y) * (1.0 - vac) if sunk < 0.5 else 2.0
 		if absf(dim - _dim) > 0.01:
 			_dim = dim
-			for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now).lerp(Color(0.13, 0.2, 0.29), dim * 0.8))
+			for i in [2, 3]: mats[i].set_shader_parameter("water_color", Color(sea_now).lerp(Color(0.13, 0.2, 0.29), dim * 0.8) if dim < 1.5 else Color("#0e1a30"))
 	var deep_sea := Color(sea_now if sea_now else "#000000").srgb_to_linear()
 	sky_mat.set_shader_parameter("under", Vector4(deep_sea.r * amb.x, deep_sea.g * amb.y, deep_sea.b * amb.z, 0.0 if outer or underwater or sea_now == "" else 1.0 - vac))
+	if sea_of_clouds:
+		var low: Color = (m.white as Color).lerp(m.under, 0.35)
+		sky_mat.set_shader_parameter("under", Vector4(low.r, low.g, low.b, 1.0 - vac))
 	rs.global_shader_parameter_set("g_cave", Vector4(cave_col.r, cave_col.g, cave_col.b, cave))
-	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.45 + Vector3(0.25, 0.255, 0.285), cave))
+	rs.global_shader_parameter_set("g_deep", Vector3(0.045, 0.05, 0.075).lerp(v3.call(cave_col) * 0.45 + Vector3(0.25, 0.255, 0.285), cave) + Vector3(0.085, 0.052, 0.022) * indoors.home)
 	rs.global_shader_parameter_set("g_white", v3.call(m.white))
 	rs.global_shader_parameter_set("g_sun_vis", vis)
 	if simple:
 		rs.global_shader_parameter_set("g_sun_dir", dir)
 		var lit := sun.light_color.srgb_to_linear() * sun.light_energy
 		rs.global_shader_parameter_set("g_sun_light", Vector3(lit.r, lit.g, lit.b))
-	env.ambient_light_color = Color(amb.x, amb.y, amb.z).linear_to_srgb()
+	var soft := indoors.soft(amb)
+	env.ambient_light_color = Color(soft.x, soft.y, soft.z).linear_to_srgb()
 	env.ambient_light_energy = 1.0
 	# the engine's own haze is only for things that don't use air.gdshaderinc: people, animals, ships
 	env.fog_enabled = underwater or (not outer and vac < 0.9)
 	if env.fog_enabled:
 		env.fog_light_color = (m.hor as Color).lerp(cave_col, cave).linear_to_srgb()
 		env.fog_sky_affect = 0.0
-		env.fog_depth_begin = 0.0
+		env.fog_depth_begin = 0.0 if underwater else Indoors.CLEAR * indoors.inside
 		env.fog_depth_end = 90.0 if underwater else lerpf(2.2 / maxf(0.00002, thick), 130.0, cave)
 		env.fog_depth_curve = 0.8
 		env.fog_density = 1.0 if underwater else air
@@ -703,20 +748,27 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	var tile := 14.0 * 128.0 # the pattern of the clouds, see air.gdshaderinc
 	var base := 300.0
 	var tall := 52.0
-	clouds.visible = clouds_on and not outer and cover > 0.0 and vac < 0.98 and not underwater
+	if sea_of_clouds:
+		base = Air.SEA_LOW + 2.0
+		tall = Air.BILLOW - base
+		if clouds.material_override != sea_mat: clouds.material_override = sea_mat
+	elif clouds.material_override != cloud_mat: clouds.material_override = cloud_mat
+	clouds.visible = (clouds_on or sea_of_clouds) and not outer and cover > 0.0 and vac < 0.98 and not underwater
 	rs.global_shader_parameter_set("g_cloud", Vector4(fposmod(ox + time * 2.2, tile), fposmod(oz, tile), base, tall))
-	rs.global_shader_parameter_set("g_cloud2", Vector4(cover, 0.55 * vis * (1.0 - 0.8 * gloom) * smoothstep(0.02, 0.2, up) if clouds.visible else 0.0, wet, 0.0 if outer or pl.id == "luna" else maxf(0.3, weather.wind)))
+	rs.global_shader_parameter_set("g_cloud2", Vector4(cover, 0.55 * vis * (1.0 - 0.8 * gloom) * smoothstep(0.02, 0.2, up) if clouds.visible and not sea_of_clouds else 0.0, wet, 0.0 if outer or pl.id == "luna" else maxf(0.3, weather.wind)))
 	if clouds.visible:
 		var inside: bool = eye.y > base - 14.0 and eye.y < base + tall + 2.0
 		var over: bool = eye.y > base + tall
-		cloud_mat.set_shader_parameter("inside", int(inside))
+		var cm: ShaderMaterial = clouds.material_override
+		cm.set_shader_parameter("inside", int(inside))
+		if sea_of_clouds: cm.set_shader_parameter("warm", (m.hor as Color).lerp(m.side, 0.35 * (1.0 - sunk)).linear_to_srgb())
 		clouds.position = Vector3(eye.x, base + tall if over else base - 12.0, eye.z)
 		clouds.scale = Vector3(1, 1, 1) if inside else Vector3(1, 0, 1) * (11000.0 + 4.0 * maxf(0.0, eye.y - base)) + Vector3(0, 1, 0)
-		cloud_mat.set_shader_parameter("fade", 1.0 - smoothstep(0.55, 0.95, vac))
-		cloud_mat.set_shader_parameter("lit", (m.white as Color).linear_to_srgb())
-		cloud_mat.set_shader_parameter("dark", (m.under as Color).linear_to_srgb())
-		cloud_mat.set_shader_parameter("steps", CLOUDS[Quality.level][0])
-		cloud_mat.set_shader_parameter("cell", CLOUDS[Quality.level][1])
+		cm.set_shader_parameter("fade", 1.0 - (smoothstep(0.86, 0.96, vac) if sea_of_clouds else smoothstep(0.55, 0.95, vac)))
+		cm.set_shader_parameter("lit", (m.white as Color).linear_to_srgb())
+		cm.set_shader_parameter("dark", (m.under as Color).linear_to_srgb())
+		cm.set_shader_parameter("steps", CLOUDS[Quality.level][0])
+		cm.set_shader_parameter("cell", CLOUDS[Quality.level][1])
 	# beams of light: towards the sun between leaves and towers, or down through the sea
 	var beam := 0.0
 	var ahead := -cam.global_basis.z.dot(sd)
@@ -737,8 +789,27 @@ func _light(pl: Dictionary, space: bool, station: bool, sd: Vector3, eye: Vector
 	gusts.follow(self, pl, m, eye, outer)
 	bits.follow()
 	flecks.follow()
-	plumes.follow(self, pl, eye, outer, amb * 1.1 + v3.call(m.sun) * (power * vis * 0.32), dt)
+	var plain_light: Vector3 = amb * 1.1 + v3.call(m.sun) * (power * vis * 0.32)
+	plumes.follow(self, pl, eye, outer, plain_light, dt)
+	sky_falls.follow(self, pl, eye, sea_of_clouds and sunk < 0.5, plain_light)
+	sky_life.follow(self, pl if not outer else {}, dt)
 	if not simple: _foam(pl, eye, outer, dt)
+	if not outer and pl.get("liquid") != null and eye.y < 400.0: _depth(eye, dt)
+
+## How deep the water is around here, so the shader knows where a look through it would find no floor any more.
+var _deep_old := 0.0
+var _deep_to := 14.0
+var _deep := 0.0
+func _depth(eye: Vector3, dt: float) -> void:
+	_deep_old -= dt
+	if _deep_old <= 0.0:
+		_deep_old = 0.7
+		var sum := 0.0
+		for o: Vector2i in [Vector2i.ZERO, Vector2i(20, 0), Vector2i(-20, 0), Vector2i(0, 20), Vector2i(0, -20)]: sum += here().height(ox + int(eye.x) + o.x, oz + int(eye.z) + o.y)
+		_deep_to = clampf(Space.SEA - sum / 5.0, 6.0, 90.0)
+	if absf(_deep - _deep_to) < 0.05: return
+	_deep = _deep_to if _deep <= 0.0 else lerpf(_deep, _deep_to, 1.0 - exp(-dt * 2.0))
+	mats[2].set_shader_parameter("deep", _deep)
 
 ## Foam where the sea meets land, piers and boats: a small picture of the coast around the player for the water shader.
 func _foam(pl: Dictionary, eye: Vector3, outer: bool, dt: float) -> void:

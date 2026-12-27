@@ -21,6 +21,7 @@ var flip := false
 var grain := 0.25 ## panel pictures per metre
 static var look: ShaderMaterial
 static var rough := false ## builds the version seen from far away: big shapes only, no bevels
+var coarse := rough ## the same for this one: rooms are built on a thread meanwhile
 
 ## A flat face. Points go around the edge either way; out says which side is the outside.
 func face(p: Array, out: Vector3, col: Color, m := BODY) -> void:
@@ -55,20 +56,20 @@ static func ring(s: Array) -> Array: # [z, width, height, y, x, chamfer]
 
 ## A body along Z through bevelled rectangles: [z, width, height, y, x, chamfer].
 func loft(sec: Array, col: Color, m := BODY) -> void:
-	if rough:
+	if coarse:
 		if absf(sec[-1][0] - sec[0][0]) < 0.45: return
 		if sec.size() > 3: sec = [sec[0], sec[sec.size() / 2], sec[-1]]
 	for k in sec.size() - 1:
 		var a := ring(sec[k])
 		var b := ring(sec[k + 1])
 		var mid := (Vector3(sec[k][4] if sec[k].size() > 4 else 0.0, sec[k][3], sec[k][0]) + Vector3(sec[k + 1][4] if sec[k + 1].size() > 4 else 0.0, sec[k + 1][3], sec[k + 1][0])) * 0.5
-		if rough:
+		if coarse:
 			for i in 4: face([a[i * 2], a[(i * 2 + 2) % 8], b[(i * 2 + 2) % 8], b[i * 2]], (a[i * 2] + a[(i * 2 + 2) % 8]) * 0.5 - mid * Vector3(1, 1, 0) - Vector3(0, 0, a[0].z), col, m)
 			continue
 		for i in 8:
 			var j := (i + 1) % 8
 			face([a[i], a[j], b[j], b[i]], (a[i] + a[j] + b[i] + b[j]) * 0.25 - mid, col, m)
-	if rough: return
+	if coarse: return
 	face(ring(sec[0]), Vector3(0, 0, -1), col, m)
 	face(ring(sec[-1]), Vector3(0, 0, 1), col, m)
 
@@ -76,8 +77,8 @@ func box(at: Vector3, size: Vector3, col: Color, k := 0.07, m := BODY) -> void:
 	var z0 := at.z - size.z * 0.5
 	var z1 := at.z + size.z * 0.5
 	k = minf(k, minf(size.x, minf(size.y, size.z)) * 0.45)
-	if rough and size[size.max_axis_index()] < 0.9: return
-	if k < 0.012 or rough:
+	if coarse and size[size.max_axis_index()] < 0.9: return
+	if k < 0.012 or coarse:
 		var h := size * 0.5
 		for a in 3: for s in [-1.0, 1.0]:
 			var o := Vector3.ZERO
@@ -104,7 +105,7 @@ func slab(a0: Vector3, a1: Vector3, ta: float, b0: Vector3, b1: Vector3, tb: flo
 ## A flat-sided drum around an axis.
 func drum(at: Vector3, axis: Vector3, r: float, h: float, sides: int, col: Color, r2 := -1.0, m := BODY) -> void:
 	if r2 < 0: r2 = r
-	if rough:
+	if coarse:
 		if maxf(r * 2.0, h) < 0.9: return
 		sides = mini(sides, 5)
 	var s := axis.normalized()
@@ -137,7 +138,7 @@ func mesh() -> ArrayMesh:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	for m in 3:
-		for i in c[m].size(): c[m][i] = Color(c[m][i], 1.0 - 0.5 * m) # tells the shader what it is
+		for i in c[m].size(): c[m][i] = Color(c[m][i], 0.88 if m == BODY and self is Curved else 1.0 - 0.5 * m) # tells the shader what it is
 	arr[Mesh.ARRAY_VERTEX] = v[0] + v[1] + v[2]
 	if arr[Mesh.ARRAY_VERTEX].is_empty(): return out
 	arr[Mesh.ARRAY_NORMAL] = n[0] + n[1] + n[2]
@@ -167,6 +168,11 @@ static func paint() -> ShaderMaterial:
 		look = ShaderMaterial.new()
 		look.shader = preload("res://shaders/hull.gdshader")
 		look.set_shader_parameter("plates", plates())
+		look.set_shader_parameter("sheet", Curved.sheet())
+		var im := Image.new()
+		im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://data/decals.map"))
+		im.generate_mipmaps()
+		look.set_shader_parameter("emblems", ImageTexture.create_from_image(im))
 	return look
 
 ## Panel lines and worn plates, 16 pixels to a metre like the blocks.

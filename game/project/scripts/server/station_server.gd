@@ -32,7 +32,7 @@ func free_pad(ship: Dictionary, near: Array, want := -1) -> int:
 	if id >= 0: return id
 	for k in t:
 		var q: Dictionary = s.ships[t[k]]
-		if q.id != ship.id and q.pilot == 0 and not s.by_id.has(q.owner):
+		if q.id != ship.id and not s.yard.used(q) and not s.by_id.has(q.owner):
 			store(q)
 			return k
 	return -1
@@ -78,6 +78,7 @@ func adopt(ship: Dictionary, near: Array) -> String:
 	return where(ship)
 
 func where(ship: Dictionary) -> String:
+	if ship.get("yard", "") != "": return "on %s in the storage hangar" % Refit.lift(ship.yard).name
 	return "in the storage hangar" if ship.get("stored", false) else "on pad %02d" % (int(ship.get("pad", -1)) + 1)
 
 ## The ship left the station, was packed up or flew away: its place is free again.
@@ -85,7 +86,8 @@ func pad_freed(id: String) -> void:
 	coming.erase(id)
 	gone.erase(id)
 	var ship: Dictionary = s.ships.get(id, {})
-	if ship.is_empty() or (int(ship.get("pad", -1)) < 0 and not ship.get("stored", false)): return
+	if ship.is_empty() or (int(ship.get("pad", -1)) < 0 and not ship.get("stored", false) and ship.get("yard", "") == ""): return
+	ship.yard = ""
 	ship.pad = -1
 	ship.stored = false
 	ship.bay = -1
@@ -153,7 +155,7 @@ func move(p: Dictionary, pos: Array, yaw: float, text := "") -> void:
 func own_ship(p: Dictionary) -> Dictionary:
 	var best := {}
 	for q in s.ships.values():
-		if q.owner != p.id or not Ships.is_ship(q.item): continue
+		if q.owner != p.id or not Ships.is_ship(q.item) or q.has("lent") and q.id != p.ship: continue # a taxi counts only while its driver is on shift
 		if best.is_empty() or (q.b == body) and best.b != body or q.id == p.ship and (q.b == body or best.b != body): best = q
 	return best
 
@@ -175,10 +177,10 @@ func launch(p: Dictionary, id := "") -> void:
 	ship.b = body
 	ship.pos = spot
 	ship.q = turn(atan2(spot[0] - 256.0, spot[2] - 256.0)) # the whole station in view, with Earth behind it
-	ship.pilot = p.peer
-	ship.crew = []
+	ship.pilot = p.peer # whoever is in the room inside comes along
 	if ship.owner == p.id: p.ship = ship.id
 	p.veh = ship.id
+	p.deck = []
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	changed(ship)
@@ -206,7 +208,7 @@ func recall(p: Dictionary) -> void:
 	if ship.pilot != 0 or s.yard.busy(ship.id):
 		s.tell(p, "Someone is flying it." if ship.pilot != 0 else "It is still flying.", "#ffd27a")
 		return
-	if ship.b != body: adopt(ship, p.pos)
+	if ship.b != body or ship.get("yard", "") == "" and int(ship.get("pad", -1)) < 0 and not ship.get("stored", false): adopt(ship, p.pos)
 	s.tell(p, "The %s is %s. Go to a dock door to get in." % [name_of(ship), where(ship)], "#9ff0b0")
 
 ## A ship set down from the bag inside the station goes to a pad.
@@ -216,6 +218,7 @@ func place(p: Dictionary) -> void:
 	var cargo := []
 	cargo.resize(int(Data.item(it[0]).vehicle.get("cargo", 9)))
 	var ship := {"id": id, "item": it[0], "owner": p.id, "owner_name": p.name, "b": body, "pos": p.pos.duplicate(), "q": turn(0), "cargo": cargo, "pilot": 0, "crew": []}
+	s.part("space").unpacked(p, ship)
 	s.ships[id] = ship
 	p.ship = id
 	Game.take_slot(p.inv, p.slot, 1)
@@ -263,18 +266,18 @@ func tick(dt: float) -> void:
 			if coming.has(ship.id) and ship.b == body and Time.get_ticks_msec() - coming[ship.id] < LANDING_TIME: continue
 			if d > AWAY: pad_freed(ship.id)
 		elif ship.b == body and not s.yard.busy(ship.id):
-			if ship.get("stored", false): continue
+			if ship.get("stored", false) or ship.get("yard", "") != "": continue
 			if pad < 0: adopt(ship, ship.pos)
 			elif ship.pos != Station.pad(pad).pos: put_on_pad(ship, pad)
 			if s.by_id.has(ship.owner): gone.erase(ship.id)
 			else:
 				gone[ship.id] = gone.get(ship.id, 0.0) + dt
-				if gone[ship.id] > OWNER_GONE:
+				if gone[ship.id] > OWNER_GONE and ship.crew.is_empty():
 					gone.erase(ship.id)
 					store(ship)
 		elif pad >= 0 or ship.get("stored", false): pad_freed(ship.id)
 	for p in s.players.values():
-		if p.ready and p.started and p.b == body and p.veh == "" and Station.lost(p.pos): rescue(p)
+		if p.ready and p.started and p.b == body and p.veh == "" and Station.lost(p.pos) and p.get("lent", "") == "": rescue(p)
 
 func act(p: Dictionary, a: Array) -> void: # what, detail
 	match str(a[0]):

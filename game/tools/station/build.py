@@ -11,6 +11,7 @@ import time
 import numpy as np
 from numba import njit, prange
 from plan import *
+import black
 
 A = 0
 for _n in PALETTE:
@@ -797,6 +798,7 @@ def inside(V):
     hangar(V)
     pier_rooms(V)
     planting(V)
+    black.hall(V)
 
 
 def blocks():
@@ -820,12 +822,12 @@ def spread(L, op):
                     if m > P[y, z, x] + 1: L[y, z, x] = m - 1
 
 
-LIT = {"station_glow_window": 9, "station_blue": 8, "station_violet": 8, "station_lantern": 15, "station_light": 15, "station_amber": 10, "exchange_terminal": 8, "station_blossom": 5}
+LIT = {"station_glow_window": 9, "station_blue": 8, "station_violet": 8, "station_lantern": 15, "station_light": 15, "station_amber": 10, "exchange_terminal": 8, "station_blossom": 5, "game_table": 11}
 
 
 def lights(V):
-    clear = np.array([p in ("air", "station_window", "station_barrier", "water", "station_vine", "station_leaves", "station_blossom") for p in PALETTE])
-    shade = np.array([p not in ("air", "station_window", "station_barrier", "water") for p in PALETTE])[V]
+    clear = np.array([p in ("air", "station_window", "station_barrier", "water", "station_vine", "station_leaves", "station_blossom") or p.startswith("game_table") for p in PALETTE])
+    shade = np.array([p not in ("air", "station_window", "station_barrier", "water") and not p.startswith("game_table") for p in PALETTE])[V]
     sky = np.where(np.maximum.accumulate(shade[::-1], 0)[::-1], 0, 15).astype(np.uint8)
     lamp = np.array([LIT.get(p, 0) for p in PALETTE], np.uint8)[V]
     op = ~clear[V]
@@ -909,7 +911,7 @@ def main():
         x, y, z = b[0] + math.sin(b[3]) * 1.2, b[1] - b[5] * 0.4, b[2] + math.cos(b[3]) * 1.2
         b += [round(float(L[int(y), int(z), int(x)]) / 15, 2) for L in (sky, lamp)]
     js = {"width": N, "floor": FLOOR, "palette": PALETTE, "spawn": places()["concourse"], "places": places(), "pads": pads(), "gates": d.gates, "parts": groups,
-          "banners": d.banners, "signs": d.signs, "shops": d.shops, "spots": d.spots, "fields": d.fields, "hologram": [C, 121.5, C, 8.5]}
+          "banners": d.banners, "signs": d.signs, "shops": d.shops, "spots": d.spots, "fields": d.fields, "hologram": [C, 121.5, C, 8.5], "black": black.INFO}
     with open(data + "station.json", "w") as f: json.dump(js, f, separators=(",", ":"))
     np.savez("/tmp/station_debug.npz", V=V, s=sky, l=lamp)
     print("done in %.0f s" % (time.time() - t))

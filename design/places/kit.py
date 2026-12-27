@@ -14,7 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "../.."))
 DATA = os.path.join(ROOT, "game/project/data")
-SIZES = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248}
+SIZES = {"earth": 315392, "oruna": 315392, "luna": 78848, "ashka": 78848, "mirel": 53248, "aeris": 163840}
 ALL = []  # every place made in this run
 
 
@@ -218,12 +218,7 @@ class Piece:
     def put(self, x, y, z, name, back="n", on=False, flip=False):
         """A piece of furniture, a door or a real stair with all its parts. back: the side its back stands against (n, w, s, e);
         a bed has its head there, a stair climbs that way, a door's sheet hangs on that side of its block. on: open or lit. flip: upside down, or a door hinged right."""
-        t = "nwse".index(back); b = furniture()[name]; on = on and "on" in b; flip = flip and "flip" in b
-        for i, c in enumerate(b.get("cells", [{}])):
-            u, v, w = c.get("at", [0, 0, 0])
-            for _ in range(t): u, w = w, -u
-            state = "-".join((["part%d" % i] if i else []) + (["on"] if on else []) + (["flip"] if flip else []))
-            self.box(x + u, y + v, z + w, x + u, y + v, z + w, name + ("~" + state if state else "") + ("~%d" % t if t and b.get("turns", 1) > 1 else ""))
+        for u, v, w, n in parts(name, back, on, flip): self.box(x + u, y + v, z + w, x + u, y + v, z + w, n)
 
     def homely(self, wood="oak", seed=0, share=0.14, doors=0.6, kitchen=False, area=None):
         """Real furniture for houses that are already drawn: two blocks of wool on a floor under a roof become a bed with something beside it, narrow
@@ -554,10 +549,26 @@ class Place:
                "turn": self.turn, "lights": self.lights, "palette": self.pal, "pads": self.pads, "pieces": ps, "chests": self.chests, **self.more}
         return out
 
+    def _market(self):
+        """The stalls and Game Tables of a town where people live, planned by game/tools/folk/stalls.py."""
+        m = market().get(self.id)
+        if not m: return
+        more = [] if os.environ.get("MARKET") == "stalls" else [b for t in m.get("tables", []) for b in t["blocks"]]
+        q = next(q for q in self.pieces if q.name == m["piece"])
+        for x, y, z, name, back in m["blocks"] + more:
+            for u, v, w, n in parts(name, back) if name in furniture() else [(0, 0, 0, name)]:
+                # planned in the finished world, so a place that lies turned there needs them turned back
+                a, c = x + u + int(q.dx), z + w + int(q.dz)
+                for _ in range(int(self.turn) % 4): a, c = c, -a
+                a, c = a - int(q.dx), c - int(q.dz)
+                assert 0 <= a < q.w and 0 <= c < q.d, f"{self.id}: {name} stands outside"
+                q[a, y + v, c] = n
+
     def bake(self, folder=None):
         if not self.pads and not self.more.pop("wild", False):  # wild=True: the land stays exactly as it is
             far = max(max(abs(q.dx), abs(q.dx + q.w), abs(q.dz), abs(q.dz + q.d)) for q in self.pieces)
             self.pad(far + 2, max(12, far // 3))
+        if os.environ.get("MARKET") != "no": self._market()
         head, body = b"GPL1", []
         self.blocks = 0
         if self.fill:  # blocks nobody can see become one kind: smaller files, and truer colours far away
@@ -624,7 +635,28 @@ def block_files():
     return [os.path.join(names[f], f) for f in sorted(names)]
 
 
+_market = None
+
+
+def market():
+    global _market
+    if _market is None:
+        path = os.path.join(HERE, "market.json")
+        _market = json.load(open(path)) if os.path.exists(path) else {}
+    return _market
+
+
 _furniture = None
+
+
+def parts(name, back="n", on=False, flip=False):
+    """The blocks a piece of furniture is made of: where each lies from the first one, and its name."""
+    t = "nwse".index(back); b = furniture()[name]; on = on and "on" in b; flip = flip and "flip" in b
+    for i, c in enumerate(b.get("cells", [{}])):
+        u, v, w = c.get("at", [0, 0, 0])
+        for _ in range(t): u, w = w, -u
+        state = "-".join((["part%d" % i] if i else []) + (["on"] if on else []) + (["flip"] if flip else []))
+        yield u, v, w, name + ("~" + state if state else "") + ("~%d" % t if t and b.get("turns", 1) > 1 else "")
 
 
 def furniture():
@@ -661,7 +693,7 @@ def colors():
         _col = {}
         for f in block_files():
             for b in json.load(open(f))["blocks"]:
-                    c = b.get("color_top", b["color"])
+                    c = b.get("color_top", b.get("color", "#8a8a8a"))
                     a = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
                     if b.get("moss"):
                         m = [int(b["moss"][i:i + 2], 16) for i in (1, 3, 5)]

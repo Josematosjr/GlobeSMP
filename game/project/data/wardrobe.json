@@ -1,11 +1,11 @@
 {"about":"What the shops at the station sell. prices follow the lists in look.gd, 0: not sold. Where the shops are: station.json.",
 "kinds":{"clothes": {"name": "Clothes", "slots": ["outfit", "back", "shoulder", "waist"]}, "accessories": {"name": "Accessories", "slots": ["head", "ear_gear", "neck", "emblem"]}},
 "prices":{
-"outfit":[40, 120, 140, 110, 90, 80, 160, 120, 150, 150, 60, 70, 110, 80, 90, 60, 320, 180, 600],
-"head":[0, 50, 50, 90, 60, 20, 30, 25, 30, 45, 60, 50, 70, 280, 750],
+"outfit":[40, 120, 140, 110, 90, 80, 160, 120, 150, 150, 60, 70, 110, 80, 90, 60, 320, 180, 600, 220, 160, 0, 0, 0, 0, 0],
+"head":[0, 50, 50, 90, 60, 20, 30, 25, 30, 45, 60, 50, 70, 280, 750, 0, 0, 0, 0, 70],
 "ear_gear":[0, 70, 60, 40, 45, 120, 90],
 "neck":[0, 35, 60, 45, 160, 30, 80, 35],
-"back":[0, 90, 180, 110, 240, 80],
+"back":[0, 90, 180, 110, 240, 80, 190, 0],
 "shoulder":[0, 120, 160],
 "waist":[0, 50, 45, 55],
-"emblem":[0, 20, 20, 20]}}
+"emblem":[0, 20, 20, 20, 40]}}

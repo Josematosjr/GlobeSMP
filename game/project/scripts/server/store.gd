@@ -123,7 +123,7 @@ func _planets() -> String:
 	var old: Array = FIRST_PLANETS if made_by_old else []
 	if meta("planets") != "": old = JSON.parse_string(meta("planets"))
 	var now := []
-	for p in Data.planets: now.append([p.id, p.width if p.kind != "station" else 0])
+	for p in Data.planets: now.append([p.id, p.width if not Space.flat(p) else 0])
 	for i in old.size():
 		if i >= now.size() or now[i][0] != old[i][0]: return "The list of planets changed at \"%s\". New planets must be added at the end." % old[i][0]
 		if int(now[i][1]) != int(old[i][1]): return "The size of \"%s\" changed, which would move everything on it." % old[i][0]
@@ -214,10 +214,40 @@ func begin() -> void:
 	trouble = ""
 	if not db.exec("BEGIN IMMEDIATE"): trouble = db.error()
 
+## A save of the running game is only gathered at first: write() puts it on this list, and send() gives it to a thread of
+## the save's own, which writes it in one step while the game goes on.
+var batch: Array = []
+var gathers := false
+func gather() -> void:
+	trouble = ""
+	batch = []
+	gathers = true
+func send() -> void:
+	gathers = false
+	db.save(batch)
+	batch = []
+## Of what was sent: 0 there is nothing to tell, 1 it is being written, 2 all of it is saved, 3 nothing of it is.
+func sent(wait := false) -> int:
+	var how := db.saved(wait)
+	if how == 3: trouble = db.error()
+	return how
+
 func write(sql: String, args := []) -> void:
+	if gathers:
+		batch.append([sql, args])
+		return
 	if trouble != "": return
 	db.query(sql, args)
 	if db.error() != "": trouble = db.error()
+
+## Takes changed land out of the save on purpose: it looks like nature's own again, or it drifted on. How many records
+## went is counted under "cleared", so that an update can tell this from land that got lost (server/update.go).
+func clear_land(where: String, args: Array) -> void:
+	write("DELETE FROM chunks WHERE " + where, args)
+	if gathers: return write("INSERT INTO meta SELECT 'cleared', CAST(changes() AS TEXT) WHERE changes() > 0 ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+excluded.value")
+	if trouble != "": return
+	var n := int(db.query("SELECT changes() AS n")[0].n)
+	if n > 0: write("INSERT INTO meta VALUES('cleared',?) ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+excluded.value", [str(n)])
 
 ## False means that nothing since begin() was saved: keep it in memory and try again.
 func commit() -> bool:

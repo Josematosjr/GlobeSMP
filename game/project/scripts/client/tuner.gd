@@ -5,7 +5,7 @@ extends Node
 ## Automatic: while playing, the level goes down when the game is slow and up when there is room to spare.
 
 const KEYS := ["quality", "level", "ease", "auto", "heavy", "view", "scale", "shadows", "simple", "clouds", "bloom", "lowtex", "full"]
-const FILE := "user://start.cfg"
+const FILE := "start.cfg" ## in the folder of Split.store
 const DRIVER := "user://driver.cfg" ## read by the engine before it starts drawing, see project.godot
 const PIECE := 4.0 ## seconds that are judged together
 
@@ -44,7 +44,7 @@ func setup(client) -> Tuner:
 func begin(opt: Dictionary) -> String:
 	if not guard: return ""
 	var f := ConfigFile.new()
-	f.load(FILE)
+	f.load(Split.store(FILE))
 	tries = f.get_value("start", "tries", 0)
 	good = f.get_value("start", "good", {})
 	var note := recover(opt, tries, good, f.get_value("start", "trying", false))
@@ -81,7 +81,7 @@ func _write() -> void:
 	f.set_value("start", "tries", tries)
 	f.set_value("start", "good", good)
 	f.set_value("start", "trying", trying)
-	f.save(FILE)
+	f.save(Split.store(FILE))
 
 ## The picture has been fine for a while, or the player leaves on purpose.
 func fine(opt: Dictionary, keep := true) -> void:
@@ -120,7 +120,7 @@ func step(dt: float) -> void:
 			well = 0.0
 			_again(12.0)
 		was = c.state
-	if not DisplayServer.window_is_focused(): return # nothing is judged while the player does something else
+	if not DisplayServer.window_is_focused() and not Split.number: return # nothing is judged while the player does something else
 	well += minf(dt, 0.25)
 	if well > 20.0 and (c.state == "menu" or c.state == "play"): fine(c.opt)
 	if rest > 0.0:

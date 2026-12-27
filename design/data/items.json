@@ -495,11 +495,14 @@
   },
   {
    "id": "raw_meat",
-   "name": "Raw Meat",
+   "name": "Game Meat",
    "color": "#d86a6a",
    "icon": "food",
    "stack": 99,
-   "food": 2
+   "food": 2,
+   "groups": [
+    "meats"
+   ]
   },
   {
    "id": "cooked_meat",
@@ -507,7 +510,10 @@
    "color": "#8c4a2c",
    "icon": "food",
    "stack": 99,
-   "food": 8
+   "food": 8,
+   "groups": [
+    "cooked_meats"
+   ]
   },
   {
    "id": "raw_fish",
@@ -515,7 +521,10 @@
    "color": "#8fb4c4",
    "icon": "food",
    "stack": 99,
-   "food": 2
+   "food": 2,
+   "groups": [
+    "fishes"
+   ]
   },
   {
    "id": "cooked_fish",
@@ -523,7 +532,10 @@
    "color": "#d2a878",
    "icon": "food",
    "stack": 99,
-   "food": 6
+   "food": 6,
+   "groups": [
+    "cooked_fishes"
+   ]
   },
   {
    "id": "travel_meal",

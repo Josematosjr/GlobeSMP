@@ -22,12 +22,12 @@ static func run(ok: Callable) -> void:
 	if sheet: _sheet(sheet)
 
 static func _sheet(path: String) -> void:
-	var only: String = preload("res://scripts/main.gd").arg("--only") # such as "dress": only blocks with this value, and larger
+	var only: String = preload("res://scripts/main.gd").arg("--only") # such as "dress": only blocks with this value or of this set, and larger
 	var size := 380 if only else 150
 	var list := []
 	var seen := {}
 	for b in Data.blocks:
-		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model) or (only and not b.has(only)): continue
+		if b.shape != "model" or not b.has("model") or b.model == "" or seen.has(b.model) or (only and not (b.has(only) or only in b.get("set", "") or Array(only.split(",")).any(func(x): return x in b.id))): continue
 		seen[b.model] = true
 		list.append(b)
 	for id in [] if only else ["oak_stairs", "stone_brick_slab", "cobblestone_wall", "glass_pane"]: if Data.block_id.has(id): list.append(Data.blocks[Data.bid(id)])
@@ -113,7 +113,7 @@ static func _table(ok: Callable) -> void:
 	for b in Data.blocks:
 		if not b.get("piece", false): continue
 		if b.get("of", b.id) == b.id:
-			if not made.has(b.id): lost.append(b.id)
+			if not made.has(b.id) and b.id not in Lode.minerals(): lost.append(b.id) # those come out of geodes
 			if str(Data.item(b.id).get("info", "")) == "": silent.append(b.id)
 		if b.has("at") and Pieces.num(b.of, b.turn, b.cell, b.lit, b.flipped) != b.num: odd.append(b.id)
 		if b.has("on") and Pieces.with(Pieces.with(b.num, 1), b.lit) != b.num: odd.append(b.id)

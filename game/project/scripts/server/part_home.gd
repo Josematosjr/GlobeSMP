@@ -6,19 +6,20 @@ extends ServerPart
 const HEAR := 24.0 ## how far a piano carries, in blocks
 
 var beds := {} ## "body:x:y:z" -> [player ids], of people who are here now
-var seats := {} ## "body:x:y:z" -> player id
+var seats := {} ## "body:x:y:z" -> {which of its places: player id}
 var noise := {} ## player id -> when they last made a sound
 var lids := {} ## box -> [body, place] of chests that somebody has open
 var falling: Array = [] ## [body, place] of torches whose wall or floor went away
 
-func acts() -> Dictionary: return {"home_place": 5, "home_sit": 3, "home_up": 0, "home_note": 4}
+func acts() -> Dictionary: return {"home_place": 5, "home_sit": 3, "home_up": 0, "home_note": 4, "home_key": 0}
 
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	if p.b < 0 or p.veh != "": return
 	match kind:
-		"home_place": _place(p, Vector3i(int(a[0]), int(a[1]), int(a[2])), posmod(int(a[3]), 4), 1 if int(a[4]) else 0)
+		"home_place": _place(p, Vector3i(int(a[0]), int(a[1]), int(a[2])), posmod(int(a[3]), 4), int(a[4]))
 		"home_sit": _sit(p, int(a[0]), int(a[1]), int(a[2]))
 		"home_up": _up(p)
+		"home_key": _cut_key(p)
 		"home_note": _note(p, int(a[0]), int(a[1]), int(a[2]), int(a[3]))
 
 func key(b: int, at: Vector3i) -> String: return "%d:%d:%d:%d" % [b, posmod(at.x, Data.planets[b].width), at.y, at.z]
@@ -29,12 +30,16 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 	var it: Dictionary = Data.item(slot[0]) if slot else {}
 	var b: Dictionary = Data.blocks[Data.bid(it.places)] if it.has("places") else {}
 	if not b.get("piece", false): return s.undo(p, at.x, at.y, at.z)
+	flip = 2 if flip == 2 and b.get("eighths", false) else (1 if flip else 0)
 	var w: GlobeWorld = s.near_world(p, at.x, at.y, at.z)
 	if b.get("hold", false):
 		var how := Pieces.hold(w, b.id, at, turn, flip)
 		if how.is_empty(): return s.undo(p, at.x, at.y, at.z)
 		turn = how[0]
 		flip = how[1]
+	if b.get("lock", "") == "nation" and p.nation == "":
+		s.tell(p, "A nation chest needs a nation. Press [key:N] to join or found one.", "#ffd27a")
+		return s.undo(p, at.x, at.y, at.z)
 	var cells := Pieces.plan(b.id, at, turn, flip)
 	var old := w.get_block(at.x, at.y, at.z)
 	if b.has("slab") and old > 0 and Data.blocks[old].get("of") == b.id: cells = [[at, Data.bid(b.cut)]] # the other half
@@ -61,7 +66,9 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 		for q in cells: s.undo(p, q[0].x, q[0].y, q[0].z)
 		return
 	for q in cells: s.set_block(p.b, q[0].x, q[0].y, q[0].z, q[1])
-	if b.get("use", "") in ["chest", "furnace"]: _box(p.b, at, b)
+	if b.get("use", "") in ["chest", "furnace"]:
+		var k := _box(p.b, at, b)
+		if b.has("lock"): _lock(p, s.boxes[k], b.lock)
 	if p.mode != "creative":
 		Game.take_slot(p.inv, p.slot, 1)
 		p.inv_dirty = true
@@ -71,7 +78,8 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 
 ## Does somebody stand where these cells become solid?
 func _crowded(b: int, cells: Array) -> bool:
-	for q in s.players.values():
+	if cells.is_empty(): return false
+	for q in s.nearby.people(b, [cells[0][0].x, cells[0][0].y, cells[0][0].z], 12.0):
 		if not q.ready or q.b != b or q.veh != "": continue
 		for c in cells:
 			var o := Vector3(Space.wrap_dx(Data.planets[b], q.pos[0] - c[0].x), q.pos[1] - c[0].y, q.pos[2] - c[0].z)
@@ -86,6 +94,24 @@ func _box(b: int, at: Vector3i, d: Dictionary) -> String:
 		s.boxes[k] = {"type": d.use, "slots": list, "burn": 0.0, "prog": 0.0}
 		s.mark("box", k)
 	return k
+
+## Whoever puts down a chest with a lock owns it. Who it opens for: access.gd.
+func _lock(p: Dictionary, box: Dictionary, kind: String) -> void:
+	box.merge({"lock": kind, "owner": p.id, "by": p.name}, true)
+	match kind:
+		"nation": box.merge({"nation": p.nation, "nation_name": s.nations.all[p.nation].name}, true)
+		"key":
+			s.next_id += 1
+			box.number = s.next_id
+			s.give(p, "chest_key", 1, box.number)
+
+## Another key for the key chest somebody looks into, from a blank one.
+func _cut_key(p: Dictionary) -> void:
+	var box: Dictionary = s.boxes.get(p.box, {})
+	if not box.has("number") or not s.access.opens(p, box): return
+	if Game.count_of(p.inv, "blank_key") < 1: return s.tell(p, "You need a blank key. Two are made from an iron ingot.", "#ffd27a")
+	Game.take_from(p.inv, "blank_key", 1)
+	s.give(p, "chest_key", 1, box.number)
 
 ## One part of a larger piece was broken: the rest goes too, with whatever was inside.
 func broken(p: Dictionary, x: int, y: int, z: int, id: int, _held: Dictionary) -> void:
@@ -124,18 +150,20 @@ func use(p: Dictionary, x: int, y: int, z: int, id: int) -> bool:
 	var at := Vector3i(x, y, z)
 	match d.use:
 		"door", "lamp":
-			if not _may(p, at): return true
+			if not _may(p, at, "use"): return true
 			_toggle(p, at, id)
 		"chest", "furnace":
-			if not _may(p, at): return true
+			if not _may(p, at, "open"): return true
 			if d.has("lid") and Pieces.covered(s.world(p.b), at):
 				s.tell(p, "The lid can't open. There is a block on top of it.", "#ffd27a")
 				return true
 			var k := _box(p.b, Pieces.root(at, id), d)
 			s.look_into(p, k)
 			s.send(p, "box", [k, s.boxes[k], true])
-		"bed": _bed(p, Pieces.root(at, id))
-		"loot": return false
+		"bed":
+			_bed(p, Pieces.root(at, id))
+			_sit(p, x, y, z)
+		_: return false # another part knows what it does
 	return true
 
 # ---------------------------------------------------------------- lids, fires and torches
@@ -192,9 +220,10 @@ func _fall(p: Dictionary) -> void:
 		if p.is_empty(): s.part("drops").lay(q[0], at, Data.base(id), 1)
 		elif p.mode != "creative": for d in s.loot_of(p, id, {}): s.give(p, d[0], d[1])
 
-func _may(p: Dictionary, at: Vector3i) -> bool:
-	if p.role == "admin" or s.nations.may_build(p, p.b, at.x, at.z): return true
-	s.tell(p, "This belongs to %s." % s.nations.owner_name(p.b, at.x, at.z), "#ffd27a")
+func _may(p: Dictionary, at: Vector3i, what: String) -> bool:
+	if p.role == "admin" or (s.access.may_open(p, p.b, at.x, at.y, at.z) if what == "open" else s.access.may(p, what, p.b, at.x, at.z)): return true
+	var box: Dictionary = s.boxes.get(key(p.b, at), {}) if what == "open" else {}
+	s.tell(p, "Locked. " + Access.lock_says(box) if box.has("lock") else "This belongs to %s." % s.nations.owner_name(p.b, at.x, at.z), "#ffd27a")
 	return false
 
 func _toggle(p: Dictionary, at: Vector3i, id: int) -> void:
@@ -237,9 +266,11 @@ func _row(w: GlobeWorld, at: Vector3i, id: int) -> Array:
 func fresh() -> Dictionary: return {"bed": {}} # the bed: {"b", "x", "y", "z"}
 
 func _bed(p: Dictionary, at: Vector3i) -> void:
-	if Data.planets[p.b].kind == "station": return
+	if Space.flat(Data.planets[p.b]): return
 	var m := mine(p)
 	_forget(p)
+	if s.part("trade"): s.part("trade").leave_room(p)
+	s.part("deck").forget(p)
 	m.bed = {"b": p.b, "x": posmod(at.x, Data.planets[p.b].width), "y": at.y, "z": at.z}
 	p.dirty = true
 	_know(p)
@@ -292,7 +323,7 @@ func changed(b: int, x: int, y: int, z: int, id: int) -> void: # keep it fast: i
 	_torches(b, x, y, z, id)
 	if seats.size():
 		var k := key(b, Vector3i(x, y, z))
-		if seats.has(k) and Pieces.of(maxi(0, id)).get("use") != "seat": seats.erase(k)
+		if seats.has(k) and not Pieces.of(maxi(0, id)).has("seat"): seats.erase(k)
 	if beds.is_empty(): return
 	var k := key(b, Vector3i(x, y, z))
 	if not beds.has(k) or Pieces.of(maxi(0, id)).get("use") == "bed": return
@@ -303,6 +334,7 @@ func changed(b: int, x: int, y: int, z: int, id: int) -> void: # keep it fast: i
 
 ## Beside the bed, or on it when there is no room.
 func wake(p: Dictionary) -> Dictionary:
+	if s.part("trade") and s.part("trade").room(p).size(): return {} # they slept in a tavern since
 	var d: Dictionary = mine(p).get("bed", {})
 	if d.is_empty(): return {}
 	if not _stands(d):
@@ -331,15 +363,32 @@ func _sit(p: Dictionary, x: int, y: int, z: int) -> void:
 	if not d.has("seat"): return
 	var at := Pieces.root(Vector3i(x, y, z), id)
 	var k := key(p.b, at)
-	if seats.has(k) and seats[k] != p.id: return s.tell(p, "Somebody already sits here.", "#ffd27a")
+	var taken: Dictionary = seats.get(k, {})
+	# the free place closest to where they point, and of two alike the one closer to them
+	var best := -1
+	var far := INF
+	for i in d.seat.size():
+		if taken.has(i) and taken[i] != p.id: continue
+		var o := Vector3(at) + Pieces.seat(d, i)
+		var me := Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - o.x), 0, p.pos[2] - o.z)
+		var n := Vector2(o.x - x - 0.5, o.z - z - 0.5).length() + me.length() * 0.3
+		if n < far:
+			far = n
+			best = i
+	if best < 0: return s.tell(p, "Somebody already sits here." if d.seat.size() == 1 else "Every place here is taken.", "#ffd27a")
 	_up(p)
-	seats[k] = p.id
+	if not seats.has(k): seats[k] = {}
+	seats[k][best] = p.id
 	p.sat = k
-	s.send(p, "home_sit", [p.b, at.x, at.y, at.z, Pieces.num(d.get("of", d.id), d.get("turn", 0))])
+	s.send(p, "home_sit", [p.b, at.x, at.y, at.z, Pieces.num(d.get("of", d.id), d.get("turn", 0)), best])
+	if d.has("live"): s.part("cozy").rest(p.b, at, k)
 
 func _up(p: Dictionary) -> void:
-	if p.get("sat", "") != "" and seats.get(p.sat) == p.id: seats.erase(p.sat)
+	var k: String = p.get("sat", "")
 	p.sat = ""
+	if not seats.has(k): return
+	for i in seats[k].keys(): if seats[k][i] == p.id: seats[k].erase(i)
+	if seats[k].is_empty(): seats.erase(k)
 
 func left(p: Dictionary) -> void:
 	if p.get("sat", "") != "": p.pos[1] += 0.6 # never saved inside the chair
@@ -351,12 +400,13 @@ func slow(_dt: float) -> void:
 		var k: String = p.get("sat", "")
 		if k == "": continue
 		var q := k.split(":")
-		if p.b != int(q[0]) or p.veh != "" or Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - int(q[1]) - 0.5), p.pos[1] - int(q[2]), p.pos[2] - int(q[3]) - 0.5).length() > 3.0: _up(p)
+		if p.b != int(q[0]) or p.veh != "" or Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - int(q[1]) - 0.5), p.pos[1] - int(q[2]), p.pos[2] - int(q[3]) - 0.5).length() > 4.5: _up(p) # a large piece has places two blocks from its corner
 
 func _note(p: Dictionary, x: int, y: int, z: int, n: int) -> void:
 	var now := Time.get_ticks_msec()
 	if now - int(noise.get(p.id, 0)) < 90 or not s.reach_ok(p, x, y, z): return
 	noise[p.id] = now
 	if Pieces.of(maxi(0, s.near_world(p, x, y, z).get_block(x, y, z))).get("use") != "piano": return
+	s.part("music").struck(p, clampi(n, 0, 24))
 	for q in s.players.values():
 		if q.ready and q.b == p.b and Space.dist(q.pos, p.pos) < HEAR: s.send(q, "home_note", [p.b, x, y, z, clampi(n, 0, 24)])

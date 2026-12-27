@@ -23,7 +23,7 @@ func flying(ship: Dictionary) -> bool:
 		return not ship.get("stored", false) and (pad < 0 or Space.dist(ship.pos, Station.pad(pad).pos) > 1.0)
 	if ship.pos[1] > 256.0: return true
 	s.yard.load_near(ship.b, ship.pos[0], ship.pos[2], 1.0)
-	return ship.pos[1] - Ships.floor_at(s.world(ship.b), pl, int(floor(ship.pos[0])), int(floor(ship.pos[2]))) > 1.6
+	return ship.pos[1] - Ships.floor_at(s.world(ship.b), pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) > 1.6
 
 func spot(ship: Dictionary) -> Dictionary:
 	var near: Dictionary = Space.nearest(ship.pos) if ship.b < 0 else Data.planets[ship.b]
@@ -35,13 +35,14 @@ func spot(ship: Dictionary) -> Dictionary:
 func note(p: Dictionary) -> void:
 	if not p.ready: return # they are leaving: what was noted then counts
 	var ship: Dictionary = s.ships.get(p.veh, {}) if p.veh != "" else {}
-	if ship.is_empty() or ship.b < -1:
+	if ship.is_empty() or ship.b < -1 or p.veh.begins_with("game:"): # what a race lends is no seat to come back to
 		p.seat = {}
 		return
 	p.seat = spot(ship)
 	p.seat.id = ship.id
 	p.seat.item = ship.item
 	p.seat.air = flying(ship)
+	if s.part("deck").place(p) != null: p.seat.deck = p.deck.slice(1) # they walked around in there
 
 ## For the launcher: the ship somebody is flying or left the game in, or null.
 ## Positions are measured from the centre of `near`; over a planet for the moment when its turn is 0.
@@ -52,11 +53,16 @@ func report(p: Dictionary) -> Variant:
 	var pos: Array = p.seat.pos.duplicate()
 	var turn := Quaternion(p.seat.q[0], p.seat.q[1], p.seat.q[2], p.seat.q[3])
 	turn = turn.normalized() if turn.length() > 0.01 else Quaternion.IDENTITY
-	var world: bool = not p.seat.space and pl.kind != "station"
+	var world: bool = not p.seat.space and not Space.flat(pl)
 	if not p.seat.space:
 		pos = Space.to_space(pl, pos[0], pos[1], pos[2], 0.0)
 		for i in 3: pos[i] -= Space.POS[pl.id][i]
 	if world: turn = (Space.basis(pl, p.seat.pos[0], p.seat.pos[2], 0.0) * Basis(turn)).get_rotation_quaternion()
+	if pl.kind == "belt": # the launcher does not know belts, it gets the closest world
+		var at := []
+		for i in 3: at.append(pos[i] + Space.POS[pl.id][i])
+		for q in Data.planets: if q.kind != "belt" and (pl.kind == "belt" or Space.altitude(q, at) < Space.altitude(pl, at)): pl = q
+		for i in 3: pos[i] = at[i] - Space.POS[pl.id][i]
 	return {"item": p.seat.item, "name": Data.item_name(p.seat.item), "near": pl.id, "frame": "world" if world else "space", "pos": pos, "q": [turn.x, turn.y, turn.z, turn.w]}
 
 # ------------------------------------------------------------------ leaving
@@ -86,26 +92,28 @@ func back(p: Dictionary) -> bool:
 	var ship: Dictionary = s.ships.get(seat.id, {})
 	var why := ""
 	if ship.is_empty(): why = "The ship you were in is gone."
-	elif not s.yard.may_fly(p, ship): why = "The ship belongs to %s, and you may not fly it now." % ship.owner_name
+	elif not s.yard.may_fly(p, ship) and not (seat.has("deck") and s.part("deck").may_visit(p, ship) and (s.yard.used(ship) or not seat.air)): why = "The ship belongs to %s, and you may not fly it now." % ship.owner_name
 	elif s.yard.busy(ship.id) or ship.get("stored", false): why = "Your ship is %s." % ("being brought to someone" if s.yard.busy(ship.id) else "in the station's hangar")
 	elif ship.b == AWAY: _return(ship)
 	elif ship.pilot != 0: # someone else aboard flew on
-		if not seat.air: why = "Someone else is using the %s." % Data.item_name(ship.item)
-		elif ship.crew.size() + 1 >= int(Data.item(ship.item).vehicle.seats): why = "There is no free seat in the %s." % Data.item_name(ship.item)
+		if not seat.air and not seat.has("deck"): why = "Someone else is using the %s." % Data.item_name(ship.item)
+		elif not seat.has("deck") and s.part("deck").seated(ship) >= int(Data.item(ship.item).vehicle.seats): why = "There is no free seat in the %s." % Data.item_name(ship.item)
 	elif not seat.air and not _same_place(ship, seat): why = "The %s was moved while you were away." % Data.item_name(ship.item)
 	if why != "":
 		_on_foot(p, seat)
 		p.back = {"why": why}
 		return true
-	if ship.pilot == 0: ship.pilot = p.peer
+	if ship.pilot == 0 and s.yard.may_fly(p, ship): ship.pilot = p.peer
 	else: ship.crew.append(p.peer)
 	p.veh = ship.id
+	p.deck = [ship.id] + seat.deck if seat.has("deck") and Deck.has(ship.item) else []
 	p.b = ship.b
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	s.mark("ship", ship.id)
 	s.broadcast("ship", ship)
 	p.back = {"id": ship.id, "pilot": ship.pilot == p.peer, "air": flying(ship)}
+	if p.deck: p.back.deck = p.deck.slice(1)
 	return true
 
 func _same_place(ship: Dictionary, seat: Dictionary) -> bool:
@@ -113,7 +121,7 @@ func _same_place(ship: Dictionary, seat: Dictionary) -> bool:
 
 func _on_foot(p: Dictionary, seat: Dictionary) -> void:
 	var b: int = Data.planet_index.get(seat.near, -1)
-	if seat.space or b < 0 or Data.planets[b].kind == "station":
+	if seat.space or b < 0 or Space.flat(Data.planets[b]):
 		p.b = Data.planet_index["meridian"]
 		p.pos = Station.spawn()
 	else:

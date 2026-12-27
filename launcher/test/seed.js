@@ -32,6 +32,15 @@ await send('POST', '/v1/server/worlds/luna/tiles', { tiles: [tile(10, 10)] });
 await send('POST', `/v1/server/players/${player}/discoveries`, { world: 'luna', cells: [[10, 10]] });
 await send('POST', `/v1/server/players/${player}/discoveries`, { world: 'earth', places: [
   { id: 'crash', name: 'Crash site 31', kind: 'crash', x: 1172 * 64, z: 891 * 64 }, { id: 'harbor', name: 'Old Harbor', kind: 'structure', x: (cx - 6) * 64, z: (cz - 1) * 64 }] });
-await send('PUT', `/v1/server/players/${player}/summary`, { world: 'earth', x: cx * 64, z: cz * 64, credits: 1250, nation: 'Atlantis', playtime_s: 9420 });
+await send('PUT', `/v1/server/players/${player}/summary`, { world: 'earth', x: cx * 64, z: cz * 64, credits: 1250, nation: 'Atlantis', nation_id: '7', bed: { world: 'earth', x: (cx - 3) * 64 + 20, z: (cz - 2) * 64 + 30 }, playtime_s: 9420 });
+// Land: the player's nation, their plot, a neighbour, and a nation they have never seen.
+const shield = (a, b) => Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => (y > 9 && (x < y - 9 || x > 24 - y) ? '------' : Math.abs(x - 7.5) + Math.abs(y - 6.5) < 5 ? b : a)).join(''));
+const block = (x, z, w, h) => Array.from({ length: w * h }, (_, i) => [x + (i % w), z + Math.floor(i / w), 15]);
+const land = (id, name, color, cells, emblem) => send('PUT', `/v1/server/land/${id}`, { name, color, emblem, land: { earth: cells } });
+await send('PUT', '/v1/server/land', { holders: [] });
+await land('n:7', 'Atlantis', '#3f86d8', block(cx - 9, cz - 10, 5, 6), shield('3f86d8', 'f2f2ee'));
+await land('n:8', 'Farawayland', '#b03a3a', block(200, 200, 6, 6), shield('b03a3a', 'f0c040'));
+await land(`p:${player}`, "Jose's land", '#e8923c', block(cx - 3, cz - 2, 1, 1));
+await land('p:p_ben', "Ben's land", '#e8923c', [...block(cx, cz + 1, 1, 1), [cx + 1, cz + 1, 5]]);
 await send('POST', '/v1/server/heartbeat', { players: 3, max_players: 40, time: 4000 });
 console.log(list.length, 'cells');

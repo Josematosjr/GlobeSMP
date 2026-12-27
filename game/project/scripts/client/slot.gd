@@ -19,7 +19,7 @@ func item(): return ui.slot_item(index)
 func _draw() -> void:
 	var s = item()
 	var hot: bool = ui.carry.get("from", -1) == index
-	var hover := Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()) and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+	var hover := Rect2(Vector2.ZERO, size).has_point(Controls.mouse(self)) and Controls.pointing()
 	draw_style_box(Kit.box(Kit.CARD_HI if hover else Color(0.02, 0.035, 0.09, 0.75), 4, 0, Kit.GLOW if hot or hover else Color(Kit.LINE, 0.6)), Rect2(Vector2.ZERO, size))
 	paint(self, Rect2(Vector2.ZERO, size), s, 0.35 if hot else 1.0, ghost)
 

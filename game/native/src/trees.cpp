@@ -48,11 +48,17 @@ int GlobeWorld::origin(int64_t x64, int y, int64_t z64) const {
 	const uint64_t k = ck(x >> 5, z >> 5);
 	auto e = edits.find(k);
 	if (e == edits.end() || !e->second.count(uint32_t(sidx(x & 31, y, z & 31)))) return -1;
-	if (!origin_col || origin_key != k) { // making a column takes a while, and people break many blocks at the same spot
-		origin_col = base_column(x >> 5, z >> 5);
-		origin_key = k;
-	}
-	return origin_col->get(x & 31, y, z & 31);
+	// Making a column takes a while, and people build for long at the same spots, so they are remembered.
+	auto o = origins.find(k);
+	if (o != origins.end()) return o->second->get(x & 31, y, z & 31);
+	ColPtr made = base_column(x >> 5, z >> 5);
+	remember(k, made);
+	return made->get(x & 31, y, z & 31);
+}
+void GlobeWorld::remember(uint64_t k, const ColPtr &c) const {
+	if (!c) return;
+	if (origins.size() >= 600) origins.erase(origins.begin()); // whichever, it can be made again
+	origins[k] = c;
 }
 void GlobeWorld::set_grown(int cx, int cz, const PackedInt32Array &p) {
 	auto &g = grown[ck(cx, cz)];
@@ -92,9 +98,11 @@ PackedInt32Array GlobeWorld::falling_logs(int64_t x, int y, int64_t z, int id) c
 	auto fall = [&](uint32_t k) { if (fell.insert(k).second) { out.push_back(wrapx(n.x(k))); out.push_back(Near::y(k)); out.push_back(int(n.z(k))); } };
 	// A trunk one block thick always comes down, even where its branches touch the tree next to it.
 	bool thick = false;
-	for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if ((dx || dz) && is_log(x + dx, y, z + dz)) thick = true;
+	for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if ((dx || dz) && is_log(x + dx, y, z + dz) && is_log(x + dx, y + 1, z + dz)) thick = true; // a root has nothing on top
 	if (!thick) for (int i = y + 1; i < WH && is_log(x, i, z); i++) fall(n.key(x, i, z));
 	const std::unordered_set<uint32_t> run = fell;
+	const BlockDef &foot = REG[uint16_t(std::max(0, get_block(x, y - 1, z)))];
+	const bool ground = foot.solid && !foot.wood; // cut at the foot: its roots go with it
 	std::vector<uint32_t> start{ n.key(x, y, z) };
 	for (uint32_t k : run) start.push_back(k);
 	for (uint32_t s : start)
@@ -117,7 +125,7 @@ PackedInt32Array GlobeWorld::falling_logs(int64_t x, int y, int64_t z, int id) c
 					if (!run.count(k) && !seen.count(k) && is_log(qa, qb, qc)) { seen.insert(k); part.push_back(k); }
 				});
 			}
-			if (hangs && !held) for (uint32_t k : part) fall(k);
+			if (!held && (hangs || (ground && part.size() <= 4))) for (uint32_t k : part) fall(k);
 		});
 	return out;
 }

@@ -34,6 +34,7 @@ func board(id: String, is_pilot: bool, air := false) -> void:
 		on_foot = third
 		c.cine.queue.clear() # no discovery shots while at the controls
 		if c.cine.mode == "discover": c.cine.input()
+	if veh != id: on_deck = false
 	veh = id
 	pilot = is_pilot
 	fly = false
@@ -56,6 +57,7 @@ func board(id: String, is_pilot: bool, air := false) -> void:
 	if fresh or is_pilot: flight.enter(air)
 
 func leave() -> void:
+	on_deck = false
 	if veh != "":
 		yaw = atan2(view.cam.basis.z.x, view.cam.basis.z.z)
 		third = on_foot
@@ -71,6 +73,7 @@ func leave() -> void:
 
 ## F: get out, or land first.
 func exit_vehicle() -> void:
+	if on_deck: return
 	if veh == "": return
 	if view.body < 0:
 		c.ui.tip("Land on a planet or at the station to get out.")
@@ -91,19 +94,83 @@ func step_out() -> void:
 	var s := Ships.spec(c.ents.ships[veh].item)
 	var w := world()
 	send()
-	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(0, 1)]:
+	var swims: bool = Pads.WET.has(c.ents.ships[veh].item)
+	for dry in ([true, false] if swims else [false]): # onto land where there is any
+		for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			if not swims: break
+			for y in [1.1, 0.1, 2.1] if dry else [0.4]:
+				var p: Vector3 = l + Basis(Vector3.UP, drive_yaw) * Vector3(d.x * (s.half + (1.4 if dry else 0.7)), y, d.y * s.long * 0.8)
+				if not w.overlaps(view.ox, view.oz, p, Game.HALF, Game.HEIGHT) and (w.overlaps(view.ox, view.oz, p + Vector3(0, -1.2, 0), Game.HALF, 1.0) if dry else liquid(p)): return _exit(view.absolute(p))
+	for d in ([Vector2(1, 0), Vector2(1, 1), Vector2(1, -1)] if on_deck else []) + [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(0, 1)]: # the door of a room is on the right
 		for y in [0.1, 1.1, 2.1, -0.9, -1.9, 3.1]:
 			var p: Vector3 = l + Basis(Vector3.UP, yaw if veh_info().kind == "ship" else drive_yaw) * Vector3(d.x * (s.half * 0.75 + 0.9), y, d.y * (s.long + 0.9))
 			if not w.overlaps(view.ox, view.oz, p, Game.HALF, Game.HEIGHT) and (y > 3 or w.overlaps(view.ox, view.oz, p + Vector3(0, -1.2, 0), Game.HALF, 1.0) or liquid(p)):
-				Net.act("exit", view.absolute(p))
+				_exit(view.absolute(p))
 				return
-	Net.act("exit", view.absolute(l + Vector3(0, s.high + 0.2, 0)))
+	_exit(view.absolute(l + Vector3(0, s.high + 0.2, 0)))
+func _exit(at: Array) -> void: Net.act("deck" if on_deck else "exit", (['out'] if on_deck else []) + at)
+
+# ------------------------------------------------------------------ the room inside
+## Up from the seat, or in through the door.
+func walk_in(at: Vector3, yaw_: float) -> void:
+	on_deck = true
+	deck = at
+	head = Vector2(yaw_, 0.0)
+	vel_deck = Vector3.ZERO
+	third = 0
+	flight.stick = Vector2.ZERO
+	cruise = false
+	send()
+
+func sit_down() -> void:
+	if not on_deck: return
+	on_deck = false
+	third = 0
+	since = 0.0
+	chase.reset()
+	send()
+
+const PACE := 3.1
+var _lift := 0.0 ## a step the eyes still have to climb
+var _tread := 0.0
+func _walk_deck(dt: float) -> void:
+	var item: String = c.ents.ships[veh].item
+	var key := func(k: Key) -> float: return Controls.down(k) if c.playing() else 0.0
+	var way := Vector2(key.call(KEY_D) - key.call(KEY_A), key.call(KEY_S) - key.call(KEY_W)).limit_length(1.0)
+	var go := Basis(Vector3.UP, head.x) * Vector3(way.x, 0, way.y) * PACE * (1.45 if key.call(KEY_SHIFT) > 0 else 1.0)
+	var was := deck
+	var n := ceili(dt / 0.02)
+	for i in n:
+		var t := dt / n
+		vel_deck = Vector3(lerpf(vel_deck.x, go.x, 1.0 - exp(-13.0 * t)), vel_deck.y - 20.0 * t, lerpf(vel_deck.z, go.z, 1.0 - exp(-13.0 * t)))
+		var o := Deck.move(item, deck, vel_deck * t)
+		if o[1] or vel_deck.y < 0.0 and absf(o[0].y - deck.y) < 0.0005: vel_deck.y = 4.6 if key.call(KEY_SPACE) > 0 and o[1] else 0.0
+		if o[2] > 0.0: _lift -= o[0].y - deck.y
+		deck = o[0]
+	_lift = lerpf(_lift, 0.0, 1.0 - exp(-11.0 * dt))
+	var far := Vector2(deck.x - was.x, deck.z - was.z).length()
+	bob += far
+	_tread += far
+	_amp = lerpf(_amp, clampf(far / maxf(dt, 0.001) / PACE, 0.0, 1.0), 1.0 - exp(-7.0 * dt))
+	if _tread > 1.5:
+		_tread = 0.0
+		c.sfx.play("wood" if deck.z < 1.4 and deck.y < 2.0 else "stone", -19, 0.7)
+
+func _deck_camera() -> Transform3D:
+	var b := Basis(q)
+	var look := Basis(Vector3.UP, head.x) * Basis(Vector3.RIGHT, head.y)
+	var e := deck + Vector3(0, Deck.EYE + _lift, 0)
+	if c.opt.bob:
+		var a := bob * 1.75
+		e += look.x * sin(a) * 0.022 * _amp + Vector3.UP * (0.5 - absf(cos(a))) * 0.03 * _amp
+	return Transform3D(b * look, l + b * e)
 
 func _drive(dt: float) -> void:
 	var v := veh_info()
 	if v.is_empty():
 		leave()
 		return
+	if on_deck: _walk_deck(dt)
 	since += dt
 	if not pilot:
 		var s: Dictionary = c.ents.ships[veh]
@@ -123,6 +190,7 @@ func _drive(dt: float) -> void:
 		"rover": _rover(v, dt)
 		"submersible": _sub(v, dt)
 		"hover": _hover(v, dt)
+		"boat": _boat(v, dt)
 		_: flight.step(v, dt)
 	felt = flight.felt() if v.kind == "ship" else lerpf(felt, clampf((speed - old_speed) / maxf(dt, 0.001) / 14.0, -1, 1), 1.0 - exp(-6 * dt))
 	var s: Dictionary = c.ents.ships[veh]
@@ -133,6 +201,9 @@ func _drive(dt: float) -> void:
 func attitude() -> Array:
 	var kind: String = veh_info().get("kind", "")
 	if kind == "ship": return flight.attitude()
+	if kind == "boat":
+		var aim: Vector2 = c.part("boat").turned
+		return [q.x, q.y, q.z, q.w, clampf(absf(speed) / 24.0, 0.0, 1.0), 0.0, snappedf(aim.x / PI, 0.004), snappedf(aim.y, 0.01)]
 	if kind == "hover": return [q.x, q.y, q.z, q.w, snappedf(hover.x, 0.01), snappedf(hover.y, 0.01), 0.25, 1.0]
 	return [q.x, q.y, q.z, q.w, clampf(absf(speed) / 12.0, 0, 1), 0.0, 0.0, 1.0]
 
@@ -142,8 +213,8 @@ func _borders() -> void:
 	if view.body >= 0:
 		var pl := planet()
 		var p := pos()
-		if pl.kind == "station":
-			if Space.dist(Space.to_space(pl, p[0], p[1], p[2], t), Space.POS.meridian) > Space.STATION_RANGE + 80.0: _to_space(pl, p)
+		if Space.flat(pl):
+			if Space.outside(pl, Space.to_space(pl, p[0], p[1], p[2], t)) > 80.0: _to_space(pl, p)
 			return
 		if p[2] < 0 or p[2] > pl.depth: # over a pole and down the other side
 			p[2] = -p[2] if p[2] < 0 else pl.depth * 2.0 - p[2]
@@ -156,13 +227,12 @@ func _borders() -> void:
 		if l.y > Space.TOP: _to_space(pl, pos())
 		return
 	var s := pos()
-	if Space.dist(s, Space.POS.meridian) < Space.STATION_RANGE:
-		var st := Space.planet("meridian")
-		_to_body(st, s)
-		c.ui.tip("Welcome to %s." % st.name)
-		return
 	for pl in Data.planets:
-		if pl.kind != "station" and Space.altitude(pl, s) < Space.TOP - Space.SEA - 150: 
+		if Space.flat(pl) and Space.outside(pl, s) <= 0.0:
+			_to_body(pl, s)
+			c.ui.tip("Welcome to %s." % pl.name if pl.kind == "station" else "%s. %s." % [pl.name, pl.rarity])
+			return
+		if not Space.flat(pl) and Space.altitude(pl, s) < Space.TOP - Space.SEA - 150: 
 			_to_body(pl, s)
 			return
 
@@ -312,13 +382,73 @@ func _sub(v: Dictionary, dt: float) -> void:
 	roll = lerpf(roll, steer * 0.22 * clampf(speed / 6.0, 0, 1), 1.0 - exp(-3 * dt))
 	q = Quaternion(Basis(Vector3.UP, drive_yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)).normalized()
 
-## Mouse movement at the controls. Always used up here: with a button held it looks around, otherwise it turns the ship.
+const PROBES := [[0.0, 1.0], [-2.9, 0.55], [2.6, 0.95]] ## along the boat: where it may touch something, and how wide it is there
+## Rides on the water: the bow comes up as it gets going, it leans into turns and slides a little. On land it only scrapes along.
+func _boat(v: Dictionary, dt: float) -> void:
+	var f := down(KEY_W) - down(KEY_S)
+	var top := float(v.speed_mps) * (1.3 if down(KEY_SHIFT) > 0 and f > 0 else 1.0)
+	c.ents.ships[veh].top = top
+	var w := world()
+	var level := _below(l)
+	var wet := liquid(Vector3(l.x, level - 0.5, l.z)) and l.y < level + 0.6
+	if not wet: top = 2.0
+	var on := -Basis(Vector3.UP, drive_yaw).z.dot(vel)
+	var side := Basis(Vector3.UP, drive_yaw).x.dot(vel)
+	steer = lerpf(steer, down(KEY_A) - down(KEY_D), 1.0 - exp(-4.5 * dt))
+	var turned := drive_yaw + steer * dt * float(v.get("agile", 1.0)) * lerpf(0.25, 1.25, clampf(absf(on) / 9.0, 0.0, 1.0)) * lerpf(1.0, 0.72, clampf(absf(on) / 32.0, 0.0, 1.0)) * (-1.0 if on < -0.5 else 1.0)
+	var free := true
+	for q: Array in PROBES.slice(1): # neither end turns into something
+		var was: Vector3 = l + Basis(Vector3.UP, drive_yaw).z * q[0] + Vector3(0, 0.15, 0)
+		var now: Vector3 = l + Basis(Vector3.UP, turned).z * q[0] + Vector3(0, 0.15, 0)
+		if w.overlaps(view.ox, view.oz, now, q[1], 1.2) and not w.overlaps(view.ox, view.oz, was, q[1], 1.2): free = false
+	if free: drive_yaw = turned
+	else: steer *= 0.6
+	yaw = drive_yaw
+	var b := Basis(Vector3.UP, drive_yaw)
+	on = lerpf(on, f * top * (1.0 if f > 0 else 0.3), 1.0 - exp(-(0.75 if f != 0 and wet else (0.55 if wet else 4.0)) * dt))
+	side *= exp(-(1.9 if wet else 8.0) * dt)
+	var plane := smoothstep(4.0, 17.0, absf(on)) if wet else 0.0
+	var t := Time.get_ticks_msec() * 0.001
+	pitch = lerpf(pitch, felt * 0.11 + plane * 0.05 + sin(t * 1.3) * 0.012 + sin(t * 9.0) * 0.007 * plane if wet else 0.0, 1.0 - exp(-4.0 * dt))
+	roll = lerpf(roll, (steer * 0.3 * clampf(absf(on) / 14.0, 0.0, 1.0) + sin(t * 0.9 + 1.0) * 0.02) if wet else 0.05, 1.0 - exp(-3.5 * dt))
+	if wet: # as deep as it lies, and higher where the deck would dip under
+		var want := level - BoatShape.DRAFT + absf(pitch) * 1.9 + absf(roll) * 0.75 + sin(t * 1.7) * 0.025
+		vel.y += ((want - l.y) * 34.0 - vel.y * 8.5) * minf(dt, 0.03)
+	else: vel.y = maxf(vel.y - 17.0 * float(planet().gravity) * dt, -32.0)
+	var m := (-b.z * on + b.x * side) * dt
+	var cut := Vector3.ONE
+	for q: Array in PROBES:
+		var at: Vector3 = l + b.z * q[0] + Vector3(0, 0.15, 0)
+		if w.overlaps(view.ox, view.oz, at, q[1], 1.2): # caught on something: only the way out is open
+			if m.dot(b.z) * signf(q[0]) > 0.0: cut = Vector3.ZERO
+			continue
+		var o := w.move(view.ox, view.oz, at, q[1], 1.2, Vector3(m.x, 0, m.z))
+		for a in [0, 2]: if absf(m[a]) > 1e-5: cut[a] = minf(cut[a], clampf((o[a] - at[a]) / m[a], 0.0, 1.0))
+	if minf(cut.x, cut.z) < 0.9:
+		if absf(on) > 9.0:
+			shake = maxf(shake, 0.12)
+			c.sfx.play("wood", -4, 0.6)
+		on *= exp(-7.0 * dt)
+		side *= exp(-7.0 * dt)
+	var o := w.move(view.ox, view.oz, l + Vector3(m.x * cut.x, 0, m.z * cut.z), 0.9, 1.4, Vector3(0, vel.y * dt, 0))
+	l = Vector3(o[0], o[1], o[2])
+	if o[4] != 0: vel.y = 0.0
+	var flat := -b.z * on + b.x * side
+	vel = Vector3(flat.x, vel.y, flat.z)
+	speed = on
+	q = Quaternion(b * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)).normalized()
+
+## Mouse movement at the controls. Always used up here: with the right button held it looks around, otherwise it turns the ship.
 func _drive_mouse(rel: Vector2, k: float) -> bool:
-	if chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
+	if on_deck:
+		head = Vector2(wrapf(head.x - rel.x * k, -PI, PI), clampf(head.y - rel.y * k * c.opt.invert, -1.5, 1.5))
+		return true
+	if Controls.pad or chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
 	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * float(c.opt.ship_sens) * (2.5 if view.body < 0 else 1.7)).limit_length(1.0)
 	return true
 
 func _drive_key(k: Key) -> void:
+	if on_deck: return
 	match k:
 		KEY_F: exit_vehicle()
 		KEY_V, KEY_F5:
@@ -328,14 +458,16 @@ func _drive_key(k: Key) -> void:
 
 ## Where the camera is and how it is turned while in a vehicle.
 func _drive_camera() -> Transform3D:
+	if on_deck: return _deck_camera()
 	var dt := minf(get_process_delta_time(), 0.1)
 	var s := Ships.spec(c.ents.ships[veh].item) if c.ents.ships.has(veh) else Ships.SPEC.ship_wren
 	var ship: bool = veh_info().get("kind", "ship") == "ship"
-	var hold := not ship and absf(speed) < 0.5 or ship and flight.mode == Flight.GROUND
+	var hold: bool = not ship and (absf(speed) < 0.5 or chase.idle < 4.0 and c.part("boat").armed()) or ship and flight.mode == Flight.GROUND
 	return chase.step(dt, s, flight.rates if ship else Vector3(0, -steer * 0.4, 0), felt, flight.boost if ship else 0.0, hold, -0.17 if ship else -0.2)
 
 ## Wider view with speed, in degrees.
 func _drive_fov() -> float:
+	if on_deck: return 0.0
 	var wide := clampf(absf(speed) / maxf(1.0, c.ents.ships.get(veh, {}).get("top", 90.0)), 0, 1.0) * 5.0 + maxf(0.0, felt) * 8.0 + flight.boost * 6.0 + fx.warp * 13.0
 	return wide * (0.3 if third == 0 else 1.0) # the cabin keeps its shape
 

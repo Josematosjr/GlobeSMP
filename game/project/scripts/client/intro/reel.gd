@@ -247,7 +247,7 @@ func _process(dt: float) -> void:
 	if voice.playing: # stay with the sound: small differences are eased out, big ones jump
 		var a := voice.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() + (185.0 if on == "road" else 0.0)
 		t = a if absf(a - t) > 0.4 else lerpf(t, a, 0.08)
-	if on in ["story", "road"]: hold = clampf(hold + (dt / 0.7 if Input.is_physical_key_pressed(KEY_SPACE) and get_window().has_focus() else -dt * 3.0), 0.0, 1.0)
+	if on in ["story", "road"]: hold = clampf(hold + (dt / 0.7 if Controls.down(KEY_SPACE) > 0 and (Controls.pad or get_window().has_focus()) else -dt * 3.0), 0.0, 1.0)
 	draw_at(t)
 	if hold >= 1.0 or t >= end: _finish()
 

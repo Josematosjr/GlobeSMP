@@ -13,11 +13,14 @@ The launcher runs the executable named in the signed release manifest, with the 
 |---|---|---|
 | `GLOBE_LAUNCHED` | `1` | Started by the launcher |
 | `GLOBE_SERVER` | `127.0.0.1:24565` | Game server to join (host:port) |
+| `GLOBE_SERVER_CERT` | `/home/jose/.config/Globe Launcher/server.crt` | File with the one certificate this server may show. The connection is encrypted (DTLS). Missing when the server has not told the backend one |
 | `GLOBE_SERVER_ID` | `main` | Which server; room for more later |
 | `GLOBE_PLAY_TOKEN` | opaque text | Send this to the game server when joining. Never log it |
 | `GLOBE_PLAYER_ID` | `p_...` | Stable player id, for display/debug only. The server must use the id it gets from the backend |
 | `GLOBE_PLAYER_NAME` | `Jose` | Display name, same caveat |
 | `GLOBE_BUILD` | `12` | Installed build number |
+
+For split screen the launcher runs the game twice, each with the pass, id and name of its own player in the variables above, and with these arguments: `--windowed -- --split 1 --split-link 41234,41235 --share 2` (`--split 2` for the right half). `--split-link` holds two free UDP ports of this computer, for the left and the right half. Games older than `SINCE` in `src/split.js` are never started like this, because the button doesn't show. The second player's sign-in is kept in `session-2.json`, sealed like the first.
 
 In Godot: `OS.get_environment("GLOBE_PLAY_TOKEN")`. With no `GLOBE_LAUNCHED`, the game may offer an offline/dev join.
 
@@ -32,7 +35,11 @@ Every call below carries `Authorization: Bearer <GLOBE_SERVER_KEY>`. The key nev
 
 A play token lasts 12 hours and works again after a disconnect. Use `player_id` as the save key, never the name. `role: admin` allows admin mode.
 
+The game sends the pass only over an encrypted connection to a server that has the key for `GLOBE_SERVER_CERT`. Without that file it doesn't join and asks for a newer launcher.
+
 ## 3. What the game server reports
+
+`PUT /v1/server/cert` `{"pem":"-----BEGIN CERTIFICATE-----..."}` once at start: the certificate of its encrypted connections, made once and kept beside the world. `POST /v1/play` gives it to launchers as `cert`.
 
 `POST /v1/server/heartbeat` `{"players":3,"max_players":40,"build":12,"time":5321.5}` every 15 s. `time` is optional: the seconds on the universe clock that turns the planets, so the launcher shows the same day and night as the game. The launcher shows the server as offline after 45 s without one.
 
@@ -59,12 +66,19 @@ Safe to repeat. A player only ever receives tiles for cells reported here, so un
 `PUT /v1/server/players/{player_id}/summary` every 30 s or so and when they leave:
 `{"world":"earth","x":812,"z":470,"credits":250,"nation":"Atlantis","playtime_s":5400}` (all optional; omitted fields keep their value)
 
+`nation_id` (`""` for none) says whose land is the player's own, and `bed` `{"world":"earth","x":900,"z":512}` (or `null`) where they live. Both keep their value when left out.
+
 In flight the same call carries the ship, for the pilot and for passengers, every 30 s and when they leave. The launcher shows it on the home screen, where it was:
 `{"ship":{"item":"ship_wren","name":"Wren","near":"luna","frame":"space","pos":[-9000,6000,-14000],"q":[0,0.6,0,0.8]}}`
 - `near` is the closest world or station, `pos` the way from its centre in blocks, `q` the rotation (nose at -Z).
 - `frame` is `space` for fixed axes, or `world` when the ship stays over the same ground; then `pos` and `q` are for spin 0 and turn with the world.
 - `null` means on foot, landed, docked or in another vehicle. Left out, the last value stays. In space leave out `world`, `x` and `z`.
 - The launcher draws the ships in `src/ui/ships/`. After changing a ship's model or adding a ship, run `tools/ships.gd` in the game project and add new ones to `SHIPS` in `src/ui/space/ship.js`.
+
+Land, for the map:
+- `PUT /v1/server/land` `{"holders":["n:7","p:p_ab12"]}` once at start: everybody who still has land. Others are forgotten.
+- `PUT /v1/server/land/{holder}` `{"name":"Auria","color":"#3f86d8","emblem":["3f86d8------...", ...],"land":{"earth":[[12,7,15],[13,7,5]]}}` whenever something about a holder changed, always whole. `{holder}` is `n:<nation id>` or `p:<player id>`. Cells are the 64x64 ones above; the third number says which quarters are theirs, 1 north-west + 2 north-east + 4 south-west + 8 south-east. `emblem` is a square picture, a line for each row, six hex digits or `------` for each pixel. Without cells the holder is gone.
+- A player only ever receives land in cells they have discovered, plus their own plot and their nation's land. `GET /v1/me/map/{world}` carries it as `land` with a `stamp`; send the stamp back and `land` is left out while nothing changed. `GET /v1/me` has `homes`: `bed`, `plot` and `nation`, each a world with a position or `null`.
 
 If the backend is down, keep the game running and retry later; only new joins fail.
 

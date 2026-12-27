@@ -16,12 +16,30 @@ static func names(slot: String) -> Array:
 
 ## The colours a piece brings along, as keys of a Look.
 static func dyes(slot: String, v: int) -> Array:
+	if nation(slot, v): return []
 	match slot:
 		"outfit": return ["c1", "c2", "c3"]
 		"neck": return ["neck_c"] if v in [1, 2, 3, 5, 7] else []
 		"back": return ["back_c"] if v else []
-		"head": return ["back_c"] if v == 4 else (["head_c"] if v >= 7 else [])
+		"head": return ["back_c"] if v == 4 else (["head_c"] if v >= 7 and v != 15 else [])
 	return []
+
+## Is this made in the colours of a nation?
+static func nation(slot: String, v: int) -> bool: return v in Look.NATION.get(slot, [])
+
+## Gives the clothes that belong to a nation its colours and emblem {"shape", "a", "b"}. {}: plain grey, for somebody
+## without a nation. Whoever wears none of them carries no crest.
+static func crested(o: Dictionary, em: Dictionary) -> Dictionary:
+	var on: Array = Look.NATION.keys().filter(func(s): return nation(s, o[s]))
+	o.crest = 0 if on.is_empty() or em.is_empty() else clampi(int(em.shape), 0, Crest.SHAPES.size() - 1) + 1
+	o.crest_a = int(em.a) if o.crest else 0
+	o.crest_b = int(em.b) if o.crest else 0
+	var a: int = o.crest_a if o.crest else 2
+	var b: int = o.crest_b if o.crest else 1
+	if "outfit" in on: o.merge({"c1": a, "c2": 1 if a in [3, 4] else 3, "c3": b}, true)
+	if "back" in on: o.back_c = a
+	if "head" in on: o.head_c = a
+	return o
 
 ## A piece as it may be stored, or [] when this is none. Everything from the network goes through here.
 static func clean(a: Variant) -> Array:
@@ -102,16 +120,56 @@ static func paint(look: Dictionary, base: Image = null, was := {}) -> Image:
 	if same.call(["outfit", "c1", "c2", "c3"]):
 		boxes += _boxes(["torso", "arm_r", "arm_l", "leg_r", "leg_l"])
 		patches += ["c1", "c2", "c3", "dark", "metal", "white", "grey", "orange", "glow", "blue", "straw", "glass", "gold", "leather", "shirt"]
-		if same.call(["emblem"]): patches.append("emblem")
+		if same.call(["emblem", "crest", "crest_a", "crest_b"]): patches.append("emblem")
 	if same.call(["neck", "neck_c"]): patches.append("neck")
 	if same.call(["back", "back_c"]): patches.append("back")
-	if same.call(["back", "back_c", "emblem"]): patches.append("cape")
+	if same.call(["back", "back_c", "emblem", "crest", "crest_a", "crest_b"]): patches.append("cape")
 	if same.call(["head", "head_c"]): patches += ["hat", "hat2"]
 	for p in patches:
 		var r: Rect2 = SkinArt.PATCH[p]
 		boxes.append(Rect2i(Vector2i(r.position * 2) + Vector2i(SkinArt.H, SkinArt.H), Vector2i(r.size * 2)))
 	for r in boxes: im.blit_rect(base, r, r.position)
 	return im
+
+# ------------------------------------------------------------------ hair: only a barber changes it
+const STYLES := ["hair", "hair_c", "beard", "brows", "lips"]
+static func style_price(key: String) -> int: return int(Trade.data().services.hair.prices.get(key, 0))
+static func style_cost(was: Dictionary, now: Dictionary) -> int:
+	var sum := 0
+	for k in STYLES: if was[k] != now[k]: sum += style_price(k)
+	return sum
+## The same person after a visit to the barber. list: a number for each of STYLES. {} when this is no such list.
+static func styled(look: Dictionary, list: Variant) -> Dictionary:
+	if not list is Array or list.size() != STYLES.size(): return {}
+	var o := look.duplicate()
+	for i in STYLES.size():
+		if not list[i] is int or list[i] < 0 or list[i] >= Look.options(STYLES[i]): return {}
+		o[STYLES[i]] = list[i]
+	return o
+## Another cut for a picture that was painted by hand: what the painter left alone changes, their own pixels stay.
+## was and now: who is in it before and after. Gives [picture, now].
+static func restyle(im: Image, was: Dictionary, now: Dictionary) -> Array:
+	var a := SkinArt.paint(was)
+	var b := SkinArt.paint(now)
+	var out: Image = im.duplicate()
+	var boxes := _boxes(["head"])
+	for p in ["hair", "tips"]:
+		var r: Rect2 = SkinArt.PATCH[p]
+		boxes.append(Rect2i(Vector2i(r.position * 2) + Vector2i(SkinArt.H, SkinArt.H), Vector2i(r.size * 2)))
+	for r in boxes:
+		var x := im.get_region(r).get_data().to_int32_array()
+		var old := a.get_region(r).get_data().to_int32_array()
+		var new := b.get_region(r).get_data().to_int32_array()
+		for i in x.size(): if x[i] == old[i]: x[i] = new[i]
+		out.blit_rect(Image.create_from_data(r.size.x, r.size.y, false, Image.FORMAT_RGBA8, x.to_byte_array()), Rect2i(Vector2i.ZERO, r.size), r.position)
+	out.blit_rect(b, Rect2i(SkinArt.H, SkinArt.W - 1, SkinArt.H, 1), Vector2i(SkinArt.H, SkinArt.W - 1)) # the Look itself
+	return [out, now]
+## Who is in a picture, quickly: open() without looking at how it was painted.
+static func who(png: PackedByteArray) -> Dictionary:
+	var r := SkinArt.open(png)
+	var o: Dictionary = r[1].duplicate()
+	if not r[2]: o.merge({"hair": 0, "ears": 2, "outfit": 0, "emblem": 0}, true)
+	return o
 
 # ------------------------------------------------------------------ shops
 static var _shop := {}

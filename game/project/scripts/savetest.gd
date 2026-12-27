@@ -33,8 +33,12 @@ func _ready() -> void:
 		for i in int(Main.arg("--count", "20")):
 			Net.act("command", ["setblock %d %d %d %s" % [x + i % 10, y + i / 10, z, Main.arg("--block", "glass")]])
 			await get_tree().create_timer(0.02).timeout
+		got.erase("tp") # commands are answered in order: after this answer the server has had every block
+		Net.act("command", ["tp %d 200 %d" % [x, z]])
+		await wait(func(): return got.has("tp"))
 		await get_tree().create_timer(float(Main.arg("--stay", "3"))).timeout
 		return done("BUILT")
+	if Main.arg("--savetest") == "course": return done(await _course(x, z))
 	await get_tree().create_timer(4.0).timeout
 	var w := Data.make_world("earth")
 	for k in lands: if k[0] == 0: w.set_kept(k[1], k[2], Land.unpack(lands[k]), false) if w.has_method("set_kept") else null
@@ -52,6 +56,29 @@ func _ready() -> void:
 				for y in 256: s += names[w.get_block(cx * 32 + lx, y, cz * 32 + lz)] + ","
 				h.update(s.to_utf8_buffer())
 	done("PICTURE %s kept %d columns %d" % [h.finish().hex_encode().left(16), lands.size(), cols.size()])
+
+## May an ordinary player build here, and is it said to be raced on?
+func _course(x: int, z: int) -> String:
+	Race.leave_out(got.welcome.get("courses_off", {}))
+	var seen := {}
+	Net.blocks.connect(func(_b: int, d: PackedInt32Array): for i in range(0, d.size(), 4): seen[Vector3i(d[i], d[i + 1], d[i + 2])] = d[i + 3])
+	for i in 4: Net.act("command", ["setblock %d 200 %d stone" % [x + i, z]])
+	Net.act("command", ["clear"])
+	Net.act("command", ["give Tester oak_planks 5"])
+	Net.act("command", ["gamemode survival"])
+	got.erase("tp")
+	Net.act("command", ["tp %.1f 201 %.1f" % [x + 0.5, z + 0.5]])
+	await wait(func(): return got.has("tp"))
+	await wait(func(): return got.get("inv", []).any(func(e): return e != null and e[0] == "oak_planks"), 3.0)
+	for i in 9: if got.inv[i] != null and got.inv[i][0] == "oak_planks": Net.act("slot", [i])
+	var at := Vector3i(x + 2, 201, z)
+	var put := false
+	for i in 3: # the first time one may still be falling, or be without the planks
+		seen.erase(at)
+		if not put: Net.act("place", [at.x, at.y, at.z, 0])
+		if not put: await wait(func(): return seen.has(at), 2.0)
+		put = put or seen.get(at, 0) > 0
+	return "COURSE built %s%s, raced on '%s', to claim '%s'" % [put, "" if put else " (%s)" % str(got.get("chat")), Race.road(0, x, z), Places.no_claim(0, x, z)]
 
 func done(t: String) -> void:
 	print(t)

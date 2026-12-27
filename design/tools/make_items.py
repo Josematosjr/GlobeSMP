@@ -66,6 +66,24 @@ class Model:
 
 # ------------------------------------------------------------------ drawings
 DRAW = {
+"key": """
+................
+.........HHHH...
+........HLLLHH..
+........HL..HH..
+........HL..HH..
+........HHHHHD..
+.........HHHD...
+........HH......
+.......HH.......
+......HH........
+.....HH.........
+....HHDH........
+...HH..DH.......
+..HHDH..........
+..HD.DH.........
+................
+""",
 "pickaxe": """
 ....LLLLLL......
 ...LHHHHHHLL....
@@ -498,6 +516,10 @@ def hovercraft(m, c):
     m.box(2, 5, 5, 2, 2, 7, HULL); m.box(12, 5, 5, 2, 2, 7, HULL); m.box(4, 6, 14, 1, 1, 1, "#ffd27a", 0.6, 0); m.box(11, 6, 14, 1, 1, 1, "#ffd27a", 0.6, 0)
     for x in (2, 9):
         m.box(x, 5, 1, 5, 1, 2, DARK); m.box(x, 11, 1, 5, 1, 2, c); m.box(x, 6, 1, 1, 5, 2, HULL); m.box(x + 4, 6, 1, 1, 5, 2, HULL); m.box(x + 2, 6, 1, 1, 5, 1, TRIM); m.box(x + 1, 8, 1, 3, 1, 1, "#b9b4b2")
+def gull(m, c):
+    m.box(3, 2, 0, 10, 1, 12, "#2f7f96"); m.box(2, 3, 0, 12, 2, 12, HULL); m.box(3, 3, 12, 10, 2, 2, HULL); m.box(5, 3, 14, 6, 2, 2, HULL); m.box(2, 5, 0, 1, 1, 12, TRIM); m.box(13, 5, 0, 1, 1, 12, TRIM); m.box(3, 5, 12, 2, 1, 2, TRIM); m.box(11, 5, 12, 2, 1, 2, TRIM); m.box(5, 5, 14, 6, 1, 2, TRIM); m.box(3, 5, 0, 10, 1, 12, "#b07a48", 0.2); m.box(5, 5, 12, 6, 1, 2, HULL)
+    m.box(4, 6, 2, 8, 2, 2, "#3f6f9a"); m.box(6, 6, 8, 4, 2, 2, DARK); m.box(3, 6, 10, 10, 3, 1, "#7fd0ff", 0.3, 0.3); m.box(1, 2, 0, 2, 4, 2, DARK); m.box(13, 2, 0, 2, 4, 2, DARK)
+    m.box(3, 6, 4, 1, 5, 1, DARK); m.box(12, 6, 4, 1, 5, 1, DARK); m.box(3, 9, 10, 1, 2, 1, DARK); m.box(12, 9, 10, 1, 2, 1, DARK); m.box(2, 11, 3, 12, 1, 9, HULL, 0.2); m.box(3, 12, 5, 10, 1, 1, TRIM)
 def landingpad(m, c):
     m.box(0, 4, 0, 16, 2, 16, DARK, 0.1, 0.4); m.box(1, 6, 1, 14, 1, 14, "#8d8792", 0.1, 0.3)
     for x in range(16):
@@ -514,6 +536,7 @@ def tool(kind): return lambda m, c: m.drawing(DRAW[kind], pal(c), {"H": 2, "L": 
 def flat(kind, t=None, **k): return lambda m, c: m.drawing(DRAW[kind], pal(c, **k), t or T2)
 
 ITEMS = {
+    "blank_key": flat("key", {"": 2}), "chest_key": flat("key", {"": 2}),
     "stick": flat("stick"), "paper": flat("paper", {"": 1}, accent="#c8502c"), "book": book, "leather": flat("hide"), "wheat": flat("sheaf", {"H": 4, "L": 4, "C": 5, "c": 5}, accent="#a5493a"), "sungrain": flat("sheaf", {"H": 4, "L": 4, "C": 5, "c": 5}, accent="#7b4ba0"),
     "wheat_seeds": flat("seeds"), "sungrain_seeds": flat("seeds"), "apple": round_fruit, "ember_fruit": lambda m, c: (round_fruit(m, c), m.box(6, 5, 12, 2, 2, 2, "#ffe08a", 0.4, 0), m.box(10, 7, 11, 2, 2, 2, "#ffe08a", 0.4, 0)), "coconut": lambda m, c: (round_fruit(m, c, False, False), m.box(6, 8, 12, 1, 1, 2, "#3a2418", 0, 0), m.box(9, 8, 12, 1, 1, 2, "#3a2418", 0, 0), m.box(7, 6, 12, 2, 1, 2, "#3a2418", 0, 0)),
     "berries": flat("berries", {"H": 4, "L": 4, "D": 3, "G": 1}), "cherries": flat("cherries", {"H": 5, "L": 5, "D": 4, "G": 2, "s": 1}), "star_fruit": flat("star", {"H": 4, "L": 3, "D": 3, "W": 6}), "bread": loaf, "sunbread": loaf,
@@ -522,7 +545,7 @@ ITEMS = {
     "fruit_salad": lambda m, c: bowl(m, c, ["#d8343a", "#ffd84a", "#5b9038", "#d02a48"]), "glow_broth": lambda m, c: bowl(m, c, ["#e8fffa", "#48e0c0"], "#4a4660"), "berry_pie": pie,
     "clay_brick": lambda m, c: ingot(m, c, True), "lumite": lambda m, c: crystals(m, c, ((5, 5, 6, 1, 13), (2, 7, 3, 1, 7), (11, 5, 4, 1, 8))), "helion": octa, "frostglass": lambda m, c: crystals(m, c, ((6, 6, 4, 1, 14), (3, 5, 3, 1, 9), (10, 7, 3, 1, 10), (7, 10, 3, 1, 6))), "crystal_shard": lambda m, c: crystals(m, c, ((6, 6, 4, 2, 12), (4, 7, 2, 2, 6))),
     "rubber": lambda m, c: m.box(3, 4, 4, 10, 6, 8, c), "raw_rubber": lambda m, c: lump(m, c), "circuit": flat("circuit", {"K": 4, "W": 3, "": 2}, accent="#e8c25a"), "wiring": flat("wire", {"": 2, "H": 3, "L": 3}, accent="#b9b4b2"), "hull_plate": flat("plate", {"": 2, "K": 3}), "light_hull": flat("plate", {"": 2, "K": 3}, accent="#4fa8ff"), "heat_shield": flat("shieldplate", {"": 2, "D": 1}),
-    "seal": torus, "fuel_cell": cell, "helion_cell": cell, "coolant": cell, "drive_core": core, "pod_core": podcore, "space_helmet": helmet, "space_suit": suit, "oxygen_tank": tank, "straw_hat": strawhat, "ship_wren": wren, "ship_heron": heron, "ship_pelican": pelican, "rover": rover, "otter": otter, "hovercraft": hovercraft, "landing_pad": landingpad,
+    "seal": torus, "fuel_cell": cell, "helion_cell": cell, "coolant": cell, "drive_core": core, "pod_core": podcore, "space_helmet": helmet, "space_suit": suit, "oxygen_tank": tank, "straw_hat": strawhat, "ship_wren": wren, "ship_heron": heron, "ship_pelican": pelican, "rover": rover, "otter": otter, "hovercraft": hovercraft, "gull": gull, "landing_pad": landingpad,
 }
 KINDS = {"pickaxe": tool("pickaxe"), "axe": tool("axe"), "shovel": tool("shovel"), "sword": lambda m, c: m.drawing(DRAW["sword"], pal(c, accent="#c8963a" if c != "#b58d57" else "#7a5232"), {"C": 3, "": 2}), "ingot": ingot, "lump": lump, "gem": octa}
 
@@ -574,10 +597,11 @@ def main():
     if "--part" in sys.argv:             # a part of the game with its own files, see CONTRACTS.md section 6
         at = sys.argv.index("--part"); part = sys.argv[at + 1]; del sys.argv[at:at + 2]
         game = f"{ROOT}/../game/project/data"; out = f"{game}/items.{part}.art.map"; blocks = []
+        if os.path.exists(f"{os.path.dirname(os.path.abspath(__file__))}/{part}_art.py"): __import__(f"{part}_art").items(sys.modules[__name__])
         items = [i for i in json.load(open(f"{game}/items.{part}.json"))["items"] if i["id"] in ITEMS and "color" in i]
     else:
         blocks = json.load(open(f"{ROOT}/data/blocks.json"))["blocks"] + town_blocks() + farm("blocks"); items = json.load(open(f"{ROOT}/data/items.json"))["items"] + [i for i in farm("items") if "color" in i]
-        import farm_art; farm_art.items(sys.modules[__name__])
+        import farm_art, aeris_art; farm_art.items(sys.modules[__name__]); aeris_art.items(sys.modules[__name__])
     plants = {b["id"]: b for b in blocks if b["shape"] == "cross"}
     names, raw, pics, most = [], [], [], 0
     index = []
