@@ -8,7 +8,9 @@ ok() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; bad=1; fi; }
 grep -q $A /etc/hosts || echo "127.0.0.1 $A" >> /etc/hosts
 web=$(mktemp -d); chmod 755 "$web"
 python3 -m http.server 8900 --bind 127.0.0.1 --directory "$web" > /dev/null 2>&1 & W=$!
-trap 'kill $W' EXIT
+# When setup.sh itself stops, its services are the only ones that know why.
+finish() { local r=$?; kill $W; [ $r = 0 ] || [ $bad = 1 ] || { journalctl -u caddy -u globe -o cat --no-pager | tail -40; ss -ltnp | cut -c1-160; }; }
+trap finish EXIT
 
 GLOBE_UPDATE_FROM=http://127.0.0.1:8900 ./setup.sh $A | tee /tmp/setup1.log
 seed=$(sed -n 's/^ *\([A-Za-z0-9+/]\{43\}=\)$/\1/p' /tmp/setup1.log)
