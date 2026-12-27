@@ -4,7 +4,7 @@ extends RefCounted
 ## places, with a field to search in, or a click on the map. On the way it chooses another place to go to.
 ## What stands in the list is {"id": what the server is asked for (server/part_ride.gd), "name", "text", "icon", "to": a stop}.
 
-const LIST := 560.0
+const LIST := 740.0
 var c
 var ride ## part_ride.gd
 var work: JobsScreen
@@ -14,6 +14,7 @@ var scroll: ScrollContainer
 var rows := [] ## what the list shows now
 var pick := "" ## id
 var search := ""
+var call_: Button ## the one that calls the taxi
 
 func draw(screen: JobsScreen, body: VBoxContainer) -> void:
 	work = screen
@@ -32,7 +33,7 @@ func draw(screen: JobsScreen, body: VBoxContainer) -> void:
 	map.expand_icon = true
 	map.custom_minimum_size.x = 200
 	map.add_theme_constant_override("icon_max_width", 18)
-	scroll = Kit.scroll(list, LIST, 420)
+	scroll = Kit.scroll(list, LIST, 450)
 	body.add_child(Kit.row([Kit.col([Kit.row([Kit.grow(f), map], 8), scroll], 10), Kit.grow(side)], 18))
 	_list()
 
@@ -120,7 +121,6 @@ func chosen() -> Dictionary:
 func _row(q: Dictionary) -> Button:
 	var b := Kit.button("", func():
 		if q.has("no"): work.no(q.no)
-		elif pick == q.id and Controls.pad: main() # a second press of the same button calls it
 		else: _choose(q.id))
 	b.custom_minimum_size = Vector2(0, 50)
 	var far := ""
@@ -146,9 +146,16 @@ func _choose(id: String) -> void:
 	work.note.text = ""
 	_mark()
 	_side()
+	if Controls.pad: _to_button.call_deferred()
+
+## With a controller a choice in the list leads on to the button that calls, so the next press does it.
+func _to_button() -> void:
+	await c.get_tree().process_frame
+	if is_instance_valid(call_) and call_.is_visible_in_tree(): c.controls.pointer.choose(call_)
 
 func _mark() -> void:
 	for b in list.get_children(): if b is Button:
+		b.set_meta("first", b.get_meta("id") == pick)
 		if b.get_meta("id") == pick: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 6, 8, Kit.GLOW))
 		else: b.remove_theme_stylebox_override("normal")
 
@@ -167,6 +174,7 @@ func _side() -> void:
 		if more > int(c.stats.get("credits", 0)) and why == "": why = "You have %s." % Kit.money(int(c.stats.get("credits", 0)))
 		side.add_child(work._box(info, 350.0))
 		var b := Kit.sized(Kit.button("Go there instead" if riding else "Call a taxi", main, true), 0, 48) as Button
+		call_ = b
 		b.disabled = why != ""
 		side.add_child(Kit.row([work._cap("Enter"), Kit.grow(b)], 10))
 		if why: side.add_child(Kit.label(why, 14, Kit.WARM, true))

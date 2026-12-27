@@ -6,7 +6,7 @@ extends RefCounted
 const D := 1.0 / 16.0
 const WOOD := "#a8703c"
 const DARK := "#6b4426"
-const BIG := {"job": 1.25, "stand": 1.5, "peril": 1.5, "song": 1.45, "rune": 1.3, "gate": 1.8, "courier": 6.5, "salvager": 3.4, "survivor": 1.25, "hut": 3.0, "dome": 2.8, "heart": 1.7, "page": 1.6, "derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
+const BIG := {"game": 1.3, "job": 1.25, "stand": 1.5, "peril": 1.5, "song": 1.45, "rune": 1.3, "gate": 1.8, "courier": 6.5, "salvager": 3.4, "survivor": 1.25, "hut": 3.0, "dome": 2.8, "heart": 1.7, "page": 1.6, "derelict": 13.0, "satellite": 7.0, "cargo": 9.0, "wreck": 2.3, "pod": 1.6, "camp": 1.35, "liferaft": 1.3, "buoy": 1.5, "meteor": 1.35, "shooting": 11.0, "bloom": 1.3} ## drawn this many times larger
 static var _made := {}
 
 ## [mesh, material], shared by all of a kind
@@ -62,6 +62,9 @@ static func _shape(s: Shaper, kind: String) -> bool:
 		return true
 	if kind.begins_with("stand:"): # stand:<which>:<101000, what is on it>
 		_stand(s, kind.get_slice(":", 1), kind.get_slice(":", 2))
+		return true
+	if kind.begins_with("game:"): # game:<which>[:sea]
+		_game(s, kind.get_slice(":", 1), kind.ends_with(":sea"))
 		return true
 	if kind.begins_with("rune:"): # rune:<marks>:<1 = awake>
 		_rune(s, int(kind.get_slice(":", 1)), kind.get_slice(":", 2) == "1")
@@ -539,3 +542,67 @@ static func _stand(s: Shaper, which: String, have: String) -> void:
 						_b(s, _c("#6b4426"), x, y + 0.6, z, 4, 1, 4)
 						_b(s, _c("#3f8fe0"), x, y + 4, z, 4.4, 4.4, 4.4, Vector3(0.3, 0.5, 0.2))
 						_b(s, _c("#5fb055"), x, y + 4.3, z, 4.6, 1.8, 3.4, Vector3(0.3, 0.5, 0.2))
+
+## Where a group game is opened: a lit board in the colour of the game with its sign on it, and its name above.
+static func _game(s: Shaper, which: String, sea: bool) -> void:
+	var col := Color(Games.info(which).color)
+	var hue := "#" + col.to_html(false)
+	var deep := "#" + col.darkened(0.55).to_html(false)
+	if sea: # it swims
+		for x in 5: _b(s, _c([WOOD, "#97622f"][x % 2]), -20 + x * 10, -1.4, 0, 9.6, 3, 34)
+		for x in [-22, 22]: _b(s, _c("#e07a2c"), x, -2.0, 0, 5, 5, 30)
+	_b(s, _c("#3d4260"), 0, 1.4, 0, 40, 2.8, 14)
+	_b(s, _c(hue, 0.9), 0, 3.0, 0, 37, 0.6, 12.4)
+	for x in [-17, 17]:
+		_b(s, _c("#d9dbe6"), x, 22, 0, 3.6, 40, 4.6)
+		_b(s, _c(hue, 0.9), x, 22, 2.5, 1.0, 36, 0.5)
+	_b(s, _c("#d9dbe6"), 0, 6.6, 0, 31, 5, 3)
+	_b(s, _c("#171c33"), 0, 21.6, -0.4, 31, 26, 2)
+	_b(s, _c(deep, 0.25), 0, 21.6, 0.7, 28.4, 23.4, 0.4)
+	_b(s, _c(hue, 0.6), 0, 21.6, -1.6, 24, 19, 0.4)
+	_b(s, _c("#171c33"), 0, 21.6, -1.8, 21, 16, 0.4)
+	_b(s, _c("#3d4260"), 0, 40.4, 0, 46, 9.6, 5)
+	_b(s, _c("#f0f1f7", 0.35), 0, 40.4, 2.6, 43, 7.2, 0.5)
+	_b(s, _c(hue, 0.95), 0, 45.8, 0, 46, 1.2, 5.4)
+	var z := 1.6
+	match which:
+		"arena": # two swords
+			for i in [-1, 1]:
+				var t := Vector3(0, 0, i * 0.72)
+				_b(s, _c("#eef2ff", 0.3), i * -1.4, 23.6, z + i * 0.3, 2.4, 18, 0.9, t)
+				_b(s, _c("#c9a24a"), i * 5.2, 15.4, z + i * 0.3, 7.4, 1.6, 1.3, t)
+				_b(s, _c("#7a4a2a"), i * 7.4, 12.8, z + i * 0.3, 1.8, 4.6, 1.2, t)
+		"pit": # a fist
+			for i in 4: _b(s, _c("#e8b48c"), -6 + i * 4, 25, z + 0.4, 3.7, 7, 2.6)
+			_b(s, _c("#d79f78"), 0, 19.4, z, 15.6, 6, 2.2)
+			_b(s, _c("#e8b48c"), -5, 20, z + 1.4, 8, 3.4, 1.6)
+			_b(s, _c("#f0f1f7"), 0, 14, z, 12.4, 5, 2.2)
+			_b(s, _c("#c8352f"), 0, 14, z + 1.2, 12.6, 1.2, 0.4)
+		"training": # a target with an arrow in it
+			for q in [[20, "#f3ead8"], [15, "#c8352f"], [10, "#f3ead8"], [5, "#ffc46b"]]:
+				_b(s, _c(q[1]), 0, 21.6, z + (20 - q[0]) * 0.04, q[0], q[0] * 0.5, 0.8)
+				_b(s, _c(q[1]), 0, 21.6, z + (20 - q[0]) * 0.04, q[0] * 0.72, q[0], 0.8)
+			_b(s, _c("#8a5a34"), 1.4, 22.6, z + 5, 0.9, 0.9, 9, Vector3(-0.2, 0.2, 0))
+			_b(s, _c("#5CE1FF"), 2.4, 23.6, z + 9.2, 2.6, 2.6, 1.6, Vector3(-0.2, 0.2, 0.7))
+		"stowaway": # a helmet with somebody dark in it
+			_b(s, _c("#f0f1f7"), 0, 23, z, 16, 14, 2.4)
+			_b(s, _c("#f0f1f7"), 0, 13.4, z, 20, 5, 2.4)
+			_b(s, _c("#0c1024"), 0, 23, z + 1.3, 12, 8.6, 0.6)
+			for x in [-2.8, 2.8]: _b(s, _c("#ff4d4d", 1.0), x, 23.4, z + 1.8, 2.4, 1.4, 0.4)
+			_b(s, _c(hue, 0.9), 0, 13.4, z + 1.4, 5, 1.6, 0.5)
+		"showpiece": # a small house of blocks
+			for x in 4: for y in 2: _b(s, _c(["#d9a066", "#c98f55"][(x + y) % 2]), -6 + x * 4, 14 + y * 4, z, 3.8, 3.8, 2)
+			_b(s, _c("#6b4426"), 0, 14.6, z + 0.6, 3.6, 5, 1.6)
+			for q in [[20, 0], [14, 1], [8, 2]]: _b(s, _c("#d8493f"), 0, 22 + q[1] * 2.4, z + 0.3, q[0], 2.3, 2.6)
+			_b(s, _c("#ffd36b", 0.8), 9, 31, z, 2, 2, 0.8, Vector3(0, 0, 0.78))
+		"fort": # a tower with a banner
+			for x in [-7, 7]:
+				_b(s, _c("#8f94ad"), x, 18, z, 6, 14, 2)
+				for i in [-1, 1]: _b(s, _c("#8f94ad"), x + i * 2, 26, z, 1.8, 2.2, 2)
+			_b(s, _c("#7b809a"), 0, 16, z - 0.2, 9, 10, 1.6)
+			_b(s, _c("#171c33"), 0, 13.6, z + 0.7, 4, 5.4, 0.5)
+			_b(s, _c("#d9dbe6"), 0, 26, z, 0.9, 12, 0.9)
+			_b(s, _c("#c8352f"), 3.4, 29.4, z, 6, 4.4, 0.6)
+		"race": # a chequered flag
+			_b(s, _c("#d9dbe6"), -9.6, 21.4, z, 1.2, 21, 1.2)
+			for x in 6: for y in 4: _b(s, _c("#f0f1f7" if (x + y) % 2 else "#1b2030"), -7.4 + x * 3, 29.4 - y * 3, z + sin(x * 1.1) * 0.5, 3, 3, 0.8)

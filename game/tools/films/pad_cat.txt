@@ -30,15 +30,15 @@ wait 0.2
 pad start
 until ui.name_ == 'pause'
 wait 0.3
-gd print(['FAIL','ok  '][int(c.controls.pointer.on.text == 'Continue')], ' Start opens the menu')
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.get_meta('says', '') == 'Continue')], ' Start opens the menu')
 pad down
 wait 0.1
-gd print(['FAIL','ok  '][int(c.controls.pointer.on.text == 'Settings')], ' down goes to Settings')
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.get_meta('says', '') == 'Settings')], ' down goes to Settings')
 pad a
 until ui.name_ == 'settings'
 wait 0.3
-pad rb
-pad rb
+pad rt
+pad rt
 wait 0.3
 gd print(['FAIL','ok  '][int(c.controls.pointer.on.get_class() == 'HSlider')], ' the third page starts at its first slider ', c.controls.pointer.on)
 gd p.set_meta('sens', c.opt.sens)
@@ -50,6 +50,44 @@ pad b
 wait 0.3
 gd print(['FAIL','ok  '][int(ui.name_ in ['', 'pause'])], ' B leaves the settings ', ui.name_)
 gd ui.close()
+wait 0.3
+# every page with tabs can be reached, chosen in and left
+pad y
+until ui.name_ == 'bag'
+wait 0.2
+gd print(['FAIL','ok  '][int(ui.framed() and ui.hud.modulate.a == 0)], ' a page with tabs has the screen for itself')
+pad rt
+wait 0.3
+gd print(['FAIL','ok  '][int(ui.bag.shelf == 'tools' and ui.name_ == 'bag')], ' the right trigger opens the next shelf ', ui.bag.shelf)
+pad lt
+wait 0.3
+gd print(['FAIL','ok  '][int(ui.bag.shelf == 'now')], ' the left one goes back ', ui.bag.shelf)
+gd p.set_meta('seen', [ui.name_])
+pad rb
+wait 0.6
+gd p.get_meta('seen').append([ui.name_, c.controls.pointer.on != null or c.controls.pointer.roam])
+pad rb
+wait 0.6
+gd p.get_meta('seen').append([ui.name_, c.controls.pointer.on != null])
+pad rb
+wait 0.6
+gd p.get_meta('seen').append([ui.name_, c.controls.pointer.on != null])
+pad rb
+wait 0.6
+gd p.get_meta('seen').append([ui.name_, c.controls.pointer.on != null])
+pad rb
+wait 0.6
+gd p.get_meta('seen').append([ui.name_, c.controls.pointer.on != null])
+pad rb
+wait 0.6
+gd p.get_meta('seen').append([ui.name_, c.controls.pointer.on != null])
+gd print(['FAIL','ok  '][int(str(p.get_meta('seen')) == str(['bag', ['map', true], ['quests', true], ['work', true], ['nation', true], ['players', true], ['pause', true]]))], ' the shoulders go through all seven, with something chosen on each ', p.get_meta('seen'))
+pad lb
+wait 0.4
+pad rt
+wait 0.3
+gd print(['FAIL','ok  '][int(texts().contains('belong to no nation'))], ' the triggers turn the lists of players ', texts())
+pad b
 wait 0.3
 # the ring
 pad up

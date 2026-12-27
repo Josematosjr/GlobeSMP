@@ -25,7 +25,7 @@ func msg(kind: String, d: Variant) -> bool:
 				var t := Label3D.new()
 				t.text = d.name
 				t.font_size = 48
-				t.pixel_size = 0.0027
+				t.pixel_size = 0.0027 * (float(d.sign[2]) if d.sign.size() > 2 else 1.0)
 				t.outline_size = 0
 				t.modulate = Color("#1b2140")
 				t.position = Vector3(0, d.sign[0], d.sign[1]) / 16.0

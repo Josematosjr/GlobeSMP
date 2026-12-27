@@ -3,12 +3,13 @@ extends VBoxContainer
 ## The settings, in plain words. Every change shows at once, and "Undo changes" goes back to how it was when the page opened.
 
 const TABS := [["graphics", "Graphics"], ["screen", "Screen"], ["play", "Controls"], ["sound", "Sound"]]
-const WIDE := 600.0
+const WIDE := 620.0
 static var tab := "graphics" ## the one that was open last
 
 var c ## the client
 var first := {} ## everything as it was when the page opened
 var undo: Button
+var top: HBoxContainer
 var rate: Label
 var levels: HBoxContainer
 var words: Label
@@ -21,23 +22,23 @@ func setup(client) -> SettingsPage:
 	first = c.opt.duplicate(true)
 	add_theme_constant_override("separation", 14)
 	custom_minimum_size.x = WIDE
-	var top := Kit.row([], 6)
-	for q in TABS: top.add_child(Kit.button(q[1], func(): tab = q[0]; build(), false))
-	set_meta("turn", func(by: int): tab = TABS[posmod(TABS.map(func(q): return q[0]).find(tab) + by, TABS.size())][0]; build())
-	top.add_child(Kit.space())
+	top = Kit.row([], 0)
+	add_child(top)
 	rate = Kit.label("", 14, Kit.DIM)
 	rate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(rate)
-	add_child(top)
-	body = Kit.col([], 10)
-	body.custom_minimum_size.y = 462 # the page keeps its size on every tab
+	body = Kit.col([], 8)
 	body.set_meta("first", true)
-	add_child(body)
+	var room := MarginContainer.new() # so the bar for scrolling doesn't touch what is in it
+	room.add_theme_constant_override("margin_right", 12)
+	room.add_child(body)
+	add_child(Kit.grow(Kit.scroll(room, WIDE, 440), true)) # the page keeps its size on every tab
 	undo = Kit.button("Undo changes", back)
 	var foot := Kit.row([undo, Kit.space()], 8)
 	var test := Kit.button("Test speed", func(): c.bench())
 	test.tooltip_text = "Leaves the world and plays the same scenes on every computer, for about a minute"
 	foot.add_child(test)
+	foot.add_child(rate)
+	foot.move_child(rate, 1)
 	add_child(foot)
 	build()
 	return self
@@ -51,10 +52,10 @@ func _process(dt: float) -> void:
 		n = 0
 
 func build() -> void:
-	for i in TABS.size():
-		var b: Button = get_child(0).get_child(i)
-		var on: bool = TABS[i][0] == tab
-		b.add_theme_stylebox_override("normal", Kit.pad_box(Color(Kit.ACCENT, 0.3) if on else Kit.CARD, Kit.ACCENT if on else Color(Kit.LINE, 0.55)))
+	for ch in top.get_children():
+		top.remove_child(ch)
+		ch.queue_free()
+	top.add_child(Kit.tabs(TABS, tab, func(to: String): tab = to; build()))
 	for ch in body.get_children(): # out at once, or the page would jump for a moment
 		body.remove_child(ch)
 		ch.queue_free()
@@ -96,7 +97,7 @@ func _graphics() -> void:
 		levels.add_child(Kit.grow(b))
 	body.add_child(levels)
 	words = Kit.label("", 14, Kit.TEXT, true)
-	words.custom_minimum_size = Vector2(WIDE, 62)
+	words.custom_minimum_size = Vector2(WIDE - 12, 62)
 	body.add_child(words)
 	slide("View distance", "How far you see real blocks. Changes the speed the most.", "view", 4, 24, 1, func(x): return "%d blocks" % (int(x) * 32))
 	slide("Picture sharpness", "Lower is softer and faster. Texts always stay sharp.", "scale", Quality.LEAST, 1.0, 0.05, percent)

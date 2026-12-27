@@ -1,0 +1,18 @@
+# Dan is on Earth when Cat opens a game on the station.
+cmd tutorial skip
+until str(c.part("news").queue.waiting + [c.part("news").queue.on]).contains("game:")
+check an invitation says where to go :: str(c.part("news").queue.waiting + [c.part("news").queue.on]).contains("Show me the way") and str(c.part("news").queue.waiting + [c.part("news").queue.on]).contains("The Commons")
+until c.part("news").queue.on.get("id", "").begins_with("game:")
+wait 1.2
+key J
+until not c.part("games").going.is_empty()
+wait 0.6
+check yes shows the way and joins nothing :: c.part("games").going.id == "showpiece" and c.part("games").round_.is_empty() and c.part("news").tracks.has("way")
+cmd tp meridian
+until c.view.body != 0
+wait 0.7
+until not c.part("guide").way.is_empty()
+check on the station the guide leads there, with one line :: c.part("guide").goal.name == "Showpiece" and c.part("news").tracks.has("guide") and not c.part("news").tracks.has("way") and c.part("games").off() < 400.0
+cmd tp 433.4 108 251.5
+until c.part("games").going.is_empty()
+check and is gone on arrival :: c.part("games").going.is_empty() and not c.part("news").tracks.has("way")

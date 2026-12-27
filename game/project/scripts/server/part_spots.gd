@@ -4,7 +4,7 @@ extends ServerPart
 ## Whoever makes one is asked when a player uses it with F: func spot(p, spot) of the part named in "from".
 ##
 ## add({"id", "kind", "from", "b", "x", "z"}) with, if needed: "y" (else on open ground near x, z), "yaw", "name",
-## "hint" (what F does), "to" (a player id), "until" (server time), "see" (blocks), "solid" (nobody walks closer to its middle), "sign" [height, front] (the name is written there, in sixteenths), "look" {} for the drawing,
+## "hint" (what F does), "to" (a player id), "until" (server time), "see" (blocks), "solid" (nobody walks closer to its middle), "sign" [height, front, size] (the name is written there, in sixteenths), "look" {} for the drawing,
 ## "space" [x, y, z] instead of b, x, z for open space, "float" true for the sea, "afloat" the kind it becomes when there is only water. drop(id) takes it away.
 ## Nothing of this is saved. The client's half: client/part_spots.gd, shapes in client/spot_art.gd.
 

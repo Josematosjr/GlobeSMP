@@ -68,3 +68,36 @@ static func shares(pot: int, split: Array, ranks: Array) -> Dictionary:
 			given += each
 	out[by[places[0]][0]] = out.get(by[places[0]][0], 0) + pot - given # what doesn't divide evenly
 	return out
+
+# ------------------------------------------------------------------ where they are played
+static var anywhere := "--games-anywhere" in OS.get_cmdline_user_args() ## only for tests: no need to go there
+static var _doors := []
+## The stands in the world where games are opened and joined: [{id, game, b, at: [x, y, z], yaw, name, where}]. y is -1
+## where the ground decides. A race has one at the first gate of each course, with "options" that are settled there.
+static func doors() -> Array:
+	if _doors.is_empty():
+		for d in data().get("doors", []): _doors.append(d.merged({"id": d.game, "b": Station.body() if d.world == "station" else Data.planet_index[d.world]}))
+		for q in Race.all():
+			var a := Vector2(q.gates[0][0], q.gates[0][1])
+			var on := (Vector2(q.gates[1][0], q.gates[1][1]) - a).normalized()
+			var at := a - on * 22.0 + on.orthogonal() * 9.0 # beside the grid, where nobody drives
+			_doors.append({"id": "race:" + q.id, "game": "race", "world": q.world, "b": Data.planet_index[q.world], "at": [at.x, -1, at.y], "yaw": atan2(-on.x, -on.y), "name": q.name, "where": "%s, %s" % [{"air": "By ship", "sea": "By hovercraft", "land": "By rover"}[q.kind], Data.planets[Data.planet_index[q.world]].name], "text": q.text, "sea": q.kind == "sea", "options": {"course": q.id}})
+	return _doors.filter(func(d): return not Race.off.has(d.get("options", {}).get("course", "")))
+static func door(id: String) -> Dictionary:
+	for d in doors(): if d.id == id: return d
+	return {}
+
+## The Game Table closest to somebody at pos on world b, as a door. On a world without one: the one in the Commons.
+static func table(b: int, pos: Array) -> Dictionary:
+	var best := {}
+	var least := INF
+	var all := []
+	if b == Station.body(): for q in data().tables: all.append([q, "Meridian Station"])
+	elif b >= 0: for t in Towns.all().values(): if Data.planet_index[t.world] == b: for q in t.get("tables", []): all.append([q, t.name])
+	for q in all:
+		var far := Vector2(Space.wrap_dx(Data.planets[b], q[0][0] - pos[0]), q[0][2] - pos[2]).length()
+		if far < least:
+			least = far
+			best = {"b": b, "at": q[0], "where": q[1]}
+	if best.is_empty(): best = {"b": Station.body(), "at": data().tables[4], "where": "The Commons, Meridian Station"}
+	return best.merged({"id": "orbit", "game": "orbit", "name": "Game Table"})

@@ -26,10 +26,10 @@ func msg(kind: String, d: Variant) -> bool:
 		_: return false
 	return true
 
-func pages() -> Array: return [["maps", "Maps  %d" % maps.size() if maps else "Maps", _page]]
+func pages() -> Array: return [["maps", "Treasure maps", _page, maps.size(), 0]]
 
 func _page() -> Control:
-	if maps.is_empty(): return Kit.sized(Kit.label("No maps. They turn up in places that nobody has seen for a while, in bottles that drift in the sea, and as thanks for some quests." + ("\n\nTreasures dug up so far: %d" % found if found else ""), 15, Kit.DIM, true), 700)
+	if maps.is_empty(): return Kit.empty(Glyph.tex("map"), "No maps", "They turn up in places that nobody has seen for a while, in bottles that drift in the sea, and as thanks for some quests." + ("\n\nTreasures dug up so far: %d" % found if found else ""))
 	var t: Dictionary = maps[0]
 	for m in maps: if int(m.id) == chosen: t = m
 	chosen = int(t.id)
@@ -39,17 +39,17 @@ func _page() -> Control:
 	left.add_child(Kit.label("Take a shovel. Where the ground looks turned over, dig with F.", 13, Kit.DIM, true))
 	left.add_child(Kit.sized(Kit.button("Throw it away", func(): Net.act("treasure_burn", [chosen])), 160, 32))
 	var sheet := Control.new()
-	sheet.custom_minimum_size = Vector2(500, 500)
+	sheet.custom_minimum_size = Vector2(490, 490)
 	var pic := picture(t)
 	sheet.draw.connect(func():
-		sheet.draw_texture_rect(pic[0], Rect2(0, 0, 500, 500), false)
+		sheet.draw_texture_rect(pic[0], Rect2(0, 0, 490, 490), false)
 		if int(t.b) != c.view.body: return
 		var p: Array = c.player.pos()
-		var at := Vector2(Space.wrap_dx(Data.planets[int(t.b)], p[0] - pic[1]), p[2] - pic[2]) / (SIDE * STEP) * 500.0
-		if Rect2(12, 12, 476, 476).has_point(at):
+		var at := Vector2(Space.wrap_dx(Data.planets[int(t.b)], p[0] - pic[1]), p[2] - pic[2]) / (SIDE * STEP) * 490.0
+		if Rect2(12, 12, 466, 466).has_point(at):
 			sheet.draw_circle(at, 8, Color("#2b1d10"))
 			sheet.draw_circle(at, 5, Color("#3f8fe0")))
-	return Kit.row([Kit.scroll(left, 420, 500), sheet], 24)
+	return Kit.row([Kit.grow(Kit.scroll(left, 0, 0)), sheet], 24)
 
 ## Words that lead there without giving it away: which way from a place that is on the player's big map.
 func clue(t: Dictionary) -> String:

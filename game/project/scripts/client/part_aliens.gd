@@ -646,11 +646,14 @@ func cheer() -> void:
 
 # ------------------------------------------------------------------ the way
 func point_to(id: String) -> void:
+	if c.part("guide").can(): return c.part("guide").lead_to({"name": Station.place(id).name, "pos": Station.place(id).pos}, false)
 	var p := Station.place(id)
 	goal = {"name": p.name, "pos": p.pos, "until": c.now + 240.0, "b": c.view.body}
 
 ## The same for a place on this world: [x, y, z].
-func point_at(name_: String, pos: Array) -> void: goal = {"name": name_, "pos": pos, "until": c.now + 600.0, "b": c.view.body}
+func point_at(name_: String, pos: Array) -> void:
+	if c.part("guide").can(): return c.part("guide").lead_to({"name": name_, "pos": pos}, false) # a trail of light on the station
+	goal = {"name": name_, "pos": pos, "until": c.now + 600.0, "b": c.view.body}
 
 func _arrow(me: Vector3) -> void:
 	arrow.visible = false

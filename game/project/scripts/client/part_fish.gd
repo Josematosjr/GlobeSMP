@@ -214,7 +214,7 @@ func _line(peer: int, dt: float) -> void:
 	m.surface_end()
 
 # ------------------------------------------------------------------ the log
-func pages() -> Array: return [["fish", "Fish  %d / %d" % [log_.size(), Fishes.list.size()], _page]]
+func pages() -> Array: return [["fish", "Fish", _page, log_.size(), Fishes.list.size()]]
 
 func _page() -> Control:
 	var v := Kit.col([], 10)
@@ -226,7 +226,7 @@ func _page() -> Control:
 		g.add_theme_constant_override("v_separation", 8)
 		for f in Fishes.list: if f.world == world: g.add_child(_card(f))
 		v.add_child(g)
-	return Kit.scroll(v, 960, 500)
+	return Kit.scroll(v, 0, 0)
 
 func _card(f: Dictionary) -> Control:
 	var had: bool = log_.has(f.id)
@@ -240,8 +240,8 @@ func _card(f: Dictionary) -> Control:
 		var top: Dictionary = best.get(f.id, {})
 		words = Kit.col([Kit.label(f.name, 15, Color(Fishes.TONE[f.rare])), Kit.label("%d caught, longest %s" % [log_[f.id][0], size(log_[f.id][1])], 12, Kit.DIM), Kit.label("Record: %s, %s" % [size(top.get("cm", 0.0)), top.get("by", "")], 12, Kit.DIM)], 0)
 	else: words = Kit.col([Kit.label("?", 15, Kit.DIM), Kit.label(where(f), 12, Kit.DIM, true)], 0)
-	box.add_child(Kit.row([pic, Kit.sized(words, 208)], 10))
-	box.custom_minimum_size = Vector2(308, 68)
+	box.add_child(Kit.row([pic, Kit.sized(words, 276)], 10))
+	box.custom_minimum_size = Vector2(376, 68)
 	if had: box.tooltip_text = f.text
 	return box
 

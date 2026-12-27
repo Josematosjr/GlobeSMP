@@ -202,7 +202,7 @@ func _draw_finder() -> void:
 
 # ------------------------------------------------------------------ the field guide
 func pages() -> Array:
-	return [["guide", "Field guide", _page]]
+	return [["guide", "Field guide", _page, Data.animals.filter(func(a): return guide.has(a.id)).size(), Data.animals.size()]]
 
 func _page() -> Control:
 	var v := Kit.col([], 10)
@@ -215,7 +215,7 @@ func _page() -> Control:
 	v.add_child(Kit.head("Places  %d" % seen.size(), 15))
 	if seen.is_empty(): v.add_child(Kit.label("None yet.", 13, Kit.DIM))
 	v.add_child(_grid(seen.map(func(i): return [i, Quests.place(i.substr(6)).get("name", "?"), ""])))
-	return Kit.scroll(v, 960, 500)
+	return Kit.scroll(v, 0, 0)
 
 func _home(world: String, a: Dictionary) -> String:
 	for b in Data.planets[Data.planet_index[world]].get("biomes", []): if b.id in a.get("biomes", []) or a.id in b.get("animals", []): return b.name
@@ -223,7 +223,7 @@ func _home(world: String, a: Dictionary) -> String:
 
 func _grid(l: Array) -> Control:
 	var g := GridContainer.new()
-	g.columns = 5
+	g.columns = 6
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	for e in l:

@@ -6,7 +6,8 @@ extends CanvasLayer
 ##
 ## A screen can help with set_meta on one of its controls:
 ##   "first" true: chosen when the screen opens.   "last" true: never chosen by itself (buttons that close).
-##   "turn" Callable(by): the shoulder buttons turn pages, by is -1 or 1.   "back" Callable(): instead of Esc.
+##   "turn" Callable(by): the shoulder buttons turn pages, by is -1 or 1. Where one lies inside another, the shoulders
+##   turn the outer pages (the tabs at the top) and the triggers the inner ones.   "back" Callable(): instead of Esc.
 ## and with a method pad_sticks(left, right, dt) -> bool: moves something else with the sticks, such as the map.
 ## True: the left stick was used, and what is under `spot` counts instead of a button.
 
@@ -182,10 +183,12 @@ func button(b: String) -> bool:
 			wait = FIRST_WAIT
 			if roam: _leave_roaming()
 			else: jump(dir)
-		"lb", "rb":
-			var t := _turner(r)
-			if t.is_valid():
-				t.call(-1 if b == "lb" else 1)
+		"lb", "rb", "lt", "rt":
+			var t := _turners(r)
+			var inner: bool = b in ["lt", "rt"]
+			if inner and t.size() < 2: return false # the triggers mean something else there
+			if t.size():
+				(t[-1] if inner else t[0]).call(-1 if b[0] == "l" else 1)
 				on = null
 				roam = false
 				seen_first = null
@@ -204,13 +207,11 @@ func _leave_roaming() -> void:
 	jump(dir)
 	if not _fits(): _closest()
 
-func _turner(n: Node) -> Callable:
-	var out := Callable()
-	if n is Control and not n.visible: return out
-	if n.has_meta("turn"): out = n.get_meta("turn")
-	for q in n.get_children():
-		var x := _turner(q)
-		if x.is_valid(): out = x # the innermost pages turn first
+## What turns pages, from the tabs at the top to the pages inside a page.
+func _turners(n: Node, out: Array = []) -> Array:
+	if n.is_queued_for_deletion() or n is Control and not n.visible: return out
+	if n.has_meta("turn"): out.append(n.get_meta("turn"))
+	for q in n.get_children(): _turners(q, out)
 	return out
 
 func click(right := false, shift := false) -> void:
@@ -335,7 +336,7 @@ func step(dt: float) -> void:
 		know = 0.25
 		known = r
 		mover_ = _mover(r)
-		turns = _turner(r).is_valid()
+		turns = _turners(r).size()
 	var mover: Node = mover_ if is_instance_valid(mover_) and mover_.is_inside_tree() else null
 	if mover and mover.pad_sticks(ls, rs, dt):
 		if on: _remember()
@@ -367,7 +368,7 @@ var seen_first: Node
 var know := 0.0
 var known: Node
 var mover_: Node
-var turns := false
+var turns := 0 ## how many kinds of pages the screen has
 
 func _mover(n: Node) -> Node:
 	if n.has_method("pad_sticks") and (not n is Control or n.visible): return n
@@ -418,6 +419,7 @@ func _scroll(v: float, r: Control, dt: float) -> void:
 		if best: on = best
 
 func _help(mover: Node) -> void:
+	if not is_instance_valid(on): on = null # the page was made anew
 	var t := ""
 	if over == typing: t = typing.HELP
 	else:
@@ -427,7 +429,8 @@ func _help(mover: Node) -> void:
 		elif on is Slot: t = ("[key:LMB] Put down   [key:RMB] Put one" if not k.c.ui.carry.is_empty() else "[key:LMB] Pick up   [key:RMB] Half   [key:Quick] Send across") + ("   [key:Q] Drop" if k.c.ui.name_ == "bag" else "")
 		elif on: t = "[key:LMB] Choose"
 		if mover and mover.has_method("pad_help"): t += "   " + mover.pad_help()
-		if turns: t += "   [pad:lb][pad:rb] Other page"
+		if turns > 1: t += "   [pad:lb][pad:rb] Screen   [pad:lt][pad:rt] Page"
+		elif turns: t += "   [pad:lb][pad:rb] Other page"
 		t += "   [key:Esc] Back"
 	help_box.visible = t != ""
 	if t + Controls.family != help_text:

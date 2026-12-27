@@ -8,6 +8,7 @@ gd c.intro_done()
 until c.playing()
 cmd tutorial skip
 wait 1
+gd c.opt.set('guided', true)
 cmd tp meridian
 until v.body >= 0 and data.planets[v.body].id == 'meridian'
 cmd tp 224 67 248

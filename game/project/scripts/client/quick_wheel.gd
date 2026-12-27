@@ -22,6 +22,7 @@ func list() -> Array:
 	var out := []
 	for r in Controls.rows:
 		if r.when != Controls.at or r.pad != "wheel" or (r.get("admin", false) and k.c.role != "admin"): continue
+		if r.key == "F3" and not k.c.part("guide").can(): continue
 		if r.key == "O" and not Controls._screen_key("O"): continue
 		out.append([r.name, r.code])
 	for q in k.c.ui.more.values():

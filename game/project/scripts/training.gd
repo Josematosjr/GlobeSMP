@@ -36,7 +36,7 @@ const DRILLS := [
 	 "inv": [["iron_sword", 1]], "off": "iron_shield", "bolts": 24, "every": [2.1, 1.25],
 	 "groups": [["turret", 3, 60, {"r": [13, 13], "arc": 0.75, "high": 2}]]},
 	{"id": "bow", "name": "The long lane", "style": "Marksman", "icon": "bow", "medals": [350, 600, 800], "line": true,
-	 "text": "Draw the string all the way and aim above what is far. Some of them don't hold still.",
+	 "text": "Hold the aim until the string is all the way back, then shoot. Aim above what is far. Some of them don't hold still.",
 	 "inv": [["bow", 1], ["arrow", 90]],
 	 "groups": [["target", 2, 9, {"r": [12, 15]}], ["target", 3, 11, {"r": [17, 22]}], ["target", 2, 9, {"r": [13, 16], "rail": 4}], ["target", 3, 12, {"r": [25, 32], "worth": 14}], ["target", 3, 12, {"r": [18, 26], "rail": 5, "worth": 14}], ["target", 1, 7, {"r": [33, 33], "worth": 20}]]},
 	{"id": "blaster", "name": "Friend or foe", "style": "Gunslinger", "icon": "blaster", "medals": [400, 650, 850],

@@ -29,6 +29,7 @@ var link := PacketPeerUDP.new()
 var beat := 0.0
 var started := 0.0
 var front := false
+var left := false ## this half has said goodbye
 var page: Control
 var says: Label
 var hint: Label
@@ -173,10 +174,11 @@ func _input(e: InputEvent) -> void:
 # ------------------------------------------------------------------ the other half
 func _tell() -> void:
 	beat = BEAT
-	if not link.is_bound(): return
+	if left or not link.is_bound(): return # one more word after the goodbye, and the other half would wait for this one
 	link.put_packet(JSON.stringify({"half": number, "uses": uses, "claimed": claimed, "clash": clash, "focus": DisplayServer.window_is_focused() if DisplayServer.get_name() != "headless" else true}).to_utf8_buffer())
 
 func leave() -> void:
+	left = true
 	if link.is_bound(): link.put_packet(JSON.stringify({"half": number, "bye": true}).to_utf8_buffer())
 
 func _hear() -> void:
