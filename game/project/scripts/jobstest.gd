@@ -725,6 +725,7 @@ func more_jobs() -> void:
 	var l: Array = t.from.work
 	ok("a repair happens in one place", t.get("stay", false) and l.size() >= 2 and l[0].kind == "mast", t)
 	fly(max_, t.from)
+	_hollow(s.ships[max_.veh])
 	pass_(1.0)
 	var mine := things.values().filter(func(o): return o.get("to", "") == max_.id and o.get("from", "") == "jobs" and str(o.id).begins_with("work:"))
 	ok("what is broken stands around the ship", t.state == "work" and mine.size() == l.size() and mine.all(func(o): return o.has("hint") and Vector2(o.x - t.from.at[0], o.z - t.from.at[2]).length() > Ships.radius("repair_tug") and Vector2(o.x - t.from.at[0], o.z - t.from.at[2]).length() < 45.0), [t, mine])
@@ -840,6 +841,22 @@ func more_jobs() -> void:
 	handwork(kay)
 	pass_(4.0)
 	ok("and that is paid", w.mine(kay).rides.get("survey", 0) == 1 and not trip(kay), w.mine(kay))
+## A ship that rests on the edges of a hollow stands. It must not look for another place when its pilot gets out.
+func _hollow(ship: Dictionary) -> void:
+	var land: GlobeWorld = s.world(ship.b)
+	var x := int(floor(ship.pos[0]))
+	var z := int(floor(ship.pos[2]))
+	var was := []
+	for i in 3:
+		was.append(land.get_block(x, int(ship.pos[1]) - 1 - i, z))
+		land.set_block(x, int(ship.pos[1]) - 1 - i, z, 0)
+	var pilot: int = ship.pilot
+	ship.pilot = 0
+	s.yard.bring_down(ship)
+	ok("a ship over a hollow stays where it landed", not s.yard.busy(ship.id) and ship.pos[1] - Ships.floor_at(land, Data.planets[ship.b], x, z, ship.pos[1]) > 1.6, [ship.pos, s.yard.busy(ship.id)])
+	ship.pilot = pilot
+	for i in 3: land.set_block(x, int(ship.pos[1]) - 1 - i, z, was[i])
+
 func stops_of(t: Dictionary) -> int: return 1 + t.get("more", []).size()
 
 func cost() -> void: ## forty drivers with a passenger, a minute long
