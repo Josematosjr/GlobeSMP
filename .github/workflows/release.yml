@@ -15,6 +15,7 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       build: ${{ steps.plan.outputs.build }}
       real: ${{ steps.plan.outputs.real }}
@@ -65,6 +66,7 @@ jobs:
           - { on: ubuntu-24.04, system: linux, args: --linux AppImage, file: "Globe-Launcher-*.AppImage" }
           - { on: windows-2025, system: windows, args: --win nsis, file: "Globe-Launcher-Setup-*.exe" }
     runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
     defaults: { run: { shell: bash, working-directory: launcher } }
     steps:
       - uses: actions/checkout@v5
@@ -83,6 +85,7 @@ jobs:
   game:
     needs: [plan, launcher]
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
     permissions:
       contents: write # to put out the release
     env:
@@ -157,6 +160,7 @@ jobs:
     needs: [plan, game]
     if: needs.plan.outputs.real == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - env:
           ADDRESS: ${{ needs.plan.outputs.address }}

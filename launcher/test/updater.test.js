@@ -5,6 +5,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, test } from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { Updater, newer } from '../src/updater.js';
 import { checkBackendUrl } from '../src/account.js';
 
@@ -79,6 +81,21 @@ test('survives dropped connections and stalls', async () => {
     const from = Number(req.headers.range?.match(/=(\d+)-/)?.[1] ?? 0);
     res.writeHead(from ? 206 : 200, from ? { 'Content-Range': `bytes ${from}-${pack.length - 1}/${pack.length}` } : {});
     res.write(pack.subarray(from, from + 200_000), () => { if (n !== 3) setTimeout(() => res.destroy(), 20); });
+    return true;
+  };
+  await run();
+  assert.deepEqual(await readGame('a.pck'), pack);
+});
+
+test('notices a stall after memory was tidied up', { timeout: 10000 }, async () => {
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc');
+  release = make(1, { Globe: 'one', 'a.pck': pack });
+  let n = 0;
+  hook = (_q, res, id) => {
+    if (id !== sha(pack) || n++) return false;
+    res.writeHead(200); res.write(pack.subarray(0, 200_000));
+    for (let t = 20; t < 280; t += 40) setTimeout(gc, t);
     return true;
   };
   await run();
