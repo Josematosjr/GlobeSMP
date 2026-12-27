@@ -9,6 +9,7 @@ until c.playing()
 cmd tutorial skip
 wait 1
 gd p.set_meta('q', c.part('news').queue)
+gd c.opt.set('guided', true)
 cmd tp meridian
 cmd tp 222 67 246
 wait 1.5
