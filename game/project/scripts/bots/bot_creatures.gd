@@ -13,6 +13,6 @@ static func busy(b: BotCrowd.Bot, n: int) -> void:
 
 static func _call(b: BotCrowd.Bot) -> void:
 	var k: Array = KINDS.get(b.world, [])
-	if k.is_empty(): return
+	if k.is_empty() or not b.fights: return
 	var here: int = b.near(40.0).filter(func(e): return Data.animals[e[1]].group in ["night", "raid"]).size()
 	if here < 4: b.cmd("summon %s %d" % [k[b.i % k.size()], 4 - here])

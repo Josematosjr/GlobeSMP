@@ -28,6 +28,7 @@ static func _at(k: String) -> Array: return Array(k.split(":")).map(func(q): ret
 func _key(b: int, x: int, y: int, z: int) -> String: return "%d:%d:%d:%d" % [b, posmod(x, Data.planets[b].width), y, z]
 static func _sounds(o: Dictionary) -> bool: return int(o.get("s", -1)) >= 0 or (o.get("on", false) and o.get("r", "") != "")
 func _list(k: String) -> void:
+	changes += 1
 	if boxes.has(k) and _sounds(boxes[k]): on[k] = _at(k)
 	else: on.erase(k)
 
@@ -107,6 +108,7 @@ func broken(p: Dictionary, x: int, y: int, z: int, _id: int, _held: Dictionary) 
 func _gone(k: String) -> void:
 	boxes.erase(k)
 	on.erase(k)
+	changes += 1
 	s.mark("music", k)
 
 func _has_radio(p: Dictionary) -> bool: return p.inv.slice(0, 9).any(func(q): return q != null and q[0] == "radio")
@@ -115,11 +117,11 @@ func _has_radio(p: Dictionary) -> bool: return p.inv.slice(0, 9).any(func(q): re
 func _around(b: int, pos: Array) -> void: for q in s.nearby.people(b, pos, HEAR): _tell(q)
 const SQUARE := 7 ## bits: 128 blocks, more than one can hear
 var squares := {} ## planet and square -> [keys of `on`], made anew when `on` is another one
-var squares_of := []
+var squares_of := -1
+var changes := 0 ## of `on`
 func _near(q: Dictionary) -> Array:
-	var now: Array = on.keys()
-	if now != squares_of:
-		squares_of = now
+	if squares_of != changes:
+		squares_of = changes
 		squares.clear()
 		for k in on: squares.get_or_add(Vector3i(on[k][0], on[k][1] >> SQUARE, on[k][3] >> SQUARE), []).append(k)
 	var out := []
@@ -131,6 +133,8 @@ func _near(q: Dictionary) -> Array:
 		if not had.has(c): out.append_array(squares.get(c, []))
 		had[c] = true
 	return out
+const MOST := 6 ## things that play around one player at once, the closest ones
+func _far(q: Dictionary, o: Array) -> float: return 0.0 if o[0] == "with" else Vector3(Space.wrap_dx(Data.planets[q.b], o[1] + 0.5 - q.pos[0]), o[2] - q.pos[1], o[3] + 0.5 - q.pos[2]).length()
 func _tell(q: Dictionary) -> void:
 	var out := []
 	for k in _near(q):
@@ -138,9 +142,10 @@ func _tell(q: Dictionary) -> void:
 		if a[0] != q.b or absf(Space.wrap_dx(Data.planets[q.b], a[1] + 0.5 - q.pos[0])) > HEAR or absf(a[3] + 0.5 - q.pos[2]) > HEAR or absf(a[2] - q.pos[1]) > HEAR: continue
 		var o: Dictionary = boxes[k]
 		out.append(["at", a[1], a[2], a[3], o.s if o.has("s") else Tunes.record(o.r), o.get("t", 0.0)])
-	for peer in carried:
-		var r: Dictionary = s.players.get(peer, {})
-		if r.has("b") and r.b == q.b and Space.dist(r.pos, q.pos) < HEAR: out.append(["with", peer, carried[peer]])
+	if carried and q.b >= 0: for r in s.nearby.people(q.b, q.pos, HEAR): if carried.has(r.peer) and Space.dist(r.pos, q.pos) < HEAR: out.append(["with", r.peer, carried[r.peer]])
+	if out.size() > MOST: # nobody can tell more apart
+		out.sort_custom(func(x, y): return _far(q, x) < _far(q, y))
+		out.resize(MOST)
 	if out == told.get(q.peer, []): return
 	told[q.peer] = out
 	s.send(q, "music", out)

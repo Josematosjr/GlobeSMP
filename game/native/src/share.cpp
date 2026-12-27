@@ -105,6 +105,14 @@ Array GlobeWorld::share_out(const PackedFloat64Array &who, const PackedByteArray
 }
 
 // Which of these places (x and z of each) is closest, -1 when there are none.
+// Which of these places [x, z, ...] are inside a square of this many blocks to each side.
+PackedInt32Array GlobeWorld::within(const PackedFloat64Array &places, double x, double z, double width, double r) {
+	PackedInt32Array out;
+	const double *p = places.ptr();
+	for (int i = 0, n = int(places.size() / 2); i < n; i++)
+		if (std::abs(p[i * 2 + 1] - z) < r && std::abs(around(p[i * 2] - x, width)) < r) out.push_back(i);
+	return out;
+}
 int GlobeWorld::closest(const PackedFloat64Array &places, double x, double z, double width) {
 	int out = -1;
 	double best = 1e300;

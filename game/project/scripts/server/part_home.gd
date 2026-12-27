@@ -78,7 +78,8 @@ func _place(p: Dictionary, at: Vector3i, turn: int, flip: int) -> void:
 
 ## Does somebody stand where these cells become solid?
 func _crowded(b: int, cells: Array) -> bool:
-	for q in s.players.values():
+	if cells.is_empty(): return false
+	for q in s.nearby.people(b, [cells[0][0].x, cells[0][0].y, cells[0][0].z], 12.0):
 		if not q.ready or q.b != b or q.veh != "": continue
 		for c in cells:
 			var o := Vector3(Space.wrap_dx(Data.planets[b], q.pos[0] - c[0].x), q.pos[1] - c[0].y, q.pos[2] - c[0].z)

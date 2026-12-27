@@ -3,6 +3,8 @@ extends Node
 ## Many busy players in one program, each with a real connection, for tools/test_speed.sh: `-- --bots 40 --port N --seconds 30`.
 ## They walk, look, dig, build, hit animals, craft and talk. Where: 40% in New York, the rest alone or in small groups on Earth,
 ## a tenth on Oruna and a tenth in the station. `--place spread`: nobody sees more than a few others. `--place crowd`: all in one field.
+## Without more they all do everything at once, the worst that can be. `--life evening`: each does one thing at a time for 20 seconds, as
+## people do, and three in ten of them fight.
 ## More than a hundred need several programs: `--first 100` counts on from there, and `--go FILE` lets them all begin when that file is there.
 ## A feature makes them busy in its own way with a file scripts/bots/bot_<part>.gd:
 ##   static func begin(b: BotCrowd.Bot) -> void     once, after they arrived
@@ -11,6 +13,7 @@ extends Node
 
 class Bot:
 	var i := 0
+	var fights := true ## strikes, shoots and has enemies around
 	var net: Node
 	var name := ""
 	var P := {}
@@ -54,6 +57,9 @@ var count := 40
 var seconds := 30.0
 var first := 0
 var place := ""
+var evening := false
+const fight := preload("res://scripts/bots/bot_combat.gd")
+const foes := preload("res://scripts/bots/bot_creatures.gd")
 
 func _ready() -> void:
 	var Main := preload("res://scripts/main.gd")
@@ -61,6 +67,7 @@ func _ready() -> void:
 	seconds = float(Main.arg("--seconds", "30"))
 	first = int(Main.arg("--first", "0"))
 	place = Main.arg("--place", "")
+	evening = Main.arg("--life", "") == "evening"
 	Engine.max_fps = 60
 	seed(1 + first)
 	for n in ServerPart.NAMES:
@@ -132,16 +139,22 @@ func _ready() -> void:
 			n += 1
 			for b in bots:
 				_work(b, n)
-				for s in busy: s.busy(b, n)
+				if evening:
+					var does := (b.i * 7 + n / 40) % (busy.size() + 2) # fighting counts three times
+					b.fights = does >= busy.size() or busy[does] == fight
+					if b.fights: fight.busy(b, n)
+					elif busy[does] != foes: busy[does].busy(b, n)
+					foes.busy(b, n)
+				else: for s in busy: s.busy(b, n)
 	var all := 0.0
 	var most := 0.0
-	var foes := {}
-	for b in bots: for e in b.near(60.0): if Data.animals[e[1]].group != "herd": foes[e[0]] = true
+	var enemies := {}
+	for b in bots: for e in b.near(60.0): if Data.animals[e[1]].group != "herd": enemies[e[0]] = true
 	for b in bots:
 		var kb: float = b.net.peer.host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA) / 1024.0 / t
 		all += kb
 		most = maxf(most, kb)
-	print("NET ", JSON.stringify({"average": snappedf(all / count, 0.1), "most": snappedf(most, 0.1), "foes": foes.size(), "players": count, "fps": roundi(frames / t)}))
+	print("NET ", JSON.stringify({"average": snappedf(all / count, 0.1), "most": snappedf(most, 0.1), "foes": enemies.size(), "players": count, "fps": roundi(frames / t)}))
 	print("lost ", bots.filter(func(b): return not b.net.online()).size())
 	end("")
 

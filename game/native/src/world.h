@@ -21,6 +21,7 @@
 #include <godot_cpp/variant/string.hpp>
 
 struct sqlite3;
+struct sqlite3_stmt;
 
 namespace globe {
 
@@ -75,8 +76,8 @@ class GlobeWorld : public godot::RefCounted {
 	std::unordered_map<uint64_t, std::unordered_set<uint32_t>> grown; // parts of trees that grew from saplings: changes that still count as nature
 	std::unordered_set<uint64_t> grown_dirty;
 	bool last_natural = false;
-	mutable std::vector<std::pair<uint64_t, ColPtr>> origins; // the columns origin() looked at lately, as the land was made
-	mutable size_t origin_next = 0;
+	mutable std::unordered_map<uint64_t, ColPtr> origins; // columns that changed, as the land was made, for origin()
+	void remember(uint64_t k, const ColPtr &c) const;
 	std::unordered_set<uint64_t> land_asked;
 	// Stored land that replaces the generator's result (see kept.h). It outlives unload(), like edits do.
 	using KeptPtr = std::shared_ptr<const std::vector<uint8_t>>;
@@ -266,6 +267,7 @@ public:
 	static void tidy_memory();
 	static godot::Array share_out(const godot::PackedFloat64Array &who, const godot::PackedByteArray &text, const godot::PackedInt32Array &ends, int turn);
 	static godot::Array share_near(const godot::PackedFloat64Array &eyes, const godot::PackedFloat64Array &at, const godot::PackedByteArray &text, int size, double width, double r, int turn);
+	static godot::PackedInt32Array within(const godot::PackedFloat64Array &places, double x, double z, double width, double r);
 	static int closest(const godot::PackedFloat64Array &places, double x, double z, double width);
 	godot::Dictionary survey(int cx, int cz, int n) const;
 };
@@ -280,6 +282,12 @@ class GlobeDB : public godot::RefCounted {
 	std::condition_variable tidy_wake;
 	bool tidy_stop = false, tidy_due = false;
 	void tidy_loop(std::string path);
+	void tidy();
+	sqlite3 *scribe = nullptr; // a connection of its own for save(), used only by its thread while that runs
+	std::thread writer;
+	std::atomic<int> state{ 0 }; // of save(): 0 nothing to tell, 1 writing, 2 saved, 3 failed
+	std::string trouble;
+	static int bind(sqlite3_stmt *st, const godot::Array &args);
 protected:
 	static void _bind_methods();
 public:
@@ -289,6 +297,8 @@ public:
 	godot::Array query(const godot::String &sql, const godot::Array &args);
 	bool exec(const godot::String &sql);
 	bool in_transaction() const;
+	void save(const godot::Array &batch);
+	int saved(bool wait);
 	godot::String error() const { return err; }
 };
 

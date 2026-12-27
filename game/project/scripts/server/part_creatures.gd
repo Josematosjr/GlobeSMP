@@ -4,6 +4,7 @@ extends ServerPart
 ## s.beasts[planet][id] and are never saved. Nothing here changes a block: no creature can damage what somebody built.
 
 const LAZY := 45.0 ## farther than this from everybody they think only every third step
+const FAR := 72.0 ## and from here on only every sixth
 const GONE := 110.0
 const MOST := {"herd": 12, "night": 4, "day": 2, "cave": 4, "sea": 4, "deep": 1, "raid": 3} ## around one player, within AREA blocks
 const EVERY := {"night": 7.0, "day": 40.0, "cave": 9.0, "sea": 14.0, "deep": 240.0, "raid": 150.0} ## seconds between two that appear, on average
@@ -290,7 +291,7 @@ func _live(b: int, ids: Array, here: Array, dt: float) -> void:
 		if not set_.has(id): continue
 		var a: Dictionary = set_[id]
 		a.wait += dt
-		if a.dist > LAZY and (s.ticks + id) % 3: continue
+		if a.dist > LAZY and (s.ticks + id) % (3 if a.dist < FAR else 6): continue
 		var t: float = a.wait
 		a.wait = 0.0
 		a.still = true

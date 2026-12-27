@@ -32,9 +32,32 @@ func people(b: int, pos: Array, r: float) -> Array:
 			if p.ready and p.b >= 0: _sort(people_in.get_or_add(p.b, {}), p.b, p.pos[0], p.pos[2], p)
 	return _from(people_in.get(b, {}), b, pos, r + SLACK)
 
+## Everybody on this planet within a square of r blocks to each side, for wide squares: people() would look into many small ones.
+## Where they are is up to one step old.
+var crowd := {} ## planet -> [[players], their x and z]
+var crowd_at := -1
+var crowd_n := 0
+func far(b: int, x: float, z: float, r: float) -> Array:
+	if crowd_at != s.ticks or crowd_n != s.players.size():
+		crowd_at = s.ticks
+		crowd_n = s.players.size()
+		crowd.clear()
+		for p in s.players.values():
+			if not p.ready or p.b < 0: continue
+			var c: Array = crowd.get_or_add(p.b, [[], PackedFloat64Array()])
+			c[0].append(p)
+			c[1].append(p.pos[0])
+			c[1].append(p.pos[2])
+	var l: Array = crowd.get(b, [])
+	if l.is_empty(): return l
+	var out := []
+	for i in GlobeWorld.within(l[1], x, z, 0.0 if Space.flat(Data.planets[b]) else float(Data.planets[b].width), r): out.append(l[0][i])
+	return out
+
 ## Somebody was put somewhere else at once: the next question sorts them again.
 func moved() -> void:
 	people_at = -1
+	crowd_at = -1
 	beasts_at.clear()
 
 ## The numbers of the creatures, for s.beasts[b]. All of them are still there.

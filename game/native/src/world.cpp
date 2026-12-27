@@ -164,7 +164,6 @@ void GlobeWorld::configure(const Dictionary &c) {
 	for (auto &b : g->builders) if (auto p = std::dynamic_pointer_cast<PlaceBuilder>(b)) built = p;
 	gen = g;
 	origins.clear();
-	origin_next = 0;
 }
 
 // ---------------------------------------------------------------- blocks
@@ -227,6 +226,8 @@ bool GlobeWorld::set_block(int64_t x64, int y, int64_t z64, int id) {
 	if (!c) return false;
 	if (c->get(x & 31, y, z & 31) == id) return false;
 	uint64_t k = ck(x >> 5, z >> 5);
+	auto before = edits.find(k);
+	if (before == edits.end() || before->second.empty()) remember(k, cols[k]); // still as it was made, and somebody will ask for that
 	last_natural = natural(x, y, z);
 	edits[k][uint32_t(sidx(x & 31, y, z & 31))] = uint16_t(id);
 	dirty_cols.insert(k);
@@ -254,7 +255,6 @@ ColPtr GlobeWorld::with_edits(const ColPtr &c, const std::unordered_map<uint32_t
 // saved: the block numbers are those of the save. Without it they are those of this version, as players are sent.
 bool GlobeWorld::set_kept(int cx, int cz, const PackedByteArray &bytes, bool saved) {
 	origins.clear();
-	origin_next = 0;
 	if (!bytes.is_empty() && !kept_ok(bytes)) return false;
 	uint64_t k = ck(cx, cz);
 	if (bytes.is_empty()) kept.erase(k);
@@ -1636,6 +1636,7 @@ void GlobeWorld::_bind_methods() {
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("share_out", "who", "text", "ends", "turn"), &GlobeWorld::share_out);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("share_near", "eyes", "at", "text", "size", "width", "r", "turn"), &GlobeWorld::share_near);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("network_room", "port", "bytes"), &GlobeWorld::network_room);
+	ClassDB::bind_static_method("GlobeWorld", D_METHOD("within", "places", "x", "z", "width", "r"), &GlobeWorld::within);
 	ClassDB::bind_static_method("GlobeWorld", D_METHOD("closest", "places", "x", "z", "width"), &GlobeWorld::closest);
 	B(configure, "cfg"); B(get_block, "x", "y", "z"); B(set_block, "x", "y", "z", "id"); B(is_loaded, "x", "z");
 	B(ensure, "cx", "cz"); B(request, "cx", "cz"); B(poll); B(unload, "cx", "cz", "drop_edits"); B(loaded_columns);
