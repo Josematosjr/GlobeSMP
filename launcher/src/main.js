@@ -181,7 +181,11 @@ async function play(split) {
   if (split && !canSplit(m)) throw new ApiError(0, 'old', 'Update Globe to play in split screen.');
   if (split && !guest()) throw new ApiError(0, 'second', 'Sign in the second player first.');
   job = { stop: new AbortController() };
+  let outdated = false;
   try {
+    // The server only lets its own version in, and it may have been updated since this window last looked.
+    const newest = await game.latest().catch(() => null);
+    if (newest && newest.manifest.build !== m.build) { outdated = true; return; }
     if (!(await game.verify(m))) {
       setUpdate({ phase: 'damaged', installed: describe(m), message: "Some game files are missing or changed. Repair them to play." });
       return;
@@ -197,7 +201,7 @@ async function play(split) {
       playing = false; send('game', { running: false, message: notice }); win?.restore(); checkForUpdate();
     };
     passes.forEach((p, i) => start(m, p, { env, simple, half: split ? i + 1 : 0, ports, ended }));
-  } finally { job = null; }
+  } finally { job = null; if (outdated) install(); }
 }
 
 // ---- the launcher's own updates ----
