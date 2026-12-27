@@ -5,7 +5,7 @@ extends Control
 
 const WIDE := 432.0
 const HIGH := 372.0
-const HERE := ["", "repair", "meal", "round", "room", "orders"] ## pages of this screen, other services open their own
+const HERE := ["", "repair", "meal", "round", "room", "orders", "contracts"] ## pages of this screen, other services open their own
 var c
 var stand: Trade.Stand
 var page := "" ## "" the goods, or a service of HERE
@@ -79,8 +79,8 @@ func show_page(what: String) -> void:
 	sell = Kit.col([], 5)
 	buy = Kit.col([], 5)
 	var inner: Control
-	if page == "orders": Net.act("trade_serve", ["orders", []])
-	if page in ["meal", "round", "room", "orders"]: inner = _tall(sell, WIDE * 2 + 18)
+	if page in ["orders", "contracts"]: Net.act("trade_serve", [page, []])
+	if page in ["meal", "round", "room", "orders", "contracts"]: inner = _tall(sell, WIDE * 2 + 18)
 	elif page == "repair":
 		inner = Kit.col([Kit.label("Worn tools you carry. They come back as good as new.", 14, Kit.DIM), _tall(sell, WIDE * 2 + 18)], 10)
 	else:
@@ -110,6 +110,7 @@ func fill() -> void:
 		"meal": return _menu_card(cr)
 		"round", "room": return _offer(cr)
 		"orders": return _orders()
+		"contracts": return _contracts()
 	for q in stand.goods():
 		var price := stand.ask(q[0])
 		var most := stand.limit(q[0])
@@ -226,6 +227,29 @@ func _orders() -> void:
 	if board.get("stalls", []).size(): sell.add_child(Kit.head("Stalls of players here buy", 14, Kit.ACCENT))
 	for q in board.get("stalls", []): if Data.items.has(q[1]): sell.add_child(_need(q[1], str(q[0]), int(q[2])))
 
+## Contracts for miners. Signed ones are quests, so what was brought already stands there.
+var deals := {} ## from the server: {"signed": [ids of today], "level": of the miner}
+var _seen := []
+func _state() -> Array: return stand.contracts().map(func(q): return c.part("quests").open.get(q.id, {}).get("n", []).duplicate())
+func _contracts() -> void:
+	_seen = _state()
+	var open: Dictionary = c.part("quests").open
+	var level := int(deals.get("level", 0))
+	var list := stand.contracts()
+	for i in list.size():
+		var q: Dictionary = list[i]
+		var n := Game.count_of(c.inv, q.what)
+		var brought: int = open[q.id].n[0] if open.has(q.id) else 0
+		var signed: bool = q.id in deals.get("signed", [])
+		var note := "%d of %d are here, you have %d" % [brought, q.n, n] if open.has(q.id) else "Off the list. There are new ones tomorrow." if signed else "For a miner of level %d" % q.level if level < q.level else "You have %d" % n
+		var r: Control
+		if open.has(q.id): r = _row(q.what, note, "Bring %d" % mini(n, q.n - brought) if n else "You have none", n > 0, func(): Net.act("quests_give", [q.id]), [], Kit.WARM)
+		else: r = _row(q.what, note, "Sign", level >= q.level and not signed, func(): Net.act("trade_serve", ["contracts", [i]]), [])
+		r.get_child(1).get_child(0).text = "%s: %d x %s for %s" % [Trade.data().contracts.names[q.grade], q.n, Data.item_name(q.what), Kit.money(q.pay)]
+		sell.add_child(r)
+	sell.add_child(Kit.label("Sign up to %d at a time and take as long as you need. Bring it all at once or in parts, here or to whoever keeps this shop. You are paid when it is all there." % int(Trade.data().contracts.open), 13, Kit.DIM, true))
+	sell.add_child(Kit.label("You are a miner of level %d. Digging ore and opening geodes makes you a better one." % level, 13, Kit.DIM, true))
+
 func _need(id: String, note: String, price: int) -> Control:
 	var r := Kit.row([Kit.icon(Tex.icon(id), 28), Kit.col([Kit.label(Data.item_name(id), 15), Kit.label(note, 12, Kit.DIM)], 0), Kit.space(), Kit.label("%s each" % Kit.money(price), 15, Kit.WARM), Control.new()], 10)
 	r.set_meta("item", id)
@@ -249,4 +273,4 @@ func _process(dt: float) -> void:
 	_look -= dt
 	if _look > 0.0: return
 	_look = 0.15
-	if c.inv != _had or money.text != Kit.money(c.stats.get("credits", 0)): fill()
+	if c.inv != _had or money.text != Kit.money(c.stats.get("credits", 0)) or (page == "contracts" and _state() != _seen): fill()

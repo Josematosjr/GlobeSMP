@@ -4,6 +4,7 @@ extends ServerPart
 
 var orders := {} ## "shop@place" -> {"day", "n": how many are there, "by": {player id: {"n", "c": credits}}}
 
+func fresh() -> Dictionary: return {"day": 0, "signed": []} ## contracts taken today
 func kinds() -> Dictionary: return {"order": orders}
 func start() -> void:
 	orders = s.store.things("order")
@@ -22,6 +23,7 @@ func had(p: Dictionary, d: Trade.Stand) -> Array:
 	return [int(o.get("n", 0)), int(o.get("by", {}).get(p.id, {}).get("n", 0))]
 
 func serve(p: Dictionary, d: Trade.Stand, what: String, a: Array) -> bool:
+	if what == "contracts": return _contracts(p, d, a)
 	if what != "orders": return false
 	if a.size() and a[0] is int and a[0] > 0: _bring(p, d, a[0])
 	s.send(p, "orders", {"shops": Towns.of(d.place).get("shops", []).map(func(q): return [q, int(_of("%s@%s" % [q, d.place]).get("n", 0))]), "stalls": s.part("stalls").wishes(d.place)})
@@ -65,3 +67,28 @@ func _full(d: Trade.Stand, w: Array, o: Dictionary) -> void:
 		s.tell(q, "%s in %s has all %d x %s. %s on top for you." % [d.card().name, Towns.of(d.place).get("name", "town"), w[1], Data.item_name(w[0]), Kit.money(more)], "#9ff0b0")
 		s.send(q, "shop_done", "order")
 		s.did(q, "order_full", d.place)
+
+# ------------------------------------------------------------------ contracts for miners
+## [i] signs that one of today, [] only asks. What they are: Trade.Stand.contracts(). From then on they are quests: part_quests.gd
+## counts what is brought, pays and saves them.
+func _contracts(p: Dictionary, d: Trade.Stand, a: Array) -> bool:
+	var m := mine(p)
+	if m.day != s.today():
+		m.day = s.today()
+		m.signed = []
+	var quests = s.part("quests")
+	var level: int = s.part("rep").level(p, "miner")
+	var list := d.contracts()
+	if a.size() and a[0] is int and a[0] >= 0 and a[0] < list.size() and list[a[0]].id not in m.signed:
+		var q: Dictionary = list[a[0]]
+		var open: Array = quests.mine(p).open.keys().filter(func(id): return id.begins_with("contract:"))
+		if level < q.level: s.tell(p, "That one is for a miner of level %d." % q.level, "#ffd27a")
+		elif open.size() >= int(Trade.data().contracts.open): s.tell(p, "You have %d contracts already. Finish one first." % open.size(), "#ffd27a")
+		elif quests.mine(p).open.size() >= Quests.OPEN: s.tell(p, "You have %d quests already. Finish or drop one first." % Quests.OPEN, "#ffd27a")
+		else:
+			quests.offer(p, q)
+			m.signed.append(q.id)
+			p.dirty = true
+			s.send(p, "shop_done", "order")
+	s.send(p, "contracts", {"signed": m.signed, "level": level})
+	return true
