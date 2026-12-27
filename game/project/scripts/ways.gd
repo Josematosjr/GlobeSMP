@@ -9,7 +9,7 @@ extends RefCounted
 ## block: for a stopped blow, dodge, heavy: for these, reload: seconds, aim: pace while aiming.
 const LIST := [
 	{"id": "blade", "name": "Blademaster", "icon": "iron_sword", "color": "#5AA9FF", "hold": 1.35, "block": 1.2,
-		"gift": "After a parry your next heavy blow needs no drawing back.", "price": "Holding a guard tires you faster.", "how": "Parry with a shield, then click at once.", "act": "Heavy blows right after a parry"},
+		"gift": "After a parry your next heavy blow needs no drawing back.", "price": "Holding a guard tires you faster.", "how": "Parry with a shield, then strike at once.", "act": "Heavy blows right after a parry"},
 	{"id": "mark", "name": "Marksman", "icon": "bow", "color": "#8FD66A", "aim": 0.65,
 		"gift": "A shot after a calm moment of aiming slows whoever it hits.", "price": "You walk more slowly while you aim.", "how": "Hold a drawn bow or an aimed blaster until it rings.", "act": "Calm shots that hit"},
 	{"id": "guard", "name": "Vanguard", "icon": "iron_shield", "color": "#FFC861", "hold": 0.0, "dodge": 1.4,

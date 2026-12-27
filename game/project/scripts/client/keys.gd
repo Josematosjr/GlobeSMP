@@ -6,8 +6,12 @@ extends RefCounted
 const WIDE := {"Space": 2.6, "Shift": 1.9, "Ctrl": 1.6, "Tab": 1.6, "Esc": 1.45, "Enter": 1.8, "F10": 1.35, "F11": 1.35}
 const MOUSE := ["LMB", "RMB", "MMB", "Wheel", "Mouse"]
 
+## While a controller is used no key is ever drawn, whoever asks: its buttons are, or nothing.
+static func _buttons(key: String) -> Array: return Controls.buttons(key)
+
 static func width(key: String, h: float) -> float:
 	if key.begins_with("pad:"): return PadArt.width(key.substr(4), h)
+	if Controls.pad: return _buttons(key).reduce(func(w, b): return w + PadArt.width(b, h), 0.0)
 	if key in MOUSE: return h * 0.78
 	return h * WIDE.get(key, 1.0 if key.length() < 2 else 1.25)
 
@@ -15,6 +19,9 @@ static func width(key: String, h: float) -> float:
 static func draw(on: CanvasItem, p: Vector2, key: String, h: float, alpha := 1.0) -> float:
 	if key.begins_with("pad:"): return PadArt.draw(on, p, key.substr(4), h, Controls.family, alpha)
 	var w := width(key, h)
+	if Controls.pad:
+		for b in _buttons(key): p.x += PadArt.draw(on, p, b, h, Controls.family, alpha)
+		return w
 	if key in MOUSE:
 		_mouse(on, Rect2(p, Vector2(w, h)), key, alpha)
 		return w

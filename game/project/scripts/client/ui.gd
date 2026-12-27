@@ -19,6 +19,7 @@ var chat_box: VBoxContainer
 var chat_log: Array = []
 var toasts: VBoxContainer
 var tut_card: PanelContainer
+var pad_list: PadHints
 var tip_label: KeyText
 var tip_t := 0.0
 var aim_label: Label
@@ -161,6 +162,9 @@ func _hud() -> void:
 		var s = slot_item(carry.from)
 		if s: Slot.paint(cursor, Rect2(Controls.mouse(cursor) - (Vector2(10, 10) if Controls.pad else Vector2(24, 24)), Vector2(48, 48)), [s[0], carry.count, s[2]]))
 	root.add_child(cursor)
+	pad_list = PadHints.new()
+	pad_list.setup(c)
+	hud.add_child(pad_list)
 	card = ItemCard.new()
 	card.ui = self
 	root.add_child(card)
@@ -183,6 +187,9 @@ func _draw_hot() -> void:
 			b.set_border_width_all(2)
 			hot.draw_style_box(b, r.grow(1))
 		Slot.paint(hot, r, c.inv[i] if c.inv.size() else null)
+	if Controls.pad and Controls.at == "foot": # what goes on to the next one
+		PadArt.draw(hot, Vector2(-40, 16), "lb", 24, Controls.family)
+		PadArt.draw(hot, Vector2(508, 16), "rb", 24, Controls.family)
 
 func _draw_bars() -> void:
 	if c.stats.get("mode") == "creative": return
@@ -311,6 +318,7 @@ func step(dt: float) -> void:
 	aim_label.text = a if game == null or game.bag() else ""
 	hint.text = h
 	flight.text = _flight(p)
+	pad_list.step(dt)
 	var v: View = c.view
 	if game and game.place(): _info(game.place())
 	elif p.on_deck: _info([Data.item_name(c.ents.ships.get(p.veh, {}).get("item", "ship_pelican")), c.part("deck").place(), "", ""])
@@ -586,9 +594,9 @@ func _bag() -> void:
 	var belt := grid(0, 9, 9, slots)
 	belt.set_meta("first", true)
 	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), belt], 9)
-	if not Controls.pad: # a controller has them in the line at the bottom of the screen
-		left.add_child(Kit.keys("[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one", 12, Kit.DIM))
-		left.add_child(Kit.keys("[key:Q] or a click beside the window drops it on the ground", 12, Kit.DIM))
+	# a controller has them in the line at the bottom of the screen
+	left.add_child(Kit.keys("<<[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one||>>", 12, Kit.DIM))
+	left.add_child(Kit.keys("<<[key:Q] or a click beside the window drops it on the ground||>>", 12, Kit.DIM))
 	var lp := Kit.panel(16)
 	lp.add_child(left)
 	var rp := Kit.panel()

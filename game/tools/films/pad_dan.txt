@@ -63,12 +63,14 @@ pad x
 until p.veh != ''
 wait 0.4
 gd print(['FAIL','ok  '][int(c.controls.at == 'ship')], ' and into a ship')
+gd print(['FAIL','ok  '][int(str(c.ui.pad_list.rows).contains('Lift off') and str(c.ui.pad_list.rows).contains('Menu'))], ' the corner has the buttons of the ship ', c.ui.pad_list.rows)
 gd p.set_meta('y', p.l.y)
 pad a 2.5
 gd print(['FAIL','ok  '][int(p.l.y > p.get_meta('y') + 4.0)], ' A takes off ', p.l.y - p.get_meta('y'))
 pad rt down
 wait 2.5
 gd print(['FAIL','ok  '][int(p.speed > 10.0)], ' the right trigger flies ', p.speed)
+gd print(['FAIL','ok  '][int(str(c.ui.pad_list.rows).contains('pad:rt') and str(c.ui.pad_list.rows).contains('pad:ls'))], ' and in the air it has others ', c.ui.pad_list.rows)
 gd p.set_meta('yaw', p.yaw)
 stick ls 1 0 0.8
 gd print(['FAIL','ok  '][int(p.yaw < float(p.get_meta('yaw')) - 0.15)], ' the left stick turns right ', p.yaw - p.get_meta('yaw'))
@@ -88,3 +90,27 @@ stick rs 1 0 0.5
 pad r3
 wait 0.2
 gd print(['FAIL','ok  '][int(p.third != p.get_meta('third'))], ' the right stick changes the camera')
+# a ship to walk around in
+cmd gamemode creative
+cmd tp earth 0 63100
+until abs(v.absolute(p.l)[2] - 63100) < 9 and c.playing()
+cmd fill -20 139 63080 20 139 63120 stone
+cmd fill -20 140 63080 20 152 63120 air
+cmd tp 0.5 140.3 63114.5
+wait 0.8
+gd p.set('fly', false)
+until p.ground
+cmd give Dan ship_pelican
+until c.inv.find(['ship_pelican',1,0]) >= 0
+gd p.set('slot', c.inv.find(['ship_pelican',1,0]))
+look 0 -0.4
+wait 0.4
+pad lt
+until c.ents.ships.size() >= 1 and str(c.ents.ships.values()).contains('ship_pelican')
+wait 1
+gd c.controls.tap(90)
+until p.on_deck
+wait 1
+gd p.set_meta('z', p.deck)
+stick ls 0 -1 0.8
+gd print(['FAIL','ok  '][int(c.controls.at == 'foot' and (p.deck - p.get_meta('z')).length() > 0.3)], ' inside a ship the stick walks ', (p.deck - p.get_meta('z')).length())

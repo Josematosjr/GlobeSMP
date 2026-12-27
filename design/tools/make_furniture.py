@@ -95,20 +95,20 @@ for w in WOODS:
     P = have[w + "_planks"]
     name, col, pl = P["name"].replace(" Planks", ""), P["color"], w + "_planks"
     t = {"tints": [lighter(col, 0.12)], "color": col}
-    piece(w + "_chair", name + " Chair", "A chair with a soft seat. Sit down with a right click.", f"4 {pl},1 #wool", boxes=[[2, 0, 2, 14, 9, 14], [2, 9, 2, 14, 19.5, 4]],
+    piece(w + "_chair", name + " Chair", "A chair with a soft seat. Sit down with [key:RMB].", f"4 {pl},1 #wool", boxes=[[2, 0, 2, 14, 9, 14], [2, 9, 2, 14, 19.5, 4]],
           model="chair", turns=4, seat=[[8, 9, 9]], use="seat", stats=[("seat", "Seats 1")], group="chair", **t)
     piece(w + "_table", name + " Table", "Tables next to each other become one long table.", f"3 {pl},2 stick", boxes=[[0, 13.8, 0, 16, 16, 16], [1, 0, 1, 3.4, 13, 3.4, 0, LEFT | BACK], [12.6, 0, 1, 15, 13, 3.4, 0, RIGHT | BACK],
           [1, 0, 12.6, 3.4, 13, 15, 0, LEFT | FRONT], [12.6, 0, 12.6, 15, 13, 15, 0, RIGHT | FRONT]], model="table", join="table", group="table", **t)
     closed, opened = [0, 0, 13, 16, 16, 16], [0, 0, 0, 3, 16, 16]
     right = [13, 0, 0, 16, 16, 16]
-    piece(w + "_door", name + " Door", "Opens with a right click. Two side by side open together.", f"6 {pl},1 stick", count=3, boxes=[closed], model="door", turns=4, hinge=True, use="door", dim=True, **{"pass": True},
+    piece(w + "_door", name + " Door", "Opens with [key:RMB]. Two side by side open together.", f"6 {pl},1 stick", count=3, boxes=[closed], model="door", turns=4, hinge=True, use="door", dim=True, **{"pass": True},
           cells=[{}, {"at": [0, 1, 0], "model": ""}], on={"boxes": [opened], "model": "door_open", "dim": False, "cells": [{}, {"model": ""}]}, flip={"model": "door_right", "cells": [{}, {"model": ""}]},
           both={"boxes": [right], "model": "door_right_open", "cells": [{}, {"model": ""}]}, stats=[("box", "2 blocks high")], group="door", **t)
     piece(w + "_trapdoor", name + " Trapdoor", "A hatch for floors and ceilings.", f"3 {pl}", count=2, boxes=[[0, 0, 0, 16, 3, 16]], model="trapdoor", turns=4, halves=True, use="door", dim=True, step=True, **{"pass": True},
           on={"boxes": [[0, 0, 0, 16, 16, 3]], "model": "trapdoor_open", "dim": False}, flip={"boxes": [[0, 13, 0, 16, 16, 16]], "model": "trapdoor_high"}, both={"boxes": [[0, 0, 0, 16, 16, 3]], "model": "trapdoor_open"}, group="trapdoor", **t)
     rail = [[10, 5, 7, 16, 24, 9, RIGHT], [0, 5, 7, 6, 24, 9, LEFT], [7, 5, 10, 9, 24, 16, FRONT], [7, 5, 0, 9, 24, 6, BACK]]
     piece(w + "_fence", name + " Fence", "Too high to jump over. Animals stay inside.", f"2 {pl},2 stick", count=3, boxes=[[6, 0, 6, 10, 24, 10]] + rail, model="fence", join="fence", join_solid=True, tall=True, group="fence", **t)
-    piece(w + "_gate", name + " Gate", "A gate for fences. Opens with a right click.", f"1 {pl},4 stick", boxes=[[0, 3, 7, 16, 24, 9]], model="gate", turns=4, join="fence", use="door", tall=True, **{"pass": True},
+    piece(w + "_gate", name + " Gate", "A gate for fences. Opens with [key:RMB].", f"1 {pl},4 stick", boxes=[[0, 3, 7, 16, 24, 9]], model="gate", turns=4, join="fence", use="door", tall=True, **{"pass": True},
           on={"boxes": [[0, 3, 0, 2, 16, 9], [14, 3, 0, 16, 16, 9]], "model": "gate_open"}, group="gate", **t)
     piece(w + "_ladder", name + " Ladder", "Walk against it to climb, crouch to hold on.", f"4 stick,1 {pl}", count=4, boxes=[[1, 0, 0, 15, 16, 2]], model="ladder", climb=True, hard=0.4, group="ladder", **WALL, **t)
 
@@ -141,14 +141,14 @@ for wool, (c, name, col) in COLOURS.items():
     if wool not in have:
         continue
     t = {"tints": [col], "color": col, "dye": c, "tool": None}
-    piece(c + "_sofa", name + " Sofa", "Put several in a row for a longer one. Sit down with a right click.", f"3 {wool},3 #planks", boxes=[[0, 2, 1, 16, 9, 15], [0, 9, 0, 16, 16.5, 4.6], [0, 9, 1, 3, 11.6, 15, 0, LEFT], [13, 9, 1, 16, 11.6, 15, 0, RIGHT]],
+    piece(c + "_sofa", name + " Sofa", "Put several in a row for a longer one. Sit down with [key:RMB].", f"3 {wool},3 #planks", boxes=[[0, 2, 1, 16, 9, 15], [0, 9, 0, 16, 16.5, 4.6], [0, 9, 1, 3, 11.6, 15, 0, LEFT], [13, 9, 1, 16, 11.6, 15, 0, RIGHT]],
           model="sofa", turns=4, join="sofa", join_turn=True, use="seat", seat=[[8, 9, 9.5]], stats=[("seat", "Seats 1")], group="sofa", **t)
     piece(c + "_armchair", name + " Armchair", "The softest seat on any world.", f"4 {wool},2 #planks", boxes=[[0.6, 0, 0.6, 15.4, 9, 15], [0.6, 9, 0.6, 15.4, 17, 4.6], [0.2, 9, 1.6, 3.2, 11, 14.8], [12.8, 9, 1.6, 15.8, 11, 14.8]],
           model="armchair", turns=4, use="seat", seat=[[8, 9, 9.5]], stats=[("seat", "Seats 1")], group="armchair", **t)
-    piece(c + "_bed", name + " Bed", "Right click to lie down. You come back here after an accident, for as long as the bed stands.", f"3 {wool},3 #planks", boxes=[[0, 0, 0, 16, 9.6, 16]],
+    piece(c + "_bed", name + " Bed", "[key:RMB] to lie down. You come back here after an accident, for as long as the bed stands.", f"3 {wool},3 #planks", boxes=[[0, 0, 0, 16, 9.6, 16]],
           model="bed", turns=4, use="bed", cells=[{}, {"at": [0, 0, -1], "model": "", "boxes": [[0, 0, 0, 16, 10, 16], [0, 10, 0, 16, 15.4, 2.4]]}], seat=[[8, 10, 8]], stats=[("bed", "You come back here"), ("box", "2 blocks long")], group="bed", **t)
     piece(c + "_rug", name + " Rug", "Lies on the floor and joins its neighbours.", f"2 {wool}", count=4, boxes=[[0, 0, 0, 16, 0.8, 16]], model="rug", join="rug", thin=True, step=True, hard=0.2, group="rug", **t)
-    piece(c + "_curtain", name + " Curtain", "Opens with a right click. Hang one under the other for tall windows.", f"2 {wool},1 stick", count=3, boxes=[[0, 0, 0, 16, 16, 2.4]], model="curtain", join="curtain", join_turn=True, use="door", hush=True, solid=False,
+    piece(c + "_curtain", name + " Curtain", "Opens with [key:RMB]. Hang one under the other for tall windows.", f"2 {wool},1 stick", count=3, boxes=[[0, 0, 0, 16, 16, 2.4]], model="curtain", join="curtain", join_turn=True, use="door", hush=True, solid=False,
           on={"model": "curtain_open"}, hard=0.2, group="curtain", **WALL, **t)
 
 # ------------------------------------------------------------------ the rest
@@ -168,7 +168,7 @@ def closet(n):  # storage where one also changes clothes, see scripts/wear.gd
 
 
 def lamp(id, name, info, recipe, light, **k):
-    piece(id, name, info + " Right click switches it on and off.", recipe, use="lamp", on={"light": light, "model": id + "_on", "hint": "Switch off"}, stats=[("light", "Gives bright light when it is on" if light > 10 else "Gives some light when it is on")], **k)
+    piece(id, name, info + " [key:RMB] switches it on and off.", recipe, use="lamp", on={"light": light, "model": id + "_on", "hint": "Switch off"}, stats=[("light", "Gives bright light when it is on" if light > 10 else "Gives some light when it is on")], **k)
 
 
 piece("bar_stool", "Bar Stool", "Goes well with a kitchen counter.", "2 #planks,1 iron_ingot,1 #wool", boxes=[[3, 0, 3, 13, 13.6, 13]], use="seat", seat=[[8, 13.6, 8]], stats=SEAT1)
@@ -182,7 +182,7 @@ piece("game_table", "Game Table", "Sit down with others and play cards. Stools c
       stats=[("seat", "Up to 6 players"), ("box", "2 by 2 blocks"), ("light", "Light 11")])
 piece("desk", "Desk", "With drawers and a screen. Two blocks wide.", "6 #planks,1 circuit,1 glass", boxes=[[0, 14, 0.6, 16, 16, 15.4], [1, 0, 1.6, 2.6, 12.6, 14.4], [7.5, 16, 4.6, 16, 24.4, 5.6]], turns=4, light=5,
       cells=[{}, {"at": [1, 0, 0], "model": "", "light": 0, "boxes": [[0, 14, 0.6, 16, 16, 15.4], [5, 0, 1.4, 15, 12.6, 14.4], [0, 16, 4.6, 4.5, 24.4, 5.6]]}], stats=[("box", "2 blocks wide"), ("light", "Light 5")])
-piece("bed", "Camp Bed", "Right click to lie down. You come back here after an accident, for as long as the bed stands.", None, boxes=[[0, 0, 0, 16, 7.5, 16]], model="cot", tints=["#c94a4a"], color="#c94a4a", turns=4, use="bed", tool=None, hard=0.4, seat=[[8, 7.5, 8]], stats=[("bed", "You come back here")])
+piece("bed", "Camp Bed", "[key:RMB] to lie down. You come back here after an accident, for as long as the bed stands.", None, boxes=[[0, 0, 0, 16, 7.5, 16]], model="cot", tints=["#c94a4a"], color="#c94a4a", turns=4, use="bed", tool=None, hard=0.4, seat=[[8, 7.5, 8]], stats=[("bed", "You come back here")])
 
 piece("nightstand", "Nightstand", "Two small drawers beside the bed.", "4 #planks,1 copper_ingot", boxes=[[0.5, 0, 0.5, 15.5, 16, 14.8]], turns=4, **box_of(9))
 piece("dresser", "Dresser", "Three wide drawers.", "6 #planks,1 copper_ingot", boxes=[[0, 0, 0, 16, 16, 15]], turns=4, **box_of(18))
@@ -232,12 +232,12 @@ piece("wall_clock", "Wall Clock", "Shows the time of day where it hangs.", "2 ir
 piece("desk_globe", "Globe", "The world on a stand.", "2 clay_brick,1 copper_ingot,1 #dyes", boxes=[[4, 0, 4, 12.6, 12.2, 12]], solid=False, color="#3d7fc0", tool=None, hard=0.2)
 piece("holo_globe", "Hologram", "A planet made of light.", "1 circuit,2 aluminium_ingot,1 glass", boxes=[[1.6, 0, 1.6, 14.4, 2.6, 14.4], [2.6, 5, 2.6, 13.4, 14, 13.4, 0, 0, 0]], light=10, color="#4fa8ff", tool="pickaxe", stats=[("light", "Light 10")])
 piece("wall_screen", "Wall Screen", "Shows how the base is doing.", "1 circuit,1 glass,2 aluminium_ingot", boxes=[[0, 1, 0, 16, 15, 1.6]], solid=False, light=8, color="#23222c", tool="pickaxe", stats=[("light", "Light 8")], **WALL)
-piece("book_stack", "Stack of Books", "Three of them. Right click to read.", "3 book", boxes=[[4, 0, 5, 12, 4.5, 11]], turns=4, solid=False, color="#3f6ea8", tool=None, hard=0.1)
+piece("book_stack", "Stack of Books", "Three of them. [key:RMB] to read.", "3 book", boxes=[[4, 0, 5, 12, 4.5, 11]], turns=4, solid=False, color="#3f6ea8", tool=None, hard=0.1)
 piece("tea_set", "Tea Set", "Tea for three.", "3 clay_brick,1 #planks", boxes=[[1.6, 0, 3.6, 14.4, 5.2, 12.4]], turns=4, solid=False, color="#eceae4", tool=None, hard=0.1)
-piece("piano", "Piano", "Right click plays a note. Look left or right for lower or higher ones.", "8 #planks,2 gold_ingot,1 #wool", boxes=[[0, 0, 0, 16, 21, 8], [0, 9.4, 8, 16, 12.4, 14]], turns=4, use="piano", cells=[{}, {"at": [1, 0, 0], "model": ""}], color="#23222c", stats=[("box", "2 blocks wide")])
-piece("telescope", "Telescope", "Right click to look through it.", "2 copper_ingot,2 glass,2 stick", boxes=[[2, 0, 2, 14, 16, 14]], turns=4, use="telescope", color="#d6d2cc", tool=None, solid=False)
+piece("piano", "Piano", "[key:RMB] plays a note. Look left or right for lower or higher ones.", "8 #planks,2 gold_ingot,1 #wool", boxes=[[0, 0, 0, 16, 21, 8], [0, 9.4, 8, 16, 12.4, 14]], turns=4, use="piano", cells=[{}, {"at": [1, 0, 0], "model": ""}], color="#23222c", stats=[("box", "2 blocks wide")])
+piece("telescope", "Telescope", "[key:RMB] to look through it.", "2 copper_ingot,2 glass,2 stick", boxes=[[2, 0, 2, 14, 16, 14]], turns=4, use="telescope", color="#d6d2cc", tool=None, solid=False)
 piece("arcade", "Arcade Machine", "Plays one very old game. Two blocks high.", "2 circuit,1 glass,3 iron_ingot", boxes=[[0.2, 0, 0.2, 15.8, 16, 14]], turns=4, light=6, cells=[{}, {"at": [0, 1, 0], "model": "", "light": 8, "boxes": [[0.2, 0, 0.2, 15.8, 14, 9.4]]}], color="#23222c", tool="pickaxe", stats=[("light", "Light 8")])
-piece("aquarium", "Aquarium", "Three fish that are always hungry. Right click to feed them.", "3 glass,1 sand,1 #planks", boxes=[[0, 0, 2, 16, 14, 14]], turns=4, light=9, color="#3d7fc0", tool=None, stats=[("light", "Light 9")])
+piece("aquarium", "Aquarium", "Three fish that are always hungry. [key:RMB] to feed them.", "3 glass,1 sand,1 #planks", boxes=[[0, 0, 2, 16, 14, 14]], turns=4, light=9, color="#3d7fc0", tool=None, stats=[("light", "Light 9")])
 piece("trophy", "Trophy", "For whoever got there first.", "3 gold_ingot", boxes=[[3.6, 0, 5, 12.4, 9.2, 11]], turns=4, solid=False, color="#cf9d45", tool=None, hard=0.2)
 
 # doors and rails of metal and glass
@@ -273,7 +273,7 @@ for g in ["glass", "red_glass", "yellow_glass", "green_glass", "blue_glass", "pu
 # after a right click (client/part_cozy.gd): the "on" model is what stands still, "moves" the shape that moves around "pivot"
 for wool, (c, name, col) in COLOURS.items():
     if wool in have:
-        piece(c + "_bean_bag", name + " Bean Bag", "Drop into it with a right click. Getting up again is the hard part.", f"3 {wool},1 #wool", boxes=[[0.6, 0, 0.6, 15.4, 6.4, 15.6], [2.4, 6.4, 0.4, 13.6, 13, 6.4]], model="bean_bag", turns=4, use="seat", seat=[[8, 5.6, 9.4]], pose="lounge",
+        piece(c + "_bean_bag", name + " Bean Bag", "Drop into it with [key:RMB]. Getting up again is the hard part.", f"3 {wool},1 #wool", boxes=[[0.6, 0, 0.6, 15.4, 6.4, 15.6], [2.4, 6.4, 0.4, 13.6, 13, 6.4]], model="bean_bag", turns=4, use="seat", seat=[[8, 5.6, 9.4]], pose="lounge",
               stats=SEAT1, group="bean_bag", tints=[col], color=col, dye=c, tool=None, hard=0.4)
 SWAY = {"use": "seat", "live": "sway", "turns": 4, "stats": SEAT1}
 piece("hanging_chair", "Hanging Chair", "An egg of cane that swings while you sit in it. Two blocks high.", "8 stick,3 iron_ingot,2 #wool", boxes=[[1, 0, 1, 15, 1.2, 15], [1.2, 6.6, 1.2, 14.8, 10.4, 14.6], [1.2, 10.4, 0.6, 14.8, 16, 3.4]],
@@ -297,7 +297,7 @@ piece("picnic_table", "Picnic Table", "Room for four and for the food between th
 piece("parasol", "Parasol", "Shade for a garden or a beach. Two blocks high.", "2 #planks,3 #wool,1 iron_ingot", boxes=[[3, 0, 3, 13, 2, 13], [7, 2, 7, 9, 16, 9]], cells=[{}, {"at": [0, 1, 0], "model": "", "boxes": [[7, 0, 7, 9, 16, 9]]}], color="#e07a2c", tool=None, hard=0.4, stats=[("box", "2 blocks high")])
 for p, name, info, need in [("bear", "Bear", "Has been hugged a lot and is ready for more.", "3 brown_wool,1 red_dye"), ("rabbit", "Rabbit", "One ear up, one ear down.", "3 wool,1 pink_dye"), ("fox", "Fox", "Looks as if it knows something.", "3 orange_wool,1 white_dye"),
                             ("penguin", "Penguin", "Wears a scarf, even in the desert.", "2 black_wool,1 wool,1 orange_dye"), ("whale", "Whale", "The only one that fits on a shelf.", "3 blue_wool,1 wool,1 pearl"), ("visitor", "Visitor", "Nobody knows who made the first one.", "2 lime_wool,2 purple_wool,1 gold_ingot")]:
-    piece("plush_" + p, "Plush " + name, info + " Right click to squeeze it.", need, boxes=[[3.6, 0, 3, 12.4, 11, 13]], turns=4, solid=False, use="plush", live="plush", moves="plush_" + p, on={"model": ""}, group="plush", color="#a8703f", tool=None, hard=0.1)
+    piece("plush_" + p, "Plush " + name, info + " [key:RMB] to squeeze it.", need, boxes=[[3.6, 0, 3, 12.4, 11, 13]], turns=4, solid=False, use="plush", live="plush", moves="plush_" + p, on={"model": ""}, group="plush", color="#a8703f", tool=None, hard=0.1)
 
 for b in blocks:  # pieces from above that learned something
     if b["id"] == "book_stack":

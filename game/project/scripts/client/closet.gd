@@ -45,7 +45,7 @@ func open(client, kind: String, state: Dictionary, has_storage: bool, at_stand: 
 	menu = Kit.col([], 4)
 	var left := Kit.panel(12)
 	left.size_flags_vertical = SIZE_SHRINK_BEGIN
-	left.add_child(Kit.sized(Kit.col([Kit.head("WARDROBE" if goods == "" else stand.name.to_upper() if stand else (str(Wear.shop().kinds[goods].name) + " shop").to_upper(), 15), menu, KeyText.make("[pad:rs] Turn and zoom" if Controls.pad else "Drag to turn, scroll to zoom", 12, Kit.DIM)], 14), 190))
+	left.add_child(Kit.sized(Kit.col([Kit.head("WARDROBE" if goods == "" else stand.name.to_upper() if stand else (str(Wear.shop().kinds[goods].name) + " shop").to_upper(), 15), menu, KeyText.make("<<Drag to turn, scroll to zoom||[pad:rs] Turn and zoom>>", 12, Kit.DIM)], 14), 190))
 	if has_storage: left.get_child(0).add_child(Kit.button("Open storage", func(): storage.emit()))
 	head = Kit.head("", 17)
 	side = Kit.col([], 14)

@@ -6,6 +6,7 @@ var text := "": set = set_text
 var px := 15
 var color := Kit.TEXT
 var align := HORIZONTAL_ALIGNMENT_LEFT
+var when := "" ## the situation the keys are for, when that isn't the one now: "foot" for what an item says in the inventory
 var wrap := false ## break lines at this control's width
 var outline := 0
 var parts := []
@@ -15,14 +16,17 @@ var line := 0.0
 
 static func make(t: String, size_ := 15, c := Kit.TEXT, wrap_width := 0.0, outline_ := 0) -> KeyText:
 	var k := KeyText.new()
-	k.px = size_
-	k.color = c
-	k.outline = outline_
-	k.wrap = wrap_width > 0
-	k.custom_minimum_size.x = wrap_width
-	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	k.text = t
+	k.setup(t, size_, c, wrap_width, outline_)
 	return k
+
+func setup(t: String, size_ := 15, c := Kit.TEXT, wrap_width := 0.0, outline_ := 0) -> void:
+	px = size_
+	color = c
+	outline = outline_
+	wrap = wrap_width > 0
+	custom_minimum_size.x = wrap_width
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text = t
 
 func set_text(t: String) -> void:
 	if t == text and said != "": return
@@ -30,14 +34,14 @@ func set_text(t: String) -> void:
 	_read()
 
 func _read() -> void:
-	said = Controls.words(text)
+	said = Controls.words(text, when)
 	parts = Keys.parse(said)
 	_flow()
 
 ## Another device is used, or its buttons mean something else now.
 func again() -> void:
-	if not text.contains("["): return
-	if Controls.words(text) != said: _read()
+	if not (text.contains("[") or text.contains("<<")): return
+	if Controls.words(text, when) != said: _read()
 	queue_redraw() # the same button looks different on another controller
 
 func _enter_tree() -> void:

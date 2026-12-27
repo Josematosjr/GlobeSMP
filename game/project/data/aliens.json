@@ -64,11 +64,11 @@
    "ask": [
     [
      "How do the gates work?",
-     "Stand in the blue light and press [key:F]. Pick a part of the station and you are there. You will find them in every hall and at every dock."
+     "Stand in the blue light and press [key:F@foot]. Pick a part of the station and you are there. You will find them in every hall and at every dock."
     ],
     [
      "How do I get back to my ship?",
-     "Go through any dock door, or down to the storage hangar. Press [key:F] there and your ship is brought around. You start just above the station."
+     "Go through any dock door, or down to the storage hangar. Press [key:F@foot] there and your ship is brought around. You start just above the station."
     ],
     [
      "Where can I fly?",
@@ -404,15 +404,15 @@
    "ask": [
     [
      "How do I land here?",
-     "Fly close and press [key:F]. The autopilot takes you to a free pad. All 46 full? Then we store your ship in the hangar for you."
+     "Fly close and press [key:F@ship]. The autopilot takes you to a free pad. All 46 full? Then we store your ship in the hangar for you."
     ],
     [
      "How do I call my ship on a planet?",
-     "Press [key:G]. It flies to you from wherever it was left. Build a landing pad and it will come down right there."
+     "Press [key:G@foot]. It flies to you from wherever it was left. Build a landing pad and it will come down right there."
     ],
     [
      "Any flying advice?",
-     "Aim at a planet and hold [key:R]. The ship does the long boring part and you get to look out of the window."
+     "Aim at a planet and hold [key:R@ship]. The ship does the long boring part and you get to look out of the window."
     ]
    ]
   },

@@ -38,7 +38,7 @@ func setup(client, done_text: String) -> void:
 	_stage()
 	menu = Kit.col([], 4)
 	var left := Kit.panel(12)
-	left.add_child(Kit.sized(Kit.col([Kit.head("YOUR CHARACTER", 15), menu, KeyText.make("[pad:rs] Turn and zoom" if Controls.pad else "Drag to turn, scroll to zoom", 12, Kit.DIM)], 14), 190))
+	left.add_child(Kit.sized(Kit.col([Kit.head("YOUR CHARACTER", 15), menu, KeyText.make("<<Drag to turn, scroll to zoom||[pad:rs] Turn and zoom>>", 12, Kit.DIM)], 14), 190))
 	head = Kit.head("", 17)
 	side = Kit.col([], 14)
 	note = Kit.label("", 13, Kit.DIM, true)

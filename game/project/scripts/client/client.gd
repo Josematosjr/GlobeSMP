@@ -44,7 +44,7 @@ var retry := 0
 var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "music": 0.8, "others": true, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
-	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true} ## see Quality and Tuner
+	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true, "pad_list": true, "padded": false} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
 

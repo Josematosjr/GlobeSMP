@@ -42,6 +42,10 @@ var src := {} ## key -> {button: how far}
 var since := {} ## button -> when it went down
 var turning := 0.0 ## seconds the view has been turning at full speed
 var last_shake := 0.0
+var pushed := 0.0 ## how far the mouse was moved lately
+var pushed_at := 0
+var pad_at := -9999 ## when the controller was last used, in milliseconds
+static var mode_at := -9999 ## when the mouse was last caught or let go
 
 func _init() -> void:
 	me = self
@@ -61,7 +65,9 @@ func setup(client) -> void:
 	Input.ignore_joypad_on_unfocused_application = alone
 	Input.joy_connection_changed.connect(_plugged)
 	var there := Input.get_connected_joypads()
-	if there.size(): _look_at(there[0])
+	if there.size():
+		_look_at(there[0])
+		if alone and c.opt.padded: _use.call_deferred(true) # it was used last time, so its buttons are shown from the start
 
 static func read() -> void:
 	rows.clear()
@@ -105,6 +111,7 @@ static func rumble(strong: float, seconds := 0.18) -> void:
 
 ## Called instead of setting Input.mouse_mode: the pointer of the mouse is hidden while a controller is used.
 static func mouse_free(free: bool) -> void:
+	mode_at = Time.get_ticks_msec()
 	if waiting:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
@@ -113,8 +120,8 @@ static func mouse_free(free: bool) -> void:
 
 # ------------------------------------------------------------------ texts
 ## The row for a key, best the one that counts now.
-static func row_of(name_: String) -> Dictionary:
-	for w in [at] + PLAY + ["menu"]:
+static func row_of(name_: String, when := "") -> Dictionary:
+	for w in ([] if when == "" else [when]) + [at] + PLAY + ["menu"]:
 		for r in rows: if r.when == w and r.key == name_: return r
 	return {}
 
@@ -136,10 +143,10 @@ static func _sticks(t: String) -> String:
 		t = _sub(t, "\\[pad:%s_[a-z]+\\]" % s, func(m: RegExMatch): return "[pad:%s]" % s if m.get_start() == t.find("[pad:%s_" % s) else "")
 	return t
 
-## The buttons to show for a key, [] when a controller has none for it.
-static func buttons(name_: String) -> Array:
-	if name_ == "Wheel" and at != "menu": return ["lb", "rb"]
-	var r := row_of(name_)
+## The buttons to show for a key, [] when a controller has none for it. when: where it is pressed, now if "".
+static func buttons(name_: String, when := "") -> Array:
+	if name_ == "Wheel" and (at if when == "" else when) != "menu": return ["lb", "rb"]
+	var r := row_of(name_, when)
 	if r.is_empty(): return ["wheel"] if _screen_key(name_) else []
 	if r.pad == "none": return []
 	return [swapped(r.pad, r.when)]
@@ -152,17 +159,26 @@ static func _screen_key(name_: String) -> bool:
 	return me != null and me.c.ui.more.values().any(func(q): return int(q.get("key", 0)) == code(name_) and code(name_) != 0)
 
 ## A text with [key:F] in it, as it is shown now. [pad:a] is only there with a controller, [kb:E] only without.
-static func words(t: String) -> String:
+## <<Drag to turn||[pad:rs] Turn>> has words for the keyboard and others for a controller. [key:R@ship] is the button
+## for R in a ship, also while the text is read somewhere else; when does the same for the whole text.
+static func words(t: String, when := "") -> String:
+	if t.contains("<<"): t = _sub(t, "<<(.*?)\\|\\|(.*?)>>", func(m: RegExMatch) -> String: return m.get_string(2 if pad else 1))
 	if not t.contains("["): return t
-	if not pad: return _sub(t, "\\[pad:[^\\]]*\\] ?", func(_m): return "").replace("[kb:", "[key:")
+	if not pad: return _sub(_sub(t, "\\[pad:[^\\]]*\\] ?", func(_m): return ""), "@[a-z]+\\]", func(_m): return "]").replace("[kb:", "[key:")
+	if t.contains("   ") and t.contains("[key:"): # one of several things that a controller can't do isn't offered
+		var offers := Array(t.split("   ", false))
+		var can := offers.filter(func(q: String): return not q.strip_edges().begins_with("[key:") or _shown(q.strip_edges().trim_prefix("[key:").get_slice("]", 0), when))
+		if can.size() < offers.size(): t = "   ".join(can)
 	t = _sub(t, "\\[kb:[^\\]]*\\] ?", func(_m): return "").replace("[key:1]-[key:9]", "")
-	if at == "menu": t = t.replace("[key:Shift][key:LMB]", "[key:Quick]")
+	if at == "menu" and when == "": t = t.replace("[key:Shift][key:LMB]", "[key:Quick]")
 	return _sub(t, "(\\[key:[^\\]]*\\])+", func(m: RegExMatch) -> String:
 		var out := []
-		for k in m.get_string().trim_prefix("[key:").trim_suffix("]").split("][key:"): for b in buttons(k): if not b in out: out.append(b)
+		for k in m.get_string().trim_prefix("[key:").trim_suffix("]").split("][key:"): for b in buttons(k.get_slice("@", 0), k.get_slice("@", 1) if k.contains("@") else when): if not b in out: out.append(b)
 		var tail := ""
-		if out == ["wheel"] and not _label_after(t, m.get_end()): tail = " (%s)" % _name_of(m.get_string().trim_prefix("[key:").get_slice("]", 0))
+		if out == ["wheel"] and not _label_after(t, m.get_end()): tail = " (%s)" % _name_of(m.get_string().trim_prefix("[key:").get_slice("]", 0).get_slice("@", 0))
 		return _sticks("".join(out.map(func(b): return "[pad:%s]" % b))) + tail)
+
+static func _shown(key: String, when: String) -> bool: return not buttons(key.get_slice("@", 0), key.get_slice("@", 1) if key.contains("@") else when).is_empty()
 
 ## The same for places that can't draw pictures, such as the chat.
 static func plain(t: String) -> String:
@@ -226,6 +242,9 @@ func hold(d: int) -> void:
 func _use(v: bool) -> void:
 	if pad == v: return
 	pad = v
+	if alone and c.opt.padded != v:
+		c.opt.padded = v
+		c.save_options()
 	if not v: let_go()
 	mouse_free(c.mouse_is_free)
 	pointer.wake()
@@ -254,18 +273,31 @@ func _input(e: InputEvent) -> void:
 		if gate.is_valid() and gate.call(e): return
 		if e is InputEventJoypadButton: _button_event(e)
 		else: _axis_event(e)
-	elif e.device != FAKE and not e.has_meta("pad") and (e is InputEventKey and e.pressed or e is InputEventMouseButton and e.pressed or e is InputEventMouseMotion and e.relative.length() > 4.0):
-		if only < 0: _use(false)
+	elif pad and only < 0 and e.device != FAKE and not e.has_meta("pad") and _really(e): _use(false)
+
+## Somebody went over to keyboard and mouse. A bumped table, the jump of the mouse when it is caught, and programs that
+## turn a controller into a mouse and keys must not bring the keys back on the screen.
+func _really(e: InputEvent) -> bool:
+	var now_ := Time.get_ticks_msec()
+	var busy: bool = now_ - pad_at < 400 or not held.is_empty() or stick("ls") != Vector2.ZERO or stick("rs") != Vector2.ZERO
+	if e is InputEventKey or e is InputEventMouseButton: return e.pressed and not busy
+	if not e is InputEventMouseMotion or busy or now_ - mode_at < 400: return false
+	pushed = e.screen_relative.length() + (pushed if now_ - pushed_at < 300 else 0.0)
+	pushed_at = now_
+	return pushed > 90.0
 
 func _button_event(e: InputEventJoypadButton) -> void:
 	if not NAMES.has(e.button_index) or not _mine(e.device, e.pressed): return
+	pad_at = Time.get_ticks_msec()
 	if e.pressed: _use(true)
 	button(NAMES[e.button_index], 1.0 if e.pressed else 0.0)
 
 func _axis_event(e: InputEventJoypadMotion) -> void:
 	if not _mine(e.device, absf(e.axis_value) > 0.5): return
 	axes[e.axis] = e.axis_value
-	if absf(e.axis_value) > 0.4: _use(true)
+	if absf(e.axis_value) > 0.4:
+		pad_at = Time.get_ticks_msec()
+		_use(true)
 	if e.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
 		var v := clampf((e.axis_value - 0.12) / 0.84, 0, 1)
 		button("lt" if e.axis == JOY_AXIS_TRIGGER_LEFT else "rt", v)
@@ -389,7 +421,7 @@ func where() -> String:
 	if c.menu != null or c.ui.name_ != "": return "menu"
 	if c.cine.holds_player() or c.state in ["story", "intro"]: return "film"
 	if c.state != "play": return "menu"
-	if c.player.veh != "": return "ship" if c.player.veh_info().get("kind", "ship") == "ship" else "drive"
+	if c.player.veh != "" and not c.player.on_deck: return "ship" if c.player.veh_info().get("kind", "ship") == "ship" else "drive"
 	return "foot"
 
 func _where() -> void:
