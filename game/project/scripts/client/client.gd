@@ -341,6 +341,7 @@ func _reset() -> void:
 	inv = []
 	stats = {}
 	friends = []
+	ui._owns = -1
 	mates = {}
 	looted = {}
 	home = {}

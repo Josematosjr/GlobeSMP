@@ -632,9 +632,9 @@ func _dressed(id: String) -> void:
 	for q in s.parts: if q.name == "wardrobe" and q.has_method("dress_nation"): q.dress_nation(id)
 
 func _invite(q: Dictionary, n: Dictionary, by: String) -> void:
-	s.part("news").alert(q, {"id": "invite:" + n.id, "title": "Invitation", "text": "%s invites you to join %s." % [by, n.name], "icon": "flag", "color": n.color, "seconds": 45, "answers": ["Join", "Not now"], "from": "land"})
+	s.part("news").alert(q, {"id": "invite:" + n.id, "title": "Nation invitation", "text": "%s invites you to join %s." % [by, n.name], "icon": "flag", "color": n.color, "seconds": 20, "keep": 900, "answers": ["Join", "Later", "Refuse"], "from": "land"})
 func _asked(q: Dictionary, n: Dictionary, p: Dictionary) -> void:
-	s.part("news").alert(q, {"id": "ask:" + p.id, "title": "Request to join", "text": "%s asks to join %s." % [p.name, n.name], "icon": "flag", "color": n.color, "seconds": 45, "answers": ["Accept", "Later", "Refuse"], "from": "land"})
+	s.part("news").alert(q, {"id": "ask:" + p.id, "title": "Nation request", "text": "%s asks to join %s." % [p.name, n.name], "icon": "flag", "color": n.color, "seconds": 20, "keep": 900, "player": p.id, "answers": ["Accept", "Later", "Refuse"], "from": "land"})
 
 ## Kept so that old calls keep working: a quarter of a shared plot changed.
 func claim_saved(k: String) -> void: s.mark("claim", k)
