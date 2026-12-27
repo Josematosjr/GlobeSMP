@@ -172,6 +172,7 @@ static func pelican() -> Dictionary:
 		h.body([[4.4, 0.7, 0.7, 0.7, 2.3, 1.2, 3.0], [6.0, 1.08, 1.08, 1.08, 2.35, 1.28, 2.2], [6.6, 1.06, 1.06, 1.06, 2.35, 1.28, 2.0]], coat, 18, 0.6)
 		h.jet(Vector3(1.28, 2.35, 9.3), 1.06, 2.9))
 	Inside.hollow(h, hull, -7.4, 4.3)
+	Inside.finer(h, glass, -3.45, -1.1) # only after the cut above: what it adds lies a little inside of the hull
 	Inside.hollow(h, glass, -7.2, -1.1, 3.62)
 	return {"body": h.mesh(), "leg": leg(), "gear": [[Vector3(0.9, 0, -6.6), 0.95, 1.25], [Vector3(-0.9, 0, -6.6), 0.95, 1.25], [Vector3(2.6, 0, 3.0), 1.1, 1.6], [Vector3(-2.6, 0, 3.0), 1.1, 1.6]],
 		"guns": [Vector3(1.25, 1.55, -9.4), Vector3(-1.25, 1.55, -9.4)],
