@@ -26,10 +26,30 @@ static func _feet(s: Shaper, wide: float, long: float) -> void:
 static func shape(s: Shaper, kind: String) -> bool:
 	var ok := kind.get_slice(":", 1) == "1"
 	var what := kind.get_slice(":", 0)
-	if what.begins_with("hurt"):
-		_hurt(s, int(what.substr(4)), ok)
+	if what.begins_with("thing-"):
+		_thing(s, what.substr(6), 0, 0, 0)
+		return true
+	if what.begins_with("load-"):
+		_thing(s, what.substr(5), 0, 0, 0)
+		return true
+	if what.begins_with("drop-"):
+		_drop(s, what.substr(5), ok)
 		return true
 	match what:
+		"hatch": # a ramp up to the ship, its edges lit while there is something to do here
+			_b(s, _c("#5b6274"), 0, 3.4, -4, 22, 1.4, 18, Vector3(0.32, 0, 0))
+			for i in 4: _b(s, _c("#8d95a6"), 0, 1.6 + i * 1.5, 3 - i * 4.4, 18, 0.7, 1.2, Vector3(0.32, 0, 0))
+			for x in [-1, 1]: _b(s, _c("#ffb04a" if ok else "#6d6a62", 1.0 if ok else 0.0), x * 10.4, 4.5, -4, 1, 0.9, 18, Vector3(0.32, 0, 0))
+			if ok: for x in [-1, 1]: _b(s, _c("#ffb04a", 1.0), x * 3.2, 0.3, 11, 1.6, 0.5, 8, Vector3(0, x * 0.75, 0))
+		"patient": # a blanket, a pillow and the bag of the medic
+			_b(s, _c("#4f7fa8"), 0, 0.5, 0, 15, 1, 29)
+			_b(s, _c("#5f93bf"), 0, 1.1, 8, 15.4, 0.6, 9)
+			_b(s, _c("#f4f7f5"), 0, 1.6, -12, 9, 2, 5)
+			_b(s, _c("#3fa877"), 12, 2.6, -4, 5, 5.2, 8, Vector3(0, 0.2, 0))
+			_b(s, _c("#2c7a56"), 12, 5.8, -4, 1.4, 1.2, 4, Vector3(0, 0.2, 0))
+			_b(s, _c("#f4f7f5"), 9.4, 2.8, -4.4, 0.6, 1, 3, Vector3(0, 0.2, 0))
+			_b(s, _c("#f4f7f5"), 9.4, 2.8, -4.4, 0.6, 3, 1, Vector3(0, 0.2, 0))
+			_lamp(s, ok, 12, 8, 3, 1.8)
 		"cabinet": # a field cabinet with bottles, all over the place or in rows
 			_b(s, _c(PALE), 0, 11, -1, 20, 20, 7)
 			_b(s, _c("#3fa877"), 0, 21.6, -1, 21, 1.6, 8)
@@ -209,33 +229,83 @@ static func _case(s: Shaper, hex: String) -> void:
 	for x in [-9.4, 9.4]: for z in [-4.8, 4.8]: _b(s, _c(DARK), x, 1.4, z, 2.4, 3, 2.4)
 	_b(s, _c("#c9ced9"), 0, 5, 6.8, 5, 2, 0.8)
 
-## Somebody who sits on a blanket and holds what hurts. Four different people. Later they wave.
-static func _hurt(s: Shaper, i: int, ok: bool) -> void:
-	var coat: String = ["#d9a441", "#5fa8d8", "#8fbf5a", "#c8704a"][i % 4]
-	var dark: String = "#" + Color(coat).darkened(0.18).to_html(false)
-	var skin: String = ["#c98f6a", "#f0c8a4", "#8a5a3c", "#7fbfae"][i % 4]
-	var hair: String = ["#4a3226", "#c8823c", "#231d26", "#3f6f66"][i % 4]
-	var small := 0.8 if i % 4 == 2 else 1.0
-	_b(s, _c("#c0504d" if i % 2 else "#4f7fa8"), 0, 0.4, 3, 19, 0.8, 22, Vector3(0, 0.12, 0))
-	_b(s, _c("#5b6274"), 0, 2.4, -1, 9, 4.8, 6)
-	_b(s, _c(coat), 0, 4.6 + 5 * small, -1, 7.4 * small, 9 * small, 4.4 * small, Vector3(0.04 if ok else 0.2, 0, 0))
-	for x in [-1, 1]:
-		_b(s, _c("#4d5363"), x * 2.2, 5.4, 3.4, 3.2 * small, 3.2 * small, 8 * small)
-		_b(s, _c("#4d5363"), x * 2.2, 3, 6.4 * small, 3 * small, 5, 3 * small)
-		_b(s, _c("#3a2a20"), x * 2.2, 0.9, 7 * small, 3.2, 1.8, 4.6)
-	var top := 4.6 + 9.4 * small
-	if ok: _b(s, _c(dark), -5.4 * small, top + 2.4, 0, 2.6, 8, 2.8, Vector3(0, 0, 0.35)) # waves
-	else: _b(s, _c(dark), -4.6 * small, top - 3.4, 1.4, 2.8, 7, 3, Vector3(-0.8, 0, 0.2))
-	_b(s, _c(dark), 3.4 * small, top - 4, 2.4, 7, 2.8, 2.8, Vector3(0, 0.5, 0.2))
-	if ok: _b(s, _c("#f7f4ec"), 3 * small, top - 4, 2.5, 4, 3.2, 3.2, Vector3(0, 0.5, 0.2))
-	var bow := 0.0 if ok else 0.22
-	_b(s, _c(skin), 0, top + 3.2, 0.2 + bow * 4, 6, 6, 6, Vector3(bow, 0, 0))
-	_b(s, _c(hair), 0, top + 6, -0.4 + bow * 5, 6.6, 1.8, 6.8, Vector3(bow, 0, 0))
-	_b(s, _c(hair), 0, top + 3.8, -3 + bow * 4, 6.6, 5, 1.4, Vector3(bow, 0, 0))
-	for x in [-1.4, 1.4]: _b(s, _c("#231d26"), x, top + 3.4 - bow * 3, 3.4 + bow * 4, 0.9, 1.2 if ok else 0.5, 0.5, Vector3(bow, 0, 0))
-	if ok and i % 2: _b(s, _c("#f7f4ec"), 0, top + 4.8, 0.2, 6.4, 1.3, 6.4)
-	# the bag of the medic, and a lamp
-	_b(s, _c("#3fa877"), 9, 2.4, 5, 6, 4.8, 4, Vector3(0, -0.4, 0))
-	_b(s, _c("#f4f7f5"), 8.4, 2.6, 7, 2.4, 0.9, 0.6, Vector3(0, -0.4, 0))
-	_b(s, _c("#f4f7f5"), 8.4, 2.6, 7, 0.9, 2.4, 0.6, Vector3(0, -0.4, 0))
-	_lamp(s, ok, 9.4, 6.6, 5, 1.8)
+## Things that are carried, their foot at x, y, z.
+static func _thing(s: Shaper, id: String, x: float, y: float, z: float) -> void:
+	match id:
+		"express": # small, red and in a hurry
+			_b(s, _c("#d8433c"), x, y + 3, z, 11, 6, 8)
+			_b(s, _c("#f3f1ea"), x, y + 3, z, 11.4, 1.6, 8.4)
+			_b(s, _c("#ffc46b", 0.5), x, y + 6.4, z, 5, 0.6, 2)
+		"glass": # in a frame, with a sign that says so
+			for q in [[-1, -1], [1, -1], [-1, 1], [1, 1]]: _b(s, _c("#a8703c"), x + q[0] * 5.4, y + 5, z + q[1] * 4.4, 1.4, 10, 1.4)
+			for h in [0.7, 9.6]: _b(s, _c("#b98249"), x, y + h, z, 12.4, 1.4, 10.4)
+			_b(s, _c("#9fe4ff", 0.25), x, y + 5, z, 6, 7.4, 5)
+			_b(s, _c("#d8f4ff", 0.35), x, y + 6, z, 3, 7, 3)
+			_b(s, _c("#ff6b5a"), x, y + 5, z + 5.2, 5, 5, 0.6)
+			_b(s, _c("#f3f1ea"), x, y + 5.4, z + 5.6, 1, 3, 0.4)
+		"cooler":
+			_b(s, _c("#f3f6f8"), x, y + 4, z, 12, 8, 8)
+			_b(s, _c("#4a9fe0"), x, y + 8.8, z, 12.6, 1.8, 8.6)
+			_b(s, _c("#c9ced9"), x, y + 11, z, 7, 1, 1.4)
+			_plus(s, x, y + 4, z + 4.2, 5)
+		"stretcher": # floats: two rails, a mat, lights below
+			for i in [-1, 1]: _b(s, _c("#c9ced9"), x + i * 7, y + 1, z, 1.2, 1.2, 34)
+			_b(s, _c("#f4f7f5"), x, y + 1.2, z, 13, 1.6, 28)
+			_b(s, _c("#3fa877"), x, y + 2, z + 6, 13.4, 0.8, 3)
+			_b(s, _c("#dbe7f2"), x, y + 2.6, z - 11, 9, 1.6, 5)
+			for i in [-1, 1]: _b(s, _c("#5ce1ff", 1.0), x, y - 0.6, z + i * 9, 8, 1, 4)
+		"machine_part":
+			for i in 3: _b(s, _c("#8d95a6"), x, y + 5, z, 13 - i * 0.2, 5, 6, Vector3(0, 0, i * PI / 3))
+			_b(s, _c("#c98d54"), x, y + 5, z, 5, 5, 8.4)
+			_b(s, _c("#3d4458"), x, y + 5, z, 2.4, 2.4, 9)
+		"samples":
+			_b(s, _c("#5b6274"), x, y + 2.6, z, 12, 5.2, 7)
+			_b(s, _c("#c79bff"), x, y + 5.6, z, 12.6, 1, 7.6)
+			for i in 4: _b(s, _c(["#8fd66a", "#ffb04a", "#5ce1ff", "#d06bff"][i], 0.35), x - 4 + i * 2.7, y + 7.6, z, 1.7, 3.6, 1.7)
+		"fuse":
+			_b(s, _c("#dff3ff", 0.15), x, y + 3, z, 9, 4, 4)
+			for i in [-1, 1]: _b(s, _c("#d0a552"), x + i * 5.4, y + 3, z, 3, 5, 5)
+			_b(s, _c("#ff8a4a", 0.8), x, y + 3, z, 9, 0.9, 0.9)
+		"coil":
+			_b(s, _c("#3d4458"), x, y + 5, z, 3, 11, 3)
+			for i in 5: _b(s, _c("#d8743c" if i % 2 else "#b85a2c"), x, y + 2 + i * 1.6, z, 9, 1.4, 9, Vector3(0, i * 0.3, 0))
+			for h in [0.6, 10]: _b(s, _c("#5b6274"), x, y + h, z, 10, 1.2, 10)
+		"valve":
+			_b(s, _c("#c98d54"), x, y + 3, z, 13, 5, 5)
+			for i in [-1, 1]: _b(s, _c("#a56c3c"), x + i * 6, y + 3, z, 1.8, 7, 7)
+			_b(s, _c("#8d95a6"), x, y + 7, z, 1.6, 5, 1.6)
+			for i in 2: _b(s, _c("#d8433c"), x, y + 9.6, z, 9, 1.4, 1.8, Vector3(0, i * PI / 2, 0))
+		"belt":
+			for i in 10:
+				var a := TAU * i / 10.0
+				_b(s, _c("#2c2f3a"), x + cos(a) * 5.4, y + 1.8, z + sin(a) * 4.2, 3.8, 3.6, 1.6, Vector3(0, -a + PI / 2, 0))
+				_b(s, _c("#ffc46b"), x + cos(a) * 5.6, y + 1.8, z + sin(a) * 4.4, 3.4, 0.7, 1.7, Vector3(0, -a + PI / 2, 0))
+		"cell":
+			_b(s, _c("#3d4458"), x, y + 5, z, 7, 10, 7)
+			_b(s, _c("#7be07b", 0.9), x, y + 5, z + 3.6, 3, 7, 0.6)
+			_b(s, _c("#ffc46b"), x, y + 10.4, z, 7.6, 1.2, 7.6)
+			for i in [-1, 1]: _b(s, _c("#c9ced9"), x + i * 2, y + 11.6, z, 1.4, 1.6, 1.4)
+		_: # a crate with straps and the sign of Meridian
+			_b(s, _c("#b07a42"), x, y + 5.4, z, 12, 10.8, 10)
+			for h in [0.8, 10]: _b(s, _c("#8a5a2e"), x, y + h, z, 12.6, 1.6, 10.6)
+			for i in [-1, 1]: _b(s, _c("#3d4458"), x + i * 3.6, y + 5.4, z, 1.2, 11.2, 10.8)
+			_b(s, _c("#1d2463"), x, y + 5.6, z + 5.2, 4.6, 4.6, 0.5)
+			_b(s, _c("#ffb04a", 0.4), x, y + 5.6, z + 5.5, 2.6, 2.6, 0.4)
+
+## The place something is brought to: a frame of light on the ground, later the thing itself.
+static func _drop(s: Shaper, id: String, ok: bool) -> void:
+	var big := id == "stretcher"
+	var w := 18.0 if big else 14.0
+	var l := 32.0 if big else 13.0
+	var col := "#7be07b" if ok else "#ffb04a"
+	for i in [-1, 1]:
+		_b(s, _c(col, 0.9), i * w / 2, 0.4, 0, 1, 0.8, l)
+		_b(s, _c(col, 0.9), 0, 0.4, i * l / 2, w, 0.8, 1)
+	if big: # a bed
+		_b(s, _c("#c9ced9"), 0, 3, 0, 14, 2, 28)
+		for q in [[-1, -1], [1, -1], [-1, 1], [1, 1]]: _b(s, _c("#5b6274"), q[0] * 6, 1.4, q[1] * 12, 1.4, 3, 1.4)
+		if not ok: _b(s, _c("#f4f7f5"), 0, 4.6, 0, 13, 1.4, 27)
+	if ok: _thing(s, id, 0, 4.4 if big else 0.6, 0)
+	elif not big:
+		_b(s, _c(col, 0.7), 0, 0.3, -1, 1.6, 0.5, 5)
+		for x in [-1, 1]: _b(s, _c(col, 0.7), x * 1.8, 0.3, 1.6, 1.6, 0.5, 5, Vector3(0, x * -0.8, 0))

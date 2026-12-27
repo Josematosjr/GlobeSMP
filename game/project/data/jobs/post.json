@@ -6,16 +6,16 @@
 "color": "#6fb7ff",
 "level": 1,
 "does": "Load the crates yourself, fly the round, carry them to the door.",
-"about": "Collect parcels and bring them round, in one piece and in time.",
+"about": "Load the freight yourself, fly the round, and carry everything to the door, in one piece and in time.",
 "head": ["Post job", "Parcels and freight"],
-"points": [["box", "Use a Meridian Courier (for the shift)"], ["map", "Rounds with several stops"], ["time", "Express letters pay for speed"], ["durability", "Fragile things pay for care"], ["star", "Freight for those with experience"]],
-"words": {"car": "courier", "one": "delivery", "many": "deliveries", "ask": "New delivery", "title": "Delivery complete", "go": "Collect from {who}", "ride": "Bring the parcel to {who} in {to}", "board": "{who} loads the parcel", "off": "{who} takes the parcel", "crew": "Sender", "from": "Collect at", "to": "Bring to", "pay": "Delivery", "tip": "Careful hands", "fine": "Not a scratch on it. Thank you!", "so_so": "There it is. Thank you.", "bad": "It rattles now. It did not rattle before.", "lost": "Meridian finds the parcels and sends somebody else.", "dropped": "Another courier takes the parcels.", "waits": "The parcels stay aboard. Come back within {min} minutes and the delivery goes on."},
+"points": [["box", "Load and unload with your own hands"], ["map", "Rounds with several stops"], ["time", "Express letters pay for speed"], ["durability", "Fragile things pay for care: no falls, no bumps"], ["star", "Freight for those with experience"]],
+"words": {"car": "courier", "one": "delivery", "many": "deliveries", "ask": "New delivery", "title": "Delivery complete", "go": "Collect from {who}", "ride": "Bring the parcel to {who} in {to}", "board": "{who} loads the parcel", "off": "{who} takes the parcel", "crew": "Sender", "from": "Collect at", "to": "Bring to", "pay": "Delivery", "tip": "Careful hands", "fine": "Not a scratch on it. Thank you!", "so_so": "There it is. Thank you.", "bad": "It rattles now. It did not rattle before.", "lost": "Meridian finds the parcels and sends somebody else.", "dropped": "Another courier takes the parcels.", "waits": "The parcels stay aboard. Come back within {min} minutes and the delivery goes on.", "hands": "{n} to load and carry to the door"},
 "load": "cargo",
 "board": 4.0,
 "off": 3.5,
 "rest": [6, 14],
 "first": 4,
-"pay": {"start": 18, "far": 40, "near": 34, "system": 58, "stop": 9, "tip": 0.2, "bonus": 0.2, "rough": 0.15},
+"pay": {"start": 18, "far": 40, "near": 34, "system": 58, "stop": 6, "tip": 0.2, "bonus": 0.2, "rough": 0.15, "work": 2},
 "ranks": [
 	{"name": "Post runner", "opens": "Parcels on the world you are on", "at": 0, "scope": ["local"], "pay": 1.0},
 	{"name": "Courier", "opens": "To the station and moons, and fragile things, +5% pay", "at": 5, "scope": ["local", "near"], "pay": 1.05},
@@ -29,13 +29,13 @@
 	{"item": "post_freighter", "rank": 3, "seats": 5, "text": "Two holds with doors on both sides."}
 ],
 "people": {
-	"parcel": {"name": "Parcel", "weight": 5, "to": ["town", "settlement", "city"], "pay": 1.0, "text": ["One parcel for {to}. It is a birthday, so please, today.", "This goes to {to}. My brother forgot half of what he needs. Again.", "A box for {to}. If it smells like soup, it is soup.", "To {to}, please. I wrote it on all six sides."]},
-	"round": {"name": "Round", "weight": 5, "to": ["town", "settlement", "city", "industrial", "science"], "stops": [3, 4], "pay": 1.0, "text": ["The bag for today: {to} first, then the others. They all wait at the door.", "A whole round, starting with {to}. Everybody on it knows your ship by its sound.", "Letters, mostly. And one very flat parcel. {to} is the first stop."]},
-	"express": {"name": "Express", "weight": 3, "to": ["city", "town", "science", "industrial"], "pay": 1.3, "hurry": 0.62, "bonus": 0.4, "text": ["This has to be in {to} before anybody notices it is late.", "Express to {to}. It says express four times, so it must be true.", "A part for a machine in {to}. Forty people sit beside it and drink coffee."]},
-	"fragile": {"name": "Fragile", "weight": 3, "to": ["town", "city", "settlement", "landmark"], "rank": 1, "pay": 1.25, "text": ["Glass, for {to}. All of it. Even the box, nearly.", "Eggs for {to}. I am told they are important eggs.", "A clock for {to}. It has never been wrong and never been shaken."]},
-	"lab": {"name": "Lab sample", "weight": 2, "to": ["science"], "from": ["#sights", "science", "mine"], "rank": 1, "pay": 1.15, "text": ["Samples for {to}. Keep them cold. Colder than that.", "{to} waits for these stones. They are only stones, but they are very excited."]},
-	"freight": {"name": "Freight", "weight": 5, "to": ["industrial", "town", "city", "mine"], "seats": 4, "rank": 3, "pay": 1.5, "text": ["Two holds full of roof tiles for {to}. The roof waits already.", "Seed for {to}, enough for the whole valley. It has to be in the ground this week.", "Machine parts for {to}. Bend your knees. And the ship's."]},
-	"freight_round": {"name": "Freight round", "weight": 3, "to": ["town", "settlement", "industrial"], "seats": 4, "rank": 3, "stops": [2, 3], "pay": 1.35, "text": ["Winter stores for three places, {to} first. They count on it.", "Flour, lamps and one piano. {to} gets the piano."]}
+	"parcel": {"name": "Parcel", "weight": 5, "to": ["town", "settlement", "city"], "pay": 1.0, "text": ["One parcel for {to}. It is a birthday, so please, today.", "This goes to {to}. My brother forgot half of what he needs. Again.", "A box for {to}. If it smells like soup, it is soup.", "To {to}, please. I wrote it on all six sides."], "crates": [2, 3], "thing": "crate"},
+	"round": {"name": "Round", "weight": 5, "to": ["town", "settlement", "city", "industrial", "science"], "stops": [3, 4], "pay": 1.0, "text": ["The bag for today: {to} first, then the others. They all wait at the door.", "A whole round, starting with {to}. Everybody on it knows your ship by its sound.", "Letters, mostly. And one very flat parcel. {to} is the first stop."], "crates": [1, 1], "thing": "crate"},
+	"express": {"name": "Express", "weight": 3, "to": ["city", "town", "science", "industrial"], "pay": 1.3, "hurry": 0.62, "bonus": 0.4, "text": ["This has to be in {to} before anybody notices it is late.", "Express to {to}. It says express four times, so it must be true.", "A part for a machine in {to}. Forty people sit beside it and drink coffee."], "crates": [1, 1], "thing": "express"},
+	"fragile": {"name": "Fragile", "weight": 3, "to": ["town", "city", "settlement", "landmark"], "rank": 1, "pay": 1.25, "text": ["Glass, for {to}. All of it. Even the box, nearly.", "Eggs for {to}. I am told they are important eggs.", "A clock for {to}. It has never been wrong and never been shaken."], "crates": [2, 2], "thing": "glass"},
+	"lab": {"name": "Lab sample", "weight": 2, "to": ["science"], "from": ["#sights", "science", "mine"], "rank": 1, "pay": 1.15, "text": ["Samples for {to}. Keep them cold. Colder than that.", "{to} waits for these stones. They are only stones, but they are very excited."], "crates": [2, 2], "thing": "cooler"},
+	"freight": {"name": "Freight", "weight": 5, "to": ["industrial", "town", "city", "mine"], "seats": 4, "rank": 3, "pay": 1.5, "text": ["Two holds full of roof tiles for {to}. The roof waits already.", "Seed for {to}, enough for the whole valley. It has to be in the ground this week.", "Machine parts for {to}. Bend your knees. And the ship's."], "crates": [5, 6], "thing": "crate"},
+	"freight_round": {"name": "Freight round", "weight": 3, "to": ["town", "settlement", "industrial"], "seats": 4, "rank": 3, "stops": [2, 3], "pay": 1.35, "text": ["Winter stores for three places, {to} first. They count on it.", "Flour, lamps and one piano. {to} gets the piano."], "crates": [2, 2], "thing": "crate"}
 },
 "events": [
 	{"id": "rattle", "weight": 3, "title": "Something rattles", "text": ["Post office here. The sender just called: the lid may not be closed."], "answers": [{"say": "Fly gently", "tell": "Very good. We tell them it was always closed.", "clock": 45, "comfort": 10}, {"say": "It sounds fine to me", "tell": "You have good ears. Or bad ones.", "comfort": -6}]},
