@@ -36,6 +36,7 @@ KEYS
 
 FIGHTING
   Left mouse strikes: hold it to draw back, let go for a heavy blow. Right mouse raises a shield or aims.
+  Bows and blasters: hold right mouse to aim, left mouse shoots. Lower a bow without shooting by letting go.
   X dodges    R reloads a blaster, or locks on to an opponent with a blade in hand
   At the controls of a ship, left mouse shoots and holding the right mouse button looks around.
   The journal has a page "Fighting" with six styles to choose from. Each has one gift and one price.

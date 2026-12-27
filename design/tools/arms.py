@@ -38,7 +38,7 @@ r("wood_shield", 1, ("#planks", 6), ("stick", 2)); r("iron_shield", 1, ("iron_in
 
 # ------------------------------------------------------------------ bows
 ARROWS = ["arrow", "fire_arrow", "shock_arrow", "blast_arrow"]
-it("bow", "Bow", "#8f6a3c", "bow", "Hold [key:RMB] to draw, let go to shoot. [key:R] changes the arrow.", damage=7, draw=.9, shot="arrow", ammo=ARROWS, durability=300, weapon=True, zoom=1.12, stats=[st("speed", "0.9 seconds to draw")])
+it("bow", "Bow", "#8f6a3c", "bow", "Hold [key:RMB] to aim, shoot with [key:LMB]. [key:R] changes the arrow.", damage=7, draw=.9, shot="arrow", ammo=ARROWS, durability=300, weapon=True, zoom=1.12, stats=[st("speed", "0.9 seconds to draw")])
 it("war_bow", "War Bow", "#7fb7d0", "bow", "Hard to draw, but it shoots far and flat. [key:R] changes the arrow.", damage=10, draw=1.3, shot="arrow", ammo=ARROWS, durability=1100, fast=1.3, weapon=True, zoom=1.2, stats=[st("speed", "1.3 seconds to draw")])
 r("bow", 1, ("stick", 4), ("#wool", 2)); r("war_bow", 1, ("bow", 1), ("titanium_ingot", 3), ("leather", 2))
 def ammo(id, name, c, info, stats, **k): it(id, name, c, "ammo", info, stack=99, type="Ammunition", stats=stats, **k)
