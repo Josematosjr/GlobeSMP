@@ -70,17 +70,21 @@ func _no(p: Dictionary, text: String) -> void:
 ## Offices stand on level ground at the edge of their town. The place is looked for when the first player comes near.
 func _offices() -> void:
 	for o in Jobs.book.offices:
-		if desks.has(o.id) or Data.places_off.has(o.get("place", "")): continue
+		if desks.has(o.id) or not Jobs.open(o): continue
 		if o.has("at"):
 			_open(o, Data.planet_index[o.world], o.at.slice(0, 3), float(o.at[3]), [])
 			continue
-		var st: Dictionary = stands[o.id]
+		var st: Dictionary = stands.get(o.id, {})
+		if st.is_empty(): continue
 		if not s.players.values().any(func(p): return p.ready and p.started and p.b == st.b and p.pos[1] < 700 and _flat(p.b, p.pos, st) < 700.0): continue
 		if not _land("office:" + o.id, st, 50.0): continue
 		settle_office(o, st)
 
-## Around here an office is put up: beside its town, or where the data says so.
+## Around here an office is put up: in its own building, beside its town, or where the data says so. {} when it has no place at all.
 func _stand(o: Dictionary) -> Dictionary:
+	var house := _house(o)
+	if not house.is_empty(): return {"place": o.get("place", o.building), "name": o.name, "b": Data.planet_index[house.planet], "x": float(house.x), "z": float(house.z)}
+	if not o.has("place"): return {}
 	var st := Jobs.stop(Quests.place(o.place))
 	if o.has("spot"): st.merge({"x": float(o.spot[0]), "z": float(o.spot[1])}, true)
 	return st
@@ -89,14 +93,31 @@ func _stand(o: Dictionary) -> Dictionary:
 func _desks() -> Dictionary:
 	var d := {}
 	for o in Jobs.book.offices:
-		if Data.places_off.has(o.get("place", "")): continue
+		if not Jobs.open(o): continue
 		if desks.has(o.id): d[o.id] = desks[o.id].pos
 		elif stands.has(o.id): d[o.id] = [stands[o.id].x, maxf(Space.SEA, s.world(int(stands[o.id].b)).height(int(stands[o.id].x), int(stands[o.id].z))) + 1.0, stands[o.id].z]
 	return d
 
+## The building an office was made for, {} when it has none or a player had built there first.
+func _house(o: Dictionary) -> Dictionary: return Quests.place(o.building) if o.has("building") and not Data.places_off.has(o.building) else {}
+
+## A spot in that building: [dx, dy, dz] in blocks from the lowest corner of its first piece, turned like the place is.
+func _within(o: Dictionary, st: Dictionary, d: Array) -> Array:
+	var house := _house(o)
+	for q in s.world(st.b).places():
+		if q.id != house.id: continue
+		var c: Dictionary = house.pieces[0]
+		var at := Vector2(float(c.get("dx", 0)) + d[0], float(c.get("dz", 0)) + d[2])
+		at = [at, Vector2(-at.y, at.x), -at, Vector2(at.y, -at.x)][int(house.get("turn", 0)) & 3]
+		return [fposmod(q.x + at.x + 0.5, Data.planets[st.b].width), float(q.pieces[0]) + d[1], q.z + at.y + 0.5]
+	return []
+
 func settle_office(o: Dictionary, st: Dictionary) -> void:
 	var pl: Dictionary = Data.planets[st.b]
 	var w: GlobeWorld = s.world(st.b)
+	if o.has("desk") and not _house(o).is_empty():
+		var at_ := _within(o, st, o.desk)
+		if not at_.is_empty(): return _open(o, st.b, at_, float(o.desk[3]) - int(_house(o).get("turn", 0)) * PI / 2, _within(o, st, o.park))
 	var big: String = "taxi_liner"
 	var stand: Array = Ships.find_spot(w, pl, st.x, st.z, big, 0.0, 40.0)
 	if stand.is_empty(): stand = s.yard._any_spot(st.b, st.x, st.z, big, "")
@@ -107,7 +128,7 @@ func settle_office(o: Dictionary, st: Dictionary) -> void:
 
 func _open(o: Dictionary, b: int, at: Array, yaw: float, stand: Array) -> void:
 	desks[o.id] = {"b": b, "pos": at, "yaw": yaw, "stand": stand}
-	s.part("spots").add({"id": "office:" + o.id, "kind": "office", "from": name, "b": b, "x": at[0], "y": at[1], "z": at[2], "yaw": yaw, "name": o.name, "hint": "Sign on for a shift", "see": 260, "reach": NEAR - 3.0})
+	s.part("spots").add({"id": "office:" + o.id, "kind": o.get("look", "office"), "from": name, "b": b, "x": at[0], "y": at[1], "z": at[2], "yaw": yaw, "name": o.name, "hint": "Sign on for a shift", "see": 260, "reach": NEAR - 3.0})
 	for p in s.players.values(): if p.ready: s.send(p, "jobs_desks", _desks()) # now it is known exactly
 
 func spot(p: Dictionary, o: Dictionary) -> void:
@@ -317,7 +338,7 @@ func end(p: Dictionary, where: String, home := false) -> void:
 	if sh.trip and sh.trip.state in ["ride", "off"]: return _no(p, "Finish this %s first." % Jobs.word(job(p), "one"))
 	var back: bool = at_desk(p, where) and (ship.is_empty() or ship.b == p.b and (desks[where].stand.is_empty() or _far(p.b, ship.pos, p.pos) < 150.0))
 	var more := 0
-	if back: more = mini(int(Jobs.book.back_most), int(ceil(sh.pay * float(Jobs.book.back))))
+	if back: more = Jobs.back(sh)
 	else: more = -mini(int(Jobs.book.fetch), maxi(0, s.purse(p.id)))
 	if more > 0: s.pay("globe", p.id, more, "shift")
 	elif more < 0: s.pay(p.id, "globe", -more, "shift")
@@ -404,7 +425,7 @@ func offer(p: Dictionary, sh: Dictionary) -> void:
 			return _ask(p, j, {"who": {"kind": "player", "name": q.name, "player": id}, "from": _by(q), "to": f.to, "state": "go", "comfort": 100.0, "load": "person", "text": "I need a ride to %s." % f.to.name, "pay": float(f.pay), "limit": Jobs.seconds(_by(q), f.to) * 2.0, "left": Jobs.seconds(_by(q), f.to) * 2.0, "bonus": 0.0})
 	var here := _by(p)
 	var m := mine(p)
-	var t := Jobs.request(j, {"points": _points(p, j.id), "seats": Data.item(sh.item).vehicle.seats, "b": here.b, "x": here.x, "z": here.z, "first": Jobs.office(sh.office).get("place", "station") if sh.first else "", "regs": m.regs, "rides": int(m.rides.get(j.id, 0)), "only": only}, dice)
+	var t := Jobs.request(j, {"points": _points(p, j.id), "seats": Data.item(sh.item).vehicle.seats, "b": here.b, "x": here.x, "z": here.z, "first": Jobs.office(sh.office).get("place", Jobs.office(sh.office).get("building", "station")) if sh.first else "", "regs": m.regs, "rides": int(m.rides.get(j.id, 0)), "only": only}, dice)
 	_ask(p, j, t)
 
 func _ask(p: Dictionary, j: Dictionary, t: Dictionary) -> void:
@@ -417,7 +438,7 @@ func _ask(p: Dictionary, j: Dictionary, t: Dictionary) -> void:
 	if t.has("work"): rows.append(["hands", "Work on foot", "%s (%d)" % [kind, t.work.list.size()]])
 	rows.append(["trade", "Payment", "%s credits" % Kit.commas(int(t.pay)), j.color])
 	if t.bonus > 0.0: rows.append(["time", "Time limit", "%s (Bonus +%d%%)" % [Jobs.clock(t.limit), roundi(t.bonus * 100)]])
-	var d := {"id": "jobs:offer", "title": Jobs.word(j, "ask"), "text": t.text, "icon": j.icon, "color": j.color, "seconds": ASK, "answers": ["Accept Job", "Decline"], "from": name, "rows": rows}
+	var d := {"id": "jobs:offer", "title": Jobs.word(j, "ask"), "text": t.text, "icon": j.icon, "color": j.color, "seconds": ASK, "first": true, "answers": ["Accept Job", "Decline"], "from": name, "rows": rows}
 	if t.who.has("species"): d.who = t.who
 	s.part("news").alert(p, d)
 	s.send(p, "jobs_ask", t)
@@ -435,6 +456,9 @@ func _by(p: Dictionary) -> Dictionary:
 	var pl := Space.nearest(p.pos)
 	var at := Space.to_flat(pl, p.pos, s.time)
 	return {"place": "", "name": pl.name, "b": pl.index, "x": at[0], "z": clampf(at[2], 0.0, pl.depth)}
+
+## The card is on their screen now: the time to answer begins.
+func saw(p: Dictionary, id: String) -> void: if id == "jobs:offer" and asks.has(p.id): asks[p.id].until = s.time + ASK + 1.0
 
 func answered(p: Dictionary, id: String, n: int) -> void:
 	if not on(p): return

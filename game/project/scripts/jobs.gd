@@ -51,7 +51,9 @@ static func of(id: String) -> Dictionary: return all.get(id, {})
 static func office(id: String) -> Dictionary:
 	for o in book.offices: if o.id == id: return o
 	return {}
-static func world(o: Dictionary) -> String: return o.world if o.has("world") else Quests.place(o.place).get("planet", "")
+static func world(o: Dictionary) -> String: return o.world if o.has("world") else Quests.place(o.get("place", o.get("building", ""))).get("planet", "")
+## Does it stand on this server? Where a player had built first, there is no building or town.
+static func open(o: Dictionary) -> bool: return o.has("at") or [o.get("building", ""), o.get("place", "")].any(func(id): return id != "" and not Data.places_off.has(id))
 static func offers(o: Dictionary) -> Array: return all.values().filter(func(j): return j.id in o.get("jobs", [j.id]))
 
 # ------------------------------------------------------------------ ranks
@@ -153,6 +155,9 @@ static func fare(j: Dictionary, a: Dictionary, b: Dictionary) -> float:
 static func today(earned: float, n: float) -> int:
 	var full := clampf(float(book.day) - earned, 0.0, n)
 	return int(round(full + (n - full) * float(book.after)))
+
+## What there is extra for a vehicle that is brought back to an office now.
+static func back(sh: Dictionary) -> int: return mini(int(book.back_most), int(ceil(float(sh.pay) * float(book.back))))
 
 static func clock(sec: float) -> String:
 	return "%d seconds" % (ceili(sec / 5.0) * 5) if sec < 90 else "%d minutes" % roundi(sec / 60.0)

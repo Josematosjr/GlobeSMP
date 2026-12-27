@@ -4,6 +4,8 @@
 "title": "Courier",
 "icon": "box",
 "color": "#6fb7ff",
+"level": 1,
+"does": "Load the crates yourself, fly the round, carry them to the door.",
 "about": "Collect parcels and bring them round, in one piece and in time.",
 "head": ["Post job", "Parcels and freight"],
 "points": [["box", "Use a Meridian Courier (for the shift)"], ["map", "Rounds with several stops"], ["time", "Express letters pay for speed"], ["durability", "Fragile things pay for care"], ["star", "Freight for those with experience"]],

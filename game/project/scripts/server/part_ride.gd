@@ -47,7 +47,7 @@ func _aim(p: Dictionary, what: String) -> Dictionary:
 			return _spot("Home", int(p.spawn.b), p.spawn.pos)
 		"office":
 			var o := Jobs.office(arg)
-			if o.is_empty() or Data.places_off.has(o.get("place", "")): return {}
+			if o.is_empty() or not Jobs.open(o): return {}
 			if o.has("at"): return {"to": Jobs.station(), "free": Jobs.world_of(jobs._by(p)) in ["earth", "meridian"]}
 			var d: Dictionary = jobs.desks.get(arg, {})
 			var st: Dictionary = jobs.stands[arg]

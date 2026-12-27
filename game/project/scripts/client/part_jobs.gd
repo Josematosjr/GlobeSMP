@@ -12,6 +12,7 @@ var seeks := "" ## the office the player asked the way to
 var last := {} ## how the last shift ended
 var screen: JobsScreen
 var page := "ride" ## which page of that screen: "ride" or "work"
+var wish := "taxi" ## the profession the player looked at last
 var starting := false ## the player has just signed on, the counter closes when the shift is there
 var eta := 0.0
 var _eta := 0.0
@@ -36,6 +37,13 @@ func stop() -> Dictionary:
 	if c.player.flight.guest: return c.part("ride").to()
 	var t := trip()
 	return {} if t.is_empty() else Jobs.now_at(t)
+
+## Who employs the player now, for the screen while playing: {} when nobody does. "back": what the vehicle brings when it goes back now.
+func status() -> Dictionary:
+	if shift.is_empty(): return {}
+	var j := job()
+	var task: String = c.part("news").tracks.get("jobs", {}).get("text", "")
+	return {"icon": j.icon, "color": j.color, "title": j.title, "task": task, "rides": int(shift.rides), "pay": int(shift.pay), "back": Jobs.back(shift), "keys": [["Y", "Work"]]}
 
 func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "jobwork": {"draw": _bench, "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Taxi", "Y"]}} if Jobs.book.get("on", false) else {}
 
@@ -86,6 +94,7 @@ func msg(kind: String, d: Variant) -> bool:
 				starting = false
 				if c.ui.name_ == "office": c.ui.close()
 				c.sfx.play("chime", -4, 1.0)
+				_welcome()
 			_fresh()
 		"jobs_desks":
 			desks = d
@@ -114,6 +123,13 @@ func _input(e: InputEvent) -> void:
 	if screen == null or c.ui.name_ not in ["office", "work"] or not e is InputEventKey or not e.pressed or e.echo: return
 	if screen.key(e.physical_keycode if e.physical_keycode else e.keycode): get_viewport().set_input_as_handled()
 
+## What somebody new has to know about a shift, on their first few.
+func _welcome() -> void:
+	if me.get("rides", {}).values().reduce(func(a, b): return a + b, 0) >= 3: return
+	var j := job()
+	c.part("news").alert({"id": "jobs:hint", "title": "Welcome to " + j.name, "text": "Requests come by radio. To give one up or to end the shift, open the Taxi page%s." % ("" if Controls.pad else " with Y") + "", "icon": j.icon, "color": j.color, "seconds": 14,
+		"rows": [["home", "Bring the %s back" % Jobs.word(j, "car"), "+%d%% bonus" % roundi(float(Jobs.book.back) * 100), "#7be07b"]]})
+
 # ------------------------------------------------------------------ the end of a ride and of a shift
 func _paid(d: Dictionary) -> void:
 	ride.bye(d.trip)
@@ -125,6 +141,7 @@ func _paid(d: Dictionary) -> void:
 	if b.tip > 0.0: rows.append(["heart", Jobs.word(j, "tip"), "+" + Kit.money(int(b.tip))])
 	if b.extra > 0.0: rows.append(["star", "Something extra", "+" + Kit.money(int(b.extra))])
 	rows.append(["trade", "Paid to you", Kit.money(int(b.got)), j.color])
+	if not shift.is_empty(): rows.append(["home", "Bonus for bringing the %s back" % Jobs.word(j, "car"), "+%d so far" % Jobs.back({"pay": shift.pay + b.got}), "#7be07b"])
 	var o := {"id": "jobs:bill", "title": Jobs.word(j, "title"), "text": b.get("words", ""), "icon": j.icon, "color": j.color, "seconds": 9, "rows": rows}
 	var who: Dictionary = d.trip.to.get("who", d.trip.who)
 	if who.has("species"): o.who = who
@@ -143,7 +160,7 @@ func offices() -> Array:
 	var out := []
 	for o in Jobs.book.offices:
 		var q := desk(o)
-		if q.is_empty() or Data.places_off.has(o.get("place", "")): continue
+		if q.is_empty() or not Jobs.open(o): continue
 		var here: bool = c.view.body >= 0 and Data.planets[c.view.body].id == Jobs.world(o)
 		var at: Array = c.player.pos()
 		out.append({"o": o, "far": Vector2(Space.wrap_dx(c.player.planet(), q.x - at[0]), q.z - at[2]).length() if here else -1.0})
@@ -174,13 +191,17 @@ func flies() -> bool: return not shift.is_empty() and c.player.veh == shift.ship
 func goal() -> Dictionary:
 	if c.player.flight.guest: return c.part("ride").goal()
 	var st := stop()
+	if st.is_empty() and seeks and flies(): # between two jobs: back to an office
+		var o := Jobs.office(seeks)
+		var q := desk(o)
+		return {"b": Data.planet_index[Jobs.world(o)], "pos": [q.x, q.get("y", 90.0), q.z], "name": o.name} if not o.has("at") else {}
 	if st.is_empty() or not flies() or trip().state not in ["go", "ride"] or st.place == "station": return {}
 	return {"b": int(st.b), "pos": st.get("at", [st.x, 90.0, st.z]), "name": st.name}
 
 ## Room to land right beside the stop, for F and for the autopilot.
 func landing(p: Player, reach: float) -> Dictionary:
 	var g := goal()
-	if c.part("ride").enough and p.flight.guest or g.is_empty() or g.b != p.view.body or not stop().has("at"): return {}
+	if c.part("ride").enough and p.flight.guest or g.is_empty() or g.b != p.view.body or stop().is_empty() or not stop().has("at"): return {}
 	var d: Vector3 = p.view.loc(g.pos) - p.l
 	return {} if Vector2(d.x, d.z).length() > reach else {"pos": g.pos, "yaw": p.yaw, "b": g.b, "name": "Taxi stand"}
 
@@ -216,7 +237,7 @@ func card_eta() -> Dictionary:
 func step(dt: float) -> void:
 	if me.is_empty(): return
 	var n: Dictionary = c.part("spots").near
-	if str(n.get("id", "")).begins_with("office:"): n.hint = "Work for Meridian" if shift.is_empty() else "End your shift"
+	if str(n.get("id", "")).begins_with("office:"): n.hint = "Work for Meridian" if shift.is_empty() else "Hand the %s back" % Jobs.word(job(), "car") + (", +%d bonus" % Jobs.back(shift) if shift.pay > 0 else "")
 	if not shift.is_empty() or ride.gone or ride.state != "": ride.step(dt)
 	if flies() and trip() or c.player.flight.guest and not stop().is_empty():
 		_eta -= dt

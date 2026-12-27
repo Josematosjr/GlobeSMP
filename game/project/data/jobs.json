@@ -1,5 +1,5 @@
 {
-"about": "Meridian's offices, where people sign on for a shift. on: false takes all of them out of the world. Each profession is a file of its own in jobs/. place: a town of places.*.json, the office finds level ground at its edge, or near spot [x, z]. jobs: which professions this office has, none means all. words, sights, names, folk: what all professions share; each may have its own. How it works: CONTRACTS.md, Professions.",
+"about": "Meridian's offices, where people sign on for a shift. on: false takes all of them out of the world. Each profession is a file of its own in jobs/. place: a town of places.*.json, the office finds level ground at its edge, or near spot [x, z]. building: a place made for this office, with desk [dx, dy, dz, yaw] for the counter and park [dx, dy, dz] for the ship, in blocks from the lowest corner of its first piece; look none when the counter is built of blocks. jobs: which professions this office has, none means all. words, sights, names, folk: what all professions share; each may have its own. How it works: CONTRACTS.md, Professions.",
 "on": true,
 "idle": 1200,
 "away": 1800,
