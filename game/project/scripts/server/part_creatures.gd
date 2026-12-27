@@ -4,6 +4,7 @@ extends ServerPart
 ## s.beasts[planet][id] and are never saved. Nothing here changes a block: no creature can damage what somebody built.
 
 const LAZY := 45.0 ## farther than this from everybody they think only every third step
+const FAR := 72.0 ## and from here on only every sixth
 const GONE := 110.0
 const MOST := {"herd": 12, "night": 4, "day": 2, "cave": 4, "sea": 4, "deep": 1, "raid": 3} ## around one player, within AREA blocks
 const EVERY := {"night": 7.0, "day": 40.0, "cave": 9.0, "sea": 14.0, "deep": 240.0, "raid": 150.0} ## seconds between two that appear, on average
@@ -209,8 +210,7 @@ func _vanish(b: int, id: int) -> void:
 	if a.has("gone"): a.gone.call(id, {})
 
 func _tell(b: int, a: Dictionary, kind: String, d: Variant) -> void:
-	for p in s.players.values():
-		if p.ready and p.b == b and absf(Space.wrap_dx(Data.planets[b], p.pos[0] - a.x)) < 90 and absf(p.pos[2] - a.z) < 90: s.send(p, kind, d)
+	s.send_to(s.nearby.peers(b, [a.x, a.y, a.z], 90.0), kind, d)
 func _bar(b: int, id: int, a: Dictionary) -> void: _tell(b, a, "boss", [id, a.kind, a.hp, a.full])
 
 # ------------------------------------------------------------------ whom they may go for
@@ -252,27 +252,45 @@ func _clear(b: int, a: Dictionary, k: Dictionary, p: Dictionary, d: Vector3) -> 
 	return s.world(b).raycast(int(floor(a.x)), int(floor(a.z)), from, to - from, maxf(0.0, from.distance_to(to) - 0.3), false).is_empty()
 
 ## May this creature hurt this player right now? For whoever else deals its blows (the combat part).
-func may(a: Dictionary, p: Dictionary) -> bool: return _prey(a, _kind(a), p)
+## Its last shot still flies when it is gone already.
+func may(a: Dictionary, p: Dictionary) -> bool: return _prey(a, _kind(a), p) if a else _fair(p) and mode != "off"
 
 ## How hard it hits, on top of what its attack says: the server's mode, its own strength, how wild the world is.
 func force(a: Dictionary) -> float: return a.power * (1.0 if a.kept else Creatures.MODES[mode][1])
 
 # ------------------------------------------------------------------ every step
-func herd(b: int, dt: float) -> void:
-	var pl: Dictionary = Data.planets[b]
-	var w: GlobeWorld = s.worlds[b]
+const BUNCH := 40 ## creatures that think in one go, and players that are looked after in one
+## A step of everything alive on this world, in pieces that the server does one after the other (server.gd, _work).
+func herd_jobs(b: int, dt: float) -> Array:
 	var set_: Dictionary = s.beasts[b]
 	var here: Array = s.players.values().filter(func(p): return p.ready and p.started and p.b == b and p.pos[1] < 400)
 	if here.is_empty():
 		for id in set_.keys(): if not set_[id].kept: set_.erase(id)
-		if set_.is_empty(): return
+		if set_.is_empty(): return []
+	var out := []
+	var ids := set_.keys()
+	for i in range(0, ids.size(), BUNCH): out.append(_live.bind(b, ids.slice(i, i + BUNCH), here, dt))
+	for i in range(0, here.size(), BUNCH): out.append(_around.bind(b, here.slice(i, i + BUNCH), dt))
+	return out
+func herd(b: int, dt: float) -> void: for f in herd_jobs(b, dt): f.call() ## all of it at once
+
+func _live(b: int, ids: Array, here: Array, dt: float) -> void:
+	var pl: Dictionary = Data.planets[b]
+	var w: GlobeWorld = s.worlds[b]
+	var set_: Dictionary = s.beasts[b]
+	if w == null: return
+	here = here.filter(func(p): return p.ready and p.b == b)
 	var by := {}
-	for p in here: by[p.peer] = p
-	for id in set_.keys():
+	var eyes := PackedFloat64Array()
+	for p in here:
+		by[p.peer] = p
+		eyes.append(p.pos[0])
+		eyes.append(p.pos[2])
+	for id in ids:
 		if not set_.has(id): continue
 		var a: Dictionary = set_[id]
 		a.wait += dt
-		if a.dist > LAZY and (s.ticks + id) % 3: continue
+		if a.dist > LAZY and (s.ticks + id) % (3 if a.dist < FAR else 6): continue
 		var t: float = a.wait
 		a.wait = 0.0
 		a.still = true
@@ -280,12 +298,11 @@ func herd(b: int, dt: float) -> void:
 		var nd := 1e9
 		if p != null: nd = Vector2(Space.wrap_dx(pl, p.pos[0] - a.x), p.pos[2] - a.z).length()
 		if nd > 90 or (a.mood in ["roam", "leave"] and (s.ticks + id) % 6 == 0): # who is closest is looked up about once a second
-			for q in here:
-				var d := Vector2(Space.wrap_dx(pl, q.pos[0] - a.x), q.pos[2] - a.z).length()
-				if d < nd:
-					nd = d
-					p = q
-			if p != null: a.who = p.peer
+			var n := GlobeWorld.closest(eyes, a.x, a.z, 0.0 if Space.flat(pl) else float(pl.width))
+			if n >= 0:
+				p = here[n]
+				nd = Vector2(Space.wrap_dx(pl, p.pos[0] - a.x), p.pos[2] - a.z).length()
+				a.who = p.peer
 		a.dist = nd
 		if (nd > GONE and not a.kept) or not w.is_loaded(int(floor(a.x)), int(floor(a.z))):
 			if a.kept: continue
@@ -297,9 +314,14 @@ func herd(b: int, dt: float) -> void:
 			_shoved(a, _kind(a), w, t)
 			continue
 		_think(b, id, a, p, t, w, pl)
+
+func _around(b: int, here: Array, dt: float) -> void:
+	var w: GlobeWorld = s.worlds[b]
+	if w == null: return
 	for p in here:
-		_wildlife(b, p, dt, w, pl, set_)
-		_threats(b, p, dt, w, pl, set_)
+		if not p.ready or p.b != b: continue
+		_wildlife(b, p, dt, w, Data.planets[b], s.beasts[b])
+		_threats(b, p, dt, w, Data.planets[b], s.beasts[b])
 
 func step(dt: float) -> void:
 	clock += dt
@@ -526,7 +548,7 @@ func _land(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary) -> void
 	var ahead := Vector3(sin(a.yaw), 0, cos(a.yaw))
 	var nose := float(k.size[2]) * 0.5
 	_tell(b, a, "beast_lands", [id, a.move])
-	for p in s.players.values():
+	for p in s.nearby.people(b, [a.x, a.y, a.z], nose + float(m.range[1]) + float(m.around) + 6.0):
 		if p.b != b or not _prey(a, k, p): continue
 		var d := _to(pl, a, p.pos)
 		if d.length() > nose + float(m.range[1]) + float(m.around) + 6.0: continue
@@ -590,7 +612,7 @@ func _going(b: int, id: int, a: Dictionary, k: Dictionary, dt: float, w: GlobeWo
 func _land_quiet(b: int, id: int, a: Dictionary, k: Dictionary, m: Dictionary) -> void:
 	var ahead := Vector3(sin(a.yaw), 0, cos(a.yaw))
 	var pl: Dictionary = Data.planets[b]
-	for p in s.players.values():
+	for p in s.nearby.people(b, [a.x, a.y, a.z], maxf(float(k.size[0]), float(k.size[2])) + float(m.around) + 2.0):
 		if p.b != b or a.path.hit.has(p.peer) or not _prey(a, k, p): continue
 		var d := _to(pl, a, p.pos)
 		var on := d.dot(ahead)
@@ -710,20 +732,17 @@ func _have(l: Array) -> Array:
 
 ## Creatures in the square of 128 blocks around a point. A huge one counts as four. LIMITS.md: at most 24.
 func _room(set_: Dictionary, pl: Dictionary, x: float, z: float) -> int:
-	var n := CROWD
-	for a in set_.values(): if absf(a.z - z) < 64 and absf(Space.wrap_dx(pl, a.x - x)) < 64: n -= 4 if Creatures.huge(_kind(a)) else 1
+	var b: int = Data.planet_index[pl.id]
+	var n: int = CROWD - s.nearby.beasts_in(b, x, z, 64.0).size()
+	for id in s.nearby.big.get(b, []): if set_.has(id) and Creatures.huge(_kind(set_[id])) and absf(set_[id].z - z) < 64 and absf(Space.wrap_dx(pl, set_[id].x - x)) < 64: n -= 3
 	return n
 
-func _count(set_: Dictionary, pl: Dictionary, p: Dictionary, g: String) -> int:
-	var n := 0
-	var x: float = p.pos[0]
-	var z: float = p.pos[2]
-	for a in set_.values(): if absf(a.z - z) < AREA and not a.kept and Data.animals[a.kind].group == g and absf(Space.wrap_dx(pl, a.x - x)) < AREA: n += 1
-	return n
+func _count(p: Dictionary, g: String) -> int:
+	return s.nearby.count(p.b, p.pos[0], p.pos[2], AREA, g)
 
 ## Peaceful animals of the landscape around a player.
 func _wildlife(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, set_: Dictionary) -> void:
-	if randf() > dt * 0.9 or _count(set_, pl, p, "herd") >= MOST.herd: return
+	if randf() > dt * 0.9 or _count(p, "herd") >= MOST.herd: return
 	var ang := randf() * TAU
 	var r := randf_range(24, 56)
 	var x: float = fposmod(p.pos[0] + cos(ang) * r, pl.width)
@@ -765,7 +784,7 @@ func _threats(b: int, p: Dictionary, dt: float, w: GlobeWorld, pl: Dictionary, s
 
 func _appear(b: int, p: Dictionary, g: String, w: GlobeWorld, pl: Dictionary, set_: Dictionary, many: float) -> void:
 	if _room(set_, pl, p.pos[0], p.pos[2]) < 4: return
-	if _count(set_, pl, p, g) >= maxi(1, int(round(MOST[g] * many))): return
+	if _count(p, g) >= maxi(1, int(round(MOST[g] * many))): return
 	for i in 8:
 		var r: float = {"cave": randf_range(12, 28), "sea": randf_range(18, 34), "deep": randf_range(38, 56), "raid": randf_range(34, 46)}.get(g, randf_range(26, 44))
 		var ang := randf() * TAU
@@ -781,7 +800,7 @@ func put(b: int, g: String, x: float, py: float, z: float, w: GlobeWorld, pl: Di
 	var ix := int(floor(x))
 	var iz := int(floor(z))
 	if z < 2 or z > pl.depth - 2 or not w.is_loaded(ix, iz) or not _open(b, ix, iz): return false
-	for q in s.players.values(): if q.b == b and q != p and Vector2(Space.wrap_dx(pl, q.pos[0] - x), q.pos[2] - z).length() < 18: return false
+	for q in s.nearby.people(b, [x, 0.0, z], 18.0): if q.b == b and q != p and Vector2(Space.wrap_dx(pl, q.pos[0] - x), q.pos[2] - z).length() < 18: return false
 	var land: String = Data.biome_info(pl.id, w.biome_at(ix, iz, p.pos[1])).get("id", "")
 	var kinds: Array = table[b].get(land, {}).get(g, []) + table[b].get("*", {}).get(g, [])
 	if kinds.is_empty(): return false

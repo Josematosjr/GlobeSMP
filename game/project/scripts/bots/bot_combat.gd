@@ -6,6 +6,7 @@ const THROWN := ["grenade", "smoke_bomb", "pulse_grenade", "throwing_axe"]
 static func begin(b: BotCrowd.Bot) -> void: b.act("combat_pvp", [true])
 
 static func busy(b: BotCrowd.Bot, n: int) -> void:
+	if not b.fights: return
 	match (n + b.i) % 8:
 		0, 2, 4: b.act("combat_hit", [0, 0, b.ang, 0.0, Arms.ONE])
 		5: b.act("combat_draw", [true])

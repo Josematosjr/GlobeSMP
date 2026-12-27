@@ -31,8 +31,8 @@ func shoot(b: int, from: Array, v: Vector3, what: String, by := {}, more := {}) 
 	if more.has("free"): sh.free = true
 	next += 1
 	_aim(sh)
-	for p in s.nearby.people(b, from, Arms.SEEN) if b >= 0 else s.players.values():
-		if p.ready and p.b == b and gap(b, p.pos, from).length() < (Arms.SEEN if b >= 0 else 4000.0): sh.seen.append(p.peer)
+	if b >= 0: sh.seen = s.nearby.peers(b, from, Arms.SEEN)
+	else: for p in s.players.values(): if p.ready and p.b == b and gap(b, p.pos, from).length() < 4000.0: sh.seen.append(p.peer)
 	air[sh.id] = sh
 	var who: Dictionary = s.by_id.get(by.get("player", ""), {})
 	_tell(sh, "shot", [sh.id, what, b, from, v, who.get("peer", 0), more.get("n", 0)] + ([more.drift] if more.has("drift") else []))
@@ -62,7 +62,8 @@ func frame(dt: float) -> void:
 		acc = 0.0
 		return
 	acc = minf(acc + dt, 0.5)
-	while acc >= Arms.TICK:
+	for i in 2: # what is left after a long frame is caught up with in the next ones, or they would be long too
+		if acc < Arms.TICK: break
 		acc -= Arms.TICK
 		beat += 1
 		for id in air.keys(): if air.has(id): _fly(air[id])
@@ -163,7 +164,7 @@ func boom(b: int, pos: Array, r: float, hit: float, what: String, by := {}) -> v
 	if what == "smoke":
 		smoke.append({"b": b, "pos": pos, "r": r, "until": s.time + SMOKE})
 		smoke.sort_custom(func(x, y): return x.until < y.until)
-	s.send_to((s.nearby.people(b, pos, Arms.SEEN) if b >= 0 else s.players.values()).filter(func(p): return p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN).map(func(p): return p.peer), "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
+	s.send_to(s.nearby.peers(b, pos, Arms.SEEN) if b >= 0 else s.players.values().filter(func(p): return p.b == b and gap(b, p.pos, pos).length() < Arms.SEEN).map(func(p): return p.peer), "boom", [b, pos, r, what, SMOKE if what == "smoke" else 0.0])
 	for q in s.parts: q.boom(b, pos, r, what, by)
 	if what == "smoke" or b < 0: return
 	var w: GlobeWorld = s.world(b)

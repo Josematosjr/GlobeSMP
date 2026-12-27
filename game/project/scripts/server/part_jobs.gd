@@ -27,6 +27,7 @@ const SITE := 58.0 ## blocks around a stop that are looked at before anything is
 const QUICK := 1.2 ## seconds: nobody does a piece of work faster
 
 var desks := {} ## office id -> {"b", "pos", "yaw", "stand"}
+var stands := {} ## office id -> the stop where it is put up
 var out := {} ## ids of vehicles that are lent
 var rest := {} ## player id -> seconds until the next request
 var asks := {} ## player id -> the trip they are asked about, and "until"
@@ -46,6 +47,7 @@ func acts() -> Dictionary: return {"jobs_open": 0, "jobs_start": 3, "jobs_end": 
 func start() -> void:
 	Jobs.start()
 	Jobs.height = func(b: int, x: float, z: float) -> float: return s.world(b).height(posmod(int(floor(x)), Data.planets[b].width), int(floor(z)))
+	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = Jobs.stop(Quests.place(o.place)) # looking at the ground takes a while the first time
 	dice.randomize()
 	var now := int(Time.get_unix_time_from_system())
 	for id in s.ships.keys():
@@ -72,7 +74,7 @@ func _offices() -> void:
 		if o.has("at"):
 			_open(o, Data.planet_index[o.world], o.at.slice(0, 3), float(o.at[3]), [])
 			continue
-		var st := Jobs.stop(Quests.place(o.place))
+		var st: Dictionary = stands[o.id]
 		if not s.players.values().any(func(p): return p.ready and p.started and p.b == st.b and p.pos[1] < 700 and _flat(p.b, p.pos, st) < 700.0): continue
 		if not _land("office:" + o.id, st, 50.0): continue
 		settle_office(o, st)

@@ -90,8 +90,8 @@ static func nearest(s: Array) -> Dictionary:
 			best = p
 	return best
 
-static func wrap_dx(p: Dictionary, dx: float) -> float:
-	if flat(p): return dx
+static func wrap_dx(p: Dictionary, dx: float) -> float: ## asked for more often than anything else here, and nearly always for something close by
+	if absf(dx) * 2.0 < p.width or flat(p): return dx
 	return fposmod(dx + p.width / 2.0, p.width) - p.width / 2.0
 
 static func bend_amount(p: Dictionary, y: float) -> float:

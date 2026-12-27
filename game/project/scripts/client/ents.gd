@@ -30,7 +30,6 @@ func clear() -> void:
 # ------------------------------------------------------------------ server news
 func who(k: Dictionary) -> void:
 	if k.peer == c.me:
-		if k.has("skin"): c.player.avatar.set_skin(k.skin)
 		c.player.avatar.hue = k.get("hue", "")
 		c.player.avatar.set_gear(k.head, k.body, k.back)
 		return
@@ -54,7 +53,9 @@ func who(k: Dictionary) -> void:
 		a.on_step = func(hard: float) -> void: _kick_up(a, people[k.peer].pos, hard)
 		a.on_bite = _crumbs
 	var p: Dictionary = people[k.peer]
-	if not k.has("skin"): k.skin = p.get("card", {}).get("skin", PackedByteArray()) # a small change comes without it
+	if not k.has("skin"): # it comes by itself, once they are seen: skin_of()
+		p.lacks = k.get("face", 0) != p.get("face", 0)
+		k.skin = p.get("card", {}).get("skin", PackedByteArray())
 	p.card = k
 	p.label.text = ("[%s] " % k.tag if k.tag else "") + k.name
 	p.node.set_gear(k.head, k.body, k.back)
@@ -62,6 +63,32 @@ func who(k: Dictionary) -> void:
 	p.node.set_shine(k.get("look", []))
 	p.node.hue = k.get("hue", "")
 	p.node.set_skin(k.skin)
+
+var asking := {} ## people whose picture is needed now
+var ask_wait := 0.0
+## Somebody's picture. Empty until it has come: asking for it is what brings it.
+func skin_of(peer: int) -> PackedByteArray:
+	var p: Dictionary = people.get(peer, {})
+	if p.get("lacks", false): asking[peer] = true
+	return p.get("card", {}).get("skin", PackedByteArray())
+
+func skin(d: Dictionary) -> void:
+	if d.peer == c.me: return c.player.avatar.set_skin(d.png)
+	var p: Dictionary = people.get(d.peer, {})
+	if not p.has("card"): return
+	p.face = hash(d.png)
+	p.card.skin = d.png
+	p.node.set_skin(d.png)
+
+func _ask(dt: float) -> void:
+	ask_wait -= dt
+	if ask_wait > 0 or asking.is_empty(): return
+	ask_wait = 0.1
+	var l := asking.keys().slice(0, 8)
+	for peer in l:
+		asking.erase(peer)
+		if people.has(peer): people[peer].lacks = false
+	Net.act("skins", [l])
 
 func gone(peer: int) -> void:
 	if people.has(peer):
@@ -99,11 +126,12 @@ func states(d: Array) -> void: # time, players, animals
 		var at := [e[2], e[3], e[4]]
 		if p.b != e[1] or Space.dist(p.pos, at) > 60: p.pos = at.duplicate()
 		var gap: float = d[0] - p.at
-		if p.b == e[1] and gap > 0.01 and gap < 0.5: # speed between two reports, for gliding on and for the feet
+		if p.b == e[1] and gap > 0.01 and gap < 0.9: # speed between two reports, for gliding on and for the feet
 			var go := Vector3(Space.wrap_dx(Data.planets[e[1]], at[0] - p.last[0]) if e[1] >= 0 else at[0] - p.last[0], at[1] - p.last[1], at[2] - p.last[2]) / gap
 			p.v = p.v.lerp(go, 0.6) if go.length() < 60.0 else Vector3.ZERO
 		elif gap > 0.01: p.v = Vector3.ZERO
 		if gap != 0.0:
+			p.every = clampf(gap * 1.5, 0.2, 1.0) # in a crowd there is less often news of those who are farther away
 			p.at = d[0]
 			p.last = at.duplicate()
 		p.b = e[1]
@@ -164,9 +192,10 @@ func step(dt: float) -> void:
 		var fresh: bool = c.now - p.get("seen", -99.0) < 3.0
 		if p.veh != "" and p.get("deck", []).size() == 3: continue # below, once the ships are in their place
 		p.node.visible = fresh and p.veh == "" and near(p.b, p.pos, 260)
-		if c.now - p.get("seen", -99.0) < 0.2 and p.veh == "": for i in 3: p.tp[i] += p.v[i] * dt
+		if c.now - p.get("seen", -99.0) < p.get("every", 0.2) and p.veh == "": for i in 3: p.tp[i] += p.v[i] * dt
 		p.pos = mixp(p.b, p.pos, p.tp, k)
 		if not p.node.visible: continue
+		if p.get("lacks", false): asking[id] = true
 		p.yaw = lerp_angle(p.yaw, p.tyaw, k)
 		var was: float = p.body
 		p.body = lerp_angle(p.body, p.tbody, k)
@@ -182,6 +211,7 @@ func step(dt: float) -> void:
 	if own and not own.on_step.is_valid():
 		own.on_step = func(k: float) -> void: _kick_up(own, c.player.pos(), k)
 		own.on_bite = _crumbs
+	_ask(dt)
 	pops.step(dt)
 	if not view.shadows: # Low has no sun shadows
 		var who_ := [[c.player.avatar, 1.5]] if c.player.avatar.visible else []
@@ -199,6 +229,7 @@ func _aboard(p: Dictionary, dt: float, k: float) -> void:
 	p.node.visible = p.veh == c.player.veh and c.player.cabin.room.visible and c.now - p.get("seen", -99.0) < 3.0
 	p.pos = p.tp.duplicate()
 	if not p.node.visible: return
+	if p.get("lacks", false): asking[p.card.peer] = true
 	var to := Vector3(p.deck[0], p.deck[1], p.deck[2])
 	var was: Vector3 = p.get("stands", to)
 	p.stands = was.lerp(to, k) if was.distance_to(to) < 3.0 else to
@@ -216,6 +247,7 @@ func _seated(peer: int, p: Dictionary, dt: float) -> void:
 	if n < 0 or not v.node.visible or c.now - p.get("seen", -99.0) > 3.0: return
 	p.node.visible = near(v.b, v.show, 200)
 	if not p.node.visible: return
+	if p.get("lacks", false): asking[peer] = true
 	p.pos = v.show.duplicate()
 	p.node.transform = v.node.transform * BoatShape.sits(n)
 	p.node.distance = p.node.position.distance_to(view.cam.position)

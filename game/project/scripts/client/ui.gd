@@ -680,7 +680,7 @@ func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
 	vp.add_child(sv)
 	var a := Avatar.new()
 	sv.add_child(a)
-	a.set_skin(card.skin if card else c.player.avatar.picture())
+	a.set_skin(c.ents.skin_of(card.peer) if card else c.player.avatar.picture())
 	var id := func(i: int) -> String: return card[["head", "body", "back"][i - 36]] if card else c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()

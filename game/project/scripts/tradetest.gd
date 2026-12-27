@@ -4,7 +4,11 @@ extends "res://scripts/hometest.gd"
 
 var cards := {} ## name -> the card others see
 func _ready() -> void:
-	Net.message.connect(func(k, d): if k == "who": cards.get_or_add(d.name, {}).merge(d, true))
+	Net.message.connect(func(k, d):
+		if k == "who":
+			if cards.get(d.name, {}).get("face", 0) != d.face: Net.act("skins", [[d.peer]])
+			cards.get_or_add(d.name, {}).merge(d, true)
+		elif k == "skin": for q in cards.values(): if q.get("peer") == d.peer: q.skin = d.png)
 	await super()
 
 func start_skin() -> PackedByteArray:

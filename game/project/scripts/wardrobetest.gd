@@ -6,7 +6,11 @@ var cards := {} ## name -> the card others see
 const FACE := ["species", "gender", "hair", "hair_c", "tone", "body", "height", "eyes", "brows", "mouth", "ears", "marks", "beard", "lips"]
 
 func _ready() -> void:
-	Net.message.connect(func(k, d): if k == "who": cards.get_or_add(d.name, {}).merge(d, true))
+	Net.message.connect(func(k, d):
+		if k == "who":
+			if cards.get(d.name, {}).get("face", 0) != d.face: Net.act("skins", [[d.peer]])
+			cards.get_or_add(d.name, {}).merge(d, true)
+		elif k == "skin": for q in cards.values(): if q.get("peer") == d.peer: q.skin = d.png)
 	await super()
 
 func start_skin() -> PackedByteArray: # what the game of this player sends when it connects
@@ -24,9 +28,9 @@ func before_start() -> void:
 	if who != "Ann": return
 	ok("nobody starts in a royal robe", got.welcome.skin.is_empty())
 	Net.act("skin", [SkinArt.paint(Look.of(1, 1)).save_png_to_buffer()])
-	await wait(func(): return cards.has("Ann"))
+	await wait(func(): return cards.get("Ann", {}).has("skin"))
 
-func seen(name_: String) -> Dictionary: return SkinArt.open(cards[name_].skin)[1] if cards.has(name_) else {}
+func seen(name_: String) -> Dictionary: return SkinArt.open(cards[name_].skin)[1] if cards.get(name_, {}).has("skin") else {}
 func open(x: int, y: int, z: int) -> Array:
 	got.erase("wardrobe")
 	Net.act("wardrobe_open", [at.x + x, at.y + y, at.z + z])

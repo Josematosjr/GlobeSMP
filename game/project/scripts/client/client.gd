@@ -448,6 +448,7 @@ func _msg(k: String, d: Variant) -> void:
 			if player.veh != "": player.leave()
 			player.place_at(d.b, d.pos)
 		"who": ents.who(d)
+		"skin": ents.skin(d)
 		"gone": ents.gone(d)
 		"chat":
 			ui.say(d[0], d[1], d[2])
@@ -529,6 +530,7 @@ func _msg(k: String, d: Variant) -> void:
 			player.can_fly = d
 			player.fly = d
 		"role": role = d
+		"rate": player.news = 0.99 / d
 		"time": view.time = d
 		"sky": view.forced = d
 		"log": ui.console_line(d)

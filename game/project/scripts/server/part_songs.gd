@@ -115,7 +115,7 @@ func step(_dt: float) -> void:
 			j.n = 1 if j.level == o.phrase[0] else 0
 			_note(p, o, j)
 
-func _note(p: Dictionary, o: Dictionary, j: Dictionary) -> void: s.send_to(s.nearby.people(o.b, o.at, 32.0).map(func(q): return q.peer), "song_note", [o.id, p.peer, j.n])
+func _note(p: Dictionary, o: Dictionary, j: Dictionary) -> void: s.send_to(s.nearby.peers(o.b, o.at, 32.0), "song_note", [o.id, p.peer, j.n])
 
 ## The nearest stone that listens to this player and has something for them or for somebody beside them, "" for none.
 func _hears(p: Dictionary) -> String:
@@ -134,7 +134,7 @@ func _far(p: Dictionary, o: Dictionary) -> float: return Vector3(Space.wrap_dx(D
 func _crowd(key: String, o: Dictionary) -> Array: return s.nearby.people(o.b, o.at, OldSongs.REACH + 2.0).filter(func(q): return q.ready and q.started and _far(q, o) < OldSongs.REACH + 2.0 and not mine(q).stones.has(key))
 
 func _open(p: Dictionary, key: String, o: Dictionary) -> void:
-	s.send_to(s.nearby.people(o.b, o.at, 48.0).map(func(q): return q.peer), "song_open", o.id)
+	s.send_to(s.nearby.peers(o.b, o.at, 48.0), "song_open", o.id)
 	for q in _crowd(key, o):
 		var m := mine(q)
 		m.stones[key] = 1

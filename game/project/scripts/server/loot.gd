@@ -150,23 +150,30 @@ func join(p: Dictionary, id: String, late: Dictionary) -> void:
 		if not sl is Array: sl = []
 		sl.resize(SLOTS)
 		p.loot[r.chest] = {"at": int(r.at), "slots": sl}
-	for key in late.get("loot_new", {}):
+	for key in late.get("loot_new", {}).merged(late.get("loot_going", {})):
 		p.loot[key] = late.loot[key]
 		p.loot_new[key] = true
 
 ## Part of the save that also holds the player's bag, so a sudden stop can neither double nor lose anything.
 ## What was written is only forgotten in saved(), after the whole save succeeded.
 func save(p: Dictionary) -> void:
-	for key in p.loot_new:
+	p.loot_going = p.loot_new
+	p.loot_new = {}
+	for key in p.loot_going:
 		var c: Dictionary = p.loot[key]
 		s.store.write("INSERT INTO loot VALUES(?,?,?,?) ON CONFLICT(player,chest) DO UPDATE SET slots=excluded.slots", [p.id, key, c.at, var_to_str(c.slots) if c.slots.any(func(q): return q != null) else "[]"])
-func saved(p: Dictionary) -> void: p.loot_new.clear()
+func saved(p: Dictionary) -> void: p.loot_going = {}
+func failed(p: Dictionary) -> void:
+	p.loot_new.merge(p.loot_going)
+	p.loot_going = {}
 
 func reset(p: Dictionary) -> int:
 	var n: int = p.loot.size()
+	if s.has_method("settle_save"): s.settle_save()
 	s.store.db.query("DELETE FROM loot WHERE player=?", [p.id])
 	p.loot.clear()
 	p.loot_new.clear()
+	p.loot_going = {}
 	if p.box.begins_with(PRE): s.look_into(p, "")
 	s.send(p, "loot_reset", null)
 	return n

@@ -48,12 +48,17 @@ int GlobeWorld::origin(int64_t x64, int y, int64_t z64) const {
 	const uint64_t k = ck(x >> 5, z >> 5);
 	auto e = edits.find(k);
 	if (e == edits.end() || !e->second.count(uint32_t(sidx(x & 31, y, z & 31)))) return -1;
-	// Making a column takes a while, and people build for long at the same spots: the last 48 are remembered.
-	for (auto &o : origins) if (o.first == k) return o.second->get(x & 31, y, z & 31);
-	std::pair<uint64_t, ColPtr> made{ k, base_column(x >> 5, z >> 5) };
-	if (origins.size() < 48) origins.push_back(made);
-	else { origins[origin_next] = made; origin_next = (origin_next + 1) % origins.size(); }
-	return made.second->get(x & 31, y, z & 31);
+	// Making a column takes a while, and people build for long at the same spots, so they are remembered.
+	auto o = origins.find(k);
+	if (o != origins.end()) return o->second->get(x & 31, y, z & 31);
+	ColPtr made = base_column(x >> 5, z >> 5);
+	remember(k, made);
+	return made->get(x & 31, y, z & 31);
+}
+void GlobeWorld::remember(uint64_t k, const ColPtr &c) const {
+	if (!c) return;
+	if (origins.size() >= 600) origins.erase(origins.begin()); // whichever, it can be made again
+	origins[k] = c;
 }
 void GlobeWorld::set_grown(int cx, int cz, const PackedInt32Array &p) {
 	auto &g = grown[ck(cx, cz)];

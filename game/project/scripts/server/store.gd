@@ -214,7 +214,28 @@ func begin() -> void:
 	trouble = ""
 	if not db.exec("BEGIN IMMEDIATE"): trouble = db.error()
 
+## A save of the running game is only gathered at first: write() puts it on this list, and send() gives it to a thread of
+## the save's own, which writes it in one step while the game goes on.
+var batch: Array = []
+var gathers := false
+func gather() -> void:
+	trouble = ""
+	batch = []
+	gathers = true
+func send() -> void:
+	gathers = false
+	db.save(batch)
+	batch = []
+## Of what was sent: 0 there is nothing to tell, 1 it is being written, 2 all of it is saved, 3 nothing of it is.
+func sent(wait := false) -> int:
+	var how := db.saved(wait)
+	if how == 3: trouble = db.error()
+	return how
+
 func write(sql: String, args := []) -> void:
+	if gathers:
+		batch.append([sql, args])
+		return
 	if trouble != "": return
 	db.query(sql, args)
 	if db.error() != "": trouble = db.error()
@@ -223,6 +244,7 @@ func write(sql: String, args := []) -> void:
 ## went is counted under "cleared", so that an update can tell this from land that got lost (server/update.go).
 func clear_land(where: String, args: Array) -> void:
 	write("DELETE FROM chunks WHERE " + where, args)
+	if gathers: return write("INSERT INTO meta SELECT 'cleared', CAST(changes() AS TEXT) WHERE changes() > 0 ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+excluded.value")
 	if trouble != "": return
 	var n := int(db.query("SELECT changes() AS n")[0].n)
 	if n > 0: write("INSERT INTO meta VALUES('cleared',?) ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+excluded.value", [str(n)])

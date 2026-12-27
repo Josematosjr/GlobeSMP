@@ -19,6 +19,8 @@ until p.l.y < 80 and p.l.y > 1
 gd p.set("fly", false)
 cmd gamemode survival
 until c.stats.mode == "survival"
+# half of the time one comes within 13 seconds, one time in 17 it takes more than 50
+until c.ents.beasts.size() > 0
 until c.ents.beasts.size() > 0
 until c.ents.beasts.size() > 0
 check something lives below the clouds :: data.animals[c.ents.beasts.values()[0].kind].planet == "aeris" and data.animals[c.ents.beasts.values()[0].kind].temper != "shy" :: data.animals[c.ents.beasts.values()[0].kind].id

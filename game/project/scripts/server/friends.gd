@@ -47,18 +47,41 @@ func act(p: Dictionary, a: Array) -> void: # id, wanted
 		if s.by_id.has(other): s.send(s.by_id[other], "tip", "%s is now your friend. The map shows where they are." % p.name)
 		s.send(p, "tip", "You and %s are now friends. The map shows where they are." % (f.names[1] if f.a == p.id else f.names[0]))
 	else: return
+	changes += 1
 	s.mark("friend", k)
 	push(p.id)
 	push(other)
 
 ## Once a second: where friends and nation members are, on any planet.
 func tell_places() -> void:
+	var with := {} # peer -> {peer: player}
+	var pair := func(p: Dictionary, q: Dictionary) -> void:
+		with.get_or_add(p.peer, {})[q.peer] = q
+		with.get_or_add(q.peer, {})[p.peer] = p
+	var here := func(p: Dictionary) -> bool: return not p.is_empty() and p.ready and p.started
+	for id in s.by_id:
+		var p: Dictionary = s.by_id[id]
+		if not here.call(p): continue
+		for other in known(id): if id < other and here.call(s.by_id.get(other, {})): pair.call(p, s.by_id[other])
+		if p.nation == "": continue
+		for other in s.nations.all.get(p.nation, {}).get("members", {}): if id < other and here.call(s.by_id.get(other, {})): pair.call(p, s.by_id[other])
 	for p in s.players.values():
 		if not p.ready or not p.started: continue
 		var out := []
-		for q in s.players.values():
-			if q.peer == p.peer or not q.ready or not q.started or q.get("lent", "") != "": continue
-			if ok(p.id, q.id) or (p.nation != "" and p.nation == q.nation): out.append([q.peer, q.b, q.pos[0], q.pos[1], q.pos[2]])
+		for q in with.get(p.peer, {}).values(): if q.get("lent", "") == "": out.append([q.peer, q.b, q.pos[0], q.pos[1], q.pos[2]])
 		if out.is_empty() and p.get("mates", 0) == 0: continue
 		p.mates = out.size()
 		s.send(p, "mates", out)
+
+var friends_of := {} ## id -> [ids of friends], made again when a friendship changes
+var counted := -1
+var changes := 0
+func known(id: String) -> Array:
+	if counted != changes:
+		counted = changes
+		friends_of.clear()
+		for f in all.values():
+			if not f.ok: continue
+			friends_of.get_or_add(f.a, []).append(f.b)
+			friends_of.get_or_add(f.b, []).append(f.a)
+	return friends_of.get(id, [])
