@@ -139,7 +139,7 @@ func land() -> void:
 	if height > 170.0 and pl.kind != "belt" and pad.is_empty(): # with a pad it is known where to go, also over a deep valley
 		p.c.ui.tip("Fly lower to land.")
 		return
-	if garage: for q in garage.pads.values(): if q.b == p.view.body: taken.append([q.pos[0], q.pos[2], Pads.half(q.item).y + 0.5])
+	if garage: for q in garage.pads.values() + Pads.yards(p.view.body): if q.b == p.view.body: taken.append([q.pos[0], q.pos[2], Pads.half(q.item).y + 0.5])
 	var to: Array = pad.pos.duplicate() if not pad.is_empty() else Ships.find_spot(p.world(), pl, at[0] + f.x, at[2] + f.z, item(), 0.0, 96.0, 0.0, taken, p.l.y - height if height < INF else -99.0, p.l.y)
 	if to.is_empty():
 		p.c.ui.tip("No level, open ground here. Try another place." if pl.kind != "belt" else "Fly over a large asteroid with a level top to land.")

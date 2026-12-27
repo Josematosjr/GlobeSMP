@@ -108,11 +108,11 @@ func key(k: Key) -> bool:
 	return true
 
 # ------------------------------------------------------------------ for pilots
-## The closest free landing pad around a flying ship: {} or the pad.
+## The closest free landing pad or yard of a town around a flying ship: {} or the pad.
 func landing(p: Player, reach: float) -> Dictionary:
 	var best := {}
 	if p.view.body < 0: return best
-	for q in pads.values():
+	for q in pads.values() + Pads.yards(p.view.body):
 		if q.item != "landing_pad" or q.b != p.view.body: continue
 		var d: Vector3 = p.view.loc(q.pos) - p.l
 		var off := Vector2(d.x, d.z).length()

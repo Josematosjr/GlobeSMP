@@ -6,6 +6,16 @@ const HALF := {"rover": Vector2i(2, 3), "hovercraft": Vector2i(2, 3), "otter": V
 ## Vehicles that lie in the water: how deep, and how much water their dock needs below it, in blocks.
 const WET := {"otter": [1.3, 4], "gull": [0.42, 2]}
 
+static var _yards := {}
+## The landing yards of towns, as landing pads for everybody: "yard" in data/towns.json. b: only those of one world.
+static func yards(b: int) -> Array:
+	if _yards.is_empty():
+		for t in Towns.all().values(): if t.has("yard"):
+			var i: int = Data.planet_index[t.world]
+			_yards.get_or_add(i, []).append({"id": "yard:" + t.id, "b": i, "pos": [float(t.yard[0]), float(t.yard[1]), float(t.yard[2])], "yaw": float(t.yard[3]), "item": "landing_pad", "owner": "", "veh": "", "cells": [], "town": t.id})
+		_yards.get_or_add(-1, [])
+	return _yards.get(b, []).filter(func(q: Dictionary) -> bool: return not Data.places_off.has(q.town))
+
 ## Blocks from the middle to the side and to the front.
 static func half(item: String) -> Vector2i: return HALF.get(item, Vector2i(2, 3))
 

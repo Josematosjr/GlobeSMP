@@ -33,13 +33,31 @@ func joined(p: Dictionary) -> void:
 	s.send(p, "pads", pads)
 	for v in s.ships.values(): if v.owner == p.id: _wake(v)
 
-func slow(_dt: float) -> void:
+func slow(dt: float) -> void:
+	_clear_yards(dt)
 	for v in s.ships.values():
 		if Ships.is_ship(v.item) or v.pilot != 0 or not v.crew.is_empty(): continue
 		if _here(v.owner): _wake(v)
 		else: _put_away(v)
 
 func _here(owner: String) -> bool: return s.by_id.has(owner) and s.by_id[owner].ready
+
+var _alone := {} ## ship in the yard of a town -> seconds without its owner in that town
+const ALONE := 40.0
+## A yard is for everybody: a ship whose owner left the town flies to open ground outside and waits there.
+func _clear_yards(dt: float) -> void:
+	for ship in s.ships.values():
+		if ship.b < 0 or not Ships.is_ship(ship.item) or s.yard.used(ship) or s.yard.busy(ship.id): continue
+		for y in Pads.yards(ship.b):
+			if _off(y, ship.pos) > 6.0: continue
+			var own: Dictionary = s.by_id.get(ship.owner, {})
+			if own and own.ready and own.b == ship.b and Towns.at(own.b, own.pos[0], own.pos[2], 40.0) == y.town:
+				_alone.erase(ship.id)
+				continue
+			_alone[ship.id] = _alone.get(ship.id, 0.0) + dt
+			if _alone[ship.id] < ALONE: continue
+			_alone.erase(ship.id)
+			s.yard.make_room(ship, y.pos)
 
 ## The owner left: the vehicle waits outside the world, in the same place.
 func _put_away(v: Dictionary) -> void:
@@ -320,12 +338,12 @@ func remove(pad: Dictionary) -> void:
 	_blocks(pad.b, ch)
 
 # ------------------------------------------------------------------ landing pads
-## The closest free landing pad of the player or their nation, for a ship that is called. {} when there is none.
+## The closest free landing pad of the player, their nation or a town, for a ship that is called. {} when there is none.
 func landing(p: Dictionary, ship: Dictionary) -> Dictionary:
 	var best := {}
 	var least := CALL_REACH
-	for pad in pads.values():
-		if pad.item != "landing_pad" or pad.b != p.b or not friendly(p, pad.owner): continue
+	for pad in pads.values() + Pads.yards(p.b):
+		if pad.item != "landing_pad" or pad.b != p.b or not pad.has("town") and not friendly(p, pad.owner): continue
 		var d := _off(pad, p.pos)
 		if d < least and _blocked(pad, ship.item) == "" and Ships.open_above(s.world(pad.b), pad.pos, pad.yaw, ship.item):
 			least = d
@@ -337,5 +355,5 @@ func friendly(p: Dictionary, owner: String) -> bool: return owner == p.id or p.n
 ## Circles where other ships must not come down: [x, z, radius].
 func taken(b: int, but := "") -> Array:
 	var out := []
-	for pad in pads.values(): if pad.b == b and pad.id != but: out.append([pad.pos[0], pad.pos[2], Pads.half(pad.item).y + 0.5])
+	for pad in pads.values() + Pads.yards(b): if pad.b == b and pad.id != but: out.append([pad.pos[0], pad.pos[2], Pads.half(pad.item).y + 0.5])
 	return out
