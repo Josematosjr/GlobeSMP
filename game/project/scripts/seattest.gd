@@ -102,9 +102,8 @@ func rider(_w: Dictionary) -> void:
 	await rest(1.0)
 	await go([MEET[0] + 5, MEET[1], MEET[2]])
 	for i in 12: # Ann may still be on her way into the game
-		if got.has("aboard"): break
 		if not ship.is_empty(): Net.act("board", [ship.id])
-		await rest(1.0)
+		if await wait(func(): return got.has("aboard"), 1): break
 	ok("gets a seat", got.has("aboard") and not got.aboard.pilot)
 	ok("the pilot leaves: Ben has the controls in the air", await wait(func(): return got.has("aboard") and got.aboard.pilot and got.aboard.air, 15))
 	if fails: return
