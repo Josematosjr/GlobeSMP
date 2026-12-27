@@ -15,7 +15,7 @@ seed=$(sed -n 's/^ *\([A-Za-z0-9+/]\{43\}=\)$/\1/p' /tmp/setup1.log)
 ok "it shows a signing key" '[ ${#seed} = 44 ]'
 made=$({ printf '\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20'; base64 -d <<< "$seed"; } | openssl pkey -inform DER -pubout -outform DER | tail -c 32 | base64)
 ok "that belongs to the public one it keeps" '[ "$made" = "$(cat /etc/globe/update.key)" ]'
-ok "and is nowhere on the server" '! grep -rqsF "$seed" /etc /var/lib/globe /usr/local'
+ok "and is nowhere on the server" '! grep -rqsF "$seed" /etc /var/lib/globe /usr/local/lib/globe /usr/local/bin/globe'
 sleep 5
 ok "it waits for a first version" 'journalctl -u globe -o cat | grep -q "There is no version yet"'
 

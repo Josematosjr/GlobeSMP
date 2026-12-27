@@ -93,13 +93,18 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/cache@v4
-        with: { path: /home/claude/godotengine/godot, key: "godot-${{ hashFiles('game/tools/get_tools.sh') }}" }
+      - id: tools
+        uses: actions/cache/restore@v4
+        with: { path: "/home/claude/godotengine/godot\n/home/claude/scons", key: "tools-${{ hashFiles('game/tools/get_tools.sh') }}" }
       - run: sudo mkdir -p /home/claude && sudo chown "$(id -un)" /home/claude && game/tools/get_tools.sh
       - name: Build the core
         run: |
           game/tools/build_native.sh
           ls -la game/project/bin/*.so game/project/bin/*.dll
+        env: { SCONS_CACHE: /home/claude/scons }
+      - if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: "/home/claude/godotengine/godot\n/home/claude/scons", key: "${{ steps.tools.outputs.cache-primary-key }}" }
       - name: Check the server programs
         run: (cd launcher/backend && go vet . && go test .) && (cd server && go vet . && go test .)
       - name: Check the game
@@ -148,6 +153,7 @@ jobs:
           [[ $(jq -r .app home/state.json) == "$VERSION"-* ]]
       - name: Set up a server from nothing
         if: needs.plan.outputs.real != 'true'
+        timeout-minutes: 25
         run: sudo server/test_setup.sh out "${{ needs.plan.outputs.key }}"
       - name: Put it out
         if: needs.plan.outputs.real == 'true'
