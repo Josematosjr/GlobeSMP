@@ -176,9 +176,10 @@ func train() -> void: # Ann in the yard, alone
 		Net.act("combat_guard", [false])
 	ok("a raised shield stops the shots of the turrets", shots[1] >= 3, str(shots))
 	ok("and nobody is hurt here", float(stats.hp) == 20.0)
+	var targets := beasts.keys()
 	g("leave")
 	await wait(func(): return not on_stage(), 8)
-	ok("no target is left behind", await wait(func(): return beasts.is_empty(), 5), str(beasts))
+	ok("no target is left behind", await wait(func(): return not targets.any(func(k): return beasts.has(k)), 5), str(beasts)) # at home there may be animals
 
 ## One of --open N people in the yard, for pictures and to measure it. The first opens it.
 func yard() -> void:
