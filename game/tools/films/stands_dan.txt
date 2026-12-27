@@ -11,7 +11,8 @@ check yes shows the way and joins nothing :: c.part("games").going.id == "showpi
 cmd tp meridian
 until c.view.body != 0
 wait 0.7
-check on the station a mark leads there :: c.part("news").tracks.way.has("at") and c.part("games").off() < 400.0
+until not c.part("guide").way.is_empty()
+check on the station the guide leads there, with one line :: c.part("guide").goal.name == "Showpiece" and c.part("news").tracks.has("guide") and not c.part("news").tracks.has("way") and c.part("games").off() < 400.0
 cmd tp 433.4 108 251.5
 until c.part("games").going.is_empty()
 check and is gone on arrival :: c.part("games").going.is_empty() and not c.part("news").tracks.has("way")
