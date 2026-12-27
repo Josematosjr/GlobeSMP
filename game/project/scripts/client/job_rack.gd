@@ -35,6 +35,9 @@ func take(i: int) -> void:
 	c.ui.close()
 
 func key(k: Key) -> bool:
+	if k == KEY_E:
+		c.ui.close()
+		return true
 	if k < KEY_1 or k >= KEY_1 + parts.size(): return false
 	take(k - KEY_1)
 	return true

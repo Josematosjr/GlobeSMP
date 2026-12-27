@@ -88,7 +88,7 @@ func _bench() -> void:
 	c.ui.screen.add_child(t)
 func _rack() -> void:
 	var why := ""
-	for o in Jobs.work(trip()): if Jobs.wants(o) in shelf and why == "": why = "%s: %s" % [o.name, Jobs.step(o).get("say", "")]
+	if trip(): for o in Jobs.work(trip()): if Jobs.wants(o) in shelf and why == "": why = "%s: %s" % [o.name, Jobs.step(o).get("say", "")]
 	rack = JobRack.new()
 	rack.open(c, shelf, why)
 func worked(n: int) -> void:

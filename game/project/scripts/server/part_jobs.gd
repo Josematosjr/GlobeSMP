@@ -22,6 +22,7 @@ const NEAR := 9.0 ## blocks from the counter
 const REACH := 34.0 ## a taxi that stands this close to its stop is there
 const SHOW := 1400.0 ## from here on the land around a stop is looked at
 const ASK := 28.0 ## seconds a request can be answered
+const UNSEEN := 95.0 ## and how long it waits to be seen at all, a little more than the alerts do
 const NPC := "meridian" ## in `fares`: one of Meridian's own drivers comes, see part_ride.gd
 const STEP_OUT := 90.0 ## seconds a player who rides along may stay outside before the ride is over
 const LOST := 150.0 ## and how long their seat is kept when they lose the connection
@@ -573,7 +574,7 @@ func offer(p: Dictionary, sh: Dictionary) -> void:
 	_ask(p, j, t)
 
 func _ask(p: Dictionary, j: Dictionary, t: Dictionary) -> void:
-	asks[p.id] = {"trip": t, "until": s.time + ASK + 1.0}
+	asks[p.id] = {"trip": t, "until": s.time + UNSEEN} # it may stand in line behind other questions; the clock starts in saw()
 	var far: String = {"local": "", "near": ", " + Data.planets[int(t.to.b)].name, "far": " (Interstellar)"}[Jobs.scope(Jobs.world_of(t.from), Jobs.world_of(t.to))]
 	var kind := str(j.people.get(t.who.kind, {}).get("name", "Player"))
 	var rows := [["people", Jobs.word(j, "crew"), "%s, %s" % [t.who.name, kind.to_lower()] if t.load == "person" else t.who.name], ["home", Jobs.word(j, "from"), _away(p, t)]]
@@ -1168,15 +1169,14 @@ func tell(p: Dictionary) -> void:
 
 ## What to do next with one's hands, as a sentence.
 func _task(p: Dictionary, t: Dictionary) -> String:
-	var car := _word_of(p, "car")
-	if t.hold: return ("Bring the %s to the %s" if int(t.hold.n) >= 0 else "Carry the %s from the %s to its place") % [Jobs.thing(t.hold.thing), car]
+	if t.hold: return ("Bring the %s to your ship" if int(t.hold.n) >= 0 else "Carry the %s to the marked place") % Jobs.thing(t.hold.thing)
 	var open: Array = Jobs.work(t).filter(func(o): return not Jobs.done(o))
 	var seen: Array = open.filter(func(o): return not o.get("find", false) or o.get("found", false))
 	if seen.is_empty(): return "Walk and search with the scanner" if not open.is_empty() else ""
 	var step := Jobs.step(seen[0])
 	if step.has("take"): return ("Lift %s onto the stretcher" % seen[0].name) if step.take == "stretcher" else "Pick up the " + Jobs.thing(step.take)
-	if step.has("put"): return "Fetch the %s from the %s" % [Jobs.thing(step.put), car]
-	if step.has("need"): return "%s Look in the %s." % [step.say, car]
+	if step.has("put"): return "Fetch the %s from your ship" % Jobs.thing(step.put)
+	if step.has("need"): return step.say + " Look in your ship."
 	return "%s: %s" % [seen[0].name, step.hint]
 
 func _point(st: Dictionary) -> Array:

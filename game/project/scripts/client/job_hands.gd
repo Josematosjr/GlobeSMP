@@ -109,7 +109,9 @@ func _people(t: Dictionary, h: Dictionary, dt: float) -> void:
 	var here := {}
 	var st: Dictionary = {} if t.is_empty() else job.stop()
 	if st and int(st.b) == c.view.body and st.has("at"):
-		var l: Array = st.get("work", [])
+		var l: Array = st.get("work", []).duplicate()
+		for o in st.get("work", []): if o.kind == "drop-stretcher" and Jobs.done(o) and o.has("x"): # now they lie in the bed
+			l.append({"kind": "patient", "bed": true, "who": t.who, "at": 0, "steps": [{}], "x": o.x, "y": o.y + 0.3, "z": o.z, "yaw": o.yaw})
 		for i in l.size():
 			var o: Dictionary = l[i]
 			if not o.has("who") or not o.has("x"): continue

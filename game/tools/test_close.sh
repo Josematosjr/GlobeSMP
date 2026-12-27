@@ -73,6 +73,7 @@ X
   done
   leave "the Exchange" "gd ui.open_exchange({'sold': 0})" "ui.name_ == 'exchange'" Escape E pad
   leave "the inventory" "gd ui.open('bag')" "ui.name_ == 'bag'" Escape E pad
+  leave "the shelf with parts" "gd [c.part('jobs').set('shelf', ['fuse', 'coil', 'valve']), ui.open('jobrack')]" "ui.name_ == 'jobrack'" Escape E pad
   # a service at the counter: the first press goes back to the shop, the second one leaves
   for q in hair:barber:Salon fitting:tailor:Closet; do
     IFS=: read what shop kind <<< "$q"
