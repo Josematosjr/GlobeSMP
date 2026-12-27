@@ -1,5 +1,14 @@
 {"version": 1,
 "daily": 400,
+"doors_about": "Where each game is played: a stand one uses with F. Races have theirs at the first gate of each course, table games at any Game Table; tables lists those of the station. yaw 0 looks to +z. Rules: Games.doors(), server/part_games.gd.",
+"doors": [
+{"game": "stowaway", "world": "station", "at": [436.2, 108, 244.5], "yaw": 4.712, "name": "Stowaway", "where": "The Commons, Meridian Station"},
+{"game": "showpiece", "world": "station", "at": [436.2, 108, 251.5], "yaw": 4.712, "name": "Showpiece", "where": "The Commons, Meridian Station"},
+{"game": "training", "world": "station", "at": [436.2, 108, 260.5], "yaw": 4.712, "name": "Training yard", "where": "The Commons, Meridian Station"},
+{"game": "fort", "world": "station", "at": [436.2, 108, 267.5], "yaw": 4.712, "name": "Fortress", "where": "The Commons, Meridian Station"},
+{"game": "pit", "world": "station", "at": [387.5, 90, 151.9], "yaw": 0.0, "name": "The Pit", "where": "The cellar below the market, Meridian Station"},
+{"game": "arena", "world": "earth", "at": [168640.5, -1, 42232.5], "yaw": 0.0, "name": "Colosseum", "where": "In front of the Colosseum, Earth"}],
+"tables": [[92, 108, 201], [121, 108, 148], [166, 108, 109], [222, 108, 87], [430, 108, 247], [430, 108, 265]],
 "games": [
 {"id": "orbit", "name": "Orbit", "tag": "Card table", "color": "#8B5CF6", "icon": "orbit", "min": 2, "max": 6, "fill": 4, "where": "table", "watch": false, "late": true,
  "text": "Match the world or the number and be the first with no cards left.",

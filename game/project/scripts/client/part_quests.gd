@@ -2,8 +2,6 @@ extends ClientPart
 ## Quests on the player's side: the screen (key O), the notice boards, the line of the quest one follows, what people
 ## in towns have to say about them, and reputation. The rules: scripts/quests.gd. The server decides everything.
 
-const W := 960.0
-const H := 500.0
 var open := {}
 var done := {}
 var count := 0
@@ -13,7 +11,7 @@ var track := ""
 var pts := {} ## reputation
 var show_rep := ""
 var board := "" ## the notice board one reads
-var tab := "mine"
+var tab := "mine" ## "mine", "board", "radio", "found" or the id of a collection
 var chosen := "" ## quest on the right
 var news := "" ## what the line on the screen was made from
 var look_at := 0.0
@@ -71,7 +69,7 @@ func msg(kind: String, d: Variant) -> bool:
 
 func _changed() -> void:
 	news = ""
-	if c.ui.name_ == "quests" and c.ui.refresh.is_valid(): c.ui.refresh.call()
+	if c.ui.name_ in ["quests", "players", "profile"] and c.ui.refresh.is_valid(): c.ui.refresh.call()
 
 func _ended(d: Dictionary) -> void:
 	count = d.count
@@ -198,57 +196,137 @@ func offers(where: String) -> Array:
 
 func quest(id: String) -> Dictionary: return Quests.job(id) if id.begins_with("job:") and not open.has(id) else Quests.get_quest(id, open.get(id, {}))
 
-func _draw_screen() -> void:
-	if tab == "board" and (board == "" or c.view.body < 0 or Quests.off(c.view.body, c.player.pos(), Quests.place(board)) > 60): tab = "mine" if not open.is_empty() else "radio"
-	var p := Kit.panel()
-	var body := Kit.sized(Kit.col([], 12), W)
-	p.add_child(body)
-	c.ui.center(p)
-	c.ui.refresh = func():
-		Kit.clear(body)
-		body.add_child(c.ui.title("Quests", [Kit.label("%d finished" % count, 13, Kit.DIM), Kit.label(Kit.money(c.stats.get("credits", 0)), 17, Kit.WARM)]))
-		var tabs := Kit.row([], 6)
-		var list := [["mine", "My quests  %d" % open.size()], ["radio", "Radio"], ["rep", "Reputation"]]
-		if board and tab == "board" or board and c.view.body >= 0 and Quests.off(c.view.body, c.player.pos(), Quests.place(board)) < 60: list.insert(1, ["board", "Notice board"])
-		var more := {}
-		for q in c.parts: for g in q.pages():
-			list.append([g[0], g[1]])
-			more[g[0]] = g[2]
-		for t in list: tabs.add_child(Kit.sized(Kit.button(t[1], func(): tab = t[0]; chosen = ""; c.ui.refresh.call(), t[0] == tab), minf(150, (W + 6) / list.size() - 6), 36))
-		body.add_child(tabs)
-		if more.has(tab): body.add_child(more[tab].call())
-		elif tab == "rep": body.add_child(_reputation())
-		else: body.add_child(_two(offers("radio" if tab == "radio" else board) if tab != "mine" else open.keys()))
-	c.ui.refresh.call()
+## The notice board the player stands at, or read a moment ago. "" away from every board.
+func near_board() -> String:
+	if board != "" and _by(board): return board
+	for id in c.part("spots").there: if str(id).begins_with("board:") and _by(str(id).substr(6)): return str(id).substr(6)
+	return ""
+func _by(id: String) -> bool: return c.view.body >= 0 and Quests.off(c.view.body, c.player.pos(), Quests.place(id)) < 60
 
-func _two(ids: Array) -> Control:
-	if chosen not in ids: chosen = track if track in ids else (ids[0] if not ids.is_empty() else "")
+const ART := {"stories": "Diaries in forgotten camps.", "maps": "A cross, a shovel and a clue.", "guide": "Animals and places on your photographs.", "fish": "What bit, and how long it was.",
+	"museum": "Six stands to fill together.", "records": "Records and the songs of old stones.", "minerals": "What was hidden in geodes.", "places": "Ruins, towns and wonders you have seen."}
+var radio := false ## the radio was switched on
+var root: VBoxContainer
+
+## Two pages: what one does now, and what one has found. Tab says which, or which collection is open.
+func _draw_screen() -> void:
+	radio = tab == "radio"
+	if tab == "radio": tab = "mine"
+	var p := Kit.panel()
+	root = Kit.col([], 12)
+	p.add_child(root)
+	c.ui.center(p)
+	c.ui.refresh = _fresh
+	_fresh()
+
+func _fresh() -> void:
+	for n in root.get_children():
+		root.remove_child(n)
+		n.queue_free()
+	var found := _collections()
+	var inside: bool = found.has(tab)
+	var now := "found" if inside or tab == "found" else "mine"
+	var bar := Kit.tabs([["mine", "Quests", Glyph.tex("quest"), open.size()], ["found", "Discoveries", Glyph.tex("star")]], now, go)
+	bar.add_child(Kit.space())
+	if inside:
+		var e: Array = found[tab]
+		bar.add_child(Kit.head(e[1], 16))
+		if int(e[4]) > 0: bar.add_child(Kit.label("%d of %d" % [e[3], e[4]], 14, Kit.DIM))
+		bar.add_child(Kit.button("All discoveries", go.bind("found")))
+	elif now == "mine": bar.add_child(Kit.label("%d finished" % count, 13, Kit.DIM))
+	for n in bar.get_children(): n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	root.add_child(bar)
+	root.add_child(Kit.grow(found[tab][2].call() if inside else _found(found) if now == "found" else _mine(), true))
+	if c.ui.screen:
+		if inside: c.ui.screen.set_meta("back", go.bind("found"))
+		elif c.ui.screen.has_meta("back"): c.ui.screen.remove_meta("back")
+
+func go(to: String) -> void:
+	tab = to
+	chosen = ""
+	c.sfx.play("click", -14)
+	_fresh()
+
+# ------------------------------------------------------------------ what one does now
+func _mine() -> Control:
+	var at := near_board()
+	var lists := [] # [head, [ids], what it says without any]
+	if at != "": lists.append(["Notice board, " + Quests.place(at).get("name", ""), offers(at), "Somebody has taken every note down."])
+	if tab == "board": lists.append(["Your quests", open.keys(), ""])
+	else: lists.push_front(["Your quests", open.keys(), ""])
+	var hears := radio or open.is_empty() and at == ""
+	if hears: lists.append(["On the radio", offers("radio").slice(0, 8 if radio else 3), "Quiet on every channel. Try again in a while."])
+	var all := []
+	for l in lists: all += l[1]
+	if chosen not in all: chosen = track if track in all and tab != "board" else (all[0] if all.size() else "")
 	var left := Kit.col([], 5)
-	var heads := {"radio": "Heard on the radio. Something new every 20 minutes.", "board": Quests.place(board).get("name", ""), "mine": ""}
-	if heads[tab]: left.add_child(Kit.label(heads[tab], 13, Kit.DIM, true))
-	if ids.is_empty(): left.add_child(Kit.label({"mine": "Nothing yet. The radio always knows somebody who needs a hand, and every town and ruin has a notice board.", "radio": "Quiet on every channel. Try again in a while.", "board": "Somebody has taken every note down."}[tab], 14, Kit.DIM, true))
-	for id in ids: left.add_child(_line(id))
-	var right := Kit.col([], 10)
+	for l in lists:
+		if l[1].is_empty() and l[2] == "": continue
+		if left.get_child_count(): left.add_child(Kit.sized(Control.new(), 0, 4))
+		left.add_child(Kit.head(l[0], 12, Kit.DIM))
+		if l[1].is_empty(): left.add_child(Kit.label(l[2], 14, Kit.DIM, true))
+		for id in l[1]: left.add_child(_line(id))
+	if not radio: left.add_child(Kit.button("Hear all of the radio" if hears else "Listen to the radio", func():
+		radio = true
+		_fresh()))
+	var right := Kit.col([], 12)
 	if chosen: _detail(right, chosen)
-	return Kit.row([Kit.scroll(left, 360, H), Kit.scroll(right, W - 380, H)], 20)
+	else: right.add_child(Kit.empty(Glyph.tex("quest"), "Nothing to do yet", "People on the radio and in towns need a hand, and every town and ruin has a notice board."))
+	var room := MarginContainer.new()
+	room.add_theme_constant_override("margin_right", 14)
+	room.add_child(right)
+	var side := Kit.card(14, Kit.LINE, Color(0.02, 0.035, 0.09, 0.5))
+	side.add_child(Kit.scroll(room, 0, 0))
+	return Kit.row([Kit.scroll(left, 372, 0), Kit.grow(side)], 16)
 
 func _line(id: String) -> Control:
 	var q := quest(id)
-	var on := id == chosen
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 50)
-	b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.55) if on else Kit.CARD, 4, 6, Kit.ACCENT if on else Color(Kit.LINE, 0.4)))
-	b.add_theme_stylebox_override("hover", Kit.box(Kit.CARD_HI, 4, 6, Kit.ACCENT))
 	var small := _reward_text(q) if not open.has(id) else _progress(q, open[id])
 	var words := Kit.col([Kit.label(q.title, 15), Kit.label(small, 12, Kit.WARM if not open.has(id) else Kit.DIM)], 0)
 	for l in words.get_children(): l.clip_text = true
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var r := Kit.row([Kit.icon(_picture(q), 28), Kit.grow(words)] + ([Kit.icon(Glyph.tex("pin"), 14)] if id == track else []), 10)
-	c.ui.full(r)
-	r.offset_left = 10; r.offset_right = -10
-	b.add_child(r)
-	b.pressed.connect(func(): chosen = id; c.ui.refresh.call())
+	var b := Kit.pick(Kit.row([Kit.icon(_picture(q), 28), Kit.grow(words)] + ([Kit.icon(Glyph.tex("pin"), 14)] if id == track else []), 10), id == chosen, func():
+		chosen = id
+		_fresh(), 8)
+	b.custom_minimum_size.y = 50
+	if id == chosen: b.set_meta("first", true)
+	return b
+
+# ------------------------------------------------------------------ what one has found
+func _collections() -> Dictionary: ## id -> [id, name, page, how many, of how many]
+	var out := {}
+	for q in c.parts: for g in q.pages(): out[g[0]] = g
+	return out
+
+func _found(all: Dictionary) -> Control:
+	var g := GridContainer.new()
+	g.columns = 4
+	for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 12)
+	var seen: int = c.seen.keys().filter(func(k): return k.begins_with("place:")).size()
+	for id in ART:
+		if id == "places": g.add_child(_picture_card("places", "Places", seen, 0, func(): c.ui.open("map")))
+		elif all.has(id): g.add_child(_picture_card(id, all[id][1], all[id][3], all[id][4], go.bind(id)))
+	for id in all: if not ART.has(id): g.add_child(_picture_card(id, all[id][1], all[id][3], all[id][4], go.bind(id)))
+	return g
+
+func _picture_card(id: String, name_: String, n: int, of: int, f: Callable) -> Button:
+	var art := TextureRect.new()
+	art.texture = load("res://pictures/%s.jpg" % id) if ResourceLoader.exists("res://pictures/%s.jpg" % id) else null
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.custom_minimum_size.y = 146
+	if n == 0: art.modulate = Color(0.5, 0.56, 0.72) # nothing of it yet
+	var count_ := Kit.label("%d of %d" % [n, of] if of > 0 else str(n), 14, Kit.WARM if n else Kit.DIM)
+	var words := Kit.col([Kit.row([Kit.grow(Kit.label(name_, 16)), count_]), Kit.label(ART.get(id, ""), 12, Kit.DIM, true), Kit.space()], 3)
+	if of > 0: words.add_child(Kit.bar(float(n) / of, Kit.GOOD if n >= of else Kit.ACCENT, 5))
+	var pad := MarginContainer.new()
+	for k in ["left", "right"]: pad.add_theme_constant_override("margin_" + k, 10)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	pad.add_child(words)
+	var b := Kit.pick(Kit.col([art, Kit.grow(pad, true)], 8), false, f, 2)
+	b.custom_minimum_size = Vector2(0, 240)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.set_meta("says", name_)
 	return b
 
 func _picture(q: Dictionary) -> Texture2D:
@@ -301,7 +379,7 @@ func _detail(v: VBoxContainer, id: String) -> void:
 	var desk := Quests.desk(q)
 	if e.has("n"): for i in o: if q.goals[i].do == "bring" and have(q, e, i) > e.n[i]: desk = Quests.desk(q, q.goals[i])
 	var row := Kit.row([], 8)
-	if e.is_empty(): row.add_child(Kit.sized(Kit.button("Accept", func(): Net.act("quests_take", [id]); tab = "mine"; chosen = id, true), 160, 40))
+	if e.is_empty(): row.add_child(Kit.sized(Kit.button("Accept", func(): Net.act("quests_take", [id]); tab = "mine"; radio = false; chosen = id, true), 160, 40))
 	else:
 		if ready_to_give(q, e) or Quests.open_goals(q, e.n).any(func(i): return q.goals[i].do == "bring" and have(q, e, i) > e.n[i]):
 			row.add_child(Kit.sized(Kit.button("Hand in", func(): Net.act("quests_give", [id]), true), 150, 40))
@@ -328,25 +406,26 @@ func _rewards(q: Dictionary) -> Control:
 	for k in q.get("rep", {}): r.add_child(Kit.row([Kit.icon(Glyph.tex(Repute.paths[k].icon), 20), Kit.label("%s +%d" % [Repute.paths[k].name, q.rep[k]], 13, Color(Repute.paths[k].color))], 5))
 	return r
 
-func _reputation() -> Control:
+## The page behind "Choose the badge" on one's own profile.
+func reputation() -> Control:
 	var v := Kit.col([Kit.label("Earned by what you do, never sold. Choose which one stands beside your name.", 14, Kit.DIM)], 7)
 	for k in Repute.paths:
 		var p: Dictionary = Repute.paths[k]
 		var have_: float = pts.get(k, 0.0)
 		var n := Repute.level(have_)
 		var bar := Control.new()
-		bar.custom_minimum_size = Vector2(230, 10)
+		bar.custom_minimum_size = Vector2(150, 10)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.draw.connect(func():
 			bar.draw_style_box(Kit.box(Color(1, 1, 1, 0.09), 4), Rect2(Vector2.ZERO, bar.size))
 			var w := bar.size.x * Repute.part(have_)
 			if w > 3: bar.draw_style_box(Kit.box(Color(p.color), 4), Rect2(0, 0, w, bar.size.y)))
 		var worn: bool = show_rep == k
-		var end: Control = Kit.sized(Control.new(), 130) if n == 0 else Kit.sized(Kit.button("Worn" if worn else "Wear", func(): show_rep = "" if worn else k; Net.act("rep_show", [show_rep]); c.ui.refresh.call(), worn), 130, 32)
+		var end: Control = Kit.sized(Control.new(), 92) if n == 0 else Kit.sized(Kit.button("Worn" if worn else "Wear", func(): show_rep = "" if worn else k; Net.act("rep_show", [show_rep]); c.ui.refresh.call(), worn), 92, 32)
 		var box := PanelContainer.new()
 		box.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 8, Color(Kit.LINE, 0.4)))
 		var icon := Kit.icon(Glyph.tex(p.icon), 30)
 		if n == 0: icon.modulate = Color(0.5, 0.55, 0.7, 0.5)
-		box.add_child(Kit.row([icon, Kit.sized(Kit.label(p.name, 16, Color(p.color) if n else Kit.DIM), 150), Kit.sized(Kit.label("Lv. %d" % n if n else "", 15), 60), bar, Kit.grow(Kit.label(p.about, 13, Kit.DIM)), end], 14))
+		box.add_child(Kit.row([icon, Kit.sized(Kit.label(p.name, 16, Color(p.color) if n else Kit.DIM), 130), Kit.sized(Kit.label("Lv. %d" % n if n else "", 15), 46), bar, Kit.grow(Kit.label(p.about, 13, Kit.DIM, true)), end], 14))
 		v.add_child(box)
-	return Kit.scroll(v, W, H)
+	return Kit.scroll(v, 0, 0)

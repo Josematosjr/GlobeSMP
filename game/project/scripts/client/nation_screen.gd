@@ -3,8 +3,8 @@ extends RefCounted
 ## The screen behind N: a nation, its land and its people, or one's own plot. Pages on the left, what they hold on
 ## the right. Everything here only asks: Net.act("nation", [...]), the server decides (server/nations.gd).
 
-const W := 760.0 ## the page
-const H := 470.0
+const W := 926.0 ## the page
+const H := 510.0
 const ALONE := [["join", "flag", "Nations"], ["found", "star", "Found a nation"], ["land", "map", "My land"], ["plot", "home", "My plot"], ["guard", "armor", "Defenses"], ["forts", "games", "Fortresses"]]
 const PAGES := [["over", "flag", "Overview"], ["people", "people", "People"], ["land", "map", "Territory"], ["guests", "pass", "Visitors"], ["guard", "armor", "Defenses"], ["forts", "games", "Fortresses"], ["others", "hands", "Diplomacy"], ["rules", "gear", "Settings"], ["plot", "home", "My plot"]]
 const JOIN := {"open": "Anyone may join", "ask": "People ask, officers answer", "invite": "By invitation only"}
@@ -30,7 +30,7 @@ func open() -> void:
 	map = null
 	root = Kit.panel(14)
 	side = Kit.col([], 4)
-	side.custom_minimum_size = Vector2(196, 0)
+	side.custom_minimum_size = Vector2(208, 0)
 	body = Kit.col([], 10)
 	body.custom_minimum_size = Vector2(W, H)
 	note = Kit.label("", 14, Kit.WARM, true)
@@ -85,34 +85,20 @@ func _draw() -> void:
 func _side() -> void:
 	Kit.clear(side)
 	var n := nation()
-	if n.is_empty(): side.add_child(Kit.sized(Kit.col([Kit.head("Nations", 20), Kit.label("You belong to none yet", 13, Kit.DIM)], 0), 196, 56))
+	if n.is_empty(): side.add_child(Kit.sized(Kit.col([Kit.head("Nations", 20), Kit.label("You belong to none yet", 13, Kit.DIM)], 0), 208, 56))
 	else:
 		var names := Kit.col([Kit.label(n.name, 17), Kit.label("%s  %s" % [n.tag, n.members.get(c.my_id, {}).get("role", "")], 13, Kit.DIM)], 0)
 		names.get_child(0).clip_text = true
-		names.get_child(0).custom_minimum_size.x = 138
-		side.add_child(Kit.sized(Kit.row([Kit.icon(Crest.tex_of(n), 46), names], 10), 196, 56))
+		names.get_child(0).custom_minimum_size.x = 150
+		side.add_child(Kit.sized(Kit.row([Kit.icon(Crest.tex_of(n), 46), names], 10), 208, 56))
+	var list := []
 	for q in (ALONE if n.is_empty() else PAGES):
-		var on: bool = q[0] == page
-		var t: String = q[2]
 		var many := 0
 		if q[0] == "people" and can("invite"): many = n.get("asks", {}).size()
 		if q[0] == "join": many = c.nations.values().filter(func(o): return o.get("invited", {}).has(c.my_id)).size()
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_ALL
-		b.custom_minimum_size = Vector2(196, 38)
-		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Color(Kit.CARD, 0.05), 5, 6, Kit.ACCENT if on else Color.TRANSPARENT))
-		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
-		b.add_theme_stylebox_override("focus", Kit.box(Color.TRANSPARENT, 5, 6, Kit.GLOW))
-		var r: HBoxContainer = c.ui.full(Kit.row([Kit.icon(Glyph.tex(q[1]), 18), Kit.label(t, 15)], 10))
-		r.offset_left = 10
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if many > 0:
-			r.add_child(Kit.space())
-			r.add_child(Kit.label("%d  " % many, 15, Kit.WARM))
-		for k in r.get_children(): k.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(r)
-		b.pressed.connect(func(): go(q[0]))
-		side.add_child(b)
+		list.append([q[0], q[2], Glyph.tex(q[1]), many])
+	side.add_child(Kit.rail(list, page, go, 208))
+	Kit.turn(side, list.map(func(q): return q[0]), page, go)
 
 # ------------------------------------------------------------------ small pieces
 func _head(t: String, more := "") -> Control:
@@ -597,7 +583,7 @@ func _page_forts(v: VBoxContainer) -> void:
 		if won.get_child_count(): list.add_child(Kit.row([Kit.label("Won crests on your banner:", 13, Kit.DIM), won], 10))
 	elif not n.is_empty(): list.add_child(_line([Kit.icon(Glyph.tex("flag"), 26), _twins("Your nation has no fortress yet", "Make a War Banner at a crafting table and raise it on your nation's land.")]))
 	list.add_child(_part("To storm"))
-	list.add_child(_line([Kit.icon(Crest.tex(Fort.KEEP_CREST.shape, Fort.KEEP_CREST.a, Fort.KEEP_CREST.b), 38), _twins(Fort.KEEP, "Belongs to nobody. Alone or together against its guards, or in two teams."), Kit.space(), Kit.button("Play", func(): ask.call(["keep"]), true)]))
+	list.add_child(_line([Kit.icon(Crest.tex(Fort.KEEP_CREST.shape, Fort.KEEP_CREST.a, Fort.KEEP_CREST.b), 38), _twins(Fort.KEEP, "Belongs to nobody. Alone or together against its guards, or in two teams."), Kit.space(), Kit.button("Show me the way", func(): c.part("games").lead(Games.door("fort")), true)]))
 	var all: Array = c.nations.values().filter(func(o): return o.has("fort") and o.id != n.get("id", ""))
 	all.sort_custom(func(a, b): return Fort.worth(a.get("war", {})) > Fort.worth(b.get("war", {})))
 	for o in all:

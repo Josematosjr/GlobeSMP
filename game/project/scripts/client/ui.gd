@@ -45,18 +45,13 @@ var refresh: Callable
 var console_text := ""
 var console_hist: Array = []
 var hist_i := 0
-var search := ""
-var only_can := false
-var picked := "" ## recipe shown in detail
-var _kin_at := 0 ## how far its colours were scrolled
 var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
 var _painting := false
-var bag_tab := "craft"
-var cooking := false ## the list shows only what is made at a stove
 var hold_name := 0.0
 var ground := Kit.BG ## of the panels of the HUD, with a hint of the land, see tint()
 var edge := Kit.LINE
 
+var bag: BagScreen
 var more := {} ## screens of the parts, see ClientPart.screens()
 
 func setup(client) -> void:
@@ -481,12 +476,11 @@ func open(n: String) -> void:
 	name_ = n
 	carry = {}
 	refresh = Callable()
-	if n == "bag": bag_tab = "all" if c.stats.get("mode") == "creative" else "craft"
-	var maker := {"bag": _bag, "map": _map, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n, more.get(n, {}).get("draw", Callable())) as Callable
+	var maker := {"bag": _bag, "cook": _bag, "map": _map, "exchange": _exchange, "chat": _chat, "console": _console, "pause": _pause, "settings": _settings, "players": _players, "help": _help}.get(n, more.get(n, {}).get("draw", Callable())) as Callable
 	screen = full(Control.new())
 	if n != "chat":
 		var dim: ColorRect = full(ColorRect.new())
-		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "settings" or n == "games" and c.part("games").view and c.part("games").view.bare() else 0.45) # settings show what they change
+		dim.color = Color(0.01, 0.015, 0.03, 0.0 if n == "games" and c.part("games").view and c.part("games").view.bare() else 0.12 if n in ["pause", "settings"] else 0.72 if framed() else 0.5) # settings show what they change
 		dim.mouse_filter = Control.MOUSE_FILTER_PASS
 		screen.mouse_filter = Control.MOUSE_FILTER_STOP
 		screen.add_child(dim)
@@ -499,7 +493,6 @@ func open(n: String) -> void:
 	c.mouse_free(true)
 
 func close(back := true) -> void:
-	cooking = false
 	if screen:
 		screen.queue_free()
 		screen = null
@@ -509,6 +502,7 @@ func close(back := true) -> void:
 		box = {}
 	if name_ == "console" and back: Net.act("console", [false])
 	name_ = ""
+	bag = null
 	carry = {}
 	refresh = Callable()
 	if back: c.mouse_free(false)
@@ -517,33 +511,97 @@ func toggle(n: String) -> void:
 	if name_ == n: close()
 	elif name_ == "": open(n)
 
-const TABS := [["bag", "bag", "Inventory", "E"], ["map", "map", "Map", "M"], ["nation", "flag", "Nation", "N"], ["players", "people", "Players", "Tab"], ["pause", "gear", "Menu", "Esc"]]
+## The screens one goes between, in this order. A part's screen with a "tab" of the same name fills the place it has here.
+const TABS := [["bag", "bag", "Inventory", "E"], ["map", "map", "Map", "M"], ["quests", "quest", "Quests", "O"], ["work", "taxi", "Taxi", "Y"], ["nation", "flag", "Nation", "N"], ["players", "people", "Players", "Tab"], ["pause", "gear", "Menu", "Esc"]]
+const UNDER := {"cook": "bag", "settings": "pause", "help": "pause", "console": "pause"} ## screens that belong to a tab. Parts say it with "under" in screens().
+const PAGE := Vector2(1200, 588) ## every screen with tabs has this size and stands at the same place
+const STRIP := 58.0 ## how high the tabs are
+
+## The tab a screen belongs to, "" when it stands alone, such as a shop or a chest.
+func tab_of(n: String) -> String:
+	if box_key != "": return ""
+	if n in ["bag", "map", "nation", "players", "pause"]: return n
+	if more.has(n): return n if more[n].has("tab") else more[n].get("under", "")
+	return UNDER.get(n, "")
+## Do the tabs stand at the top now? Then the screen covers nearly everything and nothing else is shown.
+func framed() -> bool: return screen != null and tab_of(name_) != "" and not (name_ == "games" and c.part("games").view != null) or name_ != "" and screen == null and tab_of(name_) != ""
+
+## Shows a panel: below the tabs, as large as all of them, or in the middle of the screen where there are no tabs.
 func center(p: Control) -> void:
-	var cc: CenterContainer = full(CenterContainer.new())
-	if (name_ in ["bag", "map", "nation", "players"] or more.get(name_, {}).has("tab")) and box_key == "":
-		cc.add_child(Kit.col([_tabs(), p], 10))
-	else: cc.add_child(p)
-	screen.add_child(cc)
+	var m: MarginContainer = full(MarginContainer.new())
+	var cc: CenterContainer = CenterContainer.new()
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(cc)
+	if tab_of(name_) != "":
+		p.custom_minimum_size = p.get_meta("page", PAGE)
+		m.add_theme_constant_override("margin_top", int(STRIP) + 10)
+		m.add_theme_constant_override("margin_bottom", 56)
+		cc.add_child(p)
+		screen.add_child(_strip()) # before the page: the shoulders turn what comes first
+		screen.add_child(m)
+	else:
+		if Controls.pad: m.add_theme_constant_override("margin_bottom", 40)
+		cc.add_child(p)
+		screen.add_child(m)
+
+func _strip() -> Control:
+	var back := PanelContainer.new()
+	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	back.custom_minimum_size.y = STRIP
+	var look := Kit.box(Color(0.028, 0.045, 0.105, 0.97), 0, 0)
+	look.set_corner_radius_all(0)
+	look.border_width_bottom = 1
+	look.border_color = Kit.LINE
+	back.add_theme_stylebox_override("panel", look)
+	var money := Kit.label(Kit.money(int(c.stats.get("credits", 0))), 16, Kit.WARM)
+	money.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	money.name = "money"
+	strip_money = money
+	var line := Kit.sized(Kit.row([_tabs(), Kit.space(), money, _esc()], 16), PAGE.x)
+	var cc := CenterContainer.new()
+	cc.add_child(line)
+	back.add_child(cc)
+	return back
+var strip_money: Label
 
 func _tabs() -> HBoxContainer:
-	var bar := Kit.row([], 4)
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	var tabs := TABS.duplicate()
-	for n in more: if more[n].has("tab"): tabs.insert(tabs.size() - 1, [n] + more[n].tab)
+	var bar := Kit.row([], 2)
+	var mine := tab_of(name_)
+	var tabs := TABS.filter(func(t): return t[0] in ["bag", "map", "nation", "players", "pause"] or more.has(t[0])).map(func(t): return t.duplicate())
+	for t in tabs: if more.get(t[0], {}).has("tab"): t[1] = more[t[0]].tab[0]
+	var side := func(b: String) -> KeyText:
+		var k := KeyText.make("[pad:%s]" % b, 17)
+		k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		return k
+	bar.add_child(side.call("lb"))
 	for t in tabs:
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(150 if tabs.size() < 7 else 132, 44)
-		var on: bool = t[0] == name_
-		b.add_theme_stylebox_override("normal", Kit.box(Color(0.12, 0.36, 0.78, 0.9) if on else Kit.BG, 5, 6, Kit.ACCENT if on else Kit.LINE))
-		b.add_theme_stylebox_override("hover", Kit.box(Color(0.1, 0.2, 0.42, 0.95), 5, 6, Kit.GLOW))
-		var r: HBoxContainer = full(Kit.row([Kit.icon(Glyph.tex(t[1]), 20), Kit.label(t[2], 14)] + ([KeyText.make("[kb:%s]" % t[3], 11)] if t[3] else []), 8))
+		var on: bool = t[0] == mine
+		var l := Kit.label(t[2], 15, Color.WHITE if on else Kit.DIM)
+		if on: l.add_theme_font_override("font", Kit.bold())
+		var pic := Kit.icon(Glyph.tex(t[1]), 22)
+		if not on: pic.modulate.a = 0.7
+		var r := Kit.row([pic, l, KeyText.make("[kb:%s]" % t[3], 10)], 8)
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		for k in r.get_children(): k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.add_child(r)
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		Kit.quiet(r)
+		b.add_child(full(r))
+		b.custom_minimum_size = Vector2(r.get_combined_minimum_size().x + 26, STRIP - 2)
+		b.set_meta("says", t[2])
+		var look := Kit.box(Color(Kit.ACCENT, 0.16) if on else Color.TRANSPARENT, 0, 6)
+		look.set_corner_radius_all(0)
+		if on:
+			look.border_width_bottom = 3
+			look.border_color = Kit.GLOW
+		var over := Kit.box(Color(Kit.ACCENT, 0.22), 0, 6)
+		over.set_corner_radius_all(0)
+		b.add_theme_stylebox_override("normal", look)
+		for k in ["hover", "pressed"]: b.add_theme_stylebox_override(k, over if not on else look)
 		b.pressed.connect(func(): if name_ != t[0]: open(t[0]))
 		bar.add_child(b)
-	bar.set_meta("turn", func(by: int): open(tabs[posmod(tabs.map(func(t): return t[0]).find(name_) + by, tabs.size())][0]))
+	bar.add_child(side.call("rb"))
+	bar.set_meta("turn", func(by: int): open(tabs[posmod(tabs.map(func(t): return t[0]).find(mine) + by, tabs.size())][0]))
 	return bar
 
 ## The button that closes a screen.
@@ -551,6 +609,7 @@ func _esc() -> Button:
 	var x := Button.new()
 	x.focus_mode = Control.FOCUS_NONE
 	x.custom_minimum_size = Vector2(58, 34)
+	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var k: KeyText = full(KeyText.make("[key:Esc]", 12))
 	k.align = HORIZONTAL_ALIGNMENT_CENTER
 	k.offset_top = 6
@@ -560,10 +619,12 @@ func _esc() -> Button:
 	x.pressed.connect(func(): close())
 	return x
 
+## The first line of a screen. Below the tabs, which have the way out already, only what a page adds to its name.
 func title(t: String, extra: Array = []) -> HBoxContainer:
-	return Kit.row([Kit.head(t, 19), Kit.space()] + extra + [_esc()], 10)
+	return Kit.row([Kit.head(t, 19), Kit.space()] + extra + ([] if tab_of(name_) != "" else [_esc()]), 10)
 
-func inv_changed() -> void: if refresh.is_valid(): refresh.call()
+func inv_changed() -> void:
+	if refresh.is_valid(): refresh.call()
 
 # ------------------------------------------------------------------ items
 func slot_item(i: int):
@@ -575,7 +636,8 @@ func slot_click(i: int, right: bool, shift: bool) -> void:
 	var s = slot_item(i)
 	if carry.is_empty():
 		if s == null: return
-		if shift: Net.act("quick", [i])
+		if shift and i < Game.EQUIP and bag and bag.takes_back(): Net.act("put_back", [i, s[1]])
+		elif shift: Net.act("quick", [i])
 		else: carry = {"from": i, "count": (s[1] + 1) / 2 if right else s[1]}
 	else:
 		var src = slot_item(carry.from)
@@ -595,6 +657,7 @@ func slot_release(at: Vector2) -> void:
 		if q is Slot and q.is_visible_in_tree() and q.get_global_rect().has_point(at):
 			if q.index != carry.from: slot_click(q.index, false, false)
 			return
+	if bag and bag.takes_back() and bag.back_.get_global_rect().has_point(at): return bag.put_back()
 	for q in screen.find_children("*", "PanelContainer", true, false): if q.get_global_rect().has_point(at): return
 	let_fall(false)
 
@@ -610,11 +673,10 @@ func open_box(k: String, b: Dictionary, now: bool) -> void:
 	if not now: b.merge(box) # what doesn't change is only sent once
 	box = b
 	if now:
-		open("bag")
+		if name_ != "": close(false)
 		box_key = k
 		box = b
-		Kit.clear(screen)
-		_bag()
+		open("bag")
 	elif k == box_key and refresh.is_valid(): refresh.call()
 
 ## The block whose inside is shown.
@@ -634,101 +696,11 @@ func grid(from: int, n: int, cols: int, all: Array) -> GridContainer:
 	return g
 
 func _bag() -> void:
-	var slots := []
-	var equip := Kit.col([], 5)
-	for q in [["space_helmet", 36], ["space_suit", 37], ["oxygen_tank", 38], ["iron_shield", 39]]:
-		var s := Slot.new(self, q[1])
-		s.ghost = q[0]
-		slots.append(s)
-		equip.add_child(s)
-	equip.alignment = BoxContainer.ALIGNMENT_CENTER
-	var money := Kit.label("", 17, Kit.WARM)
-	var body := _portrait()
-	var side := Kit.col([Kit.head(c.my_name, 15), money, _with_badge(c.my_nation(), Kit.label(c.my_nation().get("name", "No nation"), 13, Kit.DIM))], 6)
-	Kit.grow(side)
-	var belt := grid(0, 9, 9, slots)
-	belt.set_meta("first", true)
-	var left := Kit.col([Kit.row([equip, body, side], 14), grid(9, 27, 9, slots), Kit.sized(Control.new(), 0, 2), belt], 9)
-	# a controller has them in the line at the bottom of the screen
-	left.add_child(Kit.keys("<<[key:Shift][key:LMB] Send across   [key:RMB] Take half, put one||>>", 12, Kit.DIM))
-	left.add_child(Kit.keys("<<[key:Q] or a click beside the window drops it on the ground||>>", 12, Kit.DIM))
-	var lp := Kit.panel(16)
-	lp.add_child(left)
-	var rp := Kit.panel()
-	var right: Control
-	var redraw_right := Callable()
-	if box_key != "":
-		var t: String = {"me": "Private Chest", "friends": "Friends Chest", "nation": "Nation Chest", "key": "Key Chest"}[box.lock] if box.has("lock") else {"chest": "Chest", "furnace": "Stove" if Data.base(maxi(0, _box_block())) == "stove" else "Furnace", "ship": "Hold"}.get(box.type, "")
-		if box.type == "furnace":
-			var prog := Control.new()
-			prog.custom_minimum_size = Vector2(90, 40)
-			prog.draw.connect(func():
-				var k: float = box.get("prog", 0.0)
-				prog.draw_style_box(Kit.box(Kit.CARD_HI, 4), Rect2(6, 16, 78, 8))
-				if k > 0: prog.draw_style_box(Kit.box(Kit.WARM, 4), Rect2(6, 16, maxf(8, 78 * k), 8)))
-			var g := grid(100, 3, 3, slots)
-			var kids := g.get_children()
-			for k in kids: g.remove_child(k)
-			kids[0].ghost = "raw_iron"
-			kids[1].ghost = "coal"
-			var burn := Kit.label("", 13, Kit.DIM)
-			right = Kit.col([title(t), Kit.row([Kit.col([kids[0], Kit.label("Item", 12, Kit.DIM), kids[1], Kit.label("Fuel", 12, Kit.DIM)], 3), prog, kids[2]], 10), burn, Kit.label("Keeps working while you do other things.", 13, Kit.DIM, true)], 14)
-			if c.view.body >= 0 and Data.base(maxi(0, _box_block())) == "stove":
-				right.add_child(Kit.button("Cook a meal", func():
-					close()
-					cooking = true
-					open("bag"), true))
-			redraw_right = func():
-				prog.queue_redraw()
-				burn.text = "Heat left for %d items" % int(ceil(box.get("burn", 0.0)))
-		elif box.type == "loot":
-			var g := grid(100, box.slots.size(), 3, slots)
-			var all := Kit.button("Take all", func():
-				for i in box.slots.size(): if box.slots[i] != null: Net.act("quick", [100 + i]), true)
-			var note := Kit.label("", 13, Kit.DIM, true)
-			right = Kit.col([title(box.get("name", "Loot")), Kit.label(box.get("place", ""), 14, Kit.WARM), Kit.row([Kit.space(), g, Kit.space()]), all, note], 12)
-			right.custom_minimum_size.x = 270
-			redraw_right = func():
-				var more: bool = box.slots.any(func(q): return q != null)
-				all.disabled = not more
-				note.text = "Only you see this loot. Everyone finds their own. What you leave stays here for you." if more else "You emptied this chest. Other players still find their own loot in it."
-		else:
-			var g := grid(100, box.slots.size(), 9, slots)
-			right = Kit.col([title(t), Kit.scroll(g, 520, minf(420, ceil(box.slots.size() / 9.0) * 57 + 4))], 12)
-			if box.has("lock"): # whose it is, see access.gd
-				var says := Kit.row([Kit.icon(Glyph.tex({"me": "lock", "friends": "people", "nation": "flag", "key": "key"}[box.lock]), 18), Kit.grow(Kit.label({"me": "Only you can open it.", "friends": "You and your friends can open it."}.get(box.lock if box.owner == c.my_id else "", Access.lock_says(box)), 14, Kit.DIM, true))], 8)
-				if box.lock == "key": says.add_child(Kit.button("Cut another key", func(): Net.act("home_key", [])))
-				right.add_child(says)
-	else:
-		var list := Kit.col([], 5)
-		var detail := PanelContainer.new()
-		detail.add_theme_stylebox_override("panel", Kit.box(Color(0.02, 0.035, 0.09, 0.6), 4, 12, Color(Kit.LINE, 0.5)))
-		detail.custom_minimum_size = Vector2(500, 146)
-		var find := Kit.field("Search", search, 170)
-		var can := CheckButton.new()
-		can.text = "Can make now"
-		can.focus_mode = Control.FOCUS_NONE
-		can.button_pressed = only_can
-		var area := Kit.scroll(list, 500, 236)
-		var fill := func():
-			var all_: bool = bag_tab == "all" and c.stats.get("mode") == "creative"
-			detail.visible = not all_
-			area.custom_minimum_size.y = 392 if all_ else 236
-			if bag_tab == "all" and c.stats.get("mode") == "creative": _fill_creative(list)
-			else: _fill_recipes(list, detail)
-		var tabs := []
-		if c.stats.get("mode") == "creative": tabs = [Kit.button("Recipes", func(): bag_tab = "craft"; fill.call()), Kit.button("All items", func(): bag_tab = "all"; fill.call())]
-		can.toggled.connect(func(v): only_can = v; fill.call())
-		find.text_changed.connect(func(t): search = t; fill.call())
-		right = Kit.col([title("Cooking" if cooking else "Crafting", tabs), Kit.row([find, Kit.space(), can]), area, detail], 10)
-		redraw_right = fill
-	rp.add_child(right)
-	center(Kit.row([lp, rp], 14))
-	refresh = func():
-		for s in slots: s.queue_redraw()
-		money.text = Kit.money(int(c.stats.get("credits", 0)))
-		if redraw_right.is_valid(): redraw_right.call()
-	refresh.call()
+	bag = BagScreen.new(self)
+	bag.open(name_ == "cook")
+func cook() -> void:
+	close()
+	open("cook")
 
 func near_bench(block := "crafting_table") -> bool:
 	return c.creative() or (c.view.body >= 0 and Game.station(c.player.world(), c.player.pos(), block) != null)
@@ -747,7 +719,7 @@ func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
 	var a := Avatar.new()
 	sv.add_child(a)
 	a.set_skin(c.ents.skin_of(card.peer) if card else c.player.avatar.picture())
-	var id := func(i: int) -> String: return card[["head", "body", "back"][i - 36]] if card else c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
+	var id := func(i: int) -> String: return str(card.get(["head", "body", "back", "off"][i - 36], "")) if card else c.inv[i][0] if c.inv.size() > i and c.inv[i] else ""
 	var worn := [""]
 	var cam := Camera3D.new()
 	cam.fov = 28
@@ -780,113 +752,6 @@ func _portrait(card := {}) -> Control: ## card: somebody else, see Ents.who()
 	sv.add_child(t)
 	return vp
 
-func _fill_recipes(list: VBoxContainer, detail: PanelContainer) -> void:
-	Kit.clear(list)
-	Kit.clear(detail)
-	var bench := near_bench()
-	var stove := near_bench("stove")
-	var rows := []
-	for r in Data.recipes:
-		var nm := Data.item_name(r.out.item)
-		if search != "" and not nm.to_lower().contains(search.to_lower()): continue
-		if r.station == "furnace" and search == "": continue
-		if cooking and not Data.item(r.out.item).has("serving"): continue
-		var have := Game.has_all(c.inv, r)
-		var ok: bool = have and (r.station == "hand" or (r.station == "crafting_table" and bench) or (r.station == "stove" and stove))
-		if only_can and not have: continue
-		rows.append([0 if ok else (1 if have else 2), r, nm, ok])
-	rows.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[2] < b[2])
-	# things that only differ in colour or material share one button, which shows the one that can be made first
-	var kinds := {}
-	for q in rows:
-		var f := ItemInfo.family(q[1].out.item)
-		if not kinds.has(f): kinds[f] = []
-		kinds[f].append(q)
-	if rows.is_empty():
-		list.add_child(Kit.label("Nothing to make yet. Gather some wood first." if search == "" else "Nothing by that name.", 14, Kit.DIM, true))
-		return
-	var chosen: Array = rows[0]
-	for q in rows: if q[1].id == picked: chosen = q
-	var g := GridContainer.new()
-	g.columns = 9
-	g.add_theme_constant_override("h_separation", 4)
-	g.add_theme_constant_override("v_separation", 4)
-	var kin: Array = kinds[ItemInfo.family(chosen[1].out.item)]
-	for f in kinds:
-		var q: Array = chosen if kinds[f] == kin else kinds[f][0]
-		var r: Dictionary = q[1]
-		var b := _item_button(r.out.item, 50)
-		if kinds[f].size() > 1:
-			var many := Kit.label(str(kinds[f].size()), 11, Kit.TEXT)
-			many.add_theme_constant_override("outline_size", 5)
-			many.add_theme_color_override("font_outline_color", Color(0.02, 0.035, 0.09))
-			many.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(many)
-			many.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 3)
-		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.38)
-		if q[1].id == chosen[1].id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 6, Kit.GLOW))
-		b.pressed.connect(func():
-			if picked == r.id and q[3]: _make(r, 10 if Controls.down(KEY_SHIFT) > 0 else 1)
-			else:
-				picked = r.id
-				_fill_recipes(list, detail))
-		g.add_child(b)
-	list.add_child(g)
-	var area: Control = list.get_parent()
-	area.custom_minimum_size.y = 236.0 if kin.size() < 2 else (196.0 if kin.size() < 16 else 162.0)
-	var r: Dictionary = chosen[1]
-	var parts := Kit.row([], 8)
-	for i in r["in"]:
-		var sample: String = i.item if not i.item.begins_with("#") else Data.groups[i.item][0]
-		var n := Game.count_of(c.inv, i.item)
-		var box_ := PanelContainer.new()
-		box_.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 5, Color(Kit.LINE, 0.5) if n >= int(i.count) else Color(Kit.BAD, 0.7)))
-		box_.add_child(Kit.row([Kit.icon(Tex.icon(sample), 30), Kit.label("%d/%d" % [n, int(i.count)], 13, Kit.TEXT if n >= int(i.count) else Kit.BAD)], 4))
-		if i.item.begins_with("#"): box_.tooltip_text = Data.item_name(i.item)
-		else: box_.set_meta("item", i.item)
-		parts.add_child(box_)
-	var where: String = {"hand": "", "crafting_table": "" if bench else "Needs a workbench close by", "stove": "" if stove else "Needs a stove close by", "furnace": "Made in a furnace"}[r.station]
-	var one := Kit.button("Make", func(): _make(r, 1), true)
-	var ten := Kit.button("x10", func(): _make(r, 10))
-	one.disabled = not chosen[3]
-	ten.disabled = not chosen[3]
-	if r.station == "stove": # one dish at a time, see part_meals.gd
-		one.text = "Cook"
-		ten.visible = false
-	var note: Control = Kit.label(where, 13, Kit.WARM) if where else ItemInfo.row(r.out.item, 12, Kit.DIM)
-	if where == "" and note.get_child_count() == 0: note = Kit.label(ItemInfo.about(r.out.item), 13, Kit.DIM, true)
-	var about := Kit.row([Kit.icon(Tex.icon(r.out.item), 64), Kit.grow(Kit.col([Kit.head(chosen[2] + (" x%d" % int(r.out.count) if int(r.out.count) > 1 else ""), 14), note, Kit.space(), Kit.row([parts, Kit.space(), ten, one], 8)], 4))], 14)
-	if kin.size() < 2:
-		detail.add_child(about)
-		return
-	var flow := HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 3)
-	flow.add_theme_constant_override("v_separation", 3)
-	var by_name := kin.duplicate()
-	by_name.sort_custom(func(a, b): return a[2] < b[2]) # they keep their places when one is picked or runs out
-	var later := _unpainted
-	_unpainted = [] # these come first, they are what the player looks at
-	for q in by_name:
-		var b := _item_button(q[1].out.item, 30)
-		b.modulate.a = 1.0 if q[0] == 0 else (0.75 if q[0] == 1 else 0.45)
-		if q[1].id == r.id: b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 3, Kit.GLOW))
-		b.pressed.connect(func():
-			picked = q[1].id
-			_kin_at = (flow.get_parent() as ScrollContainer).scroll_vertical if flow.get_parent() is ScrollContainer else 0
-			_fill_recipes(list, detail))
-		flow.add_child(b)
-	_unpainted.append_array(later)
-	var some := Kit.scroll(flow, 476, 30.0 if kin.size() < 15 else 64.0)
-	detail.add_child(Kit.col([some, about], 10))
-	if _kin_at > 0: some.set_deferred.call_deferred("scroll_vertical", _kin_at)
-	_kin_at = 0
-
-func _make(r: Dictionary, n: int) -> void:
-	Net.act("craft", [r.id, n])
-	c.sfx.play("place", -6, 1.3)
-	if r.station == "stove": close() # the pot is on the stove, watch it
-
 ## Pictures of a long list are drawn a few in each frame, from the top, so opening the bag never stalls.
 func _paint() -> void:
 	_painting = true
@@ -895,10 +760,16 @@ func _paint() -> void:
 		var t := Time.get_ticks_usec()
 		while _unpainted.size() and Time.get_ticks_usec() - t < 4000:
 			var q: Array = _unpainted[0]
-			if is_instance_valid(q[0]): q[0].icon = Tex.icon(q[1])
+			if is_instance_valid(q[0]):
+				if q[0] is Button: q[0].icon = Tex.icon(q[1])
+				else: q[0].texture = Tex.icon(q[1])
 			_unpainted.pop_front()
 		if _unpainted.size(): await get_tree().process_frame
 	_painting = false
+
+func paint_later(on: Control, id: String) -> void:
+	_unpainted.append([on, id])
+	if not _painting: _paint()
 
 func _item_button(id: String, side: float) -> Button:
 	var b := Button.new()
@@ -906,9 +777,7 @@ func _item_button(id: String, side: float) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(side, side)
 	if Tex.icons.has(id): b.icon = Tex.icon(id)
-	else:
-		_unpainted.append([b, id])
-		if not _painting: _paint()
+	else: paint_later(b, id)
 	b.expand_icon = true
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	b.add_theme_stylebox_override("normal", Kit.box(Color(0.02, 0.035, 0.09, 0.6), 4, 6, Color(Kit.LINE, 0.5)))
@@ -916,32 +785,12 @@ func _item_button(id: String, side: float) -> Button:
 	b.add_theme_stylebox_override("pressed", Kit.box(Kit.CARD_HI, 4, 6, Kit.GLOW))
 	return b
 
-func _fill_creative(list: VBoxContainer) -> void:
-	Kit.clear(list)
-	var g := GridContainer.new()
-	g.columns = 9
-	g.add_theme_constant_override("h_separation", 4)
-	g.add_theme_constant_override("v_separation", 4)
-	var game: GameView = c.part("games").view
-	for id in Data.items:
-		if game and not game.offers(id): continue
-		if search != "" and not (Data.item_name(id).to_lower().contains(search.to_lower()) or id.contains(search)): continue
-		var b := _item_button(id, 50)
-		b.pressed.connect(func(): Net.act("take_creative", [id, 1 if Controls.down(KEY_CTRL) > 0 else mini(99, int(Data.item(id).stack))]))
-		g.add_child(b)
-	list.add_child(g)
-
 # ------------------------------------------------------------------ map
 func _map() -> void:
 	var m := MapView.new()
 	screen.add_child(m)
 	m.setup(c)
-	var bar := _tabs()
-	screen.add_child(bar)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bar.position.y = 14
-	put(_esc(), screen, Control.PRESET_TOP_RIGHT, Vector2(-18, 18))
+	screen.add_child(_strip())
 	root.move_child(tip_label, -1)
 
 # ------------------------------------------------------------------ the Exchange
@@ -995,7 +844,7 @@ func _chat() -> void:
 func _console() -> void:
 	Net.act("console", [true])
 	var log_ := RichTextLabel.new()
-	log_.custom_minimum_size = Vector2(980, 420)
+	log_.custom_minimum_size = Vector2(900, 200)
 	log_.scroll_following = true
 	log_.add_theme_font_size_override("normal_font_size", 13)
 	log_.add_theme_stylebox_override("normal", Kit.box(Color(0, 0, 0, 0.35), 8, 10))
@@ -1021,10 +870,8 @@ func _console() -> void:
 		var b := Kit.button(q[0], func(): Net.act("command", [q[1]]))
 		b.add_theme_font_size_override("font_size", 14)
 		quick.add_child(b)
-	quick.custom_minimum_size.x = 980
-	var p := Kit.panel()
-	p.add_child(Kit.col([title("Server console"), quick, log_, e], 10))
-	center(p)
+	quick.custom_minimum_size.x = 900
+	_menu("console", Kit.col([quick, Kit.grow(log_, true), e], 10))
 	e.grab_focus()
 	refresh = func(): log_.text = console_text
 
@@ -1032,43 +879,10 @@ func console_line(t: String) -> void:
 	console_text = (console_text + t + "\n").right(24000)
 	if name_ == "console": refresh.call()
 
-func _players() -> void:
-	var p := Kit.panel()
-	var body := Kit.col([], 7)
-	body.custom_minimum_size.x = 760
-	p.add_child(body)
-	center(p)
-	refresh = func():
-		Kit.clear(body)
-		body.add_child(title("Players"))
-		var how := {}
-		for f in c.friends: how[f[0]] = f
-		body.add_child(_person(c.my_name, "you", Kit.ACCENT, [Kit.button("Profile", func(): c.part("plate").show_of(""))], {}, c.my_nation()))
-		var online := {}
-		for q in c.ents.people.values():
-			if not q.has("card"): continue
-			var id: String = q.card.id
-			online[id] = true
-			var state: String = how.get(id, ["", "", ""])[2]
-			var m: Dictionary = c.mates.get(q.card.peer, {})
-			var where := "online"
-			if not m.is_empty():
-				where = c.mate_where(m)
-			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _taxi_to(id, q.card.name, m) + [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card, c.nations.get(q.card.get("nation", ""), {})))
-		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
-		body.add_child(Kit.label("Players can fight each other everywhere, except on claimed land and in the station.", 13, Kit.DIM, true))
-		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet and in space.", 13, Kit.DIM, true))
-	refresh.call()
+func _players() -> void: PlayersScreen.new(c).open()
 
 ## The emblem of a nation in front of something, or only that for people without one.
 func _with_badge(n: Dictionary, l: Control, side := 20) -> Control: return l if n.is_empty() else Kit.row([Kit.icon(Crest.tex_of(n), side), l], 7)
-
-func _person(who: String, where: String, col: Color, buttons: Array, card := {}, n := {}) -> Control:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 8, Color(Kit.LINE, 0.4)))
-	var fame: Array = card.get("rep", [])
-	p.add_child(Kit.row([Kit.icon(Crest.tex_of(n) if not n.is_empty() else Glyph.tex(Repute.paths[fame[0]].icon if fame else "people"), 20), Kit.label(who, 16, col)] + ([Kit.label(card.title[0], 13, Color(card.title[1]))] if card.has("title") else [Kit.label(Repute.title(fame[0], fame[1]), 13, Color(Repute.paths[fame[0]].color))] if fame else []) + [Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
-	return p
 
 ## A taxi to a friend, if they are somewhere it can land.
 func _taxi_to(id: String, who: String, m: Dictionary) -> Array:
@@ -1083,43 +897,57 @@ func _friend_buttons(id: String, state: String) -> Array:
 		"wants": return [Kit.label("Wants to be friends", 13, Kit.WARM), Kit.button("Accept", func(): Net.act("friend", [id, true]), true), Kit.button("No", func(): Net.act("friend", [id, false]))]
 	return [Kit.button("Add friend", func(): Net.act("friend", [id, true]))]
 
-# ------------------------------------------------------------------ pause and settings
-func _pause() -> void:
-	var p := Kit.panel(24)
-	var v := Kit.col([Kit.head("Menu", 20), Kit.label("The world keeps going.", 13, Kit.DIM)], 9)
-	for q in [["Continue", func(): close()], ["Settings", func(): open("settings")], ["Controls", func(): open("help")]]: v.add_child(Kit.sized(Kit.button(q[0], q[1], q[0] == "Continue"), 260, 42))
-	if c.role == "admin": v.add_child(Kit.sized(Kit.button("Server console", func(): open("console")), 260, 42))
-	v.add_child(Kit.sized(Kit.button("Leave" if not c.launched else "Leave and close", func(): c.quit_to_menu()), 260, 42))
-	p.add_child(v)
-	center(p)
+# ------------------------------------------------------------------ the menu, settings and help
+## The pages of the menu, at the left edge so the world stays in sight beside them.
+func _menu(on: String, page: Control = null) -> void:
+	var list := [["", "Continue", Glyph.tex("arrow")], ["settings", "Settings", Glyph.tex("gear")], ["help", "Controls", Glyph.tex("games")]]
+	if more.has("games"): list.append(["games", "Games", Glyph.tex("star")])
+	if c.role == "admin": list.append(["console", "Server console", Glyph.tex("tool")])
+	var v := Kit.rail(list, on, func(to: String): if to == "": close() else: open(to), 214)
+	for b in v.get_children(): b.remove_meta("first") # with a controller one starts on the page, if there is one
+	if page == null: v.get_child(0).set_meta("first", true)
+	v.add_child(Kit.space())
+	v.add_child(Kit.label("The world keeps going while this is open.", 13, Kit.DIM, true))
+	v.add_child(Kit.sized(Kit.button("Leave" if not c.launched else "Leave and close", func(): c.quit_to_menu()), 0, 42))
+	var side := Kit.panel(16)
+	side.add_child(v)
+	var r := Kit.row([side], 12)
+	if page:
+		var p := Kit.panel(18)
+		p.add_child(page)
+		r.add_child(p)
+	center(r)
 
+func _pause() -> void: _menu("")
+
+const HELP := {"foot": "On foot", "ship": "In a ship", "drive": "In a vehicle", "menu": "In menus"}
 var help_on := "" ## which page of the controls is open
 ## Everything one can press, straight from the table of the controls, with the keys or buttons of the device in use.
 func _help() -> void:
-	var pages := {"foot": "On foot", "ship": "In a ship", "drive": "In a vehicle", "menu": "In menus"}
 	if help_on == "": help_on = c.controls.last
 	var g := GridContainer.new()
-	g.columns = 6
-	g.add_theme_constant_override("h_separation", 16)
-	g.add_theme_constant_override("v_separation", 8)
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 28)
+	g.add_theme_constant_override("v_separation", 6)
 	for q in Controls.table(help_on, c.role == "admin"):
-		g.add_child(KeyText.make(q[0], 15))
-		g.add_child(Kit.sized(Kit.label(q[1], 14, Kit.DIM), 176))
-	var bar := Kit.row([], 6)
-	for k in pages: bar.add_child(Kit.button(pages[k], func(): help_on = k; open("help"), k == help_on))
-	bar.set_meta("turn", func(by: int): help_on = pages.keys()[posmod(pages.keys().find(help_on) + by, 4)]; open("help"))
-	var p := Kit.panel(24)
-	p.add_child(Kit.col([title("Controls"), bar, Kit.sized(g, 0, 330)], 16))
-	center(p)
+		var k := Kit.sized(HBoxContainer.new(), 150)
+		k.add_child(KeyText.make(q[0], 15))
+		k.alignment = BoxContainer.ALIGNMENT_END
+		var l := Kit.sized(Kit.label(q[1], 14, Kit.TEXT, true), 0) as Label
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var line := Kit.row([k, Kit.grow(l)], 14)
+		line.custom_minimum_size = Vector2(416, 28)
+		g.add_child(line)
+	var bar := Kit.tabs(HELP.keys().map(func(k): return [k, HELP[k]]), help_on, func(k): help_on = k; open("help"))
+	_menu("help", Kit.col([bar, Kit.grow(Kit.scroll(g, 880, 0), true)], 14))
 
-func _settings() -> void:
-	var p := Kit.panel(24)
-	p.add_child(Kit.col([title("Settings"), settings_body()], 12))
-	var side: HBoxContainer = full(HBoxContainer.new()) # to the left, so the world shows every change
-	side.offset_left = 28
-	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	side.add_child(p)
-	screen.add_child(side)
+func _settings() -> void: _menu("settings", settings_body())
 
 func settings_body() -> Control: return SettingsPage.new().setup(c)
+
+func _process(_dt: float) -> void:
+	if bag: bag.step()
+	if screen and is_instance_valid(strip_money) and strip_money.text != Kit.money(int(c.stats.get("credits", 0))): # money came or went
+		strip_money.text = Kit.money(int(c.stats.get("credits", 0)))
+		if name_ == "players": refresh.call()
+	hud.modulate.a = 0.0 if framed() else 1.0 # a page with tabs has the screen for itself

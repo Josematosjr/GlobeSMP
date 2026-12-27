@@ -27,6 +27,13 @@ func start() -> void:
 			s.ships.erase(id)
 			s.mark("ship", id)
 
+	for d in Games.doors(): # where one goes to play
+		var sea: bool = d.get("sea", false)
+		var o := {"id": "game:" + d.id, "kind": "game:" + d.game + (":sea" if sea else ""), "from": name, "b": d.b, "x": float(d.at[0]), "z": float(d.at[2]), "yaw": float(d.yaw), "name": d.name, "hint": "Play " + d.name, "see": 200.0, "reach": 4.6 if sea else 3.8, "solid": 1.0, "sign": [40.4, 3.2, 2.1]}
+		if sea: o.float = true
+		if float(d.at[1]) > 0: o.y = float(d.at[1])
+		s.part("spots").add(o)
+
 func fresh() -> Dictionary: return {} ## kept: what they had, day and earned: rewards of today, best: records
 func acts() -> Dictionary: return {"game": 1}
 
@@ -34,6 +41,29 @@ func acts() -> Dictionary: return {"game": 1}
 func round_of(p: Dictionary) -> Round: return rounds.get(where.get(p.get("id", ""), ""))
 ## Is this player inside a game right now, with lent things? Then nobody may move them, trade with them or fight them.
 func inside(p: Dictionary) -> bool: return p.get("lent", "") != ""
+
+# ------------------------------------------------------------------ one has to go there
+func spot(p: Dictionary, o: Dictionary) -> void: s.send(p, "games", {"k": "door", "id": o.id.trim_prefix("game:")})
+
+## The stand of this game that a player is at, {} when there is none. Races ask for one certain stand.
+func door(p: Dictionary, kind: String, id := "") -> Dictionary:
+	for d in Games.doors():
+		if d.game != kind or d.b != p.b or id != "" and d.id != id: continue
+		var y: float = s.part("spots").things.get("game:" + d.id, {}).get("y", p.pos[1])
+		if Vector3(Space.wrap_dx(Data.planets[p.b], d.at[0] - p.pos[0]), y - p.pos[1], d.at[2] - p.pos[2]).length() < 14.0: return d
+	return {}
+## Is this player where the round is played? Whoever is in it already may do as they like.
+func there(p: Dictionary, r: Round) -> bool:
+	if Games.anywhere or round_of(p) == r: return true
+	if r.game.where == "table": return p.b == r.at.get("b", -9) and Vector2(Space.wrap_dx(Data.planets[p.b], p.pos[0] - r.at.x), p.pos[2] - r.at.z).length() < GameSeats.JOIN + 1.0
+	return not door(p, r.game.id, r.door.get("id", "")).is_empty()
+## Shows a player where a round is played.
+func way(p: Dictionary, r: Round) -> void:
+	var d: Dictionary = r.door
+	if r.game.where == "table": d = {"b": r.at.b, "at": [r.at.x, r.at.y, r.at.z], "where": Data.planets[r.at.b].name}
+	elif d.is_empty(): for q in Games.doors(): if q.game == r.game.id: d = q
+	if not d.is_empty(): s.send(p, "games", {"k": "way", "to": {"game": r.game.id, "b": d.b, "at": d.at, "id": d.get("id", ""), "name": title(r), "where": d.where}})
+func title(r: Round) -> String: return r.title() if r.title() != "" else str(r.game.name)
 
 func act(p: Dictionary, _kind: String, a: Array) -> void:
 	var r := round_of(p)
@@ -43,9 +73,20 @@ func act(p: Dictionary, _kind: String, a: Array) -> void:
 				looking[p.peer] = true
 				s.send(p, "games", {"k": "list", "rounds": list(), "best": mine(p).get("best", {})})
 			else: looking.erase(p.peer)
-		"open": if a.size() > 1: open(p, str(a[1]))
-		"join": if a.size() > 1: join(p, rounds.get(str(a[1])))
-		"watch": if a.size() > 1: watch(p, rounds.get(str(a[1])))
+		"open": if a.size() > 1:
+			var d := door(p, str(a[1]))
+			if d.is_empty() and not Games.anywhere: return s.tell(p, "Games are played at their own places. The page Games of the menu shows the way.", "#ffd27a")
+			var made := open(p, str(a[1]), {}, true)
+			if made == null: return
+			made.door = d
+			made.options.merge(d.get("options", {}), true)
+			made.changed = true
+			_invite(p, made)
+		"join", "watch": if a.size() > 1:
+			var to: Round = rounds.get(str(a[1]))
+			if to and not there(p, to): return way(p, to)
+			if a[0] == "join": join(p, to)
+			else: watch(p, to)
 		"leave": leave(p)
 		"sit": if a.size() > 1 and rounds.has(str(a[1])): # somebody stands beside the table
 			var t: Round = rounds[str(a[1])]
@@ -74,7 +115,7 @@ func _lobby(p: Dictionary, r: Round, a: Array) -> void:
 				r.changed = true
 				return
 		"option":
-			if a.size() > 2 and str(a[1]) not in r.fixed() and Games.may(r.game, str(a[1]), a[2]):
+			if a.size() > 2 and str(a[1]) not in r.fixed() and not r.door.get("options", {}).has(str(a[1])) and Games.may(r.game, str(a[1]), a[2]):
 				r.options[str(a[1])] = a[2]
 				if "stake" in r.fixed(): r.stake = 0
 				_unready(r)
@@ -141,10 +182,17 @@ func _invite(p: Dictionary, r: Round) -> void:
 	p.invited = Time.get_ticks_msec()
 	for q in s.players.values():
 		if q.ready and q.started and q != p and q.tut < 0 and not where.has(q.id) and q.veh == "":
-			s.part("news").alert(q, {"id": "game:" + r.id, "title": r.game.name, "text": "%s wants to play. %s" % [p.name, r.game.text], "color": r.game.color, "icon": r.game.get("icon", ""), "seconds": 20, "answers": ["Join", "Not now"], "from": "games"})
+			s.part("news").alert(q, {"id": "game:" + r.id, "title": r.game.name, "text": "%s wants to play. %s" % [p.name, r.game.text] if there(q, r) else "%s is waiting for players. %s." % [p.name, _where(r)], "color": r.game.color, "icon": r.game.get("icon", ""), "seconds": 20, "answers": ["Join" if there(q, r) else "Show me the way", "Not now"], "from": "games"})
+
+func _where(r: Round) -> String:
+	if r.door.has("where"): return r.door.where
+	return "At a table on " + ("Meridian Station" if r.at.b == Station.body() else Data.planets[r.at.b].name) if r.at else r.game.text.trim_suffix(".")
 
 func answered(p: Dictionary, id: String, n: int) -> void:
-	if n == 0 and id.begins_with("game:"): join(p, rounds.get(id.substr(5)), true)
+	if n != 0 or not id.begins_with("game:"): return
+	var r: Round = rounds.get(id.substr(5))
+	if r and not there(p, r): way(p, r)
+	else: join(p, r, true)
 
 func join(p: Dictionary, r: Round, show_it := false) -> void:
 	if r == null:

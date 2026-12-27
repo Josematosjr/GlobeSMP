@@ -73,6 +73,7 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 			if on:
 				var games = s.part("games")
 				if p.tut >= 0: return s.tell(p, "Finish the tutorial first, then the Colosseum is open to you.", "#ffd27a")
+				if not Games.anywhere and games.door(p, "arena").is_empty(): return s.tell(p, "Ranked matches are found at the Colosseum. The page Games of the menu shows the way.", "#ffd27a")
 				if games.round_of(p): return s.tell(p, "You are in a game already.", "#ffd27a")
 				waits.append({"p": p, "since": s.time, "told": false})
 				s.tell(p, "You are on the list. Go on playing, you are taken to the Colosseum when somebody of your strength is there.", "#ffd27a")

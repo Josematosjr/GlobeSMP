@@ -16,7 +16,8 @@ var options := {}
 var stake := 0
 var pot := 0
 var until := 0.0 ## server time at which the countdown or the results end
-var at := {} ## {b, x, y, z} of the table, {} for a game that was opened from the menu
+var at := {} ## {b, x, y, z} of the table, {} for a game without one
+var door := {} ## the stand in the world where it was opened, see Games.doors(). {}: a table, or two were brought together
 var results: Array = []
 var split: Array = [] ## how this round shares the pot, [] as its entry in games.json says
 var chairs: Array = [] ## those one can sit on, for a game at a table. Each seat has its "chair". See game_seats.gd.
@@ -109,5 +110,5 @@ func finish(ranks: Array) -> void: hub.finish(self, ranks)
 
 ## What everybody may know about this game, for the list and the lobby.
 func card() -> Dictionary:
-	return {"id": id, "game": game.id, "title": title(), "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "fixed": fixed(), "most": most(), "until": until, "at": at, "results": results, "split": split if split else game.get("split", [1.0]), "watching": watchers.size(),
+	return {"id": id, "game": game.id, "title": title(), "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "fixed": fixed() + door.get("options", {}).keys(), "door": door.get("id", ""), "most": most(), "until": until, "at": at, "results": results, "split": split if split else game.get("split", [1.0]), "watching": watchers.size(),
 		"seats": seats.map(func(q): return {"id": q.id, "name": q.name, "side": side(seats.find(q)), "bot": q.bot, "ready": q.ready, "state": q.state, "chair": q.get("chair", -1), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})}

@@ -40,7 +40,7 @@ func has(e: Dictionary) -> bool:
 	if e.has("fish"): return c.part("fish").log_.has(e.fish)
 	return int(c.part("photo").guide.get(e.photo, 0)) >= int(e.stars)
 
-func pages() -> Array: return [["museum", "Museum", _page]]
+func pages() -> Array: return [["museum", "Museum", _page, given.size(), Museum.pieces.size()]]
 
 func _page() -> Control:
 	if not Museum.stands.has(stand): stand = Museum.data.stands[0].id
@@ -55,7 +55,7 @@ func _page() -> Control:
 	var t: Dictionary = Museum.stands[stand]
 	var v := Kit.col([Kit.head(t.name, 18)], 7)
 	for e in t.pieces: v.add_child(_piece(t, e, here))
-	return Kit.row([Kit.scroll(left, 290, 500), Kit.scroll(v, 650, 500)], 20)
+	return Kit.row([Kit.scroll(left, 330, 0), Kit.grow(Kit.scroll(v, 0, 0))], 20)
 
 func _piece(t: Dictionary, e: Dictionary, here: bool) -> Control:
 	var there: bool = given.has(e.id)

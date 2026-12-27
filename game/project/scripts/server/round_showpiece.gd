@@ -100,7 +100,7 @@ func _start() -> void:
 # ------------------------------------------------------------------ building
 func allows(p: Dictionary, kind: String, a: Array) -> bool:
 	match kind:
-		"move", "close": return true
+		"move", "close", "put_back": return true
 		"take_creative": return a.size() == 2 and Showground.may(str(a[0]))
 		"drop": # nothing lies around here, it is just gone
 			if a.size() and a[0] is int and a[0] >= 0 and a[0] < Game.INV:

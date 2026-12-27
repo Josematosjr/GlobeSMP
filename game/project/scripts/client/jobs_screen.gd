@@ -28,15 +28,14 @@ func open(client, p, at: String) -> void:
 	var q := Kit.panel(20)
 	body = Kit.col([], 12)
 	body.custom_minimum_size = Vector2(W, H)
-	body.set_meta("turn", _shoulder)
+	if office: body.set_meta("turn", _shoulder)
 	q.add_child(body)
 	c.ui.center(q)
 	fresh()
 
-## The shoulder buttons of a controller: the profession at a counter, the page in the menu.
+## The shoulder buttons of a controller at a counter: the profession.
 func _shoulder(by: int) -> void:
-	if not office: turn("work" if part.page == "ride" else "ride")
-	elif part.shift.is_empty() and part.last.is_empty(): _pick(pick + by)
+	if part.shift.is_empty() and part.last.is_empty(): _pick(pick + by)
 
 func jobs() -> Array: return Jobs.offers(Jobs.office(office)) if office else Jobs.all.values()
 func job() -> Dictionary: return part.job() if not part.shift.is_empty() else jobs()[clampi(pick, 0, jobs().size() - 1)]
@@ -282,20 +281,7 @@ func _build() -> void:
 	stage.add_child(we)
 
 # ------------------------------------------------------------------ the two pages from the tabs
-func _pages() -> void:
-	var row := Kit.row([], 8)
-	if Controls.pad: row.add_child(_cap("", "lb"))
-	for q in [["ride", "1", "Call a taxi", "taxi"], ["work", "2", "Work for Meridian", "trade"]]:
-		var b := Kit.button("%s   %s" % [q[1], q[2]] if not Controls.pad else q[2], turn.bind(q[0]), part.page == q[0])
-		b.icon = Glyph.tex(q[3])
-		b.expand_icon = true
-		b.add_theme_constant_override("icon_max_width", 20)
-		row.add_child(Kit.sized(b, 170 if q[0] == "ride" else 230, 40))
-	if Controls.pad: row.add_child(_cap("", "rb"))
-	var esc: Button = c.ui._esc()
-	esc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for q in [Kit.space(), Kit.label(Kit.money(int(c.stats.get("credits", 0))), 16, Kit.WARM), esc]: row.add_child(q)
-	body.add_child(row)
+func _pages() -> void: body.add_child(Kit.tabs([["ride", "Call a taxi", Glyph.tex("taxi")], ["work", "Work for Meridian", Glyph.tex("trade")]], part.page, turn))
 
 func turn(to: String) -> void:
 	record = false

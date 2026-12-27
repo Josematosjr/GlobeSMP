@@ -323,6 +323,12 @@ func points_at(who: String) -> bool:
 
 ## For lines of a script, which don't know "is": lies this screen over the game? shows("ShopView")
 func shows(kind: String) -> bool: return c.menu != null and c.menu.get_script() != null and c.menu.get_script().get_global_name() == kind
+func money_says() -> Dictionary: return PlayersScreen.answer
+func slot_of(id: String) -> int:
+	for i in c.inv.size(): if c.inv[i] and c.inv[i][0] == id: return i
+	return -1
+func texts() -> String: ## everything that is written on the screen that is open
+	return " | ".join(c.ui.screen.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)) if c.ui.screen else ""
 func writes() -> bool: return get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
 func write_first() -> void: c.menu.find_children("*", "LineEdit", true, false)[0].grab_focus() ## the first field of the screen
 

@@ -59,11 +59,8 @@ func _tabs() -> void:
 	tabs.visible = not does.is_empty()
 	var list := [["", "Buy and sell", ""]] if stand.goods().size() + stand.card().get("buys", []).size() else []
 	for w in does: list.append([w, Trade.data().services[w].name, Trade.data().services[w].get("text", "")])
-	tabs.set_meta("turn", func(by: int): choose(list[posmod(list.map(func(q): return q[0]).find(page) + by, list.size())][0]))
-	for q in list:
-		var b := Kit.button(q[1], func(): choose(q[0]), q[0] == page)
-		b.tooltip_text = q[2]
-		tabs.add_child(b)
+	tabs.add_child(Kit.tabs(list.map(func(q): return [q[0], q[1]]), page, choose))
+	for i in list.size(): tabs.get_child(0).get_child(i + 1).tooltip_text = list[i][2]
 
 func choose(what: String) -> void:
 	c.sfx.play("pop", -10)

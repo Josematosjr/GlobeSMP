@@ -1211,6 +1211,15 @@ func slots_for(p: Dictionary, i: int) -> Array: # [array, index]
 		if not s.is_empty() and j >= 0 and j < s.cargo.size(): return [s.cargo, j]
 	return []
 
+## In creative mode: back into the list of everything, which means it is gone. Lent things have to be handed in where they came from.
+func act_put_back(p: Dictionary, i: int, n: int) -> void:
+	if p.mode != "creative" or i < 0 or i >= Game.EQUIP or n < 1: return
+	var it = p.inv[i]
+	if it == null or Data.item(it[0]).get("bound", false): return
+	p.inv[i] = [it[0], it[1] - n, it[2]] if n < it[1] else null
+	p.inv_dirty = true
+	if i >= Game.INV: recard(p)
+
 func slot_ok(p: Dictionary, i: int, it) -> bool:
 	if it == null: return true
 	if i >= Game.INV and i < Game.EQUIP: return Game.SLOT_OF.get(Data.item(it[0]).get("slot", ""), -1) == i
@@ -1818,7 +1827,7 @@ func on_act(peer: int, kind: String, a: Array) -> void:
 	_on_act(peer, kind, a)
 	Meter.add("> " + kind.left(24) if players.has(peer) and players[peer].ready else "> joining", t)
 
-const NEED := {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "fall": 1, "nation": 1, "station": 1, "friend": 2, "apply": 1} ## how many values a request has at least
+const NEED := {"break": 3, "place": 3, "use": 3, "slot": 1, "move": 3, "quick": 1, "craft": 2, "drop": 1, "hit": 1, "board": 1, "pack": 1, "hold": 1, "fall": 1, "nation": 1, "station": 1, "friend": 2, "apply": 1, "put_back": 2} ## how many values a request has at least
 func _on_act(peer: int, kind: String, a: Array) -> void:
 	var p: Dictionary = players.get(peer, {})
 	if p.is_empty(): return
@@ -1879,6 +1888,7 @@ func _on_act(peer: int, kind: String, a: Array) -> void:
 		"take_creative":
 			if p.mode == "creative" and a.size() == 2 and Data.items.has(str(a[0])): Game.add_to(p.inv, str(a[0]), clampi(int(a[1]), 1, 99))
 			p.inv_dirty = true
+		"put_back": act_put_back(p, int(a[0]), int(a[1]))
 		_: for q in takers(kind): if a.size() >= q[1]: q[0].act(p, kind, a)
 
 func chat(p: Dictionary, text: String) -> void:
