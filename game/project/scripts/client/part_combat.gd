@@ -4,7 +4,7 @@ extends ClientPart
 ## arms.gd. How it looks: fight_moves.gd (people), shots_view.gd (what flies), fight_mark.gd (screen), player_hold.gd (own hand).
 ##
 ## One rule for the buttons: left strikes or shoots. Right holds something up or aims, and what is drawn or thrown flies
-## when the button is let go. A click is a light blow; holding on after it draws back the heavy one, which strikes when
+## when the button is let go. An axe is a tool too: with a block and nobody under the crosshair it chops. A click is a light blow; holding on after it draws back the heavy one, which strikes when
 ## the button is let go. The reload key keeps the eyes on an opponent while there is a blade in the hand (_lock).
 
 const LOCK_FAR := 16.0 ## blocks
@@ -37,6 +37,7 @@ var go := false ## the heavy blow strikes as soon as it is drawn back
 var told_full := false
 var lock := {} ## whom the eyes follow: {"kind", "id", "lost"}
 var zoom := 1.0
+var chop := false ## an axe works as a tool until the left button is let go
 var others := false ## the right button does something else until it is let go
 var hunted := false ## somebody dangerous is close
 var riposte := -9.0 ## until when a Blademaster strikes heavily at once
@@ -195,9 +196,22 @@ func hands() -> bool:
 	elif aim > 0.0 or draw > 0.0 and Arms.heavy(it).is_empty(): rest()
 	if left_ and not p.was_down: pressed = c.now
 	_guarding(right_ and (it.is_empty() or Game.is_weapon(it)) and not Arms.throws(it) and not Arms.guard(it, off()).is_empty() and not fx.has("jam"))
+	_chopping(it, left_)
+	if chop: return false
 	if _heavy(it, left_): return true
 	if _blow(it, left_, left_ and not p.was_down): return true
 	return guard or draw > 0.0
+
+## Does an axe chop now, or strike? Chopping goes on while the button stays down, also when the block is gone, so the
+## end of a tree is no blow. With somebody dangerous close it only cuts what an axe is for, everything else is a blow.
+func _chopping(it: Dictionary, down: bool) -> void:
+	var p: Player = c.player
+	var was := chop
+	chop = false
+	if not down or guard or draw > 0.0 or it.get("tool", "") != "axe" or not lock.is_empty() or p.aim_ent.get("kind") in ["animal", "player"]: pass
+	elif not p.target.has("x"): chop = was and not hunted
+	else: chop = not hunted or Gear.fits(it, Data.blocks[p.target.id].get("tool")) and c.guarded(p.target) == ""
+	if was and not chop: pressed = c.now # held on for a fight: a light blow comes first
 
 ## Something else was taken into the hand: what was begun is over.
 func _armed(it: Dictionary) -> void:
@@ -636,6 +650,7 @@ func says(_target: Dictionary, it: Dictionary) -> String:
 	if Arms.bow(it): return "Hold [key:RMB] and let go to shoot   [key:R] Other arrows"
 	if it.get("arm") == "bomb": return "Hold [key:RMB] to aim, let go to throw"
 	if it.get("arm") == "throw": return "[key:LMB] Strike   [key:RMB] Hold and let go to throw"
+	if it.has("arm") and it.get("tool", "") == "axe": return "[key:LMB] Chop or strike, hold for a heavy blow   [key:RMB] Guard   [key:R] Lock on"
 	if it.has("arm") and Game.is_weapon(it): return "[key:LMB] Strike, hold for a heavy one   [key:RMB] Guard   [key:R] Lock on"
 	return ""
 
