@@ -281,10 +281,8 @@ func _target() -> void:
 
 ## A landing pad close by.
 func _pad() -> void:
-	var garage: ClientPart = p.c.get_node_or_null("part_garage")
-	if garage == null or p.flight.mode != Flight.FLY or p.view.body < 0 or p.l.y > 700: return
-	var q: Dictionary = garage.landing(p, 900.0)
-	if q.is_empty() and p.c.get_node_or_null("part_jobs"): q = p.c.get_node_or_null("part_jobs").landing(p, 900.0)
+	if p.flight.mode != Flight.FLY or p.view.body < 0 or p.l.y > 700: return
+	var q: Dictionary = p.flight.place_to_land(900.0)
 	if q.is_empty(): return
 	var at: Vector3 = p.view.loc(q.pos)
 	var cam: Camera3D = p.view.cam
