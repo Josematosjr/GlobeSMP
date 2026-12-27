@@ -287,3 +287,79 @@ func again_ann() -> void:
 	await rest(0.4)
 	var most := int(Trade.data().orders.day)
 	ok("orders bring at most so much a day", stats.credits - had + sum <= most and stats.credits - had + sum > most * 0.7, "%d of %d" % [stats.credits - had + sum, most])
+
+# ------------------------------------------------------------------ contracts for miners, at somebody who really works there
+var open_ := {} ## id -> what the server says about a quest
+func _hear(k: String, d) -> void:
+	if k == "quests": open_ = d.open.duplicate()
+	if k == "quest":
+		if d[1] == null: open_.erase(d[0])
+		else: open_[d[0]] = d[1]
+func keeper() -> AlienRound: ## whoever sells something right now in a shop with contracts, on Earth
+	for t in Towns.all():
+		if Towns.of(t).get("world", "earth") != "earth": continue
+		for q in AlienRound.everybody(t):
+			q.go(Time.get_unix_time_from_system())
+			if Trade.data().contracts.from.has(q.job) and q.id == "%s/%s" % [t, q.job] and q.doing() == "sell" and Trade.Stand.from({"id": q.job, "place": t, "world": "earth", "day": int(Time.get_unix_time_from_system() / 86400.0)}).contracts().any(func(o): return o.level == 0): return q
+	return null
+func visit(a: AlienRound) -> Trade.Stand:
+	var spot: Array = preload("res://scripts/server/part_aliens.gd").spot(a)
+	var n: int = P.seq
+	cmd("tp %f %f %f" % [spot[1], spot[2] + 0.1, spot[3]])
+	await wait(func(): return P.seq != n)
+	await rest(0.4)
+	got.erase("shop")
+	Net.act("aliens_trade", [a.i, a.where])
+	await wait(func(): return got.has("shop"), 4)
+	return Trade.Stand.from(got.shop) if got.has("shop") else null
+func sign_(i) -> void:
+	got.erase("contracts")
+	Net.act("trade_serve", ["contracts", [i]])
+	await wait(func(): return got.has("contracts"), 3)
+
+func deals_ann() -> void:
+	Net.message.connect(_hear)
+	await go(0, 0, 3)
+	var a := keeper()
+	ok("somebody with contracts is at work", a != null)
+	if a == null: return
+	var d := await visit(a)
+	ok("and has a shop", d != null and "contracts" in d.does(), str(d.to_dict()) if d else "")
+	if d == null: return
+	var list := d.contracts()
+	print("      ", a.id, " ", list.map(func(q): return [q.title, q.n, q.what, q.pay, q.level]))
+	for i in [-1, 99, "x", 1.5, {}]: Net.act("trade_serve", ["contracts", [i]])
+	var hard := list.filter(func(q): return q.level > 0)
+	if hard.size(): await sign_(list.find(hard[0]))
+	await rest(0.3)
+	ok("a beginner gets nothing for better miners", open_.is_empty() and got.contracts.level == 0 and got.contracts.signed.is_empty(), str(open_))
+	var i0: int = list.map(func(o): return int(o.level)).find(0)
+	var q: Dictionary = list[i0]
+	await sign_(i0)
+	ok("signed, it stands in the journal", await wait(func(): return open_.has(q.id), 3) and got.contracts.signed == [q.id], str(open_))
+	await take(q.what, q.n + 3)
+	d = await visit(a)
+	var had: int = stats.credits
+	Net.act("trade_deal", ["sell", "no_such_thing", 1])
+	cmd("tp %f %f %f" % [P.pos[0] + 200, 160, P.pos[2]])
+	await rest(0.8)
+	Net.act("quests_give", [q.id])
+	await rest(0.5)
+	ok("nothing is handed in from far away", count(q.what) == q.n + 3 and stats.credits == had, str(count(q.what)))
+	d = await visit(a)
+	Net.act("quests_give", [q.id])
+	ok("all there: paid as agreed", await has(q.what, 3) and await wait(func(): return stats.credits == had + q.pay, 3) and not open_.has(q.id), "%d of %d" % [stats.credits - had, q.pay])
+	await sign_(i0)
+	await rest(0.3)
+	ok("the same one is not signed twice a day", open_.is_empty(), str(open_))
+	await rest(2.5)
+
+func later_ann() -> void:
+	Net.message.connect(_hear)
+	await go(0, 0, 3)
+	var a := keeper()
+	if a == null: return ok("somebody with contracts is at work", false)
+	var d := await visit(a)
+	await sign_([])
+	ok("after a crash the paid one is still off the list", got.contracts.signed.size() == 1 and got.contracts.signed[0].begins_with("contract:"), str(got.contracts))
+
