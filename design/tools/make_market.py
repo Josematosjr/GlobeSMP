@@ -38,7 +38,7 @@ piece("trade_counter", "Trade Counter", "Your own shop. Put goods on it, name yo
       stats=[("box", "12 goods, 6 wishes")])
 piece("anvil", "Anvil", "Heavy, loud, and it never moves again.", "5 iron_ingot", boxes=[[3, 0, 4, 13, 5, 12], [0.6, 9, 4, 15.4, 14.6, 12], [5, 5, 5, 11, 9, 11]], turns=4, color="#565c68", tool="pickaxe", hard=2.0)
 piece("grindstone", "Grindstone", "For blades that lost their edge.", "2 #stones,2 #planks", boxes=[[2, 0, 1, 14, 14, 15]], turns=4, color="#8e8a94", tool="pickaxe")
-piece("barber_chair", "Barber Chair", "Leans back as far as you dare. Sit down with a right click.", "3 iron_ingot,2 leather,1 #wool", boxes=[[2, 0, 2, 14, 9, 14], [2, 9, 1, 14, 21, 4]], turns=4, use="seat", seat=[[8, 9.6, 9]], hint="Sit down", color="#a8433c", tool="pickaxe", stats=[("seat", "Seats 1")])
+piece("barber_chair", "Barber Chair", "Leans back as far as you dare. Sit down with [key:RMB].", "3 iron_ingot,2 leather,1 #wool", boxes=[[2, 0, 2, 14, 9, 14], [2, 9, 1, 14, 21, 4]], turns=4, use="seat", seat=[[8, 9.6, 9]], hint="Sit down", color="#a8433c", tool="pickaxe", stats=[("seat", "Seats 1")])
 piece("barber_pole", "Barber Pole", "Red, white and blue: somebody here owns scissors.", "2 iron_ingot,1 glass,1 #dyes", boxes=[[5, 0, 5, 11, 16, 11]], light=6, color="#e6e2da", tool="pickaxe",
       cells=[{}, {"at": [0, 1, 0], "model": "", "light": 8, "boxes": [[5, 0, 5, 11, 8, 11]]}], stats=[("light", "Light 8"), ("box", "2 blocks high")])
 piece("tailor_dummy", "Dress Form", "Holds still while you pin the hem.", "2 #wool,2 stick", boxes=[[4, 0, 4, 12, 16, 12]], turns=4, color="#d3b98c", tool=None, hard=0.3,

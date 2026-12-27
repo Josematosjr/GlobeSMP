@@ -29,7 +29,7 @@ func open(client, keeper: String) -> void:
 	menu = Kit.col([], 4)
 	var left := Kit.panel(12)
 	left.size_flags_vertical = SIZE_SHRINK_BEGIN
-	left.add_child(Kit.sized(Kit.col([Kit.head(keeper.to_upper(), 15), menu, KeyText.make("[pad:rs] Turn and zoom" if Controls.pad else "Drag to turn, scroll to zoom", 12, Kit.DIM)], 14), 190))
+	left.add_child(Kit.sized(Kit.col([Kit.head(keeper.to_upper(), 15), menu, KeyText.make("<<Drag to turn, scroll to zoom||[pad:rs] Turn and zoom>>", 12, Kit.DIM)], 14), 190))
 	head = Kit.head("", 17)
 	side = Kit.col([], 14)
 	foot = Kit.col([], 10)

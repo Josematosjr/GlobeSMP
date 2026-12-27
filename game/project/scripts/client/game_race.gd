@@ -277,4 +277,4 @@ func _paint() -> void:
 	elif mine > 0 and was != null: # going the wrong way
 		var g: Dictionary = track.gates[mine % track.gates.size()]
 		var to: Vector3 = g.p - was
-		if (was - Vector3(g.p)).dot(g.n) > 25.0 and to.length() < 260.0: _middle("You missed a gate. Turn round, or [F] back to the last one".replace("[F]", "press %s:" % ("X" if Controls.pad else "F")), s.y * 0.3, 20, Kit.WARM)
+		if (was - Vector3(g.p)).dot(g.n) > 25.0 and to.length() < 260.0: _middle("You missed a gate. Turn round, or [F] back to the last one".replace("[F]", "press %s:" % Controls.plain("[key:F]")), s.y * 0.3, 20, Kit.WARM)

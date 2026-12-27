@@ -30,6 +30,20 @@ wait 0.2
 gd p.set_meta('z', v.absolute(p.l)[2])
 stick ls 0 -1 0.8
 gd print(['FAIL','ok  '][int(c.controls.pad)], ' the controller is still what counts')
+wait 0.6
+gd print(['FAIL','ok  '][int(c.ui.pad_list.visible and str(c.ui.pad_list.rows).contains('Inventory'))], ' the corner says what the buttons do ', c.ui.pad_list.rows)
+nudge 40 0
+wait 0.1
+gd print(['FAIL','ok  '][int(c.controls.pad)], ' a bump of the mouse does not bring the keys back')
+nudge 70 0
+nudge 70 0
+wait 0.1
+gd print(['FAIL','ok  '][int(not c.controls.pad)], ' really using it does')
+pad left
+wait 0.1
+gd print(['FAIL','ok  '][int(c.controls.pad and c.opt.padded)], ' and one button is enough to go back')
+look 0 0
+wait 0.3
 gd print(['FAIL','ok  '][int(p.get_meta('z') - v.absolute(p.l)[2] > 2.0)], ' the left stick walks ', p.get_meta('z') - v.absolute(p.l)[2])
 gd p.set_meta('z', v.absolute(p.l)[2])
 stick ls 0 -0.55 0.8
