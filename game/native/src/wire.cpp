@@ -43,7 +43,7 @@ void GlobeWire::came(int id) {
 }
 void GlobeWire::left(int id) {
 	there.erase(id);
-	heard.push_back({ LEFT, id });
+	gone.push_back({ LEFT, id });
 }
 
 void GlobeWire::run() {
@@ -75,6 +75,8 @@ void GlobeWire::run() {
 			i.data = net->get_packet();
 			heard.push_back(std::move(i));
 		}
+		for (Item &i : gone) heard.push_back(std::move(i)); // after what they said
+		gone.clear();
 		if (heard.empty()) continue;
 		std::lock_guard<std::mutex> l(m);
 		for (Item &i : heard) in.push_back(std::move(i));
@@ -234,6 +236,7 @@ void GlobeWire::_close() {
 	in.clear();
 	out.clear();
 	heard.clear();
+	gone.clear();
 	there.clear();
 	places.clear();
 	mail.clear();
