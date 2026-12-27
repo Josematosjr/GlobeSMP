@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'">
 <title>Globe</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -137,5 +137,14 @@
     <button class="go" id="code-done">I saved it</button>
   </div>
 </dialog>
+
+<section id="welcome" aria-label="Welcome to Globe" hidden>
+  <video id="w-film" disablepictureinpicture><track kind="captions" srclang="en" label="English" default></video>
+  <div id="w-end" hidden>
+    <h1>Welcome to Globe</h1>
+    <p>Globe is free to play. If you'd like to help with the cost of running it, a donation of any size keeps the worlds online.</p>
+  </div>
+  <div class="row"><button class="plain" id="w-help" hidden>Support Globe</button><button class="go" id="w-skip">Skip</button></div>
+</section>
 </body>
 </html>

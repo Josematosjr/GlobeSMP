@@ -1,6 +1,7 @@
 import { Scene } from './space/scene.js';
 import { Discoveries } from './space/discoveries.js';
 import { height } from './space/ship.js';
+import { welcome } from './welcome.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, ...kids) => { const e = document.createElement(tag); if (text != null) e.textContent = text; e.append(...kids); return e; };
@@ -310,6 +311,7 @@ async function loadProfile() {
 // ---- start ----
 S = (await window.globe.call('start')).ok;
 running = S.running;
+await welcome(call);
 try {
   scene = new Scene($('space'), $('tags'), {
     focus: (id) => { current = id; if (scene) showCard(); },
