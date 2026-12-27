@@ -1,0 +1,13 @@
+name: Release
+on:
+  push:
+    branches: [claude/project-thread-eiytjh]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          nproc; free -g; df -h /; go version; node --version; which wine scons xvfb-run || true
+          curl -sSIL https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip | grep -i "^HTTP\|length"
