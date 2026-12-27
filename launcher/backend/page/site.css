@@ -1,0 +1,112 @@
+/* What the website adds to the launcher's look (launcher/src/ui/style.css, served as /style.css). */
+a { color: inherit; text-decoration: none; }
+a.wordmark { flex: none; }
+a.plain, a.go { display: inline-block; }
+a.plain, .plain { justify-self: start; }
+.soft { color: var(--soft); }
+#shell a, #shell button, #shell input, #shell .launch p { pointer-events: auto; user-select: text; }
+#shell { height: 100dvh; }
+#shell > main { grid-row: 3; }
+
+/* Without 3D, or before it is there: a picture of the same place. */
+.no-3d { background: linear-gradient(90deg, #05070ff0, #05070fa6 38%, #05070f00 62%), url(space.jpg) 70% center / cover no-repeat var(--space); }
+.no-3d #shade { display: none; }
+#space { animation: arrive .9s ease-out; }
+@keyframes arrive { from { opacity: 0; } }
+
+header nav { white-space: nowrap; }
+header nav a, #aside a { padding: 8px 14px; font: 400 17px/1.3 Jost, sans-serif; color: #c9d8f7; border-bottom: 2px solid transparent; text-shadow: 0 1px 6px #05070f; }
+header nav a:hover, #aside a:hover { color: #fff; }
+header a[aria-current] { color: #fff; border-color: var(--cyan) !important; }
+#aside { display: flex; margin-left: auto; white-space: nowrap; }
+#aside .give { color: var(--amber); }
+#aside .give:hover { color: #ffd08f; }
+
+#page-home .launch, #page-ships .launch { max-width: 480px; }
+#page-home h1 { font-size: clamp(38px, 4.4vw, 58px); text-wrap: balance; }
+.lead { font-size: 19px; margin-top: 14px; text-wrap: balance; }
+.lead + .soft, h1 + .soft { margin-top: 10px; }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin: 30px 0 12px; }
+.get .go { font-size: 22px; padding: 15px 32px; border-radius: 12px; }
+.get small { font-size: 14px; margin-left: 6px; white-space: nowrap; }
+.other { text-decoration: underline; text-decoration-color: #6f8fce; text-underline-offset: 5px; padding: 10px 0; }
+.other:hover { text-decoration-color: currentColor; }
+#state { margin-top: 26px; font-weight: 600; }
+#together { margin-top: 2px; }
+#latest a { padding: 5px 0; display: grid; grid-template-columns: 74px 1fr; }
+#latest a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+#cards { position: absolute; right: 40px; bottom: 32px; width: 300px; display: grid; gap: 14px; }
+.glass, #where { position: static; max-width: none; padding: 14px 18px 16px; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; corner-shape: bevel; display: grid; gap: 4px; justify-items: start; }
+.glass p { color: var(--soft); }
+.glass .plain { margin-top: 8px; }
+.plain.give { border-color: #a8742c; color: #ffd08f; background: #33240ecc; }
+.plain.give:hover { background: #4a3412; border-color: var(--amber); }
+
+/* ---- worlds ---- */
+#page-worlds { position: relative; }
+#card { width: 304px; }
+#c-day { color: var(--soft); }
+#c-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+#c-shots:empty { display: none; }
+#c-shots button { padding: 0; border: 1px solid var(--line); line-height: 0; overflow: hidden; }
+#c-shots button:hover { border-color: var(--cyan); }
+#c-shots img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+/* ---- ships ---- */
+#page-ships { position: relative; display: grid; padding: 0 48px 36px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 28px; margin: 24px 0; }
+.facts dt { color: var(--soft); }
+.facts dd { font-weight: 600; }
+#s-pick { margin-bottom: 18px; }
+#s-pick button { font: 500 18px/1.3 Jost, sans-serif; }
+#s-pick [aria-pressed=true] { border-color: var(--cyan); background: #1d3670; }
+
+/* ---- nations, news, profile ---- */
+#nations { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 24px; }
+#nations li { display: flex; align-items: center; gap: 14px; min-width: 0; font: 500 19px/1.25 Jost, sans-serif; overflow-wrap: anywhere; }
+#nations canvas, #nations i { width: 44px; height: 44px; flex: none; image-rendering: pixelated; }
+#page-you #auth { width: min(350px, 100%); margin: 24px 0; }
+#page-you .row { margin-top: 4px; }
+article a { text-decoration: underline; text-decoration-color: #6f8fce; text-underline-offset: 4px; font-weight: 600; color: #cfe0ff; }
+
+#started { width: 520px; max-width: 94vw; }
+#started ol { padding-left: 22px; display: grid; gap: 10px; }
+#started li::marker { color: var(--cyan); font-weight: 700; }
+.ask { border-top: 1px solid #2c539c80; padding-top: 16px; display: grid; gap: 8px; justify-items: start; }
+#photo { width: min(1100px, 94vw); max-width: none; padding: 16px; }
+#photo img { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 74vh; object-fit: contain; background: #050b1d; }
+
+@media (max-width: 1000px) { #dock button { width: 60px; } }
+/* Phones, and windows about as narrow. */
+@media (max-width: 760px) {
+  .no-3d { background: linear-gradient(180deg, #05070f26, #05070ff2 44%), url(space.jpg) 74% top / auto 60vh no-repeat var(--space); }
+  #shade { background: linear-gradient(#05070f99, #05070f00 120px); }
+  .on-map #shade { opacity: 1; }
+  header { flex-wrap: wrap; padding: 14px 18px 0; gap: 2px 0; }
+  header .wordmark { font-size: 21px; }
+  header nav { order: 3; width: 100%; margin: 6px 0 0 -10px; overflow-x: auto; scrollbar-width: none; }
+  header nav a, #aside a { padding: 8px 10px; font-size: 16px; }
+  .on-map header { background: none; }
+  #page-home, #page-ships { display: block; padding: 0 20px 32px; overflow-y: auto; pointer-events: auto; }
+  #page-home .launch { padding-top: 38dvh; }
+  #page-ships { pointer-events: none; padding-top: 42dvh; }
+  /* The dark behind the words moves with them, over the worlds. */
+  #page-home { background: linear-gradient(#05070f00 24dvh, #05070fe0 44dvh) local; }
+  #page-ships { background: linear-gradient(#05070f00 30dvh, #05070fd9 50dvh) local; }
+  .get { margin-top: 22px; }
+  .get .go { width: 100%; text-align: center; }
+  #latest { margin-top: 26px; }
+  #cards { position: static; width: auto; margin-top: 26px; }
+  #map-tools { right: 14px; top: 8px; bottom: auto; }
+  #zoom-in, #zoom-out { display: none; }
+  #card { left: 12px; right: 12px; top: auto; bottom: 126px; width: auto; padding: 12px 16px 14px; gap: 2px; }
+  #card h1 { font-size: 25px; }
+  #dock { left: 12px; right: 12px; bottom: 12px; translate: none; overflow-x: auto; scrollbar-width: none; }
+  #dock > * { flex: none; }
+  .sheet { margin: 6px 12px 12px; width: auto; padding: 24px 20px 32px; }
+  dialog { padding: 22px; }
+}
+@media (max-width: 760px) and (max-height: 720px) { #c-shots { display: none; } }
+/* Low windows: the words need all the room, so they may scroll. */
+@media (min-width: 761px) and (max-height: 640px) { #page-home { overflow-y: auto; pointer-events: auto; row-gap: 24px; } #cards #where { display: none; } }
+@media (prefers-reduced-motion: reduce) { #space { animation: none; } }

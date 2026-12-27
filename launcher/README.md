@@ -17,6 +17,8 @@ What players download: it signs them in, installs and updates the game, shows ne
 
     npm run build
 
+On Linux, `linux/shortcut.sh` fetches the launcher into `~/Applications` and puts Globe into the app menu with its icon.
+
 Building the Windows installer on Linux needs Wine with its 32-bit part. Before building, set `src/config.json`:
 
 - `backendUrl`: where the backend is hosted. It must be https unless it is your own PC or home network.
@@ -26,6 +28,8 @@ If the game crashes within 15 seconds and before its own code runs (it writes `s
 
 Split screen (`src/split.js`): the button under Play opens a window where the second player signs in, then two games start. Both must be different accounts. On a computer with fewer than 8 threads, less than 12 GB of memory or no separate graphics card it says that it may run slowly, and starts anyway. If one half closes, the other plays on over the whole screen. The launcher comes back when both have closed.
 
+On the first start on a computer a welcome window asks for help with the running costs, once and never again. A small donate button stays in the top right corner. Both appear only when the backend's `/v1/links` names a donation page. `xvfb-run node test/welcome.js` checks it.
+
 Players can't change the address. To test another one on your own network, start a launcher that was built for a local address with `--globe-address=http://192.168.1.20:8787`. It keeps its own sign-in and game folder. A launcher built for the real https address ignores this.
 
 ## Before the public can use it
@@ -33,7 +37,11 @@ Players can't change the address. To test another one on your own network, start
 1. Set up a rented server with `server/setup.sh`. It also makes the real signing key. Losing that key means every player has to download the launcher again.
 2. Buy a Windows code signing certificate. Without one, Windows warns people when they open the installer.
 
-Players download the launcher from the front page of the backend (`backend/page/`), which offers the newest published one.
+The backend also serves the website (`backend/site.go`, `backend/page/`), where players download the newest published launcher, look at the worlds and ships, read the news and sign in to see their own map. It uses the launcher's own `ui/style.css`, `ui/space/`, `ui/ships/`, `ui/worlds/` and `icon.png` through `src/embed.go`, so a change there changes both. Pictures from the game are `backend/page/shots/<world>-<n>.webp` (1280x720, and `-s` at 240x135), their captions are in `backend/page/site.js`.
+
+The addresses for donations and for YouTube are in `backend/links.json` and nowhere else. An empty one is not shown. The launcher asks for them with `GET /v1/links`.
+
+`BACKEND=/path/to/globe-backend node test/site.js` tries the whole website in a browser, on a computer and on a phone; `SHOTS=folder` keeps pictures.
 
 ## Release an update
 

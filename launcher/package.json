@@ -1,6 +1,6 @@
 {
   "name": "globe-launcher",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Sign in, update and play Globe",
   "main": "src/main.js",
   "scripts": {
@@ -26,6 +26,8 @@
     "productName": "Globe Launcher",
     "files": [
       "src/**/*",
+      "!src/embed.go",
+      "!src/go.mod",
       "package.json"
     ],
     "directories": {

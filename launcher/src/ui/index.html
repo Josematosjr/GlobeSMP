@@ -12,6 +12,8 @@
 <div id="shade" aria-hidden="true"></div>
 <div id="tags" aria-hidden="true"></div>
 
+<button id="give" class="plain" title="Help with the cost of running Globe" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17 2.6 9.6a4.4 4.4 0 0 1 6.2-6.2L10 4.6l1.2-1.2a4.4 4.4 0 0 1 6.2 6.2z"/></svg>Donate</button>
+
 <section id="gate" hidden>
   <p class="wordmark" role="img" aria-label="Globe"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></p>
   <form id="auth" novalidate>
@@ -135,6 +137,17 @@
   <div class="row">
     <button class="plain" id="copy-code">Copy code</button>
     <button class="go" id="code-done">I saved it</button>
+  </div>
+</dialog>
+
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <p class="wordmark" role="img" aria-label="Globe"><span aria-hidden="true">GL</span><i></i><span aria-hidden="true">BE</span></p>
+  <h2 id="welcome-title">Welcome to Globe</h2>
+  <p>Globe is free to play. Keeping its worlds online day and night costs money every month, so if you'd like to help, a donation of any size makes a difference.</p>
+  <p class="help">You'll only see this once.</p>
+  <div class="row">
+    <button class="plain" id="welcome-help">Donate on Ko-fi</button>
+    <button class="go" id="welcome-done" autofocus>Start exploring</button>
   </div>
 </dialog>
 </body>

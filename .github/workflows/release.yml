@@ -131,6 +131,14 @@ jobs:
           (umask 077; echo "${SEED:-$(head -c 32 /dev/zero | base64)}" > $keys/release-signing.key)
           args=()
           for d in before/*/signed; do [ -d "$d" ] && args+=(--before "$d"); done
+          if [ -z "$SEED" ]; then # practice can't use what the real key signed, so it signs copies of it with its own
+            { printf '\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20'; head -c 32 /dev/zero; } > $keys/practice.der
+            for f in before/*/signed/{game,launcher}-*.json; do
+              { echo globe-release-v1; jq -r .payload "$f" | base64 -d; } > $keys/text
+              openssl pkeyutl -sign -rawin -inkey $keys/practice.der -keyform DER -in $keys/text -out $keys/sig
+              jq --arg s "$(base64 -w0 $keys/sig)" '.signature = $s' "$f" > $keys/new; cp $keys/new "$f"
+            done
+          fi
           for f in release/news/*.md; do args+=(--news "$f"); done
           if [ -f release/fewer ]; then while read -r n; do [ -z "$n" ] || args+=(--fewer "$n"); done < release/fewer; fi
           news=$(ls release/news/*.md | tail -1)

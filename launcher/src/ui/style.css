@@ -52,6 +52,11 @@ button:disabled { cursor: default; }
 input { width: 100%; background: #071028cc; border: 1px solid var(--line); border-radius: 0; padding: 10px 12px; user-select: text; }
 input:focus-visible { border-color: var(--cyan); outline-offset: 0; }
 
+/* Always in the top right corner, on every page. The header makes room for it. */
+#give { position: fixed; z-index: 1; right: 40px; top: 21px; display: flex; align-items: center; gap: 7px; }
+#give svg { width: 16px; height: 16px; fill: var(--amber); }
+#give:not([hidden]) ~ #shell header { padding-right: 160px; }
+
 #gate { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; padding: 34px 48px; pointer-events: none; }
 #gate .wordmark { font-size: 34px; }
 #auth { pointer-events: auto; align-self: center; width: 350px; display: grid; gap: 16px; }
@@ -173,6 +178,9 @@ article li::marker { color: var(--cyan); }
 dialog { border: 1px solid var(--line); border-radius: 18px; padding: 30px; max-width: 460px; background: #0a1430; color: var(--ink); }
 dialog::backdrop { background: #05070fb3; }
 dialog > * + * { margin-top: 14px; }
+#welcome { max-width: 480px; padding: 36px; }
+#welcome h2 { font-size: 30px; margin-top: 26px; }
+#welcome .row { margin-top: 26px; }
 #split-dialog { width: 640px; max-width: 94vw; }
 /* The two halves of the screen, as they will be. */
 #halves { display: grid; grid-template-columns: 1fr 1.35fr; background: #050b1d; border: 1px solid var(--line); }

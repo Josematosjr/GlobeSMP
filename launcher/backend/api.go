@@ -32,6 +32,7 @@ type API struct {
 	st         *Store
 	lim        *limiter
 	trustProxy bool
+	known      known
 }
 
 const (
@@ -56,10 +57,19 @@ func (a *API) routes() http.Handler {
 	h("GET /v1/servers", 0, a.servers)
 	h("GET /v1/releases/{product}/{platform}", 0, a.release)
 	h("GET /v1/universe", 0, a.getUniverse)
+	h("GET /v1/links", 0, a.getLinks)
+	h("GET /v1/community", 0, a.community)
 	m.HandleFunc("GET /v1/files/{sha}", a.file)
 	m.HandleFunc("GET /v1/orbits/{sha}", a.orbitImage)
+	m.HandleFunc("GET /orbit/{file}", func(w http.ResponseWriter, r *http.Request) { // where the launcher keeps the same pictures
+		r.SetPathValue("sha", strings.TrimSuffix(r.PathValue("file"), ".png"))
+		a.orbitImage(w, r)
+	})
 	m.HandleFunc("GET /{$}", a.page)
-	m.HandleFunc("GET /page/{name}", a.pageFile)
+	for _, p := range []string{"/page/", "/fonts/", "/space/", "/ships/", "/worlds/", "/style.css", "/icon.png"} {
+		m.HandleFunc("GET "+p, siteFile)
+	}
+	m.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/icon.png", http.StatusFound) })
 	m.HandleFunc("GET /download/{platform}", a.download)
 
 	h("POST /v1/auth/register", small, a.register)
