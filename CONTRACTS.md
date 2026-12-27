@@ -332,6 +332,18 @@ One system for everybody who sells, buys or does something for money: station pe
 - Act `deck`: `in` id, `up`, `helm`, `out` x y z, `rest`, `hold`, `shelf`, `light`, `cloth`, `guests`. Saved with the ship in `ship.room`: light, cloth, guests (0 nobody, 1 friends and nation, 2 everybody), shelf.
 - In reports a person has a 17th entry, the place in the room, or `[]`.
 
+#### Boats
+- The Gull (`gull`) is a vehicle of kind `boat`, all numbers in `data/boats.json`. It is set down on water and gets its dock at once (`Pads.WET` says how deep a craft lies and how much water it needs); `ship.dock` is the middle of that dock and `Refit.docked(ship)` whether it lies there.
+- Parts are built onto it at its own dock, with materials only: `motor`, `plates`, `locker`, `harpoon`, kept in `ship.fit` like those of ships. Ask `Refit.parts(item)`, `Refit.vehicle(ship)`, `Refit.hull(ship)`, `Refit.harpoon(ship)`, never the item's own numbers. The signs and cards are the shipyard's (`client/yard_view.gd`), the rules `server/yards.gd`.
+- **At sea it is no safe place.** `s.part("space").afloat(p)` says whether a player is in a boat that swims. Creatures of the water may hunt them then (they are 1.6 times as fast and appear ahead of a boat under way), and what would hurt the people hurts the hull instead, once for everybody aboard. A hull that gives in sinks: everybody swims, nothing is lost, the boat lies at its dock again and mends there in 150 seconds. `boat_sunk` [place] goes to everybody near.
+- Act `boat_fire` [count, where it starts, direction] shoots the harpoon. The gun turns `arc` degrees to each side; others see that in the last two numbers of the boat's `q`.
+- Shape `client/boat_shape.gd`, with the seats (`BoatShape.seat(ship, peer)`); wake, spray and gun `client/part_boat.gd`; driving `_boat` in `client/player_drive.gd`. Tests: `tools/test_boat.sh` (two players, port 24669).
+
+#### Emblems, trails and lights of ships
+- `ship.fit` also has `decal`, `trail` and `lights`: only looks, chosen where a ship can be painted. The lists are in `data/space.json`, `Refit.LOOKS` says which list belongs to which key.
+- Emblems are eight squares in `data/decals.map`, drawn by `design/tools/make_decals.py`. `hull.gdshader` puts them on both sides and the wings in the second colour of the paint; `ShipKit.EMBLEM` says where on each ship. They cost no draw call and no triangles. A new ship needs a line there and in `ShipKit.ROWS` (rows of lights along the hull).
+- Trails are drawn by `client/trails.gd`, all of them in one draw call, and none while no such ship is near.
+
 #### Clothes of a nation, masks
 - `Look.NATION` names the pieces: uniform (outfit 19), jacket (20), cape (back 6), cap (head 19), crest on the chest (emblem 4). They have no colours of their own in `own` lists: `Wear.crested(look, emblem)` gives them the ones of the nation, and `crest` (0 none, else the shape + 1), `crest_a`, `crest_b` in the Look.
 - Only members buy them, at the station. The server paints them again within a second after joining, leaving or a new emblem (`dress_nation` on the part `wardrobe`). Without a nation they are plain grey.

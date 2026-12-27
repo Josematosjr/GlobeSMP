@@ -16,6 +16,7 @@ const SPEC := {
 	"rover": {"half": 1.75, "long": 2.7, "high": 3.4, "eye": Vector3(0, 2.02, -0.55), "cam": 8.5, "class": "Rover"},
 	"hovercraft": {"half": 1.6, "long": 2.6, "high": 2.1, "eye": Vector3(0, 1.5, -0.35), "cam": 8.0, "class": "Hovercraft"},
 	"otter": {"half": 1.9, "long": 3.7, "high": 3.0, "eye": Vector3(0, 1.62, -1.75), "cam": 9.5, "class": "Submarine"},
+	"gull": {"half": 1.4, "long": 4.0, "high": 2.5, "eye": Vector3(0, 1.86, 0.3), "cam": 10.5, "class": "Boat"},
 }
 
 static func spec(item: String) -> Dictionary: return SPEC.get(item, SPEC.ship_wren)

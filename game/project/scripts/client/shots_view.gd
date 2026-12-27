@@ -99,7 +99,7 @@ func _add(id: int, what: String, k: Dictionary, b: int, from: Array, v: Vector3,
 		var item: String = what if Data.items.has(what) else k.get("item", "arrow")
 		q.node = Node3D.new()
 		var m := Avatar.held_mesh(item, 0.26)
-		m.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) if not k.has("spin") else Basis(), Vector3.ZERO).scaled_local(Vector3.ONE * (1.15 if k.look == "arrow" else 1.0))
+		m.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) if not k.has("spin") else Basis(), Vector3.ZERO).scaled_local(Vector3.ONE * (1.15 * float(k.get("size", 1.0)) if k.look == "arrow" else 1.0))
 		q.node.add_child(m)
 		add_child(q.node)
 	air[id] = q
