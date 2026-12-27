@@ -268,6 +268,7 @@ func begin(r: Round, by: Dictionary) -> void:
 	r.until = s.time + Games.COUNTDOWN / Games.haste
 	r.changed = true
 	stale = true
+	for p in r.here(): _push(r, p) # first what they play, then what they see: who was brought together (arrange) knows nothing of it yet
 	r.ready_up()
 	for p in r.here(): r.show(p)
 
