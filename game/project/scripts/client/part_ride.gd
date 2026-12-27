@@ -4,6 +4,7 @@ extends ClientPart
 ## Flight.guest. Choosing where to go is in ride_screen.gd, the server's half in server/part_ride.gd.
 
 var now := {} ## what the server says: {} or {"to": a stop, "pay", "state", "ship", "who", "npc"}
+var calling := false ## asked for, no answer yet
 var enough := false ## the player wants out before they are there
 var _t := 0.0
 var _wait := 0.0
@@ -16,6 +17,10 @@ func reset() -> void:
 func msg(kind: String, d: Variant) -> bool:
 	if kind != "ride": return false
 	now = d
+	if calling and state() != "":
+		calling = false
+		c.sfx.play("chime", -6, 1.1)
+		if c.ui.name_ in ["work", "map", "players"]: c.ui.close() # what they want to see now is the taxi
 	c.part("jobs")._fresh()
 	return true
 
@@ -23,6 +28,37 @@ func state() -> String: return now.get("state", "")
 ## Does the player sit in a taxi that somebody of Meridian flies?
 func guest() -> bool: return now.get("npc", false) and c.player.veh != "" and c.player.veh == now.get("ship", "") and c.player.pilot
 func to() -> Dictionary: return now.get("to", {})
+
+# ------------------------------------------------------------------ calling one
+## Where the ride begins. On the way that is where it began.
+func from() -> Dictionary:
+	if guest() and now.has("from"): return now.from
+	if c.view.body >= 0: return {"b": c.view.body, "x": c.player.pos()[0], "z": c.player.pos()[2]}
+	var pl := Space.nearest(c.player.pos())
+	return {"b": pl.index, "x": 0.0, "z": pl.depth * 0.5}
+func spot(called: String, b: int, at: Array) -> Dictionary: return Jobs.station().merged({"name": called}, true) if Data.planets[b].kind == "station" else {"place": "", "name": called, "b": b, "x": float(at[0]), "z": float(at[2])}
+func fare(to_: Dictionary) -> int: return int(Jobs.fare(Jobs.of("taxi"), from(), to_))
+## Why the player can't have a taxi right now, or "".
+func cant() -> String:
+	if not c.part("jobs").shift.is_empty(): return "You are on a shift yourself."
+	if guest(): return ""
+	if c.view.body < 0 or c.player.veh != "": return "Get out of your ship first, on a world or at the station."
+	return ""
+func call_to(id: String) -> void:
+	calling = state() == ""
+	Net.act("jobs_hail", [id])
+	if not calling: c.ui.close()
+
+## A click on the map: what is offered there, or {}. `mark` is what stands under the pointer, see MapView._marks.
+func on_map(b: int, x: float, z: float, mark: Dictionary) -> Dictionary:
+	var pl: Dictionary = Data.planets[b]
+	if cant() != "" or state() not in ["", "ride"] or pl.kind == "belt" or z < 40.0 or z > pl.depth - 40.0: return {}
+	var q := {"id": "at:%d:%d:%d" % [b, int(x), int(z)], "name": "Here", "to": spot("Here", b, [x, 0.0, z])}
+	if pl.kind == "station": q = {"id": "station", "name": "Meridian Station", "to": Jobs.station()}
+	elif mark.has("ride"): q = {"id": mark.ride, "name": mark.name, "to": spot(mark.name, b, [mark.x, 0.0, mark.z])}
+	elif not mark.is_empty(): q = {"id": "at:%d:%d:%d" % [b, int(mark.x), int(mark.z)], "name": mark.name, "to": spot(mark.name, b, [mark.x, 0.0, mark.z])}
+	q.cost = maxi(0, fare(q.to) - (int(now.get("pay", 0)) if state() == "ride" else 0))
+	return q
 
 func step(dt: float) -> void:
 	var f: Flight = c.player.flight

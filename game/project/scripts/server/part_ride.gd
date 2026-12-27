@@ -130,6 +130,8 @@ func _fetch(p: Dictionary, ship: Dictionary, to: Array) -> void:
 	s.yard.waiting[ship.id] = k
 	s.yard._load_way(k, ship, p.b)
 
+static func _way(to: Dictionary) -> String: return "home" if to.name == "Home" else "to " + str(to.name)
+
 func rides(p: Dictionary, ship: Dictionary) -> bool:
 	for id in cabs:
 		if cabs[id].ship != ship.id: continue
@@ -191,7 +193,7 @@ func _run(id: String, cab: Dictionary, p: Dictionary, dt: float) -> void:
 				return _fetch(p, ship, to)
 			cab.state = "here"
 			cab.wait = 0.0
-			s.part("news").alert(p, {"id": "ride:in", "from": name, "title": "Your taxi is here", "text": "%s takes you to %s." % [cab.who.name, f.to.name], "icon": "taxi", "color": "#ffa63d", "seconds": 60.0, "answers": ["Get in"], "who": cab.who})
+			s.part("news").alert(p, {"id": "ride:in", "from": name, "title": "Your taxi is here", "text": "%s takes you %s." % [cab.who.name, _way(f.to)], "icon": "taxi", "color": "#ffa63d", "seconds": 60.0, "answers": ["Get in"], "who": cab.who})
 		"here":
 			if p.veh == ship.id:
 				cab.state = "ride"
@@ -213,11 +215,12 @@ func _run(id: String, cab: Dictionary, p: Dictionary, dt: float) -> void:
 
 func _ride(id: String, cab: Dictionary, ship: Dictionary, f: Dictionary, p: Dictionary, dt: float) -> void:
 	var to: Dictionary = f.to
+	cab.to = to
 	if to.has("friend"): follow(cab, to, p)
 	if not to.has("at") and to.place != "station" and p.b == int(to.b) and jobs._flat(p.b, p.pos, to) < jobs.SHOW and jobs._land("ride:" + id, to, jobs.SITE): jobs.find_stand(to, ship.item)
 	var out: bool = p.veh == ""
 	if jobs.there(ship, to) or out and p.b == int(to.b) and (to.place == "station" or jobs._flat(p.b, p.pos, to) < 160.0):
-		jobs.settle(id, 1.0, "%s has brought you to %s." % [cab.who.name, to.name])
+		jobs.settle(id, 1.0, "%s has brought you %s." % [cab.who.name, _way(to)])
 		cab.state = "there"
 		cab.wait = 0.0
 		return
@@ -242,7 +245,7 @@ func turn(p: Dictionary, what: String) -> void:
 	var f: Dictionary = jobs.fares[p.id]
 	var a := aim(p, what)
 	if a.has("no"): return jobs._no(p, a.no)
-	var more := maxi(0, (0 if a.get("free", false) else int(Jobs.fare(Jobs.of("taxi"), jobs._by(p), a.to))) - int(f.pay))
+	var more := maxi(0, (0 if a.get("free", false) else int(Jobs.fare(Jobs.of("taxi"), f.from, a.to))) - int(f.pay))
 	if more > 0 and (s.purse(p.id) < more or not s.pay(p.id, "pot:ride:" + p.id, more, "taxi")): return jobs._no(p, "That costs %d credits more." % more)
 	f.pay += more
 	f.to = a.to
@@ -292,8 +295,8 @@ func tell(p: Dictionary) -> void:
 	var f: Dictionary = jobs.fares.get(p.id, {})
 	var cab: Dictionary = cabs.get(p.id, {})
 	var d := {}
-	if f: d = {"to": f.to, "pay": f.pay, "state": "ask"}
-	if cab: d.merge({"state": cab.state, "ship": cab.ship, "who": cab.who, "npc": true}, true)
+	if f: d = {"to": f.to, "pay": f.pay, "from": f.from, "state": "ask"}
+	if cab: d.merge({"to": f.get("to", cab.get("to", {})), "state": cab.state, "ship": cab.ship, "who": cab.who, "npc": true}, true)
 	elif f and f.driver != "":
 		var q: Dictionary = s.by_id.get(f.driver, {})
 		if not q.is_empty() and jobs.on(q) and jobs.shift(q).trip: d.merge({"state": "ride" if jobs.shift(q).trip.state == "ride" else "here" if jobs.shift(q).trip.get("here", false) else "come", "ship": jobs.shift(q).ship, "who": {"name": q.name}}, true)
@@ -315,5 +318,5 @@ func _line(p: Dictionary, d: Dictionary) -> void:
 		"here":
 			line.text = "Take any dock door, or press [key:Y] to get in." if Data.planets[ship.b].kind == "station" else "%s is here. Get in." % d.who.name
 			if Data.planets[ship.b].kind != "station": line.merge({"at": [ship.b, ship.pos[0], ship.pos[1] + 3.0, ship.pos[2]], "mark": "Your taxi"})
-		"ride": line.text = "To %s" % d.to.name
+		"ride": line.text = _way(d.to).capitalize() if d.to.name == "Home" else "To " + d.to.name
 	s.part("news").track(p, "taxi", line)

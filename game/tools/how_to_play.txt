@@ -78,11 +78,16 @@ CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
 
+TAXI
+  Y calls a taxi to wherever you stand, also in the water or a forest. Choose a friend, your home, the station or a place,
+  type its name, or click a spot on the map (M). A player on duty may take the call, otherwise Meridian sends a driver.
+  J gets you in. On the way Y changes where you go and F lands right there. The ride to the nearest office is free.
+
 WORK
   Meridian has an office in the station's hangar hall and in ten towns. Choose a profession there with F: taxi driver,
   courier, medic, mechanic or surveyor. You get a ship for the shift; your own waits. J takes a request. Aim at the
   orange mark and hold R: the ship flies there and lands. Some jobs are done on foot: get out, walk to each mark, press F.
-  Work (Y) shows your rank, the closest offices, and calls a taxi that another player drives.
+  The second page of Y shows your rank and the closest offices, with a free ride there.
 
 AWAY FROM THE KEYBOARD
   After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,

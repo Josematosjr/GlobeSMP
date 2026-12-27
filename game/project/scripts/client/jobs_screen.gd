@@ -1,7 +1,8 @@
 class_name JobsScreen
 extends RefCounted
 ## Two screens of the professions. The counter of an office: what the job is, the vehicle in its hall, sign on or hand it
-## back. And Work, from the tabs: the ranks, the shift that runs, offices nearby, and calling a taxi. Every button has a key.
+## back. And the screen from the tabs with its two pages: where a taxi should bring the player (ride_screen.gd), and work:
+## the ranks, the shift that runs and offices nearby. Every button has a key.
 
 const W := 960.0
 const H := 520.0
@@ -12,8 +13,7 @@ var body: VBoxContainer
 var note: Label
 var pick := 0 ## which profession
 var car := 0 ## which vehicle
-var to := 0 ## where a taxi should bring the player
-var world := ""
+var ride := RideScreen.new()
 var model: Vehicle
 var stage: SubViewport
 var hall: SubViewportContainer
@@ -59,7 +59,9 @@ func fresh() -> void:
 	if hall and is_instance_valid(hall) and hall.get_parent(): hall.get_parent().remove_child(hall) # the hall stays, the words around it change
 	Kit.clear(body)
 	note = Kit.label("", 14, Kit.WARM)
-	if office: _counter()
+	if office: return _counter()
+	_pages()
+	if part.page == "ride": ride.draw(self, body)
 	else: _work()
 
 func no(text: String) -> void:
@@ -68,12 +70,15 @@ func no(text: String) -> void:
 
 func key(k: Key) -> bool:
 	if not is_instance_valid(body): return false
+	if not office and body.get_viewport().gui_get_focus_owner() is LineEdit: return k in [KEY_UP, KEY_DOWN] and ride.key(k)
+	if not office and k in [KEY_1, KEY_2]:
+		turn("ride" if k == KEY_1 else "work")
+		return true
+	if not office and part.page == "ride": return ride.key(k)
 	if k in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]: _main()
 	elif k in [KEY_Q, KEY_E] and part.shift.is_empty() and part.last.is_empty(): _pick(pick + (1 if k == KEY_E else -1))
 	elif office and k >= KEY_1 and k <= KEY_9 and part.shift.is_empty(): _car(k - KEY_1)
 	elif office and k == KEY_R and not part.shift.is_empty(): _back(true)
-	elif not office and k in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]: _where(1 if k in [KEY_DOWN, KEY_S] else -1)
-	elif not office and k in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]: _world(1 if k in [KEY_RIGHT, KEY_D] else -1)
 	elif not office and k == KEY_X and not part.shift.is_empty(): _drop()
 	else: return false
 	return true
@@ -84,8 +89,7 @@ func _main() -> void:
 		elif part.shift.is_empty(): _begin()
 		else: _back(false)
 	elif not part.shift.is_empty(): Net.act("jobs_end", [""])
-	elif part.me.get("fare", "") != "": Net.act("jobs_unhail", [])
-	else: _call()
+	else: go(part.offices()[0].o)
 
 # ------------------------------------------------------------------ pieces
 func _cap(k: String) -> KeyText:
@@ -257,10 +261,27 @@ func _build() -> void:
 	we.environment.glow_enabled = Quality.level > 0
 	stage.add_child(we)
 
-# ------------------------------------------------------------------ the Work screen
+# ------------------------------------------------------------------ the two pages from the tabs
+func _pages() -> void:
+	var row := Kit.row([], 8)
+	for q in [["ride", "1", "Call a taxi", "taxi"], ["work", "2", "Work for Meridian", "trade"]]:
+		var b := Kit.button("%s   %s" % [q[1], q[2]], turn.bind(q[0]), part.page == q[0])
+		b.icon = Glyph.tex(q[3])
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 20)
+		row.add_child(Kit.sized(b, 170 if q[0] == "ride" else 230, 40))
+	var esc: Button = c.ui._esc()
+	esc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for q in [Kit.space(), Kit.label(Kit.money(int(c.stats.get("credits", 0))), 16, Kit.WARM), esc]: row.add_child(q)
+	body.add_child(row)
+
+func turn(to: String) -> void:
+	part.page = to
+	c.sfx.play("click", -10)
+	fresh()
+
 func _work() -> void:
 	var j := job()
-	body.add_child(c.ui.title("Work"))
 	if part.shift.is_empty(): body.add_child(_choice())
 	var left := Kit.col([], 10)
 	left.custom_minimum_size.x = 310
@@ -274,7 +295,6 @@ func _work() -> void:
 	if not part.shift.is_empty(): _duty(right, j)
 	else:
 		_near(right)
-		_ride(right)
 	right.add_child(note)
 	body.add_child(Kit.row([left, Kit.grow(right)], 18))
 
@@ -293,67 +313,18 @@ func _drop() -> void: Net.act("jobs_drop", [])
 ## Offices, the closest first.
 func _near(right: VBoxContainer) -> void:
 	right.add_child(Kit.head("Meridian offices", 15))
-	var here: Array = part.offices().slice(0, 3)
-	for q in here:
-		right.add_child(Kit.row([Kit.icon(Glyph.tex("home"), 18), Kit.grow(Kit.col([Kit.label(q.o.name, 14), Kit.label(q.o.region + (", " + Ui.dist_text(q.far) if q.far >= 0.0 else ""), 12, Kit.DIM)], 0)), Kit.button("Show the way" if part.seeks != q.o.id else "Hide the way", func():
+	if part.shift.is_empty(): right.add_child(Kit.label("A shift begins at the counter of an office. A taxi brings you to the ones on this world, free of charge.", 14, Kit.DIM, true))
+	var l: Array = part.offices().slice(0, 5)
+	for i in l.size():
+		var q: Dictionary = l[i]
+		var foot := []
+		if part.shift.is_empty() and q.far > 80.0 and not q.o.has("at") and c.part("ride").cant() == "" and c.part("ride").state() == "":
+			if i == 0: foot.append(_cap("Enter"))
+			foot.append(Kit.button("Ride there for free", go.bind(q.o), i == 0))
+		foot.append(Kit.button("Show the way" if part.seeks != q.o.id else "Hide the way", func():
 			if part.seeks == q.o.id: part.found()
 			else: part.show_way(q.o)
-			c.ui.close())], 10))
+			c.ui.close()))
+		right.add_child(Kit.row([Kit.icon(Glyph.tex("home"), 18), Kit.grow(Kit.col([Kit.label(q.o.name, 14), Kit.label(q.o.region + (", " + Ui.dist_text(q.far) if q.far >= 0.0 else ""), 12, Kit.DIM)], 0))] + foot, 10))
 
-## Another player, or nobody, comes and brings them somewhere.
-func _ride(right: VBoxContainer) -> void:
-	right.add_child(_rule())
-	right.add_child(Kit.head("Call a taxi", 15))
-	if part.me.get("fare", "") != "":
-		right.add_child(Kit.label("A taxi to %s is called. Drivers who are on duty hear it by radio." % part.me.fare, 14, Kit.TEXT, true))
-		right.add_child(Kit.row([_cap("Enter"), Kit.button("Call it off", _main)], 10))
-		return
-	if c.view.body < 0 or c.player.veh != "":
-		right.add_child(Kit.label("Get out of your ship on a world or at the station to call one.", 14, Kit.DIM, true))
-		return
-	if world == "": world = "earth" if Data.planets[c.view.body].id == "meridian" else str(Data.planets[c.view.body].id)
-	var ways := Kit.row([], 6)
-	for w in worlds(): ways.add_child(Kit.button(Data.planets[Data.planet_index[w]].name.replace(" Station", ""), func():
-		world = w
-		to = 0
-		fresh(), w == world))
-	right.add_child(ways)
-	var l := _goals()
-	to = clampi(to, 0, maxi(0, l.size() - 1))
-	var from := {"b": c.view.body, "x": c.player.pos()[0], "z": c.player.pos()[2]}
-	var g := GridContainer.new()
-	g.columns = 2
-	for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 6)
-	for i in l.size():
-		var b := Kit.button("%s   %s" % [l[i].name, Kit.money(int(Jobs.fare(Jobs.of("taxi"), from, l[i])))], func():
-			to = i
-			fresh(), i == to)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = true
-		g.add_child(Kit.sized(b, 296, 34))
-	right.add_child(g)
-	right.add_child(Kit.row([Kit.grow(Kit.label("A player who is on duty comes and picks you up. The fare is set aside, and comes back when nobody is free.", 13, Kit.DIM, true)), _cap("Enter"), Kit.sized(Kit.button("Call a taxi", _call, true), 130, 40)], 10))
-
-func worlds() -> Array: return Jobs.HOME.keys().filter(func(w): return w != "meridian" or c.view.body < 0 or Data.planets[c.view.body].id != "meridian")
-func _goals() -> Array:
-	if world == "meridian": return [Jobs.station()]
-	var at: Array = c.player.pos()
-	var here: bool = Data.planets[c.view.body].id == world
-	var l := Jobs.served(world).filter(func(p): return p.kind in ["town", "city", "settlement", "landmark"])
-	if here: l.sort_custom(func(a, b): return Vector2(Space.wrap_dx(c.player.planet(), a.x - at[0]), a.z - at[2]).length() < Vector2(Space.wrap_dx(c.player.planet(), b.x - at[0]), b.z - at[2]).length())
-	else: l.sort_custom(func(a, b): return (a.kind == "town") and b.kind != "town")
-	return l.slice(0, 8).map(func(p): return Jobs.stop(p))
-
-func _where(by: int) -> void:
-	to = posmod(to + by, maxi(1, _goals().size()))
-	fresh()
-func _world(by: int) -> void:
-	var w := worlds()
-	world = w[posmod(w.find(world) + by, w.size())]
-	to = 0
-	fresh()
-
-func _call() -> void:
-	if part.me.get("fare", "") != "" or c.view.body < 0 or c.player.veh != "": return
-	var l := _goals()
-	if to < l.size(): Net.act("jobs_hail", [l[to].place])
+func go(o: Dictionary) -> void: if c.part("ride").cant() == "" and c.part("ride").state() == "" and not o.has("at"): c.part("ride").call_to("office:" + o.id)

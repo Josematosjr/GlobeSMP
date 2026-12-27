@@ -49,6 +49,7 @@ var spots_n := -1
 var on_screen := [] ## [point, mark] of the last drawing
 var last := []
 var redraw_t := 0.0
+var offer: PanelContainer ## "Taxi here", where the player clicked
 var moved := 0.0 ## how far the mouse was dragged since it was pressed
 var discs := {} ## planet -> {node, at, r} in the picture of all worlds
 var minis := [] ## [material, planet] waiting for their pictures
@@ -123,6 +124,7 @@ func show_planet(id: String, at_once := false) -> void:
 	p = Data.planets[Data.planet_index[id]] if id != ALL else {}
 	hold = null
 	goal = null
+	_no_offer()
 	spots_n = -1
 	last = []
 	hover.visible = false
@@ -625,7 +627,7 @@ func _spots() -> Array:
 	for q in Data.places.get(planet, []):
 		if not c.seen.has("place:" + q.id): continue
 		var kind: String = q.get("kind", "")
-		spots.append({"x": float(q.x), "z": float(q.z), "name": q.name, "text": q.get("text", ""), "what": WORDS.get(kind, "Place"), "icon": Glyph.tex(KIND.get(kind, "m_nature" if q.get("natural", false) else "m_works")), "col": Kit.TEXT})
+		spots.append({"ride": q.id, "x": float(q.x), "z": float(q.z), "name": q.name, "text": q.get("text", ""), "what": WORDS.get(kind, "Place"), "icon": Glyph.tex(KIND.get(kind, "m_nature" if q.get("natural", false) else "m_works")), "col": Kit.TEXT})
 	for key in c.seen:
 		if not str(key).begins_with("hidden:%s:" % planet): continue
 		var h := Hidden.about(key)
@@ -645,12 +647,12 @@ func _marks() -> Array:
 		mates[peer] = true
 		var live: bool = who.b == b and c.now - who.get("seen", -9.0) < 1.5
 		var at: Array = who.pos if live else q.pos
-		out.append({"x": float(at[0]), "z": float(at[2]), "name": who.card.name, "what": "Friend", "col": c.FRIEND, "dot": true})
+		out.append({"x": float(at[0]), "z": float(at[2]), "name": who.card.name, "ride": "friend:" + str(who.card.id), "what": "Friend", "col": c.FRIEND, "dot": true})
 	for q in c.ents.people.values():
 		if q.b == b and q.has("card") and not mates.has(q.card.peer) and c.now - q.get("seen", -9.0) < 1.5: out.append({"x": float(q.pos[0]), "z": float(q.pos[2]), "name": q.card.name, "what": "Player", "col": Color(0.85, 0.9, 1.0), "dot": true})
 	for s in c.ents.ships.values():
 		if s.b == b and s.owner == c.my_id and s.id != c.player.veh: out.append({"x": float(s.pos[0]), "z": float(s.pos[2]), "name": Data.item(s.item).name, "what": "Your ship", "icon": Tex.icon(s.item), "col": Kit.WARM})
-	if c.home.get("b", -1) == b and not _station(): out.append({"x": float(c.home.pos[0]), "z": float(c.home.pos[2]), "name": "Home", "what": "You wake up here", "icon": Glyph.tex("bed"), "col": Kit.TEXT})
+	if c.home.get("b", -1) == b and not _station(): out.append({"x": float(c.home.pos[0]), "z": float(c.home.pos[2]), "name": "Home", "ride": "home", "what": "You wake up here", "icon": Glyph.tex("bed"), "col": Kit.TEXT})
 	return out + _spots()
 
 static func _arrow(at: Vector2, yaw: float, s: float) -> PackedVector2Array:
@@ -714,7 +716,7 @@ func _point(at: Vector2) -> void:
 		near = q[0].distance_to(at)
 		best = q[1]
 	if best.has("me"): best = {}
-	if best.is_empty(): hover.visible = false
+	if best.is_empty() or offer: hover.visible = false
 	else:
 		if not hover.visible or hover.get_meta("of", "") != best.name:
 			hover.set_meta("of", best.name)
@@ -838,6 +840,7 @@ func _gui_input(e: InputEvent) -> void:
 			mouse_default_cursor_shape = CURSOR_POINTING_HAND if _disc_at(e.position) != ALL else CURSOR_ARROW
 			return
 		if e.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+			if moved > 6.0: _no_offer()
 			goal = null
 			hold = null
 			moved += e.relative.length()
@@ -851,4 +854,36 @@ func _gui_input(e: InputEvent) -> void:
 				if planet == ALL and _disc_at(e.position) != ALL: show_planet(_disc_at(e.position))
 				elif e.double_click: zoom_by(2.5, e.position)
 			_: return
+		if e.button_index != MOUSE_BUTTON_LEFT or e.double_click or planet == ALL: _no_offer()
 		accept_event()
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and moved < 6.0 and planet != ALL: _offer(e.position)
+
+func _no_offer() -> void:
+	if offer: offer.queue_free()
+	offer = null
+
+## A taxi to where the player clicked, for this many credits.
+func _offer(at: Vector2) -> void:
+	_no_offer()
+	var mark := {}
+	var near := 15.0
+	for q in on_screen: if q[0].distance_to(at) < near:
+		near = q[0].distance_to(at)
+		mark = q[1]
+	if mark.has("me"): return
+	var ll := _under(at - size / 2) + Vector2(mid.x, 0)
+	if flat_k < 1.0 and mark.is_empty(): return # from space only what has a sign, a finger is as wide as a country
+	var b := _block(ll)
+	var q: Dictionary = c.part("ride").on_map(Data.planet_index[planet], b.x, b.y, mark)
+	if q.is_empty(): return
+	offer = Kit.panel(10)
+	var go := Kit.button("Taxi here   " + ("Free" if q.cost == 0 else Kit.money(q.cost)), func(): c.part("ride").call_to(q.id), true)
+	go.icon = Glyph.tex("taxi")
+	go.expand_icon = true
+	go.add_theme_constant_override("icon_max_width", 20)
+	offer.add_child(Kit.col(([] if q.name == "Here" else [Kit.label(q.name, 16)]) + [Kit.sized(go, 170, 40)], 6))
+	add_child(offer)
+	offer.reset_size()
+	offer.position = (at + Vector2(-offer.size.x / 2, 16)).clamp(Vector2(8, 60), size - offer.size - Vector2(8, 90)).round()
+	hover.visible = false
+	c.sfx.play("click", -10)

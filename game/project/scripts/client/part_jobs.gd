@@ -11,6 +11,7 @@ var desks := {} ## office id -> [x, y, z], where its counter stands
 var seeks := "" ## the office the player asked the way to
 var last := {} ## how the last shift ended
 var screen: JobsScreen
+var page := "ride" ## which page of that screen: "ride" or "work"
 var starting := false ## the player has just signed on, the counter closes when the shift is there
 var eta := 0.0
 var _eta := 0.0
@@ -36,9 +37,10 @@ func stop() -> Dictionary:
 	var t := trip()
 	return {} if t.is_empty() else Jobs.now_at(t)
 
-func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "jobwork": {"draw": _bench, "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Work", "Y"]}} if Jobs.book.get("on", false) else {}
+func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "jobwork": {"draw": _bench, "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Taxi", "Y"]}} if Jobs.book.get("on", false) else {}
 
 func _open(counter: bool) -> void:
+	if not shift.is_empty(): page = "work"
 	screen = JobsScreen.new()
 	screen.open(c, self, office if counter else "")
 
@@ -218,7 +220,7 @@ func step(dt: float) -> void:
 	var n: Dictionary = c.part("spots").near
 	if str(n.get("id", "")).begins_with("office:"): n.hint = "Work for Meridian" if shift.is_empty() else "End your shift"
 	if not shift.is_empty() or ride.gone or ride.state != "": ride.step(dt)
-	if flies() and trip() or c.player.flight.guest:
+	if flies() and trip() or c.player.flight.guest and not stop().is_empty():
 		_eta -= dt
 		eta = maxf(0.0, eta - dt)
 		if _eta <= 0.0:

@@ -741,7 +741,8 @@ func hail(p: Dictionary, place: String) -> void:
 		else: _no(p, "You have called one already.")
 		return
 	if on(p): return _no(p, "You are on a shift yourself.")
-	if s.part("tutorial").learning(p) or p.b < 0: return
+	if s.part("tutorial").learning(p): return _no(p, "Finish the tutorial first.")
+	if p.b < 0: return
 	for q in s.parts: if q.tied(p) != "": return _no(p, q.tied(p))
 	if p.veh != "": return _no(p, "Get out of your ship first.")
 	var a: Dictionary = s.part("ride").aim(p, place)
@@ -749,7 +750,7 @@ func hail(p: Dictionary, place: String) -> void:
 	var to: Dictionary = a.to
 	var n := 0 if a.get("free", false) else int(Jobs.fare(Jobs.of("taxi"), _by(p), to))
 	if n > 0 and (s.purse(p.id) < n or not s.pay(p.id, "pot:ride:" + p.id, n, "taxi")): return _no(p, "The ride costs %d credits." % n)
-	fares[p.id] = {"to": to, "pay": n, "send": s.time, "driver": "", "no": {}, "out": 0.0}
+	fares[p.id] = {"to": to, "from": _by(p), "pay": n, "send": s.time, "driver": "", "no": {}, "out": 0.0}
 	if n > 0: # players who are on duty and free hear it at once, and have a moment to take it
 		for id in out:
 			var q: Dictionary = s.by_id.get(s.ships.get(id, {}).get("owner", ""), {})
