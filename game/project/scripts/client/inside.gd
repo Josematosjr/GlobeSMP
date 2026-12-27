@@ -35,7 +35,7 @@ static func prepare(item: String) -> bool:
 	if not _task.has(item):
 		var h := _new(item)
 		_work[item] = h
-		_task[item] = WorkerThreadPool.add_task(func() -> void: h.arrays = h._all(item))
+		_task[item] = WorkerThreadPool.add_task(func() -> void: h.arrays = h._all(item), true) # ahead of the pictures of the planets: whoever gets in waits for it
 	if not WorkerThreadPool.is_task_completed(_task[item]): return false
 	of(item)
 	return true
