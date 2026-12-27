@@ -299,8 +299,8 @@ func play() -> void:
 	W.ensure(int(P.pos[0]) >> 5, int(P.pos[2]) >> 5)
 	var gx := int(P.pos[0]); var gz := int(P.pos[2])
 	var gy := W.top_y(gx, gz) + 1
-	cmd("fill %d %d %d %d %d %d stone" % [gx - 14, gy - 1, gz - 14, gx + 14, gy - 1, gz + 14]) # a level clearing, also in a forest
-	cmd("fill %d %d %d %d %d %d air" % [gx - 14, gy, gz - 14, gx + 14, gy + 20, gz + 14])
+	cmd("fill %d %d %d %d %d %d stone" % [gx - 14, gy - 1, gz - 14, gx + 14, gy - 1, gz + 14]) # a level clearing, also in a forest or between steep hills
+	for h in range(gy, gy + 60, 20): cmd("fill %d %d %d %d %d %d air" % [gx - 14, h, gz - 14, gx + 14, h + 19, gz + 14])
 	cmd("tp %d %d %d" % [gx, gy, gz])
 	await rest(0.5)
 	await hold("crafting_table")
