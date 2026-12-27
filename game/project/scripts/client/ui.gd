@@ -383,7 +383,10 @@ func say(who: String, text: String, color := "") -> void:
 	l.set_meta("t", c.now)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chat_box.add_child(l)
-	if chat_box.get_child_count() > 9: chat_box.get_child(0).queue_free()
+	while chat_box.get_child_count() > 9: # at once: when many talk, several lines come in one frame
+		var old := chat_box.get_child(0)
+		chat_box.remove_child(old)
+		old.queue_free()
 
 func set_tut(t) -> void:
 	tut = t
