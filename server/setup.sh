@@ -68,11 +68,14 @@ main() {
 	key=$(cat /etc/globe/update.key)
 	# A second run keeps the number of players that was chosen before.
 	[ -n "$players" ] || players=$(sed -n 's/.*"max_players": \([0-9]*\).*/\1/p' /var/lib/globe/home/settings.json 2>/dev/null || true)
+	local second
+	second=$(sed -n 's/.*"backup_copy_to": "\(.*\)".*/\1/p' /var/lib/globe/home/settings.json 2>/dev/null || true)
 	cat > /var/lib/globe/home/settings.json <<-E1
 		{
 		  "backend_address": "127.0.0.1:8787",
 		  "game_port": 24565,
 		  "trust_proxy": true,
+		  "backup_copy_to": "$second",
 		  "public_address": "$address:24565",
 		  "max_players": ${players:-300},
 		  "update_from": "$from",
@@ -89,6 +92,10 @@ main() {
 			say "NOTE: no swap could be set up. Globe runs without it too."
 		fi
 	fi
+
+	# Hundreds of games answer within the same moment. The usual buffer overflows then, and people drop out.
+	printf 'net.core.rmem_max = 16777216\nnet.core.wmem_max = 16777216\n' > /etc/sysctl.d/61-globe-network.conf
+	sysctl -q -p /etc/sysctl.d/61-globe-network.conf || say "NOTE: the network buffers could not be made larger."
 
 	say "4/5  Setting up https://$address ..."
 	cat > /etc/caddy/Caddyfile <<-E1

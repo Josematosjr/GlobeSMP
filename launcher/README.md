@@ -30,13 +30,16 @@ Players can't change the address. To test another one on your own network, start
 
 ## Before the public can use it
 
-1. Run Globe Server (see `server/`) on a small Linux server behind an https proxy such as Caddy, with `trust_proxy` in its settings.json, and let it copy its backups to another disk.
-2. Make a new `release-signing.key` on a computer you trust, keep a copy offline, and never put it on the server. The current one is for testing only. Losing it means every player has to download the launcher again.
-3. Buy a Windows code signing certificate. Without one, Windows warns people when they open the installer.
+1. Set up a rented server with `server/setup.sh`. It also makes the real signing key. Losing that key means every player has to download the launcher again.
+2. Buy a Windows code signing certificate. Without one, Windows warns people when they open the installer.
+
+Players download the launcher from the front page of the backend (`backend/page/`), which offers the newest published one.
 
 ## Release an update
 
-`server/make_kit.py` puts the game, the launcher and the backend into one kit. Starting the kit's Globe-Server updates everything and publishes the new game to the launchers. See `server/README.md`.
+Merging a pull request with a new version to `main` does everything, see `release/README.md`. Raise the version in `package.json` whenever something in `src/` changes, or launchers won't update themselves.
+
+For tests on your own computer, `server/make_kit.py` puts the game, the launcher and the backend into one kit. Starting the kit's Globe-Server updates everything and publishes the new game to the launchers. See `server/README.md`.
 
 By hand, for development:
 
