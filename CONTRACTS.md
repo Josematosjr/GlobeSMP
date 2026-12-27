@@ -236,6 +236,7 @@ Rules both sides share: `scripts/meals.gd`. Data: `design/tools/meals.py` (pictu
 - **To react to somebody who plays**: `func plays(p, what, level)` on any part of the server. `what` is `guitar`, `flute`, `hand_drum` or `piano`, `level` 0 to 7, the place is `p.b` and `p.pos`. For quests and lists there is `s.did(p, "perform", instrument, 1)` every ten seconds of playing, `busk` (credits earned), `listen` (song) and `all_records`.
 - **Nobody is disturbed**: only the loudest radio or record is heard, all music goes over the bus "Music" (`c.sfx.music()`), which has its own volume, and what others carry can be switched off. New music goes over the same bus.
 - **Playing for people** pays in towns and on the station: three credits every 20 seconds, two more for each other musician (up to three), 150 a day at most, nothing for one note over and over.
+- **Song stones and the echo** (part "songs", `scripts/old_songs.gd`, shape `client/song_art.gd`): in ruins, stone rings, sunken gardens, lakes, mines and lost settlements stands a stone with eight rings, one for each height of an instrument, and hums four notes. Held for half a second each, in order, they open it: a gift for everybody within 12 blocks, once each, and a sign to the nearest hidden place they have not seen. Playing under the open sky is answered from the direction of an unseen hidden place within 220 blocks. Every people has one song; the ids are in saves. Where a stone stands is worked out from the loaded land when somebody comes near, so nothing is built and `WORLDGEN` stays. `s.did()` says `old_song` (id, the first time), `song_stone` (key of the place) and `echo`. Tests: `--selftest songs`, `tools/test_songs.sh`.
 - Tests: `--selftest music [--save folder]` (writes the songs as WAV), `tools/test_music.sh` (two players, restart, playing in a town).
 
 ### The miner's path (part "miner", `data/miner.json`, `scripts/lode.gd`)
@@ -322,6 +323,12 @@ One system for everybody who sells, buys or does something for money: station pe
 #### Landing yards
 - `towns.json`: `"yard": [x, y, z, yaw]` at mechanics with room for a ship: the Foundry, Maple Court, Tranquility Base, First Landing. 25 x 25 level blocks, y is the ground, open sky above, things only in the outer 2 blocks, yaw is where the nose points. A mechanic without a yard does small repairs only.
 - `"ship"` on a shop card is what a mechanic can do: 1 a workshop in a town, 2 a shipyard, 3 the station.
+
+#### Inside a ship
+- Only a ship with a plan in `scripts/deck.gd` can be walked in, now the Pelican. Its room lies within the real hull; `--selftest deck` finds blocked passages and corners that stick out. Small ships only have a picture around the seat (`client/inside_small.gd`).
+- Whoever walks in there is aboard: `p.veh` is the ship, `s.part("deck").place(p)` where they stand in the ship's own metres (null in a seat or on foot). The pilot stays `ship.pilot` when they get up. On the client `p.on_deck` and `p.afoot()`: ask `afoot()`, not `veh == ""`, for what hands and bag can do.
+- Act `deck`: `in` id, `up`, `helm`, `out` x y z, `rest`, `hold`, `shelf`, `light`, `cloth`, `guests`. Saved with the ship in `ship.room`: light, cloth, guests (0 nobody, 1 friends and nation, 2 everybody), shelf.
+- In reports a person has a 17th entry, the place in the room, or `[]`.
 
 #### Clothes of a nation, masks
 - `Look.NATION` names the pieces: uniform (outfit 19), jacket (20), cape (back 6), cap (head 19), crest on the chest (emblem 4). They have no colours of their own in `own` lists: `Wear.crested(look, emblem)` gives them the ones of the nation, and `crest` (0 none, else the shape + 1), `crest_a`, `crest_b` in the Look.

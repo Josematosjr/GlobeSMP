@@ -251,16 +251,16 @@ func step(dt: float) -> void:
 	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
 	var p: Player = c.player
 	var game: GameView = c.part("games").view # a group game may need neither the hotbar nor the name of the land
-	hot.visible = p.veh == "" and name_ not in ["bag", "exchange"] and (game == null or game.bag())
+	hot.visible = p.afoot() and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] or game and game.bare() # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
 	info_box.visible = not quiet
 	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship")
 	if compass.visible: compass.queue_redraw()
-	marks.visible = not quiet
+	marks.visible = not quiet and not p.on_deck
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
-	cross.visible = p.veh == "" and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null and not quiet
+	cross.visible = p.afoot() and not p.avatar.playing and (p.third == 0 or p.shoulder > 0.5) and screen == null and not quiet
 	card.step()
 	hot.queue_redraw()
 	bars.queue_redraw()
@@ -304,12 +304,16 @@ func step(dt: float) -> void:
 			if own != "":
 				h = own
 				break
+	elif p.on_deck:
+		h = c.part("deck").says({}, {})
+		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
 	aim_label.text = a if game == null or game.bag() else ""
 	hint.text = h
 	flight.text = _flight(p)
 	var v: View = c.view
 	if game and game.place(): _info(game.place())
+	elif p.on_deck: _info([Data.item_name(c.ents.ships.get(p.veh, {}).get("item", "ship_pelican")), c.part("deck").place(), "", ""])
 	elif v.body >= 0:
 		var pl: Dictionary = Data.planets[v.body]
 		var q: Array = p.pos()

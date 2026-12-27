@@ -1,0 +1,73 @@
+# Ann plays a song back to its stone while Ben listens, then finds the way to the next one. Run by tools/test_songs.sh.
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd time noon
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp earth 227866 19729
+cmd tp earth 124479 5764
+until v.body == 0 and abs(v.absolute(p.l)[2] - 5764) < 9 and c.playing()
+until p.world().is_loaded(124479, 5764)
+cmd tp 124479.5 107.1 5764.5
+until abs(v.absolute(p.l)[0] - 124479.5) < 0.6 and abs(p.l.y - 107) < 1.5
+gd p.set('fly', false)
+until c.part('songs').rings.size() > 0
+gd c.set_meta('o', c.part('songs').rings.values()[0])
+gd c.set_meta('l', c.get_meta('o').phrase)
+gd print(['FAIL','ok  '][int(c.get_meta('o').of.name == 'Song of the stone rings')], ' a song stone stands in the ring of stones')
+gd c.part('songs').rings.values()[0].merge({'hum': -1.0, 'last': -1, 'wait': 99.0}, true)
+key F
+wait 0.4
+gd print(['FAIL','ok  '][int(c.part('songs').rings.values()[0].hum >= 0.0)], ' F lets it hum its four notes')
+wait 4
+gd c.show_menu(null)
+until c.playing()
+cmd give ann flute 1
+until str(c.inv).contains('flute')
+gd c.part('songs').take('flute')
+wait 0.4
+until c.ents.people.size() > 0
+wait 1
+gd c.part('songs').note(0)
+mouse 2 down
+wait 1.0
+gd print(['FAIL','ok  '][int(c.get_meta('o').n == 1)], ' the first note is right')
+gd c.part('songs').look(posmod(c.get_meta('l')[1] + 4, 8))
+wait 1.7
+gd print(['FAIL','ok  '][int(c.get_meta('o').n == 0)], ' a wrong one begins it again')
+gd c.set_meta('things', str(c.inv))
+gd c.part('songs').note(0)
+wait 0.9
+gd c.part('songs').note(1)
+wait 0.9
+gd c.part('songs').note(2)
+wait 0.9
+gd c.part('songs').note(3)
+wait 0.9
+mouse 2 up
+wait 0.6
+gd print(['FAIL','ok  '][int(str(c.part('songs').songs).contains('earth:ring') and c.part('songs').opened.size() == 1)], ' played back, the stone opens and the song is known')
+gd print(['FAIL','ok  '][int(str(c.inv) != c.get_meta('things'))], ' something lay in it')
+gd print(['FAIL','ok  '][int(c.part('songs').next.begins_with('hidden:earth:') and c.part('songs').marks().size() == 1)], ' it points to another hidden place')
+gd c.set_meta('things', str(c.inv))
+wait 0.5
+gd c.part('songs').note(0)
+mouse 2 down
+wait 0.9
+gd c.part('songs').note(1)
+wait 0.9
+gd c.part('songs').note(2)
+wait 0.9
+gd c.part('songs').note(3)
+wait 0.9
+mouse 2 up
+wait 0.6
+gd print(['FAIL','ok  '][int(str(c.inv) == c.get_meta('things'))], ' nobody gets it twice')
+act chat ['done']
+wait 1

@@ -1,0 +1,44 @@
+# Ben listens to Ann. Then he plays outdoors, not far from a place he has not found. Run by tools/test_songs.sh.
+wait 0.5
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd gamemode creative
+cmd time noon
+cmd gamemode creative
+until c.stats.mode == 'creative'
+cmd tp earth 227866 19729
+cmd tp earth 124473 5764
+until v.body == 0 and abs(v.absolute(p.l)[2] - 5764) < 9 and c.playing()
+until p.world().is_loaded(124473, 5764)
+cmd tp 124473.5 107.1 5764.5
+until abs(v.absolute(p.l)[0] - 124473.5) < 0.6 and abs(p.l.y - 107) < 1.5
+gd p.set('fly', false)
+until c.part('songs').rings.size() > 0
+gd c.set_meta('o', c.part('songs').rings.values()[0])
+gd c.set_meta('l', c.get_meta('o').phrase)
+gd c.set_meta('things', str(c.inv))
+gd c.set_meta('t', c.now)
+until c.part('songs').opened.size() > 0 or c.now - float(c.get_meta('t')) > 60.0
+wait 0.4
+gd print(['FAIL','ok  '][int(str(c.part('songs').songs).contains('earth:ring') and str(c.inv) != c.get_meta('things'))], ' who only listened gets something too')
+cmd give ben guitar 1
+until str(c.inv).contains('guitar')
+gd c.part('songs').take('guitar')
+wait 0.4
+cmd tp earth 83602 6889
+until abs(v.absolute(p.l)[0] - 83602) < 9 and c.playing()
+until p.world().is_loaded(83602, 6889)
+gd p.set('fly', false)
+wait 4
+gd c.show_menu(null)
+until c.playing()
+gd c.part('songs').later.clear()
+mouse 2 down
+gd c.set_meta('t', c.now)
+until c.part('songs').later.size() > 0 or c.now - float(c.get_meta('t')) > 9.0
+mouse 2 up
+gd print(['FAIL','ok  '][int(c.part('songs').later.size() > 0)], ' outdoors, a hidden place answers')

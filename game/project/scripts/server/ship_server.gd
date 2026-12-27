@@ -56,8 +56,8 @@ func recall(p: Dictionary) -> void:
 	if busy(ship.id):
 		s.tell(p, "Your ship is on its way.", "#9ff0b0")
 		return
-	if ship.pilot != 0:
-		s.tell(p, "Someone is flying it.", "#ffd27a")
+	if used(ship):
+		s.tell(p, "Someone is flying it." if ship.pilot != 0 else "Somebody is inside.", "#ffd27a")
 		return
 	var name_: String = Data.item_name(ship.item)
 	if ship.b == p.b:
@@ -266,11 +266,14 @@ func place(p: Dictionary, x: int, y: int, z: int) -> void:
 	var q := Quaternion(Vector3.UP, yaw)
 	s.ships[id] = {"id": id, "item": it[0], "owner": p.id, "owner_name": p.name, "b": p.b, "pos": pos, "q": [q.x, q.y, q.z, q.w], "cargo": cargo, "pilot": 0, "crew": []}
 	s.part("space").unpacked(p, s.ships[id])
+	s.part("deck").unpacked(p, s.ships[id])
 	p.ship = id
 	Game.take_slot(p.inv, p.slot, 1)
 	p.inv_dirty = true
 	s.mark("ship", id)
 	s.broadcast("ship", s.ships[id])
+
+func used(ship: Dictionary) -> bool: return ship.pilot != 0 or not ship.crew.is_empty() ## at the controls, in a seat or in the room inside
 
 func may_fly(p: Dictionary, ship: Dictionary) -> bool:
 	return ship.owner == p.id or p.role == "admin" or (p.nation != "" and s.nations.nation_of_id(ship.owner) == p.nation) or s.part("jobs").rides(p, ship)
@@ -289,12 +292,13 @@ func board(p: Dictionary, a: Array) -> void:
 		s.tell(p, "This belongs to %s. Join their nation to fly together." % ship.owner_name, "#ffd27a")
 		return
 	var seats := int(Data.item(ship.item).vehicle.seats)
-	if ship.pilot != 0 and ship.crew.size() + 1 >= seats:
+	if ship.pilot != 0 and s.part("deck").seated(ship) >= seats:
 		s.tell(p, "No free seat.", "#ffd27a")
 		return
 	if ship.pilot == 0: ship.pilot = p.peer
 	else: ship.crew.append(p.peer)
 	p.veh = ship.id
+	p.deck = []
 	p.dirty = true
 	s.mark("ship", ship.id)
 	p.pos = ship.pos.duplicate()
@@ -313,7 +317,7 @@ func leave(p: Dictionary, gone := false) -> void:
 	if ship.is_empty(): return
 	ship.crew.erase(p.peer)
 	if ship.pilot == p.peer:
-		ship.pilot = ship.crew.pop_front() if not ship.crew.is_empty() else 0
+		ship.pilot = s.part("deck").next(ship)
 		if ship.pilot != 0 and s.players.has(ship.pilot): s.send(s.players[ship.pilot], "aboard", {"id": ship.id, "pilot": true, "air": aloft.flying(ship)})
 		if gone and ship.pilot == 0 and aloft.flying(ship): aloft.park(ship)
 		elif ship.pilot == 0 and ship.b < 0:
@@ -328,12 +332,17 @@ func leave(p: Dictionary, gone := false) -> void:
 func pack(p: Dictionary, a: Array) -> void:
 	var ship: Dictionary = s.ships.get(str(a[0]), {})
 	if ship.is_empty() or ship.pilot != 0 or ship.b != p.b or ship.owner != p.id or busy(ship.id): return
+	var why: String = s.part("deck").why_not(ship)
+	if why != "":
+		s.tell(p, why, "#ffd27a")
+		return
 	for c in ship.cargo:
 		if c:
 			s.tell(p, "Empty the hold first.", "#ffd27a")
 			return
 	if s.give(p, ship.item, 1) > 0: return
 	s.part("space").packed(p, ship)
+	s.part("deck").packed(p, ship)
 	s.ships.erase(ship.id)
 	s.mark("ship", ship.id)
 	if p.ship == ship.id: p.ship = ""

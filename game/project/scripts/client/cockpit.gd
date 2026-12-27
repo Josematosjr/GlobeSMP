@@ -7,8 +7,11 @@ const TEAL := Color("5ce1ff")
 const DEEP := Color("2f2e3a")
 const SHELL := Color("403e4b")
 const EDGE := Color("5a5762")
+const WARM := {"open": true, "shell": Color("4a4340"), "edge": Color("766a60"), "deep": Color("2d2826")} ## only the dash, for craft with a real inside
 static var made := {} ## item -> mesh
 var p
+var room := MeshInstance3D.new() ## the room of a ship one can walk in, see inside.gd
+var _looks := ""
 var _cabin := MeshInstance3D.new()
 var _glass := MeshInstance3D.new()
 var _view := SubViewport.new()
@@ -21,7 +24,8 @@ var _marks := []
 func setup(player) -> void:
 	p = player
 	visible = false
-	for n in [_cabin, _glass]:
+	room.top_level = true
+	for n in [_cabin, _glass, room]:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
 	_view.size = Vector2i(768, 256)
@@ -41,7 +45,11 @@ func setup(player) -> void:
 func step(dt: float) -> void:
 	var on: bool = p.veh != "" and p.third == 0 and p.c.state == "play" and p.c.ents.ships.has(p.veh) and p.c.cine.mode == ""
 	visible = on
-	if not on: return
+	p.view.aboard = on and Inside.has(p.c.ents.ships[p.veh].item)
+	if not on:
+		if room.visible: RenderingServer.global_shader_parameter_set("g_room_way", Vector4(0, 0, 1, 0))
+		room.visible = false
+		return
 	var item: String = p.c.ents.ships[p.veh].item
 	if item != _item:
 		_item = item
@@ -50,6 +58,19 @@ func step(dt: float) -> void:
 		_glass.mesh = made[item][1]
 	var b := Basis(p.q)
 	transform = Transform3D(b, p.l - Vector3(0, p.smooth_y, 0) + b * (Ships.spec(item).eye as Vector3))
+	room.visible = Inside.has(item)
+	if room.visible:
+		var made_: Array = Inside.of(item)
+		room.mesh = made_[0]
+		room.transform = Transform3D(b, p.l - Vector3(0, p.smooth_y, 0))
+		var o: AABB = Inside.ROOMS[item].box
+		var mid: Vector3 = room.transform * o.get_center()
+		RenderingServer.global_shader_parameter_set("g_room_at", Vector4(mid.x, mid.y, mid.z, o.size.z * 0.5))
+		RenderingServer.global_shader_parameter_set("g_room_way", Vector4(b.z.x, b.z.y, b.z.z, o.size.x * 0.5 + 0.35))
+		var looks: Dictionary = p.c.ents.ships[p.veh].get("room", {})
+		if _looks != str(looks.get("light")) + str(looks.get("cloth")):
+			_looks = str(looks.get("light")) + str(looks.get("cloth"))
+			Inside.furnish(item, looks)
 	_sweep = fposmod(_sweep + dt * 1.9, TAU)
 	_wait -= dt
 	if _wait <= 0: # the small screens are drawn about 12 times a second
@@ -60,10 +81,11 @@ func step(dt: float) -> void:
 
 # ------------------------------------------------------------------ the cabin, seen from the eyes at 0, 0, 0
 static func _shape(item: String) -> Array:
-	var k := {"w": 1.0, "top": 0.66, "sill": -0.27, "mid": 0, "shell": SHELL, "edge": EDGE, "strip": Color(1.0, 0.62, 0.2), "deep": DEEP}
+	var k := {"w": 1.0, "top": 0.66, "sill": -0.27, "mid": 0, "open": false, "wings": true, "shell": SHELL, "edge": EDGE, "strip": Color(1.0, 0.62, 0.2), "deep": DEEP}
 	match item:
-		"ship_heron": k.merge({"w": 1.14, "top": 0.7, "mid": 2}, true)
-		"ship_pelican": k.merge({"w": 1.3, "top": 0.72, "sill": -0.24, "mid": 2}, true)
+		"ship_wren": k.merge(WARM.merged({"w": 0.6, "wings": false}), true)
+		"ship_heron": k.merge(WARM.merged({"w": 0.86}), true)
+		"ship_pelican": k.merge(WARM.merged({"w": 1.0, "sill": -0.24}), true) # the dash only, the bridge around it is there
 		"post_courier", "medic_ambulance", "repair_tug", "survey_scout":
 			var hue: Color = {"post_courier": Color("4a76b8"), "medic_ambulance": Color("3c9a74"), "repair_tug": Color("b98f34"), "survey_scout": Color("7d5bb0")}[item]
 			k.merge({"w": 1.1, "top": 0.68, "mid": 2, "edge": hue.darkened(0.25), "strip": hue.lightened(0.3)}, true)
@@ -78,31 +100,8 @@ static func _shape(item: String) -> Array:
 	var sill: float = k.sill
 	var h := Hull.new()
 	h.grain = 0.8
-	# roof: a beam over the window, then the ceiling
-	h.slab(Vector3(-0.92 * w, top, -1.18), Vector3(-1.4 * w, top + 0.2, -0.72), 0.05, Vector3(0.92 * w, top, -1.18), Vector3(1.4 * w, top + 0.2, -0.72), 0.05, k.edge)
-	h.slab(Vector3(-1.4 * w, top + 0.2, -0.8), Vector3(-1.4 * w, top + 0.26, 0.7), 0.04, Vector3(1.4 * w, top + 0.2, -0.8), Vector3(1.4 * w, top + 0.26, 0.7), 0.04, k.deep)
-	h.box(Vector3(0, top - 0.005, -1.14), Vector3(0.62 * w, 0.05, 0.1), k.shell, 0.015)
-	h.box(Vector3(0, top - 0.03, -1.17), Vector3(0.5 * w, 0.014, 0.05), Color(0.35, 0.75, 1.0), 0.0, Hull.GLOW)
-	for i in 4: h.box(Vector3((i - 1.5) * 0.3 * w, top + 0.15, -0.7), Vector3(0.2, 0.05, 0.16), k.shell, 0.02)
-	for i in 6: h.box(Vector3((i - 2.5) * 0.16, top + 0.13, -0.62), Vector3(0.035, 0.03, 0.035), Hull.AMBER if i % 3 == 0 else TEAL.darkened(0.3), 0.0, Hull.GLOW)
-	h.pair(func() -> void:
-		# window pillar with its light, leaning outwards
-		var a := Vector3(0.9 * w, top + 0.02, -1.14)
-		var b := Vector3(1.36 * w, sill, -0.98)
-		var out := Vector3(0.88, 0.47, 0).normalized()
-		h.slab(a, a + Vector3(0.05, 0.02, 0.2), 0.055, b, b + Vector3(0.05, 0.0, 0.24), 0.07, k.edge, out)
-		h.slab(a + out * 0.1 + Vector3(0, 0, 0.03), a + out * 0.1 + Vector3(0, 0, 0.5), 0.07, b + out * 0.12 + Vector3(0, 0, 0.03), b + out * 0.12 + Vector3(0, 0, 0.5), 0.09, k.shell, out)
-		var m := a.lerp(b, 0.26) - out * 0.062 + Vector3(0, 0, 0.09)
-		var n := a.lerp(b, 0.72) - out * 0.068 + Vector3(0, 0, 0.1)
-		h.slab(m + Vector3(0, 0, -0.024), m + Vector3(0, 0, 0.024), 0.012, n + Vector3(0, 0, -0.027), n + Vector3(0, 0, 0.027), 0.012, k.strip, out, Hull.GLOW)
-		h.slab(m.lerp(n, -0.12) + Vector3(0, 0, -0.075), m.lerp(n, -0.12) + Vector3(0, 0, 0.075), 0.008, m.lerp(n, 1.12) + Vector3(0, 0, -0.08), m.lerp(n, 1.12) + Vector3(0, 0, 0.08), 0.008, k.deep, out)
-		# side: sill, wall below, back pillar
-		h.slab(Vector3(1.24 * w, sill, -1.02), Vector3(1.5 * w, sill, -1.02), 0.045, Vector3(1.2 * w, sill + 0.02, 0.8), Vector3(1.5 * w, sill + 0.02, 0.8), 0.045, k.edge)
-		h.box(Vector3(1.38 * w, sill - 0.55, -0.1), Vector3(0.2, 1.02, 1.9), k.deep, 0.03)
-		h.box(Vector3(1.22 * w, sill - 0.2, -0.32), Vector3(0.16, 0.2, 0.7), k.shell, 0.04)
-		for i in 3: h.box(Vector3(1.135 * w, sill - 0.16, -0.52 + i * 0.16), Vector3(0.012, 0.05, 0.09), k.strip if i == 1 else TEAL.darkened(0.35), 0.0, Hull.GLOW)
-		h.slab(Vector3(1.0 * w, top + 0.24, 0.44), Vector3(1.0 * w, top + 0.24, 0.74), 0.07, Vector3(1.4 * w, sill, 0.44), Vector3(1.4 * w, sill, 0.78), 0.08, k.shell, out)
-		h.box(Vector3(0.62 * w, -0.95, 0.72), Vector3(1.3 * w, 2.4, 0.1), k.deep, 0.03)
+	if not k.open: _around(h, k)
+	if k.wings: h.pair(func() -> void:
 		# dash wings
 		h.slab(Vector3(0.36 * w, sill - 0.03, -1.3), Vector3(0.32 * w, sill - 0.07, -0.98), 0.03, Vector3(1.34 * w, sill, -1.12), Vector3(1.28 * w, sill - 0.05, -0.74), 0.035, k.shell)
 		h.box(Vector3(0.98 * w, sill + 0.0, -0.84), Vector3(0.2, 0.035, 0.12), k.edge, 0.012)
@@ -112,7 +111,7 @@ static func _shape(item: String) -> Array:
 	h.slab(Vector3(-0.44 * w, sill - 0.01, -1.34), Vector3(-0.4 * w, sill - 0.04, -0.98), 0.035, Vector3(0.44 * w, sill - 0.01, -1.34), Vector3(0.4 * w, sill - 0.04, -0.98), 0.035, k.edge)
 	h.slab(Vector3(-0.8 * w, sill - 0.06, -1.04), Vector3(-0.8 * w, sill - 0.42, -0.84), 0.03, Vector3(0.8 * w, sill - 0.06, -1.04), Vector3(0.8 * w, sill - 0.42, -0.84), 0.03, k.shell, Vector3(0, 0.48, 0.88))
 	h.box(Vector3(0, sill - 0.74, -0.84), Vector3(1.6 * w, 0.62, 0.12), k.deep, 0.03)
-	h.box(Vector3(0, -1.42, -0.1), Vector3(2.8 * w, 0.08, 1.9), k.deep, 0.0)
+	if not k.open: h.box(Vector3(0, -1.42, -0.1), Vector3(2.8 * w, 0.08, 1.9), k.deep, 0.0)
 	# stick and throttle
 	h.box(Vector3(0, sill - 0.62, -0.6), Vector3(0.16, 0.06, 0.16), k.deep, 0.02)
 	h.slab(Vector3(-0.018, sill - 0.6, -0.62), Vector3(-0.018, sill - 0.6, -0.58), 0.018, Vector3(-0.018, sill - 0.42, -0.6), Vector3(-0.018, sill - 0.42, -0.56), 0.018, k.edge, Vector3.RIGHT)
@@ -139,6 +138,36 @@ static func _shape(item: String) -> Array:
 			u.append(Vector2((i + (q.x + 1.0) * 0.5) / 3.0, (1.0 - q.y) * 0.5))
 		for q in [0, 1, 2, 0, 2, 3]: ix.append(i * 4 + q)
 	return [h.mesh(), FlightFx._mesh(v, u, ix)]
+
+## Roof, window pillars, sides and back, for the small craft without a real inside.
+static func _around(h: Hull, k: Dictionary) -> void:
+	var w: float = k.w
+	var top: float = k.top
+	var sill: float = k.sill
+	h.slab(Vector3(-0.92 * w, top, -1.18), Vector3(-1.4 * w, top + 0.2, -0.72), 0.05, Vector3(0.92 * w, top, -1.18), Vector3(1.4 * w, top + 0.2, -0.72), 0.05, k.edge)
+	h.slab(Vector3(-1.4 * w, top + 0.2, -0.8), Vector3(-1.4 * w, top + 0.26, 0.7), 0.04, Vector3(1.4 * w, top + 0.2, -0.8), Vector3(1.4 * w, top + 0.26, 0.7), 0.04, k.deep)
+	h.box(Vector3(0, top - 0.005, -1.14), Vector3(0.62 * w, 0.05, 0.1), k.shell, 0.015)
+	h.box(Vector3(0, top - 0.03, -1.17), Vector3(0.5 * w, 0.014, 0.05), Color(0.35, 0.75, 1.0), 0.0, Hull.GLOW)
+	for i in 4: h.box(Vector3((i - 1.5) * 0.3 * w, top + 0.15, -0.7), Vector3(0.2, 0.05, 0.16), k.shell, 0.02)
+	for i in 6: h.box(Vector3((i - 2.5) * 0.16, top + 0.13, -0.62), Vector3(0.035, 0.03, 0.035), Hull.AMBER if i % 3 == 0 else TEAL.darkened(0.3), 0.0, Hull.GLOW)
+	h.pair(func() -> void:
+		# window pillar with its light, leaning outwards
+		var a := Vector3(0.9 * w, top + 0.02, -1.14)
+		var b := Vector3(1.36 * w, sill, -0.98)
+		var out := Vector3(0.88, 0.47, 0).normalized()
+		h.slab(a, a + Vector3(0.05, 0.02, 0.2), 0.055, b, b + Vector3(0.05, 0.0, 0.24), 0.07, k.edge, out)
+		h.slab(a + out * 0.1 + Vector3(0, 0, 0.03), a + out * 0.1 + Vector3(0, 0, 0.5), 0.07, b + out * 0.12 + Vector3(0, 0, 0.03), b + out * 0.12 + Vector3(0, 0, 0.5), 0.09, k.shell, out)
+		var m := a.lerp(b, 0.26) - out * 0.062 + Vector3(0, 0, 0.09)
+		var n := a.lerp(b, 0.72) - out * 0.068 + Vector3(0, 0, 0.1)
+		h.slab(m + Vector3(0, 0, -0.024), m + Vector3(0, 0, 0.024), 0.012, n + Vector3(0, 0, -0.027), n + Vector3(0, 0, 0.027), 0.012, k.strip, out, Hull.GLOW)
+		h.slab(m.lerp(n, -0.12) + Vector3(0, 0, -0.075), m.lerp(n, -0.12) + Vector3(0, 0, 0.075), 0.008, m.lerp(n, 1.12) + Vector3(0, 0, -0.08), m.lerp(n, 1.12) + Vector3(0, 0, 0.08), 0.008, k.deep, out)
+		# side: sill, wall below, back pillar
+		h.slab(Vector3(1.24 * w, sill, -1.02), Vector3(1.5 * w, sill, -1.02), 0.045, Vector3(1.2 * w, sill + 0.02, 0.8), Vector3(1.5 * w, sill + 0.02, 0.8), 0.045, k.edge)
+		h.box(Vector3(1.38 * w, sill - 0.55, -0.1), Vector3(0.2, 1.02, 1.9), k.deep, 0.03)
+		h.box(Vector3(1.22 * w, sill - 0.2, -0.32), Vector3(0.16, 0.2, 0.7), k.shell, 0.04)
+		for i in 3: h.box(Vector3(1.135 * w, sill - 0.16, -0.52 + i * 0.16), Vector3(0.012, 0.05, 0.09), k.strip if i == 1 else TEAL.darkened(0.35), 0.0, Hull.GLOW)
+		h.slab(Vector3(1.0 * w, top + 0.24, 0.44), Vector3(1.0 * w, top + 0.24, 0.74), 0.07, Vector3(1.4 * w, sill, 0.44), Vector3(1.4 * w, sill, 0.78), 0.08, k.shell, out)
+		h.box(Vector3(0.62 * w, -0.95, 0.72), Vector3(1.3 * w, 2.4, 0.1), k.deep, 0.03))
 
 # ------------------------------------------------------------------ what the screens show
 func _text(at: Vector2, t: String, s := 20, c := TEAL, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:

@@ -1,0 +1,4 @@
+{"version":1,"controls":[
+{"when": "foot", "key": "Z", "pad": "wheel", "name": "Go inside your ship"},
+{"when": "ship", "key": "Z", "pad": "wheel", "name": "Get up and walk around"}
+]}

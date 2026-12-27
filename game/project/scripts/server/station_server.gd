@@ -32,7 +32,7 @@ func free_pad(ship: Dictionary, near: Array, want := -1) -> int:
 	if id >= 0: return id
 	for k in t:
 		var q: Dictionary = s.ships[t[k]]
-		if q.id != ship.id and q.pilot == 0 and not s.by_id.has(q.owner):
+		if q.id != ship.id and not s.yard.used(q) and not s.by_id.has(q.owner):
 			store(q)
 			return k
 	return -1
@@ -177,10 +177,10 @@ func launch(p: Dictionary, id := "") -> void:
 	ship.b = body
 	ship.pos = spot
 	ship.q = turn(atan2(spot[0] - 256.0, spot[2] - 256.0)) # the whole station in view, with Earth behind it
-	ship.pilot = p.peer
-	ship.crew = []
+	ship.pilot = p.peer # whoever is in the room inside comes along
 	if ship.owner == p.id: p.ship = ship.id
 	p.veh = ship.id
+	p.deck = []
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	changed(ship)
@@ -272,7 +272,7 @@ func tick(dt: float) -> void:
 			if s.by_id.has(ship.owner): gone.erase(ship.id)
 			else:
 				gone[ship.id] = gone.get(ship.id, 0.0) + dt
-				if gone[ship.id] > OWNER_GONE:
+				if gone[ship.id] > OWNER_GONE and ship.crew.is_empty():
 					gone.erase(ship.id)
 					store(ship)
 		elif pad >= 0 or ship.get("stored", false): pad_freed(ship.id)
