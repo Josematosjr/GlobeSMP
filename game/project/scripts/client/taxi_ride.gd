@@ -4,7 +4,7 @@ extends Node3D
 ## walks away, rocks in space and gusts in a storm. All of it is drawn for the driver only; where things are comes from the server.
 
 const DRESS := {"tourist": [5, 5], "scientist": [8, 4], "worker": [3, 3], "merchant": [4, 5], "traveler": [1, 3], "urgent": [6, 0], "group": [5, 0],
-	"climber": [1, 3], "lab": [8, 0], "freight": [3, 0], "accident": [3, 0], "mast": [3, 3], "water": [3, 0], "beacon": [3, 3], "part": [3, 0], "power": [3, 3], "measure": [8, 0], "sample": [8, 0], "ruin": [8, 4], "storm_watch": [8, 0]} ## outfit, what is on the back (look.gd)
+	"climber": [1, 3], "lab": [8, 0], "freight": [3, 0], "accident": [3, 0], "mast": [3, 3], "water": [3, 0], "beacon": [3, 3], "part": [3, 0], "power": [3, 3], "measure": [8, 0], "doctor": [8, 0], "sample": [8, 0], "ruin": [8, 4], "storm_watch": [8, 0]} ## outfit, what is on the back (look.gd)
 const SEE := 130.0 ## blocks: how far the passenger is drawn
 const FAR := 1100.0 ## and the light over the place to land
 const ROCKS := 14
@@ -108,7 +108,8 @@ func _door(to: Vector3) -> Vector3:
 
 ## Who stands at the stop now, {} for nobody.
 func _who(t: Dictionary, st: Dictionary) -> Dictionary:
-	if t.who.has("player"): return {}
+	if t.who.has("player") or job.hands.has(t.who, st): return {}
+	if t.load == "person" and state != "go" and Jobs.work(t): return {} # they came on a stretcher
 	if st.has("who"): return st.who # whoever receives it there
 	if state == "ride" or Jobs.silent(job.job(), t): return {}
 	return t.who
@@ -137,13 +138,13 @@ func _person(t: Dictionary, dt: float) -> void:
 		"go", "ride": _show(at, me, "wave" if me.length() < 75.0 and c.player.veh != "" else ("check_wrist" if fmod(since, 14.0) < 3.0 else "idle"), 1.0, dt)
 		"work": _show(at, me, "point" if fmod(since, 11.0) < 2.6 else "idle", 1.0, dt)
 		"board":
-			if Jobs.at_end(t): _show(at, me, "cheer", 1.0, dt)
+			if Jobs.work(t): _show(at, me, "cheer", 1.0, dt) # the player did it with their own hands
 			elif cargo: _bring(at, to, since / full, "walk_carry", "walk", dt)
 			else:
 				var k := clampf(since / (full * 0.85), 0.0, 1.0)
 				_show(at.lerp(to, k), to - at, walk, 1.0 - smoothstep(0.9, 1.0, k), dt)
 		"off":
-			if Jobs.at_end(t): _show(at, me, "cheer", 1.0, dt)
+			if Jobs.work(t): _show(at, me, "cheer", 1.0, dt) # the player did it with their own hands
 			elif st.has("who"): _bring(at, to, since / full, "walk", "walk_carry", dt)
 			else:
 				var k := clampf(since / full, 0.0, 1.0)

@@ -90,7 +90,13 @@ TAXI
 WORK
   Meridian has an office in the station's hangar hall and in ten towns. Choose a profession there with F: taxi driver,
   courier, medic, mechanic or surveyor. You get a ship for the shift; your own waits. J takes a request. Aim at the
-  orange mark and hold R: the ship flies there and lands. Some jobs are done on foot: get out, walk to each mark, press F.
+  orange mark and hold R: the ship flies there and lands. Each job is different on the ground, F does it:
+  - Taxi: people get in and out by themselves.
+  - Courier: carry the crates aboard at the ramp behind the ship, and to the door at every stop.
+  - Medic: find out what is wrong, treat it, and bring the patient aboard and to the doctor on a stretcher.
+  - Mechanic: find the fault, choose the right part at the ramp, fit it, and start the machine again.
+  - Surveyor: walk with the scanner, it beeps faster the closer you are. Set up instruments, bring samples back.
+  Don't fall or crash with something fragile: a smooth job earns a tip.
   The second page of Y shows the jobs and takes you to the nearest office for free. During a shift it is where you give up
   a job or end the shift. Bring the ship back to any office for a bonus: a tenth of what you earned.
 

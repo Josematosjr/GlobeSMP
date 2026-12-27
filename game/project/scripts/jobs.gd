@@ -21,11 +21,23 @@ static var _served := {} ## world -> places people go to
 static func word(j: Dictionary, id: String) -> String: return j.words.get(id, book.words[id])
 
 ## Where it goes on now: to whoever waits, or on to the destination.
-static func now_at(t: Dictionary) -> Dictionary:
-	if t.state in ["go", "board"] or t.state == "work" and t.work.at == "from": return t.from
-	return t.to
+static func now_at(t: Dictionary) -> Dictionary: return t[t.side]
+## What there is to do by hand where they are now, [] when nothing.
+static func work(t: Dictionary) -> Array: return now_at(t).get("work", [])
+## Everything by hand on this trip, all stops together.
+static func all_work(t: Dictionary) -> Array:
+	var out: Array = t.from.get("work", []).duplicate()
+	if not t.get("stay", false): for st in [t.to] + t.get("more", []): out.append_array(st.get("work", []))
+	return out
+## What comes next on a piece of work, {} when it is done.
+static func step(o: Dictionary) -> Dictionary: return o.steps[int(o.at)] if int(o.at) < o.steps.size() else {}
+static func done(o: Dictionary) -> bool: return int(o.at) >= o.steps.size()
+## What this step needs in the hands: something that is aboard the ship, or "".
+static func wants(o: Dictionary) -> String: return step(o).get("put", step(o).get("need", ""))
+## What it is called.
+static func thing(id: String) -> String: return book.things.get(id, id)
 ## Is the work the last thing there is to do?
-static func at_end(t: Dictionary) -> bool: return t.has("work") and (t.get("stay", false) or t.work.at == "to")
+static func at_end(t: Dictionary) -> bool: return not work(t).is_empty() and (t.get("stay", false) or t.side == "to" and t.get("more", []).is_empty())
 ## Nobody stands there: the job came by radio.
 static func silent(j: Dictionary, t: Dictionary) -> bool: return j.people.get(t.who.kind, {}).get("radio", false)
 
@@ -203,7 +215,7 @@ static func request(j: Dictionary, d: Dictionary, dice: RandomNumberGenerator) -
 		from = _dry(l, dice)
 	var to := from.duplicate() if stay else _to(j, q, sc, from, dice)
 	var who := someone(j, world_of(from), kind, dice) if reg.is_empty() else {"kind": kind, "species": int(reg.species), "gender": int(reg.gender), "name": reg.name, "reg": reg.id, "seed": hash(reg.id) % 100000}
-	var trip := {"who": who, "from": from, "to": to, "state": "go", "comfort": 100.0, "load": q.get("load", j.get("load", "person"))}
+	var trip := {"who": who, "from": from, "to": to, "side": "from", "hold": {}, "state": "go", "comfort": 100.0, "load": q.get("load", j.get("load", "person"))}
 	if stay:
 		trip.stay = true
 		trip.way = scope(here, world_of(from))
@@ -219,18 +231,47 @@ static func request(j: Dictionary, d: Dictionary, dice: RandomNumberGenerator) -
 			st.who = someone(j, world_of(st), kind, dice)
 			trip.more.append(st)
 		trip.all = trip.more.size() + 1
-	if q.has("work"):
-		var set_: Array = q.work.set.duplicate()
-		var list: Array = set_.slice(0, int(q.work.get("main", 0)))
-		set_ = set_.slice(list.size())
-		var n: int = maxi(list.size(), dice.randi_range(int(q.work.count[0]), int(q.work.count[1])))
-		while list.size() < n and set_: list.append(set_.pop_at(dice.randi() % set_.size()))
-		trip.work = {"at": "from" if stay else q.work.get("at", "from"), "list": list.map(func(o): return {"kind": o[0], "name": o[1], "hint": o[2], "task": o[3]})}
+	for side in q.get("work", {}): if trip[side].place != "station": # at Meridian people walk to the pad by themselves, and the clinic fetches them there
+		trip[side].work = _pieces(j, q.work[side], trip, dice)
+	if q.has("crates"): # they are carried aboard, and at each stop to the door
+		var sum := 0
+		for st in [to] + trip.get("more", []):
+			var c := dice.randi_range(int(q.crates[0]), int(q.crates[1]))
+			sum += c
+			if st.place != "station": st.work = range(c).map(func(_i): return {"kind": "drop-" + q.thing, "name": st.who.name, "at": 0, "steps": [{"put": q.thing}]})
+		if from.place != "station": from.work = range(sum).map(func(_i): return {"kind": "load-" + q.thing, "name": thing(q.thing).capitalize(), "at": 0, "steps": [{"take": q.thing}]})
+		trip.crates = sum
 	var lines: Array = q.text if reg.is_empty() else [reg.rides[int(d.regs.get(reg.id, 0))].text]
 	trip.text = str(lines[dice.randi() % lines.size()]).format({"to": to.name, "from": from.name})
 	if not reg.is_empty(): trip.extra = float(reg.rides[int(d.regs.get(reg.id, 0))].get("pay", 0.0))
 	price(j, trip, rank_)
 	return trip
+
+## Pieces of work for a stop: the first "main" of the set, the rest is drawn. A step with "one" is one of several, such as what is wrong.
+static func _pieces(j: Dictionary, d: Dictionary, trip: Dictionary, dice: RandomNumberGenerator) -> Array:
+	var rest_: Array = d.set.duplicate()
+	var list: Array = rest_.slice(0, int(d.get("main", 0)))
+	rest_ = rest_.slice(list.size())
+	var n := maxi(list.size(), dice.randi_range(int(d.count[0]), int(d.count[1])))
+	while list.size() < n and rest_: list.append(rest_.pop_at(dice.randi() % rest_.size()))
+	var out := []
+	for o in list:
+		var steps := []
+		for p in o.steps:
+			var v: Dictionary = p
+			if p.has("one"):
+				v = j.kits[p.one][dice.randi() % j.kits[p.one].size()]
+			steps.append(v)
+		var w := {"kind": o.kind, "name": o.name, "at": 0, "steps": steps}
+		if d.get("find", false): w.find = true
+		if o.kind == "patient": # somebody who lives there; the first is who called
+			w.who = trip.who if out.is_empty() and trip.load == "person" and not trip.get("stay", false) else someone(j, world_of(trip.from), trip.who.kind, dice)
+			w.name = w.who.name
+		elif o.kind == "drop-stretcher": # who takes them in
+			w.who = someone(j, world_of(trip.to), trip.who.kind, dice)
+			w.who.kind = "doctor"
+		out.append(w)
+	return out
 
 ## A person who lives on that world.
 static func someone(j: Dictionary, w: String, kind: String, dice: RandomNumberGenerator) -> Dictionary:
@@ -245,24 +286,25 @@ static func someone(j: Dictionary, w: String, kind: String, dice: RandomNumberGe
 ## Fills in what it pays and how long there is for the bonus.
 static func price(j: Dictionary, t: Dictionary, rank_: int) -> void:
 	var q: Dictionary = j.people.get(t.who.kind, {})
-	var jobs_: int = t.get("work", {}).get("list", []).size()
+	var steps := 0
+	for o in all_work(t): steps += o.steps.size() + (1 if o.get("find", false) else 0)
 	var pay: float = float(j.pay.start) + {"local": 0.0, "near": j.pay.near, "far": j.pay.system}[t.get("way", "local")] * 0.8 if t.get("stay", false) else fare(j, t.from, t.to)
 	var sec := 0.0 if t.get("stay", false) else seconds(t.from, t.to) * 2.0
-	pay += float(j.pay.get("work", 0.0)) * jobs_
+	pay += float(j.pay.get("work", 0.0)) * steps
 	var last: Dictionary = t.to
 	for st in t.get("more", []):
 		pay += (fare(j, last, st) - float(j.pay.start)) * 0.5 + float(j.pay.get("stop", 0.0))
 		sec += seconds(last, st) * 1.6
 		last = st
 	t.pay = roundf(pay * float(q.get("pay", 1.0)) * float(j.ranks[rank_].pay))
-	t.limit = roundf((sec + 50.0 * jobs_) * float(q.get("hurry", 1.0)) / 15.0) * 15.0
+	t.limit = roundf((sec + 30.0 * steps) * float(q.get("hurry", 1.0)) / 15.0) * 15.0
 	t.left = t.limit
 	t.bonus = float(q.get("bonus", j.pay.bonus))
 
 static func _to(j: Dictionary, q: Dictionary, sc: String, from: Dictionary, dice: RandomNumberGenerator) -> Dictionary:
 	var w := world_of(from)
 	var l: Array = HOME.keys().filter(func(v): return scope(w, v) == sc and (v != w or v != "meridian"))
-	if q.has("work") or q.has("stops"): l.erase("meridian") # nothing to do on foot there, and only one stop
+	if q.has("stops") or q.has("work") and q.get("load", j.get("load", "person")) != "person": l.erase("meridian") # nothing to do on foot there, and only one stop
 	var to_world: String = w
 	if sc == "local" and w != "meridian" and dice.randf() > 0.15: to_world = w
 	elif not l.is_empty(): to_world = l[dice.randi() % l.size()]
