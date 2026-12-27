@@ -169,13 +169,16 @@ func _ready() -> void:
 			"push": # push Close: the mouse presses the button or key hint with these words, there where it really is
 				var hit: Control = null
 				var spot := Vector2(9, 9)
-				for i in 2: # the mouse moves first: what is there for a controller goes away then
-					var over := InputEventMouseMotion.new()
-					over.position = spot
-					over.global_position = spot
-					over.relative = Vector2(20, 0)
-					Input.parse_input_event(over)
-					await get_tree().create_timer(0.05).timeout
+				for i in 2: # the mouse moves first, far enough to count as a hand on it (controls.gd _really): what is there for a controller goes away
+					for w in 120:
+						if w > 5 and not c.controls.pad: break
+						var over := InputEventMouseMotion.new()
+						over.position = spot
+						over.global_position = spot
+						over.relative = Vector2(20, 0)
+						over.screen_relative = over.relative
+						Input.parse_input_event(over)
+						await get_tree().process_frame
 					hit = null
 					for n in c.find_children("*", "Control", true, false):
 						if n.is_visible_in_tree() and (n is Button and n.text.to_lower() == rest.to_lower() or n is KeyText and n.mouse_filter == Control.MOUSE_FILTER_STOP and n.text.ends_with("] " + rest)): hit = n

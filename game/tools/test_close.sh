@@ -86,7 +86,7 @@ X
     done
   done
 } > $D/two.txt
-play() { XDG_DATA_HOME=$D/$1 GLOBE_PLAYER_NAME=$2 timeout ${T:-100} $G --headless --path . -- --film $D/$1.txt --patience 6 --shots $D --join 127.0.0.1:$PORT > $D/$1.log 2>&1; }
+play() { XDG_DATA_HOME=$D/$1 GLOBE_PLAYER_NAME=$2 timeout ${T:-180} $G --headless --path . -- --film $D/$1.txt --patience 6 --shots $D --join 127.0.0.1:$PORT > $D/$1.log 2>&1; }
 play one Lea & a=$!; play two Rob & b=$!; wait $a $b
 kill $S; wait $S 2>/dev/null
 grep -h "^ok\|^FAIL\|SCRIPT ERROR\|film:" $D/{one,two}.log | cut -c1-200
