@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -21,6 +22,7 @@ type Kit struct {
 	Releases []Release         `json:"releases"`        // what players' launchers download
 	Fewer    []string          `json:"fewer,omitempty"` // counts that this version lowers on purpose, for example "world.things"
 	Files    map[string]string `json:"files"`           // SHA-256 of every file, so a half unzipped kit is noticed
+	Key      string            `json:"key,omitempty"`   // public key of the releases in signed/, or "" if this computer signs them
 	dir      string
 }
 type Release struct {
@@ -137,6 +139,44 @@ func (h *Home) room(need int64) error {
 	need += 100 << 20 // for the world to keep growing
 	if free < need {
 		return fmt.Errorf("not enough free space on the disk: %s are free and this needs %s", mb(free), mb(need))
+	}
+	return nil
+}
+
+// signedFor is the folder with the releases of a version that were signed where the key is. A kit also brings those of
+// the versions before it with higher numbers, because launchers never go to a lower one: that is the way back.
+func (k *Kit) signedFor(id string) string {
+	if id == k.id() {
+		return filepath.Join(k.dir, "signed")
+	}
+	return filepath.Join(k.dir, "signed", "back", id)
+}
+
+func signedName(r Release) string { return r.Product + "-" + r.Platform + ".json" }
+
+// signedBuild reads the number of a signed release. The backend checks the signature.
+func signedBuild(file string) (int, error) {
+	var e struct{ Payload []byte }
+	var m struct{ Build int }
+	err := readJSON(file, &e)
+	if err == nil {
+		err = json.Unmarshal(e.Payload, &m)
+	}
+	if err == nil && m.Build <= 0 {
+		err = fmt.Errorf("%s has no number", file)
+	}
+	return m.Build, err
+}
+
+// wayBack tells whether launchers can be sent back from version k to version to.
+func (k *Kit) wayBack(to *Kit) error {
+	if to.Key == "" { // signed here
+		return nil
+	}
+	for _, r := range to.Releases {
+		if _, err := signedBuild(filepath.Join(k.signedFor(to.id()), signedName(r))); err != nil {
+			return fmt.Errorf("version %s has no signed way back to %s", k.Version, to.Version)
+		}
 	}
 	return nil
 }

@@ -11,6 +11,7 @@ Status: v2 (planet sizes raised to Jose's 100k diameter), 2026-12-25. Change req
 | Linux executable | `Globe.x86_64` |
 | Pack | separate `Globe.pck`, plus the native library `globe_core.*.dll/.so` beside it. All files in the folder belong to the release |
 | Default game port | UDP `24565` |
+| Encryption | DTLS whenever the server has a backend (or `--encrypt`). The server keeps `connection.key` and `connection.crt` beside the world and gives the certificate to the backend, the launcher gets it with the play token and passes its path in `GLOBE_SERVER_CERT`. The game accepts only that certificate for the home server and never goes on without encryption. Test: `--selftest connection` |
 | Engine | Godot 4.8 stable |
 | Dedicated server | the same executable: `Globe --headless -- --server` (scripts `run_server.bat` / `run_server.sh` ship in the folder) |
 | Server save folder | `user://server/<server_id>/world.db`, or `-- --server --data <dir>` |

@@ -8,12 +8,22 @@ One program that runs a Globe world: it starts the backend and the game server, 
 
 The commands also work in its window. Anything else typed there goes to the game server.
 
-## Release an update
+## On a rented server
+
+`setup.sh` turns a fresh Ubuntu 24.04 server into Globe's home, with one command and the address as its only argument. It sets up https (Caddy), the firewall, security updates, swap and the service, and makes the signing key. The key is shown once for the owner's password manager and GitHub. The server keeps only the public half. Afterwards `globe status`, `globe log`, `globe help` work on the server. `test_setup.sh` runs all of it for real on a computer that is thrown away afterwards; the workflow does that for every pull request to `main`.
+
+With `update_from` and `update_key` in the settings, the server looks every five minutes for a newer signed kit (`online.go`): it checks the signature on `globe-release.json`, downloads (and goes on after a break), checks the file, warns the players 10, 5, 2 and 1 minutes before, or goes ahead at once if nobody plays, and then does the update below. An update that didn't go in is not tried again unless somebody types `globe update`. How a version gets there: `release/README.md`.
+
+If the backend stops answering or the game stands still for more than a minute, Globe Server restarts it.
+
+## Release an update by hand
 
     game/tools/export.sh 0.2.0
     server/make_kit.py --version 0.2.0 --game game/builds/0.2.0 --key <release-signing.key> --notes "What is new" --out <folder>
 
 That gives one file for Windows and one for Linux, each with the server for that system and the game for players on both. Unzip it anywhere and start Globe-Server. `--launcher` publishes a new launcher too.
+
+With `--signed`, the kit holds finished signatures instead of the key, for a server that must not have it, and `globe-release.json` comes with it. `--before <folder signed/ of the last release>` adds the signatures that a return to that version needs.
 
 ## What an update does
 
@@ -44,6 +54,8 @@ Launchers only install higher build numbers, so every update and every return pu
 
     {"backend_address": "127.0.0.1:8787", "game_port": 24565, "trust_proxy": false, "backup_copy_to": "D:\\Globe backups"}
 
+Also: `public_address` (where players' games connect), `max_players`, `update_from`, `update_key`, `update_warning` (minutes).
+
 `backup_copy_to` puts every backup in a second place as well. Without it, a broken disk takes the backups with it.
 
 `home.go` lists what is in the folder. It holds every account and the signing key, so keep it private.
@@ -58,5 +70,5 @@ It looks for the folders of the 0.1.x test kits near the kit and in Downloads, D
 
 ## Still open
 
-- The signing key is on the computer that runs the world, because a return has to be signed there. That is fine for testing. Before strangers can join, make a new key and sign somewhere else.
+- Test kits carry the signing key, so whoever has one can sign for the test launchers. Kits for a rented server don't: they are signed on GitHub.
 - The Windows program was tested under Wine, not on a real Windows PC.

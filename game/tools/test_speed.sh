@@ -1,10 +1,11 @@
 #!/bin/bash
 # What 40 busy players cost the server. Each has a real connection; the server weighs every part (scripts/meter.gd).
 # Fails when something is over its limit in tools/speed_limits.json. test_speed.sh [players] [seconds] [mixed|spread|crowd] [all|evening]
-# The limits are for 40. More than 120 players come from several programs, so that these are not what is slow; look at their pictures per second.
+# Connections are encrypted as in the real game. OPEN=--open measures without that. The limits are for 40. More than 120 players come from several programs, so that these are not what is slow; look at their pictures per second.
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24711}; N=${1:-40}; T=${2:-24}; W=${3:-mixed}; L=${4:-all}; P=$(( (N + 119) / 120 ))
-$G --headless --path . -- --server --port $PORT --data $D/save --cost 5 --max-players $N > $D/server.log 2>&1 & S=$!
+$G --headless --path . -- --server --port $PORT --data $D/save --cost 5 --max-players $N ${OPEN:---encrypt} > $D/server.log 2>&1 & S=$!
 for i in $(seq 80); do grep -q "ready on port" $D/server.log && break; sleep 0.2; done
+[ "$OPEN" ] || export GLOBE_SERVER_CERT=$D/save/connection.crt
 B=""
 for p in $(seq 0 $((P-1))); do a=$((N * p / P)); timeout 420 nice -n 15 $G --headless --path . -- --bots $((N * (p + 1) / P - a)) --first $a --place $W --life $L --go $D/go --port $PORT --seconds $T > $D/bots$p.log 2>&1 & B="$B $!"; done
 until [ $(cat $D/bots?.log | grep -c "^THERE\|^FAIL") -ge $P ] || ! kill -0 $B 2>/dev/null; do sleep 0.2; done

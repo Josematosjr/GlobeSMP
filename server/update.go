@@ -105,9 +105,20 @@ func (h *Home) prepare(ctx context.Context, src string, k *Kit, before Counts) (
 	return gen, syncDir(h.path("data"))
 }
 
-// publish signs the version's game as the newest release for the launchers.
+// publish puts out the version's game as the newest release for the launchers.
 func (h *Home) publish(ctx context.Context, k *Kit, gen string) error {
-	h.State.Build++ // before it is used, and never given back
+	build := h.State.Build + 1
+	if k.Key != "" {
+		build = 0
+		for _, r := range k.Releases {
+			b, err := signedBuild(filepath.Join(k.signedFor(k.id()), signedName(r)))
+			if err != nil {
+				return err
+			}
+			build = max(build, b)
+		}
+	}
+	h.State.Build = max(build, h.State.Build) // before it is used, and never given back
 	if h.State.Data != "" {
 		if err := h.save(); err != nil {
 			return err
@@ -124,9 +135,14 @@ func (h *Home) publish(ctx context.Context, k *Kit, gen string) error {
 		}
 	}
 	for _, r := range k.Releases {
-		o, err := exec.CommandContext(ctx, k.backend(), "--data", h.data(gen, "backend"), "release", "--product", r.Product, "--platform", r.Platform,
-			"--version", r.Version, "--exe", r.Exe, "--dir", filepath.Join(k.dir, filepath.FromSlash(r.Dir)), "--notes", k.Notes,
-			"--build", fmt.Sprint(h.State.Build), "--key", h.path("release-signing.key")).CombinedOutput()
+		args := []string{"--data", h.data(gen, "backend"), "release", "--dir", filepath.Join(k.dir, filepath.FromSlash(r.Dir))}
+		if k.Key != "" {
+			args = append(args, "--signed", filepath.Join(k.signedFor(k.id()), signedName(r)), "--trust", k.Key)
+		} else {
+			args = append(args, "--product", r.Product, "--platform", r.Platform, "--version", r.Version, "--exe", r.Exe, "--notes", k.Notes,
+				"--build", fmt.Sprint(build), "--key", h.path("release-signing.key"))
+		}
+		o, err := exec.CommandContext(ctx, k.backend(), args...).CombinedOutput()
 		h.quiet("%s", strings.TrimSpace(string(o)))
 		if err != nil {
 			return fmt.Errorf("publish the %s for %s: %s", r.Product, r.Platform, strings.TrimSpace(string(o)))
@@ -252,6 +268,14 @@ func (h *Home) update(ctx context.Context, kit *Kit) error {
 	return nil
 }
 
+func (h *Home) wayBack(to *Kit) error {
+	from, err := h.app(h.State.App)
+	if err != nil {
+		return err
+	}
+	return from.wayBack(to)
+}
+
 // goBack returns to the version and the data from before the last update.
 func (h *Home) goBack(ctx context.Context, why string) error {
 	if h.State.Prev == nil {
@@ -261,11 +285,30 @@ func (h *Home) goBack(ctx context.Context, why string) error {
 	if err != nil {
 		return err
 	}
+	if err := h.wayBack(k); err != nil {
+		return err
+	}
 	h.say("Returning from %s to %s: %s", versionOf(h.State.App), k.Version, why)
 	if err := h.saveCurrent(ctx, "return"); err != nil {
 		return err
 	}
-	// Launchers never go to a lower number, so the old game is published again with a higher one.
+	// Launchers never go to a lower number, so the old game is published again with a higher one. From now on that is
+	// its number.
+	if k.Key != "" {
+		from, err := h.app(h.State.App)
+		if err != nil {
+			return err
+		}
+		for _, r := range k.Releases {
+			b, err := os.ReadFile(filepath.Join(from.signedFor(k.id()), signedName(r)))
+			if err == nil {
+				err = writeAtomic(filepath.Join(k.signedFor(k.id()), signedName(r)), b)
+			}
+			if err != nil {
+				return err
+			}
+		}
+	}
 	if err := h.publish(ctx, k, h.State.Prev.Data); err != nil {
 		return err
 	}

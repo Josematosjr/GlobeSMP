@@ -1,0 +1,21 @@
+name: Is Globe up?
+# Asks four times an hour. GitHub sends its owner an email when it fails.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  look:
+    if: vars.GLOBE_ADDRESS != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          ADDRESS: ${{ vars.GLOBE_ADDRESS }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8; do # an update takes a few minutes
+            [ "$(curl -fsS -m 20 "https://$ADDRESS/v1/servers" | jq -r '.servers[0].online')" = true ] && { echo "Up."; exit 0; }
+            sleep 60
+          done
+          echo "::error::Players can't reach https://$ADDRESS or its game server."
+          exit 1

@@ -13,6 +13,7 @@ The launcher runs the executable named in the signed release manifest, with the 
 |---|---|---|
 | `GLOBE_LAUNCHED` | `1` | Started by the launcher |
 | `GLOBE_SERVER` | `127.0.0.1:24565` | Game server to join (host:port) |
+| `GLOBE_SERVER_CERT` | `/home/jose/.config/Globe Launcher/server.crt` | File with the one certificate this server may show. The connection is encrypted (DTLS). Missing when the server has not told the backend one |
 | `GLOBE_SERVER_ID` | `main` | Which server; room for more later |
 | `GLOBE_PLAY_TOKEN` | opaque text | Send this to the game server when joining. Never log it |
 | `GLOBE_PLAYER_ID` | `p_...` | Stable player id, for display/debug only. The server must use the id it gets from the backend |
@@ -34,7 +35,11 @@ Every call below carries `Authorization: Bearer <GLOBE_SERVER_KEY>`. The key nev
 
 A play token lasts 12 hours and works again after a disconnect. Use `player_id` as the save key, never the name. `role: admin` allows admin mode.
 
+The game sends the pass only over an encrypted connection to a server that has the key for `GLOBE_SERVER_CERT`. Without that file it doesn't join and asks for a newer launcher.
+
 ## 3. What the game server reports
+
+`PUT /v1/server/cert` `{"pem":"-----BEGIN CERTIFICATE-----..."}` once at start: the certificate of its encrypted connections, made once and kept beside the world. `POST /v1/play` gives it to launchers as `cert`.
 
 `POST /v1/server/heartbeat` `{"players":3,"max_players":40,"build":12,"time":5321.5}` every 15 s. `time` is optional: the seconds on the universe clock that turns the planets, so the launcher shows the same day and night as the game. The launcher shows the server as offline after 45 s without one.
 

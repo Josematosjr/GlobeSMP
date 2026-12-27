@@ -286,7 +286,12 @@ func join(a: String) -> void:
 	if a.count(":") == 1:
 		h = a.get_slice(":", 0)
 		port = int(a.get_slice(":", 1))
-	if Net.join(h, port) != OK: _failed("Could not find the server %s." % a)
+	var cert := OS.get_environment("GLOBE_SERVER_CERT") if a == home_server() and not own_server else ""
+	if play_token() != "" and cert == "":
+		retry = 0
+		_failed("Close Globe and start the launcher again. It needs an update before you can join.")
+		return
+	if Net.join(h, port, cert) != OK: _failed("Could not find the server %s." % a)
 
 func play_here() -> void:
 	own_server = true

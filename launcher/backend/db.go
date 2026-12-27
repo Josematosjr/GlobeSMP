@@ -115,6 +115,9 @@ var steps = []func(*sql.Tx) error{
 		_, err := t.Exec(landTables)
 		return err
 	},
+	func(t *sql.Tx) error { // 0.11.0: encrypted connections to the game server
+		return addColumns(t, [][3]string{{"servers", "cert", "TEXT NOT NULL DEFAULT ''"}})
+	},
 }
 
 // addColumns skips the ones that are there, because unreleased builds added some without a number.

@@ -30,6 +30,23 @@ func _steady(id: int) -> void:
 
 func _patience() -> int: return 300000 if "--patient" in OS.get_cmdline_user_args() else 0 ## ms. Filming without a graphics card: one picture takes many seconds
 
+## Over the internet everything is encrypted (DTLS). The server makes its own certificate once and keeps the key beside the
+## world. The certificate goes to the backend, from there to the launcher with every sign-in pass, and the game accepts no
+## other. There is no way back to an open connection: a pass must never travel where others can read it.
+const CERT_NAME := "globe-server"
+func certificate(folder: String) -> TLSOptions:
+	var key := CryptoKey.new()
+	var cert := X509Certificate.new()
+	var k := folder.path_join("connection.key")
+	var c := folder.path_join("connection.crt")
+	if not FileAccess.file_exists(k) or not FileAccess.file_exists(c) or key.load(k) != OK or cert.load(c) != OK:
+		var crypto := Crypto.new()
+		key = crypto.generate_rsa(2048)
+		cert = crypto.generate_self_signed_certificate(key, "CN=" + CERT_NAME, "20200101000000", "20700101000000")
+		if cert == null or key.save(k) != OK or cert.save(c) != OK: return null
+		if OS.get_name() != "Windows": FileAccess.set_unix_permissions(k, 0x180) # only for the owner
+	return TLSOptions.server(key, cert)
+
 ## secret: TLSOptions.server(...) to encrypt everything; that is work for the thread of the network too.
 func host(port: int, max_players: int, secret: TLSOptions = null) -> int:
 	peer = GlobeWire.new()
@@ -39,10 +56,14 @@ func host(port: int, max_players: int, secret: TLSOptions = null) -> int:
 		multiplayer.multiplayer_peer = peer
 	return e
 
-func join(host_name: String, port: int) -> int:
+## cert: the file with the one certificate to accept, "" for a server that does not encrypt.
+func join(host_name: String, port: int, cert := OS.get_environment("GLOBE_SERVER_CERT")) -> int:
 	leave()
+	var only := X509Certificate.new()
+	if cert != "" and only.load(cert) != OK: return ERR_CANT_OPEN
 	var way := ENetMultiplayerPeer.new()
 	var e := way.create_client(host_name, port, 4)
+	if e == OK and cert != "": e = way.host.dtls_client_setup(CERT_NAME, TLSOptions.client(only, CERT_NAME))
 	peer = way
 	if e == OK:
 		multiplayer.multiplayer_peer = peer

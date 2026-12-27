@@ -23,6 +23,7 @@ import (
 //	app/<id>/      an installed version
 //	backups/       see backup.go
 //	set-aside/     damaged data, never deleted by this program
+//	incoming/      downloaded versions, see online.go
 //	scratch/       emptied at every start
 type Home struct {
 	dir   string
@@ -64,6 +65,12 @@ type Settings struct {
 	GamePort     int    `json:"game_port"`
 	TrustProxy   bool   `json:"trust_proxy"`
 	BackupCopyTo string `json:"backup_copy_to"`
+
+	PublicAddress string `json:"public_address"` // where players' games connect, such as play.example.com:24565
+	MaxPlayers    int    `json:"max_players"`    // 0 leaves it to the game
+	UpdateFrom    string `json:"update_from"`    // web folder with globe-release.json and the kits, "" for no updates by itself
+	UpdateKey     string `json:"update_key"`     // public key that has to have signed them
+	UpdateWarning int    `json:"update_warning"` // minutes that players get to finish what they are doing
 }
 
 func defaultHome() (string, error) {
@@ -89,7 +96,7 @@ func (h *Home) data(g string, p ...string) string {
 
 // load reads state and settings. A home without state.json is new.
 func (h *Home) load() (isNew bool, err error) {
-	h.Set = Settings{Backend: "127.0.0.1:8787", GamePort: 24565}
+	h.Set = Settings{Backend: "127.0.0.1:8787", GamePort: 24565, UpdateWarning: 10}
 	if err := readJSON(h.path("settings.json"), &h.Set); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return false, fmt.Errorf("settings.json can't be read: %w", err)
 	}
