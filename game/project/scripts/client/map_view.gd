@@ -91,7 +91,7 @@ func setup(client) -> void:
 	else:
 		show_planet(Data.planets[b].id, true)
 		if not _station() or _belt(): mid = _ll(_me().x, _me().y)
-		if not _belt(): want_r = _ground_r(last_zoom if last_zoom > 0.0 else 0.6)
+		if not _station(): want_r = _ground_r(last_zoom if last_zoom > 0.0 else 0.6)
 		if last_zoom > 0.0: r = want_r # the first time it flies down from space
 	get_viewport().disable_3d = true
 	tree_exiting.connect(func(): get_viewport().disable_3d = false)
@@ -140,7 +140,7 @@ func show_planet(id: String, at_once := false) -> void:
 				var k: int = d.keys()[-1]
 				mid = _ll((k >> 16) * 64 + 32, (k & 65535) * 64 + 32)
 			else: mid = Vector2(1.6, 0.25)
-		want_r = _r_min() if not _station() else _ground_r(1.05 if not _belt() else 0.17)
+		want_r = _r_min() if not _station() else _ground_r(1.2 if not _belt() else 0.17)
 		if not from.is_empty() and not at_once: r = from.r
 		else: r = want_r * 0.72
 	_title()
@@ -159,7 +159,8 @@ func _title() -> void:
 		elif n > 0: t = "You've uncovered %s %s and found %s %s." % [Kit.commas(n), "area" if n == 1 else "areas", Kit.commas(f) if f else "no", "place" if f == 1 else "places"]
 		out = [Kit.label(p.name, 24), Kit.label(p.tagline, 14, Kit.DIM, true)]
 		if t: out.append(Kit.label(t, 14, Kit.WARM, true))
-		if not _belt() and c.part("ride").cant() == "" and c.part("ride").state() in ["", "ride"]: out.append(Kit.label("Click a place, and a taxi takes you there.", 13, Kit.ACCENT, true))
+		if p.kind == "station" and c.part("guide").can(): out.append(Kit.label("Click a sign, and lights on the floor lead you there.", 13, Kit.ACCENT, true))
+		elif not _belt() and c.part("ride").cant() == "" and c.part("ride").state() in ["", "ride"]: out.append(Kit.label("Click a place, and a taxi takes you there.", 13, Kit.ACCENT, true))
 	for l in out: l.custom_minimum_size.x = 236 # known before the text is wrapped, or the card gets far too tall
 	var col := Kit.col(out, 3)
 	card.add_child(col)
@@ -627,6 +628,11 @@ func _spots() -> Array:
 	if spots_n == c.seen.size(): return spots
 	spots_n = c.seen.size()
 	spots = []
+	if p.kind == "station":
+		for id in Guide.data().places:
+			var g := Guide.find(id)
+			if g.has("pos"): spots.append({"guide": id, "x": float(g.pos[0]), "z": float(g.pos[2]), "name": g.name, "text": g.text, "what": Guide.district(g.pos), "icon": Glyph.tex(g.icon), "col": Kit.WARM})
+		return spots
 	for q in Data.places.get(planet, []):
 		if not c.seen.has("place:" + q.id): continue
 		var kind: String = q.get("kind", "")
@@ -877,18 +883,23 @@ func _offer(at: Vector2) -> void:
 		near = q[0].distance_to(at)
 		mark = q[1]
 	if mark.has("me"): return
+	if mark.has("guide") and c.part("guide").can():
+		offer_on = Vector2(mark.x, mark.z)
+		return _put_offer(at, mark.name, Kit.button("Show me the way", func(): c.part("guide").lead(mark.guide), true), "pin")
 	var ll := _under(at - size / 2) + Vector2(mid.x, 0)
 	if flat_k < 1.0 and mark.is_empty(): return # from space only what has a sign, a finger is as wide as a country
 	var b := _block(ll)
 	var q: Dictionary = c.part("ride").on_map(Data.planet_index[planet], b.x, b.y, mark)
 	if q.is_empty(): return
 	offer_on = Vector2(q.to.x, q.to.z)
+	_put_offer(at, "" if q.name == "Here" else q.name, Kit.button("Taxi here   " + ("Free" if q.cost == 0 else Kit.money(q.cost)), func(): c.part("ride").call_to(q.id), true), "taxi")
+
+func _put_offer(at: Vector2, name_: String, go: Button, icon: String) -> void:
 	offer = Kit.panel(10)
-	var go := Kit.button("Taxi here   " + ("Free" if q.cost == 0 else Kit.money(q.cost)), func(): c.part("ride").call_to(q.id), true)
-	go.icon = Glyph.tex("taxi")
+	go.icon = Glyph.tex(icon)
 	go.expand_icon = true
 	go.add_theme_constant_override("icon_max_width", 20)
-	offer.add_child(Kit.col(([] if q.name == "Here" else [Kit.label(q.name, 16)]) + [Kit.sized(go, 170, 40)], 6))
+	offer.add_child(Kit.col(([] if name_ == "" else [Kit.label(name_, 16)]) + [Kit.sized(go, 170, 40)], 6))
 	add_child(offer)
 	offer.reset_size()
 	offer.position = (at + Vector2(-offer.size.x / 2, 16)).clamp(Vector2(8, 60), size - offer.size - Vector2(8, 90)).round()

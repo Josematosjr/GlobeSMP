@@ -41,7 +41,8 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "music": 0.8, "others": true, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+var station: StationClient
+var opt := {"guided": false, "view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "music": 0.8, "others": true, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
 	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true, "pad_list": true, "padded": false} ## see Quality and Tuner
@@ -88,7 +89,8 @@ func _ready() -> void:
 		split = Split.new()
 		add_child(split)
 		split.setup(self)
-	add_child(StationClient.new()) # landing pads, hangar and transit gates
+	station = StationClient.new()
+	add_child(station) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
@@ -614,7 +616,7 @@ func holder(o: String) -> Dictionary: return nations.get(o.substr(2), {}) if o.b
 func land_name(p: Array) -> String:
 	if view.body < 0: return ""
 	var pl: Dictionary = Data.planets[view.body]
-	if pl.kind == "station": return "Neutral ground"
+	if pl.kind == "station": return Guide.district(p)
 	if pl.kind == "belt": return pl.rarity
 	var o := land.owner(view.body, int(floor(p[0])), int(floor(p[2])))
 	if o != "": return Access.label(o, holder(o))

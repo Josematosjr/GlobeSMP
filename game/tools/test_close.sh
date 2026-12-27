@@ -71,6 +71,8 @@ X
     IFS=: read page shop town <<< "$q"
     also="c.menu.show_page('$page')" then="c.menu.page == '$page'" leave "the page $page" "cmd shop $shop $town" "shows('ShopView')" Escape pad
   done
+  echo "cmd tp meridian"; echo "until c.part('guide').can()"; echo "wait 1"
+  leave "the station guide" "key F3" "ui.name_ == 'guide'" Escape pad
   leave "the Exchange" "gd ui.open_exchange({'sold': 0})" "ui.name_ == 'exchange'" Escape E pad
   leave "the inventory" "gd ui.open('bag')" "ui.name_ == 'bag'" Escape E pad
   # a service at the counter: the first press goes back to the shop, the second one leaves

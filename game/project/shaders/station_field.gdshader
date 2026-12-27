@@ -11,5 +11,6 @@ void fragment() {
 	float wave = 0.5 + 0.5 * sin(q.y * 2.2 - g_time * 1.6 + sin(q.x * 0.8 + g_time * 0.5) * 1.4);
 	vec3 c = kind.x > 0.5 && kind.x < 1.5 ? vec3(0.25, 0.75, 1.0) : vec3(0.22, 0.5, 1.0);
 	float k = kind.x > 0.5 && kind.x < 1.5 ? 0.10 + 0.16 * wave : 0.045 + 0.05 * wave;
+	if (kind.x < 0.5) k *= 0.25; // open to walk through: only its frame glows, so nobody takes it for glass
 	ALBEDO = c * (k + edge * 0.4);
 }

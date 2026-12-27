@@ -269,6 +269,11 @@ Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: 
 - **Colour of the nation**: `hue` in what everybody knows about a player. Wings and canopies use it, others may.
 - **Falls**: water poured in the last moment saves the legs, as long as the server lets the water stay.
 
+### The guide of the station
+- **What one can do there and where** is one list, `data/guide.json`: name, picture, sentence, where to stand and a tip on arrival. The guide screen (F3, every transit gate), the trail of light, the signs over the places and the map all read it. Something new on the station is one entry in it and its id in a group. `--selftest guide` fails when a place can't be reached or isn't there any more, or when something stands in the way in at a dock.
+- **For other features**: `c.part("guide").can()` (is the player on foot on the station), `lead("games")` with an id of the list or a stop such as `"market"`, `lead_to({"name": "...", "pos": [x, y, z]})`, `stop()`. They close the open screen. A walk longer than 110 blocks leads through a transit gate, where F then goes straight to the right stop.
+- **Ways**: `scripts/guide.gd` looks for them on another thread in `data/station_ways.map`. After walls or furniture of the station changed run `build.py`, `life.py`, `ways.py` and `aliens.py` in `game/tools/station`, in this order. `build.py` stops when a door to a dock isn't free (`check_doors`).
+
 ### People of the station
 - **Where everybody is**: `game/tools/station/aliens.py` plans one 15-minute round for each person (`data/station_aliens.map`). `AlienRound.go(view.time)` works out place, direction and activity; nothing goes over the network. Run the planner again after walls or furniture of the station changed (40 seconds); `--selftest aliens` fails when somebody would walk through a wall.
 - **Who they are and what they say**: `data/aliens.json`, written by hand. `people` are the regulars (`spot`: kind of place, hall, compass degrees and distance from the middle, activity). `does`: `trade` opens the Exchange, `clothes` and `accessories` call `shop(kind)` of the client part `wardrobe` if it is there, `way` shows places, `dance` makes everybody cheer. `hail` are the hellos by job, `bubble` what is said by itself.
