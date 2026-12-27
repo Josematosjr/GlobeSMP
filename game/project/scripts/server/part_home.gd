@@ -269,6 +269,7 @@ func _bed(p: Dictionary, at: Vector3i) -> void:
 	var m := mine(p)
 	_forget(p)
 	if s.part("trade"): s.part("trade").leave_room(p)
+	s.part("deck").forget(p)
 	m.bed = {"b": p.b, "x": posmod(at.x, Data.planets[p.b].width), "y": at.y, "z": at.z}
 	p.dirty = true
 	_know(p)

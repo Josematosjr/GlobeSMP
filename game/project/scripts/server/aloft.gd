@@ -42,6 +42,7 @@ func note(p: Dictionary) -> void:
 	p.seat.id = ship.id
 	p.seat.item = ship.item
 	p.seat.air = flying(ship)
+	if s.part("deck").place(p) != null: p.seat.deck = p.deck.slice(1) # they walked around in there
 
 ## For the launcher: the ship somebody is flying or left the game in, or null.
 ## Positions are measured from the centre of `near`; over a planet for the moment when its turn is 0.
@@ -91,26 +92,28 @@ func back(p: Dictionary) -> bool:
 	var ship: Dictionary = s.ships.get(seat.id, {})
 	var why := ""
 	if ship.is_empty(): why = "The ship you were in is gone."
-	elif not s.yard.may_fly(p, ship): why = "The ship belongs to %s, and you may not fly it now." % ship.owner_name
+	elif not s.yard.may_fly(p, ship) and not (seat.has("deck") and s.part("deck").may_visit(p, ship) and (s.yard.used(ship) or not seat.air)): why = "The ship belongs to %s, and you may not fly it now." % ship.owner_name
 	elif s.yard.busy(ship.id) or ship.get("stored", false): why = "Your ship is %s." % ("being brought to someone" if s.yard.busy(ship.id) else "in the station's hangar")
 	elif ship.b == AWAY: _return(ship)
 	elif ship.pilot != 0: # someone else aboard flew on
-		if not seat.air: why = "Someone else is using the %s." % Data.item_name(ship.item)
-		elif ship.crew.size() + 1 >= int(Data.item(ship.item).vehicle.seats): why = "There is no free seat in the %s." % Data.item_name(ship.item)
+		if not seat.air and not seat.has("deck"): why = "Someone else is using the %s." % Data.item_name(ship.item)
+		elif not seat.has("deck") and s.part("deck").seated(ship) >= int(Data.item(ship.item).vehicle.seats): why = "There is no free seat in the %s." % Data.item_name(ship.item)
 	elif not seat.air and not _same_place(ship, seat): why = "The %s was moved while you were away." % Data.item_name(ship.item)
 	if why != "":
 		_on_foot(p, seat)
 		p.back = {"why": why}
 		return true
-	if ship.pilot == 0: ship.pilot = p.peer
+	if ship.pilot == 0 and s.yard.may_fly(p, ship): ship.pilot = p.peer
 	else: ship.crew.append(p.peer)
 	p.veh = ship.id
+	p.deck = [ship.id] + seat.deck if seat.has("deck") and Deck.has(ship.item) else []
 	p.b = ship.b
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	s.mark("ship", ship.id)
 	s.broadcast("ship", ship)
 	p.back = {"id": ship.id, "pilot": ship.pilot == p.peer, "air": flying(ship)}
+	if p.deck: p.back.deck = p.deck.slice(1)
 	return true
 
 func _same_place(ship: Dictionary, seat: Dictionary) -> bool:

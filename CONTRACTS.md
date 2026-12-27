@@ -236,7 +236,17 @@ Rules both sides share: `scripts/meals.gd`. Data: `design/tools/meals.py` (pictu
 - **To react to somebody who plays**: `func plays(p, what, level)` on any part of the server. `what` is `guitar`, `flute`, `hand_drum` or `piano`, `level` 0 to 7, the place is `p.b` and `p.pos`. For quests and lists there is `s.did(p, "perform", instrument, 1)` every ten seconds of playing, `busk` (credits earned), `listen` (song) and `all_records`.
 - **Nobody is disturbed**: only the loudest radio or record is heard, all music goes over the bus "Music" (`c.sfx.music()`), which has its own volume, and what others carry can be switched off. New music goes over the same bus.
 - **Playing for people** pays in towns and on the station: three credits every 20 seconds, two more for each other musician (up to three), 150 a day at most, nothing for one note over and over.
+- **Song stones and the echo** (part "songs", `scripts/old_songs.gd`, shape `client/song_art.gd`): in ruins, stone rings, sunken gardens, lakes, mines and lost settlements stands a stone with eight rings, one for each height of an instrument, and hums four notes. Held for half a second each, in order, they open it: a gift for everybody within 12 blocks, once each, and a sign to the nearest hidden place they have not seen. Playing under the open sky is answered from the direction of an unseen hidden place within 220 blocks. Every people has one song; the ids are in saves. Where a stone stands is worked out from the loaded land when somebody comes near, so nothing is built and `WORLDGEN` stays. `s.did()` says `old_song` (id, the first time), `song_stone` (key of the place) and `echo`. Tests: `--selftest songs`, `tools/test_songs.sh`.
 - Tests: `--selftest music [--save folder]` (writes the songs as WAV), `tools/test_music.sh` (two players, restart, playing in a town).
+
+### The miner's path (part "miner", `data/miner.json`, `scripts/lode.gd`)
+- **Experience** is the reputation path `miner` (level 0 to 10), so there is no second count: `s.part("rep").level(p, "miner")`, `standing(p, "miner")`. It comes from `s.did(p, "ore", what it gave, 1)` and `s.did(p, "crack", geode, 1)`, worth what `gains` in `data/reputation.json` says, 90 a day at most (`daily` on a path, others have 30). Only ore that nobody ever touched counts (`was_natural()`).
+- **What a level is worth** (`perks`): a second piece out of the same ore, tools that don't always wear, a rock finder that hears farther and rarer things, more geodes. Never faster digging, and never a door that stays shut.
+- **Geodes** come out of any untouched rock now and then: `geode`, `deep_geode` under `below`, `star_geode` on moons and asteroids. A new mineral is one entry under a geode, one row in `design/tools/miner.py`, a shape in `client/models_miner.gd`. `#geodes` and `#minerals` are groups for shops, orders and recipes.
+- **The bench** (`miners_bench`): `miner_bench` [x, y, z] with a geode or raw metal in the hand. Everybody near sees `miner_work` [body, x, y, z, item, seconds] and `miner_open` [body, x, y, z, item, [[item, count]], new, player]. Nothing is taken before the work is done.
+- **The rock finder** works on the player's own computer, one shell of blocks per frame; the server only hears `miner_ping` and wears the tool. A new ore needs a line in `ores`, the test says so.
+- **For quests, orders and lists**: `ore` (what it gave), `geode`, `crack`, `refine` (ingots), `prospect`, `all_minerals`. Saved with the player: `mine(p)` `{found: {mineral: n}, dug, opened}`.
+- Tests: `--selftest miner`, `tools/test_miner.sh` (two players, restart).
 
 ### Gear for the back and big tools
 
@@ -307,6 +317,12 @@ One system for everybody who sells, buys or does something for money: station pe
 #### Landing yards
 - `towns.json`: `"yard": [x, y, z, yaw]` at mechanics with room for a ship: the Foundry, Maple Court, Tranquility Base, First Landing. 25 x 25 level blocks, y is the ground, open sky above, things only in the outer 2 blocks, yaw is where the nose points. A mechanic without a yard does small repairs only.
 - `"ship"` on a shop card is what a mechanic can do: 1 a workshop in a town, 2 a shipyard, 3 the station.
+
+#### Inside a ship
+- Only a ship with a plan in `scripts/deck.gd` can be walked in, now the Pelican. Its room lies within the real hull; `--selftest deck` finds blocked passages and corners that stick out. Small ships only have a picture around the seat (`client/inside_small.gd`).
+- Whoever walks in there is aboard: `p.veh` is the ship, `s.part("deck").place(p)` where they stand in the ship's own metres (null in a seat or on foot). The pilot stays `ship.pilot` when they get up. On the client `p.on_deck` and `p.afoot()`: ask `afoot()`, not `veh == ""`, for what hands and bag can do.
+- Act `deck`: `in` id, `up`, `helm`, `out` x y z, `rest`, `hold`, `shelf`, `light`, `cloth`, `guests`. Saved with the ship in `ship.room`: light, cloth, guests (0 nobody, 1 friends and nation, 2 everybody), shelf.
+- In reports a person has a 17th entry, the place in the room, or `[]`.
 
 #### Clothes of a nation, masks
 - `Look.NATION` names the pieces: uniform (outfit 19), jacket (20), cape (back 6), cap (head 19), crest on the chest (emblem 4). They have no colours of their own in `own` lists: `Wear.crested(look, emblem)` gives them the ones of the nation, and `crest` (0 none, else the shape + 1), `crest_a`, `crest_b` in the Look.
