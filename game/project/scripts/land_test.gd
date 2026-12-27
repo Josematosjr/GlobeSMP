@@ -75,3 +75,21 @@ static func run(ok: Callable) -> void:
 		us = minf(us, float(Time.get_ticks_usec() - t) / 20000.0)
 	print("NOTE land: 97,600 plots of 40 nations; \"may they build here\" takes %.2f microseconds" % us)
 	ok.call("\"may they build here\" stays under 5 microseconds with 97,600 plots", us < 5.0 and yes > 0, "%.2f" % us)
+	_stored(ok)
+
+## The ground stored under buildings is taken from loaded land where that is untouched. It has to be the same to the last byte.
+static func _stored(ok: Callable) -> void:
+	for body in ["earth", "aeris"]:
+		var w := Data.make_world(body)
+		var at := Vector2i(1300, 1330)
+		for x in 4: w.ensure(at.x + x, at.y)
+		var y := w.height(at.x * 32 + 40, at.y * 32 + 5)
+		var dug := w.set_block(at.x * 32 + 40, y, at.y * 32 + 5, 0) # the second column is built on
+		for x in 5: w.ask_land(at.x + x, at.y, false) # the last one is not loaded
+		var got := {}
+		for i in 400:
+			var a: Array = w.take_land()
+			for j in range(0, a.size(), 3): got[a[j] - at.x] = Land.unpack(a[j + 2])
+			if got.size() == 5: break
+			OS.delay_msec(10)
+		ok.call("stored ground of %s is what nature made, loaded, built on or neither" % body, dug and range(5).all(func(x): return got.get(x) == w.land(at.x + x, at.y)))

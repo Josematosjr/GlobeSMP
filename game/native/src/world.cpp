@@ -283,28 +283,37 @@ PackedByteArray GlobeWorld::get_kept(int cx, int cz) const {
 	return out;
 }
 bool GlobeWorld::kept_ok(const PackedByteArray &b) { return kept::decode(b.ptr(), size_t(b.size()), [](int, uint16_t) {}); }
-// What the generator of this version makes here, without player changes, in the form that is stored.
-PackedByteArray GlobeWorld::land(int cx, int cz) const {
-	ColPtr c = gen->generate(wrap_col(cx), cz, nullptr);
-	std::vector<uint8_t> b = kept::encode([&](int x, int y, int z) { uint16_t id = c->get(x, y, z); return id < REG.to_save.size() ? REG.to_save[id] : id; });
+static PackedByteArray saved_form(const Column &c) {
+	thread_local std::vector<uint16_t> all(size_t(CS) * CS * WH);
+	for (int s = 0; s < SECS; s++) {
+		uint16_t *to = &all[size_t(s) * CS * CS * CS];
+		c.sec[s]->unpack(to);
+		for (int i = 0; i < CS * CS * CS; i++) if (to[i] < REG.to_save.size()) to[i] = REG.to_save[to[i]];
+	}
+	const uint16_t *from = all.data();
+	std::vector<uint8_t> b = kept::encode([from](int x, int y, int z) { return from[x | z << 5 | y << 10]; });
 	PackedByteArray out;
 	out.resize(b.size());
 	memcpy(out.ptrw(), b.data(), b.size());
 	return out;
 }
-// The same, made and packed by the worker threads. The answers come with take_land(): [cx, cz, packed bytes, ...].
+// What the generator of this version makes here, without player changes, in the form that is stored.
+PackedByteArray GlobeWorld::land(int cx, int cz) const {
+	return saved_form(*gen->generate(wrap_col(cx), cz, nullptr));
+}
+// The same, made (or taken from what is loaded) and packed by the worker threads. The answers come with take_land(): [cx, cz, packed bytes, ...].
 void GlobeWorld::ask_land(int cx, int cz, bool soon) {
 	uint64_t k = ck(cx, cz);
 	if (!land_asked.insert(k).second) return;
 	auto g = gen; auto s = sh;
 	int wx = wrap_col(cx);
-	Pool::get().push([g, s, k, wx, cz] {
-		ColPtr c = g->generate(wx, cz, nullptr);
-		std::vector<uint8_t> b = kept::encode([&](int x, int y, int z) { uint16_t id = c->get(x, y, z); return id < REG.to_save.size() ? REG.to_save[id] : id; });
-		PackedByteArray raw;
-		raw.resize(b.size());
-		memcpy(raw.ptrw(), b.data(), b.size());
-		PackedByteArray p = raw.compress(FileAccess::COMPRESSION_GZIP);
+	// Land that is loaded and as nature made it is what the generator would make again.
+	ColPtr had;
+	auto c = cols.find(k);
+	auto e = edits.find(k);
+	if (c != cols.end() && !kept.count(k) && (e == edits.end() || e->second.empty())) had = c->second;
+	Pool::get().push([g, s, k, wx, cz, had] {
+		PackedByteArray p = saved_form(had ? *had : *g->generate(wx, cz, nullptr)).compress(FileAccess::COMPRESSION_GZIP);
 		std::lock_guard<std::mutex> l(s->m);
 		s->lands.emplace_back(k, p);
 	}, soon);
