@@ -1,9 +1,11 @@
 package main
 
 import (
+	"crypto/x509"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"log/slog"
 	"net"
@@ -90,6 +92,7 @@ func (a *API) routes() http.Handler {
 	srv := func(pat string, f func(*http.Request, string) (any, error)) { srvLimit(pat, big, f) }
 	srv("POST /v1/server/redeem", a.redeem)
 	srv("POST /v1/server/heartbeat", a.heartbeat)
+	srv("PUT /v1/server/cert", a.putCert)
 	srv("PUT /v1/server/universe", a.putUniverse)
 	srv("PUT /v1/server/worlds/{world}", a.putWorld)
 	srvLimit("PUT /v1/server/worlds/{world}/orbit", maxOrbitImage, a.putPicture("orbit"))
@@ -250,8 +253,8 @@ func (a *API) play(r *http.Request, p *principal) (any, error) {
 	if err := read(r, &in); err != nil {
 		return nil, err
 	}
-	var id, addr string
-	err := a.st.r.QueryRow(`SELECT id,address FROM servers WHERE id=? OR (?='' AND is_default=1)`, in.ServerID, in.ServerID).Scan(&id, &addr)
+	var id, addr, cert string
+	err := a.st.r.QueryRow(`SELECT id,address,cert FROM servers WHERE id=? OR (?='' AND is_default=1)`, in.ServerID, in.ServerID).Scan(&id, &addr, &cert)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, &apiError{404, "no_server", "That server doesn't exist."}
 	} else if err != nil {
@@ -266,7 +269,7 @@ func (a *API) play(r *http.Request, p *principal) (any, error) {
 			hashToken(tok), p.sessionID, p.playerID, id, now()+playTTL)
 		return err
 	})
-	return map[string]any{"play_token": tok, "server_id": id, "address": addr, "player_id": p.playerID, "username": p.username}, err
+	return map[string]any{"play_token": tok, "server_id": id, "address": addr, "cert": cert, "player_id": p.playerID, "username": p.username}, err
 }
 
 func (a *API) me(_ *http.Request, p *principal) (any, error) {
@@ -510,6 +513,25 @@ func (a *API) redeem(r *http.Request, server string) (any, error) {
 	}
 	slog.Info("join", "server", server, "player", p.playerID, "user", p.username)
 	return map[string]string{"player_id": p.playerID, "username": p.username, "role": p.role}, nil
+}
+
+// putCert keeps the certificate of the game server's encrypted connections. Players get it with every play token.
+func (a *API) putCert(r *http.Request, server string) (any, error) {
+	var in struct {
+		PEM string `json:"pem"`
+	}
+	if err := read(r, &in); err != nil {
+		return nil, err
+	}
+	b, _ := pem.Decode([]byte(in.PEM))
+	if b == nil || b.Type != "CERTIFICATE" || len(in.PEM) > 8<<10 {
+		return nil, bad("Send one certificate as PEM text.")
+	}
+	if _, err := x509.ParseCertificate(b.Bytes); err != nil {
+		return nil, bad("That certificate can't be read.")
+	}
+	_, err := a.st.w.Exec(`UPDATE servers SET cert=? WHERE id=?`, string(pem.EncodeToMemory(&pem.Block{Type: b.Type, Bytes: b.Bytes})), server)
+	return okay, err
 }
 
 func (a *API) heartbeat(r *http.Request, server string) (any, error) {

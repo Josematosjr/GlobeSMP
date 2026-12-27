@@ -27,6 +27,10 @@ func _ready() -> void:
 	queue.append([HTTPClient.METHOD_PUT, "/v1/server/universe", {"sun": [Space.SUN.x, Space.SUN.y, Space.SUN.z], "bodies": bodies}])
 	_orbits.call_deferred()
 
+## Launchers get it with every sign-in pass, and the game then accepts only a server that has the key for it.
+func tell_certificate(pem: String) -> void:
+	if active: queue.push_front([HTTPClient.METHOD_PUT, "/v1/server/cert", {"pem": pem}])
+
 ## Pictures of every world from space for the launcher: the ground, made again only when the terrain changes,
 ## and what shines on it at night, at most every few minutes and only when lights were placed or removed.
 const LOOK_EVERY := 240.0

@@ -69,10 +69,13 @@ try {
 
   const id = cli('user', 'list').split(/\s+/)[2], key = await fs.readFile(path.join(data, 'main-server.key'), 'utf8');
   execFileSync(process.execPath, [path.join(root, 'test/seed.js'), url, key, id]);
+  const cert = execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', '/dev/null', '-subj', '/CN=globe-server'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  assert.equal((await fetch(`${url}/v1/server/cert`, { method: 'PUT', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify({ pem: cert }) })).status, 200);
   await w.getByRole('button', { name: 'Play', exact: true }).click();
   let env;
   for (let i = 0; i < 80 && !env; i++) { env = await fs.readFile(out, 'utf8').catch(() => null); await new Promise((r) => setTimeout(r, 100)); }
   const token = env.match(/GLOBE_PLAY_TOKEN=(\S+)/)[1];
+  assert.equal(await fs.readFile(env.match(/GLOBE_SERVER_CERT=(.+)/)[1], 'utf8'), cert);
   assert.match(env, /GLOBE_SERVER=127\.0\.0\.1:24565/); assert.match(env, /versions\/1\nargs:\n$/); assert.doesNotMatch(env, /gr_|ga_/);
   const red = await (await fetch(`${url}/v1/server/redeem`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify({ token }) })).json();
   assert.deepEqual(red, { player_id: id, username: 'Jose', role: 'player' });

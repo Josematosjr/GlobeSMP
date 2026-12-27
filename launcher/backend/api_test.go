@@ -3,10 +3,15 @@ package main
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"io"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -138,7 +143,17 @@ func TestGuessingIsSlowed(t *testing.T) {
 func TestPlayTokenAndBan(t *testing.T) {
 	e := setup(t)
 	acc := e.signup("Jose")["access_token"].(string)
+	if p := e.want(200, "POST", "/v1/play", acc, m{}); p["cert"] != "" {
+		t.Fatal("a certificate nobody sent", p)
+	}
+	cert := testCert(t)
+	e.want(401, "PUT", "/v1/server/cert", acc, m{"pem": cert}) // or a player could put themselves between others and the server
+	e.want(400, "PUT", "/v1/server/cert", e.key, m{"pem": "hello"})
+	e.want(200, "PUT", "/v1/server/cert", e.key, m{"pem": cert})
 	p := e.want(200, "POST", "/v1/play", acc, m{})
+	if p["cert"] != cert {
+		t.Fatal("another certificate", p)
+	}
 	tok := p["play_token"]
 	e.want(401, "POST", "/v1/server/redeem", acc, m{"token": tok}) // players can't act as a server
 	for range 2 {                                                  // reconnecting works
@@ -268,4 +283,14 @@ func TestRelease(t *testing.T) {
 	if _, err := publishRelease(e.st.dir, o); err == nil {
 		t.Fatal("links must be refused")
 	}
+}
+
+func testCert(t *testing.T) string {
+	pub, key, _ := ed25519.GenerateKey(rand.Reader)
+	c := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "globe-server"}}
+	b, err := x509.CreateCertificate(rand.Reader, c, c, pub, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: b}))
 }

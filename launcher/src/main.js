@@ -147,6 +147,14 @@ async function enterSecond(how, username, password) {
   return second[how](username, password);
 }
 
+/** The one certificate the game may accept for its connection. The game reads it from a file. */
+async function keepCert(pem) {
+  if (!pem) return {};
+  const file = path.join(app.getPath('userData'), 'server.crt');
+  await writeAtomic(file, pem);
+  return { GLOBE_SERVER_CERT: file };
+}
+
 function start(m, p, { env, simple, half, ports, ended }) {
   const started = Date.now();
   const child = spawn(game.exePath(m), [...(simple ? SIMPLE : []), ...(half ? halfArgs(half, ports) : [])], {
@@ -180,7 +188,7 @@ async function play(split) {
     }
     const passes = [];
     for (const who of split ? [account, second] : [account]) passes.push(await who.call('POST', '/v1/play', {}));
-    const simple = (await simpleBuild()) === m.build, ports = split ? await freePorts() : null, env = gameEnv();
+    const simple = (await simpleBuild()) === m.build, ports = split ? await freePorts() : null, env = { ...gameEnv(), ...await keepCert(passes[0].cert) };
     let left = passes.length;
     notice = null; playing = true;
     const ended = (message) => {
