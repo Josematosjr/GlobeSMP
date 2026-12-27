@@ -153,7 +153,7 @@ func move(p: Dictionary, pos: Array, yaw: float, text := "") -> void:
 
 # ------------------------------------------------------------------ getting the ship back
 func own_ship(p: Dictionary) -> Dictionary:
-	var best: Dictionary = s.part("ride").waits(p) # the taxi they called stands at the dock
+	var best: Dictionary = s.part("ride").waits(p) if s.has_method("part") else {} # the taxi they called stands at the dock
 	if not best.is_empty() and best.b == body: return best
 	best = {}
 	for q in s.ships.values():

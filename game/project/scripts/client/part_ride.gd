@@ -38,6 +38,8 @@ func from() -> Dictionary:
 	return {"b": pl.index, "x": 0.0, "z": pl.depth * 0.5}
 func spot(called: String, b: int, at: Array) -> Dictionary: return Jobs.station().merged({"name": called}, true) if Data.planets[b].kind == "station" else {"place": "", "name": called, "b": b, "x": float(at[0]), "z": float(at[2])}
 func fare(to_: Dictionary) -> int: return int(Jobs.fare(Jobs.of("taxi"), from(), to_))
+## About how long the ride takes, in seconds. Measured, a driver doesn't dawdle.
+func time(to_: Dictionary) -> float: return 25.0 + Jobs.away(from(), to_) / 1200.0 if int(from().b) == int(to_.b) else 80.0
 ## Why the player can't have a taxi right now, or "".
 func cant() -> String:
 	if not c.part("jobs").shift.is_empty(): return "You are on a shift yourself."

@@ -160,7 +160,7 @@ func _side() -> void:
 	var why: String = ride.cant()
 	if not q.is_empty() and q.has("to") and ride.state() in ["", "ride"]:
 		var riding: bool = ride.state() == "ride"
-		var min_ := ceili(Jobs.seconds(here(), q.to) / 60.0)
+		var min_ := ceili(ride.time(q.to) / 60.0)
 		var more := maxi(0, cost(q) - int(ride.now.get("pay", 0))) if riding else cost(q)
 		var info := [Kit.label("To", 13, Kit.DIM), Kit.label(q.name, 21, Kit.TEXT, true), Kit.label(Data.planets[int(q.to.b)].name, 14, Kit.DIM), work._rule(),
 			work._sum("trade", "Extra fare" if riding else "Fare", ("Nothing" if riding else "Free") if more == 0 else Kit.money(more)), work._sum("time", "On the way", "about %d min" % min_)]

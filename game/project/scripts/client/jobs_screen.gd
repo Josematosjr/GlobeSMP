@@ -313,14 +313,14 @@ func _drop() -> void: Net.act("jobs_drop", [])
 ## Offices, the closest first.
 func _near(right: VBoxContainer) -> void:
 	right.add_child(Kit.head("Meridian offices", 15))
-	if part.shift.is_empty(): right.add_child(Kit.label("A shift begins at the counter of an office. A taxi brings you to the ones on this world, free of charge.", 14, Kit.DIM, true))
+	if part.shift.is_empty(): right.add_child(Kit.label("A shift begins at the counter of an office. The taxi to the closest one is free.", 14, Kit.DIM, true))
 	var l: Array = part.offices().slice(0, 5)
 	for i in l.size():
 		var q: Dictionary = l[i]
 		var foot := []
 		if part.shift.is_empty() and q.far > 80.0 and not q.o.has("at") and c.part("ride").cant() == "" and c.part("ride").state() == "":
 			if i == 0: foot.append(_cap("Enter"))
-			foot.append(Kit.button("Ride there for free", go.bind(q.o), i == 0))
+			foot.append(Kit.button("Ride there for free" if i == 0 else "Taxi   " + Kit.money(c.part("ride").fare(c.part("ride").spot("", c.view.body, [part.desk(q.o).x, 0.0, part.desk(q.o).z]))), go.bind(q.o), i == 0))
 		foot.append(Kit.button("Show the way" if part.seeks != q.o.id else "Hide the way", func():
 			if part.seeks == q.o.id: part.found()
 			else: part.show_way(q.o)

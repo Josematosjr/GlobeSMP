@@ -202,9 +202,7 @@ func _time() -> float:
 	var l := far()
 	var p: Player = c.player
 	if p.view.body == int(stop().b) and stop().place != "station": return l / clampf(absf(p.speed), 700.0, 1300.0) + clampf(l / 40.0, 4.0, 25.0)
-	const TOP := 9000.0 # blocks a second between the worlds
-	var bend := TOP / 0.6
-	return maxf(0.0, l - bend) / TOP + log(maxf(1.0, minf(l, bend) / 1500.0)) / 0.6 + 40.0
+	return log(maxf(1.0, l / 1500.0)) / 0.2 + 18.0 # measured: the autopilot is faster the further it still is
 
 ## The line at the top right of the picture while flying: {"title", "text", "at": which way}
 func card_eta() -> Dictionary:
