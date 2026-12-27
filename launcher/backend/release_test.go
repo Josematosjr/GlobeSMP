@@ -1,8 +1,12 @@
 package main
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -52,4 +56,51 @@ func TestSignedElsewhere(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(server, "release-signing.key")); err == nil {
 		t.Fatal("the server has a key")
 	}
+}
+
+func TestPage(t *testing.T) {
+	st, err := openStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	srv := httptest.NewServer((&API{st: st, lim: newLimiter()}).routes())
+	defer srv.Close()
+	get := func(path string, want int) (string, http.Header) {
+		t.Helper()
+		r, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		if r.StatusCode != want {
+			t.Fatal(path, r.StatusCode)
+		}
+		return string(b), r.Header
+	}
+	if b, _ := get("/", 200); !strings.Contains(b, "isn't out yet") || !strings.Contains(b, "short break") {
+		t.Fatal(b)
+	}
+	get("/download/windows", 404)
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "Globe-Launcher-Setup-0.6.0.exe"), []byte("installer"), 0o644)
+	if _, err := publishRelease(st.dir, releaseOpts{product: "launcher", platform: "windows", version: "0.6.0", exe: "Globe-Launcher-Setup-0.6.0.exe", dir: dir, key: filepath.Join(dir, "..", "k.key")}); err != nil {
+		t.Fatal(err)
+	}
+	st.w.Exec(`UPDATE servers SET players=7,last_heartbeat=?`, now())
+	if b, _ := get("/", 200); !strings.Contains(b, "Download for Windows") || strings.Contains(b, "/download/linux") || !strings.Contains(b, "7 people") {
+		t.Fatal(b)
+	}
+	if b, h := get("/download/windows", 200); b != "installer" || h.Get("Content-Disposition") != `attachment; filename="Globe-Launcher-Setup-0.6.0.exe"` {
+		t.Fatal(b, h)
+	}
+	for _, f := range []string{"style.css", "space.jpg", "jost-latin-wght-normal.woff2", "nunito-sans-latin-wght-normal.woff2", "icon.png"} {
+		if _, h := get("/page/"+f, 200); h.Get("Content-Type") == "" {
+			t.Fatal(f)
+		}
+	}
+	get("/page/index.html", 404)
+	get("/download/mac", 404)
+	get("/other", 404)
 }

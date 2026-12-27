@@ -58,6 +58,9 @@ func (a *API) routes() http.Handler {
 	h("GET /v1/universe", 0, a.getUniverse)
 	m.HandleFunc("GET /v1/files/{sha}", a.file)
 	m.HandleFunc("GET /v1/orbits/{sha}", a.orbitImage)
+	m.HandleFunc("GET /{$}", a.page)
+	m.HandleFunc("GET /page/{name}", a.pageFile)
+	m.HandleFunc("GET /download/{platform}", a.download)
 
 	h("POST /v1/auth/register", small, a.register)
 	h("POST /v1/auth/login", small, a.login)

@@ -1,0 +1,172 @@
+name: Release
+# See release/README.md. A pull request to main only practices. Merging one with a new VERSION puts it out.
+on:
+  push:
+    branches: [main, claude/project-thread-eiytjh]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      real: ${{ steps.plan.outputs.real }}
+      version: ${{ steps.plan.outputs.version }}
+      address: ${{ steps.plan.outputs.address }}
+      key: ${{ steps.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEED: ${{ github.ref == 'refs/heads/main' && secrets.GLOBE_SIGNING_KEY || '' }}
+          ADDRESS: ${{ vars.GLOBE_ADDRESS }}
+        run: |
+          version=$(sed -n 's/^const VERSION := "\(.*\)"/\1/p' game/project/scripts/data.gd)
+          real=false build=true
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            real=true
+            last=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+            if gh release view "v$version" > /dev/null 2>&1; then
+              echo "::notice::Version $version is out already. Nothing to do until VERSION in game/project/scripts/data.gd is raised."
+              build=false
+            elif [ -z "$SEED" ] || [ -z "$ADDRESS" ]; then
+              echo "::notice::Not set up yet: the secret GLOBE_SIGNING_KEY or the variable GLOBE_ADDRESS is missing. server/setup.sh says what to put there."
+              build=false
+            elif [ -n "$last" ] && ! git diff --quiet "$last" HEAD -- launcher/src && [ "$(git show "$last:launcher/package.json" | jq -r .version)" = "$(jq -r .version launcher/package.json)" ]; then
+              echo "::error::The launcher changed since $last, but its version in launcher/package.json did not. Players would not get it."
+              exit 1
+            fi
+          else # practice, with a key that nobody trusts
+            SEED=$(head -c 32 /dev/zero | base64) ADDRESS=play.localhost
+          fi
+          if [ $build = true ]; then
+            [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::VERSION is $version"; exit 1; }
+            [[ $ADDRESS =~ ^[a-z0-9.-]+$ ]] || { echo "::error::GLOBE_ADDRESS has to look like play.example.com"; exit 1; }
+            [ "$(base64 -d <<< "$SEED" 2>/dev/null | wc -c)" = 32 ] || { echo "::error::GLOBE_SIGNING_KEY is not complete. Paste it again from the password manager."; exit 1; }
+            key=$({ printf '\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20'; base64 -d <<< "$SEED"; } | openssl pkey -inform DER -pubout -outform DER | tail -c 32 | base64)
+          fi
+          { echo "build=$build"; echo "real=$real"; echo "version=$version"; echo "address=$ADDRESS"; echo "key=${key:-}"; } | tee -a "$GITHUB_OUTPUT"
+
+  launcher:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      matrix:
+        include:
+          - { on: ubuntu-24.04, system: linux, args: --linux AppImage, file: "Globe-Launcher-*.AppImage" }
+          - { on: windows-2025, system: windows, args: --win nsis, file: "Globe-Launcher-Setup-*.exe" }
+    runs-on: ${{ matrix.on }}
+    defaults: { run: { shell: bash, working-directory: launcher } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+      - run: npm test
+      - env:
+          ADDRESS: ${{ needs.plan.outputs.address }}
+          KEY: ${{ needs.plan.outputs.key }}
+        run: |
+          printf '{"backendUrl": "https://%s", "publicKeys": ["%s"]}\n' "$ADDRESS" "$KEY" > src/config.json
+          npx electron-builder ${{ matrix.args }} --x64 --publish never
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with: { name: "launcher-${{ matrix.system }}", path: "launcher/dist/${{ matrix.file }}", if-no-files-found: error, retention-days: 3, compression-level: 0 }
+
+  game:
+    needs: [plan, launcher]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to put out the release
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with: { path: /home/claude/godotengine/godot, key: "godot-${{ hashFiles('game/tools/get_tools.sh') }}" }
+      - run: sudo mkdir -p /home/claude && sudo chown "$(id -un)" /home/claude && game/tools/get_tools.sh
+      - name: Build the core
+        run: |
+          game/tools/build_native.sh
+          ls -la game/project/bin/*.so game/project/bin/*.dll
+      - name: Check the server programs
+        run: (cd launcher/backend && go vet . && go test .) && (cd server && go vet . && go test .)
+      - name: Check the game
+        run: |
+          game/tools/lint.sh | tee lint.log; grep -q "lint: 0 bad" lint.log
+          for t in world connection; do timeout 400 /home/claude/godot48 --headless --path game/project -- --selftest $t | tee test.log; grep -q "RESULT PASSED" test.log; done
+          game/tools/test_play.sh | tee test.log; ! grep -q "^FAIL\|FAILED" test.log
+      - name: Export the game
+        run: game/tools/export.sh "$VERSION"
+      - uses: actions/download-artifact@v4
+        with: { path: launchers }
+      - name: Fetch the versions before
+        run: |
+          mkdir -p before out
+          for t in $(gh release list --exclude-drafts --limit 8 --json tagName -q '.[].tagName'); do
+            gh release download "$t" -p signed.tar.gz -D "before/$t" && tar -xzf "before/$t/signed.tar.gz" -C "before/$t" || echo "$t has nothing signed"
+          done
+          last=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          [ -z "$last" ] || gh release download "$last" -p 'Globe-Server-*-Linux.tar.gz' -D last
+      - name: Make and sign the server kit
+        env:
+          SEED: ${{ needs.plan.outputs.real == 'true' && secrets.GLOBE_SIGNING_KEY || '' }}
+        run: |
+          keys=$(mktemp -d); trap 'shred -u $keys/release-signing.key' EXIT
+          (umask 077; echo "${SEED:-$(head -c 32 /dev/zero | base64)}" > $keys/release-signing.key)
+          args=()
+          for d in before/*/signed; do [ -d "$d" ] && args+=(--before "$d"); done
+          for f in release/news/*.md; do args+=(--news "$f"); done
+          if [ -f release/fewer ]; then while read -r n; do [ -z "$n" ] || args+=(--fewer "$n"); done < release/fewer; fi
+          news=$(ls release/news/*.md | tail -1)
+          notes=$(awk 'NR > 1 && NF {print; seen = 1; next} seen {exit}' "$news")
+          v=$(jq -r .version launcher/package.json)
+          python3 server/make_kit.py --signed --only linux --version "$VERSION" --game "game/builds/$VERSION" --key $keys/release-signing.key --notes "$notes" --out out "${args[@]}" \
+            --launcher "windows=$v:Globe-Launcher-Setup-$v.exe:launchers/launcher-windows" --launcher "linux=$v:Globe-Launcher-$v.AppImage:launchers/launcher-linux"
+          tar -czf out/signed.tar.gz -C out signed
+          cp launchers/launcher-windows/*.exe out/Globe-Launcher-Setup.exe; cp launchers/launcher-linux/*.AppImage out/Globe-Launcher.AppImage
+          ls -la out
+      - name: Try the update from the version before
+        run: |
+          mkdir try && tar -xzf out/Globe-Server-*-Linux.tar.gz -C try
+          if ls last/*.tar.gz > /dev/null 2>&1; then
+            mkdir old && tar -xzf last/*.tar.gz -C old
+            old/*/Globe-Server --home "$PWD/home" --empty --no-run
+          fi
+          try/*/Globe-Server --home "$PWD/home" --empty --no-run | tee try.log
+          [[ $(jq -r .app home/state.json) == "$VERSION"-* ]]
+      - name: Set up a server from nothing
+        if: needs.plan.outputs.real != 'true'
+        run: sudo server/test_setup.sh out "${{ needs.plan.outputs.key }}"
+      - name: Put it out
+        if: needs.plan.outputs.real == 'true'
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Globe $VERSION" --notes-file "$(ls release/news/*.md | tail -1)" --latest \
+            out/Globe-Server-*-Linux.tar.gz out/globe-release.json out/signed.tar.gz out/Globe-Launcher-Setup.exe out/Globe-Launcher.AppImage
+
+  live:
+    name: Wait until players have it
+    needs: [plan, game]
+    if: needs.plan.outputs.real == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          ADDRESS: ${{ needs.plan.outputs.address }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          for i in $(seq 90); do
+            now=$(curl -fsS -m 10 "https://$ADDRESS/v1/releases/game/linux" 2> /dev/null | jq -r .payload | base64 -d 2> /dev/null | jq -r .version || true)
+            if [ "$now" = "$VERSION" ] && [ "$(curl -fsS -m 10 "https://$ADDRESS/v1/servers" | jq -r '.servers[0].online')" = true ]; then echo "Version $VERSION is live on $ADDRESS."; exit 0; fi
+            [ "${said:-}" = "$now" ] || echo "$(date +%H:%M) ${ADDRESS} has ${now:-no version yet}"
+            said=$now; sleep 20
+          done
+          echo "::error::The server did not take version $VERSION within 30 minutes. It keeps running the version before. To see why, type on the server: globe status"
+          exit 1
