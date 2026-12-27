@@ -99,7 +99,7 @@ func _news(k: String, d: Dictionary) -> void:
 		_make(d.game, d)
 		if not seated():
 			if c.ui.name_ == "games": c.ui.close()
-			for q in c.part("news").waiting.duplicate(): c.part("news").drop(q.id) # nobody can go there now
+			c.part("news").game_starts() # nobody can go there now
 			c.cine.queue.clear() # the names of lands come another time
 			c.cine.titles.clear()
 			c.cine.title_t = maxf(c.cine.title_t, 5.0)
@@ -120,7 +120,7 @@ func _make(game: String, d: Dictionary) -> void:
 	c.ui.full(view)
 	c.ui.hud.add_child(view)
 	view.setup()
-	for q in c.part("news").waiting.duplicate(): c.part("news").drop(q.id) # nobody can go there now
+	c.part("news").game_starts() # nobody can go there now
 
 func _off(id: String) -> void:
 	if not boards.has(id): return

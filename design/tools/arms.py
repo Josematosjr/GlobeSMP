@@ -24,12 +24,12 @@ def r(out, n, *inp, id=None): R.append(dict(id=id or out, station="crafting_tabl
 # ------------------------------------------------------------------ hand weapons
 METAL = [("iron", "Iron", "#d9dbe0", "iron_ingot", 0, 260), ("titanium", "Titanium", "#b9c9d4", "titanium_ingot", 1, 1200), ("tungsten", "Tungsten", "#7f8d84", "tungsten_ingot", 2, 2400)]
 for m, n, c, ingot, up, lasts in METAL:
-    it(f"{m}_dagger", f"{n} Dagger", c, "dagger", "Very quick and very short. Hits from behind hurt far more.", damage=3.5 + up * .6, attack_speed=2.8, reach=2.9, breaks=.6, durability=lasts, weapon=True, stats=[st("star", "75% more damage from behind")])
-    it(f"{m}_spear", f"{n} Spear", c, "spear", "Keeps enemies at a distance. Run and strike for a long thrust.", damage=5 + up * .8, attack_speed=1.3, reach=4.8, breaks=1.0, durability=lasts, weapon=True, stats=[st("star", "Longest reach")])
-    it(f"{m}_warhammer", f"{n} Warhammer", c, "hammer", "Slow and heavy. Throws people back and breaks shields.", damage=9 + up * 1.3, attack_speed=.75, reach=3.8, breaks=2.6, durability=lasts, weapon=True, stats=[st("star", "Breaks through a guard")])
+    it(f"{m}_dagger", f"{n} Dagger", c, "dagger", "Very quick and very short. Hits from behind hurt far more.", damage=3.5 + up * .6, attack_speed=2.8, reach=2.5, breaks=.6, durability=lasts, weapon=True, stats=[st("star", "75% more damage from behind")])
+    it(f"{m}_spear", f"{n} Spear", c, "spear", "Keeps enemies at a distance. Run and strike for a long thrust.", damage=5 + up * .8, attack_speed=1.3, reach=3.7, breaks=1.0, durability=lasts, weapon=True, stats=[st("star", "Longest reach")])
+    it(f"{m}_warhammer", f"{n} Warhammer", c, "hammer", "Slow and heavy. Throws people back and breaks shields.", damage=9 + up * 1.3, attack_speed=.75, reach=3.0, breaks=2.6, durability=lasts, weapon=True, stats=[st("star", "Breaks through a guard")])
     r(f"{m}_dagger", 1, (ingot, 1), ("stick", 1)); r(f"{m}_spear", 1, (ingot, 2), ("stick", 3)); r(f"{m}_warhammer", 1, (ingot, 6), ("stick", 2))
 for m in ("wood", "stone", "iron", "titanium", "tungsten"):
-    I.append(dict(id=f"{m}_sword", arm="sword", reach=3.7)); I.append(dict(id=f"{m}_axe", arm="axe", reach=3.6, breaks=1.8, stats=[st("star", "Hard on shields")]))
+    I.append(dict(id=f"{m}_sword", arm="sword", reach=2.9)); I.append(dict(id=f"{m}_axe", arm="axe", reach=2.8, breaks=1.8, stats=[st("star", "Hard on shields")]))
 
 # ------------------------------------------------------------------ shields, worn on the left arm
 for id, name, c, block, holds, lasts, weight in (("wood_shield", "Wooden Shield", "#b58d57", .85, 14, 120, "light"), ("iron_shield", "Iron Shield", "#c9cfd6", .95, 22, 420, "heavy"), ("titanium_shield", "Titanium Shield", "#b9c9d4", 1.0, 30, 1500, "light")):
@@ -63,9 +63,9 @@ r("energy_cell", 3, ("copper_ingot", 1), ("#coal", 1)); r("ember_cell", 2, ("ene
 
 # ------------------------------------------------------------------ to throw
 def thrown(id, name, c, info, dmg, speed, reach, breaks, back, **k): it(id, name, c, "throw", info, stack=16, damage=dmg, attack_speed=speed, reach=reach, breaks=breaks, shot=id, weapon=True, stats=[st("star", f"{back} of 10 can be picked up again")], **k)
-thrown("throwing_knife", "Throwing Knife", "#dcdee9", "Light and quick. [key:RMB] throws it.", 4, 2.6, 2.8, .4, 8)
-thrown("throwing_axe", "Throwing Axe", "#c3c7d6", "Slower, but it hits hard. [key:RMB] throws it.", 7, 1.1, 3.2, 1.6, 8)
-thrown("throwing_spear", "Throwing Spear", "#c06f2c", "Flies the furthest. [key:RMB] throws it.", 8, 1.0, 4.2, 1.0, 9)
+thrown("throwing_knife", "Throwing Knife", "#dcdee9", "Light and quick. [key:RMB] throws it.", 4, 2.6, 2.4, .4, 8)
+thrown("throwing_axe", "Throwing Axe", "#c3c7d6", "Slower, but it hits hard. [key:RMB] throws it.", 7, 1.1, 2.7, 1.6, 8)
+thrown("throwing_spear", "Throwing Spear", "#c06f2c", "Flies the furthest. [key:RMB] throws it.", 8, 1.0, 3.4, 1.0, 9)
 r("throwing_knife", 4, ("iron_ingot", 2)); r("throwing_axe", 2, ("iron_ingot", 2), ("stick", 1)); r("throwing_spear", 2, ("iron_ingot", 1), ("stick", 4))
 def bomb(id, name, c, info, stats): it(id, name, c, "bomb", info, stack=16, shot=id, attack_speed=1.2, type="To throw", stats=stats)
 bomb("grenade", "Grenade", "#6f7a52", "Bounces, then bursts. Blocks stay whole.", [st("damage", "12 damage in the middle"), st("star", "4.5 blocks wide around it")])

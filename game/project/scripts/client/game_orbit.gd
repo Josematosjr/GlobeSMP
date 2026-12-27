@@ -35,6 +35,7 @@ func setup() -> void:
 	_take(d)
 
 func bag() -> bool: return false
+func alone() -> bool: return true
 func place() -> Array: return []
 func chair() -> int:
 	var i := my_seat()
@@ -347,11 +348,10 @@ func _state() -> void:
 	if not now.last.is_empty():
 		_middle("%s round, %d points" % ["You win the" if now.last.seat == now.me else who(now.last.seat) + " wins the", int(now.last.points)], 86, 26, Kit.WARM)
 		return
-	var left_ := left(now.ends)
-	if now.turn == now.me: _middle("Your turn" + ("   %d" % ceili(left_) if left_ < 10 else ""), 78, 26, Kit.WARM if left_ < 10 else Kit.GLOW)
-	else: _middle("%s's turn" % who(now.turn), 74, 17, Kit.TEXT)
+	_row()
+	_turn_sign()
 	_world()
-	if word_t > 0: _middle(word, 142, 18, Color(1, 1, 1, minf(1.0, word_t)))
+	if word_t > 0: _middle(word, 196, 18, Color(1, 1, 1, minf(1.0, word_t)))
 	_signs()
 	var h := hand()
 	if asks >= 0:
@@ -361,7 +361,59 @@ func _state() -> void:
 			draw_set_transform(Vector2.ZERO)
 			if w == world_: draw_arc(at, 50, 0, TAU, 48, Kit.GLOW, 3, true)
 			_middle(Orbit.WORLDS[w], at.y + 74, 16, OrbitCard.COLORS[w].lightened(0.35), (w - 1.5) * 120)
-	elif pick < h.size() and Orbit.kind(h[pick]) >= 10: _middle("%s: %s" % [Orbit.title(h[pick]), Orbit.DOES[Orbit.kind(h[pick])]], 166, 14, Kit.DIM)
+	elif pick < h.size() and Orbit.kind(h[pick]) >= 10: _middle("%s: %s" % [Orbit.title(h[pick]), Orbit.DOES[Orbit.kind(h[pick])]], 218, 14, Kit.DIM)
+
+const SEAT := 58.0 ## how wide one place in the row is
+const TURN := 25.0 ## seconds for one turn, as in round_orbit.gd
+
+## Everybody in the order they play, with their cards. Whoever has the turn stands out, a ring around them runs down.
+func _row() -> void:
+	var l := []
+	for i in round_.seats.size(): if round_.seats[i].state != "out": l.append(i)
+	if int(now.get("dir", 1)) < 0: l.reverse()
+	var x0 := size.x / 2 - (l.size() - 1) * SEAT / 2.0
+	draw_style_box(Kit.box(Color(Kit.BG, 0.72), 5, 0, Color(Kit.LINE, 0.7)), Rect2(x0 - SEAT / 2 - 12, 60, l.size() * SEAT + 24, 50))
+	var f := Kit.bold()
+	for k in l.size():
+		var i: int = l[k]
+		var at := Vector2(x0 + k * SEAT - 6, 85)
+		var on: bool = i == int(now.turn)
+		var r := 19.0 if on else 15.0
+		var col := Kit.GLOW if i == int(now.me) else Kit.WARM
+		draw_texture_rect(face(c, round_.seats[i]), Rect2(at - Vector2.ONE * r * 0.8, Vector2.ONE * r * 1.6), false, Color.WHITE if on else Color(1, 1, 1, 0.6))
+		if on:
+			var share := clampf(left(now.ends) / TURN, 0.0, 1.0)
+			draw_rect(Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(col, 0.35), false, 3.0)
+			_frame(at, r, share, Kit.BAD if share < 0.3 else col)
+		elif i == int(now.me): draw_rect(Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(Kit.GLOW, 0.8), false, 1.5)
+		draw_string_outline(f, at + Vector2(r + 1, r + 2), str(int(now.counts[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.01, 0.02, 0.06, 0.9))
+		draw_string(f, at + Vector2(r + 1, r + 2), str(int(now.counts[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Kit.WARM if int(now.counts[i]) == 1 else Kit.TEXT)
+
+## A square frame that is only drawn as far as there is time left, from the middle of its upper side.
+func _frame(at: Vector2, r: float, share: float, col: Color) -> void:
+	var way := [Vector2(0, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r), Vector2(-r, -r), Vector2(0, -r)]
+	var go := share * r * 8.0
+	for i in 5:
+		var n: float = way[i].distance_to(way[i + 1])
+		if go <= 0.0: return
+		draw_line(at + way[i], at + way[i].lerp(way[i + 1], minf(1.0, go / n)), col, 3.0)
+		go -= n
+
+## Whose turn it is, in words. One's own can't be missed: the edges of the picture light up, too.
+func _turn_sign() -> void:
+	var left_ := left(now.ends)
+	var own: bool = now.turn == now.me
+	var hurry: bool = own and left_ < 8.0
+	var x: String = "Your turn" if own else "%s's turn" % who(now.turn)
+	if own and left_ < 15.0: x += "   %d" % ceili(left_)
+	var px := 24 if own else 17
+	var w := Kit.bold().get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 44.0
+	if own:
+		var beat := 0.5 + 0.5 * sin(t * (9.0 if hurry else 4.0))
+		var col := Kit.WARM if hurry else Kit.GLOW
+		for i in 4: draw_rect(Rect2(Vector2.ONE * i * 4.0, size - Vector2.ONE * i * 8.0), Color(col, (0.5 + 0.4 * beat) * (1.0 - i / 4.0)), false, 4.0)
+		draw_style_box(Kit.box(Color(0.12, 0.36, 0.78, 0.95) if not hurry else Color(0.6, 0.32, 0.06, 0.95), 5, 0, col), Rect2(size.x / 2 - w / 2, 114, w, 36))
+	_middle(x, 141 if own else 138, px, Color.WHITE if own else Kit.TEXT)
 
 ## The world that has to be matched, always in sight, and who comes next.
 func _world() -> void:
@@ -373,9 +425,9 @@ func _world() -> void:
 	var a := f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	var b := f.get_string_size(then, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if then else 0.0
 	var x := -(a + 34.0 + (b + 20.0 if then else 0.0)) / 2.0
-	OrbitCard.planet(self, w, Vector2(size.x / 2 + x + 12, 104), 10.0)
-	_middle(name_, 111, 18, OrbitCard.COLORS[w].lightened(0.35), x + 32 + a / 2)
-	if then: _middle(then, 110, 15, Kit.DIM, x + 32 + a + 20 + b / 2)
+	OrbitCard.planet(self, w, Vector2(size.x / 2 + x + 12, 165), 10.0)
+	_middle(name_, 172, 18, OrbitCard.COLORS[w].lightened(0.35), x + 32 + a / 2)
+	if then: _middle(then, 171, 15, Kit.DIM, x + 32 + a + 20 + b / 2)
 
 func _next() -> int:
 	var n: int = round_.seats.size()
@@ -387,7 +439,7 @@ func _next() -> int:
 
 func _signs() -> void:
 	var l := signs.filter(func(x): return x.wait <= 0.0)
-	var y := size.y * 0.33
+	var y := maxf(size.y * 0.37, 262.0)
 	for i in l.size():
 		var x: Dictionary = l[i]
 		var a := minf(1.0, x.t * 8.0) * clampf((SHOWN - x.t) * 3.0, 0.0, 1.0)

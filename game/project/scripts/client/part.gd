@@ -26,7 +26,7 @@ func step(_dt: float) -> void: pass ## every frame while playing
 func msg(_kind: String, _data: Variant) -> bool: return false ## a message of the server that nobody else knows. True: it was yours.
 func key(_k: Key) -> bool: return false ## a key while no screen is open, before anybody else gets it. True: done.
 func use(_target: Dictionary, _item: Dictionary) -> bool: return false ## right click on foot, before anything else happens. target is {} in the air. True: done.
-func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## on foot: what the right button or a key does now, such as "[key:F] Talk". Goes before every other hint; "": no opinion. Asked every frame, keep it fast.
+func says(_target: Dictionary, _item: Dictionary) -> String: return "" ## on foot: what the right button or a key does now, such as "[key:F] Talk", two or three words, three spaces between two things. It stands in the corner (PadHints); "!" in front puts it in the middle, for what can't wait. Goes before every other hint; "": no opinion, " ": no hint at all. Asked every frame, keep it fast.
 func allow(_target: Dictionary) -> bool: return false ## the hand may start to break this, although the place is protected. The server decides.
 func wind(_at: Vector3) -> Vector3: return Vector3.ZERO ## how the air moves here, in blocks per second (view position). Asked a few times a second while the player is under a glider, parachute or jetpack: updrafts, storms.
 func attack(_animal: Dictionary, _item: Dictionary) -> void: pass ## the player strikes at an animal

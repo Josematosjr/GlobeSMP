@@ -357,7 +357,7 @@ func versus(p: Dictionary, q: Dictionary) -> bool:
 func soften(p: Dictionary, n: float, _why: String, _by: Dictionary) -> float:
 	var i := seats.find(seat(p.id))
 	return n if state == Fort.FIGHT and i >= 0 and up[i] else 0.0
-func allows(_p: Dictionary, kind: String, _a: Array) -> bool: return kind.begins_with("combat_") and kind != "combat_pvp" or kind == "hit"
+func allows(_p: Dictionary, kind: String, _a: Array) -> bool: return kind.begins_with("combat_") or kind == "hit"
 
 func downed(p: Dictionary, by: Dictionary, why: String) -> void:
 	var i := seats.find(seat(p.id))

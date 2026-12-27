@@ -24,6 +24,7 @@ static func of(kind: String) -> Array:
 	return _made[kind]
 
 static func node(kind: String) -> MeshInstance3D:
+	if kind == "none": return MeshInstance3D.new() # what is used there is built of blocks
 	var a := of(kind)
 	var m := MeshInstance3D.new()
 	m.mesh = a[0]

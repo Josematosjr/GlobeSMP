@@ -1,15 +1,14 @@
 class_name FightMark
 extends Control
 ## The marker by the crosshair: a sword that fills up after each hit. A hit does full damage once it is full.
-## Also the health of what was hit last, how far a bow is drawn, ammunition, strength, effects, and where a blow came from.
+## Only huge ones show their health, on top of the screen (part_creatures.gd). Also how far a bow is drawn, ammunition, strength, effects, and where a blow came from.
 ## Damage itself is decided by the server (part_combat.gd), see Game.charge.
 
 const SWORD := ["  #               ", "  ##              ", "################ ", "################", "################ ", "  ##              ", "  #               "]
 const PX := 2.0 ## size of one pixel of the sword
-const SHOWN := 2.5 ## seconds the health stays after a hit
 
 var c
-var foe := {} ## {id, hp, max, t}
+var foe := {} ## who was hit last: {id, t}
 var cross_t := 0.0 ## the little cross that says a hit has landed
 var strong := false
 var full_t := 9.0 ## seconds since the marker filled up
@@ -27,7 +26,7 @@ const WORDS := {"blocked": ["Blocked", Kit.DIM], "parried": ["Parried", Kit.GLOW
 
 ## From the server: [animal, damage, health left, full health, was it a full hit]
 func hit(d: Array) -> void:
-	foe = {"id": d[0], "hp": d[2], "max": maxf(1.0, d[3]), "was": foe.hp if foe.get("id") == d[0] else d[2] + d[1], "t": c.now}
+	foe = {"id": d[0], "t": c.now}
 	cross_t = 0.22
 	strong = d[4] and d[5] not in ["blocked", "dodged", "parried"]
 	if WORDS.has(d[5]): say(WORDS[d[5]][0], WORDS[d[5]][1])
@@ -58,10 +57,15 @@ func step(dt: float) -> void:
 	if not visible: return
 	# drawn again only when something about it has changed
 	var busy: bool = f.steady() or not f.lock.is_empty() or f.load or no_t > 0 or tired < 0.6 or blows or c.now - word_t < 1.0 or not f.fx.is_empty() or short > 0
-	var now_ := [busy, p.held().get("id", ""), f.mag().n if p.held().has("ammo") else 0, c.inv.hash() if p.held().has("ammo") else 0, f.me.get("arrow"),snappedf(k, 0.02), full_t < 0.4, Game.is_weapon(p.held()), p.aim_ent.get("id", -1) if p.aim_ent.get("kind") in ["animal", "player"] else -1, cross_t > 0, not foe.is_empty() and c.now - foe.t < SHOWN]
-	if now_ == last and not busy and cross_t <= 0 and not now_[-1] and full_t > 0.4: return
+	var now_ := [busy, p.held().get("id", ""), f.mag().n if p.held().has("ammo") else 0, c.inv.hash() if p.held().has("ammo") else 0, f.me.get("arrow"),snappedf(k, 0.02), full_t < 0.4, Game.is_weapon(p.held()), p.aim_ent.get("id", -1) if _on_foe() else -1, cross_t > 0]
+	if now_ == last and not busy and cross_t <= 0 and full_t > 0.4: return
 	last = now_
 	queue_redraw()
+
+## Is somebody under the crosshair, and close enough for a blow?
+func _on_foe() -> bool:
+	var it: Dictionary = c.player.held()
+	return not f.foe_at(Arms.reach(it) if Arms.melee(it) else 99.0).is_empty()
 
 func _draw() -> void:
 	var p: Player = c.player
@@ -69,7 +73,7 @@ func _draw() -> void:
 	var k := p.charge()
 	var it := p.held()
 	var weapon := Game.is_weapon(it)
-	var on_foe: bool = p.aim_ent.get("kind") in ["animal", "player"]
+	var on_foe := _on_foe()
 	# tools and bare hands only show it while they get ready, weapons always
 	var alpha := 1.0 if k < 1.0 or on_foe else maxf(0.4 if weapon else 0.0, 1.0 - full_t * 2.5)
 	if it.has("ammo") or Arms.throws(it): alpha = 0.0 # these have their own ring
@@ -84,7 +88,6 @@ func _draw() -> void:
 		var col := Color(Kit.WARM if strong else Color.WHITE, clampf(cross_t * 8, 0, 1))
 		var r := 7.0 if strong else 5.0
 		for i in 4: draw_line(m + Vector2(4, 4).rotated(i * PI / 2), m + Vector2(4 + r, 4 + r).rotated(i * PI / 2), col, 2.5 if strong else 1.5)
-	if not foe.is_empty() and c.now - foe.t < SHOWN and (not on_foe or p.aim_ent.id == foe.id): _health(m + Vector2(0, 45))
 	_ring(m)
 	_lock()
 	_strength()
@@ -114,16 +117,6 @@ func _sword(at: Vector2, k: float, alpha: float, hot: bool) -> void:
 					draw_rect(r, Color(0.16, 0.2, 0.32, 0.8 * alpha))
 					if edge > x: draw_rect(Rect2(r.position, Vector2(minf(edge, e) - x, 1) * PX), Color(col, alpha))
 				x = e
-
-func _health(at: Vector2) -> void:
-	var age: float = c.now - foe.t
-	var a := clampf((SHOWN - age) * 2.0, 0, 1)
-	var box := Rect2(at - Vector2(45, 0), Vector2(90, 6))
-	draw_rect(box.grow(1.5), Color(0, 0, 0, 0.55 * a))
-	var now_: float = float(foe.hp) / foe.max
-	var was: float = lerpf(float(foe.was) / foe.max, now_, clampf(age * 3.0 - 0.5, 0, 1))
-	draw_rect(Rect2(box.position, Vector2(box.size.x * was, 6)), Color(1, 1, 1, 0.75 * a))
-	draw_rect(Rect2(box.position, Vector2(box.size.x * now_, 6)), Color(Kit.BAD.lerp(Kit.GOOD, now_), a))
 
 func _text(at: Vector2, t: String, big: int, col: Color, side := 0) -> void: # side: 0 in the middle, 1 to the right of it
 	var font := Kit.bold()

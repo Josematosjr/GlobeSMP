@@ -4,6 +4,8 @@
 "title": "Medic",
 "icon": "heart",
 "color": "#6fe0a0",
+"level": 3,
+"does": "Find out what is wrong, treat people where they are, and bring them to help.",
 "about": "Bring patients to help, quickly and gently, or bring the help to them.",
 "head": ["Medic job", "Help from the air"],
 "points": [["heart", "Use a Meridian Ambulance (for the shift)"], ["time", "Every minute counts, every bump too"], ["people", "Treat people where they are"], ["map", "From lonely places to the towns"], ["star", "Reputation as a guardian"]],

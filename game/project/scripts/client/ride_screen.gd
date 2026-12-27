@@ -4,7 +4,7 @@ extends RefCounted
 ## places, with a field to search in, or a click on the map. On the way it chooses another place to go to.
 ## What stands in the list is {"id": what the server is asked for (server/part_ride.gd), "name", "text", "icon", "to": a stop}.
 
-const LIST := 560.0
+const LIST := 740.0
 var c
 var ride ## part_ride.gd
 var work: JobsScreen
@@ -32,7 +32,7 @@ func draw(screen: JobsScreen, body: VBoxContainer) -> void:
 	map.expand_icon = true
 	map.custom_minimum_size.x = 200
 	map.add_theme_constant_override("icon_max_width", 18)
-	scroll = Kit.scroll(list, LIST, 420)
+	scroll = Kit.scroll(list, LIST, 450)
 	body.add_child(Kit.row([Kit.col([Kit.row([Kit.grow(f), map], 8), scroll], 10), Kit.grow(side)], 18))
 	_list()
 

@@ -80,7 +80,7 @@ func build() -> void:
 			slide("Controller look speed", "How far the right stick turns you.", "pad_sens", 0.3, 2.5, 0.05, percent)
 			check("Turn sticks up and down around", "Pushing a stick up looks down and points your ship down.", "pad_flip")
 			check("Controller vibration", "The controller shakes with hits, landings and explosions.", "rumble")
-			check("List of buttons", "What the buttons of your controller do right now, in the corner.", "pad_list")
+			check("List of buttons", "What the keys do while you fly or drive, and what all buttons of a controller do, in the corner. Hints for what you look at always show.", "pad_list")
 			_looks()
 		"sound":
 			slide("Volume", "All sounds and music.", "vol", 0.0, 1.0, 0.05, percent)

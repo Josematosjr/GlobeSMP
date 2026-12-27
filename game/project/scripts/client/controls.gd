@@ -354,7 +354,7 @@ func _rows_for(b: String) -> Array:
 	return now_ if now_.size() else all.filter(func(r): return not r.get("asked", false))
 
 func asked(key: String) -> bool:
-	return get_tree().get_nodes_in_group("keytext").any(func(k): return k.text.contains("[key:%s]" % key) and k.is_visible_in_tree() and k.modulate.a > 0.05)
+	return c.ui.pad_list.asks(key) or get_tree().get_nodes_in_group("keytext").any(func(k): return k.text.contains("[key:%s]" % key) and k.is_visible_in_tree() and k.modulate.a > 0.05)
 
 ## Presses a key as far as v for one button; several buttons may hold the same key.
 func _press(k: int, b: String, v: float) -> void:

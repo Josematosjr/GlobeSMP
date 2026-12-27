@@ -4,6 +4,8 @@
 "title": "Surveyor",
 "icon": "map",
 "color": "#c79bff",
+"level": 2,
+"does": "Search the land with a scanner, set up instruments, bring samples back.",
 "about": "Set up instruments at the most remarkable places there are, and bring back what they find.",
 "head": ["Survey job", "Maps and measurements"],
 "points": [["map", "Use a Meridian Scout (for the shift)"], ["m_nature", "Volcanoes, craters, falls, ruins"], ["hands", "Set up instruments on foot"], ["box", "Bring samples to the laboratories"], ["star", "Reputation as an explorer"]],

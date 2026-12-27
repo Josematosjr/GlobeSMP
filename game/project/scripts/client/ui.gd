@@ -22,11 +22,16 @@ var tut_card: PanelContainer
 var pad_list: PadHints
 var tip_label: KeyText
 var tip_t := 0.0
-var aim_label: Label
 var info: VBoxContainer
 var info_box: PanelContainer
 var info_l := [] ## place, biome, time, land
 var badge: TextureRect ## the emblem beside the land
+var purse: Label ## what the player owns, always in sight
+var gain: Label ## and what has just come in or gone out
+var _gain := 0
+var _gain_t := 0.0
+var _owns := -1 ## credits a moment ago, -1: not known yet
+var _owns_shown := 0.0
 var compass: Control
 var name_label: Label
 var flight: KeyText
@@ -103,8 +108,6 @@ func _hud() -> void:
 	bars.draw.connect(_draw_bars)
 	compass = _spot(Control.new(), Control.PRESET_CENTER_TOP, Rect2(-230, 10, 460, 44))
 	compass.draw.connect(_draw_compass)
-	aim_label = _spot(Kit.outlined(Kit.label("", 15)), Control.PRESET_CENTER, Rect2(-300, 26, 600, 24))
-	aim_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label = _spot(Kit.outlined(Kit.label("", 15)), Control.PRESET_CENTER_BOTTOM, Rect2(-300, -146, 600, 24))
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint = _spot(KeyText.make("", 15, Kit.TEXT, 0, 5), Control.PRESET_CENTER, Rect2(-400, 52, 800, 28))
@@ -127,6 +130,11 @@ func _hud() -> void:
 			info.add_child(r)
 		else: info.add_child(l)
 		info_l.append(l)
+	purse = Kit.label("", 14, Kit.WARM)
+	gain = Kit.label("", 13, Color.WHITE)
+	var money := Kit.row([gain, purse], 6)
+	money.alignment = BoxContainer.ALIGNMENT_END
+	info.add_child(money)
 	tut_card = Kit.panel(14)
 	hud.add_child(tut_card)
 	tut_card.position = Vector2(18, 18)
@@ -183,7 +191,7 @@ func _draw_hot() -> void:
 			hot.draw_style_box(b, r.grow(1))
 		Slot.paint(hot, r, c.inv[i] if c.inv.size() else null)
 	if Controls.pad and Controls.at == "foot": # what goes on to the next one
-		PadArt.draw(hot, Vector2(-40, 16), "lb", 24, Controls.family)
+		PadArt.draw(hot, Vector2(-108 if c.player.worn() else -40, 16), "lb", 24, Controls.family)
 		PadArt.draw(hot, Vector2(508, 16), "rb", 24, Controls.family)
 
 func _draw_bars() -> void:
@@ -278,7 +286,7 @@ static func dist_text(d: float) -> String:
 	return "%d m" % d if d < 1000 else ("%.1f km" % (d / 1000.0) if d < 100000 else "%s km" % Kit.commas(int(d / 1000)))
 
 func step(dt: float) -> void:
-	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map"
+	hud.visible = c.playing_hud() and not c.hide_ui and name_ != "map" and not (has_method("framed") and call("framed"))
 	var p: Player = c.player
 	var game: GameView = c.part("games").view # a group game may need neither the hotbar nor the name of the land
 	hot.visible = p.afoot() and name_ not in ["bag", "exchange"] and (game == null or game.bag())
@@ -309,23 +317,22 @@ func step(dt: float) -> void:
 		t.modulate.a = clampf(4.0 - age, 0, 1)
 		if age > 4: t.queue_free()
 	if not hud.visible: return
-	# aim text and key hints
+	# what is aimed at and what can be done with it: in the corner, see PadHints. In the middle only what can't wait ("!")
 	var a := ""
 	var h := ""
 	if p.veh == "":
 		if p.aim_ent.get("kind") == "ship":
 			a = "%s of %s" % [p.aim_ent.name, p.aim_ent.owner]
-			h = "[key:F] Get in" + ("" if p.aim_ent.get("lent", false) else "    [key:H] Hold    [key:P] Pack up") # a taxi has neither
+			h = "[key:F] Get in" + ("" if p.aim_ent.get("lent", false) else "   [key:H] Hold   [key:P] Pack up") # a taxi has neither
 		elif p.aim_ent.get("kind") in ["animal", "player"]:
 			a = p.aim_ent.name
-			h = "[key:LMB] Hit"
 		elif p.target.has("id"):
 			var b: Dictionary = Data.blocks[p.target.id]
 			if b.has("use"):
-				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look inside again" if b.get("open", false) else "Open", "bed": "Lie down, and come back here after an accident", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
+				h = "[key:RMB] " + {"crafting_table": "Craft", "furnace": "Smelt", "chest": "Open", "loot": "Look again" if b.get("open", false) else "Open", "bed": "Lie down", "exchange": "Trade", "pick": "Pick"}.get(b.use, b.get("hint", "Use"))
 				a = b.name
-				if b.use == "loot" and not b.open: a += "  (yours to open)"
-			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "" and (c.part("games").view == null or c.part("games").view.d.get("slot") == null): a = b.name + "  (needs a better pickaxe)"
+				if b.use == "loot" and not b.open: a += ", yours to open"
+			elif int(b.get("tier", 0)) > 0 and not c.creative() and not Game.can_drop(b, p.held()) and c.guarded(p.target) == "" and (c.part("games").view == null or c.part("games").view.d.get("slot") == null): a = b.name + ", needs a better pickaxe"
 		if hold_name > 0 and c.inv.size() and (game == null or game.bag()): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
 		if h == "" and c.inv.size() and c.inv[p.slot]: h = _use_hint(p, Data.item(c.inv[p.slot][0]))
 		if game and not game.bag(): h = ""
@@ -337,11 +344,13 @@ func step(dt: float) -> void:
 	elif p.on_deck:
 		h = c.part("deck").says({}, {})
 		if hold_name > 0 and c.inv.size(): name_label.text = Data.item_name(c.inv[p.slot][0]) if c.inv[p.slot] else ""
-	if p.trapped: h = "Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
-	aim_label.text = a if game == null or game.bag() else ""
-	hint.text = h
+	if p.trapped: h = "!Hold [key:U] to climb out" + (".".repeat(1 + int(p.climb * 3)) if p.climb > 0 else "")
+	var now_ := h.begins_with("!")
+	hint.text = h.substr(1) if now_ else ""
+	pad_list.aim(a if game == null or game.bag() else "", "" if now_ else h)
 	flight.text = _flight(p)
 	pad_list.step(dt)
+	_purse(dt)
 	var v: View = c.view
 	if game and game.place(): _info(game.place())
 	elif p.on_deck: _info([Data.item_name(c.ents.ships.get(p.veh, {}).get("item", "ship_pelican")), c.part("deck").place(), "", ""])
@@ -370,11 +379,29 @@ func _info(t: Array) -> void:
 		info_l[i].visible = s != ""
 	info_box.reset_size()
 
+## Credits, counting up or down to what they are now, with the difference beside them for a few seconds.
+func _purse(dt: float) -> void:
+	if not c.stats.has("credits"): return
+	var n := int(c.stats.credits)
+	if _owns < 0: _owns_shown = n
+	elif n != _owns:
+		_gain = (_gain if _gain_t > 0.0 else 0) + n - _owns
+		_gain_t = 5.0
+	_owns = n
+	_gain_t -= dt
+	_owns_shown = n if absf(n - _owns_shown) < 1.0 else lerpf(_owns_shown, n, 1.0 - exp(-6.0 * dt))
+	var t := Kit.money(roundi(_owns_shown))
+	if purse.text != t: purse.text = t
+	gain.visible = _gain_t > 0.0 and _gain != 0
+	if not gain.visible: return
+	gain.text = "%s%s" % ["+" if _gain > 0 else "-", Kit.commas(absi(_gain))]
+	gain.modulate = Color(Kit.GOOD if _gain > 0 else Kit.BAD, clampf(_gain_t, 0.0, 1.0))
+
 ## What the thing in your hand does, shown for new players and whenever the use isn't obvious.
 func _use_hint(p: Player, it: Dictionary) -> String:
 	if it.has("vehicle"): return "[key:RMB] Set it down" if p.target.has("id") else ""
-	if float(it.get("food", 0)) > 0 and not it.has("places") and c.stats.get("food", 20.0) < 15: return "Hold [key:RMB] to eat"
-	if it.has("slot"): return "[key:RMB] Put on"
+	if float(it.get("food", 0)) > 0 and not it.has("places") and c.stats.get("food", 20.0) < 15: return "[key:RMB] Hold to eat"
+	if it.has("slot") and p.aloft == "" and not p.falls: return "[key:RMB] Put on"
 	return ""
 
 func _flight(p: Player) -> String:

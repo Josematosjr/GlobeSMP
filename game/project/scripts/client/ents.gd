@@ -169,15 +169,29 @@ func states(d: Array) -> void: # time, players, animals
 			beasts[a[0]] = x
 		x.tp = [a[2], a[3], a[4]]
 		x.tyaw = a[5]
-		if a[6] > x.hurt + 0.5:
-			x.node.hurt()
-			var big: Array = Data.animals[a[1]].size
-			if x.node.visible: pops.star(x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0), clampf(float(big[1]) * 0.26, 0.2, 0.45))
+		if a[6] > x.hurt + 0.2: _stung(x)
 		x.hurt = a[6]
 		x.look = int(a[7]) if a.size() > 7 else 0 # see Beast: shorn, eating, young
 		if a.size() > 11 and x.node is PersonBeast: x.node.arms(a[8], a[9], a[10], a[11])
 		x.b = view.body
 		x.seen = c.now
+
+## This player hit it: shown at once, the herd tells everybody else a moment later. hard: 0 to 1.
+func stung(id: int, hard: float) -> void:
+	var x: Dictionary = beasts.get(id, {})
+	if x.is_empty() or x.has("fall"): return
+	x.hurt = 6.4 # as high as it gets, so the news from the server is not a second hit
+	_stung(x, hard)
+
+## Something alive was hurt: it lights up and flinches, a star where the blow landed, and chips of its colour fly off.
+func _stung(x: Dictionary, hard := 0.4) -> void:
+	x.node.hurt()
+	if not x.node.visible: return
+	var k: Dictionary = Data.animals[x.kind]
+	var big: Array = k.size
+	var at: Vector3 = x.node.position + (view.cam.position - x.node.position).normalized() * float(big[0]) * 0.55 + Vector3(0, float(big[1]) * 0.65, 0)
+	pops.star(at, clampf(float(big[1]) * 0.26, 0.2, 0.45) * lerpf(0.8, 1.35, hard))
+	pops.chips(at, Color(k.get("color", "#d0b090")), 5 + int(hard * 7.0), clampf(float(big[1]) * 0.07, 0.05, 0.13))
 
 # ------------------------------------------------------------------ small coloured blocks for things that burst
 # ------------------------------------------------------------------ every frame

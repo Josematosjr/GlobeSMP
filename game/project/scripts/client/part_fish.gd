@@ -124,8 +124,8 @@ func use(_target: Dictionary, item: Dictionary) -> bool:
 
 func says(_t: Dictionary, item: Dictionary) -> String:
 	if item.get("id", "") != "fishing_rod": return ""
-	if fight >= 0: return "Hold [key:RMB] to reel in, let go when the line turns red"
-	if bite > 0: return "[key:RMB] Now!"
+	if fight >= 0: return "[key:RMB] Hold to reel in   Let go when it turns red"
+	if bite > 0: return "![key:RMB] Now!"
 	return "[key:RMB] Take the line in" if lines.has(c.me) else "[key:RMB] Throw the line"
 
 func step(dt: float) -> void:

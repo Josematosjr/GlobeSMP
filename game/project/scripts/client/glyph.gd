@@ -17,6 +17,8 @@ const ART := {
 	"damage": ["       GG", "      GGg", "     GGg ", " g  GGg  ", " yyGGg   ", "  yyg    ", " byyy    ", "bb  y    ", "b        "],
 	"speed": ["  gggg   ", " gGGGGg  ", "gGGrGGGg ", "gGGrGGGg ", "gGGrrrGg ", "gGGGGGGg ", " gGGGGg  ", "  gggg   ", "         "],
 	"tool": ["  GGGG   ", "    gGG  ", "     bGG ", "    bb GG", "   bb  gG", "  bb   gG", " bb     G", "bb       ", "b        "],
+	"wrench": ["  G  G   ", " GG  GG  ", " GGg GG  ", " gGGGGG  ", "  gGGGG  ", "    gGGG ", "     gGGG", "      gGG", "       gg"],
+	"cross": ["d     d  ", "rr   rr  ", " rr rr   ", "  rrr    ", "  rrr    ", " rr rr   ", "rr   rr  ", "d     d  ", "         "],
 	"star": ["    y    ", "    y    ", "   yOy   ", "yyyOOOyyy", " yyOOOyy ", "  yyOyy  ", "  yyyyy  ", " yyy yyy ", " y     y "],
 	"armor": ["nnnnnnnn ", "nccccccn ", "ncCccccn ", "ncCccccn ", "ncccccnn ", " ncccnn  ", "  nnnn   ", "   nn    ", "         "],
 	"time": ["yyyyyyy  ", " gOOOg   ", " gOOOg   ", "  gOg    ", "   g     ", "  gyg    ", " gyOyg   ", " gOOOg   ", "yyyyyyy  "],

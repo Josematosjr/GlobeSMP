@@ -13,11 +13,11 @@ func joined(p: Dictionary) -> void:
 	elif N.can(p, "invite"):
 		var n: Dictionary = N.all[p.nation]
 		var asks: Dictionary = n.get("asks", {})
-		if asks.size() == 1: N._asked(p, n, {"id": asks.keys()[0], "name": asks.values()[0]})
-		elif asks.size() > 1: s.send(p, "tip", "%d people ask to join %s. Press [key:N] to answer." % [asks.size(), n.name])
+		for id in asks.keys().slice(0, 3): N._asked(p, n, {"id": id, "name": asks[id]}) # the others are on the nation's screen
 
 func answered(p: Dictionary, id: String, n: int) -> void:
 	var what := id.get_slice(":", 0)
 	var who := id.substr(what.length() + 1)
+	if n == 1: return # later: it stays on the nation's screen
 	if what == "invite": s.nations.act(p, ["join" if n == 0 else "decline", who])
-	elif what == "ask" and n != 1: s.nations.act(p, ["accept" if n == 0 else "refuse", who])
+	elif what == "ask": s.nations.act(p, ["accept" if n == 0 else "refuse", who])
