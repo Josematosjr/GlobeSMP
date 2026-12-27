@@ -209,7 +209,7 @@ func _emblem_picker(e: Dictionary, changed: Callable) -> Control:
 
 # ------------------------------------------------------------------ without a nation
 func _page_join(v: VBoxContainer) -> void:
-	v.add_child(_head("Nations", "People who hold land together, with their own rules, treasury and colours. Joining takes one click."))
+	v.add_child(_head("Nations", "People who hold land together, with their own rules, treasury and colours. Joining takes a moment."))
 	var list := Kit.col([], 6)
 	var all: Array = c.nations.values()
 	all.sort_custom(func(a, b): return [int(a.get("invited", {}).has(c.my_id)), a.members.size()] > [int(b.get("invited", {}).has(c.my_id)), b.members.size()])
@@ -463,7 +463,7 @@ func _land_side() -> void:
 	var r := map.rect()
 	if map.chosen.is_empty():
 		v.add_child(wide.call(Kit.label("Mark a plot, or drag over several. Every plot is 64 by 64 blocks." if map.most > 1 else "Mark a plot. It is 64 by 64 blocks.", 14, Kit.TEXT, true)))
-		v.add_child(Kit.keys("[key:RMB] move the map", 13, Kit.DIM))
+		v.add_child(Kit.keys("<<[key:RMB] move the map||>>", 13, Kit.DIM))
 	if taken != "": v.add_child(wide.call(Kit.label(taken, 14, Kit.WARM, true)))
 	if not n.is_empty() and can("claim"):
 		if not free.is_empty():
