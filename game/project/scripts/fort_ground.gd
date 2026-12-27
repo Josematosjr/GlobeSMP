@@ -36,6 +36,9 @@ var world: GlobeWorld ## or straight from here, which is faster
 var at := Vector3i.ZERO ## of the banner in it
 var may: Callable ## (x, z) of the world -> may this piece of land be shown?
 var phase := 0
+var _try := 0 ## directions looked at for the guns
+var _best := 0.0
+var _hit := false ## they have fired
 var _i := 0
 var _row := -R ## of the island, while it is put up
 var _queue := PackedInt32Array()
@@ -88,8 +91,9 @@ func work(budget: int) -> bool:
 			0: if _read(): _begin()
 			1: if _walk(end): phase = 2
 			2:
-				phase = 3
 				if out == Vector2i.ZERO: _plan() # which may look over it once more; later see open()
+				elif _try < 24 and made.is_empty() and not _hit: _aim()
+				else: phase = 3
 	return phase >= 3
 
 ## One column.
@@ -189,17 +193,18 @@ func _plan() -> void:
 	while way.is_empty() or i >= 0 and way[-1] != Vector3i(0, 1, 0):
 		way.append(place(i))
 		i = next[i]
-	if made.is_empty():
-		var best := 0.0
-		for k in 24: # where would a hole help most?
-			var r := breach(TAU * k / 24.0)
-			if r.gain - r.cost * 0.25 <= best: continue
-			best = r.gain - r.cost * 0.25
-			gap = r.put
-			gap_at = r.first
 	if kind[cell(landing.x, landing.y, landing.z)] == WET: landing.y += 1
 	way[0] = landing
 	out = Vector2i(signi(landing.x), 0) if absi(landing.x) >= absi(landing.z) else Vector2i(0, signi(landing.z))
+
+## Where would a hole help most? One direction after the other.
+func _aim() -> void:
+	var r := breach(TAU * _try / 24.0)
+	_try += 1
+	if r.gain - r.cost * 0.25 <= _best: return
+	_best = r.gain - r.cost * 0.25
+	gap = r.put
+	gap_at = r.first
 
 ## Straight from the banner to the edge, two wide: through what is in the way, on planks where there is nothing.
 ## {cells, put: {cell: block}, cost: blocks to break, built: planks, first: the outermost block that goes}
@@ -303,6 +308,7 @@ func floor_at(x: int, y: int, z: int) -> int:
 ## The guns have hit: the wall opens. work() then finds the new ways. Returns what changes on the stage: [[x, y, z, block]].
 func open() -> Array:
 	var l := []
+	_hit = true
 	for c: Vector3i in gap: set_block(c.x, c.y, c.z, gap[c])
 	var told := {}
 	for c: Vector3i in gap: for n in [Vector3i.ZERO, Vector3i.UP, Vector3i.DOWN, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]: # what was hidden in the wall is seen now

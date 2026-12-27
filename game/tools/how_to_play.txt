@@ -52,6 +52,8 @@ PLACES TO GO
 GAMES
   B opens the group games: Orbit, Stowaway, races by ship, sea and land, fights in the Colosseum
   and the Pit, and the training yard. Friends nearby are asked to join.
+  A nation with a war banner on its land has a fortress: others can storm a copy of it, nobody
+  loses land or belongings. N, Fortresses. Ember Keep is always open.
 
 SHIPS INSIDE
   The Pelican has a room to walk in: go in by its door, or press Z at the controls to get up, also in flight.

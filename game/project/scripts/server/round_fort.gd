@@ -61,7 +61,9 @@ func prepare(budget: int) -> void:
 		elif not s.part("fort").show_to(ground, options.fort):
 			ground = null
 			return
-	if not ground.work(budget): return
+	if ground.phase < 3:
+		ground.work(budget)
+		return
 	if stage == null: site()
 	stands = ground.raise(stage, budget)
 

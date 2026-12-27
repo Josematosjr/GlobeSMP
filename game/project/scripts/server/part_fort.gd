@@ -15,12 +15,15 @@ var alarms := {} ## id of a round -> {"until", "asked": {player id: true}}
 var fought := {} ## "nation|nation" -> day: the same two count once a day
 var knows := {} ## peer -> what they were told about banners near them
 var beat := 0
+var busy := [] ## sieges whose ground is being read and put up
 
 func kinds() -> Dictionary: return {"fort": forts}
 func acts() -> Dictionary: return {"fort": 1}
 func start() -> void:
 	forts = s.store.things("fort")
 	for id in forts: where[_spot(forts[id])] = id
+	Fort.keep(0, 0, 0) # thought out once, while nobody waits
+	FortGround.new()
 func _spot(f: Dictionary) -> Vector4i: return Vector4i(int(f.b), int(f.x), int(f.y), int(f.z))
 func _hub(): return s.part("games")
 func _sieges(id: String) -> Array: return _hub().rounds.values().filter(func(r): return r.game.id == "fort" and r.options.get("fort", "") == id and r.options.get("way", "") == "challenge" and r.phase != Games.RESULTS)
@@ -187,9 +190,11 @@ func facts(p: Dictionary) -> Array:
 
 # ------------------------------------------------------------------ all the time
 func step(_dt: float) -> void:
+	busy.clear()
 	for r in _hub().rounds.values(): if r.game.id == "fort" and r.phase in [Games.LOBBY, Games.COUNT]:
-		r.prepare(8000)
+		if not r.stands: busy.append(r)
 		if r.phase == Games.LOBBY and r.soon > s.time and r.wait() == "" and s.by_id.has(r.host): _hub().begin(r, s.by_id[r.host])
+func frame(_dt: float) -> void: for r in busy: r.prepare(2500 / busy.size()) ## a little in every frame, so that nobody feels it
 
 func slow(_dt: float) -> void:
 	beat += 1
