@@ -273,6 +273,27 @@ func _draw_on(v: bool) -> void:
 	RenderingServer.render_loop_enabled = v
 	RenderingServer.viewport_set_update_mode(get_viewport().get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS if v else RenderingServer.VIEWPORT_UPDATE_DISABLED)
 
+## For films, which can't write a func of their own: the sign of somebody or something, the card of a player, one's own ship.
+func sign_of(who: String) -> Dictionary:
+	for m in c.markers(): if m.name.begins_with(who): return m
+	return {}
+func card_of(who: String) -> Dictionary:
+	for q in c.ents.people.values(): if q.get("card", {}).get("name", "") == who: return q.card
+	return {}
+func my_ship() -> String:
+	for id in c.ents.ships: if c.ents.ships[id].owner == c.my_id: return id
+	return ""
+## Flies the ship to a place in space high over a friend.
+func fly_over(who: String, high: float) -> void:
+	var m: Dictionary = c.mates[card_of(who).peer]
+	c.player.place_at(-1, Space.to_space(Data.planets[m.b], m.pos[0], high, m.pos[2], c.view.time))
+## Whether a sign lies exactly where somebody is, seen from the eye.
+func points_at(who: String) -> bool:
+	var m := sign_of(who)
+	var q: Dictionary = c.mates.get(card_of(who).get("peer", 0), {})
+	if m.is_empty() or q.is_empty(): return false
+	return (m.at - c.view.cam.position).normalized().dot((c.view.appear(q.b, q.pos).origin - c.view.cam.position).normalized()) > 0.9999
+
 func _ev(s: String) -> Variant:
 	var e := Expression.new()
 	if e.parse(s, ["c", "p", "v", "ui", "data"]) != OK:
