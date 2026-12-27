@@ -794,6 +794,10 @@ func _input(e: InputEvent) -> void:
 		opt.full = not opt.full
 		apply_options()
 	if k == KEY_F2: _picture()
+	if state == "play" and menu != null and k == KEY_ESCAPE: # screens close themselves; this is for one that forgot to, so nobody is ever stuck in it
+		show_menu(null)
+		get_viewport().set_input_as_handled()
+		return
 	if state != "play" or menu != null: return
 	var typing: bool = get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
 	if ui.name_ != "":

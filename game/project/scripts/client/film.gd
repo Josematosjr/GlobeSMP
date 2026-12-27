@@ -166,6 +166,33 @@ func _ready() -> void:
 						Controls.me.pointer.choose(found[0])
 						break
 					await get_tree().process_frame
+			"push": # push Close: the mouse presses the button or key hint with these words, there where it really is
+				var hit: Control = null
+				var spot := Vector2(9, 9)
+				for i in 2: # the mouse moves first, far enough to count as a hand on it (controls.gd _really): what is there for a controller goes away
+					for w in 120:
+						if w > 5 and not c.controls.pad: break
+						var over := InputEventMouseMotion.new()
+						over.position = spot
+						over.global_position = spot
+						over.relative = Vector2(20, 0)
+						over.screen_relative = over.relative
+						Input.parse_input_event(over)
+						await get_tree().process_frame
+					hit = null
+					for n in c.find_children("*", "Control", true, false):
+						if n.is_visible_in_tree() and (n is Button and n.text.to_lower() == rest.to_lower() or n is KeyText and n.mouse_filter == Control.MOUSE_FILTER_STOP and n.text.ends_with("] " + rest)): hit = n
+					if hit: spot = hit.get_viewport().get_screen_transform() * hit.get_global_transform_with_canvas() * (hit.size / 2)
+				if hit == null: print("FAIL there is nothing to click: ", rest)
+				else:
+					for down in [true, false]:
+						var e := InputEventMouseButton.new()
+						e.button_index = MOUSE_BUTTON_LEFT
+						e.pressed = down
+						e.position = spot
+						e.global_position = e.position
+						Input.parse_input_event(e)
+						await get_tree().process_frame
 			"padno": pad_no = int(a[1]) # which controller the next lines are
 			"stick": # stick ls 0.5 -1 [seconds]: right and down are positive, stays there without a time
 				for v in [Vector2(float(a[2]), float(a[3])), Vector2.ZERO]:
@@ -293,6 +320,11 @@ func points_at(who: String) -> bool:
 	var q: Dictionary = c.mates.get(card_of(who).get("peer", 0), {})
 	if m.is_empty() or q.is_empty(): return false
 	return (m.at - c.view.cam.position).normalized().dot((c.view.appear(q.b, q.pos).origin - c.view.cam.position).normalized()) > 0.9999
+
+## For lines of a script, which don't know "is": lies this screen over the game? shows("ShopView")
+func shows(kind: String) -> bool: return c.menu != null and c.menu.get_script() != null and c.menu.get_script().get_global_name() == kind
+func writes() -> bool: return get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
+func write_first() -> void: c.menu.find_children("*", "LineEdit", true, false)[0].grab_focus() ## the first field of the screen
 
 func _ev(s: String) -> Variant:
 	var e := Expression.new()
