@@ -1,0 +1,16 @@
+{"items": [
+{"id":"miners_bench","info":"Cracks geodes, and gets more metal out of ore than a furnace. Right click with a geode or raw metal in your hand.","type":"Mining","stats":[{"icon":"tool","text":"Opens geodes"},{"icon":"star","text":"4 raw metal and 1 coal give 5 ingots"}]},
+{"id":"rock_finder","name":"Rock Finder","color":"#d8a84e","icon":"generic","stack":1,"durability":320,"type":"Mining","info":"Right click to listen into the rock. Ore close by answers with a light you can see through the stone. Better miners hear farther, and rarer things.","stats":[{"icon":"tool","text":"Shows ore through rock"}]},
+{"id":"geode","name":"Geode","color":"#8b8494","icon":"generic","stack":99,"type":"Geode","groups":["geodes"],"info":"Hidden in every kind of rock. Open it at a miner's bench.","stats":[{"icon":"star","text":"A mineral inside, sometimes a gem"}]},
+{"id":"deep_geode","name":"Deep Geode","color":"#5a5570","icon":"generic","stack":99,"type":"Geode","groups":["geodes"],"info":"Only from far below the ground. Open it at a miner's bench.","stats":[{"icon":"star","text":"A mineral inside, sometimes a gem"}]},
+{"id":"star_geode","name":"Star Geode","color":"#4c6a86","icon":"generic","stack":99,"type":"Geode","groups":["geodes"],"info":"Only from moons and asteroids. Open it at a miner's bench.","stats":[{"icon":"star","text":"A mineral inside, sometimes a gem"}]},
+{"id":"agate","info":"Rings in orange and white, no two alike. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Common"},{"icon":"tool","text":"From a geode"}]},
+{"id":"pyrite","info":"Perfect cubes that nobody has cut. Many took it for gold. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Uncommon"},{"icon":"tool","text":"From a geode"}]},
+{"id":"azurite","info":"As blue as the deep sea. Few miners ever find one. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Very rare"},{"icon":"tool","text":"From a geode"}]},
+{"id":"garnet","info":"Dark red and heavy, from where the rock was once hot. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Common"},{"icon":"tool","text":"From a deep geode"}]},
+{"id":"celestite","info":"Pale blue like a morning sky. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Uncommon"},{"icon":"tool","text":"From a deep geode"}]},
+{"id":"dioptase","info":"Greener than any emerald, and much rarer. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Very rare"},{"icon":"tool","text":"From a deep geode"}]},
+{"id":"pallasite","info":"Iron from a broken world, with drops of green glass in it. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Common"},{"icon":"tool","text":"From a star geode"}]},
+{"id":"moldavite","info":"Glass that fell from the sky while it was still hot. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Uncommon"},{"icon":"tool","text":"From a star geode"}]},
+{"id":"star_opal","info":"A little night sky with all its colors. Looks good on a shelf.","type":"Mineral","stats":[{"icon":"star","text":"Very rare"},{"icon":"tool","text":"From a star geode"}]}
+]}

@@ -239,6 +239,15 @@ Rules both sides share: `scripts/meals.gd`. Data: `design/tools/meals.py` (pictu
 - **Song stones and the echo** (part "songs", `scripts/old_songs.gd`, shape `client/song_art.gd`): in ruins, stone rings, sunken gardens, lakes, mines and lost settlements stands a stone with eight rings, one for each height of an instrument, and hums four notes. Held for half a second each, in order, they open it: a gift for everybody within 12 blocks, once each, and a sign to the nearest hidden place they have not seen. Playing under the open sky is answered from the direction of an unseen hidden place within 220 blocks. Every people has one song; the ids are in saves. Where a stone stands is worked out from the loaded land when somebody comes near, so nothing is built and `WORLDGEN` stays. `s.did()` says `old_song` (id, the first time), `song_stone` (key of the place) and `echo`. Tests: `--selftest songs`, `tools/test_songs.sh`.
 - Tests: `--selftest music [--save folder]` (writes the songs as WAV), `tools/test_music.sh` (two players, restart, playing in a town).
 
+### The miner's path (part "miner", `data/miner.json`, `scripts/lode.gd`)
+- **Experience** is the reputation path `miner` (level 0 to 10), so there is no second count: `s.part("rep").level(p, "miner")`, `standing(p, "miner")`. It comes from `s.did(p, "ore", what it gave, 1)` and `s.did(p, "crack", geode, 1)`, worth what `gains` in `data/reputation.json` says, 90 a day at most (`daily` on a path, others have 30). Only ore that nobody ever touched counts (`was_natural()`).
+- **What a level is worth** (`perks`): a second piece out of the same ore, tools that don't always wear, a rock finder that hears farther and rarer things, more geodes. Never faster digging, and never a door that stays shut.
+- **Geodes** come out of any untouched rock now and then: `geode`, `deep_geode` under `below`, `star_geode` on moons and asteroids. A new mineral is one entry under a geode, one row in `design/tools/miner.py`, a shape in `client/models_miner.gd`. `#geodes` and `#minerals` are groups for shops, orders and recipes.
+- **The bench** (`miners_bench`): `miner_bench` [x, y, z] with a geode or raw metal in the hand. Everybody near sees `miner_work` [body, x, y, z, item, seconds] and `miner_open` [body, x, y, z, item, [[item, count]], new, player]. Nothing is taken before the work is done.
+- **The rock finder** works on the player's own computer, one shell of blocks per frame; the server only hears `miner_ping` and wears the tool. A new ore needs a line in `ores`, the test says so.
+- **For quests, orders and lists**: `ore` (what it gave), `geode`, `crack`, `refine` (ingots), `prospect`, `all_minerals`. Saved with the player: `mine(p)` `{found: {mineral: n}, dug, opened}`.
+- Tests: `--selftest miner`, `tools/test_miner.sh` (two players, restart).
+
 ### Gear for the back and big tools
 
 Rules both sides share: `scripts/gear.gd`. Items: `data/items.gear.json`. Test: `tools/test_gear.sh`, `--selftest gear`.

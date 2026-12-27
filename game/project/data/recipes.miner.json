@@ -1,0 +1,4 @@
+{"recipes": [
+{"id":"miner_miners_bench","in":[{"item":"#planks","count":4},{"item":"#stones","count":3},{"item":"iron_ingot","count":2}],"out":{"item":"miners_bench","count":1},"station":"crafting_table","time":0},
+{"id":"miner_rock_finder","in":[{"item":"copper_ingot","count":3},{"item":"iron_ingot","count":1},{"item":"quartz","count":2}],"out":{"item":"rock_finder","count":1},"station":"crafting_table","time":0}
+]}
