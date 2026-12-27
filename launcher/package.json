@@ -48,7 +48,17 @@
         "nsis"
       ],
       "icon": "assets/icon.ico",
-      "artifactName": "Globe-Launcher-Setup-${version}.exe"
+      "artifactName": "Globe-Launcher-Setup-${version}.exe",
+      "signExts": [
+        ".exe",
+        ".dll"
+      ],
+      "signtoolOptions": {
+        "sign": "tools/sign.mjs",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
     },
     "nsis": {
       "oneClick": true,
