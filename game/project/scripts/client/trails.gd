@@ -10,6 +10,7 @@ const SEEN := 1500.0
 var c ## the client
 var ways := {} ## ship id -> {"b", "next", "at": [[time, [places in the world, one for every engine]], ...]}, the newest first
 var _mesh := ImmediateMesh.new()
+var _on := false ## something was drawn into it this frame
 
 func setup(client) -> void:
 	c = client
@@ -22,7 +23,7 @@ func setup(client) -> void:
 
 func step(dt: float) -> void:
 	_mesh.clear_surfaces()
-	var on := false
+	_on = false
 	for id in ways.keys(): if not c.ents.ships.has(id) or c.ents.ships[id].node.trail == "": ways.erase(id)
 	for id in c.ents.ships:
 		var s: Dictionary = c.ents.ships[id]
@@ -42,11 +43,8 @@ func step(dt: float) -> void:
 			w.at.push_front([c.now, places])
 		while w.at and c.now - float(w.at[-1][0]) > LAST: w.at.pop_back()
 		if w.at.size() < 2: continue
-		if not on:
-			on = true
-			_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		for j in jets.size(): _ribbon(w.at, j, node.transform * (jets[j][0] as Vector3), float(jets[j][1]), Refit.looks("trail")[node.trail])
-	if on: _mesh.surface_end()
+	if _on: _mesh.surface_end()
 
 func _ribbon(at: Array, j: int, start: Vector3, r: float, look: Dictionary) -> void:
 	var one := Color(look.color).srgb_to_linear()
@@ -64,6 +62,9 @@ func _ribbon(at: Array, j: int, start: Vector3, r: float, look: Dictionary) -> v
 		var wide := go.cross(to).normalized() * maxf(r * lerpf(0.8, 0.25, old), to.length() * 0.0012)
 		var a := pow(1.0 - old, 1.6) * smoothstep(0.0, 6.0, to.length()) # thin where it would fill the view
 		var col := Color(one.lerp(two, old), a)
+		if last and not _on:
+			_on = true
+			_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		if last: for q in [[last, 0], [last, 1], [[here - wide, here + wide, col], 1], [last, 0], [[here - wide, here + wide, col], 1], [[here - wide, here + wide, col], 0]]:
 			_mesh.surface_set_color(q[0][2])
 			_mesh.surface_set_uv(Vector2(q[1] * 2.0 - 1.0, 0.0))

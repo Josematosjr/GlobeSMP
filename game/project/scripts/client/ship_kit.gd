@@ -24,7 +24,7 @@ const PLACES := {
 		"boxes": [[[Vector3(0, 0.96, 1.2), Vector3(2.3, 0.5, 5.2)]], [[Vector3(3.55, 1.36, 0.1), Vector3(1.0, 0.7, 2.4)]], [[Vector3(0, 5.32, 1.55), Vector3(2.1, 0.6, 4.4)]]]},
 }
 ## Where an emblem goes: on both sides [z, y, half its height] and on the wings [x, z, half its height].
-const EMBLEM := {"ship_wren": [[1.3, 1.62, 0.42], [2.2, 1.5, 0.62]], "ship_heron": [[0.6, 2.2, 0.62], [3.2, 1.6, 0.9]], "ship_pelican": [[0.6, 3.1, 0.85], [3.6, 2.6, 1.0]]}
+const EMBLEM := {"ship_wren": [[1.3, 1.62, 0.42], [2.2, 1.5, 0.62]], "ship_heron": [[-3.2, 1.95, 0.45], [3.2, 1.6, 0.9]], "ship_pelican": [[-5.2, 2.65, 0.7], [3.6, 4.5, 0.85]]}
 ## Rows of lights along both sides: [height, from z, to z].
 const ROWS := {"ship_wren": [[1.0, -2.6, 2.4]], "ship_heron": [[1.5, -4.2, 3.4]], "ship_pelican": [[1.4, -5.6, 5.4]]}
 static var _made := {}
@@ -68,6 +68,7 @@ static func _ship(h: Curved, p: Dictionary, shape: Dictionary, levels: Array) ->
 
 ## A hull with rows of lights that follow its sides, in one colour.
 static func lit(item: String, m: ArrayMesh, col: Color) -> ArrayMesh:
+	if not ROWS.has(item): return m
 	var k := [item, m, col]
 	if _made.has(k): return _made[k]
 	if not _rows.has(item): # where the hull is there, found once by looking at it from the side

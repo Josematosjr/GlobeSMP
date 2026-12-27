@@ -8,7 +8,7 @@ instance uniform vec4 top = vec4(0.0); // and seen from above on both wings: 1, 
 instance uniform vec4 ink = vec4(1.0); // its colour, and how far it is stretched along the hull
 global uniform vec3 g_ambient;
 varying flat float kind;
-varying vec3 col;
+varying vec3 tone;
 varying vec3 own;
 varying vec3 own_n;
 float cell(vec2 q) { // -1 to 1 in both directions
@@ -24,10 +24,10 @@ void vertex() {
 	own = VERTEX;
 	own_n = NORMAL;
 	kind = COLOR.a;
-	col = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
+	tone = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 }
 void fragment() {
-	vec3 col = col;
+	vec3 col = tone;
 	if (side.x > 0.5 && kind > 0.75) col = mix(col, ink.rgb, emblem());
 	if (kind > 0.75 && kind < 0.95) {
 		float t = texture(sheet, UV).r;
