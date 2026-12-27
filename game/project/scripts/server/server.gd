@@ -362,7 +362,7 @@ func refuse(p: Dictionary, why: String) -> void:
 func hello(p: Dictionary, a: Dictionary) -> void:
 	if p.id != "": return
 	if int(a.get("protocol", 0)) != Data.PROTOCOL or a.get("hash", "") != Data.content_hash:
-		refuse(p, "Update needed: your game is a different version from the server.")
+		refuse(p, "Update needed: a new version of Globe is out. Close the game and press Play in the launcher again.")
 		return
 	var who := {}
 	if dev:

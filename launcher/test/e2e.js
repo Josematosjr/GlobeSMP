@@ -145,7 +145,9 @@ try {
 
   // Split screen: hidden for a game that is too old for it, then two games start, each with its own player's pass.
   assert.ok(await w.locator('#split').isHidden());
-  await release('0.8.0'); await app.close(); [app, w] = await start();
+  await release('0.8.0'); await fs.rm(out, { force: true }); await playButton.click(); // out while the window was open: Play brings it first
+  await w.locator('#status', { hasText: 'Version 0.8.0' }).waitFor({ timeout: 20000 }); await assert.rejects(fs.stat(out));
+  await app.close(); [app, w] = await start();
   const again = async () => { if (!stays) { await w.locator('#auth').getByLabel('Username').fill('jose'); await w.locator('#auth').getByLabel('Password').fill('voxel planet 9'); await w.keyboard.press('Enter'); } };
   await again(); await w.locator('#status', { hasText: 'Version 0.8.0' }).waitFor({ timeout: 20000 });
   const both = w.locator('#split-dialog'), open = () => w.getByRole('button', { name: 'Split screen' }).click();
