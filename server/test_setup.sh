@@ -31,11 +31,13 @@ ok "a second run shows no key" '! grep -q "signing key" /tmp/setup2.log'
 for _ in $(seq 120); do [ "$(curl -ksm 5 https://$A/v1/servers | jq -r '.servers[0].online' 2>/dev/null)" = true ] && break; sleep 2; done
 journalctl -u globe -o cat | tail -25
 ok "the game is up behind https" '[ "$(curl -ksm 5 https://$A/v1/servers | jq -r ".servers[0].online")" = true ]'
+# The first sign of life can still be from the moment the new version was tried out, with its own number.
+for _ in $(seq 30); do [ "$(curl -ksm 5 https://$A/v1/servers | jq -r '.servers[0].max_players')" = 250 ] && break; sleep 1; done
 ok "with room for the chosen number of players" '[ "$(curl -ksm 5 https://$A/v1/servers | jq -r ".servers[0].max_players")" = 250 ]'
 ok "http leads to https" '[ "$(curl -so /dev/null -w "%{redirect_url}" http://$A/)" = "https://$A/" ]'
 ok "the page offers both downloads" '[ "$(curl -ks https://$A/ | grep -o "/download/[a-z]*" | sort | tr "\n" " ")" = "/download/linux /download/windows " ]'
 ok "a download is complete" '[ "$(curl -ks https://$A/download/linux | sha256sum | cut -c1-64)" = "$(sha256sum "$out/Globe-Launcher.AppImage" | cut -c1-64)" ]'
-ok "nobody outside can reach the backend directly" 'ss -ltnH "sport = :8787" | grep -q 127.0.0.1 && ! ss -ltnH "sport = :8787" | grep -q "0.0.0.0\|\*:"'
+ok "nobody outside can reach the backend directly" '[ "$(ss -ltnH "sport = :8787" | awk "{print \$4}")" = 127.0.0.1:8787 ]'
 ok "the firewall is on" 'ufw status | grep -q "Status: active" && ufw status | grep -q "24565/udp"'
 ok "globe status answers" 'globe status | tee /dev/stderr | grep -q "New versions go in by themselves"'
 

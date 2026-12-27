@@ -95,16 +95,15 @@ jobs:
       - uses: actions/checkout@v5
       - id: tools
         uses: actions/cache/restore@v4
-        with: { path: "/home/claude/godotengine/godot\n/home/claude/scons", key: "tools-${{ hashFiles('game/tools/get_tools.sh') }}" }
+        with: { path: "/home/claude/godotengine\n!/home/claude/godotengine/**/*.o", key: "engine-${{ hashFiles('game/tools/get_tools.sh') }}" }
       - run: sudo mkdir -p /home/claude && sudo chown "$(id -un)" /home/claude && game/tools/get_tools.sh
       - name: Build the core
         run: |
           game/tools/build_native.sh
           ls -la game/project/bin/*.so game/project/bin/*.dll
-        env: { SCONS_CACHE: /home/claude/scons }
       - if: steps.tools.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
-        with: { path: "/home/claude/godotengine/godot\n/home/claude/scons", key: "${{ steps.tools.outputs.cache-primary-key }}" }
+        with: { path: "/home/claude/godotengine\n!/home/claude/godotengine/**/*.o", key: "${{ steps.tools.outputs.cache-primary-key }}" }
       - name: Check the server programs
         run: (cd launcher/backend && go vet . && go test .) && (cd server && go vet . && go test .)
       - name: Check the game
