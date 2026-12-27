@@ -35,6 +35,7 @@ var height := 0.0 ## above the ground, for the display
 var lifted := 0.0 ## how far the ship raised its own nose over a hill, given back afterwards
 var warned := 0.0 ## the ground is being avoided, 0..1
 var auto := Autopilot.new()
+var guest := false ## a driver flies and the player only looks around, see part_ride.gd
 var _limit := INF ## how fast the autopilot may go
 var _straight := false ## and whether the nose points where it wants to go
 var _off := 1.0 ## 1 when it does, 0 at a right angle
@@ -189,7 +190,7 @@ func _measure() -> void:
 		var at: Array = p.pos()
 		height = p.l.y - _top(int(floor(at[0])), int(floor(at[2])))
 
-func _key(k: Key) -> float: return p.down(k)
+func _key(k: Key) -> float: return 0.0 if guest else p.down(k)
 
 func _ground(dt: float) -> void:
 	p.vel = Vector3.ZERO

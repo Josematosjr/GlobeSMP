@@ -11,6 +11,7 @@ var desks := {} ## office id -> [x, y, z], where its counter stands
 var seeks := "" ## the office the player asked the way to
 var last := {} ## how the last shift ended
 var screen: JobsScreen
+var page := "ride" ## which page of that screen: "ride" or "work"
 var starting := false ## the player has just signed on, the counter closes when the shift is there
 var eta := 0.0
 var _eta := 0.0
@@ -32,12 +33,14 @@ func job() -> Dictionary: return Jobs.of(shift.get("job", ""))
 func trip() -> Dictionary: return shift.get("trip", {})
 ## Where to now: to the passenger, or where they want to go.
 func stop() -> Dictionary:
+	if c.player.flight.guest: return c.part("ride").to()
 	var t := trip()
 	return {} if t.is_empty() else Jobs.now_at(t)
 
-func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "jobwork": {"draw": _bench, "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Work", "Y"]}} if Jobs.book.get("on", false) else {}
+func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "jobwork": {"draw": _bench, "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Taxi", "Y"]}} if Jobs.book.get("on", false) else {}
 
 func _open(counter: bool) -> void:
+	if not shift.is_empty(): page = "work"
 	screen = JobsScreen.new()
 	screen.open(c, self, office if counter else "")
 
@@ -169,6 +172,7 @@ func flies() -> bool: return not shift.is_empty() and c.player.veh == shift.ship
 
 ## The stop as a goal for the autopilot, like the player's home: {"b", "pos", "name"}. The station is a goal of its own.
 func goal() -> Dictionary:
+	if c.player.flight.guest: return c.part("ride").goal()
 	var st := stop()
 	if st.is_empty() or not flies() or trip().state not in ["go", "ride"] or st.place == "station": return {}
 	return {"b": int(st.b), "pos": st.get("at", [st.x, 90.0, st.z]), "name": st.name}
@@ -176,7 +180,7 @@ func goal() -> Dictionary:
 ## Room to land right beside the stop, for F and for the autopilot.
 func landing(p: Player, reach: float) -> Dictionary:
 	var g := goal()
-	if g.is_empty() or g.b != p.view.body or not stop().has("at"): return {}
+	if c.part("ride").enough and p.flight.guest or g.is_empty() or g.b != p.view.body or not stop().has("at"): return {}
 	var d: Vector3 = p.view.loc(g.pos) - p.l
 	return {} if Vector2(d.x, d.z).length() > reach else {"pos": g.pos, "yaw": p.yaw, "b": g.b, "name": "Taxi stand"}
 
@@ -198,12 +202,11 @@ func _time() -> float:
 	var l := far()
 	var p: Player = c.player
 	if p.view.body == int(stop().b) and stop().place != "station": return l / clampf(absf(p.speed), 700.0, 1300.0) + clampf(l / 40.0, 4.0, 25.0)
-	const TOP := 9000.0 # blocks a second between the worlds
-	var bend := TOP / 0.6
-	return maxf(0.0, l - bend) / TOP + log(maxf(1.0, minf(l, bend) / 1500.0)) / 0.6 + 40.0
+	return log(maxf(1.0, l / 1500.0)) / 0.2 + 18.0 # measured: the autopilot is faster the further it still is
 
 ## The line at the top right of the picture while flying: {"title", "text", "at": which way}
 func card_eta() -> Dictionary:
+	if c.player.flight.guest and c.part("ride").state() == "ride": return {"title": "To " + stop().name, "text": "%s   |   ETA %d:%02d" % [Ui.dist_text(far()), int(eta) / 60, int(eta) % 60]}
 	if not flies() or trip().is_empty(): return {}
 	var st := stop()
 	var t := trip()
@@ -215,7 +218,7 @@ func step(dt: float) -> void:
 	var n: Dictionary = c.part("spots").near
 	if str(n.get("id", "")).begins_with("office:"): n.hint = "Work for Meridian" if shift.is_empty() else "End your shift"
 	if not shift.is_empty() or ride.gone or ride.state != "": ride.step(dt)
-	if flies() and trip():
+	if flies() and trip() or c.player.flight.guest and not stop().is_empty():
 		_eta -= dt
 		eta = maxf(0.0, eta - dt)
 		if _eta <= 0.0:

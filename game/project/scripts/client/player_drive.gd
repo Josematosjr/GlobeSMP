@@ -81,6 +81,7 @@ func exit_vehicle() -> void:
 	if not pilot:
 		Net.act("exit", [])
 		return
+	if flight.guest: return c.part("ride").stop()
 	if veh_info().get("kind", "") == "ship":
 		if flight.mode == Flight.FLY: flight.land()
 		elif flight.mode == Flight.GROUND: step_out()
@@ -443,7 +444,7 @@ func _drive_mouse(rel: Vector2, k: float) -> bool:
 	if on_deck:
 		head = Vector2(wrapf(head.x - rel.x * k, -PI, PI), clampf(head.y - rel.y * k * c.opt.invert, -1.5, 1.5))
 		return true
-	if Controls.pad or chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
+	if Controls.pad or chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on or flight.guest: chase.drag(rel, k)
 	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * float(c.opt.ship_sens) * (2.5 if view.body < 0 else 1.7)).limit_length(1.0)
 	return true
 
@@ -454,7 +455,7 @@ func _drive_key(k: Key) -> void:
 		KEY_V, KEY_F5:
 			third = (third + 1) % 2
 			chase.reset()
-		KEY_R: if pilot and flight.mode == Flight.FLY: flight.auto.press()
+		KEY_R: if pilot and not flight.guest and flight.mode == Flight.FLY: flight.auto.press()
 
 ## Where the camera is and how it is turned while in a vehicle.
 func _drive_camera() -> Transform3D:

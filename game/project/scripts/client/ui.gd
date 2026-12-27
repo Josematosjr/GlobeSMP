@@ -1027,7 +1027,7 @@ func _players() -> void:
 			var where := "online"
 			if not m.is_empty():
 				where = c.mate_where(m)
-			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card, c.nations.get(q.card.get("nation", ""), {})))
+			body.add_child(_person(("[%s] " % q.card.tag if q.card.tag else "") + q.card.name, where, c.FRIEND if state == "friend" else Kit.TEXT, _taxi_to(id, q.card.name, m) + [Kit.button("Profile", func(): c.part("plate").show_of(id))] + _friend_buttons(id, state), q.card, c.nations.get(q.card.get("nation", ""), {})))
 		for f in c.friends: if not online.has(f[0]): body.add_child(_person(f[1], "offline", Kit.DIM, _friend_buttons(f[0], f[2])))
 		body.add_child(c.part("combat").switch())
 		body.add_child(Kit.label("Friends and people of your nation see each other on the map and the compass, on every planet and in space.", 13, Kit.DIM, true))
@@ -1042,6 +1042,12 @@ func _person(who: String, where: String, col: Color, buttons: Array, card := {},
 	var fame: Array = card.get("rep", [])
 	p.add_child(Kit.row([Kit.icon(Crest.tex_of(n) if not n.is_empty() else Glyph.tex(Repute.paths[fame[0]].icon if fame else "people"), 20), Kit.label(who, 16, col)] + ([Kit.label(card.title[0], 13, Color(card.title[1]))] if card.has("title") else [Kit.label(Repute.title(fame[0], fame[1]), 13, Color(Repute.paths[fame[0]].color))] if fame else []) + [Kit.label(where, 13, Kit.DIM), Kit.space()] + buttons, 10))
 	return p
+
+## A taxi to a friend, if they are somewhere it can land.
+func _taxi_to(id: String, who: String, m: Dictionary) -> Array:
+	var ride = c.part("ride")
+	if m.is_empty() or m.b < 0 or Data.planets[m.b].kind == "belt" or ride.cant() != "" or ride.state() not in ["", "ride"]: return []
+	return [Kit.button("Taxi   " + Kit.money(ride.fare(ride.spot(who, m.b, m.pos))), func(): ride.call_to("friend:" + id), true)]
 
 func _friend_buttons(id: String, state: String) -> Array:
 	match state:
