@@ -14,7 +14,6 @@ var since := 0.0 ## seconds of black without an answer
 var hold := 0.0
 var offer := {} ## what F does now: {do, text, sub}
 var look := 0.0
-var menu: Control
 var place := "" ## gate the player stands at
 
 func _ready() -> void:
@@ -47,7 +46,6 @@ func _process(dt: float) -> void:
 	if c.state != "play":
 		card.visible = false
 		offer = {}
-		if menu: close()
 		if dark > 0 and c.state == "menu": dark = 0.0
 		return
 	_life()
@@ -106,6 +104,8 @@ func _offer() -> Dictionary:
 	for g in Station.data().gates:
 		if absf(g.pos[1] - at[1]) < 3.0 and Vector2(g.pos[0] - at[0], g.pos[2] - at[2]).length() < 2.6:
 			place = g.place
+			var via: String = c.part("guide").via
+			if via != "" and via != place: return {"do": "way", "text": "[key:F] Go to %s" % Station.place(via).name, "sub": "The way to %s goes on from there" % c.part("guide").goal.name}
 			return {"do": "gate", "text": "[key:F] Transit gate", "sub": "Step through to any part of the station"}
 	if not Station.at_exit(at): return {}
 	var s := _own()
@@ -148,18 +148,13 @@ func land() -> void:
 func _input(e: InputEvent) -> void:
 	if not e is InputEventKey or not e.pressed or e.echo or c.state != "play": return
 	var k: Key = e.physical_keycode if e.physical_keycode else e.keycode
-	if menu and c.menu != menu: menu = null
-	if menu:
-		if k in [KEY_ESCAPE, KEY_F, KEY_E]:
-			close()
-			get_viewport().set_input_as_handled()
-		return
 	if dark > 0:
 		get_viewport().set_input_as_handled()
 		return
 	if k != KEY_F or not c.playing() or c.player.veh != "": return
 	match offer.get("do", ""):
 		"gate": open_gate()
+		"way": go(c.part("guide").via)
 		"launch": _dark(["launch"])
 		_: return
 	get_viewport().set_input_as_handled()
@@ -201,35 +196,11 @@ func _msg(k: String, d: Variant) -> void:
 		"out": if dark > 0: hold = 2.8
 
 # ------------------------------------------------------------------ transit
+## The stops of the gate are in the station guide (guide_screen.gd), beside everything one can do there.
 func open_gate() -> void:
-	close()
-	var info := Station.data()
-	var big := GridContainer.new()
-	big.columns = 2
-	var docks := GridContainer.new()
-	docks.columns = 6
-	for g in [big, docks]:
-		g.add_theme_constant_override("h_separation", 8)
-		g.add_theme_constant_override("v_separation", 8)
-	for id in info.places:
-		var dock: bool = id.begins_with("dock")
-		var b := Kit.button(info.places[id].name.trim_prefix("Dock ") if dock else info.places[id].name, func(): go(id), id == place)
-		b.custom_minimum_size = Vector2(66 if dock else 218, 42)
-		b.disabled = id == place
-		(docks if dock else big).add_child(b)
-	var p := Kit.panel(22)
-	p.add_child(Kit.col([Kit.row([Kit.head("Transit", 22), Kit.space(), Kit.keys("[key:Esc] Close", 14, Kit.DIM)]), big, Kit.label("Docks", 15, Kit.DIM), docks], 12))
-	menu = CenterContainer.new()
-	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
-	menu.add_child(p)
 	offer = {}
-	c.show_menu(menu)
-
-func close() -> void:
-	if menu == null: return
-	if c.menu == menu: c.show_menu(null)
-	menu = null
+	c.ui.open("guide")
 
 func go(id: String) -> void:
-	close()
+	c.ui.close()
 	_dark(["transit", id])

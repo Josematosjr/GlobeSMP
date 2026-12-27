@@ -1,0 +1,26 @@
+{
+"about": "What one can do on Meridian Station and where. at: where to stand, as angle (degrees, 0 is the observation deck, 90 the Commons), distance from the middle and height, or a point as xyz. sign: height of its sign over the floor. The guide screen, the trail of light, the map and the signs all read this list. Rules: scripts/guide.gd.",
+"groups": [
+	["Your ship", ["ship", "shipyard"]],
+	["Earn credits", ["trader", "work", "bounty"]],
+	["Shops and services", ["clothes", "accessories", "barber", "baker", "smith", "curios"]],
+	["Free time", ["games", "music", "museum", "deck"]]
+],
+"places": {
+	"ship": {"name": "Get your ship", "icon": "orbits", "text": "Every dock can bring your ship, wherever it is. You start above the station.", "tip": "[key:F] Get your ship. It works in every dock."},
+	"shipyard": {"name": "Shipyard", "icon": "tool", "text": "Upgrades, repairs, paint and a new look for your ship. It stands on the lift while you choose.", "xyz": [256, 67, 288], "sign": 5.0, "tip": "Talk to Brakka about your ship."},
+	"trader": {"name": "Trader", "icon": "trade", "text": "Buys what you find on any world, and sells what every traveler needs.", "at": [32.5, 163.8, 108], "tip": "Talk to Dobb to sell what you found."},
+	"work": {"name": "Meridian jobs", "icon": "taxi", "text": "Fly a taxi, carry loads or help people. You borrow the ship, and you are paid for every task.", "xyz": [221.5, 67, 246], "sign": 4.6, "tip": "Step up to the counter and choose a job."},
+	"bounty": {"name": "Black market", "icon": "skull", "text": "Bounties, tools for hunters and masks. The stair is behind the last stall of the Market.", "xyz": [402, 90, 162], "sign": 4.0, "tip": "The boards show who is wanted. Nox takes new bounties."},
+	"clothes": {"name": "Clothes", "icon": "shirt", "text": "Three tailors side by side. Try everything on before you buy.", "at": [42.5, 163.8, 108], "tip": "Talk to a tailor to try something on."},
+	"accessories": {"name": "Accessories", "icon": "gem", "text": "Glasses, hats, earrings and other small things.", "at": [57.5, 163.8, 108], "tip": "Talk to Ixa to try something on."},
+	"barber": {"name": "Barber", "icon": "scissors", "text": "A new cut, a new color or a beard.", "at": [67.5, 163.8, 108], "tip": "Talk to Sorrel about your hair."},
+	"baker": {"name": "Bakery", "icon": "food", "text": "Warm bread and pies for the trip.", "at": [62.5, 163.8, 108], "tip": "Talk to Orrin about something to eat."},
+	"smith": {"name": "Smith", "icon": "anvil", "text": "Sells iron tools and makes worn ones as good as new.", "at": [270, 160.5, 108], "tip": "Talk to Juno to repair a tool."},
+	"curios": {"name": "Curios", "icon": "quest", "text": "Quill buys relics and strange finds, and knows old stories.", "at": [98, 27.5, 150], "tip": "Talk to Quill about what you found."},
+	"games": {"name": "Game tables", "icon": "games", "text": "Sit down for a round of Orbit, with friends or with people who live here.", "at": [328.5, 171, 108], "tip": "Sit down at a free table to play."},
+	"music": {"name": "Live music", "icon": "music", "text": "The Low Orbit plays on the stage, and you can play for the crowd too.", "at": [300, 168.5, 108], "sign": 6.0, "tip": "Dance with the crowd, or play something yourself."},
+	"museum": {"name": "Museum", "icon": "m_ruin", "text": "Give a piece, and your name stands beside it for as long as the station does.", "at": [180, 27, 150], "tip": "Every empty stand waits for a piece. Quill knows which."},
+	"deck": {"name": "Observation deck", "icon": "camera", "text": "Telescopes and the widest view of the worlds.", "at": [0, 184, 108], "tip": "Look through a telescope, or take a picture."}
+}
+}

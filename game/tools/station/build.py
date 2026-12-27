@@ -428,6 +428,7 @@ def ring_rooms(V):
                     continue
                 wide = 14.4 if hall else 11.0
                 topv = 130 if hall else 126
+                door = not hall and q > 2.5 and abs(wrapd(a, 15.0 + 30.0 * int(a // 30.0))) * math.pi / 180 * r < DOOR_HALF   # the way in from a pier
                 b = wide - max(0, y - (topv - 6)) - aq
                 if aq > 15.2: continue
                 if y == 107 and b > 0:
@@ -457,6 +458,8 @@ def ring_rooms(V):
                         if e < 2.2 and b < 3.0 - 0.12 * (y - 108): c = MID
                         elif b < 1.0 and 110 <= y <= 121 and (0.28 < f < 0.40 or 0.60 < f < 0.72): c = BLUE
                         elif y == 125 and 0.35 < f < 0.65 and aq < 3: c = AMBER
+                    if door and y < 113: c = A          # nothing stands in it, the terraces of the homes go over it
+                    if door and y == 113 and c == LANTERN: c = A
                     V[y, z, x] = c
                 elif b > -3.6 and y < topv + 2 and not hall:
                     # window niches through the thick wall
@@ -473,7 +476,7 @@ def ring_rooms(V):
 
 @njit(cache=True)
 def homes(q, y, a, f, e, bay, c):
-    stair = bay % 6 == 3
+    stair = bay % 6 == 0        # between two docks, never in front of one
     if q > 7.5 and y <= 112: return front(f, y - 108, bay, 1)
     if q > 5.4 and y == 113: return HULL if q < 6.6 else MID
     if stair and 4.0 < q <= 5.4 and y < 114 and y - 108 < f * 12 - 2: return HULL
@@ -771,7 +774,7 @@ def planting(V):
         if 12 < a < 78 and b % 3 == 1: planter(*at(a, 168), 108, 1, BLOSSOM, 5, 3.3, b)
         if 102 < a < 168 and b % 2 == 0:
             planter(*at(a, 159.5), 108, 1, LEAF if b % 4 else BLOSSOM, 4, 2.6, b)
-        if 282 < a < 348 and b % 2 == 0 and abs(a - 315) > 6:
+        if 282 < a < 348 and b % 2 == 0 and abs(a - STAGE) > 6:
             planter(*at(a, 159.5), 108, 1, LEAF, 5, 3.2, b)
             planter(*at(a, 176.5), 108, 1, BLOSSOM, 4, 2.7, b + 100)
     for a, id in ((90, LEAF), (270, BLOSSOM)):   # halls
@@ -785,7 +788,7 @@ def planting(V):
     # stage on the promenade
     for s10 in range(-80, 81, 4):
         for u10 in range(1720, 1790, 4):
-            x, z = at(315, u10 / 10, s10 / 10)
+            x, z = at(STAGE, u10 / 10, s10 / 10)
             V[108, int(z), int(x)] = WOOD
 
 
@@ -879,12 +882,23 @@ def places():
     return l
 
 
+def check_doors(V):
+    """Every pier leads into the ring without a step, a wall or a piece of furniture in the way."""
+    for i, ang in enumerate(PIERS):
+        for u10 in range(1700, 2400, 4):
+            for v10 in range(-44, 45, 4):
+                x, z = (int(k) for k in at(ang, u10 / 10, v10 / 10))
+                if u10 > 2340 or u10 > 1910 and abs(v10) > 38: continue       # the beacon, the posts along the edge
+                assert V[107, z, x] and not V[108:112, z, x].any(), "dock %s is blocked %.1f out, %.1f aside, by %s" % ("ABCDEFGHIJKL"[i], u10 / 10, v10 / 10, [PALETTE[k] for k in V[107:112, z, x]])
+
+
 def main():
     import decor, far
     t = time.time()
     V = blocks()
     d = decor.Decor(V)
     d.all()
+    check_doors(V)
     for p in places().values():          # nobody arrives inside something
         x, y, z = int(p["pos"][0]), int(p["pos"][1]), int(p["pos"][2])
         assert not V[y:y + 2, z, x].any() and V[y - 1, z, x], "arrival point blocked: %s" % p
