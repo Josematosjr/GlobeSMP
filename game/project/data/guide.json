@@ -4,7 +4,7 @@
 	["Your ship", ["ship", "shipyard"]],
 	["Earn credits", ["trader", "work", "bounty"]],
 	["Shops and services", ["clothes", "accessories", "barber", "baker", "smith", "curios"]],
-	["Free time", ["games", "music", "museum", "deck"]]
+	["Free time", ["games", "stands", "pit", "music", "museum", "deck"]]
 ],
 "places": {
 	"ship": {"name": "Get your ship", "icon": "orbits", "text": "Every dock can bring your ship, wherever it is. You start above the station.", "tip": "[key:F] Get your ship. It works in every dock."},
@@ -19,6 +19,8 @@
 	"smith": {"name": "Smith", "icon": "anvil", "text": "Sells iron tools and makes worn ones as good as new.", "at": [270, 160.5, 108], "tip": "Talk to Juno to repair a tool."},
 	"curios": {"name": "Curios", "icon": "quest", "text": "Quill buys relics and strange finds, and knows old stories.", "at": [98, 27.5, 150], "tip": "Talk to Quill about what you found."},
 	"games": {"name": "Game tables", "icon": "games", "text": "Sit down for a round of Orbit, with friends or with people who live here.", "at": [328.5, 171, 108], "tip": "Sit down at a free table to play."},
+	"stands": {"name": "Group games", "icon": "people", "text": "Stowaway, Showpiece, the Training yard and Fortress. Each one starts at its own stand.", "xyz": [432, 108, 256], "sign": 6.0, "tip": "Step up to a stand to open a game or join one."},
+	"pit": {"name": "The Pit", "icon": "skull", "text": "Fights with a bet on them, and room to watch.", "xyz": [387.5, 90, 151.9], "tip": "Step up to the stand to fight or to watch."},
 	"music": {"name": "Live music", "icon": "music", "text": "The Low Orbit plays on the stage, and you can play for the crowd too.", "at": [300, 168.5, 108], "sign": 6.0, "tip": "Dance with the crowd, or play something yourself."},
 	"museum": {"name": "Museum", "icon": "m_ruin", "text": "Give a piece, and your name stands beside it for as long as the station does.", "at": [180, 27, 150], "tip": "Every empty stand waits for a piece. Quill knows which."},
 	"deck": {"name": "Observation deck", "icon": "camera", "text": "Telescopes and the widest view of the worlds.", "at": [0, 184, 108], "tip": "Look through a telescope, or take a picture."}

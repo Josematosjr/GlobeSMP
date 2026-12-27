@@ -152,7 +152,7 @@ func lead(to: Dictionary) -> void:
 	c.ui.close()
 	c.sfx.play("chime", -10, 1.2)
 	c.ui.tip("%s: %s" % [to.name, to.where])
-	if c.view.body == int(to.b) and "guide" in Data.PARTS and Data.planets[int(to.b)].kind == "station" and c.part("guide").can(): c.part("guide").lead_to({"name": to.name, "at": to.at})
+	handed = false
 func stop() -> void:
 	going = {}
 	c.part("news").track("way", {})
@@ -164,6 +164,7 @@ func _way(dt: float) -> void:
 	if going.is_empty() or look_at > 0: return
 	look_at = 0.5
 	if off() < 4.0: return stop()
+	if _handed(): return
 	var g := Games.info(going.game)
 	var line := {"title": going.name, "text": going.where, "color": g.color, "icon": "games"}
 	if off() < INF:
@@ -172,6 +173,18 @@ func _way(dt: float) -> void:
 		line.merge({"at": [going.b, going.at[0], y + 3.0, going.at[2]], "mark": going.name})
 	else: line.text += ". A taxi takes you there."
 	c.part("news").track("way", line)
+
+## On the station the guide leads there, with its lights on the floor and its own line. Whoever stops it stops this too.
+var handed := false
+func _handed() -> bool:
+	var guide = c.part("guide")
+	if not guide.can() or off() == INF: return false
+	if not handed:
+		handed = true
+		c.part("news").track("way", {})
+		guide.lead_to({"name": going.name, "at": going.at, "icon": "games"}, false)
+	elif guide.goal.get("name", "") != going.name: stop()
+	return true
 
 const SCREENS := ["games", "game_door"]
 func _fresh() -> void: if c.ui.name_ in SCREENS and menu and is_instance_valid(menu): menu.fresh()
