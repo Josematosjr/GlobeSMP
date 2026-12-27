@@ -49,6 +49,7 @@ static func run(ok: Callable) -> void:
 			if cost < bid.get(r.out.item, 0.0) * r.out.count * 0.98: loops.append("%s in %s: %.1f of goods make %.1f" % [r.out.item, s, cost, bid[r.out.item] * r.out.count])
 	ok.call("buying, making and selling again in one place earns nothing", loops.is_empty(), str(loops.slice(0, 12)))
 	_orders(ok, shops)
+	_contracts(ok, shops)
 	var d := Trade.Stand.from({"id": "smith", "place": "", "world": "earth", "day": 1, "at": []})
 	var first := d.offer("iron_ingot", 1)
 	var lots := d.offer("iron_ingot", 64)
@@ -97,3 +98,36 @@ static func _orders(ok: Callable, shops: Array) -> void:
 	ok.call("shops order what exists and what is worth the way", bad.is_empty() and seen.size() > 30 and most < 260, "%s, %d kinds, at most %d credits" % [bad, seen.size(), most])
 	ok.call("buying for an order in the same town earns nothing", loops.is_empty(), str(loops))
 	print("      orders: ", seen)
+
+## Contracts ask for what lies in the rock of that world, and nobody earns by buying it anywhere and carrying it there.
+static func _contracts(ok: Callable, shops: Array) -> void:
+	var ask := {}
+	for i in Data.rules.buy_prices: ask[i] = float(Data.rules.buy_prices[i])
+	var spots := []
+	for t in Towns.all():
+		var world: String = Data.planets[Data.planet_index[Towns.of(t).world]].id if Towns.of(t).has("world") else "earth"
+		for q in Towns.of(t).get("shops", []):
+			spots.append([q, t, world])
+			for day in 6:
+				var d := Trade.Stand.from({"id": q, "place": t, "world": world, "day": 20000 + day, "at": []})
+				for g in d.goods(): ask[g[0]] = minf(ask.get(g[0], INF), d.ask(g[0]))
+	var bad := []
+	var kinds := {}
+	var grades := {}
+	var top := 0
+	var where := 0
+	for q in spots:
+		if Trade.data().contracts.from.has(q[0]): where += 1
+		for day in 30:
+			var d := Trade.Stand.from({"id": q[0], "place": q[1], "world": q[2], "day": 20000 + day, "at": []})
+			var list := d.contracts()
+			if day == 0 and Trade.data().contracts.from.has(q[0]) and list.is_empty(): bad.append("%s has only %d" % [q, list.size()])
+			for k in list:
+				kinds[k.what] = "%d for %d" % [k.n, k.pay]
+				grades[k.level] = true
+				top = maxi(top, k.pay)
+				if not Trade.rock(q[2]).has(k.what) or k.n < 3 or k.pay < 20: bad.append([q, k.what, k.n, k.pay])
+				if ask.get(k.what, INF) * k.n <= k.pay: bad.append("%s: %d %s cost %.0f and bring %d" % [q, k.n, k.what, ask[k.what] * k.n, k.pay])
+				if Gossip.person(k.from.trim_prefix("person:")).is_empty(): bad.append("nobody keeps " + k.from)
+	ok.call("contracts can be dug where they are asked for, and are never worth buying for", bad.is_empty() and kinds.size() > 12 and grades.size() > 3 and top <= 330, "%s, %d shops, %d kinds, levels %s, at most %d" % [bad.slice(0, 8), where, kinds.size(), grades.keys(), top])
+	print("      contracts: ", kinds)
