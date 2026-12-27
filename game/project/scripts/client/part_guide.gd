@@ -2,7 +2,7 @@ extends ClientPart
 ## The guide of Meridian Station: a screen that lists what one can do there (F3, at every transit gate, on the map), a trail
 ## of light on the floor that leads to the chosen place, a sign over each of them and a welcome for whoever comes for the first
 ## time. The places and the ways are in scripts/guide.gd, the screen is guide_screen.gd.
-## For others: c.part("guide").can(), lead("trader"), lead_to({"name", "pos": [x, y, z]}), stop().
+## For others: c.part("guide").can(), lead("trader"), lead_to({"name", "pos" or "at": [x, y, z]}), stop().
 
 const STEP := 1.5 ## blocks between two arrows
 const MANY := 30
@@ -100,6 +100,7 @@ func lead_to(q: Dictionary, shut := true) -> void:
 		c.ui.tip("This is on Meridian Station.")
 		return
 	goal = q
+	if not q.has("pos"): goal = q.merged({"pos": q.at})
 	way = PackedVector3Array()
 	via = ""
 	_find()
