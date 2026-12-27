@@ -13,10 +13,12 @@ uniform sampler2D shore : filter_linear, repeat_disable, hint_default_black; // 
 uniform vec4 shore_at = vec4(0.0); // corner of that picture in the view, 1 / size, on or off
 // Water hides what lies behind it where a look through it would reach past the edge of the real blocks,
 // because there is no sea floor any more. The simpler far sea takes over at that edge.
+uniform float deep = 14.0; // how far down the floor is around here
 float brim(vec3 to) {
-	float past = length(to.xz) * (1.0 + clamp(abs(to.y), 14.0, 60.0) / max(abs(to.y), 1.0)) / max(sqrt(g_near.z) * 32.0, 1.0);
+	float past = length(to.xz) * (1.0 + max(deep, 14.0) / max(abs(to.y), 1.0)) / max(sqrt(g_near.z) * 32.0, 1.0);
 	return smoothstep(0.55, 0.95, past) * step(1.0, g_near.z);
 }
+float murk() { return mix(0.72, 0.88, smoothstep(12.0, 45.0, deep)); } // the floor of a deep sea is hardly seen
 void vertex() {
 	vec3 n; int f;
 	float la; vec2 u; vec3 sh;
@@ -59,7 +61,7 @@ void fragment() {
 	ALBEDO = mix(c * (lit + held_light(shade.z, shade.x)), air_color(r), fres);
 	if (is_top > 0.5) ALBEDO += g_glow.rgb * g_glow.a * sparks(r, far) * shade.y * 1.6;
 	ALBEDO = shown(ALBEDO);
-	ALPHA = mix(mix(0.72, 0.97, fres), 1.0, brim(wpos - CAMERA_POSITION_WORLD));
+	ALPHA = mix(mix(murk(), 0.97, fres), 1.0, brim(wpos - CAMERA_POSITION_WORLD));
 	FOG = hz;
 }
 #else
@@ -110,7 +112,7 @@ void fragment() {
 				own_light = mix(own_light, g_ambient * open + held_light(shade.z, shade.x), foam);
 			}
 		}
-		ALPHA = mix(mix(0.72 + 0.14 * smoothstep(0.0, 90.0, far), 0.98, fres), 1.0, max(brim(to * far), foam));
+		ALPHA = mix(mix(murk() + 0.09 * smoothstep(0.0, 90.0, far), 0.98, fres), 1.0, max(brim(to * far), foam));
 	}
 	to_screen(own_sun, own_light);
 	ALBEDO = own_sun;
