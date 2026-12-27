@@ -21,7 +21,38 @@ static func run(ok: Callable) -> void:
 			known[q.id] = true
 		for s in town.shops: if Trade.shop(s).is_empty() or not cast.has(id + "/" + s): bad.append(id + ": nobody for " + s)
 	ok.call("every town has its shopkeepers", bad.is_empty(), "%d towns, %d people with a name %s" % [Towns.all().size(), known.size(), str(bad.slice(0, 6))])
-	for id in Towns.all(): if only == "" or id.begins_with(only): _town(ok, part, t, id)
+	for id in Towns.all(): if only == "" or id.begins_with(only):
+		_town(ok, part, t, id)
+		_tables(ok, id)
+
+class Ground: ## as much of the server as GameSeats needs to look for chairs
+	var s := self
+	var w: GlobeWorld
+	func world(_b: int) -> GlobeWorld: return w
+
+## The Game Tables of a town stand where the data says, and at least five people can sit down at each.
+static func _tables(ok: Callable, id: String) -> void:
+	var town := Towns.of(id)
+	var g := Ground.new()
+	g.w = Data.make_world(town.world)
+	var b: int = Data.planet_index[town.world]
+	var seats := GameSeats.new(g)
+	var said := []
+	var good: bool = not town.get("tables", []).is_empty()
+	for q in town.get("tables", []):
+		g.w.ensure(int(q[0]) >> 5, int(q[2]) >> 5)
+		var n := g.w.get_block(int(q[0]) - 1, int(q[1]), int(q[2]) - 1)
+		if n <= 0 or Data.blocks[n].get("use", "") != "games":
+			good = false
+			said.append("no table at %s" % str(q))
+			continue
+		var at := seats.table_of(b, int(q[0]) - 1, int(q[1]), int(q[2]) - 1, n)
+		var many := seats.chairs(at).size()
+		good = good and many >= 5 and at.x == float(q[0]) and at.z == float(q[2])
+		said.append("%d chairs" % many)
+	g.s = null
+	seats.hub = null
+	ok.call(id + ": tables to play at", good, str(said))
 
 static func _town(ok: Callable, part: GDScript, t: Dictionary, id: String) -> void:
 	var town := Towns.of(id)

@@ -22,7 +22,8 @@ BLACK_FLOOR = 90     # the black market, see black.py
 PALETTE = ["air", "station_hull", "station_hull_mid", "station_hull_dark", "station_deep", "station_glow_window", "station_window",
            "station_blue", "station_violet", "station_lantern", "station_light", "station_tile", "station_tile_dark", "station_floor", "station_trim",
            "station_barrier", "exchange_terminal", "station_leaves", "station_blossom", "station_bark", "station_soil", "water", "station_wood",
-           "station_wall", "station_vine", "station_amber", "station_grate", "station_moss", "crafting_table"]
+           "station_wall", "station_vine", "station_amber", "station_grate", "station_moss", "crafting_table",
+           "game_table", "game_table~part1", "game_table~part2", "game_table~part3"]
 B = {n: i for i, n in enumerate(PALETTE)}
 
 

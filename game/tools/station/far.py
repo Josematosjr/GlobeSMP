@@ -11,7 +11,7 @@ COLOR = {"station_hull": "B9B4B2", "station_hull_mid": "8E8A94", "station_hull_d
          "station_blue": "4FA8FF", "station_violet": "8B5CF6", "station_lantern": "FFB95A", "station_light": "FFF1D6", "station_tile": "8D8A99", "station_tile_dark": "66647A",
          "station_floor": "5B626E", "station_trim": "E07A2C", "exchange_terminal": "38C6B8", "station_leaves": "4A8A42", "station_blossom": "A864E8", "station_bark": "5A4038",
          "station_soil": "4A3A30", "water": "3F9BE6", "station_wood": "7A5236", "station_wall": "DFE3E8", "station_vine": "4A8A3F", "station_amber": "FFA63D", "station_grate": "4A4A58",
-         "station_moss": "5C8A45", "crafting_table": "9A6B3C"}
+         "station_moss": "5C8A45", "crafting_table": "9A6B3C", **{n: "B08350" for n in PALETTE if n.startswith("game_table")}}
 GLOW = {"station_glow_window": 1.0, "station_window": 0.8, "station_blue": 1.0, "station_violet": 1.0, "station_lantern": 1.0, "station_light": 1.0, "station_amber": 1.0, "station_blossom": 0.35, "exchange_terminal": 0.5}
 
 
