@@ -122,6 +122,8 @@ static func _contracts(ok: Callable, shops: Array) -> void:
 			var d := Trade.Stand.from({"id": q[0], "place": q[1], "world": q[2], "day": 20000 + day, "at": []})
 			var list := d.contracts()
 			if day == 0 and Trade.data().contracts.from.has(q[0]) and list.is_empty(): bad.append("%s has only %d" % [q, list.size()])
+			for i in range(1, list.size()):
+				if list[i].pay <= list[i - 1].pay: bad.append("%s: the better load pays %d, the one before %d" % [q, list[i].pay, list[i - 1].pay])
 			for k in list:
 				kinds[k.what] = "%d for %d" % [k.n, k.pay]
 				grades[k.level] = true

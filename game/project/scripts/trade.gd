@@ -223,6 +223,9 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 		var one := maxi(1, roundi(Trade.worth(item) * Trade.local(world, place, item) * 1.04))
 		return [item, clampi(roundi(float(o.value) / one), 1, 48), one]
 
+	## What one piece of ore brings in a contract.
+	func _each(ore: String) -> float: return Trade.worth(ore) * Trade.local(world, place, ore) * float(Trade.data().contracts.pay)
+
 	## Contracts of the day for miners: quests in the shape of quests.gd, with "level" for the miner they want and "what", "n". [] elsewhere.
 	func contracts() -> Array:
 		var o: Dictionary = Trade.data().contracts
@@ -234,13 +237,13 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 			var g: Array = o.grades[i]
 			var least := int(g[0])
 			var next: int = 99 if i + 1 >= o.grades.size() else int(o.grades[i + 1][0])
-			var free := list.filter(func(q): return not out.any(func(c): return c.what == q))
+			var free := list.filter(func(q): return not out.any(func(c): return c.what == q) and _each(q) * 64.0 >= float(g[1])) # what is too cheap would need more than anybody carries
 			var fit := free.filter(func(q): return Trade.skill(q) >= least and Trade.skill(q) < next)
 			if fit.is_empty(): fit = free.filter(func(q): return Trade.skill(q) < next) # nothing that rare here: more of the plain one
 			if fit.is_empty(): continue
 			var name_ := "contract:%s:%d:%d" % [key(), day, i]
 			var what: String = fit[posmod(hash(name_), fit.size())]
-			var one := Trade.worth(what) * Trade.local(world, place, what) * float(o.pay)
+			var one := _each(what)
 			var n := clampi(roundi(float(g[1]) / one), 3, 64)
 			var say := {"shop": card().name, "town": Towns.of(place).get("name", "town"), "n": n, "what": Data.item_name(what).to_lower()}
 			var pay := maxi(1, int(n * one))
