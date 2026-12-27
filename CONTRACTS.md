@@ -318,6 +318,12 @@ One system for everybody who sells, buys or does something for money: station pe
 - `towns.json`: `"yard": [x, y, z, yaw]` at mechanics with room for a ship: the Foundry, Maple Court, Tranquility Base, First Landing. 25 x 25 level blocks, y is the ground, open sky above, things only in the outer 2 blocks, yaw is where the nose points. A mechanic without a yard does small repairs only.
 - `"ship"` on a shop card is what a mechanic can do: 1 a workshop in a town, 2 a shipyard, 3 the station.
 
+#### Inside a ship
+- Only a ship with a plan in `scripts/deck.gd` can be walked in, now the Pelican. Its room lies within the real hull; `--selftest deck` finds blocked passages and corners that stick out. Small ships only have a picture around the seat (`client/inside_small.gd`).
+- Whoever walks in there is aboard: `p.veh` is the ship, `s.part("deck").place(p)` where they stand in the ship's own metres (null in a seat or on foot). The pilot stays `ship.pilot` when they get up. On the client `p.on_deck` and `p.afoot()`: ask `afoot()`, not `veh == ""`, for what hands and bag can do.
+- Act `deck`: `in` id, `up`, `helm`, `out` x y z, `rest`, `hold`, `shelf`, `light`, `cloth`, `guests`. Saved with the ship in `ship.room`: light, cloth, guests (0 nobody, 1 friends and nation, 2 everybody), shelf.
+- In reports a person has a 17th entry, the place in the room, or `[]`.
+
 #### Clothes of a nation, masks
 - `Look.NATION` names the pieces: uniform (outfit 19), jacket (20), cape (back 6), cap (head 19), crest on the chest (emblem 4). They have no colours of their own in `own` lists: `Wear.crested(look, emblem)` gives them the ones of the nation, and `crest` (0 none, else the shape + 1), `crest_a`, `crest_b` in the Look.
 - Only members buy them, at the station. The server paints them again within a second after joining, leaving or a new emblem (`dress_nation` on the part `wardrobe`). Without a nation they are plain grey.

@@ -653,7 +653,7 @@ func states() -> Array: # [player, [time, people, animals]], packed as in report
 	for p in players.values():
 		if not p.ready or not p.started: continue
 		var riding: bool = p.veh != ""
-		Report.put_person(text, [p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, "dish:" + p.dish if p.get("eats", false) and p.get("dish", "") else p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if riding else [], riding and ships.get(p.veh, {}).get("pilot", 0) == p.peer, p.body_yaw, p.swings, p.get("eats", false), arms.bits(p)])
+		Report.put_person(text, [p.peer, p.b, p.pos[0], p.pos[1], p.pos[2], p.yaw, p.pitch, p.anim, "dish:" + p.dish if p.get("eats", false) and p.get("dish", "") else p.inv[p.slot][0] if p.inv[p.slot] else "", p.veh, p.q if riding else [], riding and ships.get(p.veh, {}).get("pilot", 0) == p.peer, p.body_yaw, p.swings, p.get("eats", false), arms.bits(p), p.deck.slice(1) if riding and p.get("deck", []) and p.deck[0] == p.veh else []])
 		ends.append(text.size())
 		who.append_array([p.peer, p.b, p.pos[0], p.pos[2], wide[p.b] if p.b >= 0 else 0, int(riding) + (2 if unseen.has(p.peer) else 0)])
 	var people := GlobeWorld.share_out(who, text, ends, turn)
@@ -1637,7 +1637,9 @@ func _on_state(peer: int, s: Array) -> void:
 		p.pitch = float(s[6])
 		p.b = ship.get("b", p.b)
 		p.pos = ship.get("pos", p.pos).duplicate()
+		_on_deck(p, ship, s)
 		return
+	_on_deck(p, ship, s)
 	if b >= 0 and not Space.flat(Data.planets[b]): pos[0] = fposmod(pos[0], Data.planets[b].width)
 	if b == p.b and p.tut >= 0 and p.veh == "" and Data.tutorial[p.tut].goal.type == "move" and Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length() > 0.05:
 		p.move_acc = p.get("move_acc", 0.0) + Vector2(pos[0] - p.pos[0], pos[2] - p.pos[2]).length()
@@ -1656,6 +1658,16 @@ func _on_state(peer: int, s: Array) -> void:
 	p.slot = clampi(int(s[8]), 0, 8)
 	p.moved = true
 	footing(p)
+
+## Whoever walks around inside a ship says where, see part_deck.gd.
+func _on_deck(p: Dictionary, ship: Dictionary, s: Array) -> void:
+	if p.veh == "" or p.get("deck", []).is_empty() or p.deck[0] != p.veh or s.size() < 15 or not (s[14] is Array) or s[14].size() != 3: return
+	for v in s[14]: if not (v is float or v is int) or not is_finite(v): return
+	var at := Deck.clamp_(ship.item, Vector3(s[14][0], s[14][1], s[14][2]))
+	p.deck = [p.veh, at.x, at.y, at.z]
+	p.anim = int(s[7])
+	p.body_yaw = float(s[10]) if (s[10] is float or s[10] is int) and is_finite(s[10]) else p.yaw
+	p.slot = clampi(int(s[8]), 0, 8)
 
 func on_act(peer: int, kind: String, a: Array) -> void:
 	var t := Meter.now()
