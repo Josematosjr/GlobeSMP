@@ -17,6 +17,7 @@ var page: VBoxContainer
 var much := 0 ## credits to send
 var giving := false ## the page shows how much to send
 var sure := false ## and asks once more
+static var own := "" ## what one looks at of oneself: "", "rep" or "fight"
 var shown := "?" ## what the page was made from
 
 func _init(client) -> void:
@@ -114,8 +115,14 @@ func _line(id: String) -> Button:
 	if id == chosen: b.set_meta("first", true)
 	return b
 
+func own_page(to: String) -> void:
+	own = to
+	shown = "?"
+	_page()
+
 func choose(id: String) -> void:
 	chosen = id
+	own = ""
 	giving = false
 	sure = false
 	much = 0
@@ -127,13 +134,17 @@ func choose(id: String) -> void:
 # ------------------------------------------------------------------ the one who was chosen
 func _page() -> void:
 	var who: Dictionary = c.part("plate").who
-	var now := str([chosen, who, friend(chosen), mate(chosen).is_empty(), card(chosen), c.my_nation().get("id", ""), giving, sure, much, answer, int(c.stats.get("credits", 0)) if giving else 0])
+	var now := str([chosen, own, c.part("quests").show_rep, c.part("ways").d if own == "fight" else {}, who, friend(chosen), mate(chosen).is_empty(), card(chosen), c.my_nation().get("id", ""), giving, sure, much, answer, int(c.stats.get("credits", 0)) if giving else 0])
 	if now == shown: return
 	shown = now
 	for n in page.get_children():
 		page.remove_child(n)
 		n.queue_free()
 	var me := chosen == ""
+	if me and own != "":
+		page.add_child(Kit.row([Kit.head({"rep": "Badge and reputation", "fight": "Fighting style and title"}[own], 16), Kit.space(), Kit.button("Back", func(): own_page(""))], 10))
+		page.add_child(Kit.grow(c.part("quests").reputation() if own == "rep" else c.part("ways").page(), true))
+		return
 	var k := card(chosen)
 	var known: bool = who.has("facts") and who.id == (c.my_id if me else chosen)
 	var top := {"id": c.my_id if me else chosen, "name": name_of(chosen), "tag": "", "rep": k.get("rep", [])}
@@ -160,9 +171,7 @@ func _page() -> void:
 	page.add_child(Kit.grow(Kit.row([left, Kit.grow(right)], 22), true))
 
 func _buttons(me: bool, n: Dictionary) -> Array:
-	if me: return [Kit.button("Choose the badge", func():
-		c.part("quests").tab = "rep"
-		ui.open("quests"))]
+	if me: return [Kit.button("Badge and reputation", func(): own_page("rep")), Kit.button("Fighting style and title", func(): own_page("fight"))]
 	var out := []
 	var how := friend(chosen)
 	var may: bool = card(chosen) or how == "friend" or not n.is_empty() and n.get("id", "") == c.my_nation().get("id", "-")

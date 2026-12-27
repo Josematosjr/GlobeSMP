@@ -73,4 +73,4 @@ func did(p: Dictionary, what: String, _id: String, _n: int) -> void:
 	if not what in ["slay_enemy", "medal"] or mine(p).told or of(p) != "": return
 	mine(p).told = true
 	p.dirty = true
-	s.part("news").alert(p, {"id": "way", "title": "How do you want to fight?", "text": "There are six styles, each with a gift and a price. Choose one under Quests, Fighting.", "icon": "r_champion", "color": "#FF7A6B", "seconds": 14})
+	s.part("news").alert(p, {"id": "way", "title": "How do you want to fight?", "text": "There are six styles, each with a gift and a price. Choose one on your own profile: [key:I]", "icon": "r_champion", "color": "#FF7A6B", "seconds": 14})

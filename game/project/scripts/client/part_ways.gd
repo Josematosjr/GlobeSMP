@@ -29,18 +29,17 @@ func title() -> Array:
 	return []
 
 # ------------------------------------------------------------------ the page
-func pages() -> Array: return [["fight", "Fighting", _page]]
-
-func _page() -> Control:
+## The page "Fighting" of one's own profile.
+func page() -> Control:
 	var v := Kit.col([Kit.label("A style changes how you fight, never how hard you hit. Each has a gift and a price, and you may change whenever you are not in a fight.", 14, Kit.DIM, true)], 10)
 	var g := GridContainer.new()
-	g.columns = 3
+	g.columns = 2
 	for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 8)
 	for w in Ways.LIST: g.add_child(_card(w))
 	v.add_child(g)
 	v.add_child(_choices("Title over your head", [["", "None", "#A9B4D0", "", true]] + Ways.titles(d.f).map(func(t): return [t[0], t[1], t[2], "", true]), d.title, "way_title", "Earned with practice, in tournaments, in the ranking and with six gold medals."))
 	v.add_child(_choices("Light and ribbon of your weapons", [["", "That of the metal", "#A9B4D0", "", true]] + Ways.looks(d.f), d.look, "way_look", ""))
-	return Kit.scroll(v, 1050, 520)
+	return Kit.scroll(v, 0, 0)
 
 func _card(w: Dictionary) -> Control:
 	var on: bool = d.way == w.id

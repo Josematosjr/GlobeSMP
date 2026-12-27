@@ -129,6 +129,7 @@ func _paint(peer: int, p: Dictionary) -> void:
 # ------------------------------------------------------------------ the profile, a side of the list of players (players_screen.gd)
 func show_of(id: String) -> void:
 	PlayersScreen.chosen = id
+	PlayersScreen.own = ""
 	c.ui.open("players")
 
 func look_up(id: String) -> void:
@@ -137,6 +138,7 @@ func look_up(id: String) -> void:
 
 func _draw_profile() -> void: # opened with the key: oneself
 	PlayersScreen.chosen = ""
+	PlayersScreen.own = ""
 	PlayersScreen.new(c).open()
 
 func _steps(n: int, col: Color) -> Control: ## ten small marks

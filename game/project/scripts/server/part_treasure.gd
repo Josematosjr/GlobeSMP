@@ -40,7 +40,7 @@ func draw(p: Dictionary, _what = null, far := [320, 900]) -> bool:
 		m.next = int(m.next) + 1
 		p.dirty = true
 		_tell(p)
-		s.part("news").alert(p, {"id": "map", "title": "A treasure map", "text": "Somebody drew a cross on it. Look at it under Quests, Maps.", "icon": "map", "color": "#ffd36b", "seconds": 8})
+		s.part("news").alert(p, {"id": "map", "title": "A treasure map", "text": "Somebody drew a cross on it. Look at it under Quests, Discoveries.", "icon": "map", "color": "#ffd36b", "seconds": 8})
 		return true
 	return false
 
