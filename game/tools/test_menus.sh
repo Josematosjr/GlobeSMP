@@ -1,6 +1,6 @@
 #!/bin/bash
 # The inventory, creative mode and the list of players with real clicks, two players against a real server (tools/films/menus_*.txt).
-cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24741}; F=$PWD/../tools/films
+cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24761}; F=$PWD/../tools/films
 $G --headless --path . -- --server --port $PORT --data $D --admin ann > $D/server.log 2>&1 & S=$!
 for i in $(seq 80); do grep -q "ready on port" $D/server.log && break; sleep 0.2; done
 for n in ann ben; do cat $F/menus_start.txt $F/menus_$n.txt > $D/$n.txt; done

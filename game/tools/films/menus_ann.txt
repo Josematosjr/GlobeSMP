@@ -7,21 +7,22 @@ cmd give Ann oak_planks 9
 until str(c.inv).contains('oak_planks')
 gd ui.open('bag')
 wait 0.3
-gd ui.slot_click(0, false, false)
+gd p.set_meta('at', slot_of('iron_ingot'))
+gd ui.slot_click(p.get_meta('at'), false, false)
 wait 0.1
 check the place to put things back shows :: ui.bag.back_.visible
 gd ui.carry.set('count', 15)
 gd ui.bag.put_back()
 wait 0.4
-check a part of it is gone, and nothing lies on the ground :: c.inv[0][1] == 25 and ui.carry.is_empty() :: [c.inv[0]]
-gd ui.slot_click(0, false, true)
+check a part of it is gone, and nothing lies on the ground :: c.inv[p.get_meta('at')][1] == 25 and ui.carry.is_empty() :: [c.inv.slice(0, 5)]
+gd ui.slot_click(p.get_meta('at'), false, true)
 wait 0.4
-check with shift all of it goes back :: c.inv[0] == null :: [c.inv[0]]
-act put_back [1, -3]
-act put_back [1, 0]
+check with shift all of it goes back :: c.inv[p.get_meta('at')] == null :: [c.inv.slice(0, 5)]
+act put_back [slot_of('oak_planks'), -3]
+act put_back [slot_of('oak_planks'), 0]
 act put_back [500, 1]
 wait 0.3
-check strange numbers change nothing :: c.inv[1][1] == 9 :: [c.inv[1]]
+check strange numbers change nothing :: str(c.inv).contains('"oak_planks", 9') :: [c.inv.slice(0, 5)]
 gd ui.bag._mode('make')
 wait 0.4
 check in creative mode the recipes are one click away :: ui.bag.making and not ui.bag.takes_back()
@@ -35,9 +36,9 @@ check what is only lent can't be made to disappear :: slot_of('taxi_cab') >= 0
 gd ui.close()
 cmd gamemode survival
 until not c.creative()
-act put_back [1, 9]
+act put_back [slot_of('oak_planks'), 9]
 wait 0.4
-check without creative mode nothing can be put away :: c.inv[1][1] == 9 :: [c.inv[1]]
+check without creative mode nothing can be put away :: str(c.inv).contains('"oak_planks", 9') :: [c.inv.slice(0, 5)]
 gd ui.open('bag')
 wait 0.3
 gd ui.bag._press('stick')

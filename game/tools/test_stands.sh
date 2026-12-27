@@ -1,6 +1,6 @@
 #!/bin/bash
 # Games are opened and joined where they are played, not from the menu: two players against a real server (tools/films/stands_*.txt).
-cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24743}; F=$PWD/../tools/films
+cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24763}; F=$PWD/../tools/films
 $G --headless --path . -- --server --port $PORT --data $D > $D/server.log 2>&1 & S=$!
 for i in $(seq 80); do grep -q "ready on port" $D/server.log && break; sleep 0.2; done
 for n in cat dan; do cat $F/menus_start.txt $F/stands_$n.txt > $D/$n.txt; done

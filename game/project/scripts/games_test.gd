@@ -8,6 +8,7 @@ static func run(ok: Callable) -> void:
 		ok.call("%s has everything a game needs" % g.id, there and ResourceLoader.exists("res://scripts/server/round_%s.gd" % g.id) and ResourceLoader.exists("res://scripts/client/game_%s.gd" % g.id))
 		var u := Games.usual(g)
 		ok.call("%s: its options can be chosen" % g.id, u.keys().all(func(k): return Games.may(g, k, u[k])) and not Games.may(g, "nonsense", 1))
+	places(ok)
 	shares(ok)
 	orbit(ok)
 	orbit_table(ok)
@@ -15,6 +16,25 @@ static func run(ok: Callable) -> void:
 	stowaway(ok)
 	races(ok)
 	showpiece(ok)
+
+## Every game is played somewhere, and one can stand there.
+static func places(ok: Callable) -> void:
+	for g in Games.all():
+		ok.call("%s has a place in the world and a picture" % g.id, (g.where == "table" or Games.doors().any(func(d): return d.game == g.id)) and ResourceLoader.exists("res://pictures/game_%s.jpg" % g.id))
+	ok.call("every race course has its own stand", Games.doors().filter(func(d): return d.game == "race").size() == Race.all().size())
+	var w := Data.make_world(Data.planets[Station.body()].id)
+	var bad := []
+	for d in Games.doors().filter(func(e): return e.b == Station.body()):
+		var front := Vector2(sin(d.yaw), cos(d.yaw))
+		for i in [0.0, 1.5, 2.5]:
+			var x := int(floor(d.at[0] + front.x * i))
+			var z := int(floor(d.at[2] + front.y * i))
+			w.ensure(x >> 5, z >> 5)
+			if w.get_block(x, d.at[1] - 1, z) <= 0 or range(3).any(func(k): return w.get_block(x, d.at[1] + k, z) != 0): bad.append([d.id, x, z])
+	for q in Games.data().tables:
+		w.ensure(int(q[0]) >> 5, int(q[2]) >> 5)
+		if Data.blocks[w.get_block(int(q[0]) - 1, int(q[1]), int(q[2]) - 1)].get("use", "") != "games": bad.append(q)
+	ok.call("the stands and tables of the station stand on its floor with room in front", bad.is_empty(), str(bad))
 
 static func shares(ok: Callable) -> void:
 	var bad := 0
