@@ -1,5 +1,6 @@
 # Ann plays a song back to its stone while Ben listens, then finds the way to the next one. Run by tools/test_songs.sh.
-wait 0.5
+until c.state in ['choose','story']
+wait 0.3
 act start ['earth']
 until c.state == 'intro'
 gd c.cine.set('mode','')

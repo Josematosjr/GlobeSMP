@@ -79,9 +79,9 @@ static func vehicle(j: Dictionary, item: String) -> Dictionary:
 	return {}
 
 # ------------------------------------------------------------------ places
-## Everywhere somebody can be set down on a world.
+## Everywhere somebody can be set down on a world. A town stands for the houses beside it (houses.json).
 static func served(w: String) -> Array:
-	if not _served.has(w): _served[w] = Data.places.get(w, []).filter(func(p): return p.get("kind", "") not in AWAY and not (p.get("natural", false) and p.r > 2500))
+	if not _served.has(w): _served[w] = Data.places.get(w, []).filter(func(p): return not p.has("house") and p.get("kind", "") not in AWAY and not (p.get("natural", false) and p.r > 2500))
 	return _served[w].filter(func(p): return not Data.places_off.has(p.id))
 
 ## "local" on one world, "near" between worlds that are close together, "far" to the others. The station counts as Earth's.

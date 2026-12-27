@@ -25,6 +25,8 @@ var side: VBoxContainer
 var head: Label
 var note: Label
 var thumbs: Thumbs
+var pose := Avatar.STAND
+var low := 0.0 ## how much lower the head is because of the pose
 var dot := 34 ## size of a colour to choose
 
 func setup(client, done_text: String) -> void:
@@ -112,14 +114,14 @@ static func light(to: Node) -> void:
 
 func _process(dt: float) -> void:
 	var want := FACE if _close_up() else BODY
-	at = at.lerp(Vector3(0, want.y * (0.95 + 0.01 * look.height), want.z * zoom), 1.0 - exp(-7.0 * dt))
+	at = at.lerp(Vector3(0, want.y * (0.95 + 0.01 * look.height) - low, want.z * zoom), 1.0 - exp(-7.0 * dt))
 	cam.position = Vector3(0.0, at.y + 0.05 * at.z, -at.z)
 	cam.look_at(Vector3(0, at.y, 0))
 	cam.h_offset = 0.056 * at.z # between the two panels
 	avatar.rotation.y = lerp_angle(avatar.rotation.y, spin, 1.0 - exp(-14.0 * dt))
 	# the eyes follow the mouse a little
 	var m := Controls.mouse(self) / size - Vector2(0.43, 0.4)
-	avatar.animate(dt, Avatar.STAND, clampf(-m.y * 0.5, -0.3, 0.3), {"head": clampf(-m.x * 0.7 - wrapf(spin, -PI, PI) * 0.35, -0.7, 0.7)})
+	avatar.animate(dt, pose, clampf(-m.y * 0.5, -0.3, 0.3), {"head": clampf(-m.x * 0.7 - wrapf(spin, -PI, PI) * 0.35, -0.7, 0.7)})
 
 ## The right stick turns the person and goes closer.
 func pad_sticks(_ls: Vector2, rs: Vector2, dt: float) -> bool:

@@ -52,7 +52,8 @@ func acts() -> Dictionary: return {"jobs_open": 0, "jobs_start": 3, "jobs_end": 
 func start() -> void:
 	Jobs.start()
 	Jobs.height = func(b: int, x: float, z: float) -> float: return s.world(b).height(posmod(int(floor(x)), Data.planets[b].width), int(floor(z)))
-	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = _stand(o) # looking at the ground takes a while the first time
+	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = _stand(o)
+	for st in stands.values(): if not st.is_empty(): s.world(int(st.b)) # opening a world takes up to half a second: now, not when somebody joins
 	dice.randomize()
 	var now := int(Time.get_unix_time_from_system())
 	for id in s.ships.keys():
@@ -492,7 +493,7 @@ func end(p: Dictionary, where: String, home := false) -> void:
 	if home and back and not from.is_empty() and sh.office != where and s.parts.all(func(q): return q.tied(p) == ""): # the staff bus
 		var at := [from.pos[0] + sin(from.yaw) * 4.0, from.pos[1], from.pos[2] + cos(from.yaw) * 4.0]
 		if Data.planets[from.b].kind == "station": s.station.move(p, at, from.yaw)
-		else: s.teleport(p, from.b, [fposmod(at[0], Data.planets[from.b].width), s.ground(from.b, at[0], at[2]), at[2]])
+		else: s.teleport(p, from.b, [fposmod(at[0], Data.planets[from.b].width), from.pos[1] if not _house(Jobs.office(sh.office)).is_empty() else s.ground(from.b, at[0], at[2]), at[2]])
 
 ## The shift is over, whatever the reason.
 func _close(p: Dictionary, more: int, why: String) -> void:

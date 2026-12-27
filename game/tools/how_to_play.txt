@@ -82,15 +82,20 @@ CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
 
+BARBERS AND RESTAURANTS
+  Barbers have a stand on every market, and some towns a salon. F at a barber puts you into the chair; Escape gets you up.
+  In a restaurant F at the waiter gets you a table. Choose from the menu, wait for your plate, and F eats.
+
 TAXI
   Y calls a taxi to wherever you stand, also in the water or a forest. Choose a friend, your home, the station or a place,
   type its name, or click a spot on the map (M). A player on duty may take the call, otherwise Meridian sends a driver.
   J gets you in. On the way Y changes where you go and F lands right there. The ride to the nearest office is free.
 
 WORK
-  Meridian has an office in the station's hangar hall and in ten towns. Choose a profession there with F: taxi driver,
-  courier, medic, mechanic or surveyor. You get a ship for the shift; your own waits. J takes a request. Aim at the
-  orange mark and hold R: the ship flies there and lands. Each job is different on the ground, F does it:
+  Meridian has an office in the station's hangar hall, near most towns and at a few lonely places on every world.
+  Choose a profession there with F: taxi driver, courier, medic, mechanic or surveyor. You get a ship for the shift;
+  your own waits. J takes a request. Aim at the orange mark and hold R: the ship flies there and lands. Each job is
+  different on the ground, F does it:
   - Taxi: people get in and out by themselves.
   - Courier: carry the crates aboard at the ramp behind the ship, and to the door at every stop.
   - Medic: find out what is wrong, treat it, and bring the patient aboard and to the doctor on a stretcher.

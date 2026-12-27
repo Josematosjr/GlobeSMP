@@ -16,7 +16,7 @@ static func run(ok: Callable) -> void:
 		if Towns.at(Data.planet_index[town.world], town.x + 5.0, town.z) != id: bad.append(id + " is not found")
 		var cast := AlienRound.cast(id)
 		for q in cast.values():
-			if known.has(q.id) or not q.id.begins_with(id + "/") or q.name == "" or q.hello.is_empty() or q.ask.size() < 2: bad.append(q.id)
+			if known.has(q.id) or not (q.id.begins_with(id + "/") or q.has("house")) or q.name == "" or q.hello.is_empty() or q.ask.size() < 2: bad.append(q.id)
 			for a in q.ask: if a.size() != 2 or a[1].length() > 230: bad.append(q.id + ": " + a[0])
 			known[q.id] = true
 		for s in town.shops: if Trade.shop(s).is_empty() or not cast.has(id + "/" + s): bad.append(id + ": nobody for " + s)

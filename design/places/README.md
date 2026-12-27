@@ -53,3 +53,6 @@ A place is drawn in Python as boxes of blocks, baked to a small file, and stampe
 ## Furniture
 `piece.put(x, y, z, "red_bed", back="n")` places a bed, chair, door, lamp or real stair with all its parts; `back` is the side its back stands against, `on=True` opens or lights it.
 `piece.homely("oak")` as the last line of a town furnishes the houses that are already drawn: beds from pairs of wool, open doors, hanging lamps, tables, rugs and pieces along the walls.
+
+## Small buildings with people
+Offices, salons and restaurants use `House` in `house.py`, which holds what they share: the place, who stands and sits where, and turning the finished house to its town. The drawing itself is never shared. After baking: `game/tools/folk/houses.py`, then `offices.py` (CONTRACTS.md, "Houses where people are served").

@@ -122,6 +122,8 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 		if order().size(): out.append("orders")
 		if contracts().size(): out.append("contracts")
 		return out
+	## The service of a shop that has nothing else, such as a barber: it starts at once, without a counter in between. "" for others.
+	func only() -> String: return does()[0] if does().size() == 1 and card().get("sells", []).is_empty() and card().get("buys", []).is_empty() and not card().has("daily") else ""
 	func purse_key() -> String: return place if place else key()
 	func purse() -> int: return int(card().get("purse", Trade.rate("purse") if place else Trade.rate("shop_purse")))
 	func left() -> int: return maxi(0, purse() - paid)

@@ -81,7 +81,14 @@ func carry(id: String) -> void:
 	for n in _props: n.queue_free()
 	_props.clear()
 	if id == "": return
+	var dish := id.trim_prefix("tray:") if id.begins_with("tray:") else "" # with something on it
+	if dish: id = "tray"
 	for b in {"hand": ["fore_r"], "both": ["fore_r", "fore_l"], "chest": ["torso"]}[AlienProps.HOLD[id][0]]: _props.append(_put(id, _bones[b]))
+	if dish:
+		var n := Dining.thing(dish)
+		n.scale = Vector3.ONE * 0.5
+		n.position.y = 0.02
+		_props[0].add_child(n)
 
 func _process(_dt: float) -> void: pass
 

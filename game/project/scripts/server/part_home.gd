@@ -356,8 +356,8 @@ func wake(p: Dictionary) -> Dictionary:
 	return {"b": d.b, "pos": [d.x + 0.5, d.y + 0.65, d.z + 0.5]}
 
 # ---------------------------------------------------------------- sitting and playing
-func _sit(p: Dictionary, x: int, y: int, z: int) -> void:
-	if not s.reach_ok(p, x, y, z): return
+func _sit(p: Dictionary, x: int, y: int, z: int, led := false) -> void:
+	if not led and not s.reach_ok(p, x, y, z): return
 	var id: int = s.near_world(p, x, y, z).get_block(x, y, z)
 	var d := Pieces.of(maxi(0, id))
 	if not d.has("seat"): return
@@ -380,8 +380,34 @@ func _sit(p: Dictionary, x: int, y: int, z: int) -> void:
 	if not seats.has(k): seats[k] = {}
 	seats[k][best] = p.id
 	p.sat = k
+	if led: _put(p, Vector3(at) + Pieces.seat(d, best))
 	s.send(p, "home_sit", [p.b, at.x, at.y, at.z, Pieces.num(d.get("of", d.id), d.get("turn", 0)), best])
 	if d.has("live"): s.part("cozy").rest(p.b, at, k)
+	s.did(p, "sit", d.get("of", d.id))
+
+## For the people who lead a player to a chair, such as a barber or a waiter. False: it is taken, or there is none.
+func seat(p: Dictionary, at: Vector3i) -> bool:
+	_sit(p, at.x, at.y, at.z, true)
+	return p.get("sat", "") == key(p.b, at)
+## A chair that is no block, such as those of the barber on the station. top: the middle of its seat, yaw: where it faces.
+func seat_at(p: Dictionary, top: Vector3, yaw: float, of: String) -> bool:
+	var at := Vector3i(top.floor())
+	var k := key(p.b, at)
+	if seats.has(k): return false
+	_up(p)
+	seats[k] = {0: p.id}
+	p.sat = k
+	_put(p, top)
+	s.send(p, "home_sit", [p.b, at.x, at.y, at.z, Pieces.num(of, 0), 0, top.x, top.y, top.z, yaw])
+	s.did(p, "sit", of)
+	return true
+
+func _put(p: Dictionary, to: Vector3) -> void: ## the player was led there
+	p.pos = [to.x, to.y, to.z]
+	p.seq += 1
+	s.nearby.moved()
+	s.send(p, "tp", {"b": p.b, "pos": p.pos, "seq": p.seq})
+func taken(b: int, at: Vector3i) -> bool: return seats.has(key(b, at))
 
 func _up(p: Dictionary) -> void:
 	var k: String = p.get("sat", "")

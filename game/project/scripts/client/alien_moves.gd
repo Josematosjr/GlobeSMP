@@ -12,7 +12,7 @@ extends RefCounted
 const LIST := {
 	# on the way
 	"walk": [1.0, true, "", 1.55], "stroll": [1.0, true, "", 1.35], "hurry": [1.0, true, "", 1.85], "trudge": [1.0, true, "", 1.15], "bounce": [1.0, true, "", 1.5], "march": [1.0, true, "", 1.6],
-	"swagger": [1.0, true, "", 1.5], "walk_talk": [2.0, true, "", 2.9], "walk_listen": [2.0, true, "", 2.9], "walk_read": [2.0, true, "tablet", 2.5], "walk_carry": [1.0, true, "box", 1.3], "walk_broom": [1.0, true, "broom", 1.4],
+	"swagger": [1.0, true, "", 1.5], "walk_talk": [2.0, true, "", 2.9], "walk_listen": [2.0, true, "", 2.9], "walk_read": [2.0, true, "tablet", 2.5], "walk_carry": [1.0, true, "box", 1.3], "walk_serve": [1.0, true, "tray", 1.45], "walk_broom": [1.0, true, "broom", 1.4],
 	"walk_bag": [1.0, true, "bag", 1.5], "run": [1.0, true, "", 2.7],
 	# standing
 	"idle": [4.0, true, ""], "shift": [5.0, true, ""], "hips": [4.0, true, ""], "crossed": [4.0, true, ""], "behind": [4.0, true, ""], "look_round": [5.0, true, ""], "think": [4.0, true, ""], "stretch": [3.6, true, ""], "yawn": [3.4, true, ""],
@@ -27,6 +27,7 @@ const LIST := {
 	"sell_call": [2.8, true, ""], "sell_sort": [3.2, true, ""], "sell_offer": [3.2, true, "gem"], "sell_count": [3.0, true, "tablet"], "browse": [3.6, true, ""], "pick_up": [3.6, true, "gem"], "type": [2.4, true, ""], "press": [2.8, true, ""],
 	"sweep": [1.8, true, "broom"], "lean_broom": [4.0, true, "broom"], "water": [3.6, true, "can"], "kneel_plants": [3.6, true, ""], "stack": [3.4, true, "box"], "deliver": [3.4, true, "box"], "weld": [2.4, true, "torch"], "inspect": [3.6, true, "torch"], "hammer": [1.2, true, "hammer"],
 	"wipe": [2.8, true, ""], "attention": [4.0, true, ""], "signal_in": [1.8, true, "sticks"], "signal_side": [1.8, true, "sticks"], "signal_rest": [4.0, true, "sticks"], "lean": [5.0, true, ""], "lean_point": [3.6, true, ""], "scope": [5.0, true, ""],
+	"wait_tray": [4.0, true, "tray"], "put_down": [1.6, true, "tray"], "stir": [1.6, true, "ladle"],
 	# music, always 100 beats a minute, 2.4 seconds are four beats
 	"dance_step": [2.4, true, ""], "dance_arms": [2.4, true, ""], "dance_twist": [2.4, true, ""], "dance_robot": [2.4, true, ""], "dance_spin": [4.8, true, ""], "sing": [4.8, true, "mic"], "sing_big": [2.4, true, "mic"], "strum": [2.4, true, "lute"], "drum": [2.4, true, "sticks_wood"], "keys": [2.4, true, "keys"],
 	# children
@@ -221,6 +222,27 @@ func _pose(m: String, t: float) -> void:
 		"walk_carry":
 			step(t, 1.3, 0.65, 0.0, -0.07)
 			_carry()
+		"walk_serve": # the tray on one hand, high, the other arm swings
+			step(t, 1.45, 0.65, 0.3)
+			_tray()
+		"wait_tray":
+			stand(t)
+			_tray()
+			p[D] = Vector3(0, 0.35 * w(t), 0)
+		"put_down":
+			stand(t)
+			_tray()
+			var k := up(t, 0.1, 0.9, 0.3)
+			p[T].x = -0.42 * k
+			right(Vector3(0.75, 0, 0.0), Vector3(0.7, 0, 0), k)
+			left(Vector3(0.9, 0, 0.1), Vector3(0.4, 0, 0), k)
+			p[D].x = -0.15 * k
+		"stir":
+			stand(t)
+			right(Vector3(0.75 + 0.08 * w(t), 0, 0.12 * w(t, 1, 0.25)), Vector3(0.75, 0, -0.2 + 0.2 * w(t)))
+			left(Vector3(0.45, 0, 0.1), Vector3(0.9, 0, -0.2))
+			p[T].x = -0.1
+			p[D].x = -0.22
 		"walk_broom":
 			step(t, 1.4, 0.7, 0.34)
 			right(Vector3(0.3 + 0.05 * w(t, 2), 0, 0.14), Vector3(0.5, 0, 0))
@@ -782,6 +804,8 @@ func _tablet(t: float) -> void: ## held in the right hand, the left one taps
 func _carry() -> void: ## both arms under a box
 	arms(Vector3(0.52, 0, 0.06), Vector3(1.05, 0, -0.06), Vector3(0.52, 0, -0.06), Vector3(1.05, 0, 0.06))
 	p[D].x = 0.06
+func _tray() -> void: ## one flat hand at the shoulder
+	right(Vector3(0.62, 0, 0.12), Vector3(1.35, 0, 0.1))
 func _broom(a: float) -> void:
 	right(Vector3(0.75, a * 0.4, -0.12), Vector3(0.95, 0, -0.35))
 	left(Vector3(0.62, a * 0.4, 0.12), Vector3(0.72, 0, 0.5))

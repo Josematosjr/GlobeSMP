@@ -23,12 +23,15 @@ static func cast(where := STATION) -> Dictionary:
 		for q in texts().people: out[q.id] = q
 		return out
 	var t := texts(where)
-	for q in Towns.of(where).get("people", []):
-		var j: Dictionary = t.jobs[q.job]
-		var card := {"id": q.id, "name": q.name, "title": j.title, "species": q.species, "gender": q.gender, "job": q.job, "hello": j.hello, "ask": [["What is this place?", t.towns[where]]] + j.ask, "look": j.look[int(q.gender) % j.look.size()]}
-		if Trade.shop(q.job).size(): card.merge({"does": "shop", "shop": q.job})
-		elif q.job == "guide": card.does = "around"
-		out[q.id] = card
+	for at in ([Towns.all()[where]] if Towns.all().has(where) else []) + Towns.beside(where):
+		for q in at.people:
+			var j: Dictionary = t.jobs[q.job]
+			var card := {"id": q.id, "name": q.name, "title": j.title, "species": q.species, "gender": q.gender, "job": q.job, "hello": j.hello, "ask": [["What is this place?", t.towns.get(at.id, at.get("text", ""))]] + j.ask, "look": j.look[int(q.gender) % j.look.size()]}
+			if at.has("what"): card.house = at.id
+			if Trade.shop(q.job).size() and (not at.has("what") or q.job == "barber"): card.merge({"does": "shop", "shop": q.job})
+			elif q.job == "guide": card.does = "around"
+			elif q.job == "waiter": card.does = "seat"
+			out[q.id] = card
 	return out
 
 var i := 0
@@ -40,6 +43,7 @@ var id := "" ## of a regular
 var card := {} ## what aliens.json says about a regular
 var pals := [] ## [group, how many, which one of them]
 var acts: Array
+var waiter: Waiter ## in a restaurant: brings things to the tables
 
 # worked out by go()
 var k := 0 ## number of the activity
@@ -60,8 +64,17 @@ var _high: Array[PackedFloat32Array] = []
 var _long := 0.0 ## blocks from here to the next place
 
 static func everybody(at := STATION) -> Array[AlienRound]:
+	if at == STATION: return _crew(at, at, Vector3.ZERO, cast(at), 0)
 	var known := cast(at)
-	var p := plan(at)
+	var out: Array[AlienRound] = []
+	var t := Towns.of(at)
+	if Towns.all().has(at): out = _crew(at, at, Vector3.ZERO, known, 0)
+	for h in Towns.beside(at): out.append_array(_crew(at, h.id, Vector3(Space.wrap_dx(Data.planets[Data.planet_index[t.world]], float(h.x) - float(t.x)), 0, float(h.z) - float(t.z)), known, out.size()))
+	return out
+
+## The people of one plan. off: from the middle of the crowd's town to the place the plan counts from.
+static func _crew(at: String, from: String, off: Vector3, known: Dictionary, first: int) -> Array[AlienRound]:
+	var p := plan(from)
 	var late := 0.0
 	if at != STATION:
 		var t := Towns.of(at)
@@ -69,7 +82,7 @@ static func everybody(at := STATION) -> Array[AlienRound]:
 	var out: Array[AlienRound] = []
 	for q in p.people:
 		var a := AlienRound.new()
-		a.i = out.size()
+		a.i = first + out.size()
 		a.where = at
 		a.round = p.round
 		a.shift = late
@@ -78,12 +91,24 @@ static func everybody(at := STATION) -> Array[AlienRound]:
 		a.card = known.get(a.id, {})
 		a.pals = q.get("pals", [])
 		a.acts = q.acts
+		if off != Vector3.ZERO: a._shift(off)
+		if a.job == "waiter": a.waiter = Waiter.new(Towns.houses()[from], off, late, float(p.round))
 		out.append(a)
 	return out
+
+func _shift(off: Vector3) -> void:
+	for a in acts:
+		a[4] += off.x
+		a[6] += off.z
+		for leg in a[9]:
+			for n in range(0, leg[1].size(), 3):
+				leg[1][n] += off.x
+				leg[1][n + 2] += off.z
 
 func doing() -> String: return acts[k][3]
 
 func go(clock: float) -> void:
+	if waiter and waiter.walk(self, clock): return
 	var time := clock + shift
 	if not walks and time < _till and time >= _from: # still where they were
 		since = time - _from
