@@ -18,19 +18,19 @@ const PLANS := {
 			[Vector3(-0.56, 1.3, -2.55), Vector3(0.56, 1.6, -2.25)], [Vector3(-0.56, 1.3, -2.85), Vector3(0.56, 1.86, -2.55)], [Vector3(-0.56, 1.3, -3.15), Vector3(0.56, 2.12, -2.85)],
 			[Vector3(-2, 1, -7), Vector3(2, 2.37, -3.15)], # the bridge
 			[Vector3(-2, 1, -3.3), Vector3(-0.56, 2.75, -2.3)], [Vector3(0.56, 1, -3.3), Vector3(2, 2.75, -2.3)], # planters beside the steps
-			[Vector3(-2, 2.3, -7), Vector3(-0.92, 3.4, -3.3)], [Vector3(0.92, 2.3, -7), Vector3(2, 3.4, -3.3)], # consoles at the sides
+			[Vector3(-2, 2.3, -7), Vector3(-0.92, 3.4, -4.1)], [Vector3(0.92, 2.3, -7), Vector3(2, 3.4, -4.1)], # consoles at the sides
+			[Vector3(-2, 2.3, -4.1), Vector3(-0.54, 3.4, -3.3)], [Vector3(0.54, 2.3, -4.1), Vector3(2, 3.4, -3.3)], # the two seats of the crew
 			[Vector3(-1, 2.3, -7), Vector3(1, 3.5, -5.05)], # dash
 			[Vector3(-0.26, 2.3, -4.55), Vector3(0.26, 3.5, -4.0)], # the pilot's seat
 			[Vector3(-2, 1, -2.3), Vector3(-0.76, 1.8, -0.2)], # bed
 			[Vector3(-2, 1, -0.2), Vector3(-1.22, 1.95, 0.32)], # nightstand
 			[Vector3(-2, 1, 0.42), Vector3(-1.34, 3.6, 1.3)], # shelf
-			[Vector3(1.02, 1, -0.85), Vector3(2, 1.85, 0.78)], # sofa
-			[Vector3(1.22, 1, 0.82), Vector3(2, 1.9, 1.3)], # side table
+			[Vector3(1.02, 1, -0.85), Vector3(2, 1.85, 1.32)], # sofa
 			[Vector3(-2, 1, 1.32), Vector3(-0.76, 3.6, 1.5)], [Vector3(0.76, 1, 1.32), Vector3(2, 3.6, 1.5)], # the arch
 			[Vector3(-0.3, 1, 0.0), Vector3(0.3, 2.3, 0.6)], # the table
 			[Vector3(-2, 1, 1.5), Vector3(-1.08, 2.3, 3.0)], # galley
 			[Vector3(-2, 1, 3.0), Vector3(-1.08, 3.6, 4.4)], # lockers
-			[Vector3(0.98, 1, 1.5), Vector3(2, 3.2, 3.6)], # cargo
+			[Vector3(1.02, 1, 1.5), Vector3(2, 3.6, 4.4)], # the bench over the hold, cargo above it
 			[Vector3(-2, 1, 4.05), Vector3(2, 3.6, 5)], # the back
 			[Vector3(-2, 1, -3), Vector3(-1.7, 4, 5)], [Vector3(1.7, 1, -3), Vector3(2, 4, 5)]], # the hull
 		"spots": { # what can be done where: [place to look at, words, how near]
@@ -38,13 +38,17 @@ const PLANS := {
 			"door": [Vector3(1.7, 2.3, -1.58), "Go outside", 1.7],
 			"table": [Vector3(0, 2.4, 0.3), "Ship's systems", 1.5],
 			"bed": [Vector3(-1.2, 1.85, -1.2), "Rest", 1.7],
-			"hold": [Vector3(1.3, 2.1, 2.5), "Open the hold", 1.8],
+			"hold": [Vector3(1.3, 3.2, 2.5), "Open the hold", 1.8],
 			"shelf": [Vector3(-1.5, 2.95, 0.86), "Shelf", 1.5],
 			"locker": [Vector3(-1.3, 2.4, 3.6), "Change equipment", 1.7]},
+		"seats": [ # of everybody but the pilot: [where the feet would be if they stood, which way they look, where one gets up to]
+			[Vector3(0.8, 2.53, -3.68), 0.0, Vector3(0.2, 2.37, -3.55)], [Vector3(-0.8, 2.53, -3.68), 0.0, Vector3(-0.2, 2.37, -3.55)],
+			[Vector3(1.3, 1.38, -0.43), PI / 2, Vector3(0.72, 1.34, -0.43)], [Vector3(1.3, 1.38, 0.21), PI / 2, Vector3(0.72, 1.34, 0.21)], [Vector3(1.3, 1.38, 0.85), PI / 2, Vector3(0.72, 1.34, 0.85)],
+			[Vector3(1.28, 1.38, 1.87), PI / 2, Vector3(0.7, 1.34, 1.87)], [Vector3(1.28, 1.38, 2.48), PI / 2, Vector3(0.7, 1.34, 2.48)], [Vector3(1.28, 1.38, 3.09), PI / 2, Vector3(0.7, 1.34, 3.09)], [Vector3(1.28, 1.38, 3.7), PI / 2, Vector3(0.7, 1.34, 3.7)]],
 		"door": Vector3(1.3, 1.34, -1.58), "door_yaw": PI / 2, "helm": Vector3(0, 2.37, -3.6), "helm_yaw": 0.0, "bed": Vector3(-0.5, 1.34, -1.0),
 		"windows": [[-1, -2.1, 0.3, 2.0, 3.12], [1, -0.85, 0.45, 2.05, 3.12]], # [side, z, z, y, y]
 		"shelf": [Vector3(-1.5, 2.84, 0.58), Vector3(-1.5, 2.84, 0.86), Vector3(-1.5, 2.84, 1.14)], # places for trophies
-		"lamps": [Vector4(0, 3.4, -1.55, 1.0), Vector4(0, 3.4, 0.1, 1.0), Vector4(0, 3.4, 2.2, 1.0), Vector4(0, 3.4, 3.5, 0.8), Vector4(-1.45, 2.25, 0.06, 0.8), Vector4(1.5, 2.25, 1.05, 0.7),
+		"lamps": [Vector4(0, 3.4, -1.55, 1.0), Vector4(0, 3.4, 0.1, 1.0), Vector4(0, 3.4, 2.2, 1.0), Vector4(0, 3.4, 3.5, 0.8), Vector4(-1.45, 2.25, 0.06, 0.8), Vector4(1.45, 2.7, 1.2, 0.6),
 			Vector4(-1.4, 2.62, 2.2, 0.5), Vector4(0, 4.2, -3.0, 0.7), Vector4(-1.3, 3.3, -4.4, 0.35), Vector4(1.3, 3.3, -4.4, 0.35), Vector4(-0.9, 2.95, -2.35, 0.4), Vector4(0.9, 2.95, -2.35, 0.4)]}}
 
 static func has(item: String) -> bool: return PLANS.has(item)
@@ -83,8 +87,11 @@ static func clamp_(item: String, p: Vector3) -> Vector3:
 	var r: AABB = PLANS[item].room
 	return p.clamp(r.position, r.end)
 
-## What somebody here can do: a key of "spots" or "". look: where the eyes point.
-static func near(item: String, p: Vector3, look: Vector3) -> String:
+const SITS := 1.24 ## how high the eyes of somebody are who sits
+static func seats(item: String) -> Array: return PLANS.get(item, {}).get("seats", [])
+
+## What somebody here can do: a key of "spots", "seat:" with its number, or "". look: where the eyes point. taken: numbers of seats.
+static func near(item: String, p: Vector3, look: Vector3, taken := []) -> String:
 	var best := ""
 	var most := 0.72
 	var eye := p + Vector3(0, EYE, 0)
@@ -96,4 +103,11 @@ static func near(item: String, p: Vector3, look: Vector3) -> String:
 		if d > most:
 			most = d
 			best = k
+	for i in seats(item).size():
+		var to: Vector3 = seats(item)[i][0] + Vector3(0, 0.5, 0) - eye
+		if i in taken or Vector2(to.x, to.z).length() > 1.5 or absf(to.y) > 1.9: continue
+		var d := to.normalized().dot(look)
+		if d > most:
+			most = d
+			best = "seat:%d" % i
 	return best

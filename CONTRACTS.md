@@ -333,6 +333,7 @@ One system for everybody who sells, buys or does something for money: station pe
 - Only a ship with a plan in `scripts/deck.gd` can be walked in, now the Pelican. Its room lies within the real hull; `--selftest deck` finds blocked passages and corners that stick out. Small ships only have a picture around the seat (`client/inside_small.gd`).
 - Whoever walks in there is aboard: `p.veh` is the ship, `s.part("deck").place(p)` where they stand in the ship's own metres (null in a seat or on foot). The pilot stays `ship.pilot` when they get up. On the client `p.on_deck` and `p.afoot()`: ask `afoot()`, not `veh == ""`, for what hands and bag can do.
 - Act `deck`: `in` id, `up`, `helm`, `out` x y z, `rest`, `hold`, `shelf`, `light`, `cloth`, `guests`. Saved with the ship in `ship.room`: light, cloth, guests (0 nobody, 1 friends and nation, 2 everybody), shelf.
+- Seats: `seats` of the plan, [place of the feet, yaw, where one gets up to], one less than `vehicle.seats` of the item. Whoever boards such a ship as a guest or as crew sits down at once (`part("deck").ride`), the first two are beside the pilot. `part("deck").bench(p)` is the number of their seat or -1, on the client `p.bench`; `place(p)` stays the place in the room, others see them there with `Avatar.SIT`. Acts `seat` n and `stand`.
 - In reports a person has a 17th entry, the place in the room, or `[]`.
 
 #### Boats
