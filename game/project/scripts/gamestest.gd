@@ -471,13 +471,14 @@ func show3() -> void:
 		await rest(0.1)
 	ok("and the results", phase() == Games.RESULTS)
 
+const HAVE := [
+	[[2, 1, 2, 23, 6, 23, "stone_bricks"], [4, 1, 4, 21, 6, 21, ""], [1, 1, 1, 6, 11, 6, "cobblestone"], [19, 1, 1, 24, 11, 6, "cobblestone"], [1, 1, 19, 6, 11, 24, "cobblestone"], [19, 1, 19, 24, 11, 24, "cobblestone"],
+		[1, 12, 1, 6, 12, 6, "red_concrete"], [19, 12, 1, 24, 12, 6, "red_concrete"], [1, 12, 19, 6, 12, 24, "red_concrete"], [19, 12, 19, 24, 12, 24, "red_concrete"], [10, 1, 2, 15, 4, 3, ""], [10, 1, 22, 15, 4, 23, ""], [9, 1, 9, 16, 14, 16, "white_concrete"], [8, 15, 8, 17, 15, 17, "blue_concrete"], [10, 16, 10, 15, 18, 15, "blue_concrete"], [12, 19, 12, 13, 24, 13, "lamp"]],
+	[[4, 0, 4, 21, 0, 21, "grey_concrete"], [10, 3, 10, 15, 20, 15, "white_concrete"], [10, 9, 10, 15, 11, 15, "red_concrete"], [11, 21, 11, 14, 24, 14, "red_concrete"], [12, 25, 12, 13, 28, 13, "red_concrete"], [12, 1, 6, 13, 7, 9, "red_concrete"], [12, 1, 16, 13, 7, 19, "red_concrete"], [6, 1, 12, 9, 7, 13, "red_concrete"], [16, 1, 12, 19, 7, 13, "red_concrete"], [11, 1, 11, 14, 2, 14, "amber_lamp"], [11, 15, 10, 14, 17, 15, "glass"], [10, 15, 11, 15, 17, 14, "glass"], [2, 1, 2, 3, 22, 3, "grey_concrete"], [4, 18, 3, 11, 18, 3, "grey_concrete"]],
+	[[11, 1, 11, 14, 12, 14, "oak_log"], [6, 13, 6, 19, 13, 19, "oak_planks"], [8, 14, 8, 17, 17, 17, "birch_planks"], [9, 14, 9, 16, 17, 16, ""], [10, 14, 8, 11, 16, 8, ""], [14, 15, 8, 15, 16, 8, "glass"], [10, 14, 17, 11, 16, 17, ""], [14, 15, 17, 15, 16, 17, "glass"], [7, 18, 7, 18, 18, 18, "red_concrete"], [9, 19, 9, 16, 19, 16, "red_concrete"], [3, 8, 3, 8, 12, 8, "oak_leaves"], [17, 9, 16, 22, 14, 22, "oak_leaves"], [4, 1, 18, 9, 1, 22, "water"], [18, 1, 3, 18, 4, 3, "oak_log"], [16, 5, 1, 20, 7, 5, "oak_leaves"], [12, 14, 12, 13, 14, 13, "lamp"]]]
+
 ## For films and measuring: builds something in every game of Showpiece, gives stars and stays. Not part of the test.
 func builder() -> void:
-	const HAVE := [
-		[[2, 1, 2, 23, 6, 23, "stone_bricks"], [4, 1, 4, 21, 6, 21, ""], [1, 1, 1, 6, 11, 6, "cobblestone"], [19, 1, 1, 24, 11, 6, "cobblestone"], [1, 1, 19, 6, 11, 24, "cobblestone"], [19, 1, 19, 24, 11, 24, "cobblestone"],
-			[1, 12, 1, 6, 12, 6, "red_concrete"], [19, 12, 1, 24, 12, 6, "red_concrete"], [1, 12, 19, 6, 12, 24, "red_concrete"], [19, 12, 19, 24, 12, 24, "red_concrete"], [10, 1, 2, 15, 4, 3, ""], [10, 1, 22, 15, 4, 23, ""], [9, 1, 9, 16, 14, 16, "white_concrete"], [8, 15, 8, 17, 15, 17, "blue_concrete"], [10, 16, 10, 15, 18, 15, "blue_concrete"], [12, 19, 12, 13, 24, 13, "lamp"]],
-		[[4, 0, 4, 21, 0, 21, "grey_concrete"], [10, 3, 10, 15, 20, 15, "white_concrete"], [10, 9, 10, 15, 11, 15, "red_concrete"], [11, 21, 11, 14, 24, 14, "red_concrete"], [12, 25, 12, 13, 28, 13, "red_concrete"], [12, 1, 6, 13, 7, 9, "red_concrete"], [12, 1, 16, 13, 7, 19, "red_concrete"], [6, 1, 12, 9, 7, 13, "red_concrete"], [16, 1, 12, 19, 7, 13, "red_concrete"], [11, 1, 11, 14, 2, 14, "amber_lamp"], [11, 15, 10, 14, 17, 15, "glass"], [10, 15, 11, 15, 17, 14, "glass"], [2, 1, 2, 3, 22, 3, "grey_concrete"], [4, 18, 3, 11, 18, 3, "grey_concrete"]],
-		[[11, 1, 11, 14, 12, 14, "oak_log"], [6, 13, 6, 19, 13, 19, "oak_planks"], [8, 14, 8, 17, 17, 17, "birch_planks"], [9, 14, 9, 16, 17, 16, ""], [10, 14, 8, 11, 16, 8, ""], [14, 15, 8, 15, 16, 8, "glass"], [10, 14, 17, 11, 16, 17, ""], [14, 15, 17, 15, 16, 17, "glass"], [7, 18, 7, 18, 18, 18, "red_concrete"], [9, 19, 9, 16, 19, 16, "red_concrete"], [3, 8, 3, 8, 12, 8, "oak_leaves"], [17, 9, 16, 22, 14, 22, "oak_leaves"], [4, 1, 18, 9, 1, 22, "water"], [18, 1, 3, 18, 4, 3, "oak_log"], [16, 5, 1, 20, 7, 5, "oak_leaves"], [12, 14, 12, 13, 14, 13, "lamp"]]]
 	cmd("credits %s 1" % who)
 	while Net.online():
 		await wait(func(): return invited != "", 300)
@@ -488,20 +489,54 @@ func builder() -> void:
 			if show_state() == Showground.BUILD: break
 			if phase() == Games.LOBBY and rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
 			await rest(0.5)
-		if show_state() != Showground.BUILD: continue
-		var me := int(facts.me)
-		var c := Showground.corner(int(facts.plot[me]), int(facts.plots))
-		for q in HAVE[me % HAVE.size()]:
-			g("do", ["fill", c.x + q[0], q[1], c.z + q[2], c.x + q[3], q[4], c.z + q[5], q[6]])
-			await rest(0.8)
-		g("do", ["done"])
-		var last := -1
-		while phase() == Games.PLAY:
-			if show_state() == Showground.TOUR and not facts.shown and int(facts.stop) != last:
-				last = int(facts.stop)
-				await rest(6.0)
-				g("do", ["stars", 3 + (me + last) % 3])
-			await rest(0.2)
+		if show_state() == Showground.BUILD: await a_work()
+
+func a_work() -> void: # one round
+	var me := int(facts.me)
+	var c := Showground.corner(int(facts.plot[me]), int(facts.plots))
+	for q in HAVE[me % HAVE.size()]:
+		g("do", ["fill", c.x + q[0], q[1], c.z + q[2], c.x + q[3], q[4], c.z + q[5], q[6]])
+		await rest(0.8)
+	g("do", ["done"])
+	var last := -1
+	while phase() == Games.PLAY:
+		if show_state() == Showground.TOUR and not facts.shown and int(facts.stop) != last:
+			last = int(facts.stop)
+			await rest(6.0)
+			g("do", ["stars", 3 + (me + last) % 3])
+		await rest(0.2)
+
+## For measuring, see tools/games_cost.sh: many people play one round of --game, the first of them opens it for --open people.
+func many() -> void:
+	var Main := preload("res://scripts/main.gd")
+	var n := int(Main.arg("--open", "0"))
+	var game := Main.arg("--game", "race")
+	if n:
+		await rest(2.0)
+		g("open", [game])
+		await wait(func(): return phase() == Games.LOBBY)
+		for o in {"race": [["course", "dune"], ["laps", 3], ["rivals", 0]], "showpiece": [["time", 4]]}.get(game, []): g("option", o)
+		ok("everybody is there", await wait(func(): return rnd.seats.size() == n, 60), str(rnd.seats.size()))
+		await wait(func(): return rnd.seats.all(func(q): return q.ready or q.name == who), 10)
+		await rest(0.6)
+		g("start")
+	else:
+		for i in 60:
+			g("look", [true])
+			if await wait(func(): return not rounds.is_empty(), 1): break
+		g("look", [false])
+		g("join", [rounds[0].id])
+		ok("joined", await wait(func(): return phase() == Games.LOBBY, 5))
+		while phase() == Games.LOBBY: # a new option takes it back
+			if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
+			await rest(0.5)
+	if game == "race":
+		track = Race.new("dune")
+		ok("the race begins", await wait(func(): return racing() and phase() == Games.PLAY and float(facts.get("go", 0.0)) > 0.0, 40))
+		await drive(90.0, 14.0 + int(facts.me))
+	else:
+		ok("they build", await wait(func(): return show_state() == Showground.BUILD, 60))
+		await a_work()
 
 func near(at: Array) -> bool: return Vector2(P.pos[0] - at[0], P.pos[2] - at[2]).length() < 2.0
 func go_home() -> void:
