@@ -5,9 +5,9 @@ extends ServerPart
 
 const BACK := 0.5 ## seconds a message may be late
 const FIGHT := 10.0 ## seconds after a blow in which somebody is still in a fight
-const LOCK := 30.0 ## and in which fighting between players can't be switched off
 const AMONG := 0.7 ## players hurt each other less than they hurt creatures, so a fight is more than three blows
-const SAFE := 5.0 ## seconds without harm from others after waking up
+const SAFE := 5.0 ## seconds without harm from others after waking up. Whoever strikes gives it up
+const COME := 10.0 ## and without harm from other players after joining, while the world still builds up around them
 
 var shots := Shots.new()
 var npc: Fighters ## creatures with a person's body and weapons
@@ -29,10 +29,14 @@ func start() -> void:
 	ways = s.part("ways")
 	npc = Fighters.new(s, self)
 
-func fresh() -> Dictionary: return {"pvp": false, "mag": {}, "over": {}, "arrow": "arrow"}
-func acts() -> Dictionary: return {"combat_hit": 5, "combat_guard": 1, "combat_aim": 1, "combat_draw": 1, "combat_shoot": 3, "combat_throw": 4, "combat_reload": 1, "combat_dodge": 0, "combat_pvp": 1}
+func fresh() -> Dictionary: return {"mag": {}, "over": {}, "arrow": "arrow"}
+func acts() -> Dictionary: return {"combat_hit": 5, "combat_guard": 1, "combat_aim": 1, "combat_draw": 1, "combat_shoot": 3, "combat_throw": 4, "combat_reload": 1, "combat_dodge": 0, "combat_why": 1}
 func joined(p: Dictionary) -> void:
 	p.erase("fight")
+	state(p).come = s.time + COME
+	if mine(p).erase("pvp"): # until version 0.11 both had to switch it on
+		p.dirty = true
+		if p.tut < 0: s.tell(p, "New: players can fight each other everywhere, except on claimed land and in the station.", "#ffd27a")
 	tell_mine(p)
 func left(p: Dictionary) -> void:
 	ill.erase("p" + p.id)
@@ -41,7 +45,7 @@ func left(p: Dictionary) -> void:
 ## What only matters while they are here. Times are in seconds of s.time.
 func state(p: Dictionary) -> Dictionary:
 	if not p.has("fight"): p.fight = {"wind": Arms.WIND, "calc": s.time, "spent": -9.0, "up": 0.0, "down": -9.0, "aim": 0.0, "draw": 0.0, "load": 0.0, "loads": "", "loader": "", "row": 0, "with": "", "dodge": -9.0, "n": 0, "shot": -9.0,
-		"riposte": -9.0, "filled": -9.0, "last": {}, "last_at": -99.0, "gave": -99.0, "safe": 0.0, "rest": 0.0, "bits": 0}
+		"riposte": -9.0, "filled": -9.0, "last": {}, "last_at": -99.0, "gave": -99.0, "safe": 0.0, "come": 0.0, "rival": "", "rival_at": -99.0, "rest": 0.0, "bits": 0}
 	return p.fight
 func held(p: Dictionary) -> Dictionary: return Data.item(p.inv[p.slot][0]) if p.inv[p.slot] else {}
 func off(p: Dictionary) -> Dictionary: return Data.item(p.inv[Game.SLOT_OF.off][0]) if p.inv[Game.SLOT_OF.off] else {}
@@ -68,12 +72,11 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 	for i in a.size(): if kind != "combat_reload" and not (a[i] is int or a[i] is float or a[i] is bool): return
 	var f := state(p)
 	match kind:
-		"combat_pvp":
-			if not bool(a[0]) and mine(p).pvp and s.time - maxf(f.gave, f.last_at) < LOCK: s.tell(p, "You are in a fight. Try again when it has been quiet for half a minute.", "#ffd27a")
-			else:
-				mine(p).pvp = bool(a[0])
-				p.dirty = true
-			return tell_mine(p)
+		"combat_why":
+			var q: Dictionary = s.players.get(int(a[0]), {})
+			var t := why_not(p, q) if q else ""
+			if t: s.send(p, "tip", t)
+			return
 	if p.b < 0 or p.veh != "": return
 	match kind:
 		"combat_hit": swing(p, int(a[0]), int(a[1]), int(a[4]))
@@ -99,17 +102,41 @@ func can(p: Dictionary) -> bool: return not has(p, "stun")
 func way_of(p: Dictionary) -> String: return ways.of(p)
 
 # ------------------------------------------------------------------ who may hurt whom
-## May p hurt q? Matches decide first, then bounties and the like, then the rule: both have switched it on,
-## and neither stands on claimed land or in the station.
+## May p hurt q? Matches decide first, then bounties and the like, then the rule: everybody may, unless one of them has
+## peace: during the tutorial, in the station and on claimed land.
 func foes(p: Dictionary, q: Dictionary) -> bool:
 	if p.id == q.id: return true
+	var v := _opinion(p, q)
+	return v > 0 if v != 0 else peace(p) == "" and peace(q) == ""
+func _opinion(p: Dictionary, q: Dictionary) -> int:
 	var best := 0
 	for d in deciders:
 		var v: int = d.versus(p, q)
 		if absi(v) > absi(best) or v == -best and v < 0: best = v
-	if best != 0: return best > 0
-	return mine(p).get("pvp", false) and mine(q).get("pvp", false) and _open(p) and _open(q)
-func _open(p: Dictionary) -> bool: return p.b >= 0 and Data.planets[p.b].kind != "station" and not s.nations.claimed(p.b, int(floor(p.pos[0])), int(floor(p.pos[2])))
+	return best
+func learning(p: Dictionary) -> bool: return not p.started or p.tut >= 0
+## What keeps this player out of every fight with others, or "".
+func peace(p: Dictionary) -> String:
+	if learning(p): return "learning"
+	if p.b < 0 or Data.planets[p.b].kind == "station": return "station"
+	return "land" if s.nations.claimed(p.b, int(floor(p.pos[0])), int(floor(p.pos[2]))) else ""
+## The same in words, for whoever struck at q and nothing happened. "" when they may.
+func why_not(p: Dictionary, q: Dictionary) -> String:
+	if q.mode == "creative": return "%s is in creative mode, so nothing hurts them." % q.name
+	if foes(p, q): return "%s has just arrived. Give them a moment." % q.name if new_here(q) else ""
+	if _opinion(p, q) < 0: return "You can't hurt %s right now." % q.name
+	match peace(p):
+		"learning": return "Finish the tutorial first, then you can fight other players."
+		"station": return "Nobody fights in the station."
+		"land": return "This land is claimed. Players can't fight here."
+	return "%s is still learning the basics. Nobody can hurt them yet." % q.name if peace(q) == "learning" else "%s stands on claimed land. Players can't fight there." % q.name
+func new_here(q: Dictionary) -> bool: return maxf(state(q).safe, q.fight.come) > s.time
+## Friends and people of one nation are only hurt by a blow that was meant for them.
+func mates(p: Dictionary, q: Dictionary) -> bool: return p.nation != "" and p.nation == q.nation or s.friends.ok(p.id, q.id)
+## Did one of the two hurt the other a moment ago?
+func angry(p: Dictionary, q: Dictionary) -> bool:
+	for a in [[p, q], [q, p]]: if a[0].has("fight") and s.time - a[0].fight.rival_at < FIGHT and a[0].fight.rival == a[1].id: return true
+	return false
 
 ## May this harm come to q? by: see CONTRACTS.md.
 func may(by: Dictionary, q: Dictionary) -> bool:
@@ -282,11 +309,18 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 	if by.has("player") or by.has("beast") or by.has("foe"):
 		if not may(by, q): return [0.0, ""]
 		if by.get("player", "") != q.id:
-			if f.safe > s.time: return [0.0, ""]
+			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
+			if p: # whoever strikes can be struck
+				state(p).safe = 0.0
+				p.fight.come = 0.0
+			if f.safe > s.time or p and f.come > s.time: return [0.0, ""]
 			f.last = by
 			f.last_at = s.time
-			var p: Dictionary = s.by_id.get(by.get("player", ""), {})
-			if p: state(p).gave = s.time
+			if p:
+				p.fight.gave = s.time
+				if f.rival != p.id or s.time - f.rival_at > 3.0: s.send(q, "rival", p.peer)
+				f.rival = p.id
+				f.rival_at = s.time
 	if not by.has("way"): return [n, "hit"]
 	if f.dodge > s.time and by.way != "blast":
 		for x in onlookers: x.clashed(q, "dodged", by)
@@ -333,7 +367,7 @@ func _covered(q: Dictionary, n: float, by: Dictionary) -> Array:
 		if p.id == q.id or not p.ready or p.b != q.b or not p.has("fight") or p.fight.up <= 0 or way_of(p) != "guard" or by.get("player", "") == p.id: continue
 		var g := Arms.guard(held(p), off(p))
 		if g.is_empty() or not g.shield or shots.gap(q.b, p.pos, q.pos).length() > Ways.COVER or not _faces(p, by): continue
-		if shots.gap(q.b, p.pos, _list(by.pos)).length() > shots.gap(q.b, q.pos, _list(by.pos)).length() or foes(p, q): continue
+		if shots.gap(q.b, p.pos, _list(by.pos)).length() > shots.gap(q.b, q.pos, _list(by.pos)).length() or _opinion(p, q) > 0 or angry(p, q): continue
 		if not spend(p, n * float(by.get("breaks", 1.0)) * Arms.WIND / g.holds): continue
 		_wear_off(p)
 		_clash(p, "blocked", by)
@@ -412,11 +446,12 @@ func _land(w: Dictionary) -> void:
 		var mid := at + Vector3(0, e.size.y * 0.55, 0) - eye
 		var angle := rad_to_deg(Vector2(dir.x, dir.z).angle_to(Vector2(mid.x, mid.z))) if Vector2(mid.x, mid.z).length() > 0.4 else 0.0
 		if m.has("round"):
-			if Vector2(way.x, way.z).length() > float(m.round) + (0.8 if aimed else 0.0) or absf(at.y - p.pos[1]) > 2.0: continue
-		elif dist > reach + (1.0 if aimed else 0.2) or absf(angle) > (75.0 if aimed else float(m.get("arc", st.arc))): continue
+			if Vector2(way.x, way.z).length() > float(m.round) + (Arms.LATE if aimed else 0.0) or absf(at.y - p.pos[1]) > 2.0: continue
+		elif dist > reach + (Arms.LATE if aimed else 0.2) or absf(angle) > (75.0 if aimed else float(m.get("arc", st.arc))): continue
 		if mid.length() > 0.6:
 			var stop := Arms.wall(s.world(p.b), ox, oz, eye, mid.normalized(), mid.length() - e.size.x)
 			if stop: continue
+		if e.has("p") and not aimed and mates(p, e.p) and _opinion(p, e.p) == 0 and not angry(p, e.p): continue
 		list.append([0.0 if aimed else 1.0 + absf(angle) / 90.0 + dist, e, mid])
 	if list.is_empty(): return
 	list.sort_custom(func(x, y): return x[0] < y[0])
@@ -663,7 +698,7 @@ func frame(dt: float) -> void:
 func step(_dt: float) -> void: if ill: _sick()
 
 ## Each game hears whom its player may hurt, when that changes: it aims at them and shows it.
-## Two who have both switched it on and stand on free land may: that is most of them, and quickly found. Only those for whom
+## Two who stand on free land may: that is most of them, and quickly found. Only those for whom
 ## something else may count (a match, a bounty) are asked about one by one, spread over the next frames.
 const SIGHT := 90.0
 const ASK := 8 ## players in one job
@@ -675,7 +710,7 @@ func slow(_dt: float) -> void:
 		if not p.ready or p.b < 0 or p.veh != "": continue
 		here.append(p)
 		if deciders.any(func(d): return d.has_say(p)): special[p.id] = true
-		elif mine(p).get("pvp", false) and p.mode != "creative" and _open(p):
+		elif p.mode != "creative" and peace(p) == "":
 			var f: Array = free.get_or_add(p.b, [PackedFloat64Array(), PackedInt32Array()])
 			f[0].append_array([p.pos[0], p.pos[1], p.pos[2]])
 			f[1].append(p.peer)

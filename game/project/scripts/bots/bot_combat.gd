@@ -3,7 +3,7 @@ const SHOTS := ["arrow", "bolt", "fire_arrow", "heavy_bolt", "ember_bolt"]
 const THROWN := ["grenade", "smoke_bomb", "pulse_grenade", "throwing_axe"]
 
 ## Between the shots they strike in rows of three, draw back heavy blows, hold up a guard and dodge.
-static func begin(b: BotCrowd.Bot) -> void: b.act("combat_pvp", [true])
+static func begin(_b: BotCrowd.Bot) -> void: pass
 
 static func busy(b: BotCrowd.Bot, n: int) -> void:
 	if not b.fights: return

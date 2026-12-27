@@ -33,6 +33,7 @@ var skel := Skeleton3D.new()
 var near_mesh := MeshInstance3D.new()
 var far_mesh := MeshInstance3D.new()
 var visor: MeshInstance3D
+var sore := 0.0 ## seconds they still light up after a hit
 var hand := Node3D.new()
 var hand_id := "-"
 var fig: Figure
@@ -465,9 +466,15 @@ static func near(a: float, b: float, rate: float, dt: float) -> float: return le
 
 ## anim is one of the numbers above. more: vel, speed in this body's own frame; head, how far the head is turned from the
 ## body; turn, how fast the body turns.
+## They were hit and light up for a moment.
+func sting() -> void: sore = HitFlash.LONG
+
 func animate(dt: float, anim: int, pitch: float, more := {}) -> void:
 	if _job: _collect()
 	if fig == null: return
+	if sore > 0.0:
+		sore -= dt
+		for m in [near_mesh, far_mesh]: m.material_overlay = HitFlash.at(sore)
 	_owed += dt
 	_skip += 1
 	if distance > 40.0 and _skip % (2 if distance < 70.0 else 4): return
