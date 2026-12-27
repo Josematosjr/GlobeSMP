@@ -15,7 +15,8 @@ var what := ""
 var rider: Alien ## who lies on the stretcher
 var people := {} ## "which piece of work:name" -> Alien
 var scan: Control
-var level := 0.0
+var level := 0.0 ## how strong the signal is
+var ahead := 0.0 ## 1: they look right at it
 var _beep := 0.0
 var _fell := 0.0
 
@@ -72,8 +73,8 @@ func _hold(id: String, who: Dictionary, dt := 0.0) -> void:
 			rider.live(minf(dt, 0.2))
 	elif p.third > 0: node.transform = Transform3D(fwd.scaled(node.scale), p.l + fwd * Vector3(0, 0.85, -0.62))
 	else: # sinks out of the way when one looks down at what one does
-		var at: Transform3D = c.view.cam.transform * Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.0, -0.98, -1.05))
-		node.transform = Transform3D(at.basis.scaled_local(node.scale), at.origin)
+		var at: Transform3D = c.view.cam.transform * Transform3D(Basis(Vector3.UP, 0.35), Vector3(-0.12, -0.66, -0.95))
+		node.transform = Transform3D(at.basis.scaled_local(Vector3.ONE * 0.62), at.origin)
 
 ## On foot, before the player moves: with a load one walks slower, and a fall is felt by what one carries.
 func push(p: Player, _dt: float) -> void:
@@ -142,7 +143,7 @@ func _people(t: Dictionary, h: Dictionary, dt: float) -> void:
 func _scan(t: Dictionary, dt: float) -> void:
 	var near := {}
 	var best := INF
-	if t.get("state", "") == "work" and c.player.veh == "" and int(Jobs.now_at(t).b) == c.view.body and c.ui.name_ == "":
+	if t.get("state", "") == "work" and c.player.veh == "" and what == "" and int(Jobs.now_at(t).b) == c.view.body and c.ui.name_ == "":
 		for o in Jobs.work(t): if o.get("find", false) and not o.get("found", false) and o.has("x"):
 			var far: Vector3 = c.view.loc([o.x, o.y, o.z]) - c.player.l
 			if Vector2(far.x, far.z).length() < best:
@@ -151,7 +152,7 @@ func _scan(t: Dictionary, dt: float) -> void:
 	scan.visible = not near.is_empty()
 	if near.is_empty(): return
 	var d: Vector3 = c.view.loc([near.x, near.y, near.z]) - c.player.l
-	var ahead := Vector2(d.x, d.z).normalized().dot(Vector2(-sin(c.player.yaw), -cos(c.player.yaw)))
+	ahead = Vector2(d.x, d.z).normalized().dot(Vector2(-sin(c.player.yaw), -cos(c.player.yaw)))
 	level = clampf(1.0 - (best - 4.0) / RANGE, 0.08, 1.0) * (0.45 + 0.55 * clampf(0.5 + ahead * 0.75, 0.0, 1.0))
 	_beep -= dt
 	if _beep <= 0.0:
@@ -164,8 +165,8 @@ func _draw_scan() -> void:
 	scan.draw_style_box(Kit.box(Color(c.ui.ground, 0.78), 6, 0, c.ui.edge), Rect2(0, 0, 300, 62))
 	var f := Kit.bold()
 	scan.draw_string(f, Vector2(14, 21), "Scanner", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Kit.TEXT)
-	var t := "Right here" if level > 0.86 else ("Close, keep going" if level > 0.6 else ("This way" if level > 0.36 else "Turn and look around"))
-	scan.draw_string(f, Vector2(110, 21), t, HORIZONTAL_ALIGNMENT_RIGHT, 176, 13, col if level > 0.36 else Kit.DIM)
+	var t := "Turn and look around" if ahead < 0.55 else ("Right here" if level > 0.86 else ("Close, keep going" if level > 0.6 else "This way"))
+	scan.draw_string(f, Vector2(110, 21), t, HORIZONTAL_ALIGNMENT_RIGHT, 176, 13, col if ahead >= 0.55 else Kit.DIM)
 	for i in 16:
 		var on := level * 16.0 > i
 		var r := Rect2(14 + i * 17.0, 50 - (6 + i * 1.1), 13, 6 + i * 1.1)

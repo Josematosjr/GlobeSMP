@@ -694,7 +694,7 @@ func more_jobs() -> void:
 	ok("it doesn't load itself", t.state == "work", t.state)
 	get_out(ivy)
 	hand(ivy)
-	ok("one is in the hands now, and gone from the ground", t.hold.get("n", -1) == 0 and not things.has("work:%s:0" % ivy.id) and str(things["hatch:" + ivy.id].hint).contains("aboard"), [t.hold, things.get("hatch:" + ivy.id, {})])
+	ok("one is in the hands now, and gone from the ground", t.hold.get("n", -1) == 0 and not things.has("work:%s:0" % ivy.id) and str(things["hatch:" + ivy.id].hint).begins_with("Load"), [t.hold, things.get("hatch:" + ivy.id, {})])
 	if parcels > 1:
 		use(ivy, "work:%s:1" % ivy.id)
 		ok("nobody carries two", t.hold.get("n", -1) == 0 and things.has("work:%s:1" % ivy.id), t.hold)

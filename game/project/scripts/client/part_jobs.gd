@@ -130,7 +130,7 @@ func msg(kind: String, d: Variant) -> bool:
 			c.ui.open("jobrack")
 		"jobs_found":
 			c.sfx.play("chime", -6, 1.5)
-			c.ui.tip("Found a good place: " + str(d))
+			c.ui.tip("The scanner found it: %s." % (str(d)[0].to_lower() + str(d).substr(1)))
 		"jobs_ask": pass # the card comes from part_news.gd
 		"jobs_paid": _paid(d)
 		"jobs_done": _done(d)

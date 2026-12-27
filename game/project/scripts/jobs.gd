@@ -297,7 +297,7 @@ static func price(j: Dictionary, t: Dictionary, rank_: int) -> void:
 		sec += seconds(last, st) * 1.6
 		last = st
 	t.pay = roundf(pay * float(q.get("pay", 1.0)) * float(j.ranks[rank_].pay))
-	t.limit = roundf((sec + 24.0 * steps) * float(q.get("hurry", 1.0)) / 15.0) * 15.0
+	t.limit = roundf((sec + 30.0 * steps) * float(q.get("hurry", 1.0)) / 15.0) * 15.0
 	t.left = t.limit
 	t.bonus = float(q.get("bonus", j.pay.bonus))
 

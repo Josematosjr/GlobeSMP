@@ -53,13 +53,19 @@ func key(k: Key) -> bool:
 		"level": if ARROWS.has(k): bubble += Vector2(STEP[ARROWS[k]]) * 0.1
 	return k != KEY_ESCAPE
 
-## The left stick of a controller, for what is moved and not chosen.
+const STICK := {"code": [KEY_W, KEY_D, KEY_S, KEY_A], "route": [KEY_W, KEY_D, KEY_S, KEY_A], "wrap": [KEY_W, KEY_D, KEY_S, KEY_A], "leak": [0, KEY_D, 0, KEY_A], "sort": [0, KEY_D, KEY_S, KEY_A]}
+var flicked := false
+## The left stick of a controller does what W, A, S and D do: pushed for each step, or held for what drifts.
 func pad_sticks(left: Vector2, _right: Vector2, dt: float) -> bool:
-	if ready_t >= 0.0 or left == Vector2.ZERO: return false
+	if ready_t >= 0.0 or kind not in ["level", "course"] and not STICK.has(kind): return false
 	if kind == "level": bubble += left * dt * 1.1
 	elif kind == "course": drift += left.x * dt * 0.9
-	else: return false
-	return true
+	elif left.length() < 0.35: flicked = false
+	elif left.length() > 0.6 and not flicked:
+		flicked = true
+		var way := posmod(roundi((left.angle() + PI / 2) / (PI / 2)), 4)
+		if STICK[kind][way] != 0: key(STICK[kind][way])
+	return left != Vector2.ZERO
 
 func _process(dt: float) -> void:
 	if kind == "level" and ready_t < 0.0:
@@ -69,6 +75,7 @@ func _process(dt: float) -> void:
 		steady = maxf(0.0, steady + (dt if bubble.length() < MIDDLE else -dt * 0.7))
 		if steady > 1.6: ready_t = 0.0
 	super(dt)
+	if Controls.pad and (kind in ["level", "course"] or STICK.has(kind)): hint.text = "Left stick"
 
 func paint(u: float) -> void:
 	super(u)
@@ -171,6 +178,6 @@ func _level(o: Vector2, u: float) -> void:
 	draw_rect(Rect2(o + Vector2(-200, 144) * u, Vector2(400, 12) * u), Color("#101938"))
 	draw_rect(Rect2(o + Vector2(-200, 144) * u, Vector2(400 * clampf(steady / 1.6, 0, 1), 12) * u), Kit.GOOD)
 	for i in 4:
-		var q := o + Vector2.UP.rotated(i * PI / 2) * Vector2(200, 0) * u + (Vector2(200 if i == 0 else -200, -60 if i == 0 else 60) * u if i % 2 == 0 else Vector2.ZERO)
-		_key_box(Rect2(q - Vector2(26, 26) * u, Vector2(52, 52) * u), "", TURN[i])
+		var q := o + Vector2(232, 0) * u + Vector2.UP.rotated(i * PI / 2) * 46 * u
+		_key_box(Rect2(q - Vector2(22, 22) * u, Vector2(44, 44) * u), "", TURN[i])
 		_arrow(q, i, 13 * u, Kit.TEXT)

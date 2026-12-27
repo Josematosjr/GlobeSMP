@@ -247,15 +247,17 @@ func _show(p: Dictionary, t: Dictionary) -> void:
 		if t.state == "work" and not Jobs.done(o):
 			var want := Jobs.wants(o)
 			var step := Jobs.step(o)
-			if want and hold.get("thing", "") != want: hint = "" if hold else "Fetch the %s from the %s first" % [Jobs.thing(want), _word_of(p, "car")] if not step.has("need") else _missing(p, step)
-			elif step.has("take"): hint = "" if hold else ("Lift onto the stretcher" if step.take == "stretcher" else "Pick up the " + Jobs.thing(step.take))
-			elif step.has("put"): hint = "Set down the " + Jobs.thing(step.put) if step.put != "stretcher" else "Hand over to the doctor"
-			elif not hold or step.has("need"): hint = step.hint
+			if want and hold.get("thing", "") != want: hint = _missing(p, step) if step.has("need") else ""
+			elif step.has("take"): hint = "" if hold else ("Lift onto stretcher" if step.take == "stretcher" else "Pick up " + Jobs.thing(step.take))
+			elif step.has("put"): hint = "Set down " + Jobs.thing(step.put) if step.put != "stretcher" else "Hand over"
+			elif not hold or step.has("need"): hint = ("Examine" if step.do == "exam" else "Treat") if o.kind == "patient" else step.hint
 		_put(p, _spot(p, i), "" if gone else "job:%s:%d" % [o.kind, 1 if Jobs.done(o) else 0], hint, {"n": i, "b": int(st.b), "x": o.x, "y": o.y, "z": o.z, "yaw": o.yaw, "name": o.name, "see": 170, "reach": 3.4 if o.kind.contains("-") else 4.2})
 	_hatch(p, t)
 
 ## What a machine still lacks, in words.
-func _missing(p: Dictionary, step: Dictionary) -> String: return step.say if shift(p).trip.hold.is_empty() else "Try the " + Jobs.thing(shift(p).trip.hold.thing)
+func _missing(p: Dictionary, step: Dictionary) -> String:
+	var hold: Dictionary = shift(p).trip.hold
+	return "Needs new " + Jobs.thing(step.need) if hold.is_empty() else "Try " + Jobs.thing(hold.thing)
 
 ## Shows, changes or takes away one of these spots.
 func _put(p: Dictionary, id: String, kind: String, hint: String, d: Dictionary) -> void:
@@ -286,15 +288,16 @@ func _hatch(p: Dictionary, t: Dictionary) -> void:
 		var z: float = ship.pos[2] + v.z
 		var y := Ships.floor_at(w, pl, int(floor(x)), int(floor(z)), ship.pos[1] + 2.0)
 		if best.is_empty(): best = [x, ship.pos[1], z, atan2(v.x, v.z)]
+		var man: Array = Jobs.now_at(t).get("man", [])
+		if man and Vector2(Space.wrap_dx(pl, man[0] - x), man[2] - z).length() < 6.0: continue # a few steps are part of it
 		if absf(y - ship.pos[1]) < 1.6:
 			best = [x, y, z, atan2(v.x, v.z)]
 			break
-	var car := _word_of(p, "car")
 	var hint := ""
-	if t.hold: hint = "Put the %s %s" % [Jobs.thing(t.hold.thing), "aboard" if int(t.hold.n) >= 0 else "back"]
+	if t.hold: hint = ("Load " if int(t.hold.n) >= 0 else "Put back ") + Jobs.thing(t.hold.thing)
 	else:
 		var l := _wanted(p, t)
-		if not l.is_empty(): hint = "Choose a part from the %s" % car if _rack(p, t).size() > 1 else "Take out the " + Jobs.thing(l[0])
+		if not l.is_empty(): hint = "Choose a part" if _rack(p, t).size() > 1 else "Take out " + Jobs.thing(l[0])
 	_put(p, id, "job:hatch:%d" % (1 if hint else 0), hint, {"b": ship.b, "x": best[0], "y": best[1], "z": best[2], "yaw": best[3], "name": Data.item_name(shift(p).item), "see": 120, "reach": 3.4})
 
 ## What is needed from the ship now.
