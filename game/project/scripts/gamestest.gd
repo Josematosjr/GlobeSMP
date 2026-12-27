@@ -10,6 +10,7 @@ var heard: Array = []
 var boards := {} ## what is told about tables close by, id -> the newest "set"
 var said: Array = [] ## and everything after it: [k, message]
 var rounds: Array = []
+var best := {} ## own records
 var invited := "" ## the newest invitation to a game: other cards may come right behind it
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _ready() -> void:
 	var part := Main.arg("--part")
 	Net.message.connect(_news)
 	Net.column.connect(func(b: int, x: int, z: int, e: PackedInt32Array) -> void: if b == Station.body() and z >= 16: W_station().set_edits(x, z, e))
+	Net.blocks.connect(func(b: int, ch: PackedInt32Array) -> void: if b == Station.body(): for i in range(0, ch.size(), 4): W_station().remote_block(ch[i], ch[i + 1], ch[i + 2], ch[i + 3]))
 	W = Data.make_world("earth")
 	Net.join("127.0.0.1", int(Main.arg("--port", "24691")))
 	ok("%s connects (%s)" % [who, part], await wait(Net.online))
@@ -49,7 +51,9 @@ func _news(k: String, d: Variant) -> void:
 		match d.k:
 			"round": rnd = d.round
 			"out": rnd = {}
-			"list": rounds = d.rounds
+			"list":
+				rounds = d.rounds
+				if d.has("best"): best = d.best
 	if k == "welcome" and d.get("ships", {}) is Dictionary: fleet = d.get("ships", {}).duplicate()
 	if k == "ship": fleet[d.id] = d
 	if k == "ship_gone": fleet.erase(d)
@@ -61,6 +65,10 @@ func _news(k: String, d: Variant) -> void:
 		if (d[0] == "facts" and d[1].game == "orbit" and d[1].has("turn")) or d[0] == "now": now = d[1].merged({"me": facts.get("me", -1)})
 
 func g(what: String, a := []) -> void: Net.act("game", [what] + a)
+func stay_ready() -> void: # until the game begins: a new option takes it back
+	while phase() == Games.LOBBY:
+		if rnd.seats.any(func(q): return q.name == who and not q.ready): g("ready")
+		await rest(0.4)
 func phase() -> int: return int(rnd.get("phase", -1))
 func credits() -> int: return int(stats.get("credits", 0))
 
@@ -342,6 +350,192 @@ func race2() -> void:
 func race3() -> void:
 	ok("the same after a sudden stop of the server", near([AT[0], P.pos[1], AT[2]]) and bag().any(func(e): return e == ["apple", 7]), "%s %s" % [P.pos, bag()])
 	ok("and no craft was left behind", not fleet.keys().any(func(k): return k.begins_with("game:")), str(fleet.keys()))
+
+# ------------------------------------------------------------------ Showpiece: building on a stage, and stars
+func block_at(p: Vector3i) -> int: return W_station().get_block(Stage.MID.x + p.x, Stage.MID.y + p.y, Stage.MID.z + int(facts.get("slot", 0)) * Stage.APART + p.z)
+func told(k: String, p: Vector3i, more := []) -> void: Net.act(k, [Stage.MID.x + p.x, Stage.MID.y + p.y, Stage.MID.z + int(facts.slot) * Stage.APART + p.z] + more)
+func show_state() -> int: return int(facts.get("state", -1)) if phase() == Games.PLAY else -1
+func put_down(item: String, p: Vector3i, turn := 0) -> void:
+	if not inv.any(func(e): return e != null and e[0] == item):
+		Net.act("drop", [0, 99]) # makes room on the belt
+		Net.act("take_creative", [item, 1])
+		await rest(0.25)
+	Net.act("slot", [range(9).filter(func(i): return inv[i] != null and inv[i][0] == item)[0]])
+	told("home_place" if Data.blocks[Data.bid(Data.item(item).places)].get("piece", false) else "place", p, [turn, 0])
+	await rest(0.35)
+
+func show() -> void: # Ann
+	cmd("give Ann iron_sword 1")
+	cmd("give Ann chest 3")
+	await wait(func(): return bag().any(func(e): return e[0] == "chest"))
+	await go_home()
+	var at: Array = P.pos.duplicate()
+	bag_before = bag()
+	g("open", ["showpiece"])
+	await wait(func(): return phase() == Games.LOBBY)
+	g("option", ["time", 4])
+	ok("a second player joins the building", await wait(func(): return rnd.seats.size() == 2, 60))
+	ok("and is ready", await wait(func(): return rnd.seats[1].ready, 10))
+	g("start")
+	ok("nobody is put in who can't build", await wait(func(): return on_stage(), 10) and rnd.seats.size() == 2, str(rnd.seats.size()))
+	ok("three themes to choose from", await wait(func(): return show_state() == Showground.CHOOSE, 10) and facts.themes.size() == 3)
+	g("do", ["wish", 1])
+	g("do", ["wish", 7])
+	ok("the theme that was chosen", await wait(func(): return show_state() == Showground.BUILD, 10) and facts.theme in facts.themes, str(facts.theme))
+	var me := int(facts.me)
+	var c := Showground.corner(int(facts.plot[me]), 2)
+	var z := c.z + (Showground.SIZE - 2 if c.z < 0 else 1) # close to where she stands
+	var x := c.x + Showground.SIZE / 2
+	await wait(func(): return bag().size() >= 9, 5)
+	ok("a belt full of blocks", bag().size() >= 9, str(bag()))
+	await put_down("red_concrete", Vector3i(x, 1, z))
+	ok("a block can be placed", block_at(Vector3i(x, 1, z)) == Data.bid("red_concrete"), str(P.pos))
+	await put_down("oak_door", Vector3i(x + 2, 1, z))
+	ok("a door with both its halves", Data.base(block_at(Vector3i(x + 2, 1, z))) == "oak_door" and Data.base(block_at(Vector3i(x + 2, 2, z))) == "oak_door")
+	told("break", Vector3i(x + 2, 2, z))
+	await rest(0.4)
+	ok("and gone with both", block_at(Vector3i(x + 2, 1, z)) == 0 and block_at(Vector3i(x + 2, 2, z)) == 0)
+	told("break", Vector3i(x, 0, z))
+	await rest(0.4)
+	ok("one can dig", block_at(Vector3i(x, 0, z)) == 0)
+	told("break", Vector3i(x, 0, 0))
+	await put_down("red_concrete", Vector3i(x, 1, 1))
+	ok("but not beside the plot", block_at(Vector3i(x, 0, 0)) > 0 and block_at(Vector3i(x, 1, 1)) == 0)
+	Net.act("take_creative", ["ship_wren", 1])
+	Net.act("take_creative", ["iron_pickaxe", 1])
+	Net.act("craft", ["planks", 1])
+	await rest(0.4)
+	ok("only things to build with", not bag().any(func(e): return e[0] in ["ship_wren", "iron_pickaxe"]), str(bag()))
+	g("do", ["fill", c.x, 1, c.z, c.x + 9, 10, c.z + 9, "stone_bricks"])
+	await rest(0.5)
+	ok("a space is filled at once", block_at(Vector3i(c.x + 5, 5, c.z + 5)) == Data.bid("stone_bricks"))
+	g("do", ["back"])
+	await rest(0.5)
+	ok("and taken back", block_at(Vector3i(c.x + 5, 5, c.z + 5)) == 0)
+	g("do", ["fill", c.x, 1, c.z, c.x + 25, 40, c.z + 25, "stone_bricks"])
+	g("do", ["fill", c.x - 3, 1, c.z, c.x + 2, 3, c.z + 2, "stone_bricks"])
+	g("do", ["fill", c.x, 1, c.z, c.x + 2, 3, c.z + 2, "ship_wren"])
+	await rest(0.7)
+	ok("but not too much, not outside and nothing else", block_at(Vector3i(c.x + 1, 1, c.z + 1)) == 0)
+	await rest(1.0)
+	g("do", ["fill", c.x + 2, 1, c.z + 2, c.x + 6, 8, c.z + 6, "white_concrete"])
+	g("do", ["stars", 5])
+	await rest(0.5)
+	g("do", ["done"])
+	ok("when all are done the tour begins", await wait(func(): return show_state() == Showground.TOUR, 60) and int(facts.tour) == 2, str(facts.get("tour")))
+	ok("nobody says whose it is", facts.scores.is_empty())
+	var seen := {}
+	while phase() == Games.PLAY:
+		if show_state() == Showground.TOUR and not facts.shown and not seen.has(facts.stop):
+			seen[facts.stop] = facts.at
+			g("do", ["stars", 5 if int(facts.at) == int(facts.plot[me]) else 2])
+			g("do", ["stars", 9])
+		await rest(0.05)
+	ok("both plots were visited", seen.size() == 2, str(seen))
+	var mine_: Dictionary = facts.scores.get(int(facts.plot[me]), {})
+	var other: Dictionary = facts.scores.get(1 - int(facts.plot[me]), {})
+	ok("nobody gives stars to their own", mine_.get("stars", []) == [4] and other.get("stars", []) == [2], str(facts.scores))
+	ok("results in the order of the stars", rnd.results.size() == 2 and rnd.results.all(func(e): return e.note.contains("stars")) and int(rnd.results[0].place) == 1, str(rnd.results))
+	ok("everything is back afterwards", await wait(func(): return phase() == Games.LOBBY and not on_stage(), 20) and near(at) and bag() == bag_before, "%s %s" % [P.pos, bag()])
+	g("leave")
+	ok("she can leave", await wait(func(): return rnd.is_empty()))
+	cmd("credits Ann 1")
+	await rest(0.5)
+	ok("the best result is kept", (await _best()).has("showpiece"))
+
+func _best() -> Dictionary:
+	best = {}
+	g("look", [true])
+	await wait(func(): return not best.is_empty(), 3)
+	return best
+
+func show2() -> void: # Ben, at the same time: the connection breaks while he builds
+	cmd("credits Ben 1") # tells the script that he can be asked now
+	ok("Ben is asked", await wait(func(): return invited != "", 90))
+	Net.act("news_answer", [invited, 0])
+	await wait(func(): return phase() == Games.LOBBY)
+	await stay_ready()
+	ok("Ben builds", await wait(func(): return show_state() == Showground.CHOOSE, 30))
+	g("do", ["wish", 1])
+	await wait(func(): return show_state() == Showground.BUILD, 10)
+	var c := Showground.corner(int(facts.plot[int(facts.me)]), 2)
+	g("do", ["fill", c.x, 1, c.z, c.x + 4, 4, c.z + 4, "oak_planks"])
+	await rest(0.6)
+	ok("Ben has walls", block_at(Vector3i(c.x, 1, c.z)) == Data.bid("oak_planks"))
+
+func show3() -> void:
+	ok("Ben is back on his plot after the connection broke", await wait(func(): return on_stage() and show_state() == Showground.BUILD, 10), str(P.pos))
+	var c := Showground.corner(int(facts.plot[int(facts.me)]), 2)
+	ok("and his walls stand", await wait(func(): return block_at(Vector3i(c.x, 1, c.z)) == Data.bid("oak_planks"), 5))
+	ok("with blocks on the belt", bag().size() >= 9, str(bag()))
+	g("do", ["done"])
+	ok("Ben sees the tour", await wait(func(): return show_state() == Showground.TOUR, 60))
+	while phase() == Games.PLAY:
+		if show_state() == Showground.TOUR and not facts.shown: g("do", ["stars", 4])
+		await rest(0.1)
+	ok("and the results", phase() == Games.RESULTS)
+
+const HAVE := [
+	[[2, 1, 2, 23, 6, 23, "stone_bricks"], [4, 1, 4, 21, 6, 21, ""], [1, 1, 1, 6, 11, 6, "cobblestone"], [19, 1, 1, 24, 11, 6, "cobblestone"], [1, 1, 19, 6, 11, 24, "cobblestone"], [19, 1, 19, 24, 11, 24, "cobblestone"],
+		[1, 12, 1, 6, 12, 6, "red_concrete"], [19, 12, 1, 24, 12, 6, "red_concrete"], [1, 12, 19, 6, 12, 24, "red_concrete"], [19, 12, 19, 24, 12, 24, "red_concrete"], [10, 1, 2, 15, 4, 3, ""], [10, 1, 22, 15, 4, 23, ""], [9, 1, 9, 16, 14, 16, "white_concrete"], [8, 15, 8, 17, 15, 17, "blue_concrete"], [10, 16, 10, 15, 18, 15, "blue_concrete"], [12, 19, 12, 13, 24, 13, "lamp"]],
+	[[4, 0, 4, 21, 0, 21, "grey_concrete"], [10, 3, 10, 15, 20, 15, "white_concrete"], [10, 9, 10, 15, 11, 15, "red_concrete"], [11, 21, 11, 14, 24, 14, "red_concrete"], [12, 25, 12, 13, 28, 13, "red_concrete"], [12, 1, 6, 13, 7, 9, "red_concrete"], [12, 1, 16, 13, 7, 19, "red_concrete"], [6, 1, 12, 9, 7, 13, "red_concrete"], [16, 1, 12, 19, 7, 13, "red_concrete"], [11, 1, 11, 14, 2, 14, "amber_lamp"], [11, 15, 10, 14, 17, 15, "glass"], [10, 15, 11, 15, 17, 14, "glass"], [2, 1, 2, 3, 22, 3, "grey_concrete"], [4, 18, 3, 11, 18, 3, "grey_concrete"]],
+	[[11, 1, 11, 14, 12, 14, "oak_log"], [6, 13, 6, 19, 13, 19, "oak_planks"], [8, 14, 8, 17, 17, 17, "birch_planks"], [9, 14, 9, 16, 17, 16, ""], [10, 14, 8, 11, 16, 8, ""], [14, 15, 8, 15, 16, 8, "glass"], [10, 14, 17, 11, 16, 17, ""], [14, 15, 17, 15, 16, 17, "glass"], [7, 18, 7, 18, 18, 18, "red_concrete"], [9, 19, 9, 16, 19, 16, "red_concrete"], [3, 8, 3, 8, 12, 8, "oak_leaves"], [17, 9, 16, 22, 14, 22, "oak_leaves"], [4, 1, 18, 9, 1, 22, "water"], [18, 1, 3, 18, 4, 3, "oak_log"], [16, 5, 1, 20, 7, 5, "oak_leaves"], [12, 14, 12, 13, 14, 13, "lamp"]]]
+
+## For films and measuring: builds something in every game of Showpiece, gives stars and stays. Not part of the test.
+func builder() -> void:
+	cmd("credits %s 1" % who)
+	while Net.online():
+		await wait(func(): return invited != "", 300)
+		Net.act("news_answer", [invited, 0])
+		invited = ""
+		await wait(func(): return phase() == Games.LOBBY)
+		await stay_ready()
+		if await wait(func(): return show_state() == Showground.BUILD, 60): await a_work()
+
+func a_work() -> void: # one round
+	var me := int(facts.me)
+	var c := Showground.corner(int(facts.plot[me]), int(facts.plots))
+	for q in HAVE[me % HAVE.size()]:
+		g("do", ["fill", c.x + q[0], q[1], c.z + q[2], c.x + q[3], q[4], c.z + q[5], q[6]])
+		await rest(0.8)
+	g("do", ["done"])
+	var last := -1
+	while phase() == Games.PLAY:
+		if show_state() == Showground.TOUR and not facts.shown and int(facts.stop) != last:
+			last = int(facts.stop)
+			await rest(6.0)
+			g("do", ["stars", 3 + (me + last) % 3])
+		await rest(0.2)
+
+## For measuring, see tools/games_cost.sh: many people play one round of --game, the first of them opens it for --open people.
+func many() -> void:
+	var Main := preload("res://scripts/main.gd")
+	var n := int(Main.arg("--open", "0"))
+	var game := Main.arg("--game", "race")
+	if n:
+		await rest(2.0)
+		g("open", [game])
+		await wait(func(): return phase() == Games.LOBBY)
+		for o in {"race": [["course", "dune"], ["laps", 3], ["rivals", 0]], "showpiece": [["time", 4]]}.get(game, []): g("option", o)
+		ok("everybody is there", await wait(func(): return rnd.seats.size() == n, 60), str(rnd.seats.size()))
+		await wait(func(): return rnd.seats.all(func(q): return q.ready or q.name == who), 10)
+		await rest(0.6)
+		g("start")
+	else:
+		for i in 60:
+			g("look", [true])
+			if await wait(func(): return not rounds.is_empty(), 1): break
+		g("look", [false])
+		g("join", [rounds[0].id])
+		ok("joined", await wait(func(): return phase() == Games.LOBBY, 5))
+		await stay_ready()
+	if game == "race":
+		track = Race.new("dune")
+		ok("the race begins", await wait(func(): return racing() and phase() == Games.PLAY and float(facts.get("go", 0.0)) > 0.0, 40))
+		await drive(90.0, 14.0 + int(facts.me))
+	else:
+		ok("they build", await wait(func(): return show_state() == Showground.BUILD, 60))
+		await a_work()
 
 func near(at: Array) -> bool: return Vector2(P.pos[0] - at[0], P.pos[2] - at[2]).length() < 2.0
 func go_home() -> void:

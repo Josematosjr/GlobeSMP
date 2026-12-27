@@ -13,6 +13,7 @@ static func run(ok: Callable) -> void:
 	freighter(ok)
 	stowaway(ok)
 	races(ok)
+	showpiece(ok)
 
 static func shares(ok: Callable) -> void:
 	var bad := 0
@@ -189,3 +190,44 @@ static func races(ok: Callable) -> void:
 	var t := Time.get_ticks_usec()
 	for i in 10000: Race.road(0, 172000 + i, 61531)
 	ok.call("asking whether somebody races here costs nothing", Time.get_ticks_usec() - t < 60000, "%.2f microseconds" % ((Time.get_ticks_usec() - t) / 10000.0))
+
+static func showpiece(ok: Callable) -> void:
+	var data := Showground.data()
+	ok.call("themes, grounds and a jury of three", data.themes.size() >= 50 and data.jury.size() == 3 and data.jury.all(func(q): return q.words.size() == 4))
+	ok.call("every ground can be chosen and is made of known blocks", Games.info("showpiece").options[2].list.map(func(q): return q[0]) == data.settings.keys() and data.settings.values().all(func(q): return ["top", "under", "way", "trim", "lamp"].all(func(k): return Data.bid(q[k]) > 0)))
+	ok.call("what one starts with can be placed", data.kit.size() == 9 and data.kit.all(Showground.may))
+	ok.call("only what is there to be built with", Data.items.keys().filter(Showground.may).size() > 800 and not ["ship_wren", "iron_pickaxe", "apple", "games_nothing", "game_table"].any(Showground.may), str(Data.items.keys().filter(Showground.may).size()))
+	for n in range(1, 9):
+		var used := {}
+		var fine := true
+		for i in n:
+			var c := Showground.corner(i, n)
+			for x in Showground.SIZE: for z in Showground.SIZE:
+				var p := Vector3i(c.x + x, 1, c.z + z)
+				if used.has(p) or not Showground.holds(i, n, p) or Vector3(p).length() > 118.0: fine = false
+				used[p] = true
+			for k in 8: # nobody stands inside a plot to look at it
+				var at := Showground.stand(i, n, k, 8)
+				if Showground.plot_at(n, at) >= 0: fine = false
+		if not fine or n in [1, 8]: ok.call("%d plots beside each other" % n, fine)
+	var t := Time.get_ticks_usec()
+	var st := Stage.new(0)
+	Showground.build(st, 8, Showground.setting("meadow"))
+	var ms := (Time.get_ticks_usec() - t) / 1000.0
+	ok.call("the ground for eight is made in a moment", ms < 250.0, "%d ms" % ms)
+	# the jury
+	var stone := Data.bid("stone_bricks")
+	var tower := {}
+	for y in range(1, 25): for x in 6: for z in 6: tower[Vector3i(x, y, z)] = stone
+	var hut := {}
+	var some: Array = ["oak_planks", "birch_planks", "white_concrete", "red_concrete", "stone_bricks", "glass", "sandstone", "oak_log", "lamp"].map(Data.bid)
+	for i in 72: hut[Vector3i(i % 9, 1 + i / 27, i % 27 / 9)] = some[i % 9]
+	var home := {}
+	for i in 60: home[Vector3i(i % 10, 1, i / 10)] = Data.bid("oak_stairs") if i % 2 else Data.bid("oak_table")
+	home[Vector3i(0, 2, 0)] = Data.bid("lamp")
+	var a := Showground.jury(tower)
+	var b := Showground.jury(hut)
+	var c := Showground.jury(home)
+	ok.call("each of the jury likes something else", a[0] >= 4 and a[1] <= 2 and b[1] >= 4 and b[0] < a[0] and c[2] >= 4 and a[2] == 1, "%s %s %s" % [a, b, c])
+	ok.call("one block is not a showpiece", Showground.jury({Vector3i(1, 1, 1): stone}).max() <= 2 and Showground.jury({Vector3i(1, 0, 1): 0}) == [1, 1, 1])
+	ok.call("stars of players count twice", is_equal_approx(Showground.score([5, 5], [1, 2, 3]), 26.0 / 7.0) and is_equal_approx(Showground.score([], [3, 4, 5]), 4.0))

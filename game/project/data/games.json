@@ -15,5 +15,10 @@
  "text": "Through all the gates and home first. Everybody gets the same craft.",
  "how": ["Pass every gate in turn. The next one glows amber, the one after it blue.", "Everybody is lent the same ship, hovercraft or rover. Your own things wait where you left them.", "Missed a gate or stuck? One key puts you back at the last gate for two seconds.", "Your best time on each course is kept, with bronze, silver and gold to beat."],
  "options": [{"id": "course", "name": "Course", "list": [["canyon", "Red Rock Run"], ["ember", "Ember Rings"], ["peaks", "White Peaks"], ["karst", "Karst Bay"], ["glow", "Glow Reef"], ["dune", "Dune Dash"], ["glass", "Glass Flats"], ["crater", "Crater Rally"]], "use": 0}, {"id": "laps", "name": "Laps", "list": [[1, "1"], [2, "2"], [3, "3"]], "use": 1}, {"id": "rivals", "name": "Rivals", "list": [[0, "Gentle"], [1, "Brisk"], [2, "Fierce"]], "use": 1}],
- "stakes": [0, 25, 100, 500], "split": [0.6, 0.3, 0.1], "reward": {"play": 6, "win": 16}}
+ "stakes": [0, 25, 100, 500], "split": [0.6, 0.3, 0.1], "reward": {"play": 6, "win": 16}},
+{"id": "showpiece", "name": "Showpiece", "tag": "Build battle", "color": "#7BE07B", "icon": "showpiece", "min": 1, "max": 8, "fill": 1, "bots": false, "where": "stage", "watch": true, "late": true, "win_alone": false,
+ "text": "One theme, one plot each, any block there is. Then everybody gives stars.",
+ "how": ["Choose one of three themes together. Then everybody builds it on a plot of their own, or two on each.", "Every block and piece of furniture is free here, and you can fly. Nothing of your own is used.", "When time is up, all of you visit every plot and give one to five stars. Names are only told afterwards.", "A jury of three gives stars too: one loves it big, one loves many different blocks, one loves details and light."],
+ "options": [{"id": "time", "name": "Time to build", "list": [[4, "4 minutes"], [8, "8 minutes"], [15, "15 minutes"]], "use": 1}, {"id": "team", "name": "On each plot", "list": [[1, "One"], [2, "Two together"]], "use": 0}, {"id": "setting", "name": "Ground", "list": [["meadow", "Meadow"], ["dunes", "Desert"], ["snow", "Snow"], ["stars", "Among the stars"]], "use": 0}],
+ "stakes": [0, 25, 100, 500], "split": [0.6, 0.3, 0.1], "reward": {"play": 10, "win": 14}}
 ]}
