@@ -162,7 +162,7 @@ func one_ann() -> void:
 	ok("another one is loaded", turret[P2][3] == 30, str(turret[P2]))
 	cmd("enemies normal")
 	yaw = 0.0
-	cmd("summon zombie 1")
+	cmd("summon zombie 4") # at noon each of them lasts one to nine seconds
 	await rest(0.5)
 	note("zombie", chat.slice(-3))
 	ok("it shoots at monsters by itself", await wait(func(): return turret[P2][3] < 30, 10), str(turret[P2]))
