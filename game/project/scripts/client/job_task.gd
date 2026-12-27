@@ -75,12 +75,12 @@ func _process(dt: float) -> void:
 		steady = maxf(0.0, steady + (dt if bubble.length() < MIDDLE else -dt * 0.7))
 		if steady > 1.6: ready_t = 0.0
 	super(dt)
-	if Controls.pad and (kind in ["level", "course"] or STICK.has(kind)): hint.text = "Left stick"
 
 func paint(u: float) -> void:
 	super(u)
-	if not _mine(): return
 	var r: Rect2 = view.screen_rect()
+	if Controls.pad and ready_t < 0.0 and (kind in ["level", "course"] or STICK.has(kind)): line("Left stick", r.position + Vector2(74, 34) * u, 14, Kit.DIM)
+	if not _mine(): return
 	var o := r.get_center() + Vector2(0, 20) * u
 	match kind:
 		"exam": _exam(o, u)
