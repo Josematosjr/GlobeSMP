@@ -4,16 +4,16 @@ extends "res://scripts/server/round_arena.gd"
 
 const HOUSE := [
 	[["zombie", 2, 1]],
-	[["skeleton", 1, 1]],
-	[["zombie", 2, 1], ["skeleton", 1, 0.5]],
+	[["skeleton_brawler", 1, 1]],
+	[["zombie", 2, 1], ["skeleton_brawler", 1, 0.5]],
 	[["frozen_walker", 2, 1]],
 	[["prism_skeleton", 2, 0.7]],
 	[["horned_brute", 1, 0.4]],
-	[["char_skeleton", 2, 0.7]],
-	[["zombie", 3, 1], ["skeleton", 1, 0.5]],
+	[["char_brawler", 1, 0.7], ["zombie", 1, 0.5]],
+	[["zombie", 3, 1], ["skeleton_brawler", 1, 0.5]],
 	[["frozen_walker", 2, 1], ["prism_skeleton", 1, 0.5]],
 	[["horned_brute", 1, 0.4], ["zombie", 1, 1]],
-	[["char_skeleton", 2, 1], ["skeleton", 1, 0.5]],
+	[["char_brawler", 1, 1], ["skeleton_brawler", 1, 0.5]],
 	[["horned_brute", 2, 0.5]]]
 
 var next_thing := 0.0

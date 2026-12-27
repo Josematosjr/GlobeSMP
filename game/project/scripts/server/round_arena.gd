@@ -7,16 +7,16 @@ extends Round
 const WAVES := [
 	[["wolf", 2, 1]],
 	[["zombie", 3, 1.5]],
-	[["skeleton", 2, 1], ["zombie", 1, 1]],
+	[["skeleton_sword", 1, 1], ["skeleton", 1, 0.5], ["zombie", 1, 0.5]],
 	[["lion", 2, 1]],
 	[["horned_brute", 1, 0.4], ["wolf", 1, 1]],
-	[["prism_skeleton", 2, 1], ["dune_scorpion", 2, 1]],
+	[["skeleton_shield", 2, 1], ["dune_scorpion", 1, 1]],
 	[["frozen_walker", 3, 1.5], ["gloom_caster", 1, 0.5]],
 	[["dusk_golem", 1, 0.25], ["skeleton", 1, 1]],
 	[["night_panther", 3, 1], ["cinder_hound", 2, 1]],
-	[["horned_brute", 2, 0.7], ["char_skeleton", 2, 1]],
-	[["thorn_stalker", 2, 1], ["pale_caster", 2, 0.5], ["zombie", 2, 1]],
-	[["magma_golem", 2, 0.5], ["night_panther", 1, 1]]]
+	[["raider_scout", 2, 1], ["raider_gunner", 1, 0.5]],
+	[["prism_duelist", 2, 1], ["pale_caster", 1, 0.5], ["zombie_guard", 1, 1]],
+	[["magma_golem", 1, 0.4], ["raider_guard", 2, 1]]]
 const LONG := {2: 4, 3: 8, 5: 12} ## how many waves there are
 const DUEL := {2: 1, 3: 2, 5: 3} ## bouts one has to win in a duel of a tournament
 
@@ -187,7 +187,7 @@ func _wave() -> void:
 	for e in waves[mini(bout - 1, waves.size() - 1)]:
 		for k in maxi(1, int(round(float(e[1]) + float(e[2]) * (many - 1)))):
 			var at: Vector3 = ground.gate(n % 4) + Vector3((n / 4) * 1.4 - 0.7, 0, (n / 4) * 0.9 - 0.4)
-			var id: int = life.spawn(e[0], Station.body(), spot(at), {"target": peers[n % peers.size()], "only": peers, "home": [spot(Vector3(0.5, 1, 0.5)), ground.FLOOR - 1.5], "loot": false, "power": 1.0 + 0.04 * bout, "health": ground.TOUGH, "gone": _slain})
+			var id: int = life.spawn(e[0], Station.body(), spot(at), {"target": peers[n % peers.size()], "only": peers, "home": [spot(Vector3(0.5, 1, 0.5)), ground.FLOOR - 1.5], "loot": false, "power": minf(1.0, float(Data.animals[Data.animals.find(Data.animal_by_id[e[0]])].get("power", 1.0))) * (1.0 + 0.04 * bout), "health": ground.TOUGH, "gone": _slain})
 			if id: beasts[id] = e[0]
 			n += 1
 
