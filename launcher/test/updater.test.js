@@ -45,7 +45,7 @@ const fetched = () => requests.filter(([u]) => u.startsWith('/v1/files/')).lengt
 test('installs, then downloads only what changed', async () => {
   release = make(1, { Globe: 'one', 'lib/a.pck': pack });
   await run();
-  assert.equal((await fs.stat(up.exePath(await up.installed()))).mode & 0o777, 0o755);
+  if (process.platform !== 'win32') assert.equal((await fs.stat(up.exePath(await up.installed()))).mode & 0o777, 0o755);
   requests = [];
   release = make(2, { Globe: 'two', 'lib/a.pck': pack, 'copy.pck': pack });
   await run();
