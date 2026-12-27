@@ -822,12 +822,12 @@ def spread(L, op):
                     if m > P[y, z, x] + 1: L[y, z, x] = m - 1
 
 
-LIT = {"station_glow_window": 9, "station_blue": 8, "station_violet": 8, "station_lantern": 15, "station_light": 15, "station_amber": 10, "exchange_terminal": 8, "station_blossom": 5}
+LIT = {"station_glow_window": 9, "station_blue": 8, "station_violet": 8, "station_lantern": 15, "station_light": 15, "station_amber": 10, "exchange_terminal": 8, "station_blossom": 5, "game_table": 11}
 
 
 def lights(V):
-    clear = np.array([p in ("air", "station_window", "station_barrier", "water", "station_vine", "station_leaves", "station_blossom") for p in PALETTE])
-    shade = np.array([p not in ("air", "station_window", "station_barrier", "water") for p in PALETTE])[V]
+    clear = np.array([p in ("air", "station_window", "station_barrier", "water", "station_vine", "station_leaves", "station_blossom") or p.startswith("game_table") for p in PALETTE])
+    shade = np.array([p not in ("air", "station_window", "station_barrier", "water") and not p.startswith("game_table") for p in PALETTE])[V]
     sky = np.where(np.maximum.accumulate(shade[::-1], 0)[::-1], 0, 15).astype(np.uint8)
     lamp = np.array([LIT.get(p, 0) for p in PALETTE], np.uint8)[V]
     op = ~clear[V]

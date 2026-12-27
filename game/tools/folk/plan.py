@@ -69,6 +69,12 @@ class Town:
             for i in range(0, len(t), 2): self.add("table", t[i:i + 2])
             if "bench" in q: self.add("bench", q["bench"])
             taken += [(x0 + p["w"] / 2, z0 + p["d"] / 2)]
+        for q in self.m.get("tables", []): # nobody walks through people who play
+            x, y, z = q["x"] - L.ox, q["y"], q["z"] - L.oz
+            for c in range(4):
+                for a in range(4):
+                    if L.idx[z + c, x + a, y] >= 0: L.off[L.idx[z + c, x + a, y]] = True
+        L.refresh()
         for i, k in enumerate(L.names): # chairs and benches that were there before
             w = k.split("~")
             if not any(a in w[0] for a in SEATS) or any("part" in a for a in w): continue
@@ -146,7 +152,7 @@ class Town:
         for k in range(many):
             a = a0 + k * 2 * math.pi / many
             y = self.L.height(x + math.cos(a) * r, z + math.sin(a) * r, y0)
-            if y is None or abs(y - y0) > 0.6: return
+            if y is None or abs(y - y0) > 0.6 or not self.L.fits(x + math.cos(a) * r, z + math.sin(a) * r, y0): return # nor half inside a step
             s.append((x + math.cos(a) * r, y, z + math.sin(a) * r, math.atan2(math.cos(a), math.sin(a)))) # they look at each other
         self.add(kind, s, [i] * many)
 
@@ -234,9 +240,13 @@ class Town:
     def card(self):
         L = self.L.info
         used, cast = set(), []
+        path = os.path.join(DATA, "towns.json") # whoever lives here already stays who they are: players know them
+        old = {p["id"]: p for t in (json.load(open(path))["towns"] if os.path.exists(path) else []) for p in t["people"]}
+        used |= {old[p["id"]]["name"] for p in self.people if p.get("id") in old}
         names = json.load(open(os.path.join(DATA, "aliens.json")))["names"]
         for p in self.people:
             if "id" not in p: continue
+            if p["id"] in old: cast.append({**old[p["id"]], "job": p["job"]}); continue
             sp = self.t["folk"][self.r.integers(len(self.t["folk"]))]
             free = [n for n in names[sp] if n not in used] or names[sp]
             n = free[self.r.integers(len(free))]; used.add(n)
@@ -245,6 +255,7 @@ class Town:
         out = {"id": self.id, "name": rec["name"], "world": L["planet"], "x": L["x"], "z": L["z"], "r": L["r"], "shops": list(self.keep), "folk": sorted(set(self.t["folk"])), "people": cast}
         if self.t.get("suits"): out["suits"] = 1
         if "yard" in self.m: out["yard"] = self.m["yard"]
+        if self.m.get("tables"): out["tables"] = [[q["x"] + 2, q["y"], q["z"] + 2] for q in self.m["tables"]]
         s = self.units.get("strum")
         if s: out["music"] = [round(s[0].x - self.X, 1), round(s[0].spots[0][1], 1), round(s[0].z - self.Z, 1), 0.69, 0.96]
         return out

@@ -50,8 +50,9 @@ PLACES TO GO
   ones, shoot the small ones. Hold R toward either to fly there.
 
 GAMES
-  B opens the group games: Orbit, Stowaway, races by ship, sea and land, fights in the Colosseum
-  and the Pit, and the training yard. Friends nearby are asked to join.
+  B opens the group games: Orbit, Stowaway, races by ship, sea and land, building against each
+  other in Showpiece, fights in the Colosseum and the Pit, and the training yard. Friends nearby are asked to join.
+  Every town and the station have tables for Orbit: right mouse on one sits down.
 
 SHIPS INSIDE
   The Pelican has a room to walk in: go in by its door, or press Z at the controls to get up, also in flight.
