@@ -1,4 +1,4 @@
-GLOBE prototype 0.9.0
+GLOBE prototype 0.10.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -38,6 +38,7 @@ FIGHTING
   Left mouse strikes: hold it to draw back, let go for a heavy blow. Right mouse raises a shield or aims.
   X dodges    R reloads a blaster, or locks on to an opponent with a blade in hand
   At the controls of a ship, left mouse shoots and holding the right mouse button looks around.
+  The journal has a page "Fighting" with six styles to choose from. Each has one gift and one price.
   Players can only hurt each other when both have switched it on in the menu, or in a bounty or a game.
 
 IN THE AIR
@@ -49,7 +50,19 @@ PLACES TO GO
   ones, shoot the small ones. Hold R toward either to fly there.
 
 GAMES
-  B opens the group games: Orbit, Stowaway, races by ship, sea and land, fights in the Colosseum and the training yard. Friends nearby are asked to join.
+  B opens the group games: Orbit, Stowaway, races by ship, sea and land, fights in the Colosseum
+  and the Pit, and the training yard. Friends nearby are asked to join.
+
+SHIPS INSIDE
+  The Pelican has a room to walk in: go in by its door, or press Z at the controls to get up, also in flight.
+
+MINING
+  Geodes lie deep in every kind of rock. A miner's bench opens them, a rock finder shows ore behind the wall, and the
+  journal's page "Mining" shows your level.
+
+SIGNS AND MUSIC
+  Right mouse on a sign writes on it, dye colors the words, lumite makes them glow. Radios play records, instruments
+  are played by players, and some old stones listen.
 
 STATION
   F talks to the people who live there, 1 to 9 choose an answer.

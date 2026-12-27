@@ -314,6 +314,12 @@ One system for everybody who sells, buys or does something for money: station pe
 - Paid at once, 10% more for everybody who helped when it is full, 400 credits a day for one player at most. `--selftest trade` makes sure that nobody earns by buying the goods in that town.
 - Words for quests, `s.did`: `order` (item, how many), `order_full` (town).
 
+#### Contracts for miners
+- `Stand.contracts()`: new ones every day at assay offices, smiths, jewellers and mechanics of towns, the same for everybody. Each asks for ore from the rock of that world (`Trade.rock(world)`), in three grades for miners of level 0, 2 and 4 and up. Shops, ore, grades and pay: `contracts` in `data/trade.json`.
+- Act `trade_serve` `["contracts", [i]]` signs number i, `[]` only asks; the answer is `contracts`: `{"signed": [ids of today], "level"}`. Two may be open at a time, each one is signed once.
+- A signed contract is a quest (`part("quests").offer`), so the journal, the map, handing in at the shop or to its keeper, the pay and the save are those of quests. Its id starts with `contract:`, its `job` is `contract`: quests hear `deliver` with `contract` when one is done. Pay counts towards the 500 credits a day of random jobs.
+- `--selftest trade` makes sure that no contract is worth buying the ore for. Test: `tools/test_orders.sh`.
+
 #### Landing yards
 - `towns.json`: `"yard": [x, y, z, yaw]` at mechanics with room for a ship: the Foundry, Maple Court, Tranquility Base, First Landing. 25 x 25 level blocks, y is the ground, open sky above, things only in the outer 2 blocks, yaw is where the nose points. A mechanic without a yard does small repairs only.
 - `"ship"` on a shop card is what a mechanic can do: 1 a workshop in a town, 2 a shipyard, 3 the station.

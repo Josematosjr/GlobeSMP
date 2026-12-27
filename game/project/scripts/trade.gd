@@ -66,6 +66,17 @@ static func _find(id: String, deep: int) -> float:
 	return best
 
 ## Which goods this belongs to: worlds have their own prices for each of these. "": the same everywhere.
+static var _rocks := {}
+static func rock(world: String) -> Dictionary: ## what the ore of a world gives: {item: true}
+	if not _rocks.has(world):
+		_rocks[world] = {}
+		for o in Data.planets[Data.planet_index[world]].get("ores", []):
+			for b in [o.block] + o.get("hosts", {}).values():
+				var what := Lode.ore(Data.bid(b))
+				if what: _rocks[world][what] = true
+	return _rocks[world]
+static func skill(ore: String) -> int: return int(Lode.d().ores.get(ore, [0])[0]) ## from which level of a miner on it is their business
+
 static func sort_of(id: String) -> String:
 	for k in data().sorts: for q in _d.sorts[k]: if Data.matches(q, id): return k
 	var it: Dictionary = Data.item(id)
@@ -109,6 +120,7 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 		var out: Array = card().get("does", []).duplicate()
 		if (card().has("wear") or card().has("rare")) and "fitting" not in out: out.append("fitting")
 		if order().size(): out.append("orders")
+		if contracts().size(): out.append("contracts")
 		return out
 	func purse_key() -> String: return place if place else key()
 	func purse() -> int: return int(card().get("purse", Trade.rate("purse") if place else Trade.rate("shop_purse")))
@@ -210,6 +222,35 @@ class Stand: ## one shop with everything that decides its prices, on both sides
 		var item: String = list[posmod(hash("%s order %d" % [key(), day]), list.size())]
 		var one := maxi(1, roundi(Trade.worth(item) * Trade.local(world, place, item) * 1.04))
 		return [item, clampi(roundi(float(o.value) / one), 1, 48), one]
+
+	## What one piece of ore brings in a contract.
+	func _each(ore: String) -> float: return Trade.worth(ore) * Trade.local(world, place, ore) * float(Trade.data().contracts.pay)
+
+	## Contracts of the day for miners: quests in the shape of quests.gd, with "level" for the miner they want and "what", "n". [] elsewhere.
+	func contracts() -> Array:
+		var o: Dictionary = Trade.data().contracts
+		if place == "" or not o.from.has(id): return []
+		var out := []
+		var rock := Trade.rock(world)
+		var list: Array = o.from[id].filter(func(q): return rock.has(q) and Trade.worth(q) > 0.0)
+		for i in int(o.offers.get(id, 2)):
+			var g: Array = o.grades[i]
+			var least := int(g[0])
+			var next: int = 99 if i + 1 >= o.grades.size() else int(o.grades[i + 1][0])
+			var free := list.filter(func(q): return not out.any(func(c): return c.what == q) and _each(q) * 64.0 >= float(g[1])) # what is too cheap would need more than anybody carries
+			var fit := free.filter(func(q): return Trade.skill(q) >= least and Trade.skill(q) < next)
+			if fit.is_empty(): fit = free.filter(func(q): return Trade.skill(q) < next) # nothing that rare here: more of the plain one
+			if fit.is_empty(): continue
+			var name_ := "contract:%s:%d:%d" % [key(), day, i]
+			var what: String = fit[posmod(hash(name_), fit.size())]
+			var one := _each(what)
+			var n := clampi(roundi(float(g[1]) / one), 3, 64)
+			var say := {"shop": card().name, "town": Towns.of(place).get("name", "town"), "n": n, "what": Data.item_name(what).to_lower()}
+			var pay := maxi(1, int(n * one))
+			out.append({"id": name_, "job": "contract", "from": "person:%s/%s" % [place, id], "again": true, "back": false, "title": "%s for %s" % [o.names[i], say.town],
+				"text": str(o.text[posmod(hash(name_ + "t"), o.text.size())]).format(say), "thanks": o.thanks[posmod(hash(name_ + "y"), o.thanks.size())],
+				"goals": [{"do": "bring", "what": what, "n": n}], "pay": pay, "rep": g[2], "level": maxi(least, Trade.skill(what)), "grade": i, "what": what, "n": n})
+		return out
 
 	## [credits, how many] for selling up to n
 	func offer(item: String, n: int) -> Array:
