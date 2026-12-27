@@ -295,8 +295,9 @@ func _near(right: VBoxContainer) -> void:
 	right.add_child(Kit.head("Meridian offices", 15))
 	var here: Array = part.offices().slice(0, 3)
 	for q in here:
-		right.add_child(Kit.row([Kit.icon(Glyph.tex("home"), 18), Kit.grow(Kit.col([Kit.label(q.o.name, 14), Kit.label(q.o.region + (", " + Ui.dist_text(q.far) if q.far >= 0.0 else ""), 12, Kit.DIM)], 0)), Kit.button("Show the way", func():
-			part.show_way(q.o)
+		right.add_child(Kit.row([Kit.icon(Glyph.tex("home"), 18), Kit.grow(Kit.col([Kit.label(q.o.name, 14), Kit.label(q.o.region + (", " + Ui.dist_text(q.far) if q.far >= 0.0 else ""), 12, Kit.DIM)], 0)), Kit.button("Show the way" if part.seeks != q.o.id else "Hide the way", func():
+			if part.seeks == q.o.id: part.found()
+			else: part.show_way(q.o)
 			c.ui.close())], 10))
 
 ## Another player, or nobody, comes and brings them somewhere.
