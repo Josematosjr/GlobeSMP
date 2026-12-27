@@ -47,7 +47,8 @@ func acts() -> Dictionary: return {"jobs_open": 0, "jobs_start": 3, "jobs_end": 
 func start() -> void:
 	Jobs.start()
 	Jobs.height = func(b: int, x: float, z: float) -> float: return s.world(b).height(posmod(int(floor(x)), Data.planets[b].width), int(floor(z)))
-	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = _stand(o) # looking at the ground takes a while the first time
+	for o in Jobs.book.offices: if not o.has("at"): stands[o.id] = _stand(o)
+	for st in stands.values(): if not st.is_empty(): s.world(int(st.b)) # opening a world takes up to half a second: now, not when somebody joins
 	dice.randomize()
 	var now := int(Time.get_unix_time_from_system())
 	for id in s.ships.keys():
