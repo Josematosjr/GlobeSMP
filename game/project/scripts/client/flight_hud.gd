@@ -11,6 +11,8 @@ var _shown := 0.0
 var _hint := 0.0
 var _mode := ""
 var _mode_t := 0.0
+var _tip: KeyText ## one sentence about what comes next, see _next()
+var _tip_t := 0.0
 
 func setup(player) -> void:
 	p = player
@@ -19,6 +21,12 @@ func setup(player) -> void:
 	p.c.ui.hud.add_child(self)
 	p.c.ui.hud.move_child(self, 0)
 	visible = false
+	_tip = KeyText.make("", 16, TEXT, 0, 6)
+	_tip.align = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_tip)
+	_tip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_tip.offset_top = -46
+	_tip.offset_bottom = -14
 
 func step(dt: float) -> void:
 	var on: bool = p.veh != "" and not p.on_deck and p.c.state == "play" and p.c.cine.mode == ""
@@ -34,8 +42,29 @@ func step(dt: float) -> void:
 		_mode_t += dt
 		var quiet: bool = p.since > 22.0 and not (p.veh_info().get("kind", "") == "ship" and p.flight.mode == Flight.GROUND)
 		_hint = move_toward(_hint, 0.0 if quiet else 1.0, dt * 1.5)
+	var t := _next() if p.veh != "" else ""
+	if t != _tip.text:
+		if t != "": _tip.text = t
+		if t != "" or _tip_t < TIP: _tip_t = 0.0 if t != "" else TIP
+	_tip_t += dt
+	_tip.modulate.a = clampf(minf(_tip_t * 4.0, TIP - _tip_t), 0.0, 1.0)
 	modulate.a = _shown
 	queue_redraw()
+
+const TIP := 12.0 ## seconds a sentence stays
+## What a pilot does next, for whoever flies for the first time. The list in the corner has all the keys.
+func _next() -> String:
+	if not p.pilot or p.flight.guest or p.veh_info().get("kind", "") != "ship" or p.c.part("games").view: return ""
+	var f: Flight = p.flight
+	match f.mode:
+		Flight.GROUND: return "[key:Space] Lift off"
+		Flight.LAND, Flight.LIFT: return ""
+	if f.auto.on or f.auto.holding: return ""
+	if p.view.body < 0: return "Aim at a world or the station and hold [key:R] to fly there"
+	if p.planet().get("kind", "") == "station": return ""
+	if absf(p.speed) < 12.0: return "[key:W] Fly   <<Move the mouse to steer||[pad:ls] Steer>>   [key:F] Land" if f.height > 12.0 else "[key:W] Fly   <<Move the mouse to steer||[pad:ls] Steer>>"
+	if f.height < 170.0: return "Slow down with [key:S], then [key:F] lands" if p.since > 25.0 else ""
+	return "Nose up and [key:Shift] take you to space" if p.l.y > 260.0 and p.vel.y > 4.0 else ""
 
 func _status() -> String:
 	if not p.pilot: return "PASSENGER"
@@ -100,9 +129,11 @@ func _draw() -> void:
 	draw_rect(Rect2(m.x - wide - 140, y + 4, 120, 3), Color(LINE, 0.25))
 	draw_rect(Rect2(m.x - wide - 20 - 120 * full, y + 4, 120 * full, 3), WARM if hot else LINE)
 	var tank := Refit.tank(p.c.ents.ships[p.veh]) if ship else 1.0
-	if tank < 0.995: # only once the boost has used some
+	if ship and p.pilot and not p.flight.guest and p.c.part("games").view == null: # what the boost has left
 		var low := tank < 0.2
-		_word(Vector2(m.x - wide - 190, y + 24), "Fuel %d%%" % roundi(tank * 100) if tank > 0.0 else "No fuel, weak boost", 14, Color(WARM if low else TEXT, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 170)
+		_word(Vector2(m.x - wide - 190, y + 28), "Fuel %d%%" % roundi(tank * 100) if tank > 0.0 else "No fuel, weak boost", 14, Color(WARM if low else TEXT, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 170)
+		draw_rect(Rect2(m.x - wide - 140, y + 34, 120, 3), Color(LINE, 0.25))
+		draw_rect(Rect2(m.x - wide - 20 - 120 * tank, y + 34, 120 * tank, 3), WARM if low else LINE)
 	var right := ""
 	var part := 0.0
 	var pl: Dictionary = p.planet()
@@ -144,7 +175,7 @@ func _draw() -> void:
 		var a := 1.0 if _mode in ["LANDING", "LIFTING OFF", "TERRAIN", "WARP", "LOCKING ON"] or _mode.ends_with("ATMOSPHERE") or p.flight.auto.on or p.flight.auto.holding else clampf(3.5 - _mode_t, 0.0, 1.0)
 		var c := WARM if _mode in ["TERRAIN", "BOOST"] or _mode.ends_with("ATMOSPHERE") else TEXT
 		if a > 0: _word(Vector2(m.x - 200, size.y * (0.25 if in_seat else 0.2)), _mode, 17, Color(c, a), HORIZONTAL_ALIGNMENT_CENTER, 400)
-	if _hint > 0.01 and not (Controls.pad and p.c.opt.pad_list): _show_keys(keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 66), _hint)
+	if _hint > 0.01 and not p.c.opt.pad_list: _show_keys(keys(), Vector2(m.x, size.y - 40) if not in_seat else Vector2(m.x, 66), _hint)
 
 ## The hull of a boat, and the aim of its harpoon gun: a ring that closes while the next one is loaded.
 func _boat(at: Vector2) -> void:
@@ -281,10 +312,8 @@ func _target() -> void:
 
 ## A landing pad close by.
 func _pad() -> void:
-	var garage: ClientPart = p.c.get_node_or_null("part_garage")
-	if garage == null or p.flight.mode != Flight.FLY or p.view.body < 0 or p.l.y > 700: return
-	var q: Dictionary = garage.landing(p, 900.0)
-	if q.is_empty() and p.c.get_node_or_null("part_jobs"): q = p.c.get_node_or_null("part_jobs").landing(p, 900.0)
+	if p.flight.mode != Flight.FLY or p.view.body < 0 or p.l.y > 700: return
+	var q: Dictionary = p.flight.place_to_land(900.0)
 	if q.is_empty(): return
 	var at: Vector3 = p.view.loc(q.pos)
 	var cam: Camera3D = p.view.cam

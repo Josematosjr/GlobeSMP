@@ -24,7 +24,7 @@ const SHOTS = {
 const SHIPS = [ // numbers from game/project/data/items.json
   { item: 'ship_wren', name: 'Wren', text: 'Small, quick and yours. It is the first ship you build.', seats: 1, cargo: 9, near: 90, far: 1500 },
   { item: 'ship_heron', name: 'Heron', text: 'Room for a crew, and the fastest of the three.', seats: 4, cargo: 27, near: 110, far: 2200 },
-  { item: 'ship_pelican', name: 'Pelican', text: 'Slow, with a huge hold. Built for trade, with rooms to live in.', seats: 2, cargo: 81, near: 70, far: 1200 },
+  { item: 'ship_pelican', name: 'Pelican', text: 'Slow, with a huge hold and seats for ten. Built for trade, with rooms to live in.', seats: 10, cargo: 81, near: 70, far: 1200 },
 ];
 
 let scene = null, page = null, current = null, homes = {}, seen = new Map(), profile = null, ship = SHIPS[0], visit = 0;

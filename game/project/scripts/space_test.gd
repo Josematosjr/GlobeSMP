@@ -50,10 +50,10 @@ class Yard: ## as much of the server as these parts ask for
 	func world(b: int) -> GlobeWorld:
 		if not worlds.has(b): worlds[b] = Data.make_world(Data.planets[b].id)
 		return worlds[b]
-	func add(who: String, item: String, b: int, pos: Array, pvp := true) -> Dictionary:
+	func add(who: String, item: String, b: int, pos: Array, learned := true) -> Dictionary:
 		var peer := players.size() + 2
 		var id := "ship" + who
-		var p := {"id": who, "name": who, "peer": peer, "b": b, "pos": pos.duplicate(), "q": [0.0, 0.0, 0.0, 1.0], "veh": id, "ready": true, "started": true, "more": {"combat": {"pvp": pvp}}, "inv": [], "slot": 0, "hp": 20.0, "mode": "survival", "dirty": false}
+		var p := {"id": who, "name": who, "peer": peer, "b": b, "pos": pos.duplicate(), "q": [0.0, 0.0, 0.0, 1.0], "veh": id, "ready": true, "started": true, "more": {}, "tut": -1 if learned else 0, "nation": "", "inv": [], "slot": 0, "hp": 20.0, "mode": "survival", "dirty": false}
 		p.inv.resize(41)
 		var cargo := []
 		cargo.resize(int(Data.item(item).vehicle.cargo))
@@ -116,13 +116,18 @@ static func _fight(ok: Callable) -> void:
 	ok.call("the pilot sees every hit", y.said.Ben.any(func(q): return q[0] == "space_hull" and q[1][3] == 1) and y.said.Ben.any(func(q): return q[0] == "space_hull" and q[1][3] == 2))
 	y.run(60.0)
 	ok.call("shield and hull come back", not sp.worn.has("shipBen") or sp.health(y.ships.shipBen).shield >= Refit.shield(y.ships.shipBen))
-	# who did not want to fight is left alone
+	# somebody who last played when fighting had to be switched on
+	b.more.combat = {"pvp": false, "mag": {}, "over": {}, "arrow": "fire_arrow"}
+	y.part("combat").joined(b)
+	ok.call("the old switch is gone from what is saved, the rest stays", not b.more.combat.has("pvp") and b.more.combat.arrow == "fire_arrow" and b.dirty)
+	ok.call("and they can fight like everybody", y.part("combat").foes(a, b) and y.part("combat").foes(b, a))
+	# whoever is still learning is left alone
 	y = yard()
 	a = y.add("Ann", "ship_wren", -1, far)
 	b = y.add("Ben", "ship_wren", -1, [far[0], far[1], far[2] - 600.0], false)
 	y.run(0.5)
 	y.run(3.0, func() -> void: _fire(y, a, 1))
-	ok.call("a ship whose pilot does not fight can't be hit", y.part("space").worn.is_empty() and y.part("combat").shots.next > 5)
+	ok.call("a ship whose pilot is in the tutorial can't be hit", y.part("space").worn.is_empty() and y.part("combat").shots.next > 5)
 	# both fly fast, one behind the other
 	y = yard()
 	a = y.add("Ann", "ship_heron", -1, far)

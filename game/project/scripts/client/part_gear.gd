@@ -5,6 +5,8 @@ extends ClientPart
 
 var view_: GearView ## for the player's own eyes; from outside the avatar shows it
 var gauge: Control
+var meters: GearMeters ## how much is left, over the middle of the bar
+var gauge_busy := false ## another part shows something in the place of the meters now
 var motor: AudioStreamPlayer
 var roar: AudioStreamPlayer
 var rush: AudioStreamPlayer
@@ -30,6 +32,8 @@ func setup() -> void:
 	gauge.size = Vector2(60, 56)
 	gauge.draw.connect(_draw)
 	c.ui.hud.add_child(gauge)
+	meters = GearMeters.new()
+	meters.setup(c)
 	motor = c.sfx.loop(c.sfx.make(0.5, func(t, r): return fposmod(t * 88.0, 1.0) * 0.5 - 0.25 + sin(t * TAU * 176.0) * 0.15 + r * 0.1, 0.5))
 	roar = c.sfx.loop(c.sfx.make(1.0, func(t, r): return r * (0.75 + 0.15 * sin(t * TAU * 31.0)) + sin(t * TAU * 62.0) * 0.2 + sin(t * TAU * 44.0) * 0.14, 0.22))
 	rush = c.sfx.loop(c.sfx.make(2.0, func(t, r): return r * (0.7 + 0.2 * sin(t * TAU)), 0.12))
@@ -53,12 +57,6 @@ func _draw() -> void:
 	var r := Rect2(4, 4, 52, 48)
 	gauge.draw_style_box(Kit.box(Color(0.31, 0.66, 1.0, 0.2) if on else Color(0.02, 0.035, 0.09, 0.55), 4, 0, Color(c.ui.edge, 0.5)), r)
 	Slot.paint(gauge, r, s)
-	if Gear.kind_of(s) == "jet" and c.player.heat > 0.02: # how hot it is, up the side
-		var h: float = c.player.heat
-		var col := Color("#ffb347").lerp(Color("#ff4b33"), smoothstep(0.5, 1.0, h))
-		if c.player.hot: col = Color("#ff4b33") if fposmod(c.now * 5.0, 1.0) < 0.6 else Color("#ffd27a")
-		gauge.draw_style_box(Kit.box(Color(0.02, 0.035, 0.09, 0.75), 3), Rect2(-11, 2, 8, 52))
-		gauge.draw_style_box(Kit.box(col, 2), Rect2(-9, 4 + 48 * (1.0 - h), 4, 48 * h))
 
 func _hum(a: AudioStreamPlayer, k: float, loud: float, pitch: float, dt: float) -> void:
 	a.volume_db = lerpf(a.volume_db, lerpf(-46.0, loud, sqrt(k)) if k > 0.01 else -80.0, 1.0 - exp(-14.0 * dt))
@@ -72,8 +70,10 @@ func step(dt: float) -> void:
 	if kind != was:
 		if kind != "" and c.playing(): c.ui.tip({"chute": "Press [key:Space] again while you fall to open your parachute.", "glider": "Jump off something high and press [key:Space] again to glide.", "jet": "Press [key:Space] again in the air for a kick and hold it to climb. Mind the heat."}[kind])
 		was = kind
+	if p.aloft != "" and p.aloft == kind and c.ui.tip_label.text.contains("[key:Space] again"): c.ui.tip_t = minf(c.ui.tip_t, 0.4) # they know it now
 	gauge.visible = kind != "" and p.veh == ""
 	if gauge.visible: gauge.queue_redraw()
+	meters.step(dt, gauge_busy)
 	# the player's own wing or flames, only without an avatar around them
 	var shows: bool = p.aloft in ["glider", "chute", "jet"] and p.third == 0 and p.veh == "" and not c.hide_ui
 	view_.hue = p.avatar.hue
@@ -120,10 +120,7 @@ func msg(kind: String, d: Variant) -> bool:
 
 func says(_t: Dictionary, it: Dictionary) -> String:
 	var p: Player = c.player
-	if p.aloft == "glider": return "Look down for speed, up for height   [key:Space] Fold" if p.open_t < 5.0 else ""
-	if p.aloft == "hook": return "[key:Space] Let go"
-	if p.aloft == "jet": return "Too hot, let it cool" if p.hot else ""
-	if p.falls and p.above > 24.0 and Gear.kind_of(p.worn()) == "" and p.falls_t < 6.0: return "[key:W] and look down to dive   [key:Shift] Slow   [key:Space] Flip"
 	if it.has("hook") and p.aloft == "": return ("[key:RMB] Pull yourself there" if fx.in_reach() else "")
+	# what one does in the air already: PadHints
 	if p.aloft != "" or p.ground or p.in_water or p.fly or p.vel.y > -5.0 or p.above < 7.0 or not Gear.ready(p.worn(), p.planet()): return ""
-	return {"chute": "[key:Space] Open your parachute", "glider": "[key:Space] Glide", "jet": "Hold [key:Space] Jetpack"}[Gear.kind_of(p.worn())]
+	return {"chute": "![key:Space] Open your parachute", "glider": "![key:Space] Glide", "jet": "![key:Space] Jetpack"}[Gear.kind_of(p.worn())]

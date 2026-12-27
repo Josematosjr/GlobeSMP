@@ -118,6 +118,14 @@ func _go(done: Callable) -> void:
 	p.cruise = false
 	p.vel = _fwd() * p.speed + Vector3.UP * slide.y + Basis(Vector3.UP, p.yaw).x * slide.x
 
+## Where F brings the ship down when it is this close: at the stop of the job first, whatever else is near, else on a landing pad.
+func place_to_land(reach: float) -> Dictionary:
+	for n in ["part_jobs", "part_garage"]:
+		var part = p.c.get_node_or_null(n)
+		var q: Dictionary = part.landing(p, reach) if part else {}
+		if not q.is_empty(): return q
+	return {}
+
 ## F while flying.
 func land() -> void:
 	if mode != FLY: return
@@ -135,8 +143,7 @@ func land() -> void:
 	for s in p.c.ents.ships.values(): if s.b == p.view.body and s.id != p.veh: taken.append([s.pos[0], s.pos[2], Ships.radius(s.item)])
 	for q in p.c.ents.people.values(): if q.b == p.view.body and q.veh == "": taken.append([q.pos[0], q.pos[2], 1.5])
 	var garage: ClientPart = p.c.get_node_or_null("part_garage")
-	var pad: Dictionary = garage.landing(p, PAD_REACH) if garage else {}
-	if pad.is_empty() and p.c.get_node_or_null("part_jobs"): pad = p.c.get_node_or_null("part_jobs").landing(p, PAD_REACH) # beside the passenger
+	var pad := place_to_land(PAD_REACH)
 	if height > 170.0 and pl.kind != "belt" and pad.is_empty(): # with a pad it is known where to go, also over a deep valley
 		p.c.ui.tip("Fly lower to land.")
 		return
