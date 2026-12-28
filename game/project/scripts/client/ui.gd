@@ -348,6 +348,10 @@ func step(dt: float) -> void:
 	pad_list.aim(a if game == null or game.bag() else "", "" if now_ else h)
 	flight.text = _flight(p)
 	pad_list.step(dt)
+	var up := -maxf(96.0, pad_list.height(0) + 16.0) if name_ != "chat" else -96.0 # what is said stands above the hints
+	if absf(chat_box.offset_bottom - up) > 0.5:
+		chat_box.offset_bottom = up
+		chat_box.offset_top = up
 	_purse(dt)
 	var v: View = c.view
 	if game and game.place(): _info(game.place())
