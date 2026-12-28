@@ -107,7 +107,7 @@ func use(t: Dictionary, it: Dictionary) -> bool:
 
 func says(t: Dictionary, it: Dictionary) -> String:
 	if it.get("instrument", false) and not (t.has("id") and Data.blocks[t.id].has("use")):
-		return "Hold [key:RMB] Play" if mine_ < 0 else "Look up or down for other notes" + ("" if song == "" else ". You play along with %s" % Tunes.tune(song).name)
+		return "[key:RMB] Hold to play" if mine_ < 0 else "[key:Mouse] Up or down: other notes" + ("" if song == "" else "   Along with %s" % Tunes.tune(song).name)
 	if t.has("id"): return "[key:RMB] Play this record" if Data.base(t.id) == "record_player" and Tunes.record(it.get("id", "")) != "" else ""
 	return "[key:RMB] Choose a station" if it.get("id", "") == "radio" else ""
 
@@ -351,7 +351,7 @@ func _line(item: String, t: Dictionary, f: Callable) -> Control:
 	return Kit.row([Kit.icon(Tex.icon(item), 32), Kit.grow(Kit.col([Kit.label(t.name, 15), Kit.label("By " + t.by, 12, Kit.DIM)], 0)), Kit.button("Play", f, true)], 10)
 
 # ------------------------------------------------------------------ the collection, in the journal
-func pages() -> Array: return [["records", "Music", _page]] ## records, and below them the songs of old stones (part_songs.gd)
+func pages() -> Array: return [["records", "Music", _page, found.size(), Tunes.ids().size()]] ## records, and below them the songs of old stones (part_songs.gd)
 
 func _page() -> Control:
 	var v := Kit.col([], 10)
@@ -369,4 +369,4 @@ func _page() -> Control:
 		v.add_child(r)
 	v.add_child(Kit.label("Records lie in old chests and are sold in taverns. Three can be made at a crafting table. Spare ones are good to swap.", 13, Kit.DIM, true))
 	if c.part("songs"): c.part("songs").page(v)
-	return Kit.scroll(v, 960, 500)
+	return Kit.scroll(v, 0, 0)

@@ -1,0 +1,86 @@
+# Ann makes things, puts things back in creative mode and sends Ben money. Run by tools/test_menus.sh.
+cmd tutorial skip
+cmd gamemode creative
+until c.creative()
+cmd give Ann iron_ingot 40
+cmd give Ann oak_planks 9
+until str(c.inv).contains('oak_planks')
+gd ui.open('bag')
+wait 0.3
+gd p.set_meta('at', slot_of('iron_ingot'))
+gd ui.slot_click(p.get_meta('at'), false, false)
+wait 0.1
+check the place to put things back shows :: ui.bag.back_.visible
+gd ui.carry.set('count', 15)
+gd ui.bag.put_back()
+wait 0.4
+check a part of it is gone, and nothing lies on the ground :: c.inv[p.get_meta('at')][1] == 25 and ui.carry.is_empty() :: [c.inv.slice(0, 5)]
+gd ui.slot_click(p.get_meta('at'), false, true)
+wait 0.4
+check with shift all of it goes back :: c.inv[p.get_meta('at')] == null :: [c.inv.slice(0, 5)]
+act put_back [slot_of('oak_planks'), -3]
+act put_back [slot_of('oak_planks'), 0]
+act put_back [500, 1]
+wait 0.3
+check strange numbers change nothing :: str(c.inv).contains('"oak_planks", 9') :: [c.inv.slice(0, 5)]
+gd ui.bag._mode('make')
+wait 0.4
+check in creative mode the recipes are one click away :: ui.bag.making and not ui.bag.takes_back()
+gd ui.bag._mode('all')
+wait 0.2
+cmd give Ann taxi_cab 1
+until slot_of('taxi_cab') >= 0
+act put_back [slot_of('taxi_cab'), 1]
+wait 0.4
+check what is only lent can't be made to disappear :: slot_of('taxi_cab') >= 0
+gd ui.close()
+cmd gamemode survival
+until not c.creative()
+act put_back [slot_of('oak_planks'), 9]
+wait 0.4
+check without creative mode nothing can be put away :: str(c.inv).contains('"oak_planks", 9') :: [c.inv.slice(0, 5)]
+gd ui.open('bag')
+wait 0.3
+gd ui.bag._press('stick')
+wait 0.1
+push Make
+wait 0.5
+check a stick is made with one press :: str(c.inv).contains('stick') :: [c.inv.slice(0, 4)]
+gd ui.close()
+# money
+until c.ents.people.size() == 1 and c.ents.people.values()[0].has('card')
+gd p.set_meta('ben', c.ents.people.values()[0].card.id)
+gd p.set_meta('had', int(c.stats.credits))
+gd c.part('plate').show_of(p.get_meta('ben'))
+until c.part('plate').who.has('facts')
+wait 0.2
+check the list opens with the profile of Ben :: ui.name_ == 'players' and c.part('plate').who.name == 'Ben'
+push Send money
+wait 0.1
+push +10
+wait 0.1
+push +1
+wait 0.1
+push Send ◎ 11 to Ben
+wait 0.4
+check it asks once more before anything is sent :: int(c.stats.credits) == p.get_meta('had')
+push Yes, send ◎ 11 to Ben
+wait 0.6
+check then it is sent :: int(c.stats.credits) == p.get_meta('had') - 11 and money_says().get('ok', false) :: [c.stats.credits, money_says()]
+act send_money [p.get_meta('ben'), 5000000]
+act send_money [p.get_meta('ben'), -20]
+act send_money [p.get_meta('ben'), 2.5]
+act send_money [c.my_id, 5]
+act send_money ['nobody', 5]
+wait 0.6
+check what can't be sent stays :: int(c.stats.credits) == p.get_meta('had') - 11 and not money_says().get('ok', false) :: [c.stats.credits, money_says()]
+act friend [p.get_meta('ben'), true]
+until c.friends.size() == 1 and c.friends[0][2] == 'friend'
+until c.ents.people.is_empty()
+gd ui.open('players')
+wait 0.4
+check a friend who left is still in the list :: texts().contains('Ben') and texts().contains('Not here now') :: [texts()]
+act send_money [p.get_meta('ben'), 5]
+wait 0.6
+check and can be sent money :: int(c.stats.credits) == p.get_meta('had') - 16 and money_says().get('ok', false) :: [c.stats.credits, money_says()]
+gd ui.close()

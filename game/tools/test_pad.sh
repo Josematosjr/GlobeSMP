@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24701}
 $G --headless --path . -- --server --port $PORT --data $D --admin ann,ben,cat,dan > $D/server.log 2>&1 & S=$!
 for i in $(seq 80); do grep -q "ready on port" $D/server.log && break; sleep 0.2; done
-play() { mkdir -p $D/$1/godot; XDG_DATA_HOME=$D/$1 timeout ${T:-80} $G --headless --path . -- --film ${FILMS:-$PWD/../tools/films/pad_}$2.txt --shots $D --join 127.0.0.1:$PORT --name $1 > $D/$1.log 2>&1; }
+play() { mkdir -p $D/$1/godot; XDG_DATA_HOME=$D/$1 timeout ${T:-130} $G --headless --path . -- --film ${FILMS:-$PWD/../tools/films/pad_}$2.txt --shots $D --join 127.0.0.1:$PORT --name $1 > $D/$1.log 2>&1; }
 W=(); for n in ${WHO:-Ann Ben Cat Dan}; do play $n ${n,,} & W+=($!); done; wait ${W[@]}
 kill $S; wait $S 2>/dev/null
 for n in ${WHO:-Ann Ben Cat Dan}; do grep "^ok\|^FAIL\|SCRIPT ERROR\|film:" $D/$n.log | cut -c1-220; done

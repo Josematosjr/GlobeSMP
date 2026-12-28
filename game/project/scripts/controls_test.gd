@@ -89,6 +89,10 @@ static func _no_keys(ok: Callable) -> void:
 	ok.call("and nothing when no button does it", Keys.width("F11", 20.0) == 0.0)
 	ok.call("the list in a vehicle knows sticks and buttons", PadHints.pictures("W S") != [] and PadHints.pictures("W S").all(func(b): return b.begins_with("pad:")), str(PadHints.pictures("W S")))
 	Controls.at = "foot"
+	ok.call("hints in the corner: buttons and words", str(PadHints.offers("[key:RMB] Hold to eat   3 left")) == str([[["pad:lt"], "Hold to eat"], [[], "3 left"]]), str(PadHints.offers("[key:RMB] Hold to eat   3 left")))
+	ok.call("also when the button stands inside the words", str(PadHints.offers("Hold [key:F] to open")) == str([[["pad:x"], "Hold to open"]]), str(PadHints.offers("Hold [key:F] to open")))
+	var long: Array = Data.blocks.filter(func(b): return str(b.get("hint", "")).length() > 24).map(func(b): return b.hint)
+	ok.call("what a block says when one looks at it is short", long.is_empty(), str(long))
 	ok.call("what a controller can't do isn't offered", Controls.words("[key:F] Talk   [key:F11] Whole screen") == "[pad:x] Talk", Controls.words("[key:F] Talk   [key:F11] Whole screen"))
 	Controls.at = "menu"
 	ok.call("a thing in the inventory tells the button for the hand", Controls.words("[key:RMB] throws it.", "foot") == "[pad:lt] throws it." and Controls.words("Press [key:RMB@foot].") == "Press [pad:lt].")

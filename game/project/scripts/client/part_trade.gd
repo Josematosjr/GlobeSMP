@@ -14,7 +14,7 @@ func msg(kind: String, d: Variant) -> bool:
 	match kind:
 		"shop":
 			stand = Trade.Stand.from(d)
-			show_shop()
+			if stand.only() == "" or c.state != "play" or not service(stand, stand.only()): show_shop()
 		"shop_news":
 			stand = Trade.Stand.from(d)
 			if _open(): view.news(stand)
@@ -63,5 +63,13 @@ func _input(e: InputEvent) -> void:
 	if not (_open() or _sits()) or not e is InputEventKey or not e.pressed or e.echo: return
 	if (e.physical_keycode if e.physical_keycode else e.keycode) not in [KEY_ESCAPE, KEY_E]: return
 	get_viewport().set_input_as_handled()
-	if _sits(): show_shop()
-	else: close()
+	if not _sits(): close()
+	elif stand and stand.only() == "": show_shop()
+	else: _up()
+
+## Out of the barber's chair.
+func _up() -> void:
+	c.show_menu(null)
+	chair = null
+	close()
+	c.part("home")._stand()

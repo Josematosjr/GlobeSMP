@@ -94,6 +94,7 @@ func build() -> void: # Ann
 	await give("iron_axe")
 	var had := count("oak_log")
 	Net.act("break", [-3, Y + 1, Z])
+	if logs > 40: await _thick()
 	ok("cutting the lowest log fells the whole tree, all of it into the bag", await wait(func(): return number("oak_log") == 0 and count("oak_log") == had + logs, 3), "%d of %d logs" % [count("oak_log") - had, logs])
 	var many := number("oak_leaves")
 	await rest(3.0)
@@ -142,6 +143,12 @@ func build() -> void: # Ann
 	Net.act("drop", [slot_of("oak_log"), 1])
 	await rest(3.0)
 
+## Now and then a big oak grows: its trunk is two blocks thick, and it falls when all of them are cut.
+func _thick() -> void:
+	for x in range(-5, 0): for z in range(Z - 2, Z + 3): if is_(x, Y + 1, z, "oak_log"):
+		Net.act("break", [x, Y + 1, z])
+		await rest(1.0)
+
 func late() -> void: # Ben
 	await go(0.5, Y + 1, Z + 3.5)
 	var gift := "diamond" if Data.items.has("diamond") else "iron_ingot"
@@ -165,6 +172,7 @@ func after() -> void: # Ann again, after the server was killed
 	var logs := number("oak_log")
 	Net.act("break", [-3, Y + 1, Z])
 	await rest(1.0)
+	await _thick()
 	ok("a tree grown from a sapling still falls whole after a restart", logs > 4 and number("oak_log") == 2, "%d logs before, %d now" % [logs, number("oak_log")])
 	await rest(16.0)
 	ok("its leaves are gone too", number("oak_leaves") == 0, str(number("oak_leaves")))

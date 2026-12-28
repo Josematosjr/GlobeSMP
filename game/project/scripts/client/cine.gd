@@ -217,9 +217,10 @@ func step(dt: float) -> void:
 	c.ents.visible = mode != "story" and (mode != "intro" or t > HIT)
 	var games = c.part("games") # a group game is not the moment to look at a new place: camera and title wait until it is over
 	var plays: bool = games != null and games.view != null
+	var open: bool = c.ui.name_ != "" or c.menu != null # nor is a screen over the game
 	if plays and mode == "discover": _end_shot()
 	if mode == "intro": _intro(dt)
-	elif mode == "" and not plays and not queue.is_empty() and title_t < 0 and c.state == "play" and c.ui.name_ == "" and (c.player.veh != "" or (c.player.ground and c.player.vel.length() < 8)):
+	elif mode == "" and not plays and not queue.is_empty() and title_t < 0 and c.state == "play" and not open and (c.player.veh != "" or (c.player.ground and c.player.vel.length() < 8)):
 		mode = "discover"
 		t = 0.0
 		shot = queue.pop_front()
@@ -227,13 +228,13 @@ func step(dt: float) -> void:
 	if mode == "discover":
 		if t > (5.5 if shot.kind != "biome" else 4.6): _end_shot()
 	# title card
-	if title_t < 0 and not plays and not titles.is_empty() and not busy() and c.state == "play" and c.ui.name_ == "":
+	if title_t < 0 and not plays and not titles.is_empty() and not busy() and c.state == "play" and not open:
 		var d: Dictionary = titles.pop_front()
 		title_t = 0.0
 		big.text = d.title
 		small.text = d.text
 		c.sfx.play("chime", -8)
-	big.visible = c.ui.name_ == ""
+	big.visible = not open
 	small.visible = big.visible
 	if title_t >= 0:
 		if big.visible: title_t += dt

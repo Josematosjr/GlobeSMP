@@ -41,7 +41,8 @@ var mouse_is_free := true
 var address := ""
 var own_server := false
 var retry := 0
-var opt := {"view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "music": 0.8, "others": true, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
+var station: StationClient
+var opt := {"guided": false, "view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "music": 0.8, "others": true, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
 	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true, "pad_list": true, "padded": false} ## see Quality and Tuner
@@ -88,7 +89,8 @@ func _ready() -> void:
 		split = Split.new()
 		add_child(split)
 		split.setup(self)
-	add_child(StationClient.new()) # landing pads, hangar and transit gates
+	station = StationClient.new()
+	add_child(station) # landing pads, hangar and transit gates
 	Net.message.connect(_msg)
 	Net.states.connect(func(d): view.time = lerpf(view.time, d[0], 0.05) if absf(view.time - d[0]) < 2 else d[0]; ents.states(d))
 	Net.blocks.connect(func(b, d): _blocks(b, d))
@@ -341,6 +343,7 @@ func _reset() -> void:
 	inv = []
 	stats = {}
 	friends = []
+	ui._owns = -1
 	mates = {}
 	looted = {}
 	home = {}
@@ -407,6 +410,10 @@ func _forget_land() -> void:
 	for id in view.cores: view.cores[id].clear_render()
 	view.cores.clear()
 
+func _into_room(d: Dictionary, yaw: float) -> void: ## of a ship, on foot or into a seat
+	player.walk_in(Vector3(d.deck[0], d.deck[1], d.deck[2]), yaw)
+	if int(d.get("seat", -1)) >= 0: player.take_seat(int(d.seat))
+
 func _msg(k: String, d: Variant) -> void:
 	match k:
 		"lights": view.more_lights(d)
@@ -428,7 +435,7 @@ func _msg(k: String, d: Variant) -> void:
 				if b.has("id"):
 					boarded = now
 					player.board(b.id, b.pilot, b.air)
-					if b.has("deck"): player.walk_in(Vector3(b.deck[0], b.deck[1], b.deck[2]), d.yaw)
+					if b.has("deck"): _into_room(b, d.yaw)
 				elif b.has("why"): ui.tip(b.why)
 				show_menu(null)
 				state = "play"
@@ -501,7 +508,7 @@ func _msg(k: String, d: Variant) -> void:
 		"aboard":
 			boarded = now
 			player.board(d.id, d.pilot, d.get("air", false))
-			if d.has("deck"): player.walk_in(Vector3(d.deck[0], d.deck[1], d.deck[2]), d.yaw)
+			if d.has("deck"): _into_room(d, d.yaw)
 			elif d.has("sit"): player.sit_down()
 		"nation":
 			if d[1] == null: nations.erase(d[0])
@@ -614,7 +621,7 @@ func holder(o: String) -> Dictionary: return nations.get(o.substr(2), {}) if o.b
 func land_name(p: Array) -> String:
 	if view.body < 0: return ""
 	var pl: Dictionary = Data.planets[view.body]
-	if pl.kind == "station": return "Neutral ground"
+	if pl.kind == "station": return Guide.district(p)
 	if pl.kind == "belt": return pl.rarity
 	var o := land.owner(view.body, int(floor(p[0])), int(floor(p[2])))
 	if o != "": return Access.label(o, holder(o))

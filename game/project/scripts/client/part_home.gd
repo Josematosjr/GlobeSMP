@@ -120,6 +120,7 @@ func _sit(d: Array) -> void:
 	var turn: float = (b.get("turn", 0) + (b.seat[i][3] if b.seat[i].size() > 3 else 0)) * PI / 2
 	var pose: int = Avatar.POSES.get(b.get("pose", ""), Avatar.SIT)
 	seat = {"b": d[0], "x": d[1] + o.x, "y": d[2] + o.y - 0.47, "z": d[3] + o.z, "yaw": wrapf(turn + PI, -PI, PI), "back": c.player.pos(), "cell": Vector3i(d[1], d[2], d[3]), "of": b.get("of", b.id), "sway": b.get("live", "") == "sway", "pose": pose}
+	if d.size() > 6: seat.merge({"x": d[6], "y": d[7] - 0.47, "z": d[8], "yaw": d[9], "of": Data.base(maxi(0, c.view.here().get_block(d[1], d[2], d[3])))}, true) # no block, see seat_at() of the server
 	c.player.sit = {"yaw": seat.yaw, "pose": pose}
 	c.player.yaw = seat.yaw
 	if pose in [Avatar.LIE, Avatar.FLOP, Avatar.RECLINE]: c.player.pitch = maxf(c.player.pitch, 0.45) # up, not at the own feet

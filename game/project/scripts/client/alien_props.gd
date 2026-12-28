@@ -7,6 +7,7 @@ const D := 0.031
 ## where it is held: "hand" (right fist), "both" (one in each fist), "chest" or "feet"; then place and turn there
 const HOLD := {
 	"tablet": ["hand", Vector3(-0.05, -0.02, -0.1), Vector3(-0.75, 0, 0)], "box": ["chest", Vector3(0, 0.12, -0.46), Vector3.ZERO], "broom": ["hand", Vector3(0, 0, 0), Vector3(-0.75, 0, 0)], "bag": ["hand", Vector3(0, -0.02, 0), Vector3.ZERO],
+	"tray": ["hand", Vector3(0, 0.0, -0.1), Vector3(-1.97, 0, 0)], "ladle": ["hand", Vector3(0, -0.02, 0), Vector3(-1.2, 0, 0)],
 	"cup": ["hand", Vector3(0, -0.03, -0.05), Vector3(-1.5, 0, 0)], "bread": ["hand", Vector3(0, -0.06, -0.03), Vector3(-1.3, 0, 0)], "gem": ["hand", Vector3(0, -0.09, -0.02), Vector3(-1.4, 0, 0)], "can": ["hand", Vector3(0, -0.03, 0), Vector3(-1.4, 0, 0)],
 	"blaster": ["hand", Vector3(0, -0.1, -0.03), Vector3.ZERO], "torch": ["hand", Vector3(0, -0.02, 0), Vector3(-1.2, 0, 0)], "hammer": ["hand", Vector3(0, -0.01, 0), Vector3(-1.3, 0, 0)], "sticks": ["both", Vector3(0, -0.02, 0), Vector3(-2.6, 0, 0)], "sticks_wood": ["both", Vector3(0, -0.02, 0), Vector3(-2.3, 0, 0)],
 	"mic": ["hand", Vector3(0, -0.02, 0), Vector3(-1.0, 0, 0)], "lute": ["chest", Vector3(0.02, -0.12, -0.27), Vector3(0, 0, 0.42)], "step": ["feet", Vector3(0, -0.155, 0), Vector3.ZERO], "drums": ["feet", Vector3.ZERO, Vector3.ZERO], "keys": ["chest", Vector3(0, -0.3, -0.62), Vector3.ZERO],
@@ -38,6 +39,16 @@ static func _shape(s: Shaper, id: String) -> void:
 			_b(s, _c("#3d4260"), 0, 0, 0, 11, 1.2, 8)
 			_b(s, _c("#5ce1ff", 0.9), 0, 0.7, 0, 9.6, 0.4, 6.6)
 			for i in 3: _b(s, _c("#eafcff", 0.9), -1.5 + i * 0.6, 1.0, -1.8 + i * 1.7, 5.0 - i * 1.2, 0.3, 0.7)
+		"tray":
+			_b(s, _c("#c9ced8"), 0, 0, 0, 15, 0.8, 11)
+			_b(s, _c("#e8ebf1"), 0, 0.7, -5.3, 15, 1.2, 0.8)
+			_b(s, _c("#e8ebf1"), 0, 0.7, 5.3, 15, 1.2, 0.8)
+			_b(s, _c("#e8ebf1"), -7.3, 0.7, 0, 0.8, 1.2, 11)
+			_b(s, _c("#e8ebf1"), 7.3, 0.7, 0, 0.8, 1.2, 11)
+		"ladle":
+			_b(s, _c("#7a4f2e"), 0, 2, 0, 1.3, 12, 1.3)
+			_b(s, _c("#c9ced8"), 0, -8, 0, 1.0, 10, 1.0)
+			_b(s, _c("#c9ced8"), 0, -13.5, 0.6, 4.0, 2.6, 4.0)
 		"box":
 			_b(s, _c("#c98d54"), 0, 0, 0, 16, 11, 12)
 			_b(s, _c("#e9bd7e"), 0, 0.2, 0, 3, 11.4, 12.4)

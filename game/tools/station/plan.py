@@ -16,6 +16,8 @@ DECK_HALF = 8.5      # degrees either side of north taken by the observation dec
 NO_PAD = {(0, 0), (11, 1)}  # (pier, place): the deck's windows are there
 HANGAR_FLOOR = 67
 ATRIUM_FLOOR = 150
+DOOR_HALF = 6.0      # nothing stands this far to either side of the way in from a pier
+STAGE = 300.0        # the stage on the promenade, halfway between docks J and K
 BLACK_FLOOR = 90     # the black market, see black.py
 
 # block name in the game for every number the builder uses

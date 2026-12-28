@@ -34,7 +34,9 @@ func board(id: String, is_pilot: bool, air := false) -> void:
 		on_foot = third
 		c.cine.queue.clear() # no discovery shots while at the controls
 		if c.cine.mode == "discover": c.cine.input()
-	if veh != id: on_deck = false
+	if veh != id:
+		on_deck = false
+		bench = -1
 	veh = id
 	pilot = is_pilot
 	fly = false
@@ -58,6 +60,7 @@ func board(id: String, is_pilot: bool, air := false) -> void:
 
 func leave() -> void:
 	on_deck = false
+	bench = -1
 	if veh != "":
 		yaw = atan2(view.cam.basis.z.x, view.cam.basis.z.z)
 		third = on_foot
@@ -81,6 +84,7 @@ func exit_vehicle() -> void:
 	if not pilot:
 		Net.act("exit", [])
 		return
+	if flight.guest: return c.part("ride").stop()
 	if veh_info().get("kind", "") == "ship":
 		if flight.mode == Flight.FLY: flight.land()
 		elif flight.mode == Flight.GROUND: step_out()
@@ -114,6 +118,7 @@ func _exit(at: Array) -> void: Net.act("deck" if on_deck else "exit", (['out'] i
 ## Up from the seat, or in through the door.
 func walk_in(at: Vector3, yaw_: float) -> void:
 	on_deck = true
+	bench = -1
 	deck = at
 	head = Vector2(yaw_, 0.0)
 	vel_deck = Vector3.ZERO
@@ -125,15 +130,41 @@ func walk_in(at: Vector3, yaw_: float) -> void:
 func sit_down() -> void:
 	if not on_deck: return
 	on_deck = false
+	bench = -1
 	third = 0
 	since = 0.0
 	chase.reset()
 	send()
 
+## Into a seat of the room, and up again.
+func take_seat(i: int) -> void:
+	var at: Array = Deck.seats(c.ents.ships[veh].item)[i]
+	bench = i
+	deck = at[0]
+	head = Vector2(at[1], 0.0)
+	vel_deck = Vector3.ZERO
+	rested = 0.0
+	send()
+func get_up() -> void:
+	if bench < 0: return
+	var to: Vector3 = Deck.seats(c.ents.ships[veh].item)[bench][2]
+	Net.act("deck", ["stand"])
+	_lift = deck.y + Deck.SITS - to.y - Deck.EYE
+	bench = -1
+	deck = to
+	third = 0
+	send()
+
 const PACE := 3.1
+var rested := 0.0 ## seconds in the seat: the keys that led here don't lift them up again
 var _lift := 0.0 ## a step the eyes still have to climb
 var _tread := 0.0
 func _walk_deck(dt: float) -> void:
+	if bench >= 0:
+		rested += dt
+		_lift = lerpf(_lift, 0.0, 1.0 - exp(-11.0 * dt))
+		if rested > 0.35 and c.playing() and [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SPACE].any(func(k): return Controls.down(k) > 0.3): get_up()
+		return
 	var item: String = c.ents.ships[veh].item
 	var key := func(k: Key) -> float: return Controls.down(k) if c.playing() else 0.0
 	var way := Vector2(key.call(KEY_D) - key.call(KEY_A), key.call(KEY_S) - key.call(KEY_W)).limit_length(1.0)
@@ -159,8 +190,8 @@ func _walk_deck(dt: float) -> void:
 func _deck_camera() -> Transform3D:
 	var b := Basis(q)
 	var look := Basis(Vector3.UP, head.x) * Basis(Vector3.RIGHT, head.y)
-	var e := deck + Vector3(0, Deck.EYE + _lift, 0)
-	if c.opt.bob:
+	var e := deck + Vector3(0, (Deck.EYE if bench < 0 else Deck.SITS) + _lift, 0)
+	if c.opt.bob and bench < 0:
 		var a := bob * 1.75
 		e += look.x * sin(a) * 0.022 * _amp + Vector3.UP * (0.5 - absf(cos(a))) * 0.03 * _amp
 	return Transform3D(b * look, l + b * e)
@@ -440,10 +471,11 @@ func _boat(v: Dictionary, dt: float) -> void:
 
 ## Mouse movement at the controls. Always used up here: with the right button held it looks around, otherwise it turns the ship.
 func _drive_mouse(rel: Vector2, k: float) -> bool:
-	if on_deck:
+	if on_deck and third == 0:
 		head = Vector2(wrapf(head.x - rel.x * k, -PI, PI), clampf(head.y - rel.y * k * c.opt.invert, -1.5, 1.5))
+		if bench >= 0: head.x = wrapf(_bench_yaw() + clampf(angle_difference(_bench_yaw(), head.x), -2.0, 2.0), -PI, PI)
 		return true
-	if Controls.pad or chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on: chase.drag(rel, k)
+	if on_deck or Controls.pad or chase.dragging() or not pilot or veh_info().kind != "ship" or flight.auto.on or flight.guest: chase.drag(rel, k)
 	elif flight.mode == Flight.FLY: flight.stick = (flight.stick + Vector2(rel.x, -rel.y * c.opt.invert) * k * float(c.opt.ship_sens) * (2.5 if view.body < 0 else 1.7)).limit_length(1.0)
 	return true
 
@@ -454,11 +486,11 @@ func _drive_key(k: Key) -> void:
 		KEY_V, KEY_F5:
 			third = (third + 1) % 2
 			chase.reset()
-		KEY_R: if pilot and flight.mode == Flight.FLY: flight.auto.press()
+		KEY_R: if pilot and not flight.guest and flight.mode == Flight.FLY: flight.auto.press()
 
 ## Where the camera is and how it is turned while in a vehicle.
 func _drive_camera() -> Transform3D:
-	if on_deck: return _deck_camera()
+	if on_deck and third == 0: return _deck_camera()
 	var dt := minf(get_process_delta_time(), 0.1)
 	var s := Ships.spec(c.ents.ships[veh].item) if c.ents.ships.has(veh) else Ships.SPEC.ship_wren
 	var ship: bool = veh_info().get("kind", "ship") == "ship"

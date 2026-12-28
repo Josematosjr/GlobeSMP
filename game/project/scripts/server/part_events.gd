@@ -312,7 +312,7 @@ func _page(p: Dictionary, id: String, o: Dictionary, k: Dictionary, part: Dictio
 		s.give(p, t.gift[0], int(t.gift[1]))
 		s.did(p, "story", t.id)
 		s.did(p, "event", o.e.id)
-		_say(p, id + ":all", "The whole story: " + t.title, "It is in your journal now. What they left behind is yours: %d x %s, %d credits." % [t.gift[1], Data.item_name(t.gift[0]), o.e.pay[0]], 11, "check", true)
+		_say(p, id + ":all", "The whole story: " + t.title, "It is under Quests, Discoveries now. What they left behind is yours: %d x %s, %d credits." % [t.gift[1], Data.item_name(t.gift[0]), o.e.pay[0]], 11, "check", true)
 	if not all: return _track(p, id)
 	s.part("news").track(p, "event", {})
 	o.who.erase(p.id)

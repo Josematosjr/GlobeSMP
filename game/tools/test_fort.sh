@@ -2,7 +2,7 @@
 # Fortresses: a nation raises its banner, another one challenges it, both fight over a copy. Then the server dies in the
 # middle of a drill: the real land, everybody's things and the save must be as they were.
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24623}
-serve() { $G --headless --path . -- --server --port $PORT --data $D/save --quick > $D/server-$1.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server-$1.log && break; sleep 0.2; done; }
+serve() { $G --headless --path . -- --server --games-anywhere --port $PORT --data $D/save --quick > $D/server-$1.log 2>&1 & S=$!; for i in $(seq 80); do grep -q "ready on port" $D/server-$1.log && break; sleep 0.2; done; }
 bot() { timeout 220 $G --headless --path . -- --forttest --who $1 --part $2 --port $PORT > $D/$2-$1.log 2>&1; }
 timeout 100 $G --headless --path . -- --selftest fort > $D/rules.log 2>&1
 serve 1

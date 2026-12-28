@@ -40,17 +40,28 @@ func act(p: Dictionary, a: Array) -> void: # id, wanted
 		if list(p).size() >= 200: return
 		var first: bool = p.id < other
 		all[k] = {"a": p.id if first else other, "b": other if first else p.id, "names": [p.name, q.name] if first else [q.name, p.name], "ok": false, "from": p.id}
-		s.send(q, "tip", "%s wants to be friends. Press [key:Tab] to answer." % p.name)
+		_ask(q, p.id, p.name)
 		s.tell(p, "You asked %s to be friends." % q.name)
 	elif not f.ok and f.from != p.id:
 		f.ok = true
-		if s.by_id.has(other): s.send(s.by_id[other], "tip", "%s is now your friend. The map shows where they are." % p.name)
-		s.send(p, "tip", "You and %s are now friends. The map shows where they are." % (f.names[1] if f.a == p.id else f.names[0]))
+		if s.by_id.has(other): _now(s.by_id[other], p.id, p.name)
+		_now(p, other, f.names[1] if f.a == p.id else f.names[0])
 	else: return
 	changes += 1
+	if not f.is_empty(): for id in [f.a, f.b]: if s.by_id.has(id): s.part("news").drop(s.by_id[id], "friend:" + (other if id == p.id else p.id)) # answered elsewhere, or taken back
 	s.mark("friend", k)
 	push(p.id)
 	push(other)
+
+const TONE := "#73f2b3"
+func _ask(q: Dictionary, id: String, name_: String) -> void:
+	s.part("news").alert(q, {"id": "friend:" + id, "title": "Friend request", "text": "%s wants to be friends." % name_, "icon": "people", "color": TONE, "seconds": 20, "keep": 900, "answers": ["Accept", "Later", "Refuse"], "from": "news", "player": id})
+func _now(q: Dictionary, id: String, name_: String) -> void:
+	s.part("news").alert(q, {"id": "friends:" + id, "title": "You are friends now", "text": "%s has a sign in your world and on the map, wherever they are." % name_, "icon": "people", "color": TONE, "seconds": 7, "player": id})
+
+## Somebody joins: what they haven't answered yet. A long list stays on the players' screen.
+func remind(p: Dictionary) -> void:
+	for f in list(p).filter(func(q): return q[2] == "wants").slice(0, 3): _ask(p, f[0], f[1])
 
 ## Once a second: where friends and nation members are, on any planet.
 func tell_places() -> void:

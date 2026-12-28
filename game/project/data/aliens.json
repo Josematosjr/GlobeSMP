@@ -607,7 +607,7 @@
    "spot": [
     "stage",
     "promenade",
-    315,
+    300,
     173.6,
     "sing"
    ],
@@ -1019,6 +1019,11 @@
    "How much?",
    "Oh, pretty.",
    "Is this fresh?"
+  ],
+  "barber:sell": [
+   "Next, please!",
+   "Sit still.",
+   "Just a little off the top."
   ],
   "sell": [
    "Fresh today!",

@@ -341,7 +341,7 @@ func _icons() -> void:
 	var list := [] # [place, size, page, stage]
 	for s in stalls(): list.append([polar(s[0], s[1] + (4.2 if s[2] == 0 else -4.2), 112.6), 1.3, [0, 2, 1, 3][int(s[3]) % 4], 0.0])
 	for s in Station.data().shops: list.append([Vector3(s.x - sin(s.yaw) * 4.6, 113.6, s.z - cos(s.yaw) * 4.6), 1.5, 4 if s.kind == "clothes" else 7, 0.0])
-	list.append([polar(315, 175.0, 112.4), 4.6, 5, 1.0])
+	list.append([polar(300, 175.0, 112.4), 4.6, 5, 1.0])
 	for a in [90, 180, 270]: list.append([polar(a, 160.0, 114.4), 2.2, {90: 3, 180: 6, 270: 2}[a], 0.0])
 	var q := QuadMesh.new()
 	var mm := MultiMesh.new()

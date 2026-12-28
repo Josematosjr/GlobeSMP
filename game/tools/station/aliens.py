@@ -108,14 +108,14 @@ def places_by_hand(d):
         if 192 < a < 258 and b % 2 == 0:
             for s in (-1, 1): add("console", a, 168 + s * 1.2, 0.3 * s, 180 if s > 0 else 0, (168 + s * 1.8, 0.3 * s))
         if 105 < a < 165 and b % 2 == 0: add("plants", a, 159.5 + 2.25, 0, 180, (162.3, 0))
-        if 284 < a < 346 and b % 2 == 0 and abs(a - 315) > 6: add("plants", a, 159.5 + 2.25, 0, 180, (162.3, 0))
+        if 284 < a < 346 and b % 2 == 0 and abs(a - STAGE) > 6: add("plants", a, 159.5 + 2.25, 0, 180, (162.3, 0))
         if 12 < a < 78 and b % 3 == 1: add("plants", a, 168 + 2.25, 0, 180, (171, 0))
     for a in (199, 203, 217, 221, 229, 233, 247, 251):    # under the departure boards
         for v in (-5.6, 0.0): add("board", a, 168 + (4.0 if a % 4 > 1 else -4.0), v * 0.6, 90 if a in (199, 217, 229, 247) else 270)
     for v in (-14, -11, 11, 14): add("bench_work", 270, 159.3, v, 180, (160, v))
     for s in (-1, 1): add("scope", s * 4, 198.2, 0, 0, (197.3, 0))
-    for i in range(14): add("dance", 315, 170.2 - 1.5 * (i % 3), -7.2 + 14.4 * i / 13, 0)
-    for i, v in enumerate((-4.6, -1.0, 1.9, 5.0)): add("stage", 315, 173.6 if i != 2 else 174.4, v, 180, y=FLOOR + 1)
+    for i in range(14): add("dance", STAGE, 170.2 - 1.5 * (i % 3), -7.2 + 14.4 * i / 13, 0)
+    for i, v in enumerate((-4.6, -1.0, 1.9, 5.0)): add("stage", STAGE, 173.6 if i != 2 else 174.4, v, 180, y=FLOOR + 1)
     # guards at the arches, helpers at the information point, dockers in their gatehouses
     for a, r, v in ((0, 39.2, 4.7), (90, 39.2, -4.7), (180, 39.2, 4.7), (270, 39.2, -4.7), (0, 151, 4.3), (180, 151, -4.3)): add("guard", a, r, v, 180)
     add("info", 180, 24.5, 5.4, 180)

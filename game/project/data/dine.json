@@ -1,0 +1,56 @@
+{"about":"What the restaurants serve: name, which dish it looks like (blocks.meals.json), price, how much hunger it takes, a line about it. Rules: scripts/dine.gd.","menus":{
+"earth_table_ski_town":[
+ ["Fondue for one", "stew_pot", 17, 12, "Bread on a long fork. Whoever drops it sings."],
+ ["Melted horn", "lasagna", 15, 11, "Potatoes, onions, half a wheel of cheese."],
+ ["Cheese, but as a cake", "berry_cake", 12, 8, "The cook ran out of ideas and not out of cheese."]],
+"earth_table_riviera_town":[
+ ["Catch of the morning", "fish_platter", 19, 12, "With lemon and an opinion about the weather."],
+ ["Pizza from the stone", "pizza", 14, 10, "Thin, quick, a little burned at the edge."],
+ ["Lasagna of the house", "lasagna", 16, 11, "Seven layers. Nobody says what the sixth is."],
+ ["Little sandwiches", "sandwiches", 10, 7, "For people who only came for the view."]],
+"earth_table_mountain_village":[
+ ["Nine dumplings", "stew_pot", 16, 11, "Count them. Then feed one to the carp."],
+ ["River fish, steamed", "fish_platter", 18, 12, "Ginger, spring onion, patience."],
+ ["Rice cakes in syrup", "pancakes", 11, 8, "Sticky. Tea helps."],
+ ["Star tart", "star_tart", 13, 8, "The fruit is from Oruna. The tart is from here."]],
+"earth_table_last_chance":[
+ ["The Last Plate", "roast_dinner", 18, 13, "Everything that was left, on purpose."],
+ ["Truckers' stack", "pancakes", 12, 9, "Served all day. It is always morning somewhere."],
+ ["Diner sandwich", "sandwiches", 11, 8, "Cut in triangles, as the law wants it."],
+ ["Pie of the road", "berry_cake", 10, 7, "Berries from one of the other sides of the fence."]],
+"earth_table_qorimarka":[
+ ["Illari's big pot", "stew_pot", 15, 12, "Potatoes of four colours. She will ask if you want more."],
+ ["Sunday roast, any day", "roast_dinner", 18, 13, "Slow fire since before dawn."],
+ ["Corn bread and cheese", "sandwiches", 9, 7, "For the way, but nobody waits that long."],
+ ["Mountain berry cake", "berry_cake", 11, 8, "Grows above the clouds, tastes like it."]],
+"earth_table_boca_do_sol":[
+ ["Fish from the embers", "fish_platter", 17, 12, "Eaten with the hands. The sea is there for washing."],
+ ["Skewers and roots", "roast_dinner", 16, 12, "The smoke is part of the recipe."],
+ ["River stew", "stew_pot", 13, 10, "Coconut, lime and something from the river."],
+ ["Fried dough with honey", "pancakes", 9, 7, "The children know when it is ready."]],
+"oruna_table_amber_harbor":[
+ ["The Golden Net", "fish_platter", 18, 12, "What came in this morning."],
+ ["Harbour pot", "stew_pot", 15, 11, "Shells, sunbread, a long story."],
+ ["Smoked fish on sunbread", "sandwiches", 12, 8, "The sailors' breakfast, at any hour."],
+ ["Star fruit tart", "star_tart", 12, 8, "The fruit glows a little. That is normal."]],
+"oruna_table_first_landing":[
+ ["Settlers' roast", "roast_dinner", 19, 13, "The first good meal on this world, made again every day."],
+ ["Garden lasagna", "lasagna", 15, 11, "All of it grew within sight of your table."],
+ ["Glasshouse pizza", "pizza", 14, 10, "Sun tomatoes. They ripen in a day."],
+ ["First Tree tart", "star_tart", 12, 8, "Star fruit from the tree above you."]],
+"ashka_table_pillar_town":[
+ ["Ember steak", "roast_dinner", 20, 13, "Cooked on the ground. The ground is hot."],
+ ["Lava pot", "stew_pot", 17, 11, "Red, slow and louder than one expects."],
+ ["Flat bread off the rock", "pizza", 15, 10, "Thrown on, pulled off. Mind the fingers."],
+ ["Ash pancakes", "pancakes", 12, 8, "The ash is sugar. Mostly."]],
+"mirel_table_aurora_house":[
+ ["Fish under two skies", "fish_platter", 19, 12, "From below the ice, an hour ago."],
+ ["Warm kelp lasagna", "lasagna", 16, 11, "Green layers, white layers, silence."],
+ ["Hall stew", "stew_pot", 15, 11, "Hot enough to fog the ceiling."],
+ ["Frost berry cake", "berry_cake", 12, 8, "The berries stay cold even in the oven."]],
+"luna_table_tranquility_base":[
+ ["Earthrise dinner", "roast_dinner", 22, 13, "Everything on it came up from down there."],
+ ["Low gravity pancakes", "pancakes", 14, 9, "Very high. Please hold them down with the fork."],
+ ["Crater pizza", "pizza", 16, 10, "Deep in the middle, crust all around."],
+ ["Dome soup", "stew_pot", 15, 10, "Served with a lid. You will see why."]]
+}}

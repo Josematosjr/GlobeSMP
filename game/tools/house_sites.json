@@ -1,0 +1,356 @@
+[
+{
+"id": "earth_meridian_riviera_town",
+"world": "earth",
+"by": "earth_riviera_town",
+"r": 26
+},
+{
+"id": "earth_meridian_maple_court",
+"world": "earth",
+"by": "earth_maple_court",
+"r": 26
+},
+{
+"id": "earth_meridian_valle_florido",
+"world": "earth",
+"by": "earth_valle_florido",
+"r": 26
+},
+{
+"id": "earth_meridian_nine_mouths",
+"world": "earth",
+"by": "earth_nine_mouths",
+"r": 26
+},
+{
+"id": "earth_meridian_mbuyuni",
+"world": "earth",
+"by": "earth_mbuyuni",
+"r": 26
+},
+{
+"id": "earth_meridian_boca_do_sol",
+"world": "earth",
+"by": "earth_boca_do_sol",
+"r": 26
+},
+{
+"id": "earth_meridian_last_chance",
+"world": "earth",
+"by": "earth_last_chance",
+"r": 26
+},
+{
+"id": "earth_meridian_laurel_hollow",
+"world": "earth",
+"by": "earth_laurel_hollow",
+"r": 26
+},
+{
+"id": "earth_meridian_little_harrow",
+"world": "earth",
+"by": "earth_little_harrow",
+"r": 26
+},
+{
+"id": "earth_meridian_caravan_town",
+"world": "earth",
+"by": "earth_caravan_town",
+"r": 26
+},
+{
+"id": "earth_meridian_mountain_village",
+"world": "earth",
+"by": "earth_mountain_village",
+"r": 26
+},
+{
+"id": "earth_meridian_north_village",
+"world": "earth",
+"by": "earth_north_village",
+"r": 26
+},
+{
+"id": "earth_meridian_qorimarka",
+"world": "earth",
+"by": "earth_qorimarka",
+"r": 26
+},
+{
+"id": "earth_meridian_ski_town",
+"world": "earth",
+"by": "earth_ski_town",
+"r": 26
+},
+{
+"id": "earth_meridian_canopy_station",
+"world": "earth",
+"by": "earth_canopy_station",
+"r": 26
+},
+{
+"id": "oruna_meridian_first_landing",
+"world": "oruna",
+"by": "oruna_first_landing",
+"r": 26
+},
+{
+"id": "oruna_meridian_amber_harbor",
+"world": "oruna",
+"by": "oruna_amber_harbor",
+"r": 26
+},
+{
+"id": "oruna_meridian_glasshouses",
+"world": "oruna",
+"by": "oruna_glasshouses",
+"r": 26
+},
+{
+"id": "luna_meridian_tranquility_base",
+"world": "luna",
+"by": "luna_tranquility_base",
+"r": 26
+},
+{
+"id": "luna_meridian_underlight",
+"world": "luna",
+"by": "luna_underlight",
+"r": 26
+},
+{
+"id": "ashka_meridian_pillar_town",
+"world": "ashka",
+"by": "ashka_pillar_town",
+"r": 26
+},
+{
+"id": "ashka_meridian_the_foundry",
+"world": "ashka",
+"by": "ashka_the_foundry",
+"r": 26
+},
+{
+"id": "mirel_meridian_bluehaven",
+"world": "mirel",
+"by": "mirel_bluehaven",
+"r": 26
+},
+{
+"id": "mirel_meridian_rib_hall",
+"world": "mirel",
+"by": "mirel_rib_hall",
+"r": 26
+},
+{
+"id": "mirel_meridian_aurora_house",
+"world": "mirel",
+"by": "mirel_aurora_house",
+"r": 26
+},
+{
+"id": "earth_meridian_red_centre",
+"world": "earth",
+"lat": -24.5,
+"lon": 133,
+"r": 26
+},
+{
+"id": "earth_meridian_long_road",
+"world": "earth",
+"lat": 61,
+"lon": 98,
+"r": 26
+},
+{
+"id": "earth_meridian_windy_end",
+"world": "earth",
+"lat": -47,
+"lon": -70,
+"r": 26
+},
+{
+"id": "earth_meridian_salt_road",
+"world": "earth",
+"lat": 24,
+"lon": 3,
+"r": 26
+},
+{
+"id": "earth_meridian_black_beach",
+"world": "earth",
+"lat": 64,
+"lon": -19,
+"r": 26
+},
+{
+"id": "earth_meridian_high_plain",
+"world": "earth",
+"lat": 33,
+"lon": 88,
+"r": 26
+},
+{
+"id": "oruna_meridian_amber_steppe",
+"world": "oruna",
+"lat": 20,
+"lon": 40,
+"r": 26
+},
+{
+"id": "oruna_meridian_far_coast",
+"world": "oruna",
+"lat": 30,
+"lon": 100,
+"r": 26
+},
+{
+"id": "luna_meridian_farside",
+"world": "luna",
+"lat": 10,
+"lon": 150,
+"r": 26
+},
+{
+"id": "ashka_meridian_glass_field",
+"world": "ashka",
+"lat": -15,
+"lon": 60,
+"r": 26
+},
+{
+"id": "aeris_meridian_cloud_dock",
+"world": "aeris",
+"lat": 15,
+"lon": 20,
+"r": 26
+},
+{
+"id": "aeris_meridian_windward",
+"world": "aeris",
+"lat": -20,
+"lon": 120,
+"r": 26
+},
+{
+"id": "earth_salon_riviera_town",
+"world": "earth",
+"by": "earth_riviera_town",
+"r": 21
+},
+{
+"id": "earth_salon_maple_court",
+"world": "earth",
+"by": "earth_maple_court",
+"r": 21
+},
+{
+"id": "earth_salon_caravan_town",
+"world": "earth",
+"by": "earth_caravan_town",
+"r": 21
+},
+{
+"id": "earth_salon_north_village",
+"world": "earth",
+"by": "earth_north_village",
+"r": 21
+},
+{
+"id": "earth_salon_nine_mouths",
+"world": "earth",
+"by": "earth_nine_mouths",
+"r": 21
+},
+{
+"id": "oruna_salon_first_landing",
+"world": "oruna",
+"by": "oruna_first_landing",
+"r": 21
+},
+{
+"id": "ashka_salon_pillar_town",
+"world": "ashka",
+"by": "ashka_pillar_town",
+"r": 21
+},
+{
+"id": "mirel_salon_bluehaven",
+"world": "mirel",
+"by": "mirel_bluehaven",
+"r": 21
+},
+{
+"id": "luna_salon_underlight",
+"world": "luna",
+"by": "luna_underlight",
+"r": 21
+},
+{
+"id": "earth_table_ski_town",
+"world": "earth",
+"by": "earth_ski_town",
+"r": 21
+},
+{
+"id": "earth_table_riviera_town",
+"world": "earth",
+"by": "earth_riviera_town",
+"r": 21
+},
+{
+"id": "earth_table_mountain_village",
+"world": "earth",
+"by": "earth_mountain_village",
+"r": 21
+},
+{
+"id": "earth_table_last_chance",
+"world": "earth",
+"by": "earth_last_chance",
+"r": 21
+},
+{
+"id": "earth_table_qorimarka",
+"world": "earth",
+"by": "earth_qorimarka",
+"r": 21
+},
+{
+"id": "oruna_table_amber_harbor",
+"world": "oruna",
+"by": "oruna_amber_harbor",
+"r": 21
+},
+{
+"id": "oruna_table_first_landing",
+"world": "oruna",
+"by": "oruna_first_landing",
+"r": 21
+},
+{
+"id": "ashka_table_pillar_town",
+"world": "ashka",
+"by": "ashka_pillar_town",
+"r": 21
+},
+{
+"id": "mirel_table_aurora_house",
+"world": "mirel",
+"by": "mirel_aurora_house",
+"r": 21
+},
+{
+"id": "luna_table_tranquility_base",
+"world": "luna",
+"by": "luna_tranquility_base",
+"r": 21
+},
+{
+"id": "earth_table_boca_do_sol",
+"world": "earth",
+"by": "earth_boca_do_sol",
+"r": 21
+}
+]

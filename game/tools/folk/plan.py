@@ -55,7 +55,7 @@ class Town:
         L, r, n = self.L, self.r, self.L.N
         taken = []
         for s in self.m["stalls"]:
-            p = market.turned(market.plan(s["shop"], self.t["wood"]), s["turn"])
+            p = market.turned(market.plan(s["shop"], self.t["wood"], s.get("style", 0)), s["turn"])
             x0, z0, y = s["x"] - L.ox + 0.5, s["z"] - L.oz + 0.5, float(s["y"])
             q = {}
             for k, x, z, look in p["spots"]: q.setdefault(k, []).append((x0 + x, y, z0 + z, YAW[look]))

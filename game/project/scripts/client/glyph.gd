@@ -17,6 +17,8 @@ const ART := {
 	"damage": ["       GG", "      GGg", "     GGg ", " g  GGg  ", " yyGGg   ", "  yyg    ", " byyy    ", "bb  y    ", "b        "],
 	"speed": ["  gggg   ", " gGGGGg  ", "gGGrGGGg ", "gGGrGGGg ", "gGGrrrGg ", "gGGGGGGg ", " gGGGGg  ", "  gggg   ", "         "],
 	"tool": ["  GGGG   ", "    gGG  ", "     bGG ", "    bb GG", "   bb  gG", "  bb   gG", " bb     G", "bb       ", "b        "],
+	"wrench": ["  G  G   ", " GG  GG  ", " GGg GG  ", " gGGGGG  ", "  gGGGG  ", "    gGGG ", "     gGGG", "      gGG", "       gg"],
+	"cross": ["d     d  ", "rr   rr  ", " rr rr   ", "  rrr    ", "  rrr    ", " rr rr   ", "rr   rr  ", "d     d  ", "         "],
 	"star": ["    y    ", "    y    ", "   yOy   ", "yyyOOOyyy", " yyOOOyy ", "  yyOyy  ", "  yyyyy  ", " yyy yyy ", " y     y "],
 	"armor": ["nnnnnnnn ", "nccccccn ", "ncCccccn ", "ncCccccn ", "ncccccnn ", " ncccnn  ", "  nnnn   ", "   nn    ", "         "],
 	"time": ["yyyyyyy  ", " gOOOg   ", " gOOOg   ", "  gOg    ", "   g     ", "  gyg    ", " gyOyg   ", " gOOOg   ", "yyyyyyy  "],
@@ -59,6 +61,10 @@ const ART := {
 	"r_miner": [" GGGGG   ", "GGgggGGG ", "      bGG", "     bbgG", "    bb  G", "   bb   G", "  bb     ", " bb      ", "bb       "],
 	"r_diplomat": ["       ww", "  www www", " wwwwwwww", "wwewwwww ", " wwwwww  ", "  wwww l ", "   ww lL ", "  w w ll ", "      l  "],
 	"r_veteran": [" n rrr n ", " n rrr n ", "  nrrrn  ", "   nnn   ", "  yyyyy  ", " yyOOOyy ", " yOOOOOy ", " yyOOOyy ", "  yyyyy  "],
+	"scissors": ["GG     GG", " GG   GG ", "  GG GG  ", "   GGG   ", "   gGg   ", "  yy yy  ", " y  y  y ", " y  y  y ", "  yy yy  "],
+	"shirt": ["  vv   vv  ", " vvvv vvvv ", "vvvvvvvvvvv", "vv vvOvv vv", "v  vvOvv  v", "   vvOvv   ", "   vvOvv   ", "   vvOvv   ", "   vvvvv   "],
+	"gem": ["  CCccc  ", " CCccccn ", "CCcccccnn", "ccccccnnn", " ccccnnn ", "  cccnn  ", "   ccn   ", "    c    ", "         "],
+	"anvil": ["          ", "GGGGGGGGG ", " gGGGGGGGG", "  gGGGGG  ", "    gG    ", "    gG    ", "   gGGG   ", "  gGGGGG  ", " ggggggggg", "          "],
 	"trade": ["    yy    ", "  yyyyyy  ", " yy yy yy ", " yy yy    ", "  yyyyyy  ", "    yy yy ", " yy yy yy ", "  yyyyyy  ", "    yy    ", "          "],
 }
 static var made := {}

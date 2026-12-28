@@ -71,14 +71,19 @@ X
     IFS=: read page shop town <<< "$q"
     also="c.menu.show_page('$page')" then="c.menu.page == '$page'" leave "the page $page" "cmd shop $shop $town" "shows('ShopView')" Escape pad
   done
+  echo "cmd tp meridian"; echo "until c.part('guide').can()"; echo "wait 1"
+  leave "the station guide" "key F3" "ui.name_ == 'guide'" Escape pad
   leave "the Exchange" "gd ui.open_exchange({'sold': 0})" "ui.name_ == 'exchange'" Escape E pad
   leave "the inventory" "gd ui.open('bag')" "ui.name_ == 'bag'" Escape E pad
+  leave "the shelf with parts" "gd [c.part('jobs').set('shelf', ['fuse', 'coil', 'valve']), ui.open('jobrack')]" "ui.name_ == 'jobrack'" Escape E pad
   # a service at the counter: the first press goes back to the shop, the second one leaves
-  for q in hair:barber:Salon fitting:tailor:Closet; do
+  leave "the barber's chair" "cmd shop barber earth_little_harrow" "shows('Salon')" Escape E pad click:Done
+  leave "the menu of a restaurant" "gd c.part('dine').show_menu('earth_table_ski_town')" "shows('DishView')" Escape E pad click:Close
+  for q in fitting:tailor:Closet; do
     IFS=: read what shop kind <<< "$q"
     for way in "key Escape" "pad b" "push Back"; do
       echo "cmd shop $shop earth_little_harrow"; echo "until shows('ShopView')"; echo "wait 0.3"
-      echo "gd c.part('$([ $what = hair ] && echo trade || echo wardrobe)').service(c.part('trade').stand, '$what')"
+      echo "gd c.part('wardrobe').service(c.part('trade').stand, '$what')"
       echo "until shows('$kind')"; echo "wait 0.35"; echo "check the $shop's $what opens :: shows('$kind')"
       echo "$way"; echo "wait 0.4"; echo "check $way goes back to the counter :: shows('ShopView') :: [c.menu]"
       echo "${way/Back/Close}"; echo "wait 0.4"; echo "check and out of the shop :: c.menu == null and c.playing() :: [c.menu]"

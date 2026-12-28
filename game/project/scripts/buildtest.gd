@@ -194,11 +194,17 @@ func two_ben() -> void:
 	await near(soil)
 	await put("oak_sapling", foot)
 	await becomes(foot, "oak_sapling")
-	cmd("grow 6")
-	ok("a sapling grows in the place", soil != Vector3i.ZERO and await becomes(foot, "oak_log"), "%s: %s, %s" % [foot, block(foot), chat[-1]])
+	for i in 6: # the shape is left to chance, a big one may not fit
+		cmd("grow 6")
+		if await becomes(foot, "oak_log"): break
+	ok("a sapling grows in the place", soil != Vector3i.ZERO and block(foot) == "oak_log", "%s: %s, %s" % [foot, block(foot), chat[-1]])
 	await hold("iron_axe")
 	await rest(0.9)
 	Net.act("break", [foot.x, foot.y, foot.z])
+	await rest(0.9)
+	for i in range(-2, 3): for k in range(-2, 3): if block(foot + Vector3i(i, 0, k)) == "oak_log": # a big one has a trunk two blocks thick
+		Net.act("break", [foot.x + i, foot.y, foot.z + k])
+		await rest(0.9)
 	ok("and falls whole", await wait(func(): return count("oak_log") >= 4 and range(12).all(func(i): return block(foot + Vector3i.UP * i) != "oak_log"), 3), "%d logs" % count("oak_log"))
 	await wait(func(): return differs() == 0, 60) # leaves fade one after another, slower on a busy machine
 	var changed := differs()

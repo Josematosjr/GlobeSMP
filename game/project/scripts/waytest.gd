@@ -34,8 +34,6 @@ func one() -> void: # Blademaster, Marksman, Infiltrator
 	for g in ["bow", "arrow 9"]: cmd("give Ann " + g)
 	await wait(func(): return bag("iron_shield") == 1)
 	await wear("iron_shield")
-	await say("pvp 1")
-	Net.act("combat_pvp", [true])
 	await wait(func(): return got.get("foes", []).size() == 1, 3)
 	await rest(0.4)
 	var a := []
@@ -83,8 +81,6 @@ func two() -> void: # Gunslinger, Brawler, and the Vanguard next to them
 	await _place()
 	await choose("gun")
 	for g in ["blaster", "energy_cell 3"]: cmd("give Ann " + g)
-	await say("pvp 1")
-	Net.act("combat_pvp", [true])
 	await wait(func(): return got.get("foes", []).size() == 1, 3)
 	await hold("blaster")
 	await rest(0.5)

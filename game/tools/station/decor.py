@@ -22,6 +22,13 @@ DIGITS = [("###", "#.#", "#.#", "#.#", "###"), (".#.", "##.", ".#.", ".#.", "###
 
 SHOPS = {37.5: ("clothes", 0), 42.5: ("clothes", 1), 52.5: ("clothes", 2), 57.5: ("accessories", 3)}     # compass angle in the market
 SALON = 67.5
+STALLS = {32.5: ("TRADER", "Sell what you found"), 62.5: ("BAKERY", "Food for the trip")}     # the stalls that do business
+_M, _H, _T, _P = ("THE MARKET", "Clothes, barber, food and trade"), ("RESIDENCES", "Homes and gardens"), ("TRANSIT HALL", "Departures and gates to everywhere"), ("PROMENADE", "Games, music and a place to sit")
+# what the signs at each dock say: the part of the station, what is there, what comes to the left and to the right of somebody who walks in
+DOORS = [(*_M, "MARKET", "OBSERVATION DECK"), (*_M, "THE COMMONS", "OBSERVATION DECK"), (*_M, "THE COMMONS", "MARKET"),
+         (*_H, "RESIDENCES", "THE COMMONS"), (*_H, "TRANSIT HALL", "THE COMMONS"), (*_H, "TRANSIT HALL", "RESIDENCES"),
+         (*_T, "WORKSHOPS", "RESIDENCES"), (*_T, "WORKSHOPS", "RESIDENCES"), (*_T, "WORKSHOPS", "RESIDENCES"),
+         (*_P, "PROMENADE", "WORKSHOPS"), (*_P, "OBSERVATION DECK", "WORKSHOPS"), (*_P, "OBSERVATION DECK", "PROMENADE")]
 
 
 class Decor:
@@ -335,6 +342,9 @@ class Decor:
                 elif a in SHOPS: self.polar(p, a, 168 - 7.6, 108, 0, 0).shop(*SHOPS[a])
                 elif b % 3 != 1 and a != 47.5:      # the transit gate stands at 47.5
                     self.polar(p, a, 168 - 7.0, 108, 0, 0).stall(k)
+                    if a in STALLS:
+                        self.box(0, 4.15, 0.2, 5.6, 1.5, 0.3, DEEP); self.box(0, 4.05, 0.2, 5.9, 0.12, 0.4, GOLD); self.box(0, 5.65, 0.2, 5.9, 0.12, 0.4, GOLD)
+                        self.sign(STALLS[a][0], 44, 5.1, 0.4, col="FFFFFF"); self.sign(STALLS[a][1], 24, 4.5, 0.4, col="FFC46B")
                 if b % 3 != 1:
                     k += 1
                     if not near:
@@ -346,7 +356,7 @@ class Decor:
                         self.box(0, 0, 0, 0.36, 0.4, 0.36, (WARM, rgb("FF9AC8"), rgb("B79CFF"))[(j + b) % 3], 1.0)
             if 102 < a < 168 and b % 2 and abs(a - 137.5) > 2.5:
                 self.polar(p, a, 158.6, 108, 0, 0).bench()
-            if 282 < a < 348 and abs(a - 315) > 6:
+            if 282 < a < 348 and abs(a - STAGE) > 6:
                 if b % 2: 
                     for v in (-3.2, 3.2):
                         self.polar(p, a, 172.5 if v > 0 else 164.5, 108, v)
@@ -372,7 +382,7 @@ class Decor:
                 for s in (-1, 1): self.box(s * 3, 5.2, 0, 0.2, 4.2, 0.2, DARK_HULL)
                 self.sign("@departures", 40, 2.6, 0.3)
         # stage
-        self.polar(self.arc(10), 315, 176.4, 109, 0, 180)
+        self.polar(self.arc(10), STAGE, 176.4, 109, 0, 180)
         for i in range(9): self.box((i - 4) * 1.75, 0, -1.6, 1.0, 6.2, 0.4 + 0.25 * (i % 2), rgb("8E2B2B"))
         for s in (-1, 1):
             for j in range(3): self.box(s * (8.0 - j * 0.6), 0, 1.6 - j * 0.9, 0.5, 6.0, 0.8, rgb("A8342F"))
@@ -384,8 +394,9 @@ class Decor:
         self.box(0, 0, 1.8, 0.12, 1.5, 0.12, DEEP); self.box(0, 1.5, 1.9, 0.2, 0.2, 0.35, DEEP)
         for i in range(8):                   # pennants on the ribs of each arc
             for a in ((32.5 + 5 * i) if i < 4 else (112.5 + 10 * (i - 4)),):
+                if a == 47.5: a = 57.5       # over the way in from dock B hangs a sign
                 self.banner(self.arc(int(a // 30)), a - 2.5, 158.6, 120.5, 2.4, 6.5, 0)
-        for i in range(5): self.banner(self.arc(9 + (285 + 12 * i - 270) // 30), 285 + 15 * i if i != 2 else 300, 158.6, 120.5, 2.4, 6.5, 0)
+        for a in (292.5, 300, 307.5, 330, 337.5): self.banner(self.arc(int(a // 30)), a, 158.6, 120.5, 2.4, 6.5, 0)
         for ang, name, title in ((90, "commons", "THE COMMONS"), (270, "workshops", "WORKSHOPS"), (180, "transit", "TRANSIT HALL")):
             for v in (-17, 17): self.polar("ring%d" % (ang // 30), ang, 156.5, 108, v, 0).gate(name, "")
             for v in (-9, -4, 4, 9): self.polar("ring%d" % (ang // 30), ang, 162, 108, v, 0).bench()
@@ -451,6 +462,22 @@ class Decor:
             for u in (78, 114, 138):
                 for v in (-4.9, 4.9): self.polar("spoke%d" % i, 90 * i, u, 108, v, 90 if v < 0 else 270).bench(w=3)
 
+    def welcome(self, p, i, ang):
+        """What somebody reads who comes in from a pad: the part of the station behind the door and what is there, then what lies to the left and right."""
+        name, what, left, right = DOORS[i]
+        self.polar(p, ang, 183.0, 113.7, 0, 0)
+        self.box(0, 0, 0, 10.4, 2.1, 0.3, DEEP); self.box(0, -0.1, 0.02, 10.6, 0.1, 0.36, BLUEL, 1.0); self.box(0, 2.1, 0.02, 10.6, 0.1, 0.36, BLUEL, 1.0)
+        self.sign(name, 66, 1.4, 0.22); self.sign(what, 30, 0.5, 0.22, col="9FE8FF")
+        # two signposts beside the door, where nothing hides them and no sweeper or courier passes
+        p = self.arc(int(ang // 30))
+        for s, text in ((-1, left), (1, right)):
+            self.polar(p, ang, 170.0, 108, -s * 8.2, 0)
+            self.box(0, 0, -0.2, 0.26, 1.9, 0.26, MID_HULL, solid=True); self.box(0, 1.9, -0.2, 0.26, 2.35, 0.26, MID_HULL); self.box(0, 0, -0.2, 0.7, 0.22, 0.7, DARK_HULL); self.box(0, 4.25, -0.2, 0.4, 0.4, 0.4, WARM, 1.0)
+            self.box(-s * 2.4, 2.75, 0, 6.2, 1.5, 0.24, DEEP); self.box(-s * 2.4, 2.66, 0.02, 6.3, 0.1, 0.3, AMBERL, 1.0)
+            self.sign(text, 34, 3.5, 0.2, -s * 2.8, col="FFC46B")
+            for k in (0.8, math.pi - 0.8): self.box(s * 0.4, 3.5, 0.17, 0.17, 0.62, 0.06, AMBERL, 1.0, roll=s * k)     # an arrowhead
+            self.polar(p, ang, 170.0, 108, -s * 8.2, 180).sign("DOCK " + "ABCDEFGHIJKL"[i] if s < 0 else "LANDING PADS", 34, 3.5, 0.2, s * 2.4, col="FFC46B")     # for whoever is on the way out
+
     def piers(self):
         for i, ang in enumerate(PIERS):
             p = "pier%d" % i
@@ -460,6 +487,7 @@ class Decor:
             self.polar(p, ang, 183.1, 115.2, 0, 180)
             self.sign("DOCK " + "ABCDEFGHIJKL"[i], 40, 0.4, 0.4, col="FFC46B")
             self.polar(p, ang, 186.6, 108, -7.0, 90).gate("dock%d" % i, p)
+            self.welcome(p, i, ang)
             x, z = at(ang, 191.2)
             ox, oz = out(ang)
             self.fields.append([round(x, 2), 111.4, round(z, 2), round(math.atan2(ox, oz), 4), 9.6, 6.6, 0])

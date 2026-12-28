@@ -6,11 +6,16 @@ extends ClientPart
 var me := {} ## what the server says about this player: points, rides, earned, today, shift, fare
 var shift: Dictionary: get = _shift
 var ride := TaxiRide.new()
+var hands := JobHands.new()
+var rack: JobRack
+var shelf: Array = [] ## what can be taken from the ship
 var office := "" ## the counter the player stands at
 var desks := {} ## office id -> [x, y, z], where its counter stands
 var seeks := "" ## the office the player asked the way to
 var last := {} ## how the last shift ended
 var screen: JobsScreen
+var page := "ride" ## which page of that screen: "ride" or "work"
+var wish := "taxi" ## the profession the player looked at last
 var starting := false ## the player has just signed on, the counter closes when the shift is there
 var eta := 0.0
 var _eta := 0.0
@@ -19,6 +24,8 @@ func setup() -> void:
 	Jobs.start()
 	add_child(ride)
 	ride.setup(self)
+	add_child(hands)
+	hands.setup(self)
 
 func reset() -> void:
 	me = {}
@@ -26,18 +33,28 @@ func reset() -> void:
 	seeks = ""
 	last = {}
 	ride.reset()
+	hands.reset()
 
 func _shift() -> Dictionary: return me.get("shift", {})
 func job() -> Dictionary: return Jobs.of(shift.get("job", ""))
 func trip() -> Dictionary: return shift.get("trip", {})
 ## Where to now: to the passenger, or where they want to go.
 func stop() -> Dictionary:
+	if c.player.flight.guest: return c.part("ride").to()
 	var t := trip()
 	return {} if t.is_empty() else Jobs.now_at(t)
 
-func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "jobwork": {"draw": _bench, "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Work", "Y"]}} if Jobs.book.get("on", false) else {}
+## Who employs the player now, for the screen while playing: {} when nobody does. "back": what the vehicle brings when it goes back now.
+func status() -> Dictionary:
+	if shift.is_empty(): return {}
+	var j := job()
+	var task: String = c.part("news").tracks.get("jobs", {}).get("text", "")
+	return {"icon": j.icon, "color": j.color, "title": j.title, "task": task, "rides": int(shift.rides), "pay": int(shift.pay), "back": Jobs.back(shift), "keys": [["Y", "Work"]]}
+
+func screens() -> Dictionary: return {"office": {"draw": _open.bind(true), "key": 0}, "jobwork": {"draw": _bench, "key": 0}, "jobrack": {"draw": _rack, "key": 0}, "work": {"draw": _open.bind(false), "key": KEY_Y, "tab": ["taxi", "Taxi", "Y"]}} if Jobs.book.get("on", false) else {}
 
 func _open(counter: bool) -> void:
+	if not shift.is_empty(): page = "work"
 	screen = JobsScreen.new()
 	screen.open(c, self, office if counter else "")
 
@@ -52,9 +69,10 @@ class WorkView extends GameView:
 	func finished(_what: String, n: int) -> void: part.worked(n)
 
 func _bench() -> void:
-	var l: Array = trip().get("work", {}).get("list", [])
-	if int(bench.n) >= l.size(): return c.ui.close.call_deferred()
-	var t := StowawayJob.new()
+	var l := Jobs.work(trip()) if trip() else []
+	if int(bench.n) >= l.size() or Jobs.done(l[bench.n]): return c.ui.close.call_deferred()
+	var o: Dictionary = l[bench.n]
+	var t := JobTask.new()
 	t.c = c
 	t.view = WorkView.new()
 	t.view.c = c
@@ -63,14 +81,22 @@ func _bench() -> void:
 	t.add_child(t.view)
 	t.what = "work"
 	t.number = bench.n
-	t.kind = l[bench.n].task
-	t.title = l[bench.n].hint
+	t.kind = Jobs.step(o).do
+	t.title = Jobs.step(o).hint
+	if int(o.at) + 1 < o.steps.size(): t.next = o.steps[int(o.at) + 1]
 	bench.table = t
 	c.ui.screen.add_child(t)
+func _rack() -> void:
+	var why := ""
+	if trip(): for o in Jobs.work(trip()): if Jobs.wants(o) in shelf and why == "": why = "%s: %s" % [o.name, Jobs.step(o).get("say", "")]
+	rack = JobRack.new()
+	rack.open(c, shelf, why)
 func worked(n: int) -> void:
 	Net.act("jobs_worked", [n, bench.table.slips])
 	c.sfx.play("chime", -8, 1.4)
+	var say: String = bench.table.next.get("say", "")
 	if c.ui.name_ == "jobwork": c.ui.close()
+	if say: c.ui.tip(say) # what they found out
 
 func _fresh() -> void:
 	if screen and c.ui.name_ in ["office", "work"]: screen.fresh()
@@ -83,6 +109,7 @@ func msg(kind: String, d: Variant) -> bool:
 				starting = false
 				if c.ui.name_ == "office": c.ui.close()
 				c.sfx.play("chime", -4, 1.0)
+				_welcome()
 			_fresh()
 		"jobs_desks":
 			desks = d
@@ -98,6 +125,12 @@ func msg(kind: String, d: Variant) -> bool:
 		"jobs_work":
 			bench = {"n": int(d)}
 			c.ui.open("jobwork")
+		"jobs_rack":
+			shelf = d
+			c.ui.open("jobrack")
+		"jobs_found":
+			c.sfx.play("chime", -6, 1.5)
+			c.ui.tip("The scanner found it: %s." % (str(d)[0].to_lower() + str(d).substr(1)))
 		"jobs_ask": pass # the card comes from part_news.gd
 		"jobs_paid": _paid(d)
 		"jobs_done": _done(d)
@@ -108,8 +141,18 @@ func _input(e: InputEvent) -> void:
 	if c.ui.name_ == "jobwork" and e is InputEventKey and e.pressed and not e.echo and is_instance_valid(bench.get("table")):
 		if bench.table.key(e.physical_keycode if e.physical_keycode else e.keycode): get_viewport().set_input_as_handled()
 		return
+	if c.ui.name_ == "jobrack" and rack and e is InputEventKey and e.pressed and not e.echo:
+		if rack.key(e.physical_keycode if e.physical_keycode else e.keycode): get_viewport().set_input_as_handled()
+		return
 	if screen == null or c.ui.name_ not in ["office", "work"] or not e is InputEventKey or not e.pressed or e.echo: return
 	if screen.key(e.physical_keycode if e.physical_keycode else e.keycode): get_viewport().set_input_as_handled()
+
+## What somebody new has to know about a shift, on their first few.
+func _welcome() -> void:
+	if me.get("rides", {}).values().reduce(func(a, b): return a + b, 0) >= 3: return
+	var j := job()
+	c.part("news").alert({"id": "jobs:hint", "title": "Welcome to " + j.name, "text": "Requests come by radio. To give one up or to end the shift, open the Taxi page%s." % ("" if Controls.pad else " with Y") + "", "icon": j.icon, "color": j.color, "seconds": 14,
+		"rows": [["home", "Bring the %s back" % Jobs.word(j, "car"), "+%d%% bonus" % roundi(float(Jobs.book.back) * 100), "#7be07b"]]})
 
 # ------------------------------------------------------------------ the end of a ride and of a shift
 func _paid(d: Dictionary) -> void:
@@ -122,6 +165,7 @@ func _paid(d: Dictionary) -> void:
 	if b.tip > 0.0: rows.append(["heart", Jobs.word(j, "tip"), "+" + Kit.money(int(b.tip))])
 	if b.extra > 0.0: rows.append(["star", "Something extra", "+" + Kit.money(int(b.extra))])
 	rows.append(["trade", "Paid to you", Kit.money(int(b.got)), j.color])
+	if not shift.is_empty(): rows.append(["home", "Bonus for bringing the %s back" % Jobs.word(j, "car"), "+%d so far" % Jobs.back({"pay": shift.pay + b.got}), "#7be07b"])
 	var o := {"id": "jobs:bill", "title": Jobs.word(j, "title"), "text": b.get("words", ""), "icon": j.icon, "color": j.color, "seconds": 9, "rows": rows}
 	var who: Dictionary = d.trip.to.get("who", d.trip.who)
 	if who.has("species"): o.who = who
@@ -140,7 +184,7 @@ func offices() -> Array:
 	var out := []
 	for o in Jobs.book.offices:
 		var q := desk(o)
-		if q.is_empty() or Data.places_off.has(o.get("place", "")): continue
+		if q.is_empty() or not Jobs.open(o): continue
 		var here: bool = c.view.body >= 0 and Data.planets[c.view.body].id == Jobs.world(o)
 		var at: Array = c.player.pos()
 		out.append({"o": o, "far": Vector2(Space.wrap_dx(c.player.planet(), q.x - at[0]), q.z - at[2]).length() if here else -1.0})
@@ -169,14 +213,19 @@ func flies() -> bool: return not shift.is_empty() and c.player.veh == shift.ship
 
 ## The stop as a goal for the autopilot, like the player's home: {"b", "pos", "name"}. The station is a goal of its own.
 func goal() -> Dictionary:
+	if c.player.flight.guest: return c.part("ride").goal()
 	var st := stop()
+	if st.is_empty() and seeks and flies(): # between two jobs: back to an office
+		var o := Jobs.office(seeks)
+		var q := desk(o)
+		return {"b": Data.planet_index[Jobs.world(o)], "pos": [q.x, q.get("y", 90.0), q.z], "name": o.name} if not o.has("at") else {}
 	if st.is_empty() or not flies() or trip().state not in ["go", "ride"] or st.place == "station": return {}
 	return {"b": int(st.b), "pos": st.get("at", [st.x, 90.0, st.z]), "name": st.name}
 
 ## Room to land right beside the stop, for F and for the autopilot.
 func landing(p: Player, reach: float) -> Dictionary:
 	var g := goal()
-	if g.is_empty() or g.b != p.view.body or not stop().has("at"): return {}
+	if c.part("ride").enough and p.flight.guest or g.is_empty() or g.b != p.view.body or stop().is_empty() or not stop().has("at"): return {}
 	var d: Vector3 = p.view.loc(g.pos) - p.l
 	return {} if Vector2(d.x, d.z).length() > reach else {"pos": g.pos, "yaw": p.yaw, "b": g.b, "name": "Taxi stand"}
 
@@ -198,24 +247,26 @@ func _time() -> float:
 	var l := far()
 	var p: Player = c.player
 	if p.view.body == int(stop().b) and stop().place != "station": return l / clampf(absf(p.speed), 700.0, 1300.0) + clampf(l / 40.0, 4.0, 25.0)
-	const TOP := 9000.0 # blocks a second between the worlds
-	var bend := TOP / 0.6
-	return maxf(0.0, l - bend) / TOP + log(maxf(1.0, minf(l, bend) / 1500.0)) / 0.6 + 40.0
+	return log(maxf(1.0, l / 1500.0)) / 0.2 + 18.0 # measured: the autopilot is faster the further it still is
 
 ## The line at the top right of the picture while flying: {"title", "text", "at": which way}
 func card_eta() -> Dictionary:
+	if c.player.flight.guest and c.part("ride").state() == "ride": return {"title": "To " + stop().name, "text": "%s   |   ETA %d:%02d" % [Ui.dist_text(far()), int(eta) / 60, int(eta) % 60]}
 	if not flies() or trip().is_empty(): return {}
 	var st := stop()
 	var t := trip()
 	var word: String = {"go": "To " + st.name if job().id != "taxi" else "Pick up " + t.who.name, "ride": "To " + st.name}.get(t.state, Jobs.word(job(), t.state).format({"who": st.get("who", t.who).name, "to": st.name, "from": t.from.name, "what": "Get out and look around"}))
 	return {"title": word, "text": "%s   |   ETA %d:%02d" % [Ui.dist_text(far()), int(eta) / 60, int(eta) % 60] if trip().state in ["go", "ride"] else "Please wait"}
 
+func push(p: Player, dt: float) -> void: hands.push(p, dt)
+
 func step(dt: float) -> void:
 	if me.is_empty(): return
+	hands.step(dt)
 	var n: Dictionary = c.part("spots").near
-	if str(n.get("id", "")).begins_with("office:"): n.hint = "Work for Meridian" if shift.is_empty() else "End your shift"
+	if str(n.get("id", "")).begins_with("office:"): n.hint = "Work for Meridian" if shift.is_empty() else "Hand the %s back" % Jobs.word(job(), "car") + (", +%d bonus" % Jobs.back(shift) if shift.pay > 0 else "")
 	if not shift.is_empty() or ride.gone or ride.state != "": ride.step(dt)
-	if flies() and trip():
+	if flies() and trip() or c.player.flight.guest and not stop().is_empty():
 		_eta -= dt
 		eta = maxf(0.0, eta - dt)
 		if _eta <= 0.0:
@@ -223,13 +274,23 @@ func step(dt: float) -> void:
 			var now := _time()
 			eta = now if absf(now - eta) > 20.0 else lerpf(eta, now, 0.3)
 
+func _mark(out: Array, t: String, at: Array) -> void:
+	var q: Vector3 = c.view.loc(at)
+	if q.distance_to(c.player.l) > 4.5: out.append({"name": t, "at": q, "dist": q.distance_to(c.player.l), "color": Color(job().color), "main": true})
+
 func marks() -> Array:
 	if trip().get("state", "") == "work" and c.view.body == int(stop().b):
 		var out := []
-		for o in trip().work.list:
-			if o.get("done", false) or not o.has("x"): continue
-			var q: Vector3 = c.view.loc([o.x, o.y + 2.6, o.z])
-			if q.distance_to(c.player.l) > 4.5: out.append({"name": o.name, "at": q, "dist": q.distance_to(c.player.l), "color": Color(job().color), "main": true})
+		var h: Dictionary = trip().hold
+		var ship := false # is it the ship's turn?
+		if h and int(h.n) >= 0: ship = true
+		else: for o in Jobs.work(trip()):
+			if Jobs.done(o) or not o.has("x") or o.get("find", false) and not o.get("found", false): continue
+			var want := Jobs.wants(o)
+			if want and h.is_empty(): ship = true
+			elif h.is_empty() or want == h.thing or Jobs.step(o).has("need"): _mark(out, o.name, [o.x, o.y + 2.6, o.z])
+		if ship: for d in c.part("spots").there.values(): if d.id.begins_with("hatch:"):
+			_mark(out, Jobs.word(job(), "car").capitalize(), [d.x, d.y + 2.6, d.z])
 		return out
 	if shift.is_empty() or c.view.body != Station.body() or c.player.veh != "": return []
 	var s: Dictionary = c.ents.ships.get(shift.ship, {})

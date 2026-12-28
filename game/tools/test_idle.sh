@@ -2,7 +2,7 @@
 # Players who do nothing: asked, let go, saved, and back in the same place, on foot, in the air and in a game for money.
 # At the same time one real game (tools/films/idle.txt), where a key and the mouse answer the question.
 cd "$(dirname "$0")/../project"; G=${GODOT:-/home/claude/godot48}; D=$(mktemp -d); PORT=${PORT:-24731}
-$G --headless --path . -- --server --port $PORT --data $D --idle 8,20,5,30 > $D/server.log 2>&1 & S=$!
+$G --headless --path . -- --server --games-anywhere --port $PORT --data $D --idle 8,20,5,30 > $D/server.log 2>&1 & S=$!
 for i in $(seq 80); do grep -q "ready on port" $D/server.log && break; sleep 0.2; done
 bot() { timeout 60 $G --headless --path . -- --idletest --who $1 --part $2 --port $PORT > $D/$2.log 2>&1; }
 (bot Ann sleeps; bot Ann wakes) & A=$!

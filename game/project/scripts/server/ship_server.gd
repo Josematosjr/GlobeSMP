@@ -134,7 +134,7 @@ func _start(id: String, k: Dictionary) -> void:
 		if k.pad != "":
 			k.to = pad.pos.duplicate()
 			pad_yaw = pad.yaw
-	if k.pad == "": k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1], k.to[1]) # still free?
+	if k.pad == "" and not k.get("firm", false): k.to = Ships.find_spot(w, pl, k.to[0], k.to[2], ship.item, 0.0, 36.0, 0.0, others(b, id) + people(b), k.to[1], k.to[1]) # still free?
 	if k.to.is_empty():
 		s.tell(p, "The landing place was blocked, so your ship turned back.", "#ffd27a")
 		p.recall = 0
@@ -199,7 +199,7 @@ func bring_down(ship: Dictionary) -> void:
 	if Space.flat(pl) or not Ships.is_ship(ship.item): return
 	load_near(ship.b, ship.pos[0], ship.pos[2], 14.0)
 	var w: GlobeWorld = s.world(ship.b)
-	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) < 1.6: return
+	if ship.pos[1] < 256 and ship.pos[1] - Ships.floor_at(w, pl, int(floor(ship.pos[0])), int(floor(ship.pos[2])), ship.pos[1]) < 2.1: return # find_spot() takes ground that is up to 2 uneven, so the middle may be that much lower
 	var to := _any_spot(ship.b, ship.pos[0], ship.pos[2], ship.item, ship.id, ship.pos[1])
 	load_near(ship.b, to[0], to[2], Ferry.LOAD_FROM)
 	var f := Basis(Quaternion(ship.q[0], ship.q[1], ship.q[2], ship.q[3]).normalized()).z
@@ -303,24 +303,27 @@ func board(p: Dictionary, a: Array) -> void:
 	if ship.get("stored", false) or ship.get("yard", "") != "": # there is no way to fly out of the hangar's hall
 		s.station.launch(p, ship.id)
 		return
-	if not may_fly(p, ship):
+	var guest: bool = not may_fly(p, ship) and s.part("deck").may_ride(p, ship)
+	if not may_fly(p, ship) and not guest:
 		s.tell(p, "This belongs to %s. Join their nation to fly together." % ship.owner_name, "#ffd27a")
 		return
 	var seats := int(Data.item(ship.item).vehicle.seats)
-	if ship.pilot != 0 and s.part("deck").seated(ship) >= seats:
+	var room: bool = (guest or ship.pilot != 0) and s.part("deck").may_ride(p, ship) # they sit down in there
+	if room and s.part("deck").free_seat(ship) < 0 or not room and ship.pilot != 0 and s.part("deck").seated(ship) >= seats:
 		s.tell(p, "No free seat.", "#ffd27a")
 		return
-	if ship.pilot == 0: ship.pilot = p.peer
+	if ship.pilot == 0 and not guest: ship.pilot = p.peer
 	else: ship.crew.append(p.peer)
 	p.veh = ship.id
 	p.deck = []
+	var where: Dictionary = s.part("deck").ride(p, ship) if room else {}
 	p.dirty = true
 	s.mark("ship", ship.id)
 	p.pos = ship.pos.duplicate()
 	p.q = ship.q.duplicate()
 	if ship.pilot == p.peer and ship.owner == p.id and Data.item(ship.item).vehicle.kind == "ship": p.ship = ship.id
 	s.broadcast("ship", ship)
-	s.send(p, "aboard", {"id": ship.id, "pilot": ship.pilot == p.peer})
+	s.send(p, "aboard", {"id": ship.id, "pilot": ship.pilot == p.peer}.merged(where))
 	if Data.item(ship.item).vehicle.kind == "ship": s.tut(p, "enter_ship", "", 1)
 
 ## `gone`: they left the game. A ship in flight then waits for them instead of landing.
@@ -334,6 +337,7 @@ func leave(p: Dictionary, gone := false) -> void:
 	if ship.pilot == p.peer:
 		ship.pilot = s.part("deck").next(ship)
 		if ship.pilot != 0 and s.players.has(ship.pilot): s.send(s.players[ship.pilot], "aboard", {"id": ship.id, "pilot": true, "air": aloft.flying(ship)})
+		if s.players.has(ship.pilot) and s.part("deck").place(s.players[ship.pilot]) != null: s.tell(s.players[ship.pilot], "The controls are free. The ship is yours to fly now.", "#ffd27a")
 		if gone and ship.pilot == 0 and aloft.flying(ship): aloft.park(ship)
 		elif ship.pilot == 0 and ship.b < 0:
 			# left in open space: the autopilot brings it to the station

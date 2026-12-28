@@ -1,18 +1,18 @@
 class_name JobsTest
 ## The rules and data of professions: `-- --selftest jobs`.
 
-const TASKS := ["gauge", "cables", "code", "course", "sort", "route", "lights", "leak"] ## see client/stowaway_job.gd
+const TASKS := ["gauge", "cables", "code", "course", "sort", "route", "lights", "leak", "exam", "beat", "wrap", "probe", "level"] ## see client/stowaway_job.gd and job_task.gd
 
 static func run(ok: Callable) -> void:
 	Jobs.start()
 	var bad := []
 	for o in Jobs.book.offices:
-		if not o.has("at") and Quests.place(o.place).is_empty(): bad.append(o.id)
+		if not o.has("at") and Quests.place(o.get("place", o.get("building", ""))).is_empty(): bad.append(o.id)
 		if Jobs.offers(o).is_empty(): bad.append(o.id + " offers nothing")
 	ok.call("every office has a place and work", bad.is_empty(), str(bad))
 	var worlds := {}
 	for o in Jobs.book.offices: worlds[Jobs.world(o)] = true
-	ok.call("there is an office on every world with people", worlds.size() == 6, str(worlds.keys()))
+	ok.call("there is an office on every world with people", worlds.size() == 7, str(worlds.keys()))
 	ok.call("close and far", Jobs.scope("earth", "earth") == "local" and Jobs.scope("meridian", "earth") == "local" and Jobs.scope("earth", "luna") == "near" and Jobs.scope("oruna", "mirel") == "near" and Jobs.scope("luna", "ashka") == "far")
 	for j in Jobs.all.values(): _job(ok, j)
 
@@ -54,10 +54,19 @@ static func _job(ok: Callable, j: Dictionary) -> void:
 			if "{" in t.text or t.who.name == "": bad.append(t.text)
 			var q: Dictionary = j.people[t.who.kind]
 			if int(q.get("rank", 0)) > i % j.ranks.size(): bad.append([t.who.kind, "too early"])
-			if t.has("work") != q.has("work") or stay and not t.has("work"): bad.append([t.who.kind, "work"])
-			if t.has("work"):
-				if t.work.list.size() < int(q.work.count[0]) or t.work.list.size() > int(q.work.count[1]) or t.work.list.any(func(o): return o.task not in TASKS): bad.append(t.work)
-				if (t.from if t.work.at == "from" else t.to).place == "station": bad.append([t.who.kind, "work inside the station"])
+			if stay and t.from.get("work", []).is_empty(): bad.append([t.who.kind, "nothing to do"])
+			var things := {} # what goes aboard and what comes out of the ship again
+			for st in ([t.from] if stay else [t.from, t.to] + t.get("more", [])):
+				if st.get("work", []) and st.place == "station": bad.append([t.who.kind, "work inside the station"])
+				if st.get("work", []).size() > 8: bad.append([t.who.kind, "too much to do"])
+				if q.has("crates") and st.place != "station" and st.get("work", []).is_empty(): bad.append([t.who.kind, "nothing to carry"])
+				for o in st.get("work", []): for v in o.steps:
+					if v.has("do") and v.do not in TASKS: bad.append(v)
+					if v.has("take"): things[v.take] = things.get(v.take, 0) + 1
+					if v.has("put"): things[v.put] = things.get(v.put, 0) - 1
+					if v.has("need") and v.need not in j.get("parts", []): things[v.need] = things.get(v.need, 0) - 1
+					for w_ in ["take", "put", "need"]: if v.has(w_) and not Jobs.book.things.has(v[w_]): bad.append([v, "has no name"])
+			if t.from.place != "station" and t.to.place != "station" and things.values().any(func(x): return x != 0): bad.append([t.who.kind, "what goes in must come out", things])
 			if q.has("stops"):
 				var all: Array = [t.from, t.to] + t.more
 				if t.all != t.more.size() + 1 or t.more.is_empty(): short += 1
@@ -69,13 +78,13 @@ static func _job(ok: Callable, j: Dictionary) -> void:
 			kinds[t.who.kind] = kinds.get(t.who.kind, 0) + 1
 	ok.call("every request can be driven by who gets it", bad.is_empty(), str(bad.slice(0, 5)))
 	ok.call("nearly every round has several stops", short < 40, str(short))
-	for w in ["go", "ride", "board", "off", "work", "pay", "tip", "title", "ask", "crew", "from", "to", "car", "one", "many", "fine", "so_so", "bad", "lost", "dropped", "waits"]: if Jobs.word(j, w) == "": bad.append(w)
+	for w in ["go", "ride", "board", "off", "work", "pay", "tip", "title", "ask", "crew", "from", "to", "car", "one", "many", "fine", "so_so", "bad", "lost", "dropped", "waits", "hands"]: if Jobs.word(j, w) == "": bad.append(w)
 	ok.call("it has words for everything", bad.is_empty(), str(bad.slice(0, 5)))
 	ok.call("all kinds of people ask", kinds.size() == j.people.size(), str(kinds))
 	for sc in pays:
 		pays[sc].sort_custom(func(a, b): return a[1] < b[1])
 		var l: Array = pays[sc]
-		var most: float = {"local": 190.0, "near": 210.0, "far": 330.0}[sc]
+		var most: float = ({"local": 260.0, "near": 290.0, "far": 340.0} if j.pay.has("work") else {"local": 190.0, "near": 210.0, "far": 330.0})[sc] # hard work earns more
 		ok.call("%s pays little enough and enough" % sc, l.size() > 20 and l[0][0] >= 20 and l[-1][1] <= most, "%d rides, %d / %d / %d credits, %d to %d s" % [l.size(), l[0][1], l[l.size() / 2][1], l[-1][1], l.map(func(q): return q[2]).min(), l.map(func(q): return q[2]).max()])
 	ok.call("a day pays in full up to a limit, then half", Jobs.today(0, 100) == 100 and Jobs.today(float(Jobs.book.day) - 50, 100) == 75 and Jobs.today(5000, 100) == 50)
 	var n := 0

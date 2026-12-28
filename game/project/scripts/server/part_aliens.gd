@@ -30,7 +30,7 @@ static func spot(a: AlienRound) -> Array: ## [body, x, y, z]
 	return [body(a.where), a.pos.x + float(t.get("x", 0.0)), a.pos.y, a.pos.z + float(t.get("z", 0.0))]
 
 func _named(id: String) -> AlienRound:
-	var w := home(id)
+	var w := Towns.crowd(home(id))
 	if w != AlienRound.STATION and Towns.of(w).is_empty(): return null
 	for a in crowd(w): if a.id == id: return a
 	return null
@@ -49,7 +49,7 @@ func near(p: Dictionary, id: String) -> bool:
 func act(p: Dictionary, kind: String, a: Array) -> void:
 	var w = a[-1]
 	if not w is String or (w != AlienRound.STATION and Towns.of(w).is_empty()) or p.b != body(w): return
-	if w != AlienRound.STATION and Towns.at(p.b, p.pos[0], p.pos[2], 60.0) != w: return
+	if w != AlienRound.STATION and Towns.folk(p.b, p.pos[0], p.pos[2], 60.0) != w: return
 	var people := crowd(w)
 	if not (a[0] is int) or a[0] < 0 or a[0] >= people.size(): return
 	var i: int = a[0]
@@ -62,19 +62,71 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 			if not busy[w].has(i): busy[w][i] = {}
 			busy[w][i][p.id] = Time.get_ticks_msec() / 1000.0 + LONG
 			_news(w, i)
-			if q.id != "" and q.id not in mine(p).met:
-				mine(p).met.append(q.id)
-				p.dirty = true
-				s.send(p, "aliens_met", mine(p).met)
-				s.did(p, "met", q.id)
+			_meet(p, q)
 			if q.id != "":
 				_present(p, q)
 				remember(p, q.id, "", "", 1)
 		"aliens_trade":
 			if not _near(p, q): return
 			p.keeper = q.id
+			if q.card.get("shop", "") == "barber": return _chair(p, q)
 			if q.card.get("does", "") == "shop": s.part("trade").open(p, q.card.shop, spot(q) if w == AlienRound.STATION else [p.b] + Array(p.pos), q.card.name, "" if w == AlienRound.STATION else w)
 			elif q.card.get("does", "") == "trade": s.send(p, "exchange", {"sold": p.sold if p.day == s.today() else 0})
+
+func _meet(p: Dictionary, q: AlienRound) -> void:
+	if q.id == "" or q.id in mine(p).met: return
+	mine(p).met.append(q.id)
+	p.dirty = true
+	s.send(p, "aliens_met", mine(p).met)
+	s.did(p, "met", q.id)
+
+# ---------------------------------------------------------------- barbers
+const CHAIR := 7 ## blocks between a barber and their chairs
+
+## A barber takes the player straight to the closest free chair. Sitting in it is what starts the haircut, see _seated().
+func _chair(p: Dictionary, q: AlienRound) -> void:
+	var at := spot(q)
+	if q.where == AlienRound.STATION: # the two chairs beside them are part of the station, see salon() in tools/station/decor.py
+		for x in [2.3, -2.3]: if s.part("home").seat_at(p, Vector3(at[1], at[2] + 0.7, at[3]) + Basis(Vector3.UP, q.yaw) * Vector3(x, 0, 0.15), q.yaw + PI, "barber_chair"): return
+		return s.tell(p, "Both chairs are taken. You are next.", "#ffd27a")
+	var w: GlobeWorld = s.world(p.b)
+	var best := Vector3i.MAX
+	var far := INF
+	var all := 0
+	for dy in [0, -1, 1]: for dx in range(-CHAIR, CHAIR + 1): for dz in range(-CHAIR, CHAIR + 1):
+		var c := Vector3i(posmod(floori(at[1]) + dx, Data.planets[p.b].width), floori(at[2] + 0.1) + dy, floori(at[3]) + dz)
+		if Pieces.of(maxi(0, w.get_block(c.x, c.y, c.z))).get("of", "") != "barber_chair": continue
+		all += 1
+		var d := Vector2(dx, dz).length() + absi(dy) * 3.0
+		if d >= far or s.part("home").taken(p.b, c): continue
+		far = d
+		best = c
+	if far < INF: s.part("home").seat(p, best)
+	elif all: s.tell(p, "%s has somebody in the chair. You are next." % q.card.name, "#ffd27a")
+	else: s.tell(p, "%s is on a break. The chair is free again when they are back at work." % q.card.name, "#ffd27a")
+
+## Somebody sat down in a barber's chair, by themselves or led there.
+func _seated(p: Dictionary) -> void:
+	var w := AlienRound.STATION if p.b == Station.body() else Towns.folk(p.b, p.pos[0], p.pos[2], 60.0)
+	if w == "": return
+	var best: AlienRound = null
+	var far := CHAIR * 1.5
+	for q in crowd(w):
+		if q.card.get("shop", "") != "barber": continue
+		q.go(s.time)
+		if q.doing() == "home": continue
+		var at := spot(q)
+		var d := Vector3(Space.wrap_dx(Data.planets[p.b], p.pos[0] - at[1]), p.pos[1] - at[2], p.pos[2] - at[3]).length()
+		if d < far:
+			far = d
+			best = q
+	if best: _cut(p, best)
+
+func _cut(p: Dictionary, q: AlienRound) -> void:
+	p.keeper = q.id
+	_meet(p, q)
+	remember(p, q.id, "", "", 1)
+	s.part("trade").open(p, "barber", [p.b] + Array(p.pos), q.card.name, "" if q.where == AlienRound.STATION else q.where)
 
 ## A person who was stopped by a talk is a little behind the plan: walkers are given more room than those who stay.
 func _near(p: Dictionary, a: AlienRound) -> bool:
@@ -116,10 +168,11 @@ func remember(p: Dictionary, id: String, what: String, thing: String, points: in
 
 func did(p: Dictionary, what: String, id: String, _n: int) -> void:
 	match what:
+		"sit": if id == "barber_chair": _seated(p)
 		"buy", "sell", "salon", "meal", "room", "repair":
 			var d: Trade.Stand = s.part("trade").stand(p)
 			if d == null or p.get("keeper", "") == "" or not s.part("trade").near(p): return
-			var it: Dictionary = AlienRound.cast(home(p.keeper)).get(p.keeper, {})
+			var it: Dictionary = AlienRound.cast(Towns.crowd(home(p.keeper))).get(p.keeper, {})
 			if it.get("name", "") != d.name: return
 			remember(p, p.keeper, "clothes" if id == "clothes" else what, id if what in ["buy", "sell"] else "", 1)
 		"round": for q in Towns.of(id).get("people", []): remember(p, q.id, "round", "", 3)

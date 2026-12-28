@@ -1,0 +1,9 @@
+# Ben gets money from Ann and becomes a friend.
+gd p.set_meta('had', int(c.stats.credits))
+until int(c.stats.credits) == p.get_meta('had') + 11
+check the money of Ann has come :: int(c.stats.credits) == p.get_meta('had') + 11
+until c.friends.size() == 1
+act friend [c.friends[0][0], true]
+until c.friends[0][2] == 'friend'
+wait 0.5
+check they are friends :: c.friends[0][1] == 'Ann'

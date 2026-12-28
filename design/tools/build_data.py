@@ -230,7 +230,7 @@ it("straw_hat", "Straw Hat", "#e2c26a", "helmet", 1, slot="head")
 V = lambda **k: {"vehicle": k}
 it("ship_wren", "Wren", "#9fd6df", "generic", 1, info="Small, quick and yours. Place it on open ground.", **V(kind="ship", seats=1, cargo=9, speed_low=90, speed_high=1500, needs_fuel=False, boost=True, high_altitude=1000))
 it("ship_heron", "Heron", "#e8b93a", "generic", 1, info="Room for a crew.", **V(kind="ship", seats=4, cargo=27, speed_low=110, speed_high=2200, needs_fuel=False, boost=True, high_altitude=1000))
-it("ship_pelican", "Pelican", "#ef7f2f", "generic", 1, info="Slow, huge hold. Built for trade.", **V(kind="ship", seats=2, cargo=81, speed_low=70, speed_high=1200, needs_fuel=False, boost=True, high_altitude=1000))
+it("ship_pelican", "Pelican", "#ef7f2f", "generic", 1, info="Slow, with a huge hold and ten seats. Built for trade, and for taking everybody along.", **V(kind="ship", seats=10, cargo=81, speed_low=70, speed_high=1200, needs_fuel=False, boost=True, high_altitude=1000))
 it("rover", "Rover", "#d8dde2", "generic", 1, info="Drives on planets and moons.", **V(kind="rover", seats=2, cargo=18, speed_mps=22, needs_fuel=False, boost=False))
 it("otter", "Otter", "#3fb3ac", "generic", 1, info="A boat that can dive.", **V(kind="submersible", seats=2, cargo=9, speed_mps=14, needs_fuel=False, boost=False))
 

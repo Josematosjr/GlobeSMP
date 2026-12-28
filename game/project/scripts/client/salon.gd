@@ -1,6 +1,7 @@
 class_name Salon
 extends Creator
 ## The barber's chair: hair, its colour, the beard, brows and lips. Only here do they change after the start.
+## The player sits in the chair of the barber, and gets up when they are done.
 ## What is chosen shows at once, and is paid for together. Prices: "hair" in the services of data/trade.json.
 
 signal pay(now: Array)
@@ -10,6 +11,8 @@ var worn: Image ## the picture as it is, when it was painted by hand
 var by_hand := false
 var foot: VBoxContainer
 var sent := false
+var seat: MeshInstance3D
+const LOW := 0.27 ## how much lower a head is in the chair
 
 func open(client, keeper: String) -> void:
 	c = client
@@ -26,6 +29,7 @@ func open(client, keeper: String) -> void:
 	thumbs = Thumbs.new()
 	add_child(thumbs)
 	_stage()
+	_sit_down()
 	menu = Kit.col([], 4)
 	var left := Kit.panel(12)
 	left.size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -34,7 +38,7 @@ func open(client, keeper: String) -> void:
 	side = Kit.col([], 14)
 	foot = Kit.col([], 10)
 	var right := Kit.panel(16)
-	right.add_child(Kit.col([Kit.row([head, Kit.space(), Kit.keys("[key:Esc] Back", 14, Kit.DIM)]), Kit.grow(Kit.scroll(side, 372, 200), true), foot], 14))
+	right.add_child(Kit.col([Kit.row([head, Kit.space(), Kit.keys("[key:Esc] Done", 14, Kit.DIM)]), Kit.grow(Kit.scroll(side, 372, 200), true), foot], 14))
 	var frame := MarginContainer.new()
 	frame.set_anchors_preset(PRESET_FULL_RECT)
 	for k in ["left", "right", "top", "bottom"]: frame.add_theme_constant_override("margin_" + k, 40)
@@ -48,6 +52,16 @@ func open(client, keeper: String) -> void:
 	_dress()
 
 func _close_up() -> bool: return true
+
+func _sit_down() -> void:
+	pose = Avatar.SIT
+	low = LOW
+	seat = Dining.thing("barber_chair")
+	avatar.add_sibling(seat)
+
+func _process(dt: float) -> void:
+	super(dt)
+	seat.transform = Transform3D(Basis(Vector3.UP, avatar.rotation.y + PI), Vector3(0, -0.13, 0)) * Transform3D(Basis(), Vector3(0, 0, -0.0625))
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]: get_viewport().set_input_as_handled() # nothing is paid by accident

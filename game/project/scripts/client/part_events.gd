@@ -19,7 +19,7 @@ func reset() -> void:
 	read = {}
 
 func screens() -> Dictionary: return {"story": {"draw": _draw_sheet}}
-func pages() -> Array: return [["stories", "Stories  %d / %d" % [_whole(), stories.size()], _page]]
+func pages() -> Array: return [["stories", "Local stories", _page, _whole(), stories.size()]]
 func _whole() -> int: return read.values().filter(func(l): return l.size() >= 3).size()
 func _of(id: String) -> Dictionary:
 	for t in stories: if t.id == id: return t
@@ -119,7 +119,7 @@ func _draw_sheet() -> void:
 	if sheet.is_empty(): return
 	var t := _of(sheet[0])
 	var had: int = read.get(t.id, []).size()
-	var more := "That is all of it. The story is in your journal, under Quests." if had >= 3 else "%d more, somewhere around here." % (3 - had)
+	var more := "That is all of it. The story is under Quests, Discoveries." if had >= 3 else "%d more, somewhere around here." % (3 - had)
 	var p := Kit.panel()
 	p.add_child(Kit.col([Kit.head(t.title, 22), Kit.label(t.camp, 14, Kit.DIM), _paper(t, int(sheet[1]), 520), Kit.row([Kit.label(more, 14, Kit.DIM), Kit.grow(Kit.space()), Kit.button("Put it back", func(): c.ui.close(), true)])], 12))
 	c.ui.center(p)
@@ -142,4 +142,4 @@ func _page() -> Control:
 		v.add_child(Kit.head(t.title, 20))
 		v.add_child(Kit.label(t.camp, 14, Kit.DIM))
 		for i in 3: v.add_child(_paper(t, i, 540) if i in read[t.id].map(func(x): return int(x)) else Kit.label("Page %d is still out there." % (i + 1), 14, Kit.DIM))
-	return Kit.row([Kit.scroll(left, 310, 500), Kit.scroll(v, 630, 500)], 20)
+	return Kit.row([Kit.scroll(left, 330, 0), Kit.grow(Kit.scroll(v, 0, 0))], 20)

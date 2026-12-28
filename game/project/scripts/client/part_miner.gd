@@ -269,7 +269,7 @@ func _bar(k: float) -> Control:
 	b.add_theme_stylebox_override("fill", Kit.box(Color(Repute.paths.miner.color), 4, 0))
 	return b
 
-func pages() -> Array: return [["minerals", "Mining  %d / %d" % [found.size(), Lode.minerals().size()], _page]]
+func pages() -> Array: return [["minerals", "Minerals", _page, found.size(), Lode.minerals().size()]]
 
 func _page() -> Control:
 	var all := Kit.row([], 26)

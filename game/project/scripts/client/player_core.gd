@@ -34,6 +34,7 @@ var swings := 0 ## counts arm swings, so others see them
 var meal := 0.0 ## seconds into eating what is in the hand, 0 when not eating
 var dish := "" ## the dish on a table that the serving comes from, or "" when the hand holds the food
 var dish_at := Vector3i.ZERO
+var served := false ## somebody brought this plate to the table, see part_dine.gd
 var dish_until := 0.0 ## the plate stays in the hands for a moment after a serving
 var shoulder := 0.0 ## 0 to 1: how far the camera is over the shoulder, for fighting in third person
 var sent := 0.0
@@ -50,6 +51,7 @@ var _rush := Vector3.ZERO ## a lunge or a dodge: this speed for so long
 var _rush_t := 0.0
 
 ## Walking around in the room of a ship, see deck.gd. The ship flies on meanwhile: yaw, pitch, q and speed are the ship's.
+var bench := -1 ## the seat they sit in there, see Deck.seats
 var on_deck := false
 var deck := Vector3.ZERO ## the feet, in the ship's own metres
 var head := Vector2.ZERO ## yaw and pitch of the eyes in there

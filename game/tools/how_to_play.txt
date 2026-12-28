@@ -1,4 +1,4 @@
-GLOBE prototype 0.11.3
+GLOBE prototype 0.12.0
 
 START
   Windows: double-click Globe.exe. Windows may warn that the program is unsigned: More info, Run anyway.
@@ -36,10 +36,12 @@ KEYS
 
 FIGHTING
   Left mouse strikes: hold it to draw back, let go for a heavy blow. Right mouse raises a shield or aims.
+  Bows and blasters: hold right mouse to aim, left mouse shoots. Lower a bow without shooting by letting go.
   X dodges    R reloads a blaster, or locks on to an opponent with a blade in hand
   At the controls of a ship, left mouse shoots and holding the right mouse button looks around.
   The journal has a page "Fighting" with six styles to choose from. Each has one gift and one price.
-  Players can only hurt each other when both have switched it on in the menu, or in a bounty or a game.
+  Blows only land from close by: the marks around the crosshair show when somebody is near enough.
+  Players can fight each other everywhere, except on claimed land, in the station and during the tutorial.
 
 IN THE AIR
   Wear a parachute, glider or jetpack on your back and press Space again in the air. The jetpack climbs while you hold it
@@ -58,6 +60,8 @@ GAMES
 
 SHIPS INSIDE
   The Pelican has a room to walk in: go in by its door, or press Z at the controls to get up, also in flight.
+  It has ten seats: two beside the pilot, a sofa and a bench in the hold. Friends get in with F and sit down at once.
+  Look at a free seat and press F to sit, walk or jump to get up, V to look at the ship from outside.
 
 BOAT
   Craft the Gull and set it down on water. It comes with its own dock: walk up to the boat there to build in motors, plating,
@@ -78,11 +82,28 @@ CLOTHES
   What you choose at the start is what you have. The shops at the Market gate of the station sell more,
   and a wardrobe is where you change.
 
+BARBERS AND RESTAURANTS
+  Barbers have a stand on every market, and some towns a salon. F at a barber puts you into the chair; Escape gets you up.
+  In a restaurant F at the waiter gets you a table. Choose from the menu, wait for your plate, and F eats.
+
+TAXI
+  Y calls a taxi to wherever you stand, also in the water or a forest. Choose a friend, your home, the station or a place,
+  type its name, or click a spot on the map (M). A player on duty may take the call, otherwise Meridian sends a driver.
+  J gets you in. On the way Y changes where you go and F lands right there. The ride to the nearest office is free.
+
 WORK
-  Meridian has an office in the station's hangar hall and in ten towns. Choose a profession there with F: taxi driver,
-  courier, medic, mechanic or surveyor. You get a ship for the shift; your own waits. J takes a request. Aim at the
-  orange mark and hold R: the ship flies there and lands. Some jobs are done on foot: get out, walk to each mark, press F.
-  Work (Y) shows your rank, the closest offices, and calls a taxi that another player drives.
+  Meridian has an office in the station's hangar hall, near most towns and at a few lonely places on every world.
+  Choose a profession there with F: taxi driver, courier, medic, mechanic or surveyor. You get a ship for the shift;
+  your own waits. J takes a request. Aim at the orange mark and hold R: the ship flies there and lands. Each job is
+  different on the ground, F does it:
+  - Taxi: people get in and out by themselves.
+  - Courier: carry the crates aboard at the ramp behind the ship, and to the door at every stop.
+  - Medic: find out what is wrong, treat it, and bring the patient aboard and to the doctor on a stretcher.
+  - Mechanic: find the fault, choose the right part at the ramp, fit it, and start the machine again.
+  - Surveyor: walk with the scanner, it beeps faster the closer you are. Set up instruments, bring samples back.
+  Don't fall or crash with something fragile: a smooth job earns a tip.
+  The second page of Y shows the jobs and takes you to the nearest office for free. During a shift it is where you give up
+  a job or end the shift. Bring the ship back to any office for a bonus: a tenth of what you earned.
 
 AWAY FROM THE KEYBOARD
   After 15 minutes without a key, a click or a move of the mouse the game asks whether you are still there,

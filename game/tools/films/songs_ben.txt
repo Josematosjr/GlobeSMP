@@ -1,5 +1,6 @@
 # Ben listens to Ann. Then he plays outdoors, not far from a place he has not found. Run by tools/test_songs.sh.
-wait 0.5
+until c.state in ['choose','story']
+wait 0.3
 act start ['earth']
 until c.state == 'intro'
 gd c.cine.set('mode','')

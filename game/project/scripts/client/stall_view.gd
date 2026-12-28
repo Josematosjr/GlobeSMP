@@ -5,7 +5,6 @@ extends Control
 
 const WIDE := 432.0
 const HIGH := 350.0
-const PAGES := ["goods", "wants", "meals", "more"]
 var c
 var d := {} ## what the server told, see part_stalls.gd _open
 var page := "goods" ## for the owner: "goods", "wants", "meals", "more"
@@ -49,7 +48,6 @@ func open(client, data: Dictionary) -> void:
 	tw.tween_property(p, "modulate:a", 1.0, 0.1)
 	card_.ui = c.ui
 	add_child(card_)
-	tabs.set_meta("turn", func(by: int): show_page(PAGES[posmod(PAGES.find(page) + by, PAGES.size())]))
 	fill()
 
 func news(data: Dictionary) -> void:
@@ -77,7 +75,7 @@ func fill() -> void:
 	tabs.visible = d.get("mine", false)
 	if not d.has("n"): return _free()
 	if not d.mine: return _visit()
-	for q in [["goods", "For sale"], ["wants", "Looking for"], ["meals", "Meals"], ["more", "Name and rent" if d.until else "Name"]]: tabs.add_child(Kit.button(q[1], show_page.bind(q[0]), q[0] == page))
+	tabs.add_child(Kit.tabs([["goods", "For sale"], ["wants", "Looking for"], ["meals", "Meals"], ["more", "Name and rent" if d.until else "Name"]], page, show_page))
 	match page:
 		"goods": _goods()
 		"wants": _wants()
