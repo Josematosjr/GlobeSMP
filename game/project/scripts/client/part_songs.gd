@@ -174,7 +174,7 @@ func marks() -> Array:
 	if h.is_empty() or next.get_slice(":", 1) != Data.planets[c.view.body].id: return []
 	var at: Vector3 = c.view.loc([h.x + 0.5, c.view.absolute(c.player.l)[1], h.z + 0.5])
 	var far := at.distance_to(c.player.l)
-	return [] if far < 12.0 else [{"name": "Where the stone points", "at": c.view.cam.position + (at - c.view.cam.position).limit_length(1500), "dist": far, "color": Color(OldSongs.COLORS.get(next.get_slice(":", 1), "#ffffff"))}]
+	return [] if far < 12.0 else [{"name": "Where the stone points", "at": c.view.cam.position + (at - c.view.cam.position).limit_length(1500), "dist": far, "color": Color(OldSongs.COLORS.get(next.get_slice(":", 1), "#ffffff")), "sign": "music"}]
 
 ## The lower half of the page "Music" in the journal, see part_music.gd.
 func page(v: Control) -> void:

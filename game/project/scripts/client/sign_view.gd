@@ -33,6 +33,7 @@ func open(client, d: Array) -> void:
 		e.add_theme_stylebox_override("focus", Kit.pad_box(Color(1, 1, 1, 0.14), Color(ink, 0.35)))
 		e.text_submitted.connect(func(_t): _go(i + 1))
 		e.gui_input.connect(_keys.bind(i))
+		e.set_meta("next", _go.bind(i + 1) if i + 1 < Signs.LINES else Callable())
 		lines.append(e)
 	var board := PanelContainer.new()
 	var look := Kit.box(wood, 5, 14)

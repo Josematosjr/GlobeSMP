@@ -657,19 +657,19 @@ func markers() -> Array:
 		var rel := Space.diff(o, v.eye_space)
 		var d := rel.length()
 		if p.kind == "belt" and d > 260000.0 and rel.normalized().dot(ahead) < 0.995: continue # far belts only where one looks
-		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - Space.size(p)), "main": main, "color": Kit.WARM if main else Color.WHITE})
+		out.append({"name": p.name, "at": v.cam.position + v.to_local.basis * rel / d * 1000.0, "dist": maxf(0, d - Space.size(p)), "main": main, "color": Kit.WARM if main else Color.WHITE, "sign": Badge.of_world(p), "wide": minf(0.99, Space.size(p) / d)})
 	if v.body >= 0 and player.veh == "":
 		for s in ents.ships.values():
 			if s.owner == my_id and s.b == v.body:
 				var at := v.loc(s.pos) + Vector3(0, 3, 0)
 				var d := at.distance_to(player.l)
-				if d > 25 and d < 6000: out.append({"name": Data.item(s.item).name, "at": at, "dist": d, "color": Kit.ACCENT})
+				if d > 25 and d < 6000: out.append({"name": Data.item(s.item).name, "at": at, "dist": d, "color": Kit.ACCENT, "sign": Badge.of_ride(s.item)})
 	out.append_array(_mate_marks())
 	for q in ents.people.values():
 		if mates.has(q.get("card", {}).get("peer", 0)): continue
 		if q.has("card") and q.veh != "" and q.veh != player.veh and q.b == v.body:
 			var at := v.loc(q.pos) + Vector3(0, 3, 0)
-			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0)})
+			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0), "sign": "person"})
 	for q in parts: out.append_array(q.marks())
 	return out
 
@@ -688,7 +688,7 @@ func _mate_marks() -> Array:
 		var d := at.distance_to(player.l)
 		if same and d <= 40: continue
 		(out if same else away).append({"name": q.card.name if same else "%s  (%s)" % [q.card.name, _mate_place(m.b, at)],
-			"at": view.cam.position + (at - view.cam.position).limit_length(1500), "dist": d, "color": FRIEND, "mate": true})
+			"at": view.cam.position + (at - view.cam.position).limit_length(1500), "dist": d, "color": FRIEND, "mate": true, "sign": "friend"})
 	away.sort_custom(func(a, b): return a.dist < b.dist)
 	return out + away.slice(0, FAR_SIGNS)
 ## The word behind the name of somebody who is somewhere else. A sign shines through a world, so it says when they are behind it.

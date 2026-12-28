@@ -5,7 +5,7 @@ extends RefCounted
 
 const FAMILIES := ["xbox", "playstation", "nintendo"]
 const BUTTONS := ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "l3", "r3", "up", "down", "left", "right", "start", "back",
-	"ls", "rs", "ls_up", "ls_down", "ls_left", "ls_right", "rs_up", "rs_down", "rs_left", "rs_right", "wheel"]
+	"ls", "rs", "ls_up", "ls_down", "ls_left", "ls_right", "rs_up", "rs_down", "rs_left", "rs_right", "wheel", "sides"]
 const LETTERS := {"xbox": {"a": "A", "b": "B", "x": "X", "y": "Y", "lb": "LB", "rb": "RB", "lt": "LT", "rt": "RT"},
 	"playstation": {"a": "Cross", "b": "Circle", "x": "Square", "y": "Triangle", "lb": "L1", "rb": "R1", "lt": "L2", "rt": "R2"},
 	"nintendo": {"a": "B", "b": "A", "x": "Y", "y": "X", "lb": "L", "rb": "R", "lt": "ZL", "rt": "ZR"}}
@@ -18,7 +18,7 @@ const LIGHT := Color(0.94, 0.96, 1.0)
 ## The name in words, for texts that can't hold pictures.
 static func title(b: String, family: String) -> String:
 	if LETTERS[family].has(b): return LETTERS[family][b]
-	return {"l3": "press the left stick", "r3": "press the right stick", "up": "D-pad up", "down": "D-pad down", "left": "D-pad left", "right": "D-pad right", "wheel": "D-pad up",
+	return {"l3": "press the left stick", "r3": "press the right stick", "up": "D-pad up", "down": "D-pad down", "left": "D-pad left", "right": "D-pad right", "wheel": "D-pad up", "sides": "D-pad left and right",
 		"start": {"xbox": "Menu", "playstation": "Options", "nintendo": "Plus"}[family], "back": {"xbox": "View", "playstation": "Create", "nintendo": "Minus"}[family]}.get(b, "left stick" if b.begins_with("ls") else "right stick")
 
 static func width(b: String, h: float) -> float: return h * (1.34 if b in ["lb", "rb", "lt", "rt"] else 1.0)
@@ -40,14 +40,14 @@ static func draw(on: CanvasItem, p: Vector2, b: String, h: float, family: String
 				s.corner_radius_top_right = int(h * 0.5)
 			on.draw_style_box(s, Rect2(p + Vector2(0, h * 0.06), Vector2(w, h * 0.88)))
 			_word(on, m + Vector2(0, h * 0.02), LETTERS[family][b], h * 0.5, light)
-		"up", "down", "left", "right", "wheel":
+		"up", "down", "left", "right", "wheel", "sides":
 			var arm := h * 0.32
 			for r in [Rect2(m - Vector2(arm / 2, h / 2), Vector2(arm, h)), Rect2(m - Vector2(h / 2, arm / 2), Vector2(h, arm))]:
 				on.draw_rect(r.grow(0.7), Color(EDGE, alpha))
 			for r in [Rect2(m - Vector2(arm / 2, h / 2), Vector2(arm, h)), Rect2(m - Vector2(h / 2, arm / 2), Vector2(h, arm))]:
 				on.draw_rect(r.grow(-0.7), Color(DARK, alpha))
-			var d: Vector2 = {"down": Vector2.DOWN, "left": Vector2.LEFT, "right": Vector2.RIGHT}.get(b, Vector2.UP)
-			on.draw_rect(Rect2(m + d * h * 0.33 - Vector2.ONE * arm * 0.5, Vector2.ONE * arm).grow(-1.0), Color(0.36, 0.88, 1.0, alpha))
+			for d: Vector2 in {"down": [Vector2.DOWN], "left": [Vector2.LEFT], "right": [Vector2.RIGHT], "sides": [Vector2.LEFT, Vector2.RIGHT]}.get(b, [Vector2.UP]):
+				on.draw_rect(Rect2(m + d * h * 0.33 - Vector2.ONE * arm * 0.5, Vector2.ONE * arm).grow(-1.0), Color(0.36, 0.88, 1.0, alpha))
 		"start", "back": _small(on, m, b, h, family, alpha)
 		_: # sticks
 			var click := b in ["l3", "r3"]

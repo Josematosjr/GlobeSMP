@@ -203,7 +203,7 @@ func marks() -> Array:
 	if track == null or not racing() or not result.is_empty(): return []
 	var g: Dictionary = track.gates[mine % track.gates.size()]
 	var p := put(g.p) + Vector3(0, 0.0 if track.course.kind == "air" else 5.0, 0)
-	return [{"name": "Start" if mine == 0 else ("Finish" if gates and gates.last else "Gate %d" % (mine % track.gates.size() + 1)), "at": p, "dist": p.distance_to(c.player.l), "color": RaceGates.NEXT, "main": true}]
+	return [{"name": "Start" if mine == 0 else ("Finish" if gates and gates.last else "Gate %d" % (mine % track.gates.size() + 1)), "at": p, "dist": p.distance_to(c.player.l), "color": RaceGates.NEXT, "main": true, "sign": "race"}]
 
 # ------------------------------------------------------------------ on the screen
 ## Where the next gate is when it can't be seen: an arrow around the middle.

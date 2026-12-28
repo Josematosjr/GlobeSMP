@@ -114,6 +114,34 @@ gd print(['FAIL','ok  '][int(c.controls.pointer.typing.edit.text.length() == 2)]
 pad b
 wait 0.4
 gd print(['FAIL','ok  '][int(ui.name_ == '')], ' B closes the chat')
+# Start and Done finish the typing, and the pointer goes on in the menu
+pad y
+until ui.name_ == 'bag'
+wait 0.4
+gd c.controls.pointer.choose(c.ui.screen.find_children('*','LineEdit',true,false)[0])
+pad a
+wait 0.3
+gd print(['FAIL','ok  '][int(c.controls.pointer.typing.visible)], ' the search in the inventory opens letters')
+pad a
+wait 0.2
+pad start
+wait 0.5
+gd print(['FAIL','ok  '][int(not c.controls.pointer.typing.visible and c.controls.pointer.over == null and ui.name_ == 'bag')], ' Start puts the letters away and the inventory stays')
+gd print(['FAIL','ok  '][int(c.controls.pointer.on.is_class('LineEdit') and c.controls.pointer.on.text.length() == 1 and c.get_viewport().gui_get_focus_owner() == null)], ' what was written stays, and the pointer is on the field')
+gd p.set_meta('on', c.controls.pointer.on)
+pad down
+wait 0.3
+gd print(['FAIL','ok  '][int(c.controls.pointer.on != p.get_meta('on') and not c.controls.pointer.typing.visible)], ' the D-pad goes on through the menu')
+gd c.controls.pointer.choose(p.get_meta('on'))
+pad a
+wait 0.3
+choose Done
+pad a
+wait 0.5
+gd print(['FAIL','ok  '][int(not c.controls.pointer.typing.visible and ui.name_ == 'bag' and c.controls.pointer.on == p.get_meta('on'))], ' and the Done button does the same')
+pad start
+wait 0.4
+gd print(['FAIL','ok  '][int(ui.name_ == '')], ' Start once more closes the inventory')
 # the map
 pad back
 until ui.name_ == 'map'

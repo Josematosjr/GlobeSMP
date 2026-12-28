@@ -26,6 +26,8 @@ var rest := 12.0 ## seconds not judged, after arriving or after a change
 var raised := false
 var told := false
 var was := ""
+var stuck := "" ## the kind of graphics that never finished a picture of the film, see film_shot()
+var _new_shot := 0 ## pictures until a new shot of the film counts as drawn
 
 static func pick(opt: Dictionary) -> Dictionary:
 	var o := {}
@@ -48,7 +50,8 @@ func begin(opt: Dictionary) -> String:
 	tries = f.get_value("start", "tries", 0)
 	good = f.get_value("start", "good", {})
 	var note := recover(opt, tries, good, f.get_value("start", "trying", false))
-	if tries >= 3 and m.kind != "old": older_driver(true)
+	stuck = f.get_value("start", "stuck", "")
+	if (tries >= 3 or stuck == m.kind) and m.kind != "old": older_driver(true)
 	tries += 1
 	well = 0.0
 	_write()
@@ -81,10 +84,29 @@ func _write() -> void:
 	f.set_value("start", "tries", tries)
 	f.set_value("start", "good", good)
 	f.set_value("start", "trying", trying)
+	f.set_value("start", "stuck", m.kind if _new_shot > 0 else stuck)
 	f.save(Split.store(FILE))
+
+## A new shot of the film is about to be drawn for the first time. Some graphics drivers never come back from that (a Snapdragon
+## laptop stood still at the space station), so it is written down first and taken back once pictures have come through.
+func film_shot() -> void:
+	if not guard: return
+	_new_shot = 10
+	_write()
+
+func film_drawn() -> void:
+	if _new_shot == 0: return
+	_new_shot -= 1
+	if _new_shot == 0: _write()
+
+## The film stood still the last time with these graphics: go on without it.
+func no_film() -> bool: return guard and stuck != "" and stuck == m.kind
 
 ## The picture has been fine for a while, or the player leaves on purpose.
 func fine(opt: Dictionary, keep := true) -> void:
+	if _new_shot > 0: # closed on purpose, so it was not stuck
+		_new_shot = 0
+		_write()
 	if tries == 0 and not trying: return
 	tries = 0
 	trying = false

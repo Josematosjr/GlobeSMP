@@ -29,6 +29,13 @@ func _ready() -> void:
 			"until":
 				var t := Time.get_ticks_msec()
 				while not _ev(rest) and Time.get_ticks_msec() - t < float(Main.arg("--patience", "45")) * 1000: await get_tree().process_frame
+			"sees": # sees <what it says> :: <expression>: for what is true only for a moment. A check after an until can come a picture too late
+				var t := Time.get_ticks_msec()
+				var seen := false
+				while not seen and Time.get_ticks_msec() - t < float(Main.arg("--patience", "45")) * 1000:
+					seen = _ev(rest.get_slice(" :: ", 1))
+					if not seen: await get_tree().process_frame
+				print("%s  %s" % ["ok  " if seen else "FAIL", rest.get_slice(" :: ", 0)])
 			"cmd": Net.act("command", [rest])
 			"do": Net.act("command", [_ev(rest)]) # a command that has to be worked out: do "tp %f %f %f" % c.somewhere()
 			"act": Net.act(a[1], _ev(rest.substr(a[1].length() + 1)))
