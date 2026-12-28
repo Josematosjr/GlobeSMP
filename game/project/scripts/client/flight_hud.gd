@@ -15,6 +15,7 @@ var _tip: KeyText ## one sentence about what comes next, see _next()
 var _tip_t := 0.0
 
 func setup(player) -> void:
+	Badge.smooth(self)
 	p = player
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -111,7 +112,10 @@ func _word(at: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_
 	draw_string_outline(f, at, t, al, w, s, 5, Color(0.02, 0.04, 0.1, 0.8 * c.a))
 	draw_string(f, at, t, al, w, s, c)
 
+var signs: Array[Rect2] = [] ## where the signs of home and of the job stand, so that others keep away
+
 func _draw() -> void:
+	signs.clear()
 	if p.veh == "" or not p.c.ents.ships.has(p.veh): return
 	var m := size / 2
 	var ship: bool = p.veh_info().get("kind", "ship") == "ship"
@@ -237,11 +241,7 @@ func _home() -> void:
 	var a: Autopilot = p.flight.auto
 	var at := _on_screen(a.mark())
 	if at == Vector2.INF: return
-	var k := 1.0 if a.seen == Autopilot.HOME or a.to == Autopilot.HOME else 0.8
-	draw_circle(at, 21.0, Color(0.04, 0.063, 0.14, 0.62 * k))
-	draw_arc(at, 21.0, 0, TAU, 32, Color(LINE, 0.5 * k), 1.5, true)
-	draw_texture_rect(Glyph.tex("home"), Rect2((at - Vector2(13.5, 16)).round(), Vector2(27, 33)), false, Color(1, 1, 1, k))
-	_word(Vector2(at.x - 80, at.y + 39), Ui.dist_text(a.home_far()), 13, Color(TEXT, k), HORIZONTAL_ALIGNMENT_CENTER, 160)
+	_badge("home", "Home", Ui.dist_text(a.home_far()), at, 1.0)
 
 ## Where the taxi's passenger is, or wants to go, on another world: a sign like the one of home. And always how far it is
 ## and how long that takes, at the top right.
@@ -255,7 +255,7 @@ func _job() -> void:
 	var box: Control = p.c.ui.info_box # which world this is stands above it
 	var at := Vector2(size.x - w - 18.0, box.position.y + box.size.y + 10.0 if box.visible else 18.0)
 	draw_style_box(Kit.box(Color(Kit.BG, 0.88), 6, 0, WARM), Rect2(at, Vector2(w, 56)))
-	_diamond(at + Vector2(29, 28), 11.0)
+	Badge.draw(self, "goal", at + Vector2(29, 28), 15.0)
 	draw_string(f, at + Vector2(54, 24), t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
 	draw_string(f, at + Vector2(54, 44), t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, 0.8))
 	var a: Autopilot = p.flight.auto
@@ -263,14 +263,13 @@ func _job() -> void:
 	if p.flight.mode != Flight.FLY or g.is_empty() or g.b == p.view.body: return # on the same world the list of tasks has its mark
 	var o := _on_screen(a.mark(Autopilot.JOB))
 	if o == Vector2.INF: return
-	draw_circle(o, 21.0, Color(0.04, 0.063, 0.14, 0.62))
-	draw_arc(o, 21.0, 0, TAU, 32, Color(WARM, 0.6), 1.5, true)
-	_diamond(o, 10.0)
-	_word(Vector2(o.x - 110, o.y + 39), "%s  %s" % [g.name, Ui.dist_text(a.home_far(Autopilot.JOB))], 13, TEXT, HORIZONTAL_ALIGNMENT_CENTER, 220)
+	_badge("goal", g.name, Ui.dist_text(a.home_far(Autopilot.JOB)), o, 1.0)
 
-func _diamond(o: Vector2, r: float) -> void:
-	draw_colored_polygon(PackedVector2Array([o + Vector2(0, -r), o + Vector2(r, 0), o + Vector2(0, r), o + Vector2(-r, 0)]), Color(WARM, 0.95))
-	draw_colored_polygon(PackedVector2Array([o + Vector2(0, -r * 0.5), o + Vector2(r * 0.5, 0), o + Vector2(0, r * 0.5), o + Vector2(-r * 0.5, 0)]), Color(0.04, 0.063, 0.14))
+## Its middle is what one aims at, so it has no point below it as other signs do.
+func _badge(n: String, name_: String, far: String, at: Vector2, a: float) -> void:
+	Badge.draw(self, n, at, 21.0, Color.TRANSPARENT, a)
+	WorldSigns.write(self, name_, far, at, 21.0, true, a)
+	signs.append(Rect2(at - Vector2(21, 21), Vector2(120, 42)))
 
 ## Where a direction is on the screen, INF when it is behind.
 func _on_screen(dir: Vector3) -> Vector2:
@@ -307,6 +306,7 @@ func _target() -> void:
 		var t := "Hold to fly %s" % ("home" if id == Autopilot.HOME else "to " + a.title(id))
 		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var x := o.x - (w + 34.0) / 2
+		for q in signs: if id not in Autopilot.OWN and q.intersects(Rect2(x, y - 17, w + 34, 26)): y = minf(q.end.y + 22.0, size.y - 60.0)
 		x += Keys.draw(self, Vector2(x, y - 17), "R", 24.0, 1.0) + 8.0
 		_word(Vector2(x, y), t, 15, TEXT)
 
@@ -320,9 +320,9 @@ func _pad() -> void:
 	if cam.is_position_behind(at): return
 	var o := cam.unproject_position(at)
 	var off := at.distance_to(p.l)
-	for i in 4: draw_line(o + Vector2.from_angle(i * PI / 2) * 13, o + Vector2.from_angle((i + 1) * PI / 2) * 13, Color(WARM, 0.9), 2.0, true)
+	Badge.draw(self, "pad", o, 18.0)
 	var t := "%s  %s" % [q.get("name", "Landing pad"), Ui.dist_text(off)]
-	var x := o.x + 22.0
+	var x := o.x + 25.0
 	if Vector2(at.x - p.l.x, at.z - p.l.z).length() < Flight.PAD_REACH and p.flight.height < 170.0: x += Keys.draw(self, Vector2(x, o.y - 12), "F", 24.0, 1.0) + 8.0
 	_word(Vector2(x, o.y + 5), t, 15, TEXT)
 

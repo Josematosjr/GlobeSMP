@@ -36,6 +36,7 @@ var compass: Control
 var name_label: Label
 var flight: KeyText
 var marks: Control
+var signs: WorldSigns ## draws them
 var hint: KeyText
 var cursor: Control
 var flash: ColorRect
@@ -54,6 +55,7 @@ var more := {} ## screens of the parts, see ClientPart.screens()
 
 func setup(client) -> void:
 	c = client
+	signs = WorldSigns.new(c)
 	layer = 5
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.theme = Kit.theme()
@@ -220,65 +222,10 @@ func _draw_compass() -> void:
 			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if big else 11).x
 			compass.draw_string(f, Vector2(x - tw / 2, 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if big else 11, Color(Kit.TEXT if big else Kit.DIM, k))
 		else: compass.draw_line(Vector2(x, 9), Vector2(x, 15), Color(Kit.DIM, 0.6 * k), 1.0)
-	for m in c.markers():
-		var d: Vector3 = m.at - c.view.cam.position
-		var x: float = clampf(place.call(atan2(d.x, -d.z)), 8, w - 8)
-		var col: Color = m.get("color", Color.WHITE)
-		compass.draw_colored_polygon([Vector2(x, 20), Vector2(x + 5, 26), Vector2(x, 32), Vector2(x - 5, 26)], Color(0, 0, 0, 0.6))
-		compass.draw_colored_polygon([Vector2(x, 22), Vector2(x + 3.5, 26), Vector2(x, 30), Vector2(x - 3.5, 26)], col)
+	signs.on_compass(compass, place)
 	compass.draw_line(Vector2(w / 2, 0), Vector2(w / 2, 4), Kit.GLOW, 2.0)
 
-func _draw_marks() -> void:
-	if not c.playing_hud(): return
-	var f := marks.get_theme_default_font()
-	var list: Array = c.markers()
-	list.sort_custom(func(a, b): return a.get("main", false) and not b.get("main", false))
-	var taken: Array[Rect2] = [] # what the important signs say; nothing else is written over that
-	var said: Array[Rect2] = [] # the names of friends, one above the other where they are in the same direction
-	for m in list:
-		var at: Vector3 = m.at
-		var behind: bool = c.view.cam.is_position_behind(at)
-		var p: Vector2 = Vector2.INF if behind else c.view.cam.unproject_position(at)
-		var col: Color = m.get("color", Color.WHITE)
-		if behind or p.x < 0 or p.y < 0 or p.x > marks.size.x or p.y > marks.size.y:
-			if m.get("mate", false) and not compass.visible: _draw_aside(m, f, said)
-			continue
-		if m.get("main", false):
-			var k := 1.0 + 0.12 * sin(c.now * 4)
-			for i in 4: marks.draw_line(p + Vector2(0, -11 * k).rotated(i * PI / 2), p + Vector2(11 * k, 0).rotated(i * PI / 2), col, 2.0, true)
-		else: marks.draw_circle(p, 3.0, Color(col, 0.8))
-		var t: String = m.name + "  " + dist_text(m.dist)
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		if m.get("mate", false): # over the dot: under it stands the name of the world they are on
-			_say_mate(f, Vector2(clampf(p.x - w / 2, 12, marks.size.x - w - 12), p.y - 10), t, w, col, said)
-			continue
-		var r := Rect2(p.x - w / 2, p.y + 16, w, 14)
-		if m.get("main", false): taken.append(r)
-		elif taken.any(func(o: Rect2) -> bool: return o.intersects(r)): continue
-		marks.draw_string_outline(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.6))
-		marks.draw_string(f, p + Vector2(-w / 2, 28), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 0.92))
-
-func _say_mate(f: Font, at: Vector2, t: String, w: float, col: Color, said: Array[Rect2]) -> void:
-	var r := Rect2(at.x, at.y - 12, w, 14)
-	for i in 8:
-		if not said.any(func(o: Rect2) -> bool: return o.intersects(r)): break
-		r.position.y -= 16
-	said.append(r)
-	at = r.position + Vector2(0, 12)
-	marks.draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.6))
-	marks.draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(col, 0.92))
-
-## In a ship there is no compass: an arrow at the edge of the screen says which way to turn for a friend.
-func _draw_aside(m: Dictionary, f: Font, said: Array[Rect2]) -> void:
-	var d: Vector3 = (m.at - c.view.cam.position) * c.view.cam.basis
-	var way := Vector2(d.x, -d.y).normalized() if Vector2(d.x, d.y).length() > 0.01 else Vector2.DOWN
-	var half: Vector2 = marks.size / 2 - Vector2(48, 110)
-	var p: Vector2 = marks.size / 2 + way * minf(half.x / maxf(absf(way.x), 0.001), half.y / maxf(absf(way.y), 0.001))
-	var side := way.orthogonal() * 6
-	marks.draw_colored_polygon([p + way * 9, p + side, p - side], Color(m.color, 0.9))
-	var t: String = m.name + "  " + dist_text(m.dist)
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	_say_mate(f, Vector2(clampf(p.x - w / 2, 12, marks.size.x - w - 12), p.y - 14), t, w, m.color, said)
+func _draw_marks() -> void: if c.playing_hud(): signs.draw(marks)
 
 static func dist_text(d: float) -> String:
 	return "%d m" % d if d < 1000 else ("%.1f km" % (d / 1000.0) if d < 100000 else "%s km" % Kit.commas(int(d / 1000)))

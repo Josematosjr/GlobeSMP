@@ -148,7 +148,7 @@ func key(_k: Key) -> bool: return false
 func says(_t: Dictionary, _i: Dictionary) -> String: return " "
 func marks() -> Array:
 	if w.is_empty() or w.state != Fort.FIGHT: return []
-	var out := [{"name": "Banner", "at": pos(Vector3(0.5, 3.4, 0.5)), "dist": me().distance_to(Vector3(0.5, 1, 0.5)), "color": COLOR[0] if hud["in"][0] else GOLD, "main": true}]
+	var out := [{"name": "Banner", "at": pos(Vector3(0.5, 3.4, 0.5)), "dist": me().distance_to(Vector3(0.5, 1, 0.5)), "color": COLOR[0] if hud["in"][0] else GOLD, "main": true, "sign": "flag"}]
 	if w.opened or w.hit_at > 0.0: out.append({"name": "The open wall" if w.opened else "The guns aim here", "at": pos(Vector3(w.gap) + Vector3(0.5, 1.5, 0.5)), "dist": me().distance_to(Vector3(w.gap)), "color": COLOR[0]})
 	return out
 

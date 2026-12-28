@@ -274,9 +274,9 @@ func step(dt: float) -> void:
 			var now := _time()
 			eta = now if absf(now - eta) > 20.0 else lerpf(eta, now, 0.3)
 
-func _mark(out: Array, t: String, at: Array) -> void:
+func _mark(out: Array, t: String, at: Array, sign_ := "") -> void:
 	var q: Vector3 = c.view.loc(at)
-	if q.distance_to(c.player.l) > 4.5: out.append({"name": t, "at": q, "dist": q.distance_to(c.player.l), "color": Color(job().color), "main": true})
+	if q.distance_to(c.player.l) > 4.5: out.append({"name": t, "at": q, "dist": q.distance_to(c.player.l), "color": Color(job().color), "main": true, "sign": sign_ if sign_ else Badge.of(job().icon, "goal")})
 
 func marks() -> Array:
 	if trip().get("state", "") == "work" and c.view.body == int(stop().b):
@@ -290,10 +290,10 @@ func marks() -> Array:
 			if want and h.is_empty(): ship = true
 			elif h.is_empty() or want == h.thing or Jobs.step(o).has("need"): _mark(out, o.name, [o.x, o.y + 2.6, o.z])
 		if ship: for d in c.part("spots").there.values(): if d.id.begins_with("hatch:"):
-			_mark(out, Jobs.word(job(), "car").capitalize(), [d.x, d.y + 2.6, d.z])
+			_mark(out, Jobs.word(job(), "car").capitalize(), [d.x, d.y + 2.6, d.z], Badge.of_ride(str(c.ents.ships.get(shift.get("ship", ""), {}).get("item", ""))))
 		return out
 	if shift.is_empty() or c.view.body != Station.body() or c.player.veh != "": return []
 	var s: Dictionary = c.ents.ships.get(shift.ship, {})
 	if s.is_empty() or not s.get("stored", false): return []
 	var at: Vector3 = c.view.loc([293.0, 69.0, 256.0])
-	return [{"name": "Way to your " + Jobs.word(job(), "car"), "at": at, "dist": at.distance_to(c.player.l), "color": Kit.WARM, "main": true}]
+	return [{"name": "Way to your " + Jobs.word(job(), "car"), "at": at, "dist": at.distance_to(c.player.l), "color": Kit.WARM, "main": true, "sign": Badge.of_ride(s.item)}]

@@ -167,7 +167,7 @@ func marks() -> Array:
 		if q[4] < 3.0: continue
 		var at: Vector3 = c.view.loc([q[0] + 0.5, q[1] + 3.0, q[2] + 0.5])
 		var far: float = at.distance_to(c.player.l)
-		return [{"name": "Rising wind", "at": at, "dist": far, "color": Color("#9fe8dc")}] if far > 5.0 else []
+		return [{"name": "Rising wind", "at": at, "dist": far, "color": Color("#9fe8dc"), "sign": "wind"}] if far > 5.0 else []
 	return []
 
 func msg(kind: String, d: Variant) -> bool:
