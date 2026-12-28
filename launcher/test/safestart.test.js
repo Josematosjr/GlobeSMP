@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { afterwards, noteFile } from '../src/safestart.js';
+import { afterwards, noteFile, startsSimple } from '../src/safestart.js';
 
 test('a crash before the game runs leads to simpler graphics, and back when that does not help', () => {
   const end = (o) => afterwards({ code: 0, signal: null, ms: 2000, ran: false, simple: false, ...o });
@@ -16,6 +16,15 @@ test('a crash before the game runs leads to simpler graphics, and back when that
     assert.ok(end(crash).message);
   }
   assert.equal(end({ simple: true }).simple, true);
+});
+
+test('Windows on ARM starts in simpler graphics, unless that failed with this build', () => {
+  assert.equal(startsSimple(null, 5, true), true);
+  assert.equal(startsSimple(null, 5, false), false);
+  assert.equal(startsSimple({ build: 5 }, 5, false), true); // a note from an older launcher
+  assert.equal(startsSimple({ build: 4, simple: true }, 5, false), false); // an update gets a normal start
+  assert.equal(startsSimple({ build: 5, simple: false }, 5, true), false);
+  assert.equal(startsSimple({ build: 4, simple: false }, 5, true), true);
 });
 
 test("finds the game's note", () => {
