@@ -12,7 +12,6 @@ const KEEP := 72 ## pages in memory, a quarter of a megabyte each
 const CLOSEST := 5.0 ## pixels per block
 const MASK := 128 ## blocks for one dot of the picture of what was found
 const ALL := "" ## planet: all of them
-const KIND := {"city": "m_town", "town": "m_town", "settlement": "m_town", "ruin": "m_ruin", "monument": "m_ruin", "landmark": "m_ruin", "cavern": "m_cave", "underground": "m_cave"}
 const WORDS := {"city": "City", "town": "Town", "settlement": "Settlement", "ruin": "Ruin", "monument": "Monument", "landmark": "Landmark", "cavern": "Cave", "underground": "Underground", "industrial": "Works", "mine": "Mine", "science": "Research site", "wreck": "Wreck", "underwater": "Under water", "rift": "Canyon", "springs": "Springs", "falls": "Waterfall", "region": "Region", "peak": "Mountain", "spires": "Rock spires", "volcano": "Volcano", "lake": "Lake", "table": "Table mountain", "arch": "Rock arch", "crater": "Crater"}
 
 ## What is worth keeping while the map is closed.
@@ -44,7 +43,7 @@ var bar := HBoxContainer.new()
 var buttons := {}
 var hover := Kit.panel(10)
 var where := Kit.outlined(Kit.label("", 13, Kit.DIM))
-var spots := [] ## found places here: {x, z, name, icon, kind, text}
+var spots := [] ## found places here: {x, z, name, sign, what, text}
 var spots_n := -1
 var on_screen := [] ## [point, mark] of the last drawing
 var last := []
@@ -83,6 +82,7 @@ func setup(client) -> void:
 	ground.texture_filter = TEXTURE_FILTER_NEAREST
 	ground.draw.connect(_draw_ground)
 	worlds.draw.connect(_draw_worlds)
+	Badge.smooth(marks)
 	marks.draw.connect(_draw_marks)
 	_controls()
 	resized.connect(func(): last = [])
@@ -631,16 +631,16 @@ func _spots() -> Array:
 	if p.kind == "station":
 		for id in Guide.data().places:
 			var g := Guide.find(id)
-			if g.has("pos"): spots.append({"guide": id, "x": float(g.pos[0]), "z": float(g.pos[2]), "name": g.name, "text": g.text, "what": Guide.district(g.pos), "icon": Glyph.tex(g.icon), "col": Kit.WARM})
+			if g.has("pos"): spots.append({"guide": id, "x": float(g.pos[0]), "z": float(g.pos[2]), "name": g.name, "text": g.text, "what": Guide.district(g.pos), "sign": Badge.of(g.icon), "col": Kit.WARM})
 		return spots
 	for q in Data.places.get(planet, []):
 		if not c.seen.has("place:" + q.id): continue
 		var kind: String = q.get("kind", "")
-		spots.append({"ride": q.id, "x": float(q.x), "z": float(q.z), "name": q.name, "text": q.get("text", ""), "what": WORDS.get(kind, "Place"), "icon": Glyph.tex(KIND.get(kind, "m_nature" if q.get("natural", false) else "m_works")), "col": Kit.TEXT})
+		spots.append({"ride": q.id, "x": float(q.x), "z": float(q.z), "name": q.name, "text": q.get("text", ""), "what": WORDS.get(kind, "Place"), "sign": Badge.of(kind, "nature" if q.get("natural", false) else "monument"), "col": Kit.TEXT})
 	for key in c.seen:
 		if not str(key).begins_with("hidden:%s:" % planet): continue
 		var h := Hidden.about(key)
-		if not h.is_empty(): spots.append({"x": float(h.x), "z": float(h.z), "name": h.title, "text": h.text, "what": "Hidden place", "icon": Glyph.tex("m_nature"), "col": Kit.TEXT})
+		if not h.is_empty(): spots.append({"x": float(h.x), "z": float(h.z), "name": h.title, "text": h.text, "what": "Hidden place", "sign": "hidden", "col": Kit.TEXT})
 	return spots
 
 ## Everything with a sign on this world, the most important first.
@@ -656,12 +656,12 @@ func _marks() -> Array:
 		mates[peer] = true
 		var live: bool = who.b == b and c.now - who.get("seen", -9.0) < 1.5
 		var at: Array = who.pos if live else q.pos
-		out.append({"x": float(at[0]), "z": float(at[2]), "name": who.card.name, "ride": "friend:" + str(who.card.id), "what": "Friend", "col": c.FRIEND, "dot": true})
+		out.append({"x": float(at[0]), "z": float(at[2]), "name": who.card.name, "ride": "friend:" + str(who.card.id), "what": "Friend", "col": c.FRIEND, "dot": true, "sign": "friend"})
 	for q in c.ents.people.values():
 		if q.b == b and q.has("card") and not mates.has(q.card.peer) and c.now - q.get("seen", -9.0) < 1.5: out.append({"x": float(q.pos[0]), "z": float(q.pos[2]), "name": q.card.name, "what": "Player", "col": Color(0.85, 0.9, 1.0), "dot": true})
 	for s in c.ents.ships.values():
-		if s.b == b and s.owner == c.my_id and s.id != c.player.veh: out.append({"x": float(s.pos[0]), "z": float(s.pos[2]), "name": Data.item(s.item).name, "what": "Your ship", "icon": Tex.icon(s.item), "col": Kit.WARM})
-	if c.home.get("b", -1) == b and not _station(): out.append({"x": float(c.home.pos[0]), "z": float(c.home.pos[2]), "name": "Home", "ride": "home", "what": "You wake up here", "icon": Glyph.tex("bed"), "col": Kit.TEXT})
+		if s.b == b and s.owner == c.my_id and s.id != c.player.veh: out.append({"x": float(s.pos[0]), "z": float(s.pos[2]), "name": Data.item(s.item).name, "what": "Your ship", "sign": Badge.of_ride(s.item), "col": Kit.WARM})
+	if c.home.get("b", -1) == b and not _station(): out.append({"x": float(c.home.pos[0]), "z": float(c.home.pos[2]), "name": "Home", "ride": "home", "what": "You wake up here", "sign": "home", "col": Kit.TEXT})
 	return out + _spots()
 
 static func _arrow(at: Vector2, yaw: float, s: float) -> PackedVector2Array:
@@ -685,7 +685,11 @@ func _draw_marks() -> void:
 		if at.is_finite() and area.has_point(at): list.append([at, m])
 	var room := [] # signs that would cover another one wait until there is room, the important ones come first
 	for q in list:
-		var box := Rect2(q[0] - Vector2(9, 9), Vector2(18, 18))
+		var box := Rect2(q[0] - Vector2(12, 12), Vector2(24, 24))
+		if q[1].has("sign") and not q[1].has("text"): for i in 6: # one's own things beside each other, such as a ship at home
+			if not taken.any(func(t): return t.intersects(box.grow(4))): break
+			q[0].x += 12
+			box.position.x += 12
 		if q[1].has("text") and taken.any(func(t): return t.intersects(box)): continue
 		taken.append(box)
 		room.append(q)
@@ -695,7 +699,7 @@ func _draw_marks() -> void:
 		var at: Vector2 = q[0]
 		var m: Dictionary = q[1]
 		var w := f.get_string_size(m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		var box := Rect2(at + Vector2(12, -8), Vector2(w + 4, 16))
+		var box := Rect2(at + Vector2(17 if m.has("sign") else 12, -8), Vector2(w + 4, 16))
 		if taken.any(func(t): return t.intersects(box)): continue
 		taken.append(box)
 		names.append([box.position + Vector2(1, 13), m.name, m.col])
@@ -705,16 +709,11 @@ func _draw_marks() -> void:
 		var m: Dictionary = q[1]
 		on_screen.push_front(q)
 		if m.has("me"):
-			marks.draw_colored_polygon(_arrow(at, c.player.yaw, 13), Color(0.01, 0.03, 0.1, 0.8))
-			marks.draw_colored_polygon(_arrow(at, c.player.yaw, 10), m.col)
-		elif m.has("dot"):
-			marks.draw_circle(at, 6.5, Color(0.01, 0.03, 0.1, 0.8))
-			marks.draw_circle(at, 4.5, m.col)
+			for k in [[17, Color(0.01, 0.03, 0.1, 0.6)], [15.5, Color.WHITE], [11, Badge.strong(Kit.ACCENT)]]: marks.draw_colored_polygon(_arrow(at, c.player.yaw, k[0]), k[1])
+		elif m.has("sign"): Badge.draw(marks, m.sign, at, 17.0 if m.sign == "home" or m.get("what") == "Your ship" else 15.0, m.col if m.sign == "friend" else Color.TRANSPARENT)
 		else:
-			marks.draw_circle(at, 12, Color(0.03, 0.06, 0.15, 0.82))
-			marks.draw_arc(at, 12, 0, TAU, 28, Color(m.col, 0.55), 1.2, true)
-			marks.draw_texture_rect(m.icon, Rect2(at - Vector2(9, 9), Vector2(18, 18)), false)
-	for q in names: _text(f, q[0], q[1], 13, q[2].lerp(Color.WHITE, 0.4))
+			for k in [[8.0, Color(0.01, 0.03, 0.1, 0.6)], [7.0, Color.WHITE], [4.6, Color(Badge.INK)]]: marks.draw_circle(at, k[0], k[1], true, -1, true)
+	for q in names: _text(f, q[0], q[1], 13, q[2].lerp(Color.WHITE, 0.75))
 	if offer:
 		var at := at_block(offer_on.x, offer_on.y)
 		if at.is_finite(): for k in [[5.0, 3.0], [13.0, 2.0]]: marks.draw_arc(at, k[0], 0, TAU, 32, Kit.WARM, k[1], true)
@@ -722,7 +721,7 @@ func _draw_marks() -> void:
 ## The card and the line of text for what is under the mouse.
 func _point(at: Vector2) -> void:
 	var best: Dictionary = {}
-	var near := 15.0
+	var near := 18.0
 	var inside: bool = (Controls.pointed(get_viewport()) == self or Controls.pad and Controls.me.pointer.roam)
 	if inside: for q in on_screen: if q[0].distance_to(at) < near:
 		near = q[0].distance_to(at)
@@ -878,7 +877,7 @@ func _no_offer() -> void:
 func _offer(at: Vector2) -> void:
 	_no_offer()
 	var mark := {}
-	var near := 15.0
+	var near := 18.0
 	for q in on_screen: if q[0].distance_to(at) < near:
 		near = q[0].distance_to(at)
 		mark = q[1]

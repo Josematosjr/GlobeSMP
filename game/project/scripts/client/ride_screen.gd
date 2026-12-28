@@ -2,7 +2,7 @@ class_name RideScreen
 extends RefCounted
 ## Where to? The page of the Work screen on which a taxi is called: friends, home, the station, the nearest office and
 ## places, with a field to search in, or a click on the map. On the way it chooses another place to go to.
-## What stands in the list is {"id": what the server is asked for (server/part_ride.gd), "name", "text", "icon", "to": a stop}.
+## What stands in the list is {"id": what the server is asked for (server/part_ride.gd), "name", "text", "icon" (a name of Badge), "to": a stop}.
 
 const LIST := 740.0
 var c
@@ -68,7 +68,7 @@ func _friends() -> Array:
 		var m: Dictionary = c.mates[peer]
 		var who: Dictionary = c.ents.people.get(peer, {})
 		if not who.has("card"): continue
-		var q := {"id": "friend:" + who.card.id, "name": who.card.name, "icon": "people", "color": c.FRIEND}
+		var q := {"id": "friend:" + who.card.id, "name": who.card.name, "icon": "friend", "color": c.FRIEND}
 		if m.b < 0: q.no = "Out in space. Try again when they have landed."
 		elif Data.planets[m.b].kind == "belt": q.no = "On an asteroid. Taxis don't land there."
 		else: q.to = ride.spot(who.card.name, m.b, m.pos)
@@ -83,7 +83,7 @@ func office() -> Dictionary:
 		return {"id": "office:" + q.o.id, "name": q.o.name, "text": "The nearest Meridian office: the way to work is free", "icon": "taxi", "free": true, "to": ride.spot(q.o.name, here().b, [d.x, 0.0, d.z])} if q.far > 80.0 else {}
 	return {}
 
-func place(p: Dictionary) -> Dictionary: return {"id": p.id, "name": p.name, "text": MapView.WORDS.get(p.kind, "Place"), "icon": MapView.KIND.get(p.kind, "m_nature" if p.get("natural", false) else "m_works"), "to": Jobs.stop(p)}
+func place(p: Dictionary) -> Dictionary: return {"id": p.id, "name": p.name, "text": MapView.WORDS.get(p.kind, "Place"), "icon": Badge.of(p.kind, "nature" if p.get("natural", false) else "monument"), "to": Jobs.stop(p)}
 
 func _found() -> Array:
 	var t := search.strip_edges().to_lower()
@@ -128,7 +128,7 @@ func _row(q: Dictionary) -> Button:
 	var sub: String = q.get("no", ", ".join([q.get("text", ""), far].filter(func(t): return t != "")))
 	var words := Kit.col([Kit.label(q.name, 15, q.get("color", Kit.TEXT)), Kit.label(sub, 12, Kit.DIM)], 0)
 	for l in words.get_children(): l.clip_text = true
-	var line := Kit.row([Kit.icon(Glyph.tex(q.icon), 22), Kit.grow(words), Kit.label("" if q.has("no") else price(q), 15, Kit.GOOD if q.has("free") else Kit.WARM)], 12)
+	var line := Kit.row([Badge.icon(q.icon, 34), Kit.grow(words), Kit.label("" if q.has("no") else price(q), 15, Kit.GOOD if q.has("free") else Kit.WARM)], 12)
 	b.add_child(c.ui.full(line))
 	line.offset_left = 14
 	line.offset_right = -14

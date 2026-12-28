@@ -227,7 +227,7 @@ func marks() -> Array:
 	var out := []
 	if world: for n in world.gifts:
 		var g: Array = world.gifts[n].get_meta("g")
-		out.append({"name": world.about(g[1])[1], "at": pos(g[0] + Vector3(0, 1.4, 0)), "dist": g[0].distance_to(me()), "color": Color(world.about(g[1])[0])})
+		out.append({"name": world.about(g[1])[1], "at": pos(g[0] + Vector3(0, 1.4, 0)), "dist": g[0].distance_to(me()), "color": Color(world.about(g[1])[0]), "sign": "box"})
 	return out
 
 # ------------------------------------------------------------------ over the picture

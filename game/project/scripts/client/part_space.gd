@@ -121,7 +121,7 @@ func marks() -> Array:
 	for q in c.ents.ships.values(): if q.owner == c.my_id and q.get("yard", "") != "":
 		var at: Vector3 = c.view.loc(q.pos) + Vector3.UP * 6.0
 		var far := at.distance_to(c.player.l)
-		if far > YardView.FAR: return [{"name": "Your ship, " + Refit.lift(q.yard).name, "at": at, "dist": far, "color": Kit.WARM, "main": false}]
+		if far > YardView.FAR: return [{"name": "Your ship, " + Refit.lift(q.yard).name, "at": at, "dist": far, "color": Kit.WARM, "main": false, "sign": Badge.of_ride(q.item)}]
 	return []
 
 func says(_target: Dictionary, _item: Dictionary) -> String:
