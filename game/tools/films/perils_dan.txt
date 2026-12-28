@@ -23,6 +23,4 @@ cmd gamemode survival
 until c.stats.mode == 'survival'
 wait 0.4
 gd c.set_meta('y', p.l.y)
-until p.l.y > float(c.get_meta('y')) + 2.0
-until p.l.y > float(c.get_meta('y')) + 2.0
-gd print(['FAIL','ok  '][int(p.l.y > float(c.get_meta('y')) + 2.0)], ' the dust devil picks people up')
+sees the dust devil picks people up :: p.l.y > float(c.get_meta('y')) + 2.0
