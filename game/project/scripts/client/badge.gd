@@ -27,6 +27,7 @@ const ART := {
 	# goals
 	"goal": ["#f28a1c", '<path fill="N" d="M12 1.2 22.8 12 12 22.8 1.2 12Z"/><path fill="A" d="M12 6.8 17.2 12 12 17.2 6.8 12Z"/>'],
 	"spot": ["#6b7fa8", '<path fill="N" d="M12 1.4c4.6 0 8 3.4 8 7.7 0 5-4.6 9.3-8 13.5C8.6 18.4 4 14.1 4 9.1c0-4.3 3.4-7.7 8-7.7Z"/><circle cx="12" cy="9.2" r="3.2" fill="#fff"/>'],
+	"pad": ["#f28a1c", '<path fill="none" stroke="A" stroke-width="2.4" d="M1.8 7V1.8H7M17 1.8h5.2V7M22.2 17v5.2H17M7 22.2H1.8V17"/><path fill="N" d="M6 5h3.600v5.2h4.800V5H18v14h-3.600v-5.400H9.600V19H6Z"/>'],
 	"flag": ["#e0453a", '<path fill="N" d="M4 1.6h2.8v20.8H4Z"/><path fill="A" d="M8 3h12.6l-3.4 4.7 3.4 4.7H8Z"/>'],
 	"race": ["#12a5b8", '<path fill="N" d="M3 1.6h2.6v20.8H3Z"/><path fill="N" d="M7 3h15v11.4H7Z"/><path fill="#fff" d="M10.8 4.6h3.6v2.9h-3.6ZM18 4.6h2.4v2.9H18ZM8.6 7.5h2.2v3H8.6ZM14.4 7.5H18v3h-3.6ZM10.8 10.5h3.6v2.4h-3.6ZM18 10.5h2.4v2.4H18Z"/>'],
 	"box": ["#c9772c", '<path fill="N" d="M12 1.4 21.6 6v12L12 22.6 2.4 18V6Z"/><path fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" d="M3 6.6 12 11l9-4.4M12 11v11"/><path fill="A" d="M7.2 3.9 16.6 8.5v4.4l2.4-1.2V7.5L9.4 2.8Z"/>'],

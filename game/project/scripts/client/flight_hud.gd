@@ -320,9 +320,9 @@ func _pad() -> void:
 	if cam.is_position_behind(at): return
 	var o := cam.unproject_position(at)
 	var off := at.distance_to(p.l)
-	for i in 4: draw_line(o + Vector2.from_angle(i * PI / 2) * 13, o + Vector2.from_angle((i + 1) * PI / 2) * 13, Color(WARM, 0.9), 2.0, true)
+	Badge.draw(self, "pad", o, 18.0)
 	var t := "%s  %s" % [q.get("name", "Landing pad"), Ui.dist_text(off)]
-	var x := o.x + 22.0
+	var x := o.x + 25.0
 	if Vector2(at.x - p.l.x, at.z - p.l.z).length() < Flight.PAD_REACH and p.flight.height < 170.0: x += Keys.draw(self, Vector2(x, o.y - 12), "F", 24.0, 1.0) + 8.0
 	_word(Vector2(x, o.y + 5), t, 15, TEXT)
 
