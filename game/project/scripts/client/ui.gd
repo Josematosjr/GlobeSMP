@@ -43,8 +43,6 @@ var wet: ColorRect
 var tut = null
 var refresh: Callable
 var console_text := ""
-var console_hist: Array = []
-var hist_i := 0
 var _unpainted: Array = [] ## [button, item]: pictures still to be drawn
 var _painting := false
 var hold_name := 0.0
@@ -836,7 +834,9 @@ func _chat() -> void:
 	e.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	e.offset_left = 18; e.offset_top = -84; e.offset_bottom = -44; e.offset_right = 540
 	e.max_length = 240
+	var line := ChatLine.on(e, c, "chat")
 	e.text_submitted.connect(func(t: String):
+		line.add(t)
 		if t.strip_edges() != "": Net.act("chat", [t])
 		close())
 	e.grab_focus()
@@ -852,19 +852,13 @@ func _console() -> void:
 	log_.selection_enabled = true
 	var e := Kit.field("Type a command, for example: give Jose iron_ingot 10", "", 760)
 	Kit.grow(e)
+	var line := ChatLine.on(e, c, "console")
 	var run := func(t: String):
 		if t.strip_edges() == "": return
-		console_hist.append(t)
-		hist_i = console_hist.size()
+		line.add(t)
 		Net.act("command", [t])
 		e.clear()
 	e.text_submitted.connect(run)
-	e.gui_input.connect(func(ev):
-		if ev is InputEventKey and ev.pressed and ev.keycode in [KEY_UP, KEY_DOWN] and console_hist.size():
-			hist_i = clampi(hist_i + (-1 if ev.keycode == KEY_UP else 1), 0, console_hist.size() - 1)
-			e.text = console_hist[hist_i]
-			e.caret_column = e.text.length()
-			e.accept_event())
 	var quick := HFlowContainer.new()
 	for q in [["Status", "status"], ["Save now", "save"], ["Backup", "backup"], ["Players", "list"], ["Morning here", "time day"], ["Night here", "time night"], ["Creative on", "gamemode creative"], ["Survival", "gamemode survival"], ["Heal me", "heal"], ["To Earth", "tp earth"], ["To Oruna", "tp oruna"], ["To station", "tp meridian"], ["To Luna", "tp luna"], ["To Ashka", "tp ashka"], ["To Mirel", "tp mirel"], ["Skip tutorial", "tutorial skip"], ["Events", "history"], ["All commands", "help"]]:
 		var b := Kit.button(q[0], func(): Net.act("command", [q[1]]))

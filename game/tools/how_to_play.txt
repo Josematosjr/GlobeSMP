@@ -21,7 +21,7 @@ KEYS
   W A S D move    Space jump, swim up    Ctrl sprint    Shift sneak
   Left mouse break    Right mouse place, use, wear, hold it to eat    E inventory and crafting
   Q drop what you hold    Shift + right mouse place against a door or chest
-  F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat
+  F get in or out of a vehicle    G call your ship    M map    N nation and land    T chat (Up: what you sent before, Tab: complete a command)
   J K L answer a call or an alert    O quests    B group games    Y work    I look at a player's profile
   V camera    F1 hide texts    F2 picture    F10 or ` admin console    Esc pause
   In a ship: Space lifts off. W and S speed, A and D turn, Space and C up and down, Q and E sideways
