@@ -18,6 +18,7 @@ var k: Controls
 var spot := Vector2(640, 360) ## where the pointer is on the screen
 var on: Control ## what is chosen, null while roaming freely
 var roam := false
+var landing: Control ## the field whose letters were just put away: the pointer goes there
 var over: Control ## a page of letters or choices in front of the screen
 var typing: Typing
 var ring := Control.new()
@@ -325,7 +326,13 @@ func step(dt: float) -> void:
 		look_wait = 0.0
 		name_ = k.c.ui.name_ if r == k.c.ui.screen else ""
 		var f := get_viewport().gui_get_focus_owner()
-		if over == null and f and r.is_ancestor_of(f) and (f is LineEdit or f is TextEdit) and f.editable:
+		var to := landing
+		landing = null
+		if over == null and to and is_instance_valid(to) and r.is_ancestor_of(to) and usable(to):
+			seen_first = r
+			choose(to)
+			f = null
+		if over == null and f and f != typing.closing and r.is_ancestor_of(f) and (f is LineEdit or f is TextEdit) and f.editable:
 			on = f as Control
 			typing.open(on)
 			return

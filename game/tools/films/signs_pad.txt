@@ -40,21 +40,22 @@ choose i
 pad a
 wait 0.3
 gd print(['FAIL','ok  '][int(c.part('signs').view.words() == ['Hi','','',''])], ' letters land on the first line ', c.part('signs').view.words())
-pad start
+choose Next line
+pad a
 wait 0.4
 gd print(['FAIL','ok  '][int(c.part('signs').view.lines[3].get_global_rect().end.y <= c.controls.pointer.typing.get_child(0).get_global_rect().position.y)], ' all four lines stand above the letters ', c.part('signs').view.lines[3].get_global_rect().end.y, ' ', c.controls.pointer.typing.get_child(0).get_global_rect().position.y)
-gd print(['FAIL','ok  '][int(c.controls.pointer.over == c.controls.pointer.typing and c.controls.pointer.typing.edit == c.part('signs').view.lines[1])], ' done goes to the second line, with letters')
+gd print(['FAIL','ok  '][int(c.controls.pointer.over == c.controls.pointer.typing and c.controls.pointer.typing.edit == c.part('signs').view.lines[1])], ' Next line goes to the second line, with letters')
 choose Y
 pad a
 wait 0.2
 choose o
 pad a
 wait 0.3
-pad b
+pad start
 wait 0.4
-gd print(['FAIL','ok  '][int(c.menu != null and c.controls.pointer.over == null and c.part('signs').view.words() == ['Hi','Yo','',''])], ' back puts the letters away, the words stay ', c.part('signs').view.words())
+gd print(['FAIL','ok  '][int(c.menu != null and c.controls.pointer.over == null and c.part('signs').view.words() == ['Hi','Yo','',''])], ' Start puts the letters away, the words stay ', c.part('signs').view.words())
 wait 0.3
-pad b
+pad start
 until c.menu == null
 wait 1
-gd print(['FAIL','ok  '][int(str(c.part('signs').there.values()).contains('"Hi", "Yo"'))], ' back once more keeps them on the sign')
+gd print(['FAIL','ok  '][int(str(c.part('signs').there.values()).contains('"Hi", "Yo"'))], ' and once more keeps them on the sign')
