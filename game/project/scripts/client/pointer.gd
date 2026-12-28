@@ -421,7 +421,7 @@ func _scroll(v: float, r: Control, dt: float) -> void:
 func _help(mover: Node) -> void:
 	if not is_instance_valid(on): on = null # the page was made anew
 	var t := ""
-	if over == typing: t = typing.HELP
+	if over == typing: t = typing.HELP + (typing.CHAT if typing.edit and is_instance_valid(typing.edit) and typing.edit.has_meta("line") else "")
 	else:
 		if roam: t = "[key:LMB] Choose"
 		elif on is Slider: t = "[pad:left][pad:right] Change"

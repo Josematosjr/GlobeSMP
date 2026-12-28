@@ -1,0 +1,97 @@
+# Jose uses the chat like a terminal, with real keys, then the console and a controller. Run by tools/test_chat.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reset()
+gd c.intro_done()
+until c.playing()
+cmd tutorial skip
+wait 1
+# earlier lines
+key T
+until ui.name_ == 'chat'
+key Up
+check nothing sent yet, nothing comes back :: c.get_viewport().gui_get_focus_owner().text == ''
+gd c.get_viewport().gui_get_focus_owner().set_text('hello there')
+key Enter
+until ui.name_ == ''
+key T
+until ui.name_ == 'chat'
+gd c.get_viewport().gui_get_focus_owner().set_text('/where')
+key Enter
+until ui.name_ == ''
+key T
+until ui.name_ == 'chat'
+gd c.get_viewport().gui_get_focus_owner().set_text('half a li')
+key Up
+check Up brings back the last command :: c.get_viewport().gui_get_focus_owner().text == '/where' and c.get_viewport().gui_get_focus_owner().caret_column == 6
+key Up
+key Up
+check then the message before it, and stops there :: c.get_viewport().gui_get_focus_owner().text == 'hello there'
+key Down
+key Down
+check Down leads back to what was being written :: c.get_viewport().gui_get_focus_owner().text == 'half a li'
+key Tab
+check Tab leaves a message alone and stays in the field :: ui.name_ == 'chat' and c.get_viewport().gui_get_focus_owner().text == 'half a li'
+key Escape
+until ui.name_ == ''
+# commands
+key Slash
+until ui.name_ == 'chat'
+wait 0.2
+check a slash shows the commands :: c.get_viewport().gui_get_focus_owner().text == '/' and c.get_viewport().gui_get_focus_owner().get_meta('line').visible
+shot chat-commands
+gd c.get_viewport().gui_get_focus_owner().get_meta('line').put('/giv')
+key Tab
+check Tab finishes a command :: c.get_viewport().gui_get_focus_owner().text == '/give '
+gd c.get_viewport().gui_get_focus_owner().get_meta('line').put('/give j')
+key Tab
+check and a name :: c.get_viewport().gui_get_focus_owner().text == '/give Jose '
+gd c.get_viewport().gui_get_focus_owner().get_meta('line').put('/give Jose iron_')
+wait 0.2
+shot chat-items
+key Tab
+gd p.set_meta('a', c.get_viewport().gui_get_focus_owner().text)
+key Tab
+gd p.set_meta('b', c.get_viewport().gui_get_focus_owner().text)
+check Tab again goes on to the next one :: p.get_meta('a') != p.get_meta('b') and p.get_meta('b').begins_with('/give Jose iron_') :: [p.get_meta('a'), p.get_meta('b')]
+wait 0.2
+shot chat-next
+gd c.get_viewport().gui_get_focus_owner().get_meta('line').put('/gi Jose torch 3', 3)
+key Tab
+check in the middle of a line the rest stays :: c.get_viewport().gui_get_focus_owner().text == '/give Jose torch 3' and c.get_viewport().gui_get_focus_owner().caret_column == 5
+key Enter
+until str(c.inv).contains('torch')
+check and the command works :: ui.name_ == ''
+# the console
+gd ui.open('console')
+wait 0.3
+gd c.get_viewport().gui_get_focus_owner().get_meta('line').put('stat')
+key Tab
+check the console completes without a slash :: c.get_viewport().gui_get_focus_owner().text == 'status '
+wait 0.2
+shot console
+key Enter
+wait 0.2
+key Up
+check and remembers its own lines :: c.get_viewport().gui_get_focus_owner().text == 'status'
+gd ui.close()
+wait 0.3
+# with a controller
+pad up
+wait 0.4
+gd c.controls.wheel.point('Chat')
+pad a
+until ui.name_ == 'chat'
+wait 0.4
+pad lt
+wait 0.2
+check a trigger brings back the last line :: c.controls.pointer.typing.edit.text == '/give Jose torch 3'
+gd c.controls.pointer.typing.edit.get_meta('line').put('/ti')
+wait 0.2
+pad rt
+wait 0.2
+check the other one completes :: c.controls.pointer.typing.edit.text == '/time '
+wait 0.2
+shot chat-controller

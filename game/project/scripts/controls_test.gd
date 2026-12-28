@@ -91,6 +91,12 @@ static func _no_keys(ok: Callable) -> void:
 	Controls.at = "foot"
 	ok.call("hints in the corner: buttons and words", str(PadHints.offers("[key:RMB] Hold to eat   3 left")) == str([[["pad:lt"], "Hold to eat"], [[], "3 left"]]), str(PadHints.offers("[key:RMB] Hold to eat   3 left")))
 	ok.call("also when the button stands inside the words", str(PadHints.offers("Hold [key:F] to open")) == str([[["pad:x"], "Hold to open"]]), str(PadHints.offers("Hold [key:F] to open")))
+	var both := [[["pad:start"], "Menu"], [["pad:back"], "Map"], [["pad:rt"], "Hit"], [["pad:l3"], "Run"], [["pad:x"], "Open"]]
+	ok.call("the left hand's buttons stand on the left", PadHints.column(both, 0).map(func(q): return q[1]) == ["Run", "Map"], str(PadHints.column(both, 0)))
+	ok.call("and the right hand's on the right", PadHints.column(both, 1).map(func(q): return q[1]) == ["Hit", "Open", "Menu"], str(PadHints.column(both, 1)))
+	ok.call("every button of a controller has its place", PadArt.BUTTONS.all(func(b): return "pad:" + b in PadHints.LEFT or "pad:" + b in PadHints.RIGHT))
+	ok.call("two things on one button are one row", PadHints.merged([[["pad:wheel"], "Hold"], [["pad:wheel"], "Pack up"], [[], "3 left"]]) == [[["pad:wheel"], "Hold, pack up"], [[], "3 left"]])
+	ok.call("keys too: F is on the left, the mouse, J and the arrows on the right", PadHints.side("F") == 0 and PadHints.side("Shift") == 0 and ["LMB", "J", "M", "Up"].all(func(k): return PadHints.side(k) == 1))
 	var long: Array = Data.blocks.filter(func(b): return str(b.get("hint", "")).length() > 24).map(func(b): return b.hint)
 	ok.call("what a block says when one looks at it is short", long.is_empty(), str(long))
 	ok.call("what a controller can't do isn't offered", Controls.words("[key:F] Talk   [key:F11] Whole screen") == "[pad:x] Talk", Controls.words("[key:F] Talk   [key:F11] Whole screen"))

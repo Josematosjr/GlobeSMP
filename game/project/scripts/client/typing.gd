@@ -3,6 +3,7 @@ extends Control
 ## Letters to choose from, for writing with a controller. Every letter goes into the field as if it were typed.
 
 const HELP := "[key:LMB] Letter   [key:RMB] Delete   [key:Quick] Space   [pad:lb][pad:rb] Left and right   [pad:start] Done   [key:Esc] Close"
+const CHAT := "   [pad:lt] Sent before   [pad:rt] Complete" ## in fields with a ChatLine
 const PAGES := [["1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm,.'"], ["1234567890", "!?@#%&*()/", "+-=_:;\"~<>", "[]{}|\\^$,."]]
 
 var p: Pointer
@@ -87,7 +88,10 @@ func done() -> void:
 	p.close_over()
 
 func button(b: String) -> bool:
+	var line: ChatLine = edit.get_meta("line") if edit and is_instance_valid(edit) and edit.has_meta("line") else null
 	match b:
+		"lt" when line: line.step(-1 if line.at > 0 else line.lines().size()) # after the oldest comes what was being written
+		"rt" when line: line.complete()
 		"x": Controls.tap(KEY_BACKSPACE)
 		"y": letter(" ")
 		"lb": Controls.tap(KEY_LEFT)
