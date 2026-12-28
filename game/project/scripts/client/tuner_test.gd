@@ -76,6 +76,42 @@ static func run(ok: Callable) -> void:
 	Tuner.recover(t, 1, {}, false)
 	ok.call("a crash on the very first start leads to Low", t.quality == "low")
 
+	# the film stands still on some graphics drivers
+	var keep := FileAccess.get_file_as_string(Split.store(Tuner.FILE)) if FileAccess.file_exists(Split.store(Tuner.FILE)) else ""
+	var had := FileAccess.file_exists(Tuner.DRIVER)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Split.store(Tuner.FILE)))
+	var start := func(kind: String) -> Tuner:
+		var n := Tuner.new()
+		n.guard = true
+		n.m = pc("Snapdragon", kind, 15.5)
+		n.begin(fresh(n.m))
+		return n
+	var a: Tuner = start.call("built-in")
+	a.film_shot()
+	for i in 10: a.film_drawn()
+	var b: Tuner = start.call("built-in")
+	ok.call("a film that was drawn plays again", not b.no_film())
+	b.film_shot()
+	b.fine(fresh(b.m))
+	var d: Tuner = start.call("built-in")
+	ok.call("closing the game in the film is not a freeze", not d.no_film())
+	d.film_shot()
+	d.film_drawn() # and then nothing comes any more
+	var e: Tuner = start.call("built-in")
+	ok.call("a film that stood still is left out the next time", e.no_film())
+	ok.call("and the start after that uses the older graphics", FileAccess.file_exists(Tuner.DRIVER))
+	var g2: Tuner = start.call("built-in")
+	ok.call("it stays left out", g2.no_film())
+	var h: Tuner = start.call("old")
+	ok.call("with the older graphics it plays again", not h.no_film())
+	for n in [a, b, d, e, g2, h]: n.free()
+	if not had: Tuner.older_driver(false)
+	if keep:
+		var back := FileAccess.open(Split.store(Tuner.FILE), FileAccess.WRITE)
+		back.store_string(keep)
+		back.close()
+	else: DirAccess.remove_absolute(ProjectSettings.globalize_path(Split.store(Tuner.FILE)))
+
 	# Automatic while playing
 	ok.call("a slow computer ends up where it runs well", _play(pc("NVIDIA GeForce RTX 3060", "card", 15.9), {"high": 14.0, "medium": 24.0, "low": 70.0}) == ["low"])
 	ok.call("a quick one gets one level more", _play(uhd.merged({"gb": 15.9}, true), {"medium": 200.0, "high": 90.0}) == ["high"])

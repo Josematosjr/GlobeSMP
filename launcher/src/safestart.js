@@ -6,6 +6,12 @@ const CRASHES = ['SIGSEGV', 'SIGABRT', 'SIGBUS', 'SIGILL', 'SIGFPE', 'SIGTRAP', 
 /** Godot's older graphics mode (OpenGL). */
 export const SIMPLE = ['--rendering-method', 'gl_compatibility'];
 
+/**
+ * Whether this build starts in the older graphics mode. `note`: what its last start taught, `arm`: Windows on an ARM processor.
+ * Those laptops start in it from the beginning: with the normal one a Snapdragon X Plus stood still in the opening film.
+ */
+export const startsSimple = (note, build, arm) => (note?.build === build ? note.simple !== false : arm);
+
 /** The note the game writes as soon as its own code runs. From then on it looks after bad starts itself. In split screen each half has its own. */
 export function noteFile(platform, env, home, half = 0) {
   const root = platform === 'windows' ? path.join(env.APPDATA || path.join(home, 'AppData/Roaming'), 'Godot') : path.join(env.XDG_DATA_HOME || path.join(home, '.local/share'), 'godot');

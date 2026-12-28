@@ -42,6 +42,7 @@ var map_job := {}
 var dive_with := {}
 var job: Thread ## builds the next set while the current one plays
 var job_name := ""
+var tuner: Tuner ## is told about every new shot, in case the graphics driver gets stuck on one
 
 func _init() -> void:
 	layer = 5 # under the menus, so the character creator can sit on top of the last picture
@@ -194,6 +195,7 @@ func prepare(names := ["space"]) -> void:
 
 func _open(what: String, from: float, to: float) -> void:
 	on = what
+	if what == "dive" and tuner: tuner.film_shot()
 	t = from
 	end = to
 	last = from
@@ -242,6 +244,7 @@ func free_sets() -> void:
 
 func _process(dt: float) -> void:
 	if on == "": return
+	if tuner: tuner.film_drawn()
 	if on in ["story", "road"]: _plan()
 	t += minf(dt, 0.1)
 	if voice.playing: # stay with the sound: small differences are eased out, big ones jump
@@ -274,6 +277,7 @@ func draw_at(sec: float) -> void:
 	var a: Node3D = sets[s[1]]
 	if i != shot:
 		shot = i
+		if tuner: tuner.film_shot()
 		for n in sets: sets[n].visible = n == s[1]
 		world.environment = a.env
 	a.clock(t)

@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Account, ApiError, checkBackendUrl, testAddress } from './account.js';
-import { SIMPLE, afterwards, noted, noteFile } from './safestart.js';
+import { SIMPLE, afterwards, noted, noteFile, startsSimple } from './safestart.js';
 import { canSplit, freePorts, halfArgs, tooSmall } from './split.js';
 import { Updater, UpdateError, hashFile, newer, writeAtomic } from './updater.js';
 
@@ -136,8 +136,8 @@ function gameEnv() {
 
 // The build that crashed before its own code ran, most likely in the graphics driver. An update gets a normal start again.
 const simpleFile = () => path.join(app.getPath('userData'), 'simple-graphics.json');
-const simpleBuild = async () => { try { return JSON.parse(await fs.readFile(simpleFile(), 'utf8')).build; } catch { return null; } };
-const setSimple = (build) => (build ? writeAtomic(simpleFile(), JSON.stringify({ build })) : fs.rm(simpleFile(), { force: true })).catch((e) => console.error('simple graphics:', e.message));
+const simpleNote = async () => { try { return JSON.parse(await fs.readFile(simpleFile(), 'utf8')); } catch { return null; } };
+const setSimple = (build, simple) => writeAtomic(simpleFile(), JSON.stringify({ build, simple })).catch((e) => console.error('simple graphics:', e.message));
 
 /** Who plays the right half of split screen, or null. It has to be somebody else than the player who is signed in. */
 const guest = () => (second.signedIn && second.username !== account.username ? second.username : null);
@@ -166,7 +166,7 @@ function start(m, p, { env, simple, half, ports, ended }) {
   child.once('exit', async (code, signal) => {
     const ms = Date.now() - started, ran = await noted(noteFile(platform, env, os.homedir(), half), started - 1000);
     const next = afterwards({ code, signal, ms, ran, simple });
-    if (next.simple !== simple) await setSimple(next.simple && m.build);
+    if (next.simple !== simple) await setSimple(m.build, next.simple);
     ended(next.message);
   });
   child.once('spawn', () => { send('game', { running: true }); win?.minimize(); });
@@ -192,7 +192,7 @@ async function play(split) {
     }
     const passes = [];
     for (const who of split ? [account, second] : [account]) passes.push(await who.call('POST', '/v1/play', {}));
-    const simple = (await simpleBuild()) === m.build, ports = split ? await freePorts() : null, env = { ...gameEnv(), ...await keepCert(passes[0].cert) };
+    const simple = startsSimple(await simpleNote(), m.build, platform === 'windows' && app.runningUnderARM64Translation), ports = split ? await freePorts() : null, env = { ...gameEnv(), ...await keepCert(passes[0].cert) };
     let left = passes.length;
     notice = null; playing = true;
     const ended = (message) => {
