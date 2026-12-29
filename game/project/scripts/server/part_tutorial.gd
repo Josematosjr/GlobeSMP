@@ -90,7 +90,7 @@ func finished(p: Dictionary) -> void:
 	var some: bool = not mine(p).broke.is_empty()
 	clean_up(p)
 	if some: s.tell(p, "Everything you took at your crash site has grown back.", "#9ff0b0")
-	s.tell(p, "From now on other players can fight you and you them, except on claimed land and in the station.", "#ffd27a")
+	s.tell(p, "From now on other players can fight you and you them, except on somebody's own plot and in the station.", "#ffd27a")
 
 ## A workbench or furnace back into the bag, with what is in it. False if there is no room.
 func _pack(p: Dictionary, at: Array) -> bool:

@@ -137,7 +137,7 @@
   "embargo"
  ],
  "war_enabled": false,
- "player_damage": "only outside claims, and only if both players turned it on",
+ "player_damage": "everywhere except on personal plots, in the station and during the tutorial",
  "no_claim_zones": [
   "crash_sites",
   "meridian"
