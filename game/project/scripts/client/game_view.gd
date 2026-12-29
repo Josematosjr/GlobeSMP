@@ -1,7 +1,8 @@
 class_name GameView
 extends Control
 ## What a player sees of one group game while it runs. A game is scripts/client/game_<id>.gd, "extends GameView".
-## It lies over the HUD, and part_games.gd makes it when a game starts and takes it away at the end.
+## It lies over the HUD, and part_games.gd makes it when a game starts and takes it away at the end. As long as it is there
+## the screen shows nothing that isn't part of the game, except chat and urgent alerts (AlertQueue.urgent()).
 ## Games that are played on a screen draw it in table(); games in the world only add to the HUD here.
 
 var c ## the client
@@ -23,13 +24,12 @@ func on_screen() -> bool: return false ## is there something to show in table() 
 func guard(_target: Dictionary) -> Variant: return null ## why this block can't be broken in the game, "" when it can, null: as everywhere
 func offers(_item: String) -> bool: return true ## may this be taken from the list of all things, in a game that lends them?
 func done() -> void: pass ## the game is over or this player left: take away what stands in the world
-func marks() -> Array: return [] ## signs in the world, as in ClientPart
+func marks() -> Array: return [] ## signs in the world, as in ClientPart; the only ones there are while the game runs. The compass is there only with them
 
 func bag() -> bool: return true ## are the hotbar, health and food of any use in this game?
 func bare() -> bool: return false ## does the world itself show the game now, without compass, signs and darkness over it?
-func alone() -> bool: return false ## does it need the whole screen, without the list of what else the player is busy with?
 func driving(keys: Array) -> Array: return keys ## the keys shown to somebody at the controls: [[keys, what they do], ...]
-func place() -> Array: return [] ## what stands in the corner instead of the world and the land: up to four lines
+func place() -> Array: return [] ## what stands in the corner instead of the world and the land: up to four lines, nothing without any
 
 func do(what: String, a := []) -> void: Net.act("game", ["do", what] + a)
 func seat(i: int) -> Dictionary: return round_.seats[i] if i >= 0 and i < round_.get("seats", []).size() else {}

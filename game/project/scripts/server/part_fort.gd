@@ -181,7 +181,7 @@ func _count(n: Dictionary, what: String, prize: Dictionary) -> void:
 		l.push_front({"name": prize.name, "tag": prize.tag, "emblem": prize.emblem.duplicate(), "until": int(Time.get_unix_time_from_system()) + Fort.DAYS * 86400})
 		war.prizes = l.slice(0, Fort.CRESTS)
 	s.nations.saved(n.id)
-	if Fort.title(war) != was: for q in _folk(n.id): s.part("news").alert(q, {"id": "fort_title", "title": "%s is %s" % [n.name, Fort.title(war).to_lower()], "text": "A new name for a nation that fights well.", "icon": "flag", "color": n.color, "seconds": 8})
+	if Fort.title(war) != was: for q in _folk(n.id): s.part("news").alert(q, {"id": "fort_title", "title": "%s is %s" % [n.name, Fort.title(war).to_lower()], "text": "A new name for a nation that fights well.", "icon": "flag", "color": n.color, "seconds": 8, "keep": 1800})
 
 func facts(p: Dictionary) -> Array:
 	var b: Dictionary = _hub().mine(p).get("best", {})

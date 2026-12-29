@@ -64,7 +64,7 @@ func practise(p: Dictionary, way: String, n := 1) -> void:
 	var now := Ways.level(m.pts[way])
 	if now == was: return
 	var w := Ways.of(way)
-	s.part("news").alert(p, {"id": "way", "title": "%s %s" % [Ways.NAMES[now], w.name], "text": ["", "You are getting used to it.", "You may wear this title now, and its light behind your weapons.", "Your title has grown.", "The light of your weapon burns longer now."][now], "icon": "r_champion", "color": w.color, "seconds": 8})
+	s.part("news").alert(p, {"id": "way", "title": "%s %s" % [Ways.NAMES[now], w.name], "text": ["", "You are getting used to it.", "You may wear this title now, and its light behind your weapons.", "Your title has grown.", "The light of your weapon burns longer now."][now], "icon": "r_champion", "color": w.color, "seconds": 8, "keep": 1800})
 	s.recard(p)
 
 ## The first time somebody has fought and has no style yet, they hear that there are some.

@@ -158,7 +158,10 @@ func _paint() -> void:
 	var s := bar.size
 	if w.state == Fort.FLY and (flight() < 1.0 or stands < 0.5):
 		return _film(s, round_.get("title", Fort.KEEP), "You attack" if side(my_seat()) == 0 else ("You defend" if side(my_seat()) == 1 else "%s against %s" % d.land.flags.names))
-	if w.state != Fort.OVER: _score(s)
+	if w.state != Fort.OVER:
+		bar.draw_set_transform(Vector2(0, 14)) # under the signs of the compass
+		_score(s)
+		bar.draw_set_transform(Vector2.ZERO)
 	var i := my_seat()
 	if w.state == Fort.FIGHT and i >= 0:
 		if up(i) and me().distance_to(Vector3(0.5, 1, 0.5)) < 7.0 and Fort.near_banner(me()):

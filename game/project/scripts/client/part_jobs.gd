@@ -251,6 +251,7 @@ func _time() -> float:
 
 ## The line at the top right of the picture while flying: {"title", "text", "at": which way}
 func card_eta() -> Dictionary:
+	if c.part("games").view: return {}
 	if c.player.flight.guest and c.part("ride").state() == "ride": return {"title": "To " + stop().name, "text": "%s   |   ETA %d:%02d" % [Ui.dist_text(far()), int(eta) / 60, int(eta) % 60]}
 	if not flies() or trip().is_empty(): return {}
 	var st := stop()

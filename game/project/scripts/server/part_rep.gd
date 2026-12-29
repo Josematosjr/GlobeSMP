@@ -38,7 +38,7 @@ func gain(p: Dictionary, path: String, points: float, free := true) -> void:
 	var now := Repute.level(m.pts[path])
 	if now > before:
 		push(p)
-		s.part("news").alert(p, {"id": "rep:" + path, "title": Repute.title(path, now), "text": Repute.paths[path].about, "icon": Repute.paths[path].icon, "color": Repute.paths[path].color, "seconds": 8})
+		s.part("news").alert(p, {"id": "rep:" + path, "title": Repute.title(path, now), "text": Repute.paths[path].about, "icon": Repute.paths[path].icon, "color": Repute.paths[path].color, "seconds": 8, "keep": 1800})
 		if shown(p) != worn or shown(p)[0] == path: s.recard(p)
 	elif points >= 1.0: push(p)
 	else: p.rep_late = true # small change: with the next tick of slow()

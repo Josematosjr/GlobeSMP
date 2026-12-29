@@ -15,6 +15,8 @@ var waiting: Array = []
 var aside: Array = [] ## requests that were seen and not answered
 
 static func asks(d: Dictionary) -> bool: return not d.get("answers", []).is_empty()
+## Worth seeing in the middle of a group game: danger, and what another player asks and waits for.
+static func urgent(d: Dictionary) -> bool: return d.get("urgent", false) or (d.get("first", false) and not asks(d)) or (asks(d) and d.has("keep") and not d.has("then"))
 static func rank(d: Dictionary) -> int: return 0 if d.get("first", false) else (3 if not asks(d) else (2 if d.has("keep") else 1))
 
 func reset() -> void:
@@ -51,7 +53,7 @@ func step(now: float, may: Callable) -> bool:
 	if not on.is_empty() and now >= on.end:
 		if on.has("keep") and asks(on) and now < on.gone: aside.append(on)
 		on = {}
-	if on.has("keep") and asks(on) and not may.call(on): # a menu was opened over it: later, with the time it had left
+	if on.has("keep") and not may.call(on): # a menu was opened over it: later, with the time it had left
 		on.left = maxf(6.0, on.end - now)
 		waiting.push_front(on)
 		on = {}

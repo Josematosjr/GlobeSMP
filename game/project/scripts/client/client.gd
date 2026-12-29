@@ -645,6 +645,7 @@ func guarded(t: Dictionary) -> String:
 	return Places.KEEP % p.name
 
 func markers() -> Array:
+	if part("games").view: return part("games").marks() # nothing else is worth finding now
 	var out := []
 	var v := view
 	var goal: bool = ui.tut != null and ui.tut.type == "talk"

@@ -56,7 +56,7 @@ func rated(r: Round, ranks: Array) -> void:
 		var p: Dictionary = s.by_id.get(list[i].id, {})
 		var now: Array = Ranks.name_of(a.rate)
 		if p and now[0] != was and change[i] > 0.0:
-			s.part("news").alert(p, {"id": "rank", "title": now[0], "text": "The Colosseum knows your name.", "icon": "r_champion", "color": now[1], "seconds": 8})
+			s.part("news").alert(p, {"id": "rank", "title": now[0], "text": "The Colosseum knows your name.", "icon": "r_champion", "color": now[1], "seconds": 8, "keep": 1800})
 
 func tell(p: Dictionary) -> void:
 	var order := folk.keys()

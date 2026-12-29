@@ -58,7 +58,7 @@ const TONE := "#73f2b3"
 func _ask(q: Dictionary, id: String, name_: String) -> void:
 	s.part("news").alert(q, {"id": "friend:" + id, "title": "Friend request", "text": "%s wants to be friends." % name_, "icon": "people", "color": TONE, "seconds": 20, "keep": 900, "answers": ["Accept", "Later", "Refuse"], "from": "news", "player": id})
 func _now(q: Dictionary, id: String, name_: String) -> void:
-	s.part("news").alert(q, {"id": "friends:" + id, "title": "You are friends now", "text": "%s has a sign in your world and on the map, wherever they are." % name_, "icon": "people", "color": TONE, "seconds": 7, "player": id})
+	s.part("news").alert(q, {"id": "friends:" + id, "title": "You are friends now", "text": "%s has a sign in your world and on the map, wherever they are." % name_, "icon": "people", "color": TONE, "seconds": 7, "keep": 1800, "player": id})
 
 ## Somebody joins: what they haven't answered yet. A long list stays on the players' screen.
 func remind(p: Dictionary) -> void:
