@@ -10,6 +10,8 @@ var turns := 0
 var loads := 0
 var shots_ := 0 ## how often this player pulled a trigger
 var booms: Array = []
+var nations := {}
+var turret := {} ## place -> [state, target, health, shots]
 var yaw := 0.0
 var pitch := 0.0
 
@@ -17,11 +19,13 @@ func on_msg(k: String, d: Variant) -> void:
 	super(k, d)
 	match k:
 		"struck": hits.append(d)
+		"nation": if d[1] != null: nations[d[0]] = d[1]
+		"turret": if d[2] >= 0: turret[d[1]] = d.slice(2)
 		"shot_end": flown[d[0]] = d[2]
 		"shot_turn": turns += 1
 		"boom": booms.append(d)
 		"loading": if d: loads += 1
-		"chat": if who == "Ben" and "!" in str(d[1]) and d[0] == "Ann": obey(str(d[1]).trim_prefix("!").split(" "))
+		"chat": if who == "Ben" and "!" in str(d[1]) and str(d[0]).ends_with("Ann"): obey(str(d[1]).trim_prefix("!").split(" "))
 
 func _process(_dt: float) -> void: # like the game does, so the server knows where they look
 	if P.has("pos") and got.has("ready"): Net.send_state([P.seq, P.b, P.pos[0], P.pos[1], P.pos[2], yaw, pitch, 0, 0])
@@ -30,7 +34,10 @@ func obey(a: PackedStringArray) -> void:
 	match a[0]:
 		"guard": Net.act("combat_guard", [a[1] == "1"])
 		"dodge": Net.act("combat_dodge")
-		"friend": Net.act("friend", [peers.Ann.id, true])
+		"friend": Net.act("friend", [peers.Ann.id, a.size() < 2])
+		"strike": Net.act("combat_hit", [2, peers.Ann.peer, yaw, pitch, Arms.ONE])
+		"join": Net.act("nation", ["join", a[1]])
+		"leave": Net.act("nation", ["leave"])
 		"back": cmd("tp 0.5 %d %f" % [Y + 1, Z + 0.5 - float(a[1])])
 		"turn": yaw = float(a[1])
 		"hold": hold(a[1])
@@ -109,9 +116,10 @@ func build() -> void: # Ann, first part: the rules
 	Net.act("nation", ["plot"])
 	await rest(0.4)
 	t = await why()
-	ok("nobody fights on claimed land", await strike() == [] and "claimed" in t, t)
+	ok("nobody fights on somebody's own plot", await strike() == [] and "own plot" in t, t)
 	Net.act("nation", ["unplot"])
 	await rest(0.4)
+	await nation()
 	var a := await strike()
 	ok("a sword hurts, nothing had to be switched on", a.size() > 4 and a[4] and is_equal_approx(a[1], 4.2) and a[2] > 15.0, str(a))
 	await say("back 3.1")
@@ -226,6 +234,47 @@ func trigger(draw := 0.0) -> Array:
 	return hits[0] if hits else []
 func bag(id: String) -> int: return Game.count_of(got.inv, id)
 
+## The land of a nation is no shelter, not for strangers and not for its own people. Its turrets answer whoever starts.
+func nation() -> void:
+	cmd("credits Ann 1000")
+	Net.act("nation", ["create", "Auria", "AUR", "Republic", 2, 10, 0])
+	await wait(func(): return nations.size() > 0, 3)
+	Net.act("nation", ["claim"])
+	ok("Auria holds the land", nations.size() == 1 and await wait(func(): return str(got.get("land")).contains("n:" + str(nations.keys()[0])), 3), str(got.get("land")))
+	for g in ["auto_turret 1", "fuel_cell 2"]: cmd("give Ann " + g)
+	await hold("auto_turret")
+	Net.act("home_place", [4, Y + 1, Z + 1, 0, 0])
+	await wait(func(): return turret.size() > 0, 3)
+	await hold("fuel_cell")
+	Net.act("use", [4, Y + 1, Z + 1])
+	await rest(0.4)
+	await hold("iron_sword")
+	Net.act("friend", [peers.Ben.id, false])
+	await say("friend 0")
+	await rest(0.3)
+	var t := await why()
+	ok("players fight on the land of a nation", (await strike()).size() > 0 and t == "", t)
+	await heal()
+	await rest(10.2) # so Ben is the one who starts
+	ok("the turret leaves a guest alone who does nothing", turret.size() == 1 and turret.values()[0][3] > 0 and turret.values()[0][1] == 0, str(turret))
+	await say("strike")
+	ok("and turns on whoever strikes first at its people", await wait(func(): return turret.values()[0][1] == peers.Ben.peer, 5), str(turret))
+	Net.act("nation", ["set", "join", "open"])
+	await rest(0.3)
+	await say("join " + str(nations.keys()[0]))
+	ok("Ben joins", await wait(func(): return nations.values()[0].members.size() == 2, 3), str(nations.values()[0].members))
+	ok("which ends it", await wait(func(): return turret.values()[0][1] == 0, 5), str(turret))
+	cmd("heal Ben")
+	await rest(10.2) # until the last fight is forgotten
+	ok("people of one nation are spared by a blow that was not meant for them", await strike(1.0, false) == [])
+	t = await why()
+	ok("but can fight each other on their land", (await strike()).size() > 0 and t == "", t)
+	await say("leave")
+	Net.act("nation", ["unclaim"])
+	await rest(0.4)
+	cmd("heal Ann")
+	await heal()
+
 func arms() -> void: # Ann, second part: weapons from the bag, and a shield
 	await _place()
 	for g in ["bow", "arrow 9", "fire_arrow 5", "blaster", "energy_cell 2", "pulse_cell 1", "throwing_axe 4", "grenade 2"]: cmd("give Ann " + g)
@@ -308,7 +357,7 @@ func arms() -> void: # Ann, second part: weapons from the bag, and a shield
 func late() -> void: # Ben
 	got.ready = true
 	yaw = PI
-	await wait(func(): return got.has("quit"), 90)
+	await wait(func(): return got.has("quit"), 120)
 	ok("Ben came along", got.has("quit") and got.has("died") == got.quit)
 
 func _news(k: String, d: Variant) -> void:

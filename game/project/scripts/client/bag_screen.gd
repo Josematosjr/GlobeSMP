@@ -3,9 +3,12 @@ extends RefCounted
 ## The inventory (key E): what the player carries on the left. On the right what can be made, or in creative mode
 ## everything there is, or the chest, furnace or hold that was opened.
 ## Things to make are sorted into shelves (craft.gd). A tile stands for everything that only differs in colour or material.
+## What can be made now comes first everywhere, and the picture of a tile goes through all of its kinds that can be made.
 
 const RIGHT := 632.0 ## how wide the right side is
 const SIDE := 262.0 ## the page about what is chosen
+const TURN := 1.3 ## seconds each kind is shown on a tile
+const NOW := "You can make these now"
 
 static var shelf := "now" ## the shelf that was open last: "now" is what can be made with what one carries
 static var all_shelf := "all"
@@ -22,7 +25,11 @@ var making := true ## false: the list of everything, in creative mode
 var slots := []
 var trail := [] ## what was shown before a part was opened
 var tiles := {} ## family -> button
-var kin := {} ## family -> [items]
+var kin := {} ## family -> [items], what can be made comes first
+var can := {} ## family -> those of them that can be made now
+var turn_ := 0 ## counts up every TURN seconds
+var drawn := [] ## what the page was made from: it is only made anew when that changes, so nothing jumps under the pointer
+var types: ScrollContainer ## the kinds of the chosen family. It stays when the page is made anew, scrolled as it was
 var list: VBoxContainer
 var page: VBoxContainer
 var heads: Control
@@ -171,6 +178,7 @@ func _list() -> void:
 		n.queue_free()
 	tiles.clear()
 	kin.clear()
+	can.clear()
 	ui._unpainted.clear()
 	if not making: return _everything()
 	var order := []
@@ -186,16 +194,22 @@ func _list() -> void:
 		kin[f].append(id)
 	var how := {}
 	for f in order:
-		kin[f].sort_custom(func(a, b): return Craft.rank(a) < Craft.rank(b) if Craft.rank(a) != Craft.rank(b) else Data.item_name(a) < Data.item_name(b))
-		how[f] = kin[f].map(state).min()
+		_sort(f)
+		how[f] = state(kin[f][0])
+		if how[f] == 0 and picked.has(f) and state(picked[f]) != 0: picked.erase(f)
 	var parts := {} # head -> families
 	for f in order:
 		var id: String = kin[f][0]
 		if not cooking and search == "" and (shelf == "now" and how[f] > 0 or shelf != "now" and Craft.shelf(id) != shelf): continue
 		var h := {"tools": "Tools", "combat": "Combat"}.get(Craft.shelf(id), Craft.part_of(id)) as String if shelf == "now" and search == "" else ("" if search != "" or cooking else Craft.part_of(id))
+		if how[f] == 0 and shelf != "now" and search == "" and not cooking: h = NOW
 		if not parts.has(h): parts[h] = []
 		parts[h].append(f)
-	for h in Craft.heads(parts.keys()):
+	var heads_ := Craft.heads(parts.keys())
+	if NOW in heads_:
+		heads_.erase(NOW)
+		heads_.push_front(NOW)
+	for h in heads_:
 		var in_order: Array = range(parts[h].size()) # sort_custom may swap equal ones, so their place counts too
 		in_order.sort_custom(func(a, b): return [how[parts[h][a]], a] < [how[parts[h][b]], b])
 		if h != "": list.add_child(Kit.head(h, 12, Kit.DIM))
@@ -216,17 +230,36 @@ func _list() -> void:
 		way = -1
 	_states()
 
-## The one of a family that its tile shows: the one chosen before, else the best one that can be made.
+## The kinds of a family: first what can be made now, then what only lacks its workbench. Done when a shelf or a tile is
+## opened and not while things are made, so they keep their places.
+func _sort(f: String) -> void:
+	var how := {}
+	for id in kin[f]: how[id] = [state(id), Craft.rank(id), Data.item_name(id)]
+	kin[f].sort_custom(func(a, b): return how[a] < how[b])
+
+## What the picture of a tile shows: each kind that can be made in turn. The open one stands still, it is what gets made.
+func face(f: String) -> String:
+	var l: Array = can.get(f, [])
+	return l[turn_ % l.size()] if f != on and l.size() > 1 else shown(f)
+
+func _face(f: String) -> void:
+	var b: Button = tiles[f]
+	var id := face(f)
+	if b.get_meta("shows") == id: return
+	b.set_meta("shows", id)
+	b.get_meta("words").text = Data.item_name(id)
+	_paint(b.get_meta("pic"), id)
+
+## The one of a family that is made: the one chosen before, else the best one that can be made.
 func shown(f: String) -> String:
 	var l: Array = kin[f]
 	if picked.get(f, "") in l: return picked[f]
 	for want in [0, 1]:
-		var can := l.filter(func(id): return state(id) == want)
-		if can.size(): return can[-1] if f.begins_with("of:") else can[0]
+		var some := l.filter(func(id): return state(id) == want)
+		if some.size(): return some[-1] if f.begins_with("of:") else some[0]
 	return l[0]
 
 func _tile(f: String) -> Button:
-	var id := shown(f)
 	var words := Kit.label("", 13, Kit.TEXT, true)
 	words.max_lines_visible = 2
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -247,6 +280,9 @@ func _press(f: String) -> void:
 		_make(1)
 		return
 	trail.clear()
+	if f != on:
+		if can.get(f, []).size() > 1: picked[f] = face(f) # one gets what one saw
+		_sort(f)
 	on = f
 	way = -1
 	c.sfx.play("click", -14)
@@ -260,22 +296,28 @@ func _states() -> void:
 	if not making: return
 	for f in tiles:
 		var b: Button = tiles[f]
-		var id := shown(f)
-		if b.get_meta("shows") != id:
-			b.set_meta("shows", id)
-			b.get_meta("words").text = Data.item_name(id)
-			_paint(b.get_meta("pic"), id)
-		var s := state(id)
+		can[f] = kin[f].filter(func(id): return state(id) == 0)
+		_face(f)
+		var s := state(face(f))
 		b.get_child(0).modulate.a = [1.0, 0.75, 0.42][s]
 		Kit.mark(b, f == on)
 	_page()
 
 func _paint(pic: TextureRect, id: String) -> void:
+	pic.set_meta("paints", id) # a picture that is drawn late must not replace a newer one
 	if Tex.icons.has(id): pic.texture = Tex.icon(id)
 	else: ui.paint_later(pic, id)
 
 # ------------------------------------------------------------------ the page about one thing
 func _page() -> void:
+	var carried := {}
+	for q in c.inv.slice(0, Game.INV): if q != null: carried[q[0]] = carried.get(q[0], 0) + int(q[1])
+	var from := [on, trail.duplicate(), way, "" if on == "" else shown(on), carried, bench("crafting_table"), bench("stove")]
+	if from == drawn: return
+	var stays: bool = is_instance_valid(types) and trail.is_empty() and drawn[0] == on and types.get_meta("all") == kin[on]
+	drawn = from
+	if stays: page.remove_child(types)
+	else: types = null
 	for n in page.get_children():
 		page.remove_child(n)
 		n.queue_free()
@@ -342,23 +384,26 @@ func _do(r: Dictionary, n: int) -> void:
 
 ## The same thing in other colours or materials.
 func _family(all: Array, id: String) -> Control:
-	var flow := HFlowContainer.new()
-	for k in ["h_separation", "v_separation"]: flow.add_theme_constant_override(k, 4)
-	for q in all:
-		var b := ui._item_button(q, 38)
-		b.modulate.a = [1.0, 0.75, 0.45][state(q)]
-		if q == id:
-			b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 3, Kit.GLOW))
-			b.modulate.a = 1.0
-		b.pressed.connect(func():
-			picked[on] = q
-			way = -1
-			_states())
-		flow.add_child(b)
-	var rows := ceili(all.size() / 5.0)
-	var s := Kit.scroll(flow, SIDE - 24, minf(rows, 3) * 42.0 - 4)
-	if rows > 3: s.set_deferred.call_deferred("scroll_vertical", maxi(0, all.find(id) / 5 - 1) * 42)
-	return s
+	if types == null:
+		var flow := HFlowContainer.new()
+		for k in ["h_separation", "v_separation"]: flow.add_theme_constant_override(k, 4)
+		for q in all:
+			var b := ui._item_button(q, 38)
+			b.set_meta("plain", b.get_theme_stylebox("normal"))
+			b.pressed.connect(func():
+				picked[on] = q
+				way = -1
+				_states())
+			flow.add_child(b)
+		var rows := ceili(all.size() / 5.0)
+		types = Kit.scroll(flow, SIDE - 24, minf(rows, 3) * 42.0 - 4)
+		types.set_meta("all", all.duplicate())
+		if rows > 3: types.set_deferred.call_deferred("scroll_vertical", maxi(0, all.find(id) / 5 - 1) * 42)
+	for b in types.get_child(0).get_children():
+		var q: String = b.get_meta("item")
+		b.modulate.a = 1.0 if q == id else [1.0, 0.75, 0.45][state(q)]
+		b.add_theme_stylebox_override("normal", Kit.box(Kit.CARD_HI, 4, 3, Kit.GLOW) if q == id else b.get_meta("plain"))
+	return types
 
 ## One part it takes. A part that can be made opens its own page.
 func _need(i: Dictionary) -> Control:
@@ -413,7 +458,12 @@ func put_back() -> void:
 	ui.carry = {}
 	c.sfx.play("pop", -10, 0.8)
 
-func step() -> void: if is_instance_valid(back_): back_.visible = takes_back() and not ui.carry.is_empty()
+func step() -> void:
+	if not is_instance_valid(back_): return
+	back_.visible = takes_back() and not ui.carry.is_empty()
+	if not making or int(c.now / TURN) == turn_: return
+	turn_ = int(c.now / TURN)
+	for f in tiles: if can.get(f, []).size() > 1: _face(f)
 
 # ------------------------------------------------------------------ a chest, a furnace, a hold, a find
 func _box() -> Control:

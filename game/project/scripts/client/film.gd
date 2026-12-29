@@ -336,6 +336,8 @@ func points_at(who: String) -> bool:
 ## For lines of a script, which don't know "is": lies this screen over the game? shows("ShopView")
 func shows(kind: String) -> bool: return c.menu != null and c.menu.get_script() != null and c.menu.get_script().get_global_name() == kind
 func money_says() -> Dictionary: return PlayersScreen.answer
+## The tile of the inventory a thing is under.
+func family_of(id: String) -> String: return Craft.family(id)
 func slot_of(id: String) -> int:
 	for i in c.inv.size(): if c.inv[i] and c.inv[i][0] == id: return i
 	return -1
