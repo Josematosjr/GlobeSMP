@@ -6,8 +6,9 @@ extends RefCounted
 enum {ECLIPSE = 10, RETROGRADE = 11, GRAVITY = 12, METEOR = 13, WORMHOLE = 14, COLLAPSE = 15}
 const NAMES := {ECLIPSE: "Eclipse", RETROGRADE: "Retrograde", GRAVITY: "Gravity", METEOR: "Meteor", WORMHOLE: "Wormhole", COLLAPSE: "Collapse"}
 const DOES := {ECLIPSE: "The next one is skipped.", RETROGRADE: "The other way round from here.", GRAVITY: "The next one draws two and is skipped.", METEOR: "Everybody else draws one.",
-	WORMHOLE: "Fits on everything. You choose the world.", COLLAPSE: "You choose the world, and the next one draws three and is skipped."}
+	WORMHOLE: "Fits on everything. You choose the color.", COLLAPSE: "You choose the color, and the next one draws three and is skipped."}
 const WORLDS := ["Earth", "Oruna", "Ashka", "Mirel"]
+const HUES := ["green", "orange", "red", "blue"] ## the colours of their cards, for whoever doesn't know the worlds
 const ANY := 4 ## the "world" of a card that fits on everything
 const HAND := 7
 
@@ -27,6 +28,7 @@ var rng: RandomNumberGenerator
 
 static func kind(c: int) -> int: return c % 16
 static func of(c: int) -> int: return c / 16
+static func called(w: int) -> String: return "%s (%s)" % [WORLDS[w], HUES[w]]
 static func title(c: int) -> String:
 	var k := kind(c)
 	if of(c) == ANY: return NAMES[k]

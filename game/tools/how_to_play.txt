@@ -57,6 +57,7 @@ GAMES
   B opens the group games: Orbit, Stowaway, races by ship, sea and land, building against each
   other in Showpiece, fights in the Colosseum and the Pit, and the training yard. Friends nearby are asked to join.
   Every town and the station have tables for Orbit: right mouse on one sits down.
+  Space says you are ready, the game starts when everybody is. On your turn the screen says what fits.
   A nation with a war banner on its land has a fortress: others can storm a copy of it, nobody
   loses land or belongings. N, Fortresses. Ember Keep is always open.
 

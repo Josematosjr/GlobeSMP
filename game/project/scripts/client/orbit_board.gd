@@ -120,6 +120,10 @@ func _person(chair: int, q: Dictionary) -> void:
 		m.stool.transform = at_chair(chair).translated_local(Vector3(-0.5, 0, -0.5))
 		add_child(m.stool)
 		m.label = _text("", 28)
+		m.tick = Sprite3D.new() # over the place while people gather: ready or not
+		OrbitSigns._plain(m.tick)
+		m.tick.visible = false
+		add_child(m.tick)
 		people[chair] = m
 	var p: Dictionary = people[chair]
 	var alone: bool = q.bot or q.state == "away"
@@ -134,6 +138,7 @@ func _person(chair: int, q: Dictionary) -> void:
 		p.node.queue_free()
 		p.node = null
 	p.name = q.name
+	p.ready = q.get("ready", true)
 	p.peer = int(q.peer)
 
 func _text(t: String, px: int) -> Label3D:
@@ -152,7 +157,7 @@ func _text(t: String, px: int) -> Label3D:
 
 func _away(chair: int) -> void:
 	var p: Dictionary = people[chair]
-	for k in ["node", "stool", "label"]: if p[k]: p[k].queue_free()
+	for k in ["node", "stool", "label", "tick"]: if p[k]: p[k].queue_free()
 	if c.ents.people.has(p.get("peer", 0)): c.ents.people[p.peer].node.playing = false
 	people.erase(chair)
 	for k in deck.cards.keys(): if k.begins_with("h%d:" % chair): deck.drop(k)
@@ -313,6 +318,12 @@ func step(dt: float) -> void:
 		p.label.pixel_size = clampf(p.label.global_position.distance_to(c.view.cam.global_position) * 0.0016, 0.0018, 0.0042)
 		p.label.modulate = Color("#FFC46B") if i == turn else Color(0.92, 0.95, 1.0)
 		var t: String = (p.name if p.node else "") + ("   %d" % count if count >= 0 else "")
+		p.tick.visible = int(d.phase) == Games.LOBBY and i != mine
+		if p.tick.visible:
+			OrbitDeck.picture(p.tick, "ready" if p.ready else "wait", 0.26 if p.ready else 0.26 + 0.03 * sin(turned * 5.0))
+			p.tick.position = before(i)
+			p.label.modulate = Color(0.55, 0.95, 0.6) if p.ready else Color("#FFC46B")
+			if mine < 0: t = (t + "   " if t else "") + ("Ready" if p.ready else "Not ready") # whoever sits here reads it in the panel
 		if p.label.text != t: p.label.text = t
 	turned += dt
 	for b in bubbles:

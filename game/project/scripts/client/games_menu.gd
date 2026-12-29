@@ -246,6 +246,7 @@ func _lobby() -> void:
 		foot.add_child(Kit.sized(Kit.button("Start", func(): Net.act("game", ["start"]), true), 170, 42))
 	elif not me.is_empty(): foot.add_child(Kit.sized(Kit.button("Not ready" if me.ready else "Ready", func(): Net.act("game", ["ready"]), not me.ready), 170, 42))
 	foot.add_child(cap("Enter"))
+	if r.get("called", false): body.add_child(Kit.label("The host wants to start. It does by itself as soon as everybody is ready.", 15, Kit.WARM))
 	body.add_child(foot)
 
 func _seat(r: Dictionary, q: Dictionary, g: Dictionary) -> Control:

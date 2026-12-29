@@ -273,6 +273,7 @@ func _host(r: Round) -> void:
 	var real := r.people().filter(func(q): return q.state == "in" and s.by_id.has(q.id))
 	if real.any(func(q): return q.id == r.host): return
 	r.host = real[0].id if real else ""
+	r.called = false # that was the wish of somebody else
 	if real: real[0].ready = true
 
 ## Why this player can't be taken into a game now, "" when they can.
@@ -295,7 +296,11 @@ func begin(r: Round, by: Dictionary) -> void:
 		var p := r.who(q)
 		if p.is_empty(): continue
 		if not q.ready and q.id != r.host:
-			s.tell(by, "%s is not ready yet." % q.name, "#ffd27a")
+			if not r.called:
+				for o in r.people(): if not o.ready and o.id != r.host: s.tell(r.who(o), "%s wants to start %s and waits for you to be ready." % [by.name, title(r)], "#ffd27a")
+				s.tell(by, "%s is not ready yet. It starts as soon as everybody is." % q.name, "#ffd27a")
+			r.called = true
+			r.changed = true
 			return
 		if r.game.get("where", "") != "table" and trouble(p) != "":
 			s.tell(by, "%s can't start yet: %s" % [q.name, trouble(p)] if p != by else trouble(p), "#ffd27a")
@@ -310,6 +315,7 @@ func begin(r: Round, by: Dictionary) -> void:
 		return
 	if r.game.where == "table": r.seats.sort_custom(func(a, b): return a.chair < b.chair) # the turn goes round the table
 	r.pot = 0
+	r.called = false
 	for q in r.people(): if r.stake > 0 and s.pay(q.id, "pot:game:%s:%s" % [r.id, q.id], r.stake, "bet on " + r.game.id): r.pot += r.stake
 	r.results = []
 	r.phase = Games.COUNT
@@ -503,6 +509,9 @@ func step(dt: float) -> void:
 				for p in r.here(): r.show(p)
 			Games.PLAY: r.tick(dt)
 			Games.RESULTS: if s.time >= r.until: _again(r)
+			Games.LOBBY: if r.called and s.by_id.has(r.host) and r.people().all(func(q): return q.ready or q.id == r.host):
+				r.called = false # once: whatever else is in the way is told to the host
+				begin(r, s.by_id[r.host])
 		if r.phase in [Games.COUNT, Games.PLAY] and not r.people().any(func(q): return q.state != "out"): _close(r) # only bots are left
 		elif r.phase == Games.LOBBY and not r.people().any(func(q): return s.by_id.has(q.id)): _close(r)
 		elif r.changed:
