@@ -47,6 +47,39 @@ push Make
 wait 0.5
 check a stick is made with one press :: str(c.inv).contains('stick') :: [c.inv.slice(0, 4)]
 gd ui.close()
+# slabs: what can be made comes first, its picture goes through the kinds, and nothing jumps while something changes
+cmd give Ann spruce_planks 9
+cmd give Ann birch_planks 9
+do 'setblock %d %d %d crafting_table' % [floori(c.player.pos()[0]) + 1, floori(c.player.pos()[1]) + 1, floori(c.player.pos()[2])]
+until ui.near_bench() and str(c.inv).contains('birch_planks') and str(c.inv).contains('spruce_planks')
+gd ui.open('bag')
+wait 0.3
+gd ui.bag._press('stick')
+gd p.set_meta('f', family_of('oak_slab'))
+check the slabs of all three woods can be made :: ui.bag.can[p.get_meta('f')].size() == 3 :: [ui.bag.can]
+gd p.set_meta('saw', ui.bag.tiles[p.get_meta('f')].get_meta('shows'))
+wait 1.6
+check the picture of the slabs goes on to the next kind :: ui.bag.tiles[p.get_meta('f')].get_meta('shows') != p.get_meta('saw')
+gd p.set_meta('saw', ui.bag.tiles[p.get_meta('f')].get_meta('shows'))
+gd ui.bag._press(p.get_meta('f'))
+check a press takes the kind one saw :: ui.bag.shown(p.get_meta('f')) == p.get_meta('saw')
+wait 1.6
+check and then it stands still :: ui.bag.tiles[p.get_meta('f')].get_meta('shows') == p.get_meta('saw')
+check the three stand in front of all others :: ui.bag.kin[p.get_meta('f')].slice(0, 3).all(ui.bag.can[p.get_meta('f')].has) :: [ui.bag.kin[p.get_meta('f')].slice(0, 5)]
+gd ui.bag.types.set('scroll_vertical', 80)
+wait 0.2
+gd p.set_meta('scroll', ui.bag.types.scroll_vertical)
+gd ui.inv_changed()
+wait 0.2
+cmd give Ann dirt 3
+until slot_of('dirt') >= 0
+wait 0.3
+check the kinds stay scrolled when the inventory changes :: p.get_meta('scroll') > 40 and ui.bag.types.scroll_vertical == p.get_meta('scroll') :: [p.get_meta('scroll'), ui.bag.types.scroll_vertical]
+gd ui.bag._open('build')
+wait 0.2
+check a shelf begins with what can be made :: ui.bag.list.get_child(0).text.to_lower() == 'you can make these now' :: [ui.bag.list.get_child(0).text]
+gd ui.bag._open('now')
+gd ui.close()
 # money
 until c.ents.people.size() == 1 and c.ents.people.values()[0].has('card')
 gd p.set_meta('ben', c.ents.people.values()[0].card.id)

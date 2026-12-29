@@ -711,7 +711,7 @@ func _paint() -> void:
 			var q: Array = _unpainted[0]
 			if is_instance_valid(q[0]):
 				if q[0] is Button: q[0].icon = Tex.icon(q[1])
-				else: q[0].texture = Tex.icon(q[1])
+				elif q[0].get_meta("paints", q[1]) == q[1]: q[0].texture = Tex.icon(q[1])
 			_unpainted.pop_front()
 		if _unpainted.size(): await get_tree().process_frame
 	_painting = false
