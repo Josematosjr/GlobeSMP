@@ -131,10 +131,12 @@ func why_not(p: Dictionary, q: Dictionary) -> String:
 		"station": return "Nobody fights in the station."
 		"land": return "This is somebody's own plot. Players can't fight here."
 	return "%s is still learning the basics. Nobody can hurt them yet." % q.name if peace(q) == "learning" else "%s stands on somebody's own plot. Players can't fight there." % q.name
-## p struck q first. On land whose people q belongs to, that makes p an enemy for a while, and its turrets answer.
+## p struck q first. On land whose people q belongs to, that makes an outsider an enemy for a while, and its turrets
+## answer: allies, envoys and friends too. People of one nation fight each other without any consequence (Jose, Dec 28).
 func _raid(p: Dictionary, q: Dictionary) -> void:
 	var o: String = s.access.holder(q.b, int(floor(q.pos[0])), int(floor(q.pos[2])))
-	if o != "" and not mates(p, q) and _opinion(p, q) == 0 and s.access.standing_with(q, o) >= Access.ALLY and s.access.standing_with(p, o) < Access.ALLY:
+	if o == "" or p.nation != "" and p.nation == q.nation or _opinion(p, q) != 0: return
+	if s.access.standing_with(q, o) >= Access.ALLY and s.access.standing_with(p, o) < Access.MEMBER:
 		s.access.provoke(p, q.b, int(floor(q.pos[0])), int(floor(q.pos[2])))
 func new_here(q: Dictionary) -> bool: return maxf(state(q).safe, q.fight.come) > s.time
 ## Friends and people of one nation are only hurt by a blow that was meant for them.

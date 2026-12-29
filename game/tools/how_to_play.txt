@@ -42,7 +42,8 @@ FIGHTING
   The journal has a page "Fighting" with six styles to choose from. Each has one gift and one price.
   Blows only land from close by: the marks around the crosshair show when somebody is near enough.
   Players can fight each other everywhere, on the land of nations too, except on somebody's own plot, in the station and
-  during the tutorial. Whoever strikes first at people on their own nation's land is an enemy there for two minutes.
+  during the tutorial. People of one nation can fight each other as they like. An outsider who strikes first at a
+  nation's people on its land is an enemy there for two minutes, and its turrets shoot back.
 
 IN THE AIR
   Wear a parachute, glider or jetpack on your back and press Space again in the air. The jetpack climbs while you hold it
