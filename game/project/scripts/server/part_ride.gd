@@ -60,6 +60,7 @@ func _aim(p: Dictionary, what: String) -> Dictionary:
 			if q.is_empty() or not q.ready or not q.started: return {"no": "They are not here right now."}
 			if not mates(p, q): return {"no": "You can only visit friends and people of your nation."}
 			if q.get("lent", "") != "": return {"no": "%s is in the middle of a game." % q.name}
+			if s.part("bounty").last_seen().has(q.id): return {"no": "There is a bounty on %s. Nobody knows where they are right now." % q.name}
 			if q.b < 0: return {"no": "%s is out in space. Try again when they have landed." % q.name}
 			var a := _spot(q.name, q.b, q.pos)
 			if a.has("to"): a.to.friend = q.id
@@ -246,7 +247,7 @@ func follow(cab: Dictionary, to: Dictionary, p: Dictionary) -> void:
 	if s.time < float(cab.get("look", 0.0)): return
 	cab.look = s.time + 4.0
 	var q: Dictionary = s.by_id.get(to.friend, {})
-	if q.is_empty() or q.b != int(to.b) or to.place == "station" or jobs._flat(q.b, q.pos, to) < 40.0: return
+	if q.is_empty() or s.part("bounty").last_seen().has(q.id) or q.b != int(to.b) or to.place == "station" or jobs._flat(q.b, q.pos, to) < 40.0: return
 	if p.b == q.b and jobs._flat(p.b, p.pos, to) < 220.0: return # nearly down
 	to.x = q.pos[0]
 	to.z = clampf(q.pos[2], 40.0, Data.planets[q.b].depth - 40.0)

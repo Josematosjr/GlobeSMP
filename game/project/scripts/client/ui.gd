@@ -238,6 +238,7 @@ func step(dt: float) -> void:
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] or game and game.bare() # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
+	if tut_card.visible and tut_card.size.y > tut_card.get_combined_minimum_size().y + 1.0: tut_card.reset_size() # the text knows its lines only after it was laid out
 	info_box.visible = not quiet
 	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship")
 	if compass.visible: compass.queue_redraw()
@@ -396,7 +397,9 @@ func say(who: String, text: String, color := "") -> void:
 		old.queue_free()
 
 func set_tut(t) -> void:
+	var before = tut
 	tut = t
+	if bag and name_ == "bag": bag.learn(before)
 	Kit.clear(tut_card)
 	tut_card.visible = t != null
 	if t == null: return
@@ -406,7 +409,8 @@ func set_tut(t) -> void:
 		var w: float = 290.0 / t.of
 		for i in t.of: steps.draw_rect(Rect2(i * w, 0, w - 3, 4), Kit.ACCENT if i < t.n - 1 else (Kit.WARM if i == t.n - 1 else Color(Kit.LINE, 0.6))))
 	var items := [steps, Kit.head(t.title, 15, Kit.WARM), Kit.keys(t.text, 14, Kit.TEXT, 290)]
-	if t.count > 1:
+	if t.get("rows", []).size(): items.append(preload("res://scripts/client/part_tutorial.gd").rows(t, 290))
+	elif t.count > 1:
 		var b := ProgressBar.new()
 		b.show_percentage = false
 		b.max_value = t.count
@@ -711,7 +715,7 @@ func _paint() -> void:
 			var q: Array = _unpainted[0]
 			if is_instance_valid(q[0]):
 				if q[0] is Button: q[0].icon = Tex.icon(q[1])
-				else: q[0].texture = Tex.icon(q[1])
+				elif q[0].get_meta("paints", q[1]) == q[1]: q[0].texture = Tex.icon(q[1])
 			_unpainted.pop_front()
 		if _unpainted.size(): await get_tree().process_frame
 	_painting = false
@@ -832,7 +836,7 @@ func _with_badge(n: Dictionary, l: Control, side := 20) -> Control: return l if 
 ## A taxi to a friend, if they are somewhere it can land.
 func _taxi_to(id: String, who: String, m: Dictionary) -> Array:
 	var ride = c.part("ride")
-	if m.is_empty() or m.b < 0 or Data.planets[m.b].kind == "belt" or ride.cant() != "" or ride.state() not in ["", "ride"]: return []
+	if m.is_empty() or m.has("last") or m.b < 0 or Data.planets[m.b].kind == "belt" or ride.cant() != "" or ride.state() not in ["", "ride"]: return []
 	return [Kit.button("Taxi   " + Kit.money(ride.fare(ride.spot(who, m.b, m.pos))), func(): ride.call_to("friend:" + id), true)]
 
 func _friend_buttons(id: String, state: String) -> Array:

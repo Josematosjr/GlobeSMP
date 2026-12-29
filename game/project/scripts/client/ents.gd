@@ -41,7 +41,7 @@ func who(k: Dictionary) -> void:
 		t.render_priority = 30 # above clouds and glass
 		t.outline_render_priority = 29
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		t.no_depth_test = true
+		t.no_depth_test = false # only friends shine through, see part_plate.gd
 		t.fixed_size = true
 		t.pixel_size = 0.0011
 		t.font_size = 26

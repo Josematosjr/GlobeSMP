@@ -1,0 +1,38 @@
+# Cid is a stranger to Ben, who stands close by on Earth, and is told nothing until there is a bounty. Run by tools/test_find.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['earth']
+until c.state == 'intro'
+gd c.cine.reel.queue_free()
+gd c.cine.set('mode','')
+gd c.cine.set('t',99.0)
+gd c.intro_done()
+until c.playing()
+cmd tutorial skip
+cmd gamemode creative
+cmd tp earth 420 61480
+until abs(v.absolute(p.l)[2] - 61480) < 9 and c.playing()
+until person('Ben').get('b') == 0 and person('Ben').node.visible
+wait 1
+check a stranger close by has a body but no sign :: sign_of('Ben').is_empty() and c.mates.is_empty() :: sign_of('Ben')
+check their name does not shine through hills :: not person('Ben').label.no_depth_test
+key M
+until ui.name_ == 'map'
+check nor are they on the map :: on_map().is_empty() :: on_map()
+gd ui.close()
+gd person('Ben').set('veh', 'x')
+check a stranger in a vehicle has no sign either :: sign_of('Ben').is_empty() :: sign_of('Ben')
+gd c._msg('mates', [[card_of('Ben').peer, 0, 900.5, 90.0, 61500.5, 1]])
+check a stranger with a bounty has no sign in the world :: sign_of('Ben').is_empty() :: sign_of('Ben')
+check the list says where they were last seen :: c.mate_where(c.mates.values()[0]).begins_with('last seen: Earth, ') :: c.mate_where(c.mates.values()[0])
+key M
+until ui.name_ == 'map'
+check the map shows where they were last seen :: on_map() == ['Ben, last seen'] :: on_map()
+gd ui.close()
+gd c.friends.append([card_of('Ben').id, 'Ben', 'friend'])
+check a friend with a bounty has a sign at that place, not where they are :: sign_of('Ben').get('name') == 'Ben, last seen' and points_at('Ben') and sign_of('Ben').dist > 400 :: sign_of('Ben')
+wait 0.5
+check and the name of the friend does not shine through :: not person('Ben').label.no_depth_test
+gd c._msg('mates', [[card_of('Ben').peer, 0, 900.5, 90.0, 61500.5]])
+wait 0.5
+check without a bounty it does :: person('Ben').label.no_depth_test

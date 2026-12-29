@@ -48,6 +48,9 @@ func _ready() -> void:
 				var mine: String = c.ents.ships.keys().reduce(func(x, y): return x if int(x) > int(y) else y)
 				for id in c.ents.ships: if id != mine: c.ents.ships[id].owner = "" # on this screen only: other people's ships
 			"gd": _ev(rest)
+			"hand": # hand furnace: take this into the hand, from the first nine slots
+				for i in 9: if c.inv[i] != null and c.inv[i][0] == a[1]: c.player.slot = i
+				Net.act("slot", [c.player.slot])
 			"check": print("%s  %s" % ["ok  " if _ev(rest.get_slice(" :: ", 1)) else "FAIL", rest.get_slice(" :: ", 0)], "  ", _ev(rest.get_slice(" :: ", 2)) if rest.count(" :: ") > 1 else "") # check <what it says> :: <expression that has to be true> [:: <what to print>]
 			"set": (c.player if a[1] == "p" else c).set(a[2], _ev(rest.split(" ", true, 2)[2]))
 			"go": # body x y z, for a ship or a walker
@@ -321,6 +324,11 @@ func my_ship() -> String:
 func fly_over(who: String, high: float) -> void:
 	var m: Dictionary = c.mates[card_of(who).peer]
 	c.player.place_at(-1, Space.to_space(Data.planets[m.b], m.pos[0], high, m.pos[2], c.view.time))
+## The people on the map that is open, and somebody as the game draws them.
+func on_map() -> Array:
+	var maps: Array = c.ui.find_children("*", "Control", true, false).filter(func(m): return m is MapView)
+	return maps[0]._marks().filter(func(m): return m.get("sign", "") in ["friend", "skull"] or m.get("what", "") == "Player").map(func(m): return m.name) if maps else []
+func person(who: String) -> Dictionary: return c.ents.people.get(card_of(who).get("peer", 0), {})
 ## Whether a sign lies exactly where somebody is, seen from the eye.
 func points_at(who: String) -> bool:
 	var m := sign_of(who)
@@ -331,6 +339,18 @@ func points_at(who: String) -> bool:
 ## For lines of a script, which don't know "is": lies this screen over the game? shows("ShopView")
 func shows(kind: String) -> bool: return c.menu != null and c.menu.get_script() != null and c.menu.get_script().get_global_name() == kind
 func money_says() -> Dictionary: return PlayersScreen.answer
+## The tile of the inventory a thing is under.
+func family_of(id: String) -> String: return Craft.family(id)
+## Free ground close to the player or to a block, [x, y, z], to put something on or to stand on: crash sites have trees,
+## slopes and water in any direction.
+func beside(at: Array = c.player.pos()) -> Array:
+	var w: GlobeWorld = c.player.world()
+	for r in [2, 3]: for i in 8:
+		var x: int = floori(at[0]) + [r, -r, 0, 0, r, -r, r, -r][i]
+		var z: int = floori(at[2]) + [0, 0, r, -r, r, r, -r, -r][i]
+		for y in [floori(at[1] + 0.1), floori(at[1] + 0.1) + 1, floori(at[1] + 0.1) - 1]:
+			if Data.fills(maxi(0, w.get_block(x, y - 1, z))) and w.get_block(x, y, z) == 0 and w.get_block(x, y + 1, z) == 0: return [x, y, z]
+	return [floori(at[0]) + 2, floori(at[1]), floori(at[2])]
 func slot_of(id: String) -> int:
 	for i in c.inv.size(): if c.inv[i] and c.inv[i][0] == id: return i
 	return -1

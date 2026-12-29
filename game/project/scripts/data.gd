@@ -3,7 +3,7 @@ extends Node
 
 const PROTOCOL := 2
 const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.12.1"
+const VERSION := "0.12.2"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "rocks", "aeris", "arena", "fort", "games", "jobs", "meals", "cozy", "music", "signs", "miner"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
@@ -39,6 +39,7 @@ var planet_index := {}
 var animals: Array = []
 var animal_by_id := {}
 var tutorial: Array = []
+var tutorial_words := {} ## planet -> the words that fill the {gaps} in the steps, names and pictures of things there
 var rules := {}
 var intro: Array = []
 var WET := [] ## ids of plants that stand in water
@@ -62,7 +63,9 @@ func _ready() -> void:
 			animal_by_id[a.id] = a
 			animals.append(a)
 	for a in animals: Creatures.ready(a)
-	tutorial = read_json("tutorial").steps
+	var learn: Dictionary = read_json("tutorial")
+	tutorial = learn.steps
+	tutorial_words = learn.words
 	rules = read_json("rules")
 	intro = read_json("intro").lines
 

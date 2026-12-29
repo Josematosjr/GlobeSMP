@@ -24,6 +24,7 @@ check it says that Ann is below the horizon :: sign_of('Ann').get('name') == 'An
 until sign_of('Ann').get('name') == 'Ann  (in space)'
 check when Ann comes over, the sign is up in the sky :: sign_of('Ann').get('name') == 'Ann  (in space)' and sign_of('Ann').at.y > v.cam.position.y + 100 :: sign_of('Ann')
 wait 4
+wait 8
 cmd tp luna
 until v.body == data.planet_index.luna and c.playing()
 wait 0.5

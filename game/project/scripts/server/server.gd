@@ -590,6 +590,7 @@ func start_on(p: Dictionary, planet: String) -> void:
 	p.seq += 1
 	nearby.moved()
 	send(p, "arrive", {"b": b, "pos": p.pos, "site": [x, w.top_y(x, z) + 1, z], "seq": p.seq})
+	tut_push(p) # now in the words of this planet
 	record("arrival", "%s crashed on %s" % [p.name, Data.planets[b].name])
 
 func teleport(p: Dictionary, b: int, pos: Array) -> void:
@@ -1738,15 +1739,12 @@ func _learn(p: Dictionary, type: String, id: String, n: int) -> void:
 		if h.type == "collect":
 			var have := Game.count_of(p.inv, h.item)
 			if have > 0: _learn(p, "collect", h.item if not h.item.begins_with("#") else Data.groups[h.item][0], have)
+		elif part("tutorial").already(p, h): _learn(p, h.type, h.item, int(h.count)) # made or put up before anybody asked for it
 	p.dirty = true
 	tut_push(p)
 
 func tut_push(p: Dictionary) -> void:
-	if p.tut < 0:
-		send(p, "tut", null)
-		return
-	var s: Dictionary = Data.tutorial[p.tut]
-	send(p, "tut", {"n": p.tut + 1, "of": Data.tutorial.size(), "title": s.title, "text": s.text, "have": p.tut_n, "count": int(s.goal.count), "type": s.goal.type})
+	part("tutorial").tell(p)
 
 # ------------------------------------------------------------------ requests
 func on_state(peer: int, s: Array) -> void:

@@ -36,7 +36,7 @@ func joined(p: Dictionary) -> void:
 	state(p).come = s.time + COME
 	if mine(p).erase("pvp"): # until version 0.11 both had to switch it on
 		p.dirty = true
-		if p.tut < 0: s.tell(p, "New: players can fight each other everywhere, except on claimed land and in the station.", "#ffd27a")
+		if p.tut < 0: s.tell(p, "New: players can fight each other everywhere, except on somebody's own plot and in the station.", "#ffd27a")
 	tell_mine(p)
 func left(p: Dictionary) -> void:
 	ill.erase("p" + p.id)
@@ -103,7 +103,8 @@ func way_of(p: Dictionary) -> String: return ways.of(p)
 
 # ------------------------------------------------------------------ who may hurt whom
 ## May p hurt q? Matches decide first, then bounties and the like, then the rule: everybody may, unless one of them has
-## peace: during the tutorial, in the station and on claimed land.
+## peace: during the tutorial, in the station and on somebody's own plot. The land of a nation is open for fights,
+## also between its own people.
 func foes(p: Dictionary, q: Dictionary) -> bool:
 	if p.id == q.id: return true
 	var v := _opinion(p, q)
@@ -119,7 +120,7 @@ func learning(p: Dictionary) -> bool: return not p.started or p.tut >= 0
 func peace(p: Dictionary) -> String:
 	if learning(p): return "learning"
 	if p.b < 0 or Data.planets[p.b].kind == "station": return "station"
-	return "land" if s.nations.claimed(p.b, int(floor(p.pos[0])), int(floor(p.pos[2]))) else ""
+	return "land" if s.access.holder(p.b, int(floor(p.pos[0])), int(floor(p.pos[2]))).begins_with("p:") else ""
 ## The same in words, for whoever struck at q and nothing happened. "" when they may.
 func why_not(p: Dictionary, q: Dictionary) -> String:
 	if q.mode == "creative": return "%s is in creative mode, so nothing hurts them." % q.name
@@ -128,8 +129,15 @@ func why_not(p: Dictionary, q: Dictionary) -> String:
 	match peace(p):
 		"learning": return "Finish the tutorial first, then you can fight other players."
 		"station": return "Nobody fights in the station."
-		"land": return "This land is claimed. Players can't fight here."
-	return "%s is still learning the basics. Nobody can hurt them yet." % q.name if peace(q) == "learning" else "%s stands on claimed land. Players can't fight there." % q.name
+		"land": return "This is somebody's own plot. Players can't fight here."
+	return "%s is still learning the basics. Nobody can hurt them yet." % q.name if peace(q) == "learning" else "%s stands on somebody's own plot. Players can't fight there." % q.name
+## p struck q first. On land whose people q belongs to, that makes an outsider an enemy for a while, and its turrets
+## answer: allies, envoys and friends too. People of one nation fight each other without any consequence (Jose, Dec 28).
+func _raid(p: Dictionary, q: Dictionary) -> void:
+	var o: String = s.access.holder(q.b, int(floor(q.pos[0])), int(floor(q.pos[2])))
+	if o == "" or p.nation != "" and p.nation == q.nation or _opinion(p, q) != 0: return
+	if s.access.standing_with(q, o) >= Access.ALLY and s.access.standing_with(p, o) < Access.MEMBER:
+		s.access.provoke(p, q.b, int(floor(q.pos[0])), int(floor(q.pos[2])))
 func new_here(q: Dictionary) -> bool: return maxf(state(q).safe, q.fight.come) > s.time
 ## Friends and people of one nation are only hurt by a blow that was meant for them.
 func mates(p: Dictionary, q: Dictionary) -> bool: return p.nation != "" and p.nation == q.nation or s.friends.ok(p.id, q.id)
@@ -318,6 +326,7 @@ func guarded(q: Dictionary, n: float, by: Dictionary) -> Array:
 			f.last_at = s.time
 			if p:
 				p.fight.gave = s.time
+				if p.fight.rival != q.id or s.time - p.fight.rival_at > FIGHT: _raid(p, q)
 				if f.rival != p.id or s.time - f.rival_at > 3.0: s.send(q, "rival", p.peer)
 				f.rival = p.id
 				f.rival_at = s.time

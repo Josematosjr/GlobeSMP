@@ -1,6 +1,7 @@
 class_name Friends
 extends RefCounted
-## Finding each other: friends and nation members always know where the others are. A friendship needs both sides.
+## Finding each other: friends and nation members always know where the others are, nobody else does. While there is a bounty
+## on somebody, everybody gets the place where they were last seen instead, friends too. A friendship needs both sides.
 
 var s ## the server
 var all := {} ## "a&b", ids in order -> {"a", "b", "names": [a, b], "ok": bool, "from": id}
@@ -63,7 +64,8 @@ func _now(q: Dictionary, id: String, name_: String) -> void:
 func remind(p: Dictionary) -> void:
 	for f in list(p).filter(func(q): return q[2] == "wants").slice(0, 3): _ask(p, f[0], f[1])
 
-## Once a second: where friends and nation members are, on any planet.
+## Once a second: where friends and nation members are, on any planet: [peer, b, x, y, z], and a 1 at the end of a place
+## where somebody with a bounty was last seen. Nothing is sent while nothing changes.
 func tell_places() -> void:
 	var with := {} # peer -> {peer: player}
 	var pair := func(p: Dictionary, q: Dictionary) -> void:
@@ -76,12 +78,16 @@ func tell_places() -> void:
 		for other in known(id): if id < other and here.call(s.by_id.get(other, {})): pair.call(p, s.by_id[other])
 		if p.nation == "": continue
 		for other in s.nations.all.get(p.nation, {}).get("members", {}): if id < other and here.call(s.by_id.get(other, {})): pair.call(p, s.by_id[other])
+	var hunted := {} # peer -> where they were last seen
+	var last: Dictionary = s.part("bounty").last_seen()
+	for id in last: if here.call(s.by_id.get(id, {})) and s.by_id[id].get("lent", "") == "": hunted[s.by_id[id].peer] = [s.by_id[id].peer] + last[id] + [1]
 	for p in s.players.values():
 		if not p.ready or not p.started: continue
 		var out := []
-		for q in with.get(p.peer, {}).values(): if q.get("lent", "") == "": out.append([q.peer, q.b, q.pos[0], q.pos[1], q.pos[2]])
-		if out.is_empty() and p.get("mates", 0) == 0: continue
-		p.mates = out.size()
+		for q in with.get(p.peer, {}).values(): if q.get("lent", "") == "" and not last.has(q.id): out.append([q.peer, q.b, q.pos[0], q.pos[1], q.pos[2]])
+		for peer in hunted: if peer != p.peer: out.append(hunted[peer])
+		if out == p.get("mates", []): continue
+		p.mates = out
 		s.send(p, "mates", out)
 
 var friends_of := {} ## id -> [ids of friends], made again when a friendship changes

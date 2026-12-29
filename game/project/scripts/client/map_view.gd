@@ -249,7 +249,7 @@ func _world_button(id: String) -> Button:
 		var rr := face.custom_minimum_size.x / 2
 		if id == planet: b.draw_arc(m, rr + 3.5, 0, TAU, 40, Kit.GLOW, 2.0, true)
 		if id != ALL and c.view.body == Data.planet_index[id]: b.draw_colored_polygon(_arrow(m + Vector2(rr + 3, -rr), 0.0, 6.0), Kit.GLOW)
-		elif c.mates.values().any(func(q): return q.b < 0 if id == ALL else q.b == Data.planet_index[id]): b.draw_circle(m + Vector2(rr + 2, -rr + 2), 3.5, c.FRIEND))
+		elif c.mates.values().any(func(q): return not q.has("last") and (q.b < 0 if id == ALL else q.b == Data.planet_index[id])): b.draw_circle(m + Vector2(rr + 2, -rr + 2), 3.5, c.FRIEND))
 	b.pressed.connect(func():
 		c.sfx.play("click", -14)
 		show_planet(id))
@@ -648,17 +648,15 @@ func _marks() -> Array:
 	var b: int = Data.planet_index[planet]
 	var out := []
 	if _here(): out.append({"x": _me().x, "z": _me().y, "name": "You", "me": true, "col": Kit.GLOW})
-	var mates := {}
 	for peer in c.mates:
 		var q: Dictionary = c.mates[peer]
 		var who: Dictionary = c.ents.people.get(peer, {})
 		if q.b != b or not who.has("card"): continue
-		mates[peer] = true
-		var live: bool = who.b == b and c.now - who.get("seen", -9.0) < 1.5
-		var at: Array = who.pos if live else q.pos
+		var at: Array = c.mate_pos(peer)
+		if q.has("last"):
+			out.append({"x": float(at[0]), "z": float(at[2]), "name": who.card.name + ", last seen", "what": "There is a bounty on them", "col": c.HUNTED, "sign": "skull"})
+			continue
 		out.append({"x": float(at[0]), "z": float(at[2]), "name": who.card.name, "ride": "friend:" + str(who.card.id), "what": "Friend", "col": c.FRIEND, "dot": true, "sign": "friend"})
-	for q in c.ents.people.values():
-		if q.b == b and q.has("card") and not mates.has(q.card.peer) and c.now - q.get("seen", -9.0) < 1.5: out.append({"x": float(q.pos[0]), "z": float(q.pos[2]), "name": q.card.name, "what": "Player", "col": Color(0.85, 0.9, 1.0), "dot": true})
 	for s in c.ents.ships.values():
 		if s.b == b and s.owner == c.my_id and s.id != c.player.veh: out.append({"x": float(s.pos[0]), "z": float(s.pos[2]), "name": Data.item(s.item).name, "what": "Your ship", "sign": Badge.of_ride(s.item), "col": Kit.WARM})
 	if c.home.get("b", -1) == b and not _station(): out.append({"x": float(c.home.pos[0]), "z": float(c.home.pos[2]), "name": "Home", "ride": "home", "what": "You wake up here", "sign": "home", "col": Kit.TEXT})
@@ -801,7 +799,7 @@ func _draw_worlds() -> void:
 	var in_space: String = Space.nearest(c.player.pos()).id if c.view.body < 0 and c.player.pos_ok else ""
 	var near := {} # world -> friends who fly in space, closest to it
 	for peer in c.mates:
-		if c.mates[peer].b < 0 and c.ents.people.get(peer, {}).has("card"): near.get_or_add(Space.nearest(c.mates[peer].pos).id, []).append(c.ents.people[peer].card.name + " (in space)")
+		if c.mates[peer].b < 0 and not c.mates[peer].has("last") and c.ents.people.get(peer, {}).has("card"): near.get_or_add(Space.nearest(c.mates[peer].pos).id, []).append(c.ents.people[peer].card.name + " (in space)")
 	for id in discs:
 		var d: Dictionary = discs[id]
 		if id == over: worlds.draw_arc(d.at, d.r + 6, 0, TAU, 48, Kit.GLOW, 2.0, true)
@@ -810,9 +808,12 @@ func _draw_worlds() -> void:
 		if c.view.body == b: names.append(["You are here", Kit.GLOW])
 		elif in_space == id: names.append(["You are flying near here", Kit.GLOW])
 		var friends := []
-		for peer in c.mates: if c.mates[peer].b == b and c.ents.people.get(peer, {}).has("card"): friends.append(c.ents.people[peer].card.name)
+		for peer in c.mates: if c.mates[peer].b == b and not c.mates[peer].has("last") and c.ents.people.get(peer, {}).has("card"): friends.append(c.ents.people[peer].card.name)
 		friends.append_array(near.get(id, []))
 		if friends: names.append([", ".join(friends.slice(0, 3)) + (" and %d more" % (friends.size() - 3) if friends.size() > 3 else ""), c.FRIEND])
+		var hunted := []
+		for peer in c.mates: if c.mates[peer].has("last") and (c.mates[peer].b == b or c.mates[peer].b < 0 and Space.nearest(c.mates[peer].pos).id == id) and c.ents.people.get(peer, {}).has("card"): hunted.append(c.ents.people[peer].card.name)
+		if hunted: names.append(["Last seen: " + ", ".join(hunted.slice(0, 3)), c.HUNTED])
 		var y: float = d.at.y + d.r + 20
 		for q in names:
 			var w := f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
