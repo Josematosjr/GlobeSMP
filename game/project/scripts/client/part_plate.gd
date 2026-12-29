@@ -59,9 +59,13 @@ func step(dt: float) -> void:
 	for peer in plates.keys(): if not c.ents.people.has(peer): _off(peer)
 	for peer in c.ents.people:
 		var p: Dictionary = c.ents.people[peer]
+		if not p.has("card"): continue
 		var ready_: bool = plates.has(peer) and is_instance_valid(plates[peer].node)
 		if ready_: plates[peer].node.visible = on.has(peer)
 		p.label.visible = not (on.has(peer) and ready_)
+		var through: bool = c.known(p.card) # the names of others don't give away who stands behind a hill or a wall
+		p.label.no_depth_test = through
+		if ready_: plates[peer].node.no_depth_test = through
 		if on.has(peer) and not painting and (not ready_ or plates[peer]["for"] != _key(p.card)): _paint(peer, p)
 
 func _key(k: Dictionary) -> String: return str([k.name, k.get("tag", ""), k.get("rep", []), k.get("title", []), _land(k).get("emblem", 0), _friend(k)])
@@ -114,7 +118,7 @@ func _paint(peer: int, p: Dictionary) -> void:
 		var n := Sprite3D.new()
 		n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		n.fixed_size = true
-		n.no_depth_test = true
+		n.no_depth_test = c.known(p.card)
 		n.render_priority = 30 # like the names, see ents.gd
 		n.pixel_size = 0.00115
 		n.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

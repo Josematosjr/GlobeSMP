@@ -32,8 +32,9 @@ var land := Plots.new() ## whose land is where, as far as this player has seen i
 var homes := {} ## player id -> the settings of their own plot, for the owners in `land`
 var looted := {} ## body -> {column: {spot: opened block}}: loot chests that are open for this player only
 var friends: Array = [] ## [id, name, "friend" | "asked" | "wants"]
-var mates := {} ## peer -> {b, pos}: friends and nation members online
+var mates := {} ## peer -> {b, pos}: friends and nation members online. With "last": there is a bounty on them, and that is where they were last seen, whoever they are
 const FRIEND := Color(0.45, 0.95, 0.7)
+const HUNTED := Color("#ff5a8a") ## somebody with a bounty on them
 var boarded := -99.0
 var focus := "earth"
 var arrive := {}
@@ -531,7 +532,7 @@ func _msg(k: String, d: Variant) -> void:
 			if ui.name_ == "players": ui.inv_changed()
 		"mates":
 			mates = {}
-			for e in d: mates[e[0]] = {"b": e[1], "pos": [e[2], e[3], e[4]]}
+			for e in d: mates[e[0]] = {"b": e[1], "pos": [e[2], e[3], e[4]]}.merged({"last": true} if e.size() > 5 else {})
 		"tip": ui.tip(d)
 		"fly":
 			player.can_fly = d
@@ -665,15 +666,21 @@ func markers() -> Array:
 				var d := at.distance_to(player.l)
 				if d > 25 and d < 6000: out.append({"name": Data.item(s.item).name, "at": at, "dist": d, "color": Kit.ACCENT, "sign": Badge.of_ride(s.item)})
 	out.append_array(_mate_marks())
-	for q in ents.people.values():
-		if mates.has(q.get("card", {}).get("peer", 0)): continue
-		if q.has("card") and q.veh != "" and q.veh != player.veh and q.b == v.body:
-			var at := v.loc(q.pos) + Vector3(0, 3, 0)
-			out.append({"name": q.card.name, "at": at, "dist": at.distance_to(player.l), "color": Color(0.7, 0.9, 1.0), "sign": "person"})
 	for q in parts: out.append_array(q.marks())
 	return out
 
-## Friends and nation members, wherever they are: on this world, on another one or in space.
+## May one know where this player is? Only friends and people of one's own nation, and nobody while there is a bounty on them.
+func known(card: Dictionary) -> bool: return is_mate(card) and not mates.get(card.get("peer", 0), {}).has("last")
+func is_mate(card: Dictionary) -> bool:
+	return my_nation().get("members", {}).has(card.get("id", "")) or friends.any(func(f): return f[0] == card.get("id", "") and f[2] == "friend")
+## Where a mate is: exactly while they are close enough to be drawn, otherwise from the message once a second.
+func mate_pos(peer: int) -> Array:
+	var m: Dictionary = mates[peer]
+	var q: Dictionary = ents.people.get(peer, {})
+	return q.pos if not m.has("last") and q.get("b", -9) == m.b and now - q.get("seen", -9.0) < 1.5 else m.pos
+
+## Friends and nation members, wherever they are: on this world, on another one or in space. Of those with a bounty, the
+## place where they were last seen. Strangers with a bounty are only on the map and in the list of players.
 const FAR_SIGNS := 8 ## how many of those who are somewhere else get a sign, the closest first
 func _mate_marks() -> Array:
 	var out := []
@@ -683,12 +690,14 @@ func _mate_marks() -> Array:
 		var q: Dictionary = ents.people.get(peer, {})
 		if not q.has("card"): continue
 		var same: bool = m.b == view.body
-		var live: bool = q.b == m.b and now - q.get("seen", -9.0) < 1.5
-		var at: Vector3 = view.appear(m.b, q.pos if live else m.pos).origin + (Vector3(0, 2.6, 0) if same else Vector3.ZERO)
+		var last: bool = m.has("last")
+		if last and (not is_mate(q.card) or part("bounty").me.get("name", "") == q.card.name): continue # who hunts or guards has a mark already
+		var at: Vector3 = view.appear(m.b, mate_pos(peer)).origin + (Vector3(0, 2.6, 0) if same else Vector3.ZERO)
 		var d := at.distance_to(player.l)
 		if same and d <= 40: continue
-		(out if same else away).append({"name": q.card.name if same else "%s  (%s)" % [q.card.name, _mate_place(m.b, at)],
-			"at": view.cam.position + (at - view.cam.position).limit_length(1500), "dist": d, "color": FRIEND, "mate": true, "sign": "friend"})
+		var name_: String = q.card.name + (", last seen" if last else "")
+		(out if same else away).append({"name": name_ if same else "%s  (%s)" % [name_, _mate_place(m.b, at)],
+			"at": view.cam.position + (at - view.cam.position).limit_length(1500), "dist": d, "color": HUNTED if last else FRIEND, "mate": true, "sign": "skull" if last else "friend"})
 	away.sort_custom(func(a, b): return a.dist < b.dist)
 	return out + away.slice(0, FAR_SIGNS)
 ## The word behind the name of somebody who is somewhere else. A sign shines through a world, so it says when they are behind it.
@@ -707,7 +716,7 @@ func _hidden_by(b: int, at: Vector3) -> bool:
 ## In words, for lists: "in space near Luna, 120 km away".
 func mate_where(m: Dictionary) -> String:
 	var far := Ui.dist_text(view.appear(m.b, m.pos).origin.distance_to(player.l)) + " away"
-	return "%s, %s" % ["in space near " + Space.nearest(m.pos).name if m.b < 0 else Data.planets[m.b].name, far]
+	return ("last seen: " if m.has("last") else "") + "%s, %s" % ["in space near " + Space.nearest(m.pos).name if m.b < 0 else Data.planets[m.b].name, far]
 
 # ------------------------------------------------------------------ frame
 var tidy_at := 0.0

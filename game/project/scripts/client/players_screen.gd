@@ -61,7 +61,7 @@ func name_of(id: String) -> String:
 
 func where(id: String) -> String:
 	if card(id).is_empty(): return "Not here now"
-	return "Online" if mate(id).is_empty() else c.mate_where(mate(id))
+	return "Online" if mate(id).is_empty() else c.mate_where(mate(id)).replace("last seen", "Last seen")
 
 func people(of: String) -> Array: ## ids, those who are here first
 	var out := []

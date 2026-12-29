@@ -11,7 +11,7 @@ var hunts := {} ## target id -> {id, name, by, pot, secs, left, grace, hid, hunt
 var fame := {} ## player id -> {name, caught, survived}
 var part_in := {} ## player id -> [target id, "target" | "hunter" | "guard"], only for hunts whose target is here
 var seen := {} ## target id -> seconds until the next sighting
-var last := {} ## target id -> [b, x, y, z] of the last sighting
+var last := {} ## target id -> [b, x, y, z] of the last sighting: all that anybody is told while the hunt runs, friends too
 var asked := {} ## player id -> what the keys J, K and L mean on the card they have
 var late := 0.0 ## for the test: seconds added to the clock
 
@@ -33,6 +33,13 @@ func act(p: Dictionary, kind: String, a: Array) -> void:
 		"bounty_place": if a[0] is String and a[1] is int and a[2] is int: place(p, a[0], a[1], a[2])
 		"bounty_join": if a[0] is String and a[1] is String: join(p, a[0], a[1])
 		"bounty_drop": drop(p)
+
+## Everybody with a bounty who is here, and where they were last seen. Whoever tells players where somebody is asks this first.
+func last_seen() -> Dictionary:
+	var out := {}
+	for id in hunts: if hunts[id].away == 0 and s.by_id.has(id): out[id] = last.get_or_add(id, _now(s.by_id[id]))
+	return out
+func _now(q: Dictionary) -> Array: return [q.b, q.pos[0], q.pos[1], q.pos[2]]
 
 func no(p: Dictionary, why: String) -> void: s.tell(p, why, "#ffd27a")
 
@@ -123,6 +130,7 @@ func place(p: Dictionary, id: String, pot: int, minutes: int) -> void:
 	q.dirty = true
 	hunts[id] = h
 	seen[id] = 0.0
+	last[id] = _now(q)
 	s.record("bounty", "%s (%s) put %d on %s (%s) for %d minutes" % [p.name, p.id, pot, q.name, id, minutes])
 	s.announce("There is a bounty of %s on %s." % [Kit.money(pot), q.name], RED)
 	_changed(id)
@@ -181,22 +189,25 @@ func drop(p: Dictionary) -> void:
 	var wait: int = int(rules.drop_wait) - (now() - int(p.get("dropped", 0)))
 	if wait > 0: return no(p, "The drop ship is back in %d seconds." % wait)
 	if q.b < 0 or q.veh != "" or safe(q): return no(p, "The drop ship needs ground under %s. Wait until they are on foot on a planet." % h.name)
-	var at := _spot(q)
+	if last[h.id][0] != q.b: return no(p, "Nobody knows where %s went. Wait until they are seen again." % h.name)
+	var at := _spot(last[h.id])
 	if at.is_empty(): return no(p, "There is no place to set you down near %s." % h.name)
 	if not s.pay(p.id, "globe", int(rules.drop), "drop ship"): return no(p, "That costs %s." % Kit.money(int(rules.drop)))
 	p.dropped = now()
 	s.teleport(p, q.b, at)
 	s.send(p, "bounty_dropped", h.name)
 
-func _spot(q: Dictionary) -> Array:
-	var pl: Dictionary = Data.planets[q.b]
+## Some way off the place where the target was last seen.
+func _spot(from: Array) -> Array:
+	var b: int = from[0]
+	var pl: Dictionary = Data.planets[b]
 	var a0 := randf() * TAU
 	for i in 12:
 		var r := randf_range(rules.drop_range[0], rules.drop_range[1])
-		var x := fposmod(q.pos[0] + sin(a0 + i * 2.4) * r, pl.width)
-		var z: float = q.pos[2] + cos(a0 + i * 2.4) * r
-		if z < 40.0 or z > pl.depth - 40.0 or s.nations.claimed(q.b, int(x), int(z)) or not Places.at(q.b, int(x), int(z)).is_empty() or Places.near_site(q.b, int(x), int(z), 24): continue
-		var y: float = s.ground(q.b, x, z)
+		var x := fposmod(from[1] + sin(a0 + i * 2.4) * r, pl.width)
+		var z: float = from[3] + cos(a0 + i * 2.4) * r
+		if z < 40.0 or z > pl.depth - 40.0 or s.nations.claimed(b, int(x), int(z)) or not Places.at(b, int(x), int(z)).is_empty() or Places.near_site(b, int(x), int(z), 24): continue
+		var y: float = s.ground(b, x, z)
 		if pl.get("liquid") and y <= Space.SEA + 1.5: continue
 		return [floorf(x) + 0.5, y + 0.05, floorf(z) + 0.5]
 	return []
@@ -352,8 +363,8 @@ func slow(dt: float) -> void:
 		seen[id] = seen.get(id, 0.0) - dt
 		if seen[id] <= 0.0 and v > 0.0:
 			seen[id] = float(rules.sighting_seconds)
-			last[id] = [q.b] + q.pos
-			for w in h.hunters: if s.by_id.has(w): _line(s.by_id[w], h, true)
+			last[id] = _now(q)
+			for w in h.hunters.keys() + h.guards.keys(): if s.by_id.has(w): _line(s.by_id[w], h, true)
 
 func _near(a: Dictionary, q: Dictionary) -> bool:
 	if a.b != q.b: return false
@@ -386,14 +397,13 @@ func _line(p: Dictionary, h: Dictionary, sighted := false) -> void:
 	elif me == "target":
 		text.append(many.call(h.hunters.size(), "hunter"))
 		if h.get("near", 0) > 0: text.append("%s close by" % ("one" if h.near == 1 else str(h.near)))
-	elif me == "hunter" and last.has(h.id): text.append("last seen %s" % where(last[h.id]))
-	elif me == "guard": text.append(where([s.by_id[h.id].b] + s.by_id[h.id].pos))
+	elif last.has(h.id): text.append("last seen %s" % where(last[h.id]))
 	if h.grace > 0: d.seconds = h.grace
 	elif v == 0.0: text.append("the clock stands still on the station")
 	else: d.seconds = h.left / v
 	if v == 0.5: text.append("slower on their land" if me != "target" else "slower on your land")
 	d.text = ", ".join(text)
-	if me == "hunter" and last.has(h.id): d.merge({"at": last[h.id], "mark": h.name + ", last seen"})
+	if me != "target" and last.has(h.id): d.merge({"at": last[h.id], "mark": h.name + ", last seen"})
 	s.part("news").track(p, "bounty", d)
 	s.send(p, "bounty_me", {"me": me, "name": h.name, "near": h.get("near", 0), "grace": h.grace, "left": h.left, "secs": h.secs, "sighted": sighted})
 
