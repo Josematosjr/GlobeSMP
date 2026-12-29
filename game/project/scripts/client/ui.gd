@@ -836,7 +836,7 @@ func _with_badge(n: Dictionary, l: Control, side := 20) -> Control: return l if 
 ## A taxi to a friend, if they are somewhere it can land.
 func _taxi_to(id: String, who: String, m: Dictionary) -> Array:
 	var ride = c.part("ride")
-	if m.is_empty() or m.b < 0 or Data.planets[m.b].kind == "belt" or ride.cant() != "" or ride.state() not in ["", "ride"]: return []
+	if m.is_empty() or m.has("last") or m.b < 0 or Data.planets[m.b].kind == "belt" or ride.cant() != "" or ride.state() not in ["", "ride"]: return []
 	return [Kit.button("Taxi   " + Kit.money(ride.fare(ride.spot(who, m.b, m.pos))), func(): ride.call_to("friend:" + id), true)]
 
 func _friend_buttons(id: String, state: String) -> Array:

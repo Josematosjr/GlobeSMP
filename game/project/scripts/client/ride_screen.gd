@@ -67,9 +67,10 @@ func _friends() -> Array:
 	for peer in c.mates:
 		var m: Dictionary = c.mates[peer]
 		var who: Dictionary = c.ents.people.get(peer, {})
-		if not who.has("card"): continue
+		if not who.has("card") or m.has("last") and not c.is_mate(who.card): continue
 		var q := {"id": "friend:" + who.card.id, "name": who.card.name, "icon": "friend", "color": c.FRIEND}
-		if m.b < 0: q.no = "Out in space. Try again when they have landed."
+		if m.has("last"): q.no = "There is a bounty on them. Nobody knows where they are."
+		elif m.b < 0: q.no = "Out in space. Try again when they have landed."
 		elif Data.planets[m.b].kind == "belt": q.no = "On an asteroid. Taxis don't land there."
 		else: q.to = ride.spot(who.card.name, m.b, m.pos)
 		out.append(q)

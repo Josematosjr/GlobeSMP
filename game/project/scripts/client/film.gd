@@ -324,6 +324,11 @@ func my_ship() -> String:
 func fly_over(who: String, high: float) -> void:
 	var m: Dictionary = c.mates[card_of(who).peer]
 	c.player.place_at(-1, Space.to_space(Data.planets[m.b], m.pos[0], high, m.pos[2], c.view.time))
+## The people on the map that is open, and somebody as the game draws them.
+func on_map() -> Array:
+	var maps: Array = c.ui.find_children("*", "Control", true, false).filter(func(m): return m is MapView)
+	return maps[0]._marks().filter(func(m): return m.get("sign", "") in ["friend", "skull"] or m.get("what", "") == "Player").map(func(m): return m.name) if maps else []
+func person(who: String) -> Dictionary: return c.ents.people.get(card_of(who).get("peer", 0), {})
 ## Whether a sign lies exactly where somebody is, seen from the eye.
 func points_at(who: String) -> bool:
 	var m := sign_of(who)
