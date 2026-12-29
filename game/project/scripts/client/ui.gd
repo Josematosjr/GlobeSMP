@@ -238,6 +238,7 @@ func step(dt: float) -> void:
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] or game and game.bare() # a screen is open: keep what is behind it calm
 	tut_card.visible = tut != null and not quiet
+	if tut_card.visible and tut_card.size.y > tut_card.get_combined_minimum_size().y + 1.0: tut_card.reset_size() # the text knows its lines only after it was laid out
 	info_box.visible = not quiet
 	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship")
 	if compass.visible: compass.queue_redraw()
@@ -421,7 +422,6 @@ func set_tut(t) -> void:
 		items.append(Kit.label("%d / %d" % [t.have, t.count], 12, Kit.DIM))
 	tut_card.add_child(Kit.col(items, 7))
 	tut_card.reset_size()
-	tut_card.reset_size.call_deferred() # once more when the text knows its lines
 
 # ------------------------------------------------------------------ opening and closing
 func open(n: String) -> void:

@@ -8,6 +8,7 @@ gd c.intro_done()
 until c.playing()
 until c.ui.tut != null and c.ui.tut.title.to_lower().ends_with('PLANET')
 check the first step greets on this planet :: c.ui.tut.title.to_lower().ends_with('PLANET')
+gd c.opt.set('cine', false)
 wait 6
 shot 1_arrived
 hold W 1.2
