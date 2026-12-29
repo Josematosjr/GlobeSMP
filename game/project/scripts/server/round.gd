@@ -23,6 +23,7 @@ var split: Array = [] ## how this round shares the pot, [] as its entry in games
 var chairs: Array = [] ## those one can sit on, for a game at a table. Each seat has its "chair". See game_seats.gd.
 var near := {} ## player id -> true: everybody close enough to see the table
 var soon := 0.0 ## until this server time it starts by itself when nothing is in the way any more, see wait()
+var called := false ## the host wants to start: it does by itself as soon as everybody is ready
 var changed := true ## tell everybody in it how things stand
 var stage: Stage ## its place in space, if it has one
 var rng := RandomNumberGenerator.new()
@@ -110,5 +111,5 @@ func finish(ranks: Array) -> void: hub.finish(self, ranks)
 
 ## What everybody may know about this game, for the list and the lobby.
 func card() -> Dictionary:
-	return {"id": id, "game": game.id, "title": title(), "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "fixed": fixed() + door.get("options", {}).keys(), "door": door.get("id", ""), "most": most(), "until": until, "at": at, "results": results, "split": split if split else game.get("split", [1.0]), "watching": watchers.size(),
+	return {"id": id, "game": game.id, "title": title(), "phase": phase, "host": host, "stake": stake, "pot": pot, "options": options, "fixed": fixed() + door.get("options", {}).keys(), "door": door.get("id", ""), "most": most(), "called": called, "until": until, "at": at, "results": results, "split": split if split else game.get("split", [1.0]), "watching": watchers.size(),
 		"seats": seats.map(func(q): return {"id": q.id, "name": q.name, "side": side(seats.find(q)), "bot": q.bot, "ready": q.ready, "state": q.state, "chair": q.get("chair", -1), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})}

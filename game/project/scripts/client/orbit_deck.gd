@@ -27,7 +27,7 @@ void fragment() {
 static var _art: ImageTexture
 static var _mat: ShaderMaterial
 static var _index := {}
-const SIGNS := ["skip", "way", "world0", "world1", "world2", "world3"] ## small pictures behind the cards in the same picture
+const SIGNS := ["skip", "way", "world0", "world1", "world2", "world3", "ready", "wait"] ## small pictures behind the cards in the same picture
 const FIRST := 55 ## the cell of the first of them
 
 var cards := {} ## key -> {"card", "from", "to": Transform3D, "t", "arc", "glow", "dim", "lit"}

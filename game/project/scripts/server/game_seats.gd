@@ -126,7 +126,7 @@ func step(dt: float) -> void:
 
 func _show(r: Round, p: Dictionary) -> void:
 	s.send(p, "board", {"k": "set", "id": r.id, "game": r.game.id, "at": r.at, "phase": r.phase, "now": r.board(),
-		"seats": r.seats.map(func(q): return {"id": q.id, "name": q.name, "bot": q.bot, "state": q.state, "chair": q.get("chair", 0), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})})
+		"seats": r.seats.map(func(q): return {"id": q.id, "name": q.name, "bot": q.bot, "state": q.state, "ready": q.ready, "chair": q.get("chair", 0), "peer": s.by_id[q.id].peer if s.by_id.has(q.id) else 0})})
 
 ## The people around the table changed, or the game went on.
 func changed(r: Round) -> void: if not r.at.is_empty(): for id in r.near: if s.by_id.has(id): _show(r, s.by_id[id])

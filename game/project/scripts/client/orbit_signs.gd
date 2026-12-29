@@ -121,9 +121,9 @@ static func words(ev: Array, now: Dictionary, was: Dictionary, who: Callable, me
 		match e[0]:
 			"play":
 				var k := Orbit.kind(e[2])
-				if Orbit.of(e[2]) == Orbit.ANY: l.append("%s %s and %s %s" % [does.call(e[1], "play", "plays"), Orbit.NAMES[k], "choose" if e[1] == me else "chooses", Orbit.WORLDS[int(now.world)]])
+				if Orbit.of(e[2]) == Orbit.ANY: l.append("%s %s and %s %s" % [does.call(e[1], "play", "plays"), Orbit.NAMES[k], "choose" if e[1] == me else "chooses", Orbit.called(int(now.world))])
 				elif k >= 10: l.append("%s %s" % [does.call(e[1], "play", "plays"), Orbit.title(e[2])])
-				elif int(was.get("world", now.world)) != int(now.world): l.append("%s to %s" % [does.call(e[1], "change", "changes"), Orbit.WORLDS[int(now.world)]])
+				elif int(was.get("world", now.world)) != int(now.world): l.append("%s to %s" % [does.call(e[1], "change", "changes"), Orbit.called(int(now.world))])
 				if k == Orbit.METEOR: l.append("Everybody else draws one")
 				if int(now.get("due", 0)) > 0: l.append("%s %d or passes it on" % [does.call(now.turn, "draw", "draws"), now.due] if now.turn != me else "You draw %d, or pass it on" % now.due)
 			"turn": l.append("The other way round")
