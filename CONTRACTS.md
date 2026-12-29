@@ -518,6 +518,10 @@ Fortresses (owner: `combat`, part "fort"): a nation raises a `war_banner` on its
 
 What a round may answer since then, for every game: `wait()` why it can't start yet (Start is remembered for 40 seconds, set `soon` to 0 to forget it; a game that prepares something calls `games.begin` when it is done, as `part_fort.step` does), `side(i)` a word beside each name in the lobby, `title()`, `fixed()` options that are not offered (`"stake"`: no bets), `takes(p)` whether somebody may still come in while it is played (only without bets; `back(q)` puts them in).
 
+Getting started, the same in every game: a round starts by itself as soon as everybody is ready and the host has asked for it. When the host presses Start while somebody isn't ready, `called` is set (also in `card()`), everybody in the lobby is told once, and the last one who gets ready starts the game. When the host changes an option, everybody has to get ready again, the wish to start stays. In a test, a player who must not start the game stays unready.
+
+What to do now, at a table: `client/orbit_guide.gd` is the only place that says it. `lobby()` gives the words before the game (title, big button, note), `now_do()` the words during it (why, which key), both without anything on the screen, so that a test can play by them alone (`--selftest games`, 80 games). A new card or rule needs its line there. One prompt at a time, only on one's own turn or when something can be missed, and the line at the bottom only holds what is optional. Worlds are always written with their color (`Orbit.called`). The `board` message says who is ready, `orbit_board.gd` shows it above each seat.
+
 `lend` also loads every weapon it gives and keeps the player's own rounds out of it.
 
 What came with it for every game on a stage:

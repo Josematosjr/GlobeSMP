@@ -143,7 +143,12 @@ func _end() -> void:
 func _line() -> void:
 	var n: ClientPart = c.part("news")
 	if round_.is_empty() or int(round_.phase) != Games.LOBBY or seated() or c.ui.name_ == "games": n.track("game", {})
-	else: n.track("game", {"title": Games.info(round_.game).name, "text": "%d of %d players. %s" % [round_.seats.size(), int(Games.info(round_.game).max), "Waiting for the start"], "color": Games.info(round_.game).color, "icon": "games"})
+	else: n.track("game", {"title": Games.info(round_.game).name, "text": "%d of %d players. %s" % [round_.seats.size(), int(Games.info(round_.game).max), _waits()], "color": Games.info(round_.game).color, "icon": "games"})
+
+## What the start waits for. Whoever is not ready yet should see that it is them.
+func _waits() -> String:
+	for q in round_.seats: if q.id == c.my_id and not q.ready and q.id != round_.host: return "Everybody waits for you: open Games and choose Ready" if round_.get("called", false) else "You are not ready yet: open Games and choose Ready"
+	return "Waiting for the others to be ready" if round_.get("called", false) else "Waiting for the start"
 
 ## Shows the way to a stand or a table, until one is there. The line on the left says where it is.
 func lead(to: Dictionary) -> void:
