@@ -39,6 +39,7 @@ var planet_index := {}
 var animals: Array = []
 var animal_by_id := {}
 var tutorial: Array = []
+var tutorial_words := {} ## planet -> the words that fill the {gaps} in the steps, names and pictures of things there
 var rules := {}
 var intro: Array = []
 var WET := [] ## ids of plants that stand in water
@@ -62,7 +63,9 @@ func _ready() -> void:
 			animal_by_id[a.id] = a
 			animals.append(a)
 	for a in animals: Creatures.ready(a)
-	tutorial = read_json("tutorial").steps
+	var learn: Dictionary = read_json("tutorial")
+	tutorial = learn.steps
+	tutorial_words = learn.words
 	rules = read_json("rules")
 	intro = read_json("intro").lines
 

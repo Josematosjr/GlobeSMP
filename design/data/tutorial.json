@@ -3,8 +3,8 @@
  "steps": [
   {
    "id": "wake",
-   "title": "You made it",
-   "text": "Climb out. [key:W@foot][key:A@foot][key:S@foot][key:D@foot] to walk, [key:Space@foot] to jump, [key:Ctrl@foot] to run.",
+   "title": "You made it to {planet}",
+   "text": "Climb out. [key:W@foot][key:A@foot][key:S@foot][key:D@foot] to walk, [key:Space@foot] to jump, [key:Ctrl@foot] to run. {arrive}",
    "goal": {
     "type": "move",
     "count": 5
@@ -27,116 +27,278 @@
   },
   {
    "id": "wood",
-   "title": "Gather wood",
-   "text": "Your pod's core still works, but it needs a new ship. Hold [key:LMB@foot] on a tree trunk.",
+   "title": "Chop 5 logs",
+   "text": "You need a new ship to leave {planet}. Follow the marker to {a_tree} and hold [key:LMB@foot] on the trunk.",
    "goal": {
     "type": "collect",
     "count": 5,
     "item": "#logs"
    },
    "reward": [],
-   "target_seconds": 40
+   "target_seconds": 40,
+   "parts": [
+    {
+     "item": "#logs",
+     "n": 5,
+     "at": "wood"
+    }
+   ]
   },
   {
    "id": "bench",
-   "title": "Build a workbench",
-   "text": "Open your inventory with [key:E@foot]. Make planks, then a workbench.",
+   "title": "Make a workbench",
+   "text": "Open your inventory with [key:E@foot]. At the top of Crafting, make planks from your logs, then make the workbench.",
    "goal": {
     "type": "craft",
     "count": 1,
     "item": "crafting_table"
    },
    "reward": [],
-   "target_seconds": 30
+   "target_seconds": 30,
+   "make": [
+    "crafting_table"
+   ],
+   "parts": [
+    {
+     "item": "#planks",
+     "n": 4
+    },
+    {
+     "item": "crafting_table",
+     "n": 1
+    }
+   ]
   },
   {
    "id": "pick",
-   "title": "Make a pickaxe",
-   "text": "Choose the workbench with [key:Wheel@foot] and place it with [key:RMB@foot]. Then make sticks and a wooden pickaxe with [key:E@foot].",
+   "title": "Make a wooden pickaxe",
+   "text": "Choose the workbench with [key:Wheel@foot] and place it on the ground with [key:RMB@foot]. Stay beside it, open [key:E@foot] and make sticks, then the pickaxe.",
    "goal": {
     "type": "craft",
     "count": 1,
     "item": "wood_pickaxe"
    },
    "reward": [],
-   "target_seconds": 30
+   "target_seconds": 30,
+   "make": [
+    "wood_pickaxe"
+   ],
+   "parts": [
+    {
+     "put": "crafting_table"
+    },
+    {
+     "item": "stick",
+     "n": 2,
+     "at": "crafting_table"
+    },
+    {
+     "item": "wood_pickaxe",
+     "n": 1,
+     "at": "crafting_table"
+    }
+   ]
   },
   {
    "id": "stone",
-   "title": "Break some stone",
-   "text": "Hold the pickaxe and mine the rocks nearby with [key:LMB@foot].",
+   "title": "Mine 11 stone",
+   "text": "Hold the wooden pickaxe and mine the bare rock at the marker with [key:LMB@foot]. A stone pickaxe takes 3 and a furnace takes 8.",
    "goal": {
     "type": "collect",
     "count": 11,
     "item": "#cobble"
    },
    "reward": [],
-   "target_seconds": 45
+   "target_seconds": 45,
+   "parts": [
+    {
+     "item": "#cobble",
+     "n": 11,
+     "at": "rock"
+    }
+   ]
   },
   {
    "id": "furnace",
-   "title": "Better tools",
-   "text": "Make a stone pickaxe, then a furnace, and place it with [key:RMB@foot].",
+   "title": "Make a furnace",
+   "text": "Go back to your workbench and open [key:E@foot]. Make a stone pickaxe and a furnace, then place the furnace on the ground with [key:RMB@foot].",
    "goal": {
     "type": "place",
     "count": 1,
     "item": "furnace"
    },
    "reward": [],
-   "target_seconds": 40
+   "target_seconds": 40,
+   "make": [
+    "stone_pickaxe",
+    "furnace"
+   ],
+   "parts": [
+    {
+     "item": "stone_pickaxe",
+     "n": 1,
+     "at": "crafting_table"
+    },
+    {
+     "item": "furnace",
+     "n": 1,
+     "at": "crafting_table"
+    },
+    {
+     "put": "furnace"
+    }
+   ]
   },
   {
    "id": "coal",
-   "title": "Find fuel",
-   "text": "Mine the dark or glowing ore near the crash.",
+   "title": "Mine 4 {coal}",
+   "text": "Look for {coal_look}. That is {coal}: fuel for your furnace, and later for your ship.",
    "goal": {
     "type": "collect",
     "count": 4,
     "item": "#coal"
    },
    "reward": [],
-   "target_seconds": 30
+   "target_seconds": 30,
+   "parts": [
+    {
+     "item": "#coal",
+     "n": 4,
+     "at": "coal"
+    }
+   ]
   },
   {
    "id": "iron",
-   "title": "Smelt iron",
-   "text": "Mine iron ore. Open the furnace with [key:RMB@foot] and add ore and fuel.",
+   "title": "Make 6 iron ingots",
+   "text": "With the stone pickaxe, mine iron ore: {iron_look}. Open the furnace with [key:RMB@foot], put in the raw iron and {coal}, then take the ingots out.",
    "goal": {
     "type": "collect",
     "count": 6,
     "item": "iron_ingot"
    },
    "reward": [],
-   "target_seconds": 80
+   "target_seconds": 80,
+   "make": [
+    "stone_pickaxe"
+   ],
+   "fuel": true,
+   "parts": [
+    {
+     "put": "furnace"
+    },
+    {
+     "item": "stone_pickaxe",
+     "n": 1,
+     "also": [
+      "iron_pickaxe"
+     ],
+     "at": "crafting_table"
+    },
+    {
+     "item": "raw_iron",
+     "n": 6,
+     "also": [
+      "iron_ingot"
+     ],
+     "oven": true,
+     "at": "iron"
+    },
+    {
+     "item": "iron_ingot",
+     "n": 6,
+     "at": "furnace"
+    }
+   ]
   },
   {
    "id": "copper",
-   "title": "Smelt copper",
-   "text": "Same again, with copper.",
+   "title": "Make 3 copper ingots",
+   "text": "Now mine copper ore: {copper_look}. Smelt it in the furnace the same way and take the ingots out.",
    "goal": {
     "type": "collect",
     "count": 3,
     "item": "copper_ingot"
    },
    "reward": [],
-   "target_seconds": 45
+   "target_seconds": 45,
+   "make": [
+    "stone_pickaxe"
+   ],
+   "fuel": true,
+   "parts": [
+    {
+     "put": "furnace"
+    },
+    {
+     "item": "stone_pickaxe",
+     "n": 1,
+     "also": [
+      "iron_pickaxe"
+     ],
+     "at": "crafting_table"
+    },
+    {
+     "item": "raw_copper",
+     "n": 3,
+     "also": [
+      "copper_ingot"
+     ],
+     "oven": true,
+     "at": "copper"
+    },
+    {
+     "item": "copper_ingot",
+     "n": 3,
+     "at": "furnace"
+    }
+   ]
   },
   {
    "id": "ship",
-   "title": "Build the Wren",
-   "text": "At the workbench, make 3 hull plates, wiring and a fuel cell. Add the pod core.",
+   "title": "Craft your ship, the Wren",
+   "text": "Stand at your workbench and open [key:E@foot]. Make the parts below, then choose the Wren at the top of Crafting and make it.",
    "goal": {
     "type": "craft",
     "count": 1,
     "item": "ship_wren"
    },
    "reward": [],
-   "target_seconds": 45
+   "target_seconds": 45,
+   "make": [
+    "ship_wren"
+   ],
+   "parts": [
+    {
+     "item": "hull_plate",
+     "n": 3,
+     "at": "crafting_table"
+    },
+    {
+     "item": "wiring",
+     "n": 1,
+     "at": "crafting_table"
+    },
+    {
+     "item": "fuel_cell",
+     "n": 1,
+     "at": "crafting_table"
+    },
+    {
+     "item": "pod_core",
+     "n": 1
+    },
+    {
+     "item": "ship_wren",
+     "n": 1,
+     "at": "crafting_table"
+    }
+   ]
   },
   {
    "id": "board",
-   "title": "Climb in",
-   "text": "Place the Wren on open ground with [key:RMB@foot], then press [key:F@foot] to get in.",
+   "title": "Get into the Wren",
+   "text": "Choose the Wren with [key:Wheel@foot] and place it on open ground with [key:RMB@foot]. Then stand beside it and press [key:F@foot].",
    "goal": {
     "type": "enter_ship",
     "count": 1
@@ -151,8 +313,8 @@
   },
   {
    "id": "space",
-   "title": "Go up",
-   "text": "[key:Space@ship] to take off, then hold [key:W@ship] and climb to the stars.",
+   "title": "Leave {planet}",
+   "text": "[key:Space@ship] to take off, then hold [key:W@ship] and climb until the sky turns black.",
    "goal": {
     "type": "reach_space",
     "count": 1
@@ -162,8 +324,8 @@
   },
   {
    "id": "station",
-   "title": "Dock at Meridian",
-   "text": "Follow the marker. Close to the station press [key:F@ship] to land, then use an Exchange Terminal with [key:RMB@foot].",
+   "title": "Land at Meridian Station",
+   "text": "Fly to the Meridian marker. Close to the station press [key:F@ship] to land, then use an Exchange Terminal with [key:RMB@foot].",
    "goal": {
     "type": "talk",
     "count": 1,
@@ -172,5 +334,67 @@
    "reward": [],
    "target_seconds": 70
   }
- ]
+ ],
+ "words": {
+  "earth": {
+   "planet": "Earth",
+   "a_tree": "an oak tree",
+   "coal": "coal",
+   "coal_look": "grey rock with black spots",
+   "iron_look": "grey rock with pale orange spots",
+   "copper_look": "grey rock with dark orange spots",
+   "arrive": "Hungry later? Pick the red berry bushes.",
+   "spots": {
+    "wood": "Oak tree",
+    "rock": "Bare rock",
+    "coal": "Coal ore",
+    "iron": "Iron ore",
+    "copper": "Copper ore",
+    "furnace": "Your furnace",
+    "crafting_table": "Your workbench"
+   },
+   "names": {
+    "#logs": "Logs",
+    "#planks": "Planks",
+    "#cobble": "Stone",
+    "#coal": "Coal"
+   },
+   "icons": {
+    "#logs": "oak_log",
+    "#planks": "oak_planks",
+    "#cobble": "cobblestone",
+    "#coal": "coal"
+   }
+  },
+  "oruna": {
+   "planet": "Oruna",
+   "a_tree": "a goldleaf tree",
+   "coal": "emberstone",
+   "coal_look": "violet rock with glowing orange spots",
+   "iron_look": "violet rock with pale orange spots",
+   "copper_look": "violet rock with dark orange spots",
+   "arrive": "You jump higher on this world. Hungry later? Pick the orange ember bushes.",
+   "spots": {
+    "wood": "Goldleaf tree",
+    "rock": "Bare rock",
+    "coal": "Emberstone ore",
+    "iron": "Iron ore",
+    "copper": "Copper ore",
+    "furnace": "Your furnace",
+    "crafting_table": "Your workbench"
+   },
+   "names": {
+    "#logs": "Logs",
+    "#planks": "Planks",
+    "#cobble": "Stone",
+    "#coal": "Emberstone"
+   },
+   "icons": {
+    "#logs": "goldleaf_log",
+    "#planks": "goldleaf_planks",
+    "#cobble": "violet_cobble",
+    "#coal": "emberstone"
+   }
+  }
+ }
 }

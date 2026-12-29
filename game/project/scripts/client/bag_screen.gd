@@ -36,6 +36,8 @@ var heads: Control
 var shelves: HBoxContainer
 var back_: Button ## put things back into the list of everything
 var draw_right := Callable()
+var lesson: VBoxContainer ## what the tutorial asks for, beside the character
+var wanted := [] ## the families it wants made now
 var _bench := {}
 
 func _init(u: Ui) -> void:
@@ -68,13 +70,37 @@ func _left() -> Control:
 		equip.add_child(s)
 	var n: Dictionary = c.my_nation()
 	var side := Kit.col([Kit.head(c.my_name, 16), ui._with_badge(n, Kit.label(n.get("name", "No nation"), 14, Kit.DIM)), Kit.space()], 6)
-	if ui.tut != null: for q in [Kit.head(ui.tut.title, 13, Kit.WARM), Kit.keys(ui.tut.text, 13, Kit.TEXT, 236)]: side.add_child(q) # what the tutorial asks for is mostly made here
+	lesson = null
+	if ui.tut != null: # what it asks for is mostly made here
+		lesson = Kit.col([], 5)
+		side.add_child(lesson)
+		_lesson()
 	else: for q in ["[kb:Shift][kb:LMB] Send across", "[kb:RMB] Take half, put one", "[kb:Q] Drop"]: if not Controls.pad: side.add_child(Kit.keys(q, 13, Kit.DIM)) # a controller has them in the line at the bottom
 	var belt := ui.grid(0, 9, 9, slots)
 	belt.set_meta("first", true)
 	var v := Kit.col([Kit.row([equip, Kit.sized(ui._portrait(), 176, 223), Kit.grow(side)], 14), Kit.space(), Kit.head("Bag", 13, Kit.DIM), ui.grid(9, 27, 9, slots), Kit.head("In the hand", 13, Kit.DIM), belt], 8)
 	v.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return v
+
+func _lesson() -> void:
+	for n in lesson.get_children():
+		lesson.remove_child(n)
+		n.queue_free()
+	if ui.tut == null: return
+	lesson.add_child(Kit.head(ui.tut.title, 13, Kit.WARM))
+	var rows: Array = ui.tut.get("rows", [])
+	if rows.is_empty(): lesson.add_child(Kit.keys(ui.tut.text, 13, Kit.TEXT, 236))
+	else: lesson.add_child(preload("res://scripts/client/part_tutorial.gd").rows(ui.tut, 236, rows.size() > 4))
+
+## The tutorial says something new while this is open.
+func learn(before) -> void:
+	if lesson and is_instance_valid(lesson): _lesson()
+	if list == null or not is_instance_valid(list) or not making or cooking or ui.box_key != "" or shelf != "now" or search != "": return
+	if (before.get("make", []) if before != null else []) == _asked(): return
+	if trail.is_empty(): on = ""
+	_list()
+
+func _asked() -> Array: return ui.tut.get("make", []) if ui.tut != null else []
 
 # ------------------------------------------------------------------ making things, or taking them in creative mode
 func _goods() -> Control:
@@ -205,6 +231,8 @@ func _list() -> void:
 		if how[f] == 0 and shelf != "now" and search == "" and not cooking: h = NOW
 		if not parts.has(h): parts[h] = []
 		parts[h].append(f)
+	wanted.clear()
+	if shelf == "now" and search == "" and not cooking: _first(parts)
 	var heads_ := Craft.heads(parts.keys())
 	if NOW in heads_:
 		heads_.erase(NOW)
@@ -230,6 +258,30 @@ func _list() -> void:
 		way = -1
 	_states()
 
+## What the tutorial asks for stands above everything else, also while its parts are missing.
+func _first(parts: Dictionary) -> void:
+	for id in _asked():
+		var f := Craft.family(id)
+		if not kin.has(f) or f in wanted: continue
+		wanted.append(f)
+		picked[f] = id
+		for h in parts: parts[h].erase(f)
+	if wanted.is_empty(): return
+	for h in parts.keys(): if parts[h].is_empty(): parts.erase(h)
+	list.add_child(Kit.head("For this step", 12, Kit.WARM))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 5)
+	g.add_theme_constant_override("v_separation", 5)
+	for f in wanted:
+		tiles[f] = _tile(f)
+		g.add_child(tiles[f])
+	list.add_child(g)
+	if on not in wanted: # the first one that can be made now
+		var some := wanted.filter(func(f): return state(picked[f]) == 0)
+		on = some[0] if some.size() else wanted[0]
+		way = -1
+
 ## The kinds of a family: first what can be made now, then what only lacks its workbench. Done when a shelf or a tile is
 ## opened and not while things are made, so they keep their places.
 func _sort(f: String) -> void:
@@ -240,7 +292,7 @@ func _sort(f: String) -> void:
 ## What the picture of a tile shows: each kind that can be made in turn. The open one stands still, it is what gets made.
 func face(f: String) -> String:
 	var l: Array = can.get(f, [])
-	return l[turn_ % l.size()] if f != on and l.size() > 1 else shown(f)
+	return l[turn_ % l.size()] if f != on and l.size() > 1 and f not in wanted else shown(f)
 
 func _face(f: String) -> void:
 	var b: Button = tiles[f]
@@ -281,7 +333,7 @@ func _press(f: String) -> void:
 		return
 	trail.clear()
 	if f != on:
-		if can.get(f, []).size() > 1: picked[f] = face(f) # one gets what one saw
+		if can.get(f, []).size() > 1 or f in wanted: picked[f] = face(f) # one gets what one saw
 		_sort(f)
 	on = f
 	way = -1

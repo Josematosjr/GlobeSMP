@@ -1,0 +1,106 @@
+# The tutorial on the screen: the card, the marker and what the inventory puts first. PLANET is earth or oruna. Run by tools/test_lesson.sh.
+until c.state in ['choose','story']
+wait 0.3
+act start ['PLANET']
+until c.state == 'intro'
+gd c.cine.reset()
+gd c.intro_done()
+until c.playing()
+until c.ui.tut != null and c.ui.tut.title.to_lower().ends_with('PLANET')
+check the first step greets on this planet :: c.ui.tut.title.to_lower().ends_with('PLANET')
+gd c.opt.set('cine', false)
+wait 6
+shot 1_arrived
+hold W 1.2
+hold D 1.2
+hold S 1
+until c.ui.tut.n == 2
+until c.ui.tut.has('at')
+check a marker leads to a tree :: c.ui.tut.at[4].ends_with(' tree') and str(c.markers()).contains(c.ui.tut.at[4])
+at c.view.loc([c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 1.0, c.ui.tut.at[3] + 0.5])
+wait 1.5
+shot 2_wood
+cmd give Jose LOG 5
+until c.ui.tut.n == 3
+gd c.ui.open('bag')
+wait 1
+check planks and the workbench come first :: c.ui.bag.wanted.size() == 2 and c.ui.bag.shown(c.ui.bag.on).ends_with('_planks')
+shot 3_workbench
+gd c.ui.bag._make(1)
+until str(c.inv).contains('_planks')
+until c.ui.bag.shown(c.ui.bag.on) == 'crafting_table'
+check then the workbench is chosen by itself :: c.ui.bag.shown(c.ui.bag.on) == 'crafting_table'
+gd c.ui.bag._make(1)
+until c.ui.tut.n == 4
+check and the open inventory goes on with the next step :: 'stick' in c.ui.tut.make
+gd c.ui.close()
+wait 0.5
+check the card asks to place the workbench :: c.ui.tut.rows[0].icon == 'crafting_table' and c.ui.tut.rows[0].have == 0
+shot 4_pickaxe
+hand crafting_table
+wait 0.3
+act place [int(floor(c.player.pos()[0])) + 2, c.player.world().top_y(int(floor(c.player.pos()[0])) + 2, int(floor(c.player.pos()[2]))) + 1, int(floor(c.player.pos()[2]))]
+until c.ui.tut.rows[0].have == 1
+check and ticks it off when it stands :: c.ui.tut.rows[0].have == 1
+act craft ['PLANK', 4]
+act craft ['stick', 1]
+act craft ['wood_pickaxe', 1]
+until c.ui.tut.n == 5
+until c.ui.tut.has('at')
+at c.view.loc([c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 1.0, c.ui.tut.at[3] + 0.5])
+wait 1
+check then a marker leads to bare rock :: c.ui.tut.at[4] == 'Bare rock'
+shot 5_stone
+cmd give Jose STONE 11
+until c.ui.tut.n == 6
+act craft ['stone_pickaxe', 1]
+act craft ['furnace', 1]
+until c.ui.tut.rows[1].have == 1
+hand furnace
+wait 0.3
+act place [int(floor(c.player.pos()[0])) + -2, c.player.world().top_y(int(floor(c.player.pos()[0])) + -2, int(floor(c.player.pos()[2]))) + 1, int(floor(c.player.pos()[2]))]
+until c.ui.tut.n == 7
+until c.ui.tut.has('at')
+check the fuel is the one of this planet :: c.ui.tut.title == 'Mine 4 FUEL' and c.ui.tut.at[4].to_lower() == 'FUEL ore'
+do "tp %f %f %f" % [c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 1.0, c.ui.tut.at[3] + 5.5]
+wait 2.5
+at c.view.loc([c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 0.5, c.ui.tut.at[3] + 0.5])
+wait 1
+shot 6_fuel
+cmd give Jose FUEL 4
+until c.ui.tut.n == 8
+until c.ui.tut.has('at')
+check then iron ore :: c.ui.tut.at[4] == 'Iron ore'
+do "tp %f %f %f" % [c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 1.0, c.ui.tut.at[3] + 5.5]
+wait 2.5
+at c.view.loc([c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 0.5, c.ui.tut.at[3] + 0.5])
+wait 1
+shot 7_iron
+cmd give Jose raw_iron 6
+until c.ui.tut.has('at') and c.ui.tut.at[4] == 'Your furnace'
+check with enough ore the marker leads back to the furnace :: c.ui.tut.at[4] == 'Your furnace'
+cmd give Jose iron_ingot 6
+until c.ui.tut.n == 9
+cmd give Jose copper_ingot 3
+until c.ui.tut.n == 10
+check at the ship the marker leads to the workbench :: c.ui.tut.at[4] == 'Your workbench'
+do "tp %f %f %f" % [c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 1.0, c.ui.tut.at[3] + 2.5]
+wait 1.5
+shot 8_ship_card
+gd c.ui.open('bag')
+wait 1
+check the parts of the Wren and the Wren come first :: c.ui.tut.make == ['hull_plate', 'wiring', 'fuel_cell', 'ship_wren'] and c.ui.bag.wanted.size() == 4
+shot 9_ship_inventory
+act craft ['hull_plate', 3]
+act craft ['wiring', 1]
+act craft ['fuel_cell', 1]
+until c.ui.tut.make == ['ship_wren']
+wait 0.5
+check then the Wren is chosen by itself :: c.ui.bag.shown(c.ui.bag.on) == 'ship_wren'
+shot 10_wren_ready
+gd c.ui.bag._make(1)
+until c.ui.tut.n == 11
+check and the Wren is made :: str(c.inv).contains('ship_wren')
+gd c.ui.close()
+wait 0.5
+shot 11_board

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks the content against CONTRACTS.md, and that both starts are finishable. Usage: check_data.py <design dir>"""
-import json, sys, math
+import json, re, sys, math
 from collections import Counter
 D = sys.argv[1]; L = lambda n: json.load(open(f"{D}/data/{n}.json"))
 B, I, R, P, A, T, RU, IN = L("blocks")["blocks"], L("items")["items"], L("recipes")["recipes"], L("planets")["planets"], L("animals")["animals"], L("tutorial")["steps"], L("rules"), L("intro")["lines"]
@@ -141,6 +141,19 @@ for p in ("earth", "oruna"):
     print(p, "cannot make alone:", sorted(i for i in al - h if any(r["out"]["item"] == i for r in R)))
 never = [x for x in ids if x not in al and bi.get(x, {}).get("hardness", 0) >= 0 and x not in ("air",)]
 print("unobtainable:", never)
+
+# --- tutorial: every {word} is known on every planet one can start on, and every item in the lists exists ---
+TW = L("tutorial")["words"]
+if set(TW) != {"earth", "oruna"}: bad("tutorial words for the wrong planets")
+for s in T:
+    for p, w in TW.items():
+        for k in re.findall(r"{(\w+)}", s["title"] + s["text"]):
+            if not isinstance(w.get(k), str): bad(f"tutorial {s['id']}: no word {k} on {p}")
+        for q in s.get("parts", []):
+            for i in [q.get("item", q.get("put"))] + q.get("also", []):
+                if i not in groups and i not in ids and not any(x["id"] == i for x in I): bad(f"tutorial {s['id']}: {i}")
+                if i in groups and (i not in w["names"] or w["icons"].get(i) not in groups[i]): bad(f"tutorial {s['id']}: {i} has no name or picture on {p}")
+            if q.get("at") and q["at"] not in w["spots"]: bad(f"tutorial {s['id']}: marker {q['at']}")
 
 # --- tutorial tallies: materials gathered by the steps cover the ship ---
 need = Counter()
