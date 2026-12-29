@@ -39,7 +39,7 @@ check the card asks to place the workbench :: c.ui.tut.rows[0].icon == 'crafting
 shot 4_pickaxe
 hand crafting_table
 wait 0.3
-act place [int(floor(c.player.pos()[0])) + 2, c.player.world().top_y(int(floor(c.player.pos()[0])) + 2, int(floor(c.player.pos()[2]))) + 1, int(floor(c.player.pos()[2]))]
+act place beside()
 until c.ui.tut.rows[0].have == 1
 check and ticks it off when it stands :: c.ui.tut.rows[0].have == 1
 act craft ['PLANK', 4]
@@ -58,7 +58,7 @@ act craft ['furnace', 1]
 until c.ui.tut.rows[1].have == 1
 hand furnace
 wait 0.3
-act place [int(floor(c.player.pos()[0])) + -2, c.player.world().top_y(int(floor(c.player.pos()[0])) + -2, int(floor(c.player.pos()[2]))) + 1, int(floor(c.player.pos()[2]))]
+act place beside()
 until c.ui.tut.n == 7
 until c.ui.tut.has('at')
 check the fuel is the one of this planet :: c.ui.tut.title == 'Mine 4 FUEL' and c.ui.tut.at[4].to_lower() == 'FUEL ore'
@@ -84,7 +84,8 @@ until c.ui.tut.n == 9
 cmd give Jose copper_ingot 3
 until c.ui.tut.n == 10
 check at the ship the marker leads to the workbench :: c.ui.tut.at[4] == 'Your workbench'
-do "tp %f %f %f" % [c.ui.tut.at[1] + 0.5, c.ui.tut.at[2] + 1.0, c.ui.tut.at[3] + 2.5]
+gd p.set_meta("by", beside(c.ui.tut.at.slice(1, 4)))
+do "tp %f %f %f" % [p.get_meta("by")[0] + 0.5, p.get_meta("by")[1] + 0.1, p.get_meta("by")[2] + 0.5]
 wait 1.5
 shot 8_ship_card
 gd c.ui.open('bag')

@@ -336,6 +336,16 @@ func shows(kind: String) -> bool: return c.menu != null and c.menu.get_script() 
 func money_says() -> Dictionary: return PlayersScreen.answer
 ## The tile of the inventory a thing is under.
 func family_of(id: String) -> String: return Craft.family(id)
+## Free ground close to the player or to a block, [x, y, z], to put something on or to stand on: crash sites have trees,
+## slopes and water in any direction.
+func beside(at: Array = c.player.pos()) -> Array:
+	var w: GlobeWorld = c.player.world()
+	for r in [2, 3]: for i in 8:
+		var x: int = floori(at[0]) + [r, -r, 0, 0, r, -r, r, -r][i]
+		var z: int = floori(at[2]) + [0, 0, r, -r, r, r, -r, -r][i]
+		for y in [floori(at[1] + 0.1), floori(at[1] + 0.1) + 1, floori(at[1] + 0.1) - 1]:
+			if Data.fills(maxi(0, w.get_block(x, y - 1, z))) and w.get_block(x, y, z) == 0 and w.get_block(x, y + 1, z) == 0: return [x, y, z]
+	return [floori(at[0]) + 2, floori(at[1]), floori(at[2])]
 func slot_of(id: String) -> int:
 	for i in c.inv.size(): if c.inv[i] and c.inv[i][0] == id: return i
 	return -1
