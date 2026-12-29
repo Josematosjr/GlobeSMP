@@ -597,7 +597,7 @@ RU = dict(currency=dict(name="Credits", symbol="◎", whole_numbers_only=True), 
  personal_claims_free=1, nation_free_claims=4, claims_must_touch=True, claim_upkeep_per_day=1, unpaid_days_before_claims_lapse=14, lapse_never_deletes_builds=True,
  nation_min_founders=1, nation_name_length=[3, 24], nation_tag_length=[2, 4], nations_per_player=1, roles=["leader", "officer", "citizen"], leader_inactive_days_before_succession=30,
  government_labels=["Republic", "Monarchy", "Democracy", "Empire", "Federation", "City-state", "Commune", "Custom"], relations=["neutral", "friendly", "allied", "embargo"],
- war_enabled=False, player_damage="only outside claims, and only if both players turned it on", no_claim_zones=["crash_sites", "meridian"], no_claim_distance_from_crash_site=96)
+ war_enabled=False, player_damage="everywhere except on personal plots, in the station and during the tutorial", no_claim_zones=["crash_sites", "meridian"], no_claim_distance_from_crash_site=96)
 
 # ================= INTRO =================
 # intro.json belongs to the opening film (game/project/scripts/client/intro) and is edited by hand.
