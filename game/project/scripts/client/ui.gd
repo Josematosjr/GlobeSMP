@@ -237,10 +237,13 @@ func step(dt: float) -> void:
 	hot.visible = p.afoot() and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] or game and game.bare() # a screen is open: keep what is behind it calm
-	tut_card.visible = tut != null and not quiet
+	tut_card.visible = tut != null and not quiet and game == null
 	if tut_card.visible and tut_card.size.y > tut_card.get_combined_minimum_size().y + 1.0: tut_card.reset_size() # the text knows its lines only after it was laid out
-	info_box.visible = not quiet
-	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship")
+	# in a group game only what belongs to it is on the screen, see "What stays in a group game" in CONTRACTS.md
+	info_box.visible = not quiet and (game == null or not game.place().is_empty())
+	purse.get_parent().visible = game == null
+	toasts.visible = game == null
+	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship") and (game == null or not game.marks().is_empty())
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet and not p.on_deck
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
@@ -315,7 +318,7 @@ func step(dt: float) -> void:
 
 func _info(t: Array) -> void:
 	var last := []
-	if c.opt.coords and c.view.body >= 0:
+	if c.opt.coords and c.view.body >= 0 and c.part("games").view == null:
 		var q: Array = c.player.pos()
 		last.append("%d, %d, %d" % [q[0], q[1], q[2]])
 	if c.opt.fps: last.append("%d fps" % Engine.get_frames_per_second())

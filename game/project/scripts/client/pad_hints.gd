@@ -177,9 +177,10 @@ func _vehicle() -> Array:
 	return _always(out)
 
 func _always(out: Array) -> Array:
-	_add(out, "M", "Map")
+	var game: bool = c.part("games").view != null
+	if not game: _add(out, "M", "Map")
 	if Controls.pad: # Esc needs no explaining
-		if not near.any(func(q): return "pad:wheel" in q[0]): out.append([["pad:wheel"], "Quick menu"])
+		if not game and not near.any(func(q): return "pad:wheel" in q[0]): out.append([["pad:wheel"], "Quick menu"])
 		_add(out, "Esc", "Menu")
 	return out
 

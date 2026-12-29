@@ -136,7 +136,7 @@ func place(p: Dictionary, id: String, pot: int, minutes: int) -> void:
 	_changed(id)
 	s.did(p, "bounty_placed", id)
 	s.send(p, "bounty_placed", q.name)
-	s.part("news").alert(q, {"id": "bounty:" + id, "title": "There is a bounty on you", "icon": "skull", "color": RED, "seconds": 16.0,
+	s.part("news").alert(q, {"id": "bounty:" + id, "title": "There is a bounty on you", "icon": "skull", "color": RED, "seconds": 16.0, "urgent": true,
 		"text": "%s for the hunter who fells you in the next %d minutes. Nobody can touch you for the first %d seconds. You may fight back, and last until the end to earn %s. If you go down you keep everything you carry." % [Kit.money(int(pot * rules.catcher)), minutes, int(rules.head_start), Kit.money(int(pot * rules.survivor))]})
 	for w in s.players.values(): if w.ready and w.started and w.id != id: _offer(w, h, minutes)
 

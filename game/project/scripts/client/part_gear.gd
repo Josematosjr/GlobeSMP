@@ -71,7 +71,8 @@ func step(dt: float) -> void:
 		if kind != "" and c.playing(): c.ui.tip({"chute": "Press [key:Space] again while you fall to open your parachute.", "glider": "Jump off something high and press [key:Space] again to glide.", "jet": "Press [key:Space] again in the air for a kick and hold it to climb. Mind the heat."}[kind])
 		was = kind
 	if p.aloft != "" and p.aloft == kind and c.ui.tip_label.text.contains("[key:Space] again"): c.ui.tip_t = minf(c.ui.tip_t, 0.4) # they know it now
-	gauge.visible = kind != "" and p.veh == ""
+	var game: GameView = c.part("games").view
+	gauge.visible = kind != "" and p.veh == "" and (game == null or game.bag())
 	if gauge.visible: gauge.queue_redraw()
 	meters.step(dt, gauge_busy)
 	# the player's own wing or flames, only without an avatar around them
