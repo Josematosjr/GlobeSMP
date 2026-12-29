@@ -568,24 +568,46 @@ for p in PL:
     for q_ in p["biomes"]: q_["animals"] = [x["id"] for x in A if x["planet"] == p["id"] and q_["id"] in x["biomes"]]
 
 # ================= TUTORIAL =================
-def s(id, title, text, typ, item=None, n=1, reward=(), secs=30):
+# {words} in the texts are filled in for the planet the player crashed on (TUTORIAL_WORDS). Steps keep their place and
+# their id: a save only knows the number of the step. What the fields mean: CONTRACTS.md, section 3.
+def s(id, title, text, typ, item=None, n=1, reward=(), secs=30, **more):
     g = dict(type=typ, count=n)
     if item: g["item"] = item
-    return dict(id=id, title=title, text=text, goal=g, reward=[dict(item=i, count=c) for i, c in reward], target_seconds=secs)
+    return dict(id=id, title=title, text=text, goal=g, reward=[dict(item=i, count=c) for i, c in reward], target_seconds=secs, **more)
+def metal(ore, ingot, n): return [dict(put="furnace"), dict(item="stone_pickaxe", n=1, also=["iron_pickaxe"], at="crafting_table"),
+    dict(item="raw_" + ore, n=n, also=[ingot], oven=True, at=ore), dict(item=ingot, n=n, at="furnace")]
 TU = [
- s("wake", "You made it", "Climb out. [key:W@foot][key:A@foot][key:S@foot][key:D@foot] to walk, [key:Space@foot] to jump, [key:Ctrl@foot] to run.", "move", n=5, reward=[("pod_core", 1), ("travel_meal", 2), ("torch", 4)], secs=15),
- s("wood", "Gather wood", "Your pod's core still works, but it needs a new ship. Hold [key:LMB@foot] on a tree trunk.", "collect", "#logs", 5, secs=40),
- s("bench", "Build a workbench", "Open your inventory with [key:E@foot]. Make planks, then a workbench.", "craft", "crafting_table", 1, secs=30),
- s("pick", "Make a pickaxe", "Choose the workbench with [key:Wheel@foot] and place it with [key:RMB@foot]. Then make sticks and a wooden pickaxe with [key:E@foot].", "craft", "wood_pickaxe", 1, secs=30),
- s("stone", "Break some stone", "Hold the pickaxe and mine the rocks nearby with [key:LMB@foot].", "collect", "#cobble", 11, secs=45),
- s("furnace", "Better tools", "Make a stone pickaxe, then a furnace, and place it with [key:RMB@foot].", "place", "furnace", 1, secs=40),
- s("coal", "Find fuel", "Mine the dark or glowing ore near the crash.", "collect", "#coal", 4, secs=30),
- s("iron", "Smelt iron", "Mine iron ore. Open the furnace with [key:RMB@foot] and add ore and fuel.", "collect", "iron_ingot", 6, secs=80),
- s("copper", "Smelt copper", "Same again, with copper.", "collect", "copper_ingot", 3, secs=45),
- s("ship", "Build the Wren", "At the workbench, make 3 hull plates, wiring and a fuel cell. Add the pod core.", "craft", "ship_wren", 1, secs=45),
- s("board", "Climb in", "Place the Wren on open ground with [key:RMB@foot], then press [key:F@foot] to get in.", "enter_ship", reward=[("space_helmet", 1)], secs=20),
- s("space", "Go up", "[key:Space@ship] to take off, then hold [key:W@ship] and climb to the stars.", "reach_space", secs=60),
- s("station", "Dock at Meridian", "Follow the marker. Close to the station press [key:F@ship] to land, then use an Exchange Terminal with [key:RMB@foot].", "talk", "exchange_terminal", 1, secs=70)]
+ s("wake", "You made it to {planet}", "Climb out. [key:W@foot][key:A@foot][key:S@foot][key:D@foot] to walk, [key:Space@foot] to jump, [key:Ctrl@foot] to run. {arrive}", "move", n=5, reward=[("pod_core", 1), ("travel_meal", 2), ("torch", 4)], secs=15),
+ s("wood", "Chop 5 logs", "You need a new ship to leave {planet}. Follow the marker to {a_tree} and hold [key:LMB@foot] on the trunk.", "collect", "#logs", 5, secs=40,
+   parts=[dict(item="#logs", n=5, at="wood")]),
+ s("bench", "Make a workbench", "Open your inventory with [key:E@foot]. At the top of Crafting, make planks from your logs, then make the workbench.", "craft", "crafting_table", 1, secs=30,
+   make=["crafting_table"], parts=[dict(item="#planks", n=4), dict(item="crafting_table", n=1)]),
+ s("pick", "Make a wooden pickaxe", "Choose the workbench with [key:Wheel@foot] and place it on the ground with [key:RMB@foot]. Stay beside it, open [key:E@foot] and make sticks, then the pickaxe.", "craft", "wood_pickaxe", 1, secs=30,
+   make=["wood_pickaxe"], parts=[dict(put="crafting_table"), dict(item="stick", n=2, at="crafting_table"), dict(item="wood_pickaxe", n=1, at="crafting_table")]),
+ s("stone", "Mine 11 stone", "Hold the wooden pickaxe and mine the bare rock at the marker with [key:LMB@foot]. A stone pickaxe takes 3 and a furnace takes 8.", "collect", "#cobble", 11, secs=45,
+   parts=[dict(item="#cobble", n=11, at="rock")]),
+ s("furnace", "Make a furnace", "Go back to your workbench and open [key:E@foot]. Make a stone pickaxe and a furnace, then place the furnace on the ground with [key:RMB@foot].", "place", "furnace", 1, secs=40,
+   make=["stone_pickaxe", "furnace"], parts=[dict(item="stone_pickaxe", n=1, at="crafting_table"), dict(item="furnace", n=1, at="crafting_table"), dict(put="furnace")]),
+ s("coal", "Mine 4 {coal}", "Look for {coal_look}. That is {coal}: fuel for your furnace, and later for your ship.", "collect", "#coal", 4, secs=30,
+   parts=[dict(item="#coal", n=4, at="coal")]),
+ s("iron", "Make 6 iron ingots", "With the stone pickaxe, mine iron ore: {iron_look}. Open the furnace with [key:RMB@foot], put in the raw iron and {coal}, then take the ingots out.", "collect", "iron_ingot", 6, secs=80,
+   make=["stone_pickaxe"], fuel=True, parts=metal("iron", "iron_ingot", 6)),
+ s("copper", "Make 3 copper ingots", "Now mine copper ore: {copper_look}. Smelt it in the furnace the same way and take the ingots out.", "collect", "copper_ingot", 3, secs=45,
+   make=["stone_pickaxe"], fuel=True, parts=metal("copper", "copper_ingot", 3)),
+ s("ship", "Craft your ship, the Wren", "Stand at your workbench and open [key:E@foot]. Make the parts below, then choose the Wren at the top of Crafting and make it.", "craft", "ship_wren", 1, secs=45,
+   make=["ship_wren"], parts=[dict(item="hull_plate", n=3, at="crafting_table"), dict(item="wiring", n=1, at="crafting_table"), dict(item="fuel_cell", n=1, at="crafting_table"), dict(item="pod_core", n=1), dict(item="ship_wren", n=1, at="crafting_table")]),
+ s("board", "Get into the Wren", "Choose the Wren with [key:Wheel@foot] and place it on open ground with [key:RMB@foot]. Then stand beside it and press [key:F@foot].", "enter_ship", reward=[("space_helmet", 1)], secs=20),
+ s("space", "Leave {planet}", "[key:Space@ship] to take off, then hold [key:W@ship] and climb until the sky turns black.", "reach_space", secs=60),
+ s("station", "Land at Meridian Station", "Fly to the Meridian marker. Close to the station press [key:F@ship] to land, then use an Exchange Terminal with [key:RMB@foot].", "talk", "exchange_terminal", 1, secs=70)]
+def words(planet, a_tree, tree, log, plank, stone, coal, fuel_ore, coal_look, iron_look, copper_look, arrive):
+    return dict(planet=planet, a_tree=a_tree, coal=coal.lower(), coal_look=coal_look, iron_look=iron_look, copper_look=copper_look, arrive=arrive,
+        spots=dict(wood=tree, rock="Bare rock", coal=fuel_ore, iron="Iron ore", copper="Copper ore", furnace="Your furnace", crafting_table="Your workbench"),
+        names={"#logs": "Logs", "#planks": "Planks", "#cobble": "Stone", "#coal": coal}, icons={"#logs": log, "#planks": plank, "#cobble": stone, "#coal": coal.lower()})
+TUTORIAL_WORDS = dict(
+ earth=words("Earth", "an oak tree", "Oak tree", "oak_log", "oak_planks", "cobblestone", "Coal", "Coal ore", "grey rock with black spots", "grey rock with pale orange spots", "grey rock with dark orange spots",
+   "Hungry later? Pick the red berry bushes."),
+ oruna=words("Oruna", "a goldleaf tree", "Goldleaf tree", "goldleaf_log", "goldleaf_planks", "violet_cobble", "Emberstone", "Emberstone ore", "violet rock with glowing orange spots", "violet rock with pale orange spots", "violet rock with dark orange spots",
+   "You jump higher on this world. Hungry later? Pick the orange ember bushes."))
 
 # ================= RULES =================
 SELL = dict(fang=3, old_bone=2, shell_plate=4, dark_shard=5, golem_core=22, pearl=20, great_scale=45, tin_ingot=3, silver_ingot=8, bronze_ingot=4, quartz=2, ruby=14, sapphire=14, emerald=16, diamond=28, sunstone=14, fire_opal=20, coal=1, emberstone=1, iron_ingot=4, copper_ingot=3, gold_ingot=12, aluminium_ingot=6, titanium_ingot=14, tungsten_ingot=30, lumite=16, helion=18, frostglass=18, rubber=6,
@@ -606,5 +628,5 @@ LORE = dict(homeworld="Ilvane", people="Ilvani", star="The Lantern", summary="Yo
 
 import palette
 dump("blocks", dict(blocks=palette.blocks(B))); dump("items", dict(items=I)); dump("recipes", dict(recipes=R)); dump("planets", dict(planets=PL)); dump("animals", dict(animals=A)); dump("places", dict(places=PLACES))
-dump("tutorial", dict(steps=TU)); dump("rules", RU); dump("lore", LORE)
+dump("tutorial", dict(steps=TU, words=TUTORIAL_WORDS)); dump("rules", RU); dump("lore", LORE)
 print(len(B), "blocks", len(I), "items", len(R), "recipes", len(A), "animals", sum(x["target_seconds"] for x in TU) / 60, "tutorial minutes")

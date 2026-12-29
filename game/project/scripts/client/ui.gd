@@ -396,7 +396,9 @@ func say(who: String, text: String, color := "") -> void:
 		old.queue_free()
 
 func set_tut(t) -> void:
+	var before = tut
 	tut = t
+	if bag and name_ == "bag": bag.learn(before)
 	Kit.clear(tut_card)
 	tut_card.visible = t != null
 	if t == null: return
@@ -406,7 +408,8 @@ func set_tut(t) -> void:
 		var w: float = 290.0 / t.of
 		for i in t.of: steps.draw_rect(Rect2(i * w, 0, w - 3, 4), Kit.ACCENT if i < t.n - 1 else (Kit.WARM if i == t.n - 1 else Color(Kit.LINE, 0.6))))
 	var items := [steps, Kit.head(t.title, 15, Kit.WARM), Kit.keys(t.text, 14, Kit.TEXT, 290)]
-	if t.count > 1:
+	if t.get("rows", []).size(): items.append(preload("res://scripts/client/part_tutorial.gd").rows(t, 290))
+	elif t.count > 1:
 		var b := ProgressBar.new()
 		b.show_percentage = false
 		b.max_value = t.count
@@ -418,6 +421,7 @@ func set_tut(t) -> void:
 		items.append(Kit.label("%d / %d" % [t.have, t.count], 12, Kit.DIM))
 	tut_card.add_child(Kit.col(items, 7))
 	tut_card.reset_size()
+	tut_card.reset_size.call_deferred() # once more when the text knows its lines
 
 # ------------------------------------------------------------------ opening and closing
 func open(n: String) -> void:

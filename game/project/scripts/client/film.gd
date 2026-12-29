@@ -48,6 +48,9 @@ func _ready() -> void:
 				var mine: String = c.ents.ships.keys().reduce(func(x, y): return x if int(x) > int(y) else y)
 				for id in c.ents.ships: if id != mine: c.ents.ships[id].owner = "" # on this screen only: other people's ships
 			"gd": _ev(rest)
+			"hand": # hand furnace: take this into the hand, from the first nine slots
+				for i in 9: if c.inv[i] != null and c.inv[i][0] == a[1]: c.player.slot = i
+				Net.act("slot", [c.player.slot])
 			"check": print("%s  %s" % ["ok  " if _ev(rest.get_slice(" :: ", 1)) else "FAIL", rest.get_slice(" :: ", 0)], "  ", _ev(rest.get_slice(" :: ", 2)) if rest.count(" :: ") > 1 else "") # check <what it says> :: <expression that has to be true> [:: <what to print>]
 			"set": (c.player if a[1] == "p" else c).set(a[2], _ev(rest.split(" ", true, 2)[2]))
 			"go": # body x y z, for a ship or a walker
