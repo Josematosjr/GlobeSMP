@@ -3,7 +3,7 @@ extends Node
 
 const PROTOCOL := 2
 const WORLDGEN := 6 ## Raise when the C++ terrain code changes shape. Saved worlds remember theirs.
-const VERSION := "0.12.1"
+const VERSION := "0.12.2"
 
 const PARTS := ["station", "ships", "characters", "loot", "places", "ui", "world", "tutorial", "farm", "home", "combat", "aliens", "wardrobe", "traffic", "land", "creatures", "trade", "quests", "bounty", "gear", "space", "rocks", "aeris", "arena", "fort", "games", "jobs", "meals", "cozy", "music", "signs", "miner"] ## extra data files, read after the main one
 const PLACE_FILES := ["places.json", "places.earth.json", "places.worlds.json"] ## the first holds natural wonders
