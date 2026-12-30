@@ -389,12 +389,12 @@ func _numbers(s: Dictionary) -> Control:
 			var w := WIDE - 172.0
 			var a: float = now[i] / most[i] * w
 			var b: float = then[i] / most[i] * w
-			bars.draw_string(f, Vector2(0, y + 13), ["Speed", "Turning", "Harpoon" if boat else "Damage", "Hull" if boat else "Shield", "Hold"][i], HORIZONTAL_ALIGNMENT_LEFT, 90, 13, Kit.DIM)
+			bars.draw_string(f, Vector2(0, y + 13), Words.say(["Speed", "Turning", "Harpoon" if boat else "Damage", "Hull" if boat else "Shield", "Hold"][i]), HORIZONTAL_ALIGNMENT_LEFT, 90, 13, Kit.DIM)
 			bars.draw_rect(Rect2(82, y + 6, w, 6), Color(Kit.LINE, 0.28))
 			bars.draw_rect(Rect2(82, y + 6, minf(a, b), 6), Kit.ACCENT)
 			if absf(a - b) > 0.5: bars.draw_rect(Rect2(82 + minf(a, b), y + 6, absf(a - b), 6), Kit.GOOD if b > a else Kit.BAD)
 			var t := "%d" % roundi(then[i]) if i != 1 else "%d%%" % roundi(then[i] * 100)
-			bars.draw_string(f, Vector2(WIDE - 80, y + 13), t, HORIZONTAL_ALIGNMENT_RIGHT, 78, 13, Kit.TEXT if absf(a - b) < 0.5 else (Kit.GOOD if b > a else Kit.BAD)))
+			bars.draw_string(f, Vector2(WIDE - 80, y + 13), Words.say(t), HORIZONTAL_ALIGNMENT_RIGHT, 78, 13, Kit.TEXT if absf(a - b) < 0.5 else (Kit.GOOD if b > a else Kit.BAD)))
 	var tick := Timer.new()
 	tick.wait_time = 0.08
 	tick.autostart = true

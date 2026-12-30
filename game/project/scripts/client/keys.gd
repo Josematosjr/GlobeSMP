@@ -37,8 +37,8 @@ static func draw(on: CanvasItem, p: Vector2, key: String, h: float, alpha := 1.0
 		return w
 	var f := Kit.bold()
 	var fs := int(h * (0.58 if key.length() < 2 else 0.46))
-	var tw := f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	on.draw_string(f, m + Vector2(-tw / 2, (f.get_ascent(fs) - f.get_descent(fs)) / 2), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+	var tw := f.get_string_size(Words.say(key), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	on.draw_string(f, m + Vector2(-tw / 2, (f.get_ascent(fs) - f.get_descent(fs)) / 2), Words.say(key), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 	return w
 
 static func _box(c: Color, r: float) -> StyleBoxFlat:

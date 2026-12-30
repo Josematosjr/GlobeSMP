@@ -36,10 +36,10 @@ static func paint(on: Control, r: Rect2, s, alpha := 1.0, ghost_ := "") -> void:
 		var f := on.get_theme_default_font()
 		var fs := int(r.size.x * 0.29)
 		var t := str(s[1])
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := f.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var p := r.end - Vector2(w + 5, 5)
-		on.draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.75 * alpha))
-		on.draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, alpha))
+		on.draw_string_outline(f, p, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.75 * alpha))
+		on.draw_string(f, p, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, alpha))
 	var full := int(Data.item(s[0]).get("durability", 0))
 	if full > 0 and s[2] < full:
 		var k := float(s[2]) / full

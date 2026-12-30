@@ -79,8 +79,8 @@ static func _disc(on: CanvasItem, m: Vector2, r: float, alpha: float) -> void:
 static func _word(on: CanvasItem, m: Vector2, t: String, px: float, c: Color) -> void:
 	var f := Kit.bold()
 	var fs := int(px)
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	on.draw_string(f, m + Vector2(-w / 2, (f.get_ascent(fs) - f.get_descent(fs)) / 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+	var w := f.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	on.draw_string(f, m + Vector2(-w / 2, (f.get_ascent(fs) - f.get_descent(fs)) / 2), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 
 static func _shape(on: CanvasItem, m: Vector2, b: String, r: float, c: Color) -> void:
 	var w := maxf(1.6, r * 0.34)

@@ -78,8 +78,8 @@ func _paint() -> void:
 		var r: Array = rows[i]
 		var y := at.y + 5.0 + i * LINE
 		draw_texture_rect(Glyph.tex(r[0]), Rect2(at.x + 8, y + 2, 16, 16), false)
-		draw_string(f, Vector2(at.x + 32, y + 15), r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Kit.DIM)
-		draw_string(f, Vector2(at.x + 82, y + 15), r[2], HORIZONTAL_ALIGNMENT_RIGHT, W - 92, 13, r[4] if r[4] == Kit.BAD else Kit.TEXT)
+		draw_string(f, Vector2(at.x + 32, y + 15), Words.say(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Kit.DIM)
+		draw_string(f, Vector2(at.x + 82, y + 15), Words.say(r[2]), HORIZONTAL_ALIGNMENT_RIGHT, W - 92, 13, r[4] if r[4] == Kit.BAD else Kit.TEXT)
 		if r[3] >= 0.0:
 			draw_rect(Rect2(at.x + 82, y + 6, 88, 8), Color(0.02, 0.035, 0.09, 0.8))
 			draw_rect(Rect2(at.x + 83, y + 7, 86 * r[3], 6), r[4])

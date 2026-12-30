@@ -75,7 +75,7 @@ func _place_name(on: Control, q: Dictionary, busy: Array[Rect2]) -> void:
 		q.right = right
 		return
 
-static func _wide(t: String, px: int) -> float: return Kit.bold().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+static func _wide(t: String, px: int) -> float: return Kit.bold().get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 ## Signs never stand in the way of what one aims at.
 func _clear(on: Control, at: Vector2) -> float: return lerpf(0.4, 1.0, smoothstep(24.0, 56.0, at.distance_to(on.size / 2))) if c.player.afoot() else 1.0
@@ -103,8 +103,8 @@ static func write(on: Control, name_: String, far: String, at: Vector2, r: float
 	var f := Kit.bold()
 	for l in [[name_, 14, -1.0, Color.WHITE], [far, 12, 13.0, DIM]]:
 		var o := Vector2(at.x + r + 6 if right else at.x - r - 6 - _wide(l[0], l[1]), at.y + l[2]).round()
-		on.draw_string_outline(f, o, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], 6, Color(0.02, 0.04, 0.11, 0.75 * a))
-		on.draw_string(f, o, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], Color(l[3], a))
+		on.draw_string_outline(f, o, Words.say(l[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], 6, Color(0.02, 0.04, 0.11, 0.75 * a))
+		on.draw_string(f, o, Words.say(l[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], Color(l[3], a))
 
 ## In a ship there is no compass: a badge at the edge of the screen, with its point the way to turn for a friend.
 func _aside(on: Control, m: Dictionary, busy: Array[Rect2], out: Array) -> void:

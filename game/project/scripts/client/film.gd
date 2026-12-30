@@ -287,10 +287,26 @@ func _ready() -> void:
 				for i in 2 if fast else 0: await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(out.path_join(a[1] + ".png"))
+				for q in _cut_off(get_tree().root): print("cut off in %s: %s" % [a[1], q])
 				var vp := get_viewport().get_viewport_rid()
 				var info := func(n: int) -> int: return RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, n)
 				print("shot ", a[1], "  frame ", Engine.get_frames_drawn(), " state ", c.state, " b ", c.view.body, " l ", c.player.l, "  draws ", info.call(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), " tris ", info.call(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
 	get_tree().quit()
+
+## Words that don't fit where they stand: longer than their button or label, or past the edge of what holds them.
+func _cut_off(n: Node) -> Array:
+	var out := []
+	for l in n.find_children("*", "Label", true, false) + n.find_children("*", "Button", true, false):
+		if not l.is_visible_in_tree() or l.text == "" or l is Label and l.autowrap_mode != TextServer.AUTOWRAP_OFF: continue
+		var need: float = l.get_theme_font("font").get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+		var end: float = l.global_position.x + (l.size.x if l is Button else need)
+		var up: Node = l.get_parent()
+		var lost: float = need - l.size.x if l is Button or l.clip_text else 0.0
+		while up is Control and lost <= 1.0:
+			if up.clip_contents or up is Panel or up is PanelContainer: lost = maxf(lost, end - up.global_position.x - up.size.x)
+			up = up.get_parent()
+		if lost > 1.0: out.append("%s (%d too long)" % [l.atr(l.text), lost])
+	return out
 
 func _process(dt: float) -> void:
 	for n in cast:

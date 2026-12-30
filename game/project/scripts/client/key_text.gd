@@ -34,14 +34,13 @@ func set_text(t: String) -> void:
 	_read()
 
 func _read() -> void:
-	said = Controls.words(text, when)
+	said = Controls.words(Words.say(text), when)
 	parts = Keys.parse(said)
 	_flow()
 
 ## Another device is used, or its buttons mean something else now.
 func again() -> void:
-	if not (text.contains("[") or text.contains("<<")): return
-	if Controls.words(text, when) != said: _read()
+	if Controls.words(Words.say(text), when) != said: _read()
 	queue_redraw() # the same button looks different on another controller
 
 func _enter_tree() -> void:

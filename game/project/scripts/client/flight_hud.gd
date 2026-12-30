@@ -109,8 +109,8 @@ func _usual() -> Array:
 
 func _word(at: Vector2, t: String, s: int, c: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	var f := get_theme_default_font()
-	draw_string_outline(f, at, t, al, w, s, 5, Color(0.02, 0.04, 0.1, 0.8 * c.a))
-	draw_string(f, at, t, al, w, s, c)
+	draw_string_outline(f, at, Words.say(t), al, w, s, 5, Color(0.02, 0.04, 0.1, 0.8 * c.a))
+	draw_string(f, at, Words.say(t), al, w, s, c)
 
 var signs: Array[Rect2] = [] ## where the signs of home and of the job stand, so that others keep away
 
@@ -251,13 +251,13 @@ func _job() -> void:
 	var t: Dictionary = jobs.card_eta()
 	if t.is_empty(): return
 	var f := get_theme_default_font()
-	var w := maxf(230.0, maxf(f.get_string_size(t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, f.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 74.0)
+	var w := maxf(230.0, maxf(f.get_string_size(Words.say(t.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, f.get_string_size(Words.say(t.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 74.0)
 	var box: Control = p.c.ui.info_box # which world this is stands above it
 	var at := Vector2(size.x - w - 18.0, box.position.y + box.size.y + 10.0 if box.visible else 18.0)
 	draw_style_box(Kit.box(Color(Kit.BG, 0.88), 6, 0, WARM), Rect2(at, Vector2(w, 56)))
 	Badge.draw(self, "goal", at + Vector2(29, 28), 15.0)
-	draw_string(f, at + Vector2(54, 24), t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
-	draw_string(f, at + Vector2(54, 44), t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, 0.8))
+	draw_string(f, at + Vector2(54, 24), Words.say(t.title), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
+	draw_string(f, at + Vector2(54, 44), Words.say(t.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, 0.8))
 	var a: Autopilot = p.flight.auto
 	var g: Dictionary = jobs.goal()
 	if p.flight.mode != Flight.FLY or g.is_empty() or g.b == p.view.body: return # on the same world the list of tasks has its mark
@@ -304,7 +304,7 @@ func _target() -> void:
 	if not a.on and not a.holding:
 		var y := minf(o.y + r + (48.0 if id in Autopilot.OWN else 30.0), size.y - 90.0)
 		var t := "Hold to fly %s" % ("home" if id == Autopilot.HOME else "to " + a.title(id))
-		var w := get_theme_default_font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var w := get_theme_default_font().get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var x := o.x - (w + 34.0) / 2
 		for q in signs: if id not in Autopilot.OWN and q.intersects(Rect2(x, y - 17, w + 34, 26)): y = minf(q.end.y + 22.0, size.y - 60.0)
 		x += Keys.draw(self, Vector2(x, y - 17), "R", 24.0, 1.0) + 8.0
@@ -358,10 +358,10 @@ func _show_keys(list: Array, at: Vector2, a: float) -> void:
 	list = list.map(func(k): return [PadHints.pictures(k[0]), k[1]]).filter(func(k): return k[0].size())
 	for k in list:
 		for one in k[0]: w += Keys.width(one, 24.0) + 3.0
-		w += f.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
+		w += f.get_string_size(Words.say(k[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
 	var x := at.x - w / 2
 	draw_style_box(Kit.box(Color(BACK, BACK.a * a), 10), Rect2(x - 12, at.y - 19, w + 4, 38))
 	for k in list:
 		for one in k[0]: x += Keys.draw(self, Vector2(x, at.y - 12), one, 24.0, a) + 3.0
-		draw_string(f, Vector2(x + 4, at.y + 5), k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, a * 0.9))
-		x += f.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
+		draw_string(f, Vector2(x + 4, at.y + 5), Words.say(k[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TEXT, a * 0.9))
+		x += f.get_string_size(Words.say(k[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0

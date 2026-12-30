@@ -135,6 +135,7 @@ func _show(k: String, id: int, side: int) -> void:
 
 func _label() -> Label3D:
 	var l := Label3D.new()
+	Kit.as_is(l)
 	l.font = Kit.bold()
 	l.font_size = SIZE
 	l.line_spacing = TIGHT

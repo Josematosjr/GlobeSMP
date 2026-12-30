@@ -364,9 +364,9 @@ func done() -> void: _up()
 # ------------------------------------------------------------------ few words
 func _middle(x: String, y: float, px: int, col: Color, w := 0.0) -> void:
 	var f := Kit.bold()
-	var at := Vector2(size.x / 2 + w - f.get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, y)
-	draw_string_outline(f, at, x, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85 * col.a))
-	draw_string(f, at, x, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	var at := Vector2(size.x / 2 + w - f.get_string_size(Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, y)
+	draw_string_outline(f, at, Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85 * col.a))
+	draw_string(f, at, Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 func _draw() -> void:
 	if not c.playing() or chair() < 0: return
@@ -437,7 +437,7 @@ func _turn_sign() -> void:
 	var x: String = "Your turn" if own else "%s's turn" % who(now.turn)
 	if own and left_ < 15.0: x += "   %d" % ceili(left_)
 	var px := 24 if own else 17
-	var w := Kit.bold().get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 44.0
+	var w := Kit.bold().get_string_size(Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 44.0
 	if own:
 		var beat := 0.5 + 0.5 * sin(t * (9.0 if hurry else 4.0))
 		var col := Kit.WARM if hurry else Kit.GLOW
@@ -452,8 +452,8 @@ func _world() -> void:
 	var name_ := Orbit.called(w)
 	var next := _next()
 	var then := "then %s" % ("you" if next == now.me else who(next)) if next >= 0 else ""
-	var a := f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	var b := f.get_string_size(then, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if then else 0.0
+	var a := f.get_string_size(Words.say(name_), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var b := f.get_string_size(Words.say(then), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if then else 0.0
 	var x := -(a + 34.0 + (b + 20.0 if then else 0.0)) / 2.0
 	OrbitCard.planet(self, w, Vector2(size.x / 2 + x + 12, 165), 10.0)
 	_middle(name_, 172, 18, OrbitCard.COLORS[w].lightened(0.35), x + 32 + a / 2)

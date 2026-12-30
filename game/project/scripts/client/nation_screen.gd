@@ -87,7 +87,7 @@ func _side() -> void:
 	var n := nation()
 	if n.is_empty(): side.add_child(Kit.sized(Kit.col([Kit.head("Nations", 20), Kit.label("You belong to none yet", 13, Kit.DIM)], 0), 208, 56))
 	else:
-		var names := Kit.col([Kit.label(n.name, 17), Kit.label("%s  %s" % [n.tag, n.members.get(c.my_id, {}).get("role", "")], 13, Kit.DIM)], 0)
+		var names := Kit.col([Kit.as_is(Kit.label(n.name, 17)), Kit.label("%s  %s" % [n.tag, n.members.get(c.my_id, {}).get("role", "")], 13, Kit.DIM)], 0)
 		names.get_child(0).clip_text = true
 		names.get_child(0).custom_minimum_size.x = 150
 		side.add_child(Kit.sized(Kit.row([Kit.icon(Crest.tex_of(n), 46), names], 10), 208, 56))
@@ -203,7 +203,7 @@ func _page_join(v: VBoxContainer) -> void:
 		var asked: bool = o.get("invited", {}).has(c.my_id)
 		var wait_: bool = o.get("asks", {}).has(c.my_id)
 		var how: String = o.get("join", "ask")
-		var names := Kit.col([Kit.label("%s  [%s]" % [o.name, o.tag], 16), Kit.label("%s, led by %s, %d %s" % [o.gov, o.members[o.leader].name, o.members.size(), "citizen" if o.members.size() == 1 else "citizens"], 13, Kit.DIM)], 0)
+		var names := Kit.col([Kit.as_is(Kit.label("%s  [%s]" % [o.name, o.tag], 16)), Kit.label("%s, led by %s, %d %s" % [o.gov, o.members[o.leader].name, o.members.size(), "citizen" if o.members.size() == 1 else "citizens"], 13, Kit.DIM)], 0)
 		var r := [Kit.icon(Crest.tex_of(o), 38), names, Kit.space()]
 		if asked:
 			r.append(Kit.label("Invites you", 14, Kit.WARM))
@@ -245,7 +245,7 @@ func _page_found(v: VBoxContainer) -> void:
 func _page_over(v: VBoxContainer) -> void:
 	var n := nation()
 	var big := Kit.icon(Crest.tex_of(n, 8), 92)
-	v.add_child(Kit.row([big, Kit.col([Kit.head(n.name, 26), Kit.label("%s led by %s" % [n.gov, n.members[n.leader].name], 15, Kit.DIM), Kit.label("Founded %s" % Time.get_date_string_from_unix_time(int(n.founded)), 13, Kit.DIM)], 2)], 18))
+	v.add_child(Kit.row([big, Kit.col([Kit.as_is(Kit.head(n.name, 26)), Kit.label("%s led by %s" % [n.gov, n.members[n.leader].name], 15, Kit.DIM), Kit.label("Founded %s" % Time.get_date_string_from_unix_time(int(n.founded)), 13, Kit.DIM)], 2)], 18))
 	v.add_child(Kit.row([
 		_tile(Glyph.tex("people"), str(n.members.size()), "citizen" if n.members.size() == 1 else "citizens"),
 		_tile(Glyph.tex("map"), "%d of %d" % [ceili(c.land.held("n:" + n.id) / 4.0), _room()], "plots of land"),
@@ -281,7 +281,7 @@ func _page_people(v: VBoxContainer) -> void:
 	for id in ids:
 		var m: Dictionary = n.members[id]
 		var here: bool = id == c.my_id or c.ents.people.values().any(func(q): return q.has("card") and q.card.id == id)
-		var r := [Kit.icon(Glyph.tex("star" if m.role == "leader" else "armor" if m.role == "officer" else "people"), 20), Kit.label(m.name, 16), Kit.label(m.role + (", online" if here else ""), 13, Kit.GOOD if here else Kit.DIM), Kit.space()]
+		var r := [Kit.icon(Glyph.tex("star" if m.role == "leader" else "armor" if m.role == "officer" else "people"), 20), Kit.as_is(Kit.label(m.name, 16)), Kit.label(m.role + (", online" if here else ""), 13, Kit.GOOD if here else Kit.DIM), Kit.space()]
 		if role() == 2 and id != c.my_id:
 			r.append(Kit.button("Make citizen" if m.role == "officer" else "Make officer", func(): act(["role", id, "citizen" if m.role == "officer" else "officer"])))
 			r.append(_sure("Make leader", func(): act(["role", id, "leader"])))
@@ -359,7 +359,7 @@ func _page_others(v: VBoxContainer) -> void:
 	for o in c.nations.values():
 		if o.id == n.id: continue
 		var theirs: String = o.relations.get(n.id, "neutral")
-		var names := Kit.col([Kit.label("%s  [%s]" % [o.name, o.tag], 16), Kit.label("They are %s towards us" % theirs, 13, LOOKS[theirs])], 0)
+		var names := Kit.col([Kit.as_is(Kit.label("%s  [%s]" % [o.name, o.tag], 16)), Kit.label("They are %s towards us" % theirs, 13, LOOKS[theirs])], 0)
 		list.add_child(_line([Kit.icon(Crest.tex_of(o), 34), names, Kit.space(), _choice(RELATION.keys().map(func(k): return [k, RELATION[k]]), n.relations.get(o.id, "neutral"), func(k): act(["relation", o.id, k]), role() == 2)]))
 	if list.get_child_count() == 0: list.add_child(Kit.label("There is no other nation yet.", 15, Kit.DIM))
 	v.add_child(Kit.scroll(list, W, H - 66))

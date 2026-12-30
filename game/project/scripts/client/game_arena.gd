@@ -252,9 +252,9 @@ func _paint() -> void:
 
 ## Words in the middle, with an edge.
 func _mid(t: String, x: float, y: float, px: int, col: Color, font: Font = Kit.bold()) -> void:
-	var wide := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	bar.draw_string_outline(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
-	bar.draw_string(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	var wide := font.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	bar.draw_string_outline(font, Vector2(x - wide / 2, y), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
+	bar.draw_string(font, Vector2(x - wide / 2, y), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 ## While the camera flies: as in a film, with the name of the place.
 func _film(s: Vector2, big: String, small: String) -> void:
@@ -271,7 +271,7 @@ func _shout(s: Vector2, high: float) -> void:
 	if title[0] != "" and t < long:
 		var a := clampf(minf(t * 8.0, (long - t) * 3.0), 0.0, 1.0)
 		var px := int(lerpf(96.0, 64.0, 1.0 - pow(1.0 - clampf(t * 5.0, 0.0, 1.0), 3.0)))
-		px = mini(px, int(px * s.x * 0.6 / Kit.wide().get_string_size(str(title[0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x))
+		px = mini(px, int(px * s.x * 0.6 / Kit.wide().get_string_size(Words.say(str(title[0]).to_upper()), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x))
 		var y := s.y * high
 		_mid(str(title[0]).to_upper(), s.x / 2, y, px, Color(title[3], a), Kit.wide())
 		if title[1]: _mid(title[1], s.x / 2, y + 38, 20, Color(1, 1, 1, a))
@@ -286,8 +286,8 @@ func _bracket(at: Vector2) -> void:
 	var f := Kit.bold()
 	var x: Dictionary = cup()
 	var size := Vector2(132, 46)
-	bar.draw_string_outline(f, at - Vector2(0, 12), Cup.title(x), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.02, 0.01, 0.02, 0.8))
-	bar.draw_string(f, at - Vector2(0, 12), Cup.title(x), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GOLD)
+	bar.draw_string_outline(f, at - Vector2(0, 12), Words.say(Cup.title(x)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.02, 0.01, 0.02, 0.8))
+	bar.draw_string(f, at - Vector2(0, 12), Words.say(Cup.title(x)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GOLD)
 	for n in x.rounds.size(): for k in x.rounds[n].size():
 		var e: Array = x.rounds[n][k]
 		var r := Rect2(at + Vector2(n * (size.x + 14), k * (size.y + 8) + n * 27), size)
@@ -299,7 +299,7 @@ func _bracket(at: Vector2) -> void:
 			var lost: bool = i >= 0 and e[2] >= 0 and e[2] != i
 			var y := r.position.y + 18 + j * 19
 			if i >= 0: bar.draw_texture_rect(GameView.face(c, seat(i)), Rect2(r.position.x + 7, y - 13, 16, 16), false, Color(0.4, 0.38, 0.42) if lost else Color.WHITE)
-			bar.draw_string(f, Vector2(r.position.x + 30, y), str(seat(i).get("name", "")) if i >= 0 else "rests", HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, 14, Color(Kit.DIM, 0.55) if lost or i < 0 else (GOLD if e[2] == i or i == my_seat() else Kit.TEXT))
+			bar.draw_string(f, Vector2(r.position.x + 30, y), Words.say(str(seat(i).get("name", "")) if i >= 0 else "rests"), HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, 14, Color(Kit.DIM, 0.55) if lost or i < 0 else (GOLD if e[2] == i or i == my_seat() else Kit.TEXT))
 
 ## Everybody who fights, with what they have won.
 func _heads(s: Vector2, mid: Callable) -> void:
