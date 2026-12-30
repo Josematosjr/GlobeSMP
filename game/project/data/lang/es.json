@@ -395,7 +395,7 @@
 "[key:Space] Draw {}": "[key:Space] Robar {0}",
 "[key:Space] I'm ready": "[key:Space] Listo",
 "[key:Space] Lift off": "[key:Space] Despegar",
-"[key:Space] Not ready after all": "[key:Space] Aún no estoy listo",
+"[key:Space] Not ready after all": "[key:Space] Todavía no",
 "[key:Space] Pass it on   [key:F] Draw {}": "[key:Space] Pasarlo   [key:F] Robar {0}",
 "[key:Space] Play it   [key:F] Keep it": "[key:Space] Jugarla   [key:F] Guardarla",
 "[key:Space] to skip": "[key:Space] para saltar",
