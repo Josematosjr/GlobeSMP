@@ -58,10 +58,10 @@ static func _front(on: CanvasItem, r: Rect2, card: int) -> void:
 		for s in [-1.0, 1.0]: _mini(on, w, k, Vector2(31, 52) * s)
 
 static func _text(on: CanvasItem, f: Font, t: String, at: Vector2, size: int) -> void:
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var w := f.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var p := at + Vector2(-w / 2, size * 0.36)
-	on.draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(4, size / 5), Color(0.02, 0.03, 0.1, 0.85))
-	on.draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
+	on.draw_string_outline(f, p, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(4, size / 5), Color(0.02, 0.03, 0.1, 0.85))
+	on.draw_string(f, p, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
 
 static func _blob(on: CanvasItem, at: Vector2, r: float, col: Color, seed_: float, squash := 0.7) -> void:
 	var p := PackedVector2Array()
@@ -148,7 +148,7 @@ static func _sign(on: CanvasItem, w: int, k: int) -> void:
 			on.draw_circle(Vector2.ZERO, 21, Color("#05060F"), true, -1, true)
 	if k in [Orbit.GRAVITY, Orbit.COLLAPSE]: _text(on, Kit.bold(), "+2" if k == Orbit.GRAVITY else "+3", Vector2(0, 2), 24)
 
-## A small sign without a card: "skip", "way" (the other way round), "world0" to "world3". r: its radius.
+## A small sign without a card: "skip", "way" (the other way round), "world0" to "world3", "ready", "wait". r: its radius.
 static func icon(on: CanvasItem, what: String, at: Vector2, r: float, col := Color.WHITE) -> void:
 	if what.begins_with("world"): return planet(on, int(what[-1]), at, r)
 	on.draw_circle(at, r * 1.08, Color(0.02, 0.03, 0.1, 0.8 * col.a), true, -1, true)
@@ -158,6 +158,12 @@ static func icon(on: CanvasItem, what: String, at: Vector2, r: float, col := Col
 			on.draw_circle(at + Vector2(r, r * 0.4) * 0.07, r * 0.45, Color(0.05, 0.04, 0.14, col.a), true, -1, true)
 			on.draw_arc(at, r * 0.86, 0, TAU, 48, Color(1.0, 0.36, 0.3, col.a), r * 0.17, true)
 			on.draw_line(at + Vector2(-1, -1) * r * 0.6, at + Vector2(1, 1) * r * 0.6, Color(1.0, 0.36, 0.3, col.a), r * 0.17, true)
+		"ready":
+			on.draw_circle(at, r, Color(0.2, 0.68, 0.32, col.a), true, -1, true)
+			on.draw_polyline(PackedVector2Array([at + Vector2(-0.45, 0.02) * r, at + Vector2(-0.12, 0.36) * r, at + Vector2(0.48, -0.36) * r]), col, r * 0.24, true)
+		"wait":
+			on.draw_arc(at, r * 0.92, 0, TAU, 40, Color(1.0, 0.65, 0.24, col.a), r * 0.14, true)
+			for i in 3: on.draw_circle(at + Vector2((i - 1) * r * 0.42, 0), r * 0.14, Color(1.0, 0.65, 0.24, col.a), true, -1, true)
 		"way": for a in [0.0, PI]: _arrow(on, a + 2.5, a + 0.35, r * 0.66, col, r * 0.17, at)
 
 static func _down(on: CanvasItem, at: Vector2) -> void:

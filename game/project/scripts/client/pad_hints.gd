@@ -177,9 +177,10 @@ func _vehicle() -> Array:
 	return _always(out)
 
 func _always(out: Array) -> Array:
-	_add(out, "M", "Map")
+	var game: bool = c.part("games").view != null
+	if not game: _add(out, "M", "Map")
 	if Controls.pad: # Esc needs no explaining
-		if not near.any(func(q): return "pad:wheel" in q[0]): out.append([["pad:wheel"], "Quick menu"])
+		if not game and not near.any(func(q): return "pad:wheel" in q[0]): out.append([["pad:wheel"], "Quick menu"])
 		_add(out, "Esc", "Menu")
 	return out
 
@@ -234,12 +235,12 @@ func _draw() -> void:
 		y = _list(f, top, r, y, pic, which, 1.0)
 		if low.size(): _list(f, low, r, y + (GAP if top.size() or name_ != "" else 0.0), pic, which, 0.86)
 
-func _w(f: Font, t: String) -> float: return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+func _w(f: Font, t: String) -> float: return f.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 func _pics(q: Array) -> float: return q[0].reduce(func(w, b): return w + Keys.width(b, PIC) + 3.0, 0.0) - 3.0 if q[0].size() else 0.0
 
 func _text(f: Font, at: Vector2, t: String, col: Color) -> void:
-	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.02, 0.04, 0.1, 0.6 * col.a))
-	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+	draw_string_outline(f, at, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.02, 0.04, 0.1, 0.6 * col.a))
+	draw_string(f, at, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 
 ## A shadow at the edge of the screen instead of a box: the words read well over snow and nothing is framed. Even under
 ## the words, then it fades to the middle and to the top.

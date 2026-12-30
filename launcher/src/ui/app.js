@@ -1,12 +1,13 @@
 import { Scene } from './space/scene.js';
 import { Discoveries } from './space/discoveries.js';
 import { height } from './space/ship.js';
+import { LANGUAGES, language, locale, setLanguage, translatePage } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, ...kids) => { const e = document.createElement(tag); if (text != null) e.textContent = text; e.append(...kids); return e; };
 const call = async (name, ...args) => { const r = await window.globe.call(name, ...args); if (r.error) throw r.error; return r.ok; };
-const num = new Intl.NumberFormat();
-const day = (s, year) => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) });
+const num = { format: (n) => new Intl.NumberFormat(locale()).format(n) };
+const day = (s, year) => new Date(s).toLocaleDateString(locale(), { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) });
 
 let homes = {}; // where the bed, the own plot and the nation are
 let S, page = null, seen = new Map(), running = false, visit = 0, scene = null;
@@ -207,11 +208,11 @@ async function loadNews() {
   try { posts = (await call('news')).posts; } catch (x) { if (page === 'news') $('posts').replaceChildren(el('p', x.message)); return; }
   $('latest').replaceChildren(...posts.slice(0, 2).map((p) => {
     const b = el('button', null, el('span', day(`${p.date}T12:00`)), el('b', p.title));
-    b.onclick = () => { go('news'); document.getElementById(`n-${p.id}`)?.scrollIntoView(); };
+    b.translate = false; b.onclick = () => { go('news'); document.getElementById(`n-${p.id}`)?.scrollIntoView(); };
     return b;
   }));
   $('posts').replaceChildren(...(posts.length ? posts.map((p) => {
-    const a = el('article', null, el('time', day(`${p.date}T12:00`, true)), el('h2', p.title), ...rich(p.body)); a.id = `n-${p.id}`; return a;
+    const a = el('article', null, el('time', day(`${p.date}T12:00`, true)), el('h2', p.title), ...rich(p.body)); a.id = `n-${p.id}`; a.translate = false; return a;
   }) : [el('p', 'No news yet.')]));
 }
 
@@ -318,14 +319,26 @@ async function loadProfile() {
     const on = (p) => (p && body(p.world) ? `On ${body(p.world).name}` : null);
     const m = await call('me'), h = Math.floor(m.playtime_s / 3600), min = Math.floor(m.playtime_s / 60) % 60;
     const facts = [['Joined', day(m.created_at * 1000, true)], ['Time played', m.playtime_s ? (h ? `${h} h ${min} min` : `${min} min`) : 'Not played yet'],
-      ['Last seen on', m.world_name], ['Nation', m.nation || null], ['Home', on(m.homes?.bed)], ['Own plot', on(m.homes?.plot)], ['Credits', m.credits == null ? null : num.format(m.credits)],
+      ['Last seen on', m.world_name], ['Nation', m.nation || null], ['Home|bed', on(m.homes?.bed)], ['Own plot', on(m.homes?.plot)], ['Credits', m.credits == null ? null : num.format(m.credits)],
       ['Areas uncovered', num.format(m.cells)], ['Places found', num.format(m.places)], ['Role', m.role === 'admin' ? 'Admin' : null]];
-    $('p-facts').replaceChildren(...facts.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
+    $('p-facts').replaceChildren(...facts.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', k), Object.assign(el('dd', v), { translate: k !== 'Nation' })]));
   } catch (x) { $('p-error').textContent = x.message; }
+}
+
+// ---- language ----
+function showLanguage() {
+  $('lang').replaceChildren(...Object.entries(LANGUAGES).map(([id, name]) => Object.assign(el('option', name), { value: id, selected: id === language() })));
 }
 
 // ---- start ----
 S = (await window.globe.call('start')).ok;
+setLanguage(S.language); showLanguage();
+const translateAgain = translatePage(document);
+$('lang').onchange = async () => {
+  await call('setLanguage', $('lang').value).catch(() => {});
+  setLanguage($('lang').value); translateAgain();
+  if (page === 'home') { loadServer(); loadNews(); loadMap(); } // numbers and dates
+};
 running = S.running;
 try {
   scene = new Scene($('space'), $('tags'), {

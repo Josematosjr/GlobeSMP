@@ -64,7 +64,7 @@ func msg(kind: String, d: Variant) -> bool:
 	return true
 
 func alert(d: Dictionary) -> void:
-	if c.part("games").view and AlertQueue.asks(d) and not d.has("keep") and not _in_game(d): return # nobody can go there in the middle of a game
+	if c.part("games").view and AlertQueue.asks(d) and not AlertQueue.urgent(d) and not d.has("keep") and not _in_game(d): return # nobody can go there in the middle of a game
 	if queue.on.get("id", "") == d.id: _hide()
 	queue.add(d, c.now)
 
@@ -72,15 +72,15 @@ func drop(id: String) -> void:
 	queue.drop(id)
 	if shown == id: _hide()
 
-## A game begins: questions that can't be answered from in there are over. Requests wait until it has ended.
+## A game begins: questions that can't be answered from in there are over, and so is passing news. What keeps waits.
 func game_starts() -> void:
-	for d in queue.waiting + [queue.on]: if d and not d.has("keep"): drop(d.id)
+	for d in queue.waiting + [queue.on]: if d and not d.has("keep") and not AlertQueue.urgent(d): drop(d.id)
 
 func _in_game(d: Dictionary) -> bool: return str(d.id).begins_with("game:")
-## A card comes only when it can be seen, so nobody loses time to answer behind a menu.
+## A card comes only when it can be seen, so nobody loses time to answer behind a menu, and in a group game only when it is urgent.
 func _may(d: Dictionary) -> bool:
 	if not c.ui.hud.visible or c.ui.name_ not in ["", "chat"]: return false
-	return c.part("games").view == null or not AlertQueue.asks(d) or _in_game(d)
+	return c.part("games").view == null or _in_game(d) or AlertQueue.urgent(d)
 
 func track(id: String, d: Dictionary) -> void:
 	if d.is_empty():
@@ -144,7 +144,7 @@ func step(dt: float) -> void:
 		behind.reset_size()
 		behind.position = Vector2(24, c.ui.root.size.y - behind.size.y - 24)
 	list.position.y = c.ui.tut_card.position.y + (c.ui.tut_card.size.y + 10 if c.ui.tut_card.visible and c.ui.tut != null else 0.0)
-	list.visible = not (c.part("games").view and c.part("games").view.alone())
+	list.visible = c.part("games").view == null
 	shift.step(dt)
 	for id in tracks: _row(id, tracks[id])
 

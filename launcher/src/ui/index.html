@@ -10,7 +10,7 @@
 <body>
 <canvas id="space" aria-hidden="true"></canvas>
 <div id="shade" aria-hidden="true"></div>
-<div id="tags" aria-hidden="true"></div>
+<div id="tags" translate="no" aria-hidden="true"></div>
 
 <button id="give" class="plain" title="Help with the cost of running Globe" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17 2.6 9.6a4.4 4.4 0 0 1 6.2-6.2L10 4.6l1.2-1.2a4.4 4.4 0 0 1 6.2 6.2z"/></svg>Donate</button>
 
@@ -40,7 +40,7 @@
       <button data-page="map">Map</button>
       <button data-page="news">News</button>
     </nav>
-    <button data-page="profile" id="who"></button>
+    <button data-page="profile" id="who" translate="no"></button>
     <button data-page="settings">Settings</button>
   </header>
   <p id="banner" hidden><span></span> <button class="link" id="banner-go">Restart to update</button></p>
@@ -82,7 +82,7 @@
   <main id="page-news" class="sheet" hidden><h1 tabindex="-1">News</h1><div id="posts"></div></main>
 
   <main id="page-profile" class="sheet" hidden>
-    <h1 id="p-name" tabindex="-1"></h1>
+    <h1 id="p-name" translate="no" tabindex="-1"></h1>
     <dl id="p-facts"></dl>
     <div class="row">
       <button class="plain" id="sign-out">Sign out</button>
@@ -95,6 +95,11 @@
 
 <main id="page-settings" class="sheet" hidden>
   <h1 tabindex="-1">Settings</h1>
+  <section>
+    <h2 id="lang-title">Language</h2>
+    <p>Of the launcher and the game. You can choose another one in the game.</p>
+    <div class="row"><select id="lang" aria-labelledby="lang-title" translate="no"></select></div>
+  </section>
   <section>
     <h2>Game files</h2>
     <p id="s-game"></p>
@@ -112,9 +117,9 @@
   <h2 id="split-title">Split screen</h2>
   <p>Two people on one screen, each with their own account. When the game opens, each of you presses a button on your own controller. One of you can use the keyboard and mouse instead.</p>
   <div id="halves">
-    <section aria-label="Player 1"><h3>Player 1</h3><p id="d-one"></p><p class="help">Left half</p></section>
+    <section aria-label="Player 1"><h3>Player 1</h3><p id="d-one" translate="no"></p><p class="help">Left half</p></section>
     <section aria-label="Player 2"><h3>Player 2</h3>
-      <div id="d-in" hidden><p id="d-two"></p><p class="help">Right half</p><button type="button" class="link" id="d-change">Use another account</button></div>
+      <div id="d-in" hidden><p id="d-two" translate="no"></p><p class="help">Right half</p><button type="button" class="link" id="d-change">Use another account</button></div>
       <form id="d-form" novalidate>
         <label>Username<input id="d-user" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="16"></label>
         <label><span id="d-lpass">Password</span><input id="d-pass" type="password" autocomplete="off" maxlength="256"></label>
@@ -133,7 +138,7 @@
 <dialog id="code-dialog">
   <h2>Save your recovery code</h2>
   <p>If you forget your password, this code is the only way back into your account. It is shown once.</p>
-  <output id="code"></output>
+  <output id="code" translate="no"></output>
   <div class="row">
     <button class="plain" id="copy-code">Copy code</button>
     <button class="go" id="code-done">I saved it</button>

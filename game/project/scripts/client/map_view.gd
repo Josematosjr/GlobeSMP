@@ -668,8 +668,8 @@ static func _arrow(at: Vector2, yaw: float, s: float) -> PackedVector2Array:
 	return out
 
 func _text(f: Font, at: Vector2, t: String, px: int, col: Color) -> void:
-	marks.draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.01, 0.02, 0.05, 0.75))
-	marks.draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	marks.draw_string_outline(f, at, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.01, 0.02, 0.05, 0.75))
+	marks.draw_string(f, at, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 func _draw_marks() -> void:
 	on_screen = []
@@ -696,7 +696,7 @@ func _draw_marks() -> void:
 	for q in list: # a name only where there is room for it
 		var at: Vector2 = q[0]
 		var m: Dictionary = q[1]
-		var w := f.get_string_size(m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var w := f.get_string_size(Words.say(m.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		var box := Rect2(at + Vector2(17 if m.has("sign") else 12, -8), Vector2(w + 4, 16))
 		if taken.any(func(t): return t.intersects(box)): continue
 		taken.append(box)
@@ -816,9 +816,9 @@ func _draw_worlds() -> void:
 		if hunted: names.append(["Last seen: " + ", ".join(hunted.slice(0, 3)), c.HUNTED])
 		var y: float = d.at.y + d.r + 20
 		for q in names:
-			var w := f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			worlds.draw_string_outline(f, Vector2(d.at.x - w / 2, y), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.7))
-			worlds.draw_string(f, Vector2(d.at.x - w / 2, y), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, q[1])
+			var w := f.get_string_size(Words.say(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			worlds.draw_string_outline(f, Vector2(d.at.x - w / 2, y), Words.say(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, 0.7))
+			worlds.draw_string(f, Vector2(d.at.x - w / 2, y), Words.say(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, q[1])
 			y += 16
 
 func _disc_at(at: Vector2) -> String:

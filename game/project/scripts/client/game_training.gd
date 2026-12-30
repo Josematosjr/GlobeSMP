@@ -131,9 +131,9 @@ func says(_t: Dictionary, _i: Dictionary) -> String: return " "
 
 # ------------------------------------------------------------------ over the picture
 func _text(t: String, x: float, y: float, px: int, col: Color, font: Font = Kit.bold()) -> void:
-	var wide := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	bar.draw_string_outline(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
-	bar.draw_string(font, Vector2(x - wide / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	var wide := font.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	bar.draw_string_outline(font, Vector2(x - wide / 2, y), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.01, 0.02, 0.8 * col.a))
+	bar.draw_string(font, Vector2(x - wide / 2, y), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 func _medal(at: Vector2, r: float, n: int, a := 1.0) -> void: ## a round of metal on a ribbon
 	var col := Color(Color(Training.METAL[n]), a)
@@ -158,7 +158,7 @@ func _paint() -> void:
 		return
 	var l := lane()
 	if w.state == Training.READY:
-		var wide := maxf(560.0, Kit.bold().get_string_size(di.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 60.0)
+		var wide := maxf(560.0, Kit.bold().get_string_size(Words.say(di.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 60.0)
 		bar.draw_rect(Rect2(s.x / 2 - wide / 2, s.y * 0.24 - 54, wide, 168), Color(Kit.BG, 0.8))
 		_text(di.style, s.x / 2, s.y * 0.24 - 24, 17, Kit.DIM)
 		_text(di.name.to_upper(), s.x / 2, s.y * 0.24 + 18, 40, GOLD, Kit.wide())
@@ -203,7 +203,7 @@ func _others() -> void: ## with several, how everybody stands
 	for i in list:
 		bar.draw_rect(Rect2(16, y, 210, 34), Color(Kit.BG, 0.72))
 		bar.draw_texture_rect(GameView.face(c, seat(i)), Rect2(20, y + 3, 28, 28), false)
-		bar.draw_string(Kit.bold(), Vector2(56, y + 22), str(seat(i).get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 100, 15, GOLD if i == my_seat() else Kit.TEXT)
+		bar.draw_string(Kit.bold(), Vector2(56, y + 22), Words.say(str(seat(i).get("name", ""))), HORIZONTAL_ALIGNMENT_LEFT, 100, 15, GOLD if i == my_seat() else Kit.TEXT)
 		bar.draw_string(Kit.bold(), Vector2(150, y + 22), str(sum.call(i)), HORIZONTAL_ALIGNMENT_RIGHT, 66, 16, Color.WHITE)
 		y += 38
 

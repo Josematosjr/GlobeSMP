@@ -80,7 +80,7 @@ func _ended(d: Dictionary) -> void:
 	if d.pay > 0: got.append(Kit.money(d.pay))
 	for i in d.items: got.append("%d x %s" % [d.items[i], Data.item_name(i)])
 	for r in d.rep: got.append("%s +%d" % [Repute.paths[r].name, d.rep[r]])
-	c.part("news").alert({"id": "done:" + d.id, "title": d.title, "text": str(d.text) + ("\n" if d.text else "") + ", ".join(got) + ("\nYou have earned a lot from jobs today, so they pay less until tomorrow." if d.less else ""), "icon": "check", "color": "#8fd66a", "seconds": 8.0})
+	c.part("news").alert({"id": "done:" + d.id, "title": d.title, "text": str(d.text) + ("\n" if d.text else "") + ", ".join(got) + ("\nYou have earned a lot from jobs today, so they pay less until tomorrow." if d.less else ""), "icon": "check", "color": "#8fd66a", "seconds": 8.0, "keep": 1800})
 
 # ------------------------------------------------------------------ the line on the screen
 func have(q: Dictionary, e: Dictionary, i: int) -> int:

@@ -70,7 +70,7 @@ func _fit(t: String, w: float, px: int) -> PackedStringArray: ## broken into lin
 	var l := ""
 	for x in t.split(" "):
 		var n := (l + " " + x).strip_edges()
-		if Kit.bold().get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * unit())).x > w and l != "":
+		if Kit.bold().get_string_size(Words.say(n), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * unit())).x > w and l != "":
 			out.append(l)
 			l = x
 		else: l = n

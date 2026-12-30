@@ -38,6 +38,7 @@ func who(k: Dictionary) -> void:
 		a.background = true
 		add_child(a)
 		var t := Label3D.new()
+		Kit.as_is(t)
 		t.render_priority = 30 # above clouds and glass
 		t.outline_render_priority = 29
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED

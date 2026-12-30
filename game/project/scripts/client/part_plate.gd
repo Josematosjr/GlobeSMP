@@ -82,7 +82,7 @@ func face(k: Dictionary) -> Control:
 	look.content_margin_top = 5
 	look.content_margin_bottom = 6
 	box.add_theme_stylebox_override("panel", look)
-	var name_ := Kit.label(k.name, 26, c.FRIEND if _friend(k) else Color.WHITE)
+	var name_: Label = Kit.as_is(Kit.label(k.name, 26, c.FRIEND if _friend(k) else Color.WHITE))
 	name_.add_theme_font_override("font", Kit.bold())
 	var words := Kit.col([name_], -4)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER

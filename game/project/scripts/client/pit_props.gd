@@ -92,12 +92,12 @@ func _text(on: Node3D, t: String, at: Transform3D, high: float, col: Color) -> L
 func write(a: String, b: String, d: String) -> void:
 	for side in lines: for q in [[0, a], [1, b], [2, d]]: if side[q[0]].text != q[1]:
 		side[q[0]].text = q[1]
-		var wide: float = Kit.wide().get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * side[q[0]].pixel_size
+		var wide: float = Kit.wide().get_string_size(Words.say(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * side[q[0]].pixel_size
 		side[q[0]].scale = Vector3.ONE * minf(1.0, 4.1 / maxf(wide, 0.1))
 
 ## Letters of light in a frame of tubes, on a dark plate.
 func _sign(t: String, at: Vector3, turn: float, high: float, col: Color) -> void:
-	var wide := Kit.wide().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * high / 64.0 + high * 0.9
+	var wide := Kit.wide().get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * high / 64.0 + high * 0.9
 	var tall := high * 1.65
 	var tube := maxf(0.06, high * 0.06)
 	var n := _still([[StowawayProps.mat(Color("#17121F")), [[Vector3(0, 0, -0.1), Vector3(wide + 0.3, tall + 0.3, 0.16)]]],

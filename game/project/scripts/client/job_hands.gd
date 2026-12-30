@@ -166,9 +166,9 @@ func _draw_scan() -> void:
 	var col := Color(Jobs.of("survey").color)
 	scan.draw_style_box(Kit.box(Color(c.ui.ground, 0.78), 6, 0, c.ui.edge), Rect2(0, 0, 300, 62))
 	var f := Kit.bold()
-	scan.draw_string(f, Vector2(14, 21), "Scanner", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Kit.TEXT)
+	scan.draw_string(f, Vector2(14, 21), Words.say("Scanner"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Kit.TEXT)
 	var t := "Turn and look around" if ahead < 0.55 else ("Right here" if level > 0.86 else ("Close, keep going" if level > 0.6 else "This way"))
-	scan.draw_string(f, Vector2(110, 21), t, HORIZONTAL_ALIGNMENT_RIGHT, 176, 13, col if ahead >= 0.55 else Kit.DIM)
+	scan.draw_string(f, Vector2(110, 21), Words.say(t), HORIZONTAL_ALIGNMENT_RIGHT, 176, 13, col if ahead >= 0.55 else Kit.DIM)
 	for i in 16:
 		var on := level * 16.0 > i
 		var r := Rect2(14 + i * 17.0, 50 - (6 + i * 1.1), 13, 6 + i * 1.1)

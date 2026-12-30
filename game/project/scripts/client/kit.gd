@@ -106,6 +106,28 @@ static func label(t: String, size := 16, c := TEXT, wrap := false) -> Label:
 	l.add_theme_color_override("font_color", c)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
+## Smaller letters for lines that are cut off at the right end of this box.
+static func _snug(box: Control) -> void:
+	if not is_instance_valid(box) or not box.is_inside_tree() or box.size.x < 20: return
+	for l: Label in box.find_children("*", "Label", true, false):
+		if l.autowrap_mode != TextServer.AUTOWRAP_OFF or l.clip_text: continue
+		var left := l.global_position.x - box.global_position.x
+		if left + l.get_minimum_size().x > box.size.x: left = minf(left, 5.0) if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else left
+		snug(l, box.size.x - maxf(left, 3.0) - 3.0)
+## Smaller letters until the line fits.
+static func snug(l: Label, wide_: float, least := 9) -> void:
+	var px := l.get_theme_font_size("font_size")
+	var f := l.get_theme_font("font")
+	while px > least and f.get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide_: px -= 1
+	if px != l.get_theme_font_size("font_size"): l.add_theme_font_size_override("font_size", px)
+## The size of letters at which a drawn text fits into `wide_`, px when it already does.
+static func fits(t: String, px: int, wide_: float, font: Font = bold()) -> int:
+	var w := font.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return px if w <= wide_ else maxi(9, floori(px * wide_ / w))
+## Never translated: names and words of players.
+static func as_is(l: Node) -> Node:
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return l
 static func outlined(l: Label) -> Label:
 	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
@@ -170,6 +192,7 @@ static func pick(inner: Control, on: bool, f: Callable, pad := 8, color := ACCEN
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.clip_contents = true
+	if Words.code != "en": b.resized.connect(func(): _snug.call_deferred(b)) # other languages need more room
 	mark(b, on, color)
 	b.pressed.connect(f)
 	if inner:

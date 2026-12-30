@@ -9,6 +9,7 @@ const HELD := Vector3(0.02, -0.265, -0.62) ## the middle of the own cards, from 
 var now := {} ## how the table stands: counts, top, world, turn, hand...
 var board: OrbitBoard
 var pick := 0
+var turned := false ## it was one's own turn a moment ago
 var asks := -1 ## a card that waits for the choice of a world
 var world_ := 0 ## and the one that is chosen
 var rise := {} ## name of an own card -> how far it is up
@@ -18,13 +19,19 @@ var signs: Array = [] ## what the last move did, one after the other in the midd
 var word := ""
 var word_t := 0.0
 var hint: KeyText
+var guide: OrbitGuide ## what to do now
 var arm: MeshInstance3D
 var lean := Vector3.ZERO ## yaw, pitch and side: how far the view has gone along by itself
 var focus := 0.0
 var t := 0.0
 var seated := false
+var done_ := false ## has the end of this game been counted?
 
 func setup() -> void:
+	if guide == null:
+		guide = OrbitGuide.new()
+		add_child(guide)
+		guide.setup(self)
 	if hint == null:
 		hint = Kit.keys("", 15, Kit.TEXT)
 		hint.align = HORIZONTAL_ALIGNMENT_CENTER
@@ -43,6 +50,8 @@ func chair() -> int:
 
 func news(k: String, x: Dictionary) -> void: if k == "now": _take(x)
 func changed() -> void:
+	if int(round_.phase) == Games.RESULTS and not done_: OrbitGuide.games += 1
+	done_ = int(round_.phase) == Games.RESULTS
 	if int(round_.phase) == Games.LOBBY:
 		now = {}
 		d = {"id": round_.id}
@@ -96,7 +105,12 @@ func _take(x: Dictionary) -> void:
 	asks = -1
 	var h := hand()
 	pick = clampi(pick, 0, maxi(0, h.size() - 1))
-	if mine() and h and not fits(h[pick]): for i in h.size(): if fits(h[i]): # the choice starts on a card that can be played
+	_aim()
+
+## The choice starts on a card that can be played.
+func _aim() -> void:
+	var h := hand()
+	if mine() and h and not fits(h[mini(pick, h.size() - 1)]): for i in h.size(): if fits(h[i]):
 		pick = i
 		break
 
@@ -142,7 +156,7 @@ func key(k: Key) -> bool:
 	if int(round_.phase) == Games.LOBBY:
 		var host: bool = round_.host == c.my_id
 		match k:
-			KEY_SPACE, KEY_ENTER: Net.act("game", ["start" if host else "ready"])
+			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER: Net.act("game", ["start" if host else "ready"])
 			KEY_F: if host: Net.act("game", ["bot"])
 			KEY_1, KEY_2, KEY_3, KEY_4: Net.act("game", ["emote", k - KEY_1])
 			_: return k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_G, KEY_H, KEY_P, KEY_R, KEY_Q]
@@ -165,15 +179,22 @@ func key(k: Key) -> bool:
 		_: return k in [KEY_W, KEY_S, KEY_G, KEY_H, KEY_P, KEY_Q]
 	return true
 
+## To the next card. When it is one's turn only those that fit are worth a stop.
 func _move(by: int) -> void:
-	pick = posmod(pick + by, maxi(1, hand().size()))
+	var h := hand()
+	var any := h.any(fits)
+	for i in maxi(1, h.size()):
+		pick = posmod(pick + by, maxi(1, h.size()))
+		if not any or fits(h[pick]): break
 	c.sfx.play("click", -20, 1.4)
 
 ## The mouse plays the chosen card, its wheel chooses.
 func _input(e: InputEvent) -> void:
 	if not e is InputEventMouseButton or not e.pressed or chair() < 0 or not c.playing(): return
 	match e.button_index:
-		MOUSE_BUTTON_LEFT: if playing(): click()
+		MOUSE_BUTTON_LEFT:
+			if playing(): click()
+			elif int(round_.phase) == Games.LOBBY and (round_.host == c.my_id or not seat(my_seat()).get("ready", true)): key(KEY_SPACE)
 		MOUSE_BUTTON_WHEEL_UP: key(KEY_A)
 		MOUSE_BUTTON_WHEEL_DOWN: key(KEY_D)
 	get_viewport().set_input_as_handled()
@@ -182,6 +203,7 @@ func click() -> void:
 	var h := hand()
 	if asks >= 0: return _play(asks, world_)
 	if not mine() or pick >= h.size(): return
+	if not h.any(fits): return do("draw") # the only thing one can do
 	if not fits(h[pick]):
 		c.sfx.play("stone", -14, 1.4)
 		_say("That card doesn't fit")
@@ -209,15 +231,10 @@ func _hint() -> String:
 		Games.LOBBY:
 			var host: bool = round_.host == c.my_id
 			var me := seat(my_seat())
-			return ("[key:Space] Start" + ("   [key:F] Ask one of the crew to play" if round_.seats.size() < int(round_.get("most", 6)) else "") if host else "[key:Space] %s" % ("Not ready" if me.ready else "Ready")) + "   [key:B] Rules and bets   [key:X] Get up" + talk
+			return (("[key:F] Ask one of the crew to play" if round_.seats.size() < int(round_.get("most", 6)) else "") if host else "[key:Space] Not ready after all" if me.ready else "") + "   [key:B] Rules and bets   [key:X] Get up" + talk
 		Games.PLAY:
 			if now.is_empty(): return ""
-			if asks >= 0: return "[key:A] [key:D] Choose the next world   [key:Space] Take it"
-			var x := ""
-			if mine(): x = "[key:A] [key:D] Choose   [key:Space] Play   [key:F] %s" % ("Draw %d" % now.due if now.due > 0 else ("Pass" if int(now.get("drew", -1)) >= 0 else "Draw"))
-			if hand().size() <= 2 and now.me not in now.safe and now.last.is_empty(): x += "   [key:C] Last Light"
-			if now.bare >= 0 and now.bare != now.me: x += "   [key:R] Catch %s" % who(now.bare)
-			return x if x else "[key:X] Get up" + talk
+			return "" if mine() else "[key:X] Get up" + talk
 		Games.RESULTS: return "Stay for the next game   [key:X] Get up"
 	return ""
 
@@ -235,12 +252,32 @@ func step(dt: float) -> void:
 		x.wait -= dt
 		if x.wait <= 0.0: x.t += dt
 	signs = signs.filter(func(x): return x.t < SHOWN)
+	if mine() != turned: # the first turn can come before the word that the game is on
+		turned = mine()
+		_aim()
 	board = part.boards.get(round_.get("id", ""))
 	if board and chair() >= 0 and c.view.body == int(board.d.at.b): _seat(dt)
 	else: _up()
 	var x := _hint() if c.playing() else ""
 	if hint.text != x: hint.text = x
+	_guide(dt)
 	queue_redraw()
+
+func _guide(dt: float) -> void:
+	guide.visible = c.playing() and chair() >= 0
+	guide.step(dt)
+	match int(round_.phase):
+		Games.LOBBY: guide.gather()
+		Games.PLAY:
+			if now.is_empty() or not now.last.is_empty() or not now.has("hand"): return guide.hide_()
+			if asks >= 0: return guide.choose(world_)
+			var h := hand()
+			var about := ""
+			if mine() and pick < h.size() and fits(h[pick]) and Orbit.kind(h[pick]) >= 10: about = _about(h[pick])
+			guide.advise(OrbitGuide.now_do(now, h, h.map(fits), mine(), who), about)
+		_: guide.hide_()
+
+func _about(card: int) -> String: return "%s: %s" % [Orbit.title(card), Orbit.DOES[Orbit.kind(card)]]
 
 func _seat(dt: float) -> void:
 	var p: Player = c.player
@@ -295,7 +332,7 @@ func _cards(eye: Variant, dt: float) -> void:
 		var x: float = k - (h.size() - 1) / 2.0
 		x = x if is_new else lerpf(slot.get(name_, x), x, soft) # the others close the gap
 		slot[name_] = x
-		var up: float = lerpf(rise.get(name_, 0.0), 1.0 if k == pick else 0.0, soft)
+		var up: float = lerpf(rise.get(name_, 0.0), 1.0 if k == pick else (0.3 if fits(h[k]) else 0.0), soft) # what can be played stands out of the hand
 		rise[name_] = up
 		var can := fits(h[k])
 		var how := {"stick": true, "lit": 0.42}
@@ -305,7 +342,7 @@ func _cards(eye: Variant, dt: float) -> void:
 		if eye == null: board.deck.put(name_, h[k], board.in_hand(i, k, h.size()), how)
 		else:
 			var at: Transform3D = eye * Transform3D(Basis(Vector3.BACK, -x * 0.05) * Basis(Vector3.RIGHT, 0.12), HELD + Vector3(x * gap, -absf(x) * absf(x) * 0.0028 + up * 0.055, k * 0.0015 + up * 0.03))
-			board.deck.put(name_, h[k], toward * at, how.merged({"glow": 0.9 * up if can else 0.0, "dim": 0.0 if can or not mine() else 0.45, "lit": 0.55}, true))
+			board.deck.put(name_, h[k], toward * at, how.merged({"glow": 0.9 * up if can and k == pick else 0.0, "dim": 0.0 if can or not mine() else 0.45, "lit": 0.55}, true))
 			if k == pick: board.set_meta("own", toward * at)
 	for name_ in board.deck.cards.keys(): if name_.begins_with("own") and not there.has(name_):
 		board.deck.drop(name_)
@@ -327,9 +364,9 @@ func done() -> void: _up()
 # ------------------------------------------------------------------ few words
 func _middle(x: String, y: float, px: int, col: Color, w := 0.0) -> void:
 	var f := Kit.bold()
-	var at := Vector2(size.x / 2 + w - f.get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, y)
-	draw_string_outline(f, at, x, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85 * col.a))
-	draw_string(f, at, x, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	var at := Vector2(size.x / 2 + w - f.get_string_size(Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, y)
+	draw_string_outline(f, at, Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85 * col.a))
+	draw_string(f, at, Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 func _draw() -> void:
 	if not c.playing() or chair() < 0: return
@@ -337,10 +374,10 @@ func _draw() -> void:
 		var w: float = hint.rows.map(func(r): return r[2]).max() + 28.0
 		draw_rect(Rect2(size.x / 2 - w / 2, size.y - 34, w, 34), Color(0.03, 0.05, 0.12, 0.72))
 	match int(round_.phase):
-		Games.LOBBY:
-			_middle("Orbit", 74, 30, Color("#B79CFF"))
-			_middle("%d at the table%s" % [round_.seats.size(), ". Bet: %s each" % Kit.money(int(round_.stake)) if int(round_.stake) > 0 else ""], 100, 15, Kit.TEXT)
-		Games.COUNT: _middle(str(maxi(1, ceili(left(round_.until)))), 120, 64, Kit.TEXT)
+		Games.LOBBY: _middle("Orbit", 74, 30, Color("#B79CFF"))
+		Games.COUNT:
+			_middle("Be the first without cards", 160, 20, Kit.TEXT)
+			_middle(str(maxi(1, ceili(left(round_.until)))), 120, 64, Kit.TEXT)
 		Games.PLAY: if not now.is_empty(): _state()
 		Games.RESULTS: _end()
 
@@ -354,14 +391,7 @@ func _state() -> void:
 	if word_t > 0: _middle(word, 196, 18, Color(1, 1, 1, minf(1.0, word_t)))
 	_signs()
 	var h := hand()
-	if asks >= 0:
-		for w in 4:
-			var at := Vector2(size.x / 2 + (w - 1.5) * 120, size.y * 0.52)
-			OrbitCard.planet(self, w, at, 40.0 if w == world_ else 30.0)
-			draw_set_transform(Vector2.ZERO)
-			if w == world_: draw_arc(at, 50, 0, TAU, 48, Kit.GLOW, 3, true)
-			_middle(Orbit.WORLDS[w], at.y + 74, 16, OrbitCard.COLORS[w].lightened(0.35), (w - 1.5) * 120)
-	elif pick < h.size() and Orbit.kind(h[pick]) >= 10: _middle("%s: %s" % [Orbit.title(h[pick]), Orbit.DOES[Orbit.kind(h[pick])]], 218, 14, Kit.DIM)
+	if asks < 0 and not mine() and pick < h.size() and Orbit.kind(h[pick]) >= 10: _middle(_about(h[pick]), 218, 14, Kit.DIM)
 
 const SEAT := 58.0 ## how wide one place in the row is
 const TURN := 25.0 ## seconds for one turn, as in round_orbit.gd
@@ -407,7 +437,7 @@ func _turn_sign() -> void:
 	var x: String = "Your turn" if own else "%s's turn" % who(now.turn)
 	if own and left_ < 15.0: x += "   %d" % ceili(left_)
 	var px := 24 if own else 17
-	var w := Kit.bold().get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 44.0
+	var w := Kit.bold().get_string_size(Words.say(x), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 44.0
 	if own:
 		var beat := 0.5 + 0.5 * sin(t * (9.0 if hurry else 4.0))
 		var col := Kit.WARM if hurry else Kit.GLOW
@@ -419,11 +449,11 @@ func _turn_sign() -> void:
 func _world() -> void:
 	var w := int(now.world)
 	var f := Kit.bold()
-	var name_: String = Orbit.WORLDS[w]
+	var name_ := Orbit.called(w)
 	var next := _next()
 	var then := "then %s" % ("you" if next == now.me else who(next)) if next >= 0 else ""
-	var a := f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	var b := f.get_string_size(then, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if then else 0.0
+	var a := f.get_string_size(Words.say(name_), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var b := f.get_string_size(Words.say(then), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if then else 0.0
 	var x := -(a + 34.0 + (b + 20.0 if then else 0.0)) / 2.0
 	OrbitCard.planet(self, w, Vector2(size.x / 2 + x + 12, 165), 10.0)
 	_middle(name_, 172, 18, OrbitCard.COLORS[w].lightened(0.35), x + 32 + a / 2)

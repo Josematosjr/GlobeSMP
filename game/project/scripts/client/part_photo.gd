@@ -191,12 +191,12 @@ func _draw_finder() -> void:
 		finder.draw_rect(Rect2(q[0], Vector2(46 * q[1], 4 * q[2])).abs(), line)
 		finder.draw_rect(Rect2(q[0], Vector2(4 * q[1], 46 * q[2])).abs(), line)
 	var f := Kit.bold()
-	finder.draw_string(f, r.position + Vector2(22, 38), "x%d" % int(Photos.ZOOM[zoom]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, line)
+	finder.draw_string(f, r.position + Vector2(22, 38), Words.say("x%d" % int(Photos.ZOOM[zoom])), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, line)
 	if not aim.is_empty():
-		var w := f.get_string_size(aim.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		var w := f.get_string_size(Words.say(aim.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		var at := Vector2(s.x / 2 - w / 2 - 34, r.end.y - 30)
 		finder.draw_style_box(Kit.box(Color(0.07, 0.09, 0.17, 0.7), 4), Rect2(at + Vector2(-14, -25), Vector2(w + 96, 38)))
-		finder.draw_string(f, at, aim.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, line if guide.has(aim.id) else Color("#ffd36b"))
+		finder.draw_string(f, at, Words.say(aim.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, line if guide.has(aim.id) else Color("#ffd36b"))
 		draw_stars(finder, at + Vector2(w + 20, -7), aim.stars, 8)
 	if flash > 0: finder.draw_rect(Rect2(Vector2.ZERO, s), Color(1, 1, 1, flash * 0.8))
 

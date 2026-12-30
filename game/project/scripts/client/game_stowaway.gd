@@ -690,12 +690,12 @@ func finished(what: String, n: int) -> void: ## a small job is done
 	_close()
 
 # ------------------------------------------------------------------ over the HUD
-func _write(p: Vector2, s: String, px: int, col: Color, font: Font = null) -> void: bar.draw_string(font if font else Kit.bold(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
-func _wide(s: String, px: int) -> float: return Kit.bold().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+func _write(p: Vector2, s: String, px: int, col: Color, font: Font = null) -> void: bar.draw_string(font if font else Kit.bold(), p, Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+func _wide(s: String, px: int) -> float: return Kit.bold().get_string_size(Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 func _middle(s: String, y: float, px: int, col: Color) -> void:
 	var p := Vector2((bar.size.x - _wide(s, px)) / 2, y)
-	bar.draw_string_outline(Kit.bold(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85 * col.a))
-	bar.draw_string(Kit.bold(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	bar.draw_string_outline(Kit.bold(), p, Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, Color(0.01, 0.02, 0.06, 0.85 * col.a))
+	bar.draw_string(Kit.bold(), p, Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 static var _panel: StyleBoxFlat
 func _card(r: Rect2) -> void:
 	if _panel == null: _panel = Kit.box(Color(0.039, 0.063, 0.141, 0.84), 8, 0, Kit.LINE)
@@ -774,7 +774,8 @@ func _jobs(s: Vector2) -> void:
 		bar.draw_rect(q, Color("#3FCB7A") if done_ else KIND[x[2]], false, 1.5)
 		if done_: bar.draw_polyline(PackedVector2Array([q.position + Vector2(4, 10), q.position + Vector2(8, 14), q.position + Vector2(15, 5)]), Color.WHITE, 2.5, true)
 		else: StowawayJob.sign_(bar, q.get_center(), x[2], KIND[x[2]])
-		_write(Vector2(q.end.x + 9, y + 9), "%s: %s" % [x[0], x[1]], 13, Kit.DIM if done_ else Kit.TEXT)
+		var what := "%s: %s" % [x[0], x[1]]
+		_write(Vector2(q.end.x + 9, y + 9), what, Kit.fits(what, 13, r.end.x - q.end.x - 18), Kit.DIM if done_ else Kit.TEXT)
 
 func _working(s: Vector2) -> void:
 	if cut:
@@ -866,11 +867,11 @@ func bubble(on: Control, i: int, text: String, a := 1.0, col := Kit.TEXT) -> voi
 	var cam: Camera3D = c.view.cam
 	if cam.is_position_behind(p): return
 	var q: Vector2 = cam.unproject_position(p) * (on.size / cam.get_viewport().get_visible_rect().size)
-	var w := Kit.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var w := Kit.bold().get_string_size(Words.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var r := Rect2(q - Vector2(w / 2 + 10, 30), Vector2(w + 20, 26))
 	if q.x < free.x or q.x > free.y: return
 	r.position.x = clampf(r.position.x, free.x, free.y - r.size.x)
 	on.draw_rect(r, Color(0.04, 0.07, 0.16, 0.88 * a))
 	on.draw_rect(r, Color(Kit.LINE, a), false, 1.5)
 	on.draw_colored_polygon(PackedVector2Array([Vector2(q.x - 6, r.end.y), Vector2(q.x + 6, r.end.y), Vector2(q.x, r.end.y + 7)]), Color(0.04, 0.07, 0.16, 0.88 * a))
-	on.draw_string(Kit.bold(), r.position + Vector2(10, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col, a))
+	on.draw_string(Kit.bold(), r.position + Vector2(10, 18), Words.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col, a))

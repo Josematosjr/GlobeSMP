@@ -102,6 +102,7 @@ func _words() -> void:
 	hint = KeyText.make("Hold [key:Space] to skip", 15, Color(0.92, 0.94, 1.0), 0.0, 4)
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	hint.offset_left = -196
+	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN # longer in other languages
 	hint.offset_top = -58
 	hint.offset_right = -40
 	hint.offset_bottom = -34
@@ -133,8 +134,8 @@ func _draw_logo() -> void:
 			logo.draw_arc(c, r, turn + 0.16, turn + TAU - 0.62, 64, Color(0.62, 0.88, 1.0, la), big * 0.085, true)
 			logo.draw_line(c + Vector2.from_angle(turn + 0.16) * r * 0.55, c + Vector2.from_angle(turn + 0.16) * r * 1.02, Color(0.62, 0.88, 1.0, la), big * 0.085, true)
 		elif ch != " ":
-			var w := f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(big * 1.3))
-			logo.draw_string(f, Vector2(x - w.x / 2, mid.y + big * 0.55), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, int(big * 1.3), Color(0.95, 0.97, 1.0, la))
+			var w := f.get_string_size(Words.say(ch), HORIZONTAL_ALIGNMENT_LEFT, -1, int(big * 1.3))
+			logo.draw_string(f, Vector2(x - w.x / 2, mid.y + big * 0.55), Words.say(ch), HORIZONTAL_ALIGNMENT_LEFT, -1, int(big * 1.3), Color(0.95, 0.97, 1.0, la))
 		x += step
 	var rows := ["ONE UNIVERSE. MULTIPLE WORLDS.", "A NEW BEGINNING."]
 	for i in 2:
@@ -142,11 +143,11 @@ func _draw_logo() -> void:
 		var size := int(s.y * 0.026)
 		var gap := s.y * 0.0035
 		var w := 0.0
-		for ch in rows[i]: w += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+		for ch in rows[i]: w += f.get_string_size(Words.say(ch), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
 		var px := mid.x - w / 2
 		for ch in rows[i]:
-			logo.draw_string(f, Vector2(px, mid.y + big * 2.1 + i * size * 1.75), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.88, 0.92, 1.0, la))
-			px += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+			logo.draw_string(f, Vector2(px, mid.y + big * 2.1 + i * size * 1.75), Words.say(ch), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.88, 0.92, 1.0, la))
+			px += f.get_string_size(Words.say(ch), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
 
 # ------------------------------------------------------------------ running it
 func _make(n: String) -> Node3D:

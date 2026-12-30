@@ -8,7 +8,9 @@ extends ServerPart
 ##   who: somebody who says the text, with their face beside it: {"species", "gender", "seed", "kind"} as in jobs.gd.
 ##   rows [["pin", "Destination", "Maple Court"], ...]: lines with an icon in front, a fourth value is a color.
 ##   first true: before all other cards, only for danger.
+##   urgent true: also shown in the middle of a group game. Danger and requests that keep are anyway, everything else isn't.
 ##   keep 600: a request that can wait. Not answered on the screen, it can be opened again for so many seconds.
+##     On news without answers: something about the player that waits so long for the end of a group game.
 ##   stale 8: news that nobody wants to read later than that. player: the id of somebody, for their face.
 ## One card is on the screen at a time, see client/alert_queue.gd. The seconds begin when the player sees it: the part in
 ## from then hears saw(p, id), for clocks of its own.
@@ -28,7 +30,7 @@ func alert(p: Dictionary, d: Dictionary) -> void:
 	if not a.is_empty(): asked.get_or_add(p.peer, {})[d.id] = {"from": d.get("from", ""), "n": a.size(), "secs": 0.0 if d.has("keep") else sec, "seen": false,
 		"until": Time.get_ticks_msec() + int((float(d.get("keep", AlertQueue.WAIT)) + sec) * 1000) + 1500}
 	var o := {"id": d.id, "title": d.title, "text": d.get("text", ""), "icon": d.get("icon", ""), "color": d.get("color", ""), "seconds": sec, "answers": a, "first": d.get("first", false)}
-	for k in ["who", "rows", "keep", "stale", "player"]: if d.has(k): o[k] = d[k]
+	for k in ["who", "rows", "keep", "stale", "player", "urgent"]: if d.has(k): o[k] = d[k]
 	s.send(p, "alert", o)
 
 func alert_all(d: Dictionary, but := {}) -> void: for p in s.players.values(): if p.ready and p.started and p != but: alert(p, d)

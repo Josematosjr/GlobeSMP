@@ -182,12 +182,12 @@ static func _shown(key: String, when: String) -> bool: return not buttons(key.ge
 
 ## The same for places that can't draw pictures, such as the chat.
 static func plain(t: String) -> String:
-	return _sub(words(t), "\\[(key|pad):([^\\]]+)\\]", func(m: RegExMatch) -> String: return m.get_string(2) if m.get_string(1) == "key" else PadArt.title(m.get_string(2), family))
+	return _sub(words(Words.say(t)), "\\[(key|pad):([^\\]]+)\\]", func(m: RegExMatch) -> String: return m.get_string(2) if m.get_string(1) == "key" else PadArt.title(m.get_string(2), family))
 
 static func _name_of(key: String) -> String:
 	var r := row_of(key)
-	if not r.is_empty(): return r.name
-	for q in me.c.ui.more.values(): if int(q.get("key", 0)) == code(key): return q.tab[1] if q.has("tab") else key
+	if not r.is_empty(): return Words.say(r.name)
+	for q in me.c.ui.more.values(): if int(q.get("key", 0)) == code(key): return Words.say(q.tab[1]) if q.has("tab") else key
 	return key
 
 static func _label_after(t: String, i: int) -> bool: # "[key:P] Pack up" already says what it does

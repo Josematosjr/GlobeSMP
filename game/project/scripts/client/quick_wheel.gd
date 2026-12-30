@@ -102,18 +102,18 @@ func _draw() -> void:
 		var p := m + _place(i) * lerpf(0.75, 1.0, show)
 		var chosen := i == on
 		var t: String = items[i][0]
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 26
+		var w := f.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 26
 		var right := p.x > m.x
 		var r := Rect2(Vector2(p.x if right else p.x - w, p.y - 18), Vector2(w, 36))
 		draw_style_box(Kit.box(Color(0.12, 0.36, 0.78, show) if chosen else Color(Kit.BG, 0.88 * show), 5, 0, Color(Kit.GLOW if chosen else Kit.LINE, show)), r)
-		draw_string(f, r.position + Vector2(13, 23), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Color.WHITE if chosen else Kit.TEXT, show))
+		draw_string(f, r.position + Vector2(13, 23), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Color.WHITE if chosen else Kit.TEXT, show))
 		if chosen: draw_line(m + _place(i).normalized() * 30, m + _place(i).normalized() * 66, Color(Kit.GLOW, show), 4.0, true)
 	draw_circle(m, 5, Color(Kit.GLOW, show), true, -1, true)
 	if fixed:
 		var y := m.y + 92 + ceilf(items.size() / 4.0) * 46.0
 		var x := m.x - 86
 		x += PadArt.draw(self, Vector2(x, y), Controls.swapped("a", "menu"), 24, Controls.family, show) + 6
-		draw_string(f, Vector2(x, y + 18), "Choose", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Kit.TEXT, show))
+		draw_string(f, Vector2(x, y + 18), Words.say("Choose"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Kit.TEXT, show))
 		x += 66
 		x += PadArt.draw(self, Vector2(x, y), Controls.swapped("b", "menu"), 24, Controls.family, show) + 6
-		draw_string(f, Vector2(x, y + 18), "Close", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Kit.TEXT, show))
+		draw_string(f, Vector2(x, y + 18), Words.say("Close"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Kit.TEXT, show))

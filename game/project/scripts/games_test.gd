@@ -12,6 +12,7 @@ static func run(ok: Callable) -> void:
 	shares(ok)
 	orbit(ok)
 	orbit_table(ok)
+	orbit_guide(ok)
 	freighter(ok)
 	stowaway(ok)
 	races(ok)
@@ -126,7 +127,50 @@ static func orbit_table(ok: Callable) -> void:
 	var say := func(ev: Array, now: Dictionary) -> String: return OrbitSigns.words(ev, now, {"world": 0}, func(i): return ["You", "Pim", "Odo"][i], 0)
 	var a: String = say.call([["play", 1, 4 * 16 + Orbit.WORMHOLE]], {"world": 2, "due": 0, "turn": 2})
 	var b: String = say.call([["play", 1, Orbit.GRAVITY], ["draw", 0, 2], ["skip", 0]], {"world": 0, "due": 0, "turn": 2})
-	ok.call("Orbit: the words are right for oneself and for others", a == "Pim plays Wormhole and chooses Ashka" and b == "Pim plays Earth Gravity. You draw 2 and are skipped", "%s | %s" % [a, b])
+	ok.call("Orbit: the words are right for oneself and for others", a == "Pim plays Wormhole and chooses Ashka (red)" and b == "Pim plays Earth Gravity. You draw 2 and are skipped", "%s | %s" % [a, b])
+
+## Somebody who only does what the screen says and knows no rules gets through every game.
+static func orbit_guide(ok: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	var stuck := 0
+	var lost := []
+	var said := {}
+	for game in 80:
+		var o := Orbit.new()
+		o.stack = game % 2 == 0
+		o.deal(3, 0, rng)
+		var won := false
+		for t in 1500:
+			if o.turn != 0:
+				var m := o.think()
+				var e: Array = o.play(m[0], m[1]) if m[0] >= 0 else (o.draw() if o.drew < 0 else o.pass_on())
+				won = e.any(func(x): return x[0] == "win")
+			else:
+				var hand: Array = o.hands[0]
+				var may := hand.map(o.fits)
+				var x := OrbitGuide.now_do({"me": 0, "safe": o.safe, "bare": o.bare, "due": o.due, "drew": o.drew, "top": o.top(), "world": o.world}, hand, may, true, func(i): return "P%d" % i)
+				said[x.key] = true
+				if x.hot.contains("Last Light!") != (hand.size() < 3 and 0 not in o.safe and not (o.bare > 0)): lost.append("Last Light with %d" % hand.size())
+				if not x.key.contains("[key:Space]") or x.why == "": lost.append(str(x))
+				if x.key.contains("Draw") and not x.key.contains("[key:F]") and may.has(true) or x.key.contains("Play") and not may.has(true): lost.append(x.key)
+				var i := may.find(true) # Space
+				var e: Array = o.play(hand[i], 0) if i >= 0 else o.draw()
+				if e.is_empty(): lost.append("nothing happened: " + x.key)
+				won = e.any(func(q): return q[0] == "win")
+			if won: break
+		if not won: stuck += 1
+	ok.call("Orbit: whoever only follows the screen gets through 80 games", stuck == 0 and lost.is_empty() and said.size() > 4, "%d stuck, %s, %d different lines" % [stuck, lost.slice(0, 3), said.size()])
+	var n := {"top": 3 * 16 + 6, "world": 3}
+	ok.call("Orbit: it says what fits in colors", OrbitGuide.fitting(n) == "blue or a 6" and OrbitGuide.fitting({"top": 78, "world": 0}) == "green" and OrbitGuide.fitting({"top": 16 + 10, "world": 1}) == "orange or an Eclipse")
+	var r := {"host": "a", "fill": 4, "called": false, "seats": [{"id": "a", "name": "Ann", "ready": true}, {"id": "b", "name": "Ben", "ready": false}, {"id": "c", "name": "Cleo", "ready": false}]}
+	var host := OrbitGuide.lobby(r, "a")
+	var guest := OrbitGuide.lobby(r, "b")
+	var asked := OrbitGuide.lobby(r.merged({"called": true}, true), "b")
+	var waits := OrbitGuide.lobby(r.merged({"called": true}, true), "a")
+	r.seats[1].ready = true
+	var done := OrbitGuide.lobby(r, "b")
+	ok.call("Orbit: the lobby tells everybody what is missing", host.title == "Ben and Cleo are not ready yet" and guest.key == "[key:Space] I'm ready" and asked.title == "Ann wants to start. Are you ready?" and waits.title == "Waiting for Ben and Cleo" and waits.key == "" and done.note == "Waiting for Cleo.", "%s | %s | %s | %s" % [host.title, asked.title, waits.title, done.note])
 
 static func freighter(ok: Callable) -> void:
 	ok.call("Stowaway: every job, panel, duct and seat on the freighter can be reached", Freighter.faults().is_empty(), str(Freighter.faults()))

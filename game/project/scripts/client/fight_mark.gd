@@ -120,9 +120,9 @@ func _sword(at: Vector2, k: float, alpha: float, hot: bool) -> void:
 
 func _text(at: Vector2, t: String, big: int, col: Color, side := 0) -> void: # side: 0 in the middle, 1 to the right of it
 	var font := Kit.bold()
-	if side == 0: at.x -= font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x * 0.5
-	draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, big, 5, Color(0, 0, 0, 0.65 * col.a))
-	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, big, col)
+	if side == 0: at.x -= font.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x * 0.5
+	draw_string_outline(font, at, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, big, 5, Color(0, 0, 0, 0.65 * col.a))
+	draw_string(font, at, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, big, col)
 
 ## Four corners around whoever the eyes are kept on.
 func _lock() -> void:
@@ -185,7 +185,7 @@ func _ammo(it: Dictionary) -> void:
 		small = "/ %d" % (have * int(Data.item(id).get("rounds", 1)) + int(f.me.over.get(id, 0)))
 	var low: bool = not c.creative() and (f.mag().n if Arms.shoots(it) else have) == 0
 	_text(at + Vector2(48, 34), big, 24, Kit.BAD if low else Kit.TEXT, 1)
-	if small: _text(at + Vector2(54 + Kit.bold().get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, 33), small, 14, Kit.DIM, 1)
+	if small: _text(at + Vector2(54 + Kit.bold().get_string_size(Words.say(big), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, 33), small, 14, Kit.DIM, 1)
 
 ## Fire, poison and the like, with the time that is left.
 func _ills() -> void:
@@ -194,11 +194,11 @@ func _ills() -> void:
 		var k := Arms.effect(e)
 		if k.is_empty(): continue
 		var t: String = k.name
-		var w := Kit.bold().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 30
+		var w := Kit.bold().get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 30
 		var r := Rect2(x, size.y - 148, w, 22)
 		draw_style_box(Kit.box(Color(c.ui.ground, 0.72), 5, 0, Color(k.color)), r)
 		draw_rect(Rect2(r.position + Vector2(7, 7), Vector2(8, 8)), Color(k.color))
-		draw_string(Kit.bold(), r.position + Vector2(21, 16), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Kit.TEXT)
+		draw_string(Kit.bold(), r.position + Vector2(21, 16), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Kit.TEXT)
 		x += w + 6
 
 ## A wedge on the side a blow came from.

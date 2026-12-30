@@ -217,7 +217,7 @@ func _draw_compass() -> void:
 		if x < 12 or x > w - 12: continue
 		var k := minf(1.0, minf(x, w - x) / 60.0)
 		if i % 3 == 0:
-			var t: String = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][i / 3]
+			var t: String = (["N", "NE", "E", "SE", "S", "SO", "O", "NO"] if Words.code == "es" else ["N", "NE", "E", "SE", "S", "SW", "W", "NW"])[i / 3]
 			var big := i % 6 == 0
 			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if big else 11).x
 			compass.draw_string(f, Vector2(x - tw / 2, 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14 if big else 11, Color(Kit.TEXT if big else Kit.DIM, k))
@@ -237,10 +237,13 @@ func step(dt: float) -> void:
 	hot.visible = p.afoot() and name_ not in ["bag", "exchange"] and (game == null or game.bag())
 	bars.visible = hot.visible
 	var quiet := name_ not in ["", "chat"] or game and game.bare() # a screen is open: keep what is behind it calm
-	tut_card.visible = tut != null and not quiet
+	tut_card.visible = tut != null and not quiet and game == null
 	if tut_card.visible and tut_card.size.y > tut_card.get_combined_minimum_size().y + 1.0: tut_card.reset_size() # the text knows its lines only after it was laid out
-	info_box.visible = not quiet
-	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship")
+	# in a group game only what belongs to it is on the screen, see "What stays in a group game" in CONTRACTS.md
+	info_box.visible = not quiet and (game == null or not game.place().is_empty())
+	purse.get_parent().visible = game == null
+	toasts.visible = game == null
+	compass.visible = not quiet and c.view.body >= 0 and (p.veh == "" or p.veh_info().get("kind") != "ship") and (game == null or not game.marks().is_empty())
 	if compass.visible: compass.queue_redraw()
 	marks.visible = not quiet and not p.on_deck
 	name_label.modulate.a = clampf(hold_name * 2, 0, 1)
@@ -315,7 +318,7 @@ func step(dt: float) -> void:
 
 func _info(t: Array) -> void:
 	var last := []
-	if c.opt.coords and c.view.body >= 0:
+	if c.opt.coords and c.view.body >= 0 and c.part("games").view == null:
 		var q: Array = c.player.pos()
 		last.append("%d, %d, %d" % [q[0], q[1], q[2]])
 	if c.opt.fps: last.append("%d fps" % Engine.get_frames_per_second())
@@ -387,7 +390,7 @@ func toast(id: String, n: int, made := false) -> void:
 	if toasts.get_child_count() > 6: toasts.get_child(0).queue_free()
 
 func say(who: String, text: String, color := "") -> void:
-	var l := Kit.outlined(Kit.label(Keys.plain((who + "  " if who else "") + text), 15, Color(color) if color else Kit.TEXT, true))
+	var l := Kit.as_is(Kit.outlined(Kit.label(who + "  " + text if who else Keys.plain(text), 15, Color(color) if color else Kit.TEXT, true))) # what people write stays as they wrote it
 	l.set_meta("t", c.now)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chat_box.add_child(l)
@@ -798,12 +801,12 @@ func _chat() -> void:
 
 func _console() -> void:
 	Net.act("console", [true])
-	var log_ := RichTextLabel.new()
+	var log_: RichTextLabel = Kit.as_is(RichTextLabel.new())
 	log_.custom_minimum_size = Vector2(900, 200)
 	log_.scroll_following = true
 	log_.add_theme_font_size_override("normal_font_size", 13)
 	log_.add_theme_stylebox_override("normal", Kit.box(Color(0, 0, 0, 0.35), 8, 10))
-	log_.text = console_text
+	log_.text = _log_words()
 	log_.selection_enabled = true
 	var e := Kit.field("Type a command, for example: give Jose iron_ingot 10", "", 760)
 	Kit.grow(e)
@@ -822,7 +825,13 @@ func _console() -> void:
 	quick.custom_minimum_size.x = 900
 	_menu("console", Kit.col([quick, Kit.grow(log_, true), e], 10))
 	e.grab_focus()
-	refresh = func(): log_.text = console_text
+	refresh = func(): log_.text = _log_words()
+
+## The server's lines in the player's language. What players write in the chat ("name: words") stays as it is.
+func _log_words() -> String:
+	if Words.code == "en": return console_text
+	var chat := RegEx.create_from_string("^\\[[\\d:]+\\] (?!Autosave)\\S+: ")
+	return "\n".join(Array(console_text.split("\n")).map(func(l): return l if chat.search(l) else Words.say(l)))
 
 func console_line(t: String) -> void:
 	console_text = (console_text + t + "\n").right(24000)

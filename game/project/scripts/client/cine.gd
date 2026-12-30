@@ -240,6 +240,7 @@ func step(dt: float) -> void:
 		c.sfx.play("chime", -8)
 	big.visible = not open
 	small.visible = big.visible
+	if plays and title_t >= 0.0: title_t = maxf(title_t, 4.6) # it goes quickly when a game begins under it
 	if title_t >= 0:
 		if big.visible: title_t += dt
 		var a := clampf(minf(title_t / 0.6, (5.0 - title_t) / 0.8), 0, 1)

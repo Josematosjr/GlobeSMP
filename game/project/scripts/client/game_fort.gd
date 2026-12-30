@@ -158,7 +158,10 @@ func _paint() -> void:
 	var s := bar.size
 	if w.state == Fort.FLY and (flight() < 1.0 or stands < 0.5):
 		return _film(s, round_.get("title", Fort.KEEP), "You attack" if side(my_seat()) == 0 else ("You defend" if side(my_seat()) == 1 else "%s against %s" % d.land.flags.names))
-	if w.state != Fort.OVER: _score(s)
+	if w.state != Fort.OVER:
+		bar.draw_set_transform(Vector2(0, 14)) # under the signs of the compass
+		_score(s)
+		bar.draw_set_transform(Vector2.ZERO)
 	var i := my_seat()
 	if w.state == Fort.FIGHT and i >= 0:
 		if up(i) and me().distance_to(Vector3(0.5, 1, 0.5)) < 7.0 and Fort.near_banner(me()):
@@ -186,10 +189,10 @@ func _score(s: Vector2) -> void:
 		var dir := -1 if e == 0 else 1
 		bar.draw_texture_rect(Crest.tex(int(q.shape), int(q.a), int(q.b), 2), Rect2(x + dir * 174 - 16, 66, 32, 32), false)
 		var name_: String = d.land.flags.names[e]
-		var wide := f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var wide := f.get_string_size(Words.say(name_), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var from := x + dir * 200 - (wide if e == 0 else 0.0)
-		bar.draw_string_outline(f, Vector2(from, 80), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.02, 0.01, 0.02, 0.8))
-		bar.draw_string(f, Vector2(from, 80), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, COLOR[e])
+		bar.draw_string_outline(f, Vector2(from, 80), Words.say(name_), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.02, 0.01, 0.02, 0.8))
+		bar.draw_string(f, Vector2(from, 80), Words.say(name_), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, COLOR[e])
 		var n := 0
 		for i in w.team.size(): if w.team[i] == e and seat(i).get("state", "out") != "out":
 			var p := Rect2(x + dir * (212 + n * 30) - 12, 87, 24, 24)

@@ -218,12 +218,12 @@ func _arrow() -> void:
 	var o := bar.size / 2 + way * Vector2(bar.size.x * 0.3, bar.size.y * 0.32)
 	var s := way.orthogonal()
 	for k in 2: bar.draw_colored_polygon([o + way * (26 - k * 20), o + s * 17 - way * (4 + k * 20), o - way * (-6 + k * 20), o - s * 17 - way * (4 + k * 20)], Color(RaceGates.NEXT, 0.95 - k * 0.45))
-func _write(p: Vector2, s: String, px: int, col: Color) -> void: bar.draw_string(Kit.bold(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
-func _wide(s: String, px: int) -> float: return Kit.bold().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+func _write(p: Vector2, s: String, px: int, col: Color) -> void: bar.draw_string(Kit.bold(), p, Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+func _wide(s: String, px: int) -> float: return Kit.bold().get_string_size(Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 func _middle(s: String, y: float, px: int, col: Color) -> void:
 	var p := Vector2((bar.size.x - _wide(s, px)) / 2, y)
-	bar.draw_string_outline(Kit.bold(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(0.01, 0.02, 0.06, 0.8 * col.a))
-	bar.draw_string(Kit.bold(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	bar.draw_string_outline(Kit.bold(), p, Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(0.01, 0.02, 0.06, 0.8 * col.a))
+	bar.draw_string(Kit.bold(), p, Words.say(s), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 static func nth(n: int) -> String: return "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
 
 static var _panel: StyleBoxFlat

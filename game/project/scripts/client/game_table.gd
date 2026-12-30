@@ -68,9 +68,9 @@ func dark(a := 0.86) -> void: draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 
 func line(t: String, at: Vector2, px: int, col: Color, font: Font = null, middle := true) -> void:
 	if font == null: font = Kit.bold()
 	px = int(px * unit())
-	var x := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2 if middle else 0.0
-	draw_string_outline(font, at + Vector2(-x, px * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0.01, 0.02, 0.06, 0.9))
-	draw_string(font, at + Vector2(-x, px * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	var x := font.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2 if middle else 0.0
+	draw_string_outline(font, at + Vector2(-x, px * 0.36), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0.01, 0.02, 0.06, 0.9))
+	draw_string(font, at + Vector2(-x, px * 0.36), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 static var _boxes := {}
 func box(r: Rect2, bg: Color, border := Color.TRANSPARENT, w := 0, radius := 8) -> void:

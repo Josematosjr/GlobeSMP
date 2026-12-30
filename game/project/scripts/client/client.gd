@@ -46,7 +46,7 @@ var station: StationClient
 var opt := {"guided": false, "view": 12, "scale": 1.0, "fov": 75, "sens": 1.0, "ship_sens": 1.0, "vol": 0.7, "music": 0.8, "others": true, "shadows": true, "vsync": true, "full": true, "cine": true, "bob": true, "fps": false, "coords": false, "flip": false, "invert": 1.0, "name": "", "address": "", "custom_skin": false,
 	"quality": "", "level": 2, "simple": false, "clouds": true, "bloom": true, "lowtex": false, "motes": true, "flashes": true,
 	"auto": true, "ease": 1.0, "heavy": 9, "machine": "",
-	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true, "pad_list": true, "padded": false} ## see Quality and Tuner
+	"pad_sens": 1.0, "pad_flip": false, "pad_look": "auto", "rumble": true, "pad_list": true, "padded": false, "lang": ""} ## see Quality and Tuner
 var tuner := Tuner.new()
 var news := "" ## something to tell the player as soon as there is a place for it
 
@@ -56,6 +56,7 @@ func _ready() -> void:
 	Split.first_options(f)
 	if f.has_section("game") or f.load(Split.store("settings.cfg")) == OK:
 		for k in f.get_section_keys("game"): opt[k] = f.get_value("game", k)
+	Words.use(opt.lang)
 	GlobeWorld.set_share(Quality.share()) # before the first world starts its threads
 	tuner.setup(self)
 	Quality.start(opt, tuner.m)
@@ -645,6 +646,7 @@ func guarded(t: Dictionary) -> String:
 	return Places.KEEP % p.name
 
 func markers() -> Array:
+	if part("games").view: return part("games").marks() # nothing else is worth finding now
 	var out := []
 	var v := view
 	var goal: bool = ui.tut != null and ui.tut.type == "talk"

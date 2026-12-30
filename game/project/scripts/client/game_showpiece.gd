@@ -327,9 +327,9 @@ func _own_eyes() -> void:
 
 # ------------------------------------------------------------------ over the picture
 func _text(t: String, x: float, y: float, px: int, col: Color, font: Font = Kit.bold()) -> void:
-	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	bar.draw_string_outline(font, Vector2(x - w / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.03, 0.07, 0.85 * col.a))
-	bar.draw_string(font, Vector2(x - w / 2, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	var w := font.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	bar.draw_string_outline(font, Vector2(x - w / 2, y), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(5, px / 7), Color(0.02, 0.03, 0.07, 0.85 * col.a))
+	bar.draw_string(font, Vector2(x - w / 2, y), Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 func _panel(r: Rect2, edge := Color("#3A5C9E"), a := 0.86) -> void: bar.draw_style_box(Kit.box(Color(Kit.BG, a), 10, 0, edge), r)
 
@@ -360,7 +360,7 @@ func _paint() -> void:
 			for i in 3:
 				var r := Rect2(s.x / 2 + (i - 1) * 290.0 - 135, s.y * 0.2 + 62, 270, 104)
 				_panel(r, GOLD if picked == i else Color("#3A5C9E"))
-				_text(str(d.themes[i]), r.get_center().x, r.position.y + 48, 21, Color.WHITE)
+				_text(str(d.themes[i]), r.get_center().x, r.position.y + 48, Kit.fits(str(d.themes[i]), 21, r.size.x - 24), Color.WHITE)
 				var n: int = d.wish.filter(func(w): return int(w) == i).size()
 				_text("%d" % (i + 1) + ("     " + "%d vote%s" % [n, "" if n == 1 else "s"] if n else ""), r.get_center().x, r.position.y + 82, 15, GOLD if n else Kit.DIM)
 			_jury(s.y * 0.2 + 192, [])
