@@ -120,6 +120,10 @@ static func snug(l: Label, wide_: float, least := 9) -> void:
 	var f := l.get_theme_font("font")
 	while px > least and f.get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide_: px -= 1
 	if px != l.get_theme_font_size("font_size"): l.add_theme_font_size_override("font_size", px)
+## The size of letters at which a drawn text fits into `wide_`, px when it already does.
+static func fits(t: String, px: int, wide_: float, font: Font = bold()) -> int:
+	var w := font.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return px if w <= wide_ else maxi(9, floori(px * wide_ / w))
 ## Never translated: names and words of players.
 static func as_is(l: Node) -> Node:
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

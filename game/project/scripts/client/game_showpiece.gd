@@ -360,7 +360,7 @@ func _paint() -> void:
 			for i in 3:
 				var r := Rect2(s.x / 2 + (i - 1) * 290.0 - 135, s.y * 0.2 + 62, 270, 104)
 				_panel(r, GOLD if picked == i else Color("#3A5C9E"))
-				_text(str(d.themes[i]), r.get_center().x, r.position.y + 48, 21, Color.WHITE)
+				_text(str(d.themes[i]), r.get_center().x, r.position.y + 48, Kit.fits(str(d.themes[i]), 21, r.size.x - 24), Color.WHITE)
 				var n: int = d.wish.filter(func(w): return int(w) == i).size()
 				_text("%d" % (i + 1) + ("     " + "%d vote%s" % [n, "" if n == 1 else "s"] if n else ""), r.get_center().x, r.position.y + 82, 15, GOLD if n else Kit.DIM)
 			_jury(s.y * 0.2 + 192, [])

@@ -46,7 +46,11 @@ func _screen(m: Vector3) -> void:
 	screens.append(out)
 
 func write(i: int, a: String, b: String, d: String) -> void:
-	for q in [[0, a], [1, b], [2, d]]: if screens[i][q[0]].text != q[1]: screens[i][q[0]].text = q[1]
+	for q in [[0, a], [1, b], [2, d]]:
+		var l: Label3D = screens[i][q[0]]
+		if l.text == q[1]: continue
+		l.text = q[1]
+		l.font_size = Kit.fits(q[1], 64, (SCREEN.x - 0.5) / l.pixel_size, l.font)
 
 func _rack(at: Vector3, turn: float) -> void:
 	var n := MeshInstance3D.new()

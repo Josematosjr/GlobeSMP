@@ -801,12 +801,12 @@ func _chat() -> void:
 
 func _console() -> void:
 	Net.act("console", [true])
-	var log_ := RichTextLabel.new()
+	var log_: RichTextLabel = Kit.as_is(RichTextLabel.new())
 	log_.custom_minimum_size = Vector2(900, 200)
 	log_.scroll_following = true
 	log_.add_theme_font_size_override("normal_font_size", 13)
 	log_.add_theme_stylebox_override("normal", Kit.box(Color(0, 0, 0, 0.35), 8, 10))
-	log_.text = console_text
+	log_.text = _log_words()
 	log_.selection_enabled = true
 	var e := Kit.field("Type a command, for example: give Jose iron_ingot 10", "", 760)
 	Kit.grow(e)
@@ -825,7 +825,13 @@ func _console() -> void:
 	quick.custom_minimum_size.x = 900
 	_menu("console", Kit.col([quick, Kit.grow(log_, true), e], 10))
 	e.grab_focus()
-	refresh = func(): log_.text = console_text
+	refresh = func(): log_.text = _log_words()
+
+## The server's lines in the player's language. What players write in the chat ("name: words") stays as it is.
+func _log_words() -> String:
+	if Words.code == "en": return console_text
+	var chat := RegEx.create_from_string("^\\[[\\d:]+\\] (?!Autosave)\\S+: ")
+	return "\n".join(Array(console_text.split("\n")).map(func(l): return l if chat.search(l) else Words.say(l)))
 
 func console_line(t: String) -> void:
 	console_text = (console_text + t + "\n").right(24000)

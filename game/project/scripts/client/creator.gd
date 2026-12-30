@@ -298,6 +298,9 @@ func _cards(title: String, names: Array, now: int, person: Callable, choose: Cal
 			l.size = Vector2(w, 18)
 			l.mouse_filter = MOUSE_FILTER_IGNORE
 			b.add_child(l)
+			l.ready.connect(func():
+				Kit.snug(l, w - 6)
+				l.set_deferred("size", Vector2(w, 18)))
 		f.add_child(b)
 		thumbs.want(t, person.call(i), whole, behind)
 	_part(title, f)

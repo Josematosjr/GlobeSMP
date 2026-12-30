@@ -774,7 +774,8 @@ func _jobs(s: Vector2) -> void:
 		bar.draw_rect(q, Color("#3FCB7A") if done_ else KIND[x[2]], false, 1.5)
 		if done_: bar.draw_polyline(PackedVector2Array([q.position + Vector2(4, 10), q.position + Vector2(8, 14), q.position + Vector2(15, 5)]), Color.WHITE, 2.5, true)
 		else: StowawayJob.sign_(bar, q.get_center(), x[2], KIND[x[2]])
-		_write(Vector2(q.end.x + 9, y + 9), "%s: %s" % [x[0], x[1]], 13, Kit.DIM if done_ else Kit.TEXT)
+		var what := "%s: %s" % [x[0], x[1]]
+		_write(Vector2(q.end.x + 9, y + 9), what, Kit.fits(what, 13, r.end.x - q.end.x - 18), Kit.DIM if done_ else Kit.TEXT)
 
 func _working(s: Vector2) -> void:
 	if cut:

@@ -102,6 +102,7 @@ func _words() -> void:
 	hint = KeyText.make("Hold [key:Space] to skip", 15, Color(0.92, 0.94, 1.0), 0.0, 4)
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	hint.offset_left = -196
+	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN # longer in other languages
 	hint.offset_top = -58
 	hint.offset_right = -40
 	hint.offset_bottom = -34
