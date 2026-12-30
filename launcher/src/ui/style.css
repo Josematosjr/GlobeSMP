@@ -50,7 +50,8 @@ button:disabled { cursor: default; }
 .error { color: var(--alarm); font-weight: 600; }
 .error:empty, #status:empty { display: none; }
 input { width: 100%; background: #071028cc; border: 1px solid var(--line); border-radius: 0; padding: 10px 12px; user-select: text; }
-input:focus-visible { border-color: var(--cyan); outline-offset: 0; }
+select { font: inherit; color: inherit; background: #071028; border: 1px solid var(--line); border-radius: 0; padding: 10px 12px; min-width: 220px; }
+input:focus-visible, select:focus-visible { border-color: var(--cyan); outline-offset: 0; }
 
 /* Always in the top right corner, on every page. The header makes room for it. */
 #give { position: fixed; z-index: 1; right: 40px; top: 21px; display: flex; align-items: center; gap: 7px; }

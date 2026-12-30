@@ -1,5 +1,6 @@
 // One view of the solar system behind every page. The home screen, the globe and the whole universe are
 // the same scene seen from different places, so moving between them is a flight and never a cut.
+import { say } from '../words.js';
 import { Renderer } from './renderer.js';
 import { arrange, BUNDLED, DEFAULT } from './universe.js';
 import { bestLook, look, SHIPS, whereIs } from './ship.js';
@@ -434,17 +435,17 @@ export class Scene {
       if (b.kind !== 'planet' && b.home !== focus.id && wide < 0.5 && q.px < 3 && map) continue;
       items.push({ id: `b:${b.id}`, x: q.x, y: q.y + q.px + 6, kind: 'body', name: b.name, b: b.id, rank: b.kind === 'planet' ? 3 : 2, here: !!this.data.get(b.id)?.you });
     }
-    if (ship && map && !ship.hidden && ship.z > 0 && ship.size < 60) items.push({ id: 'you', x: ship.x, y: ship.y, kind: 'you', name: 'Your ship', rank: 9 });
+    if (ship && map && !ship.hidden && ship.z > 0 && ship.size < 60) items.push({ id: 'you', x: ship.x, y: ship.y, kind: 'you', name: say('Your ship'), rank: 9 });
     const w = this.data.get(focus.id);
     if (map && w && wide < 0.4 && focus.kind !== 'station') {
       const S = this.spin(focus), add = (p, kind, name, rank, id, art) => {
         const [lon, lat] = this.#lonLat(focus, p), n = toward(lon + S, lat), q = n.map((v, i) => focus.pos[i] + v * focus.radius - eye[i]), s = px(q);
         if (s && dot(q, n) < -0.04 * len(q)) items.push({ id, x: s.x, y: s.y, kind, name, rank, art });
       };
-      if (w.you && !ship) add(w.you, 'you', 'You', 9, 'you');
+      if (w.you && !ship) add(w.you, 'you', say('You'), 9, 'you');
       const r = (focus.radius * f) / Math.max(1, alt); // pixels per radius on the ground
-      if (this.homes?.bed?.world === focus.id) add(this.homes.bed, 'bed', 'Home', 8, 'bed');
-      if (r > H * 0.3) for (const h of w.land) if (h.own || r > H * 3) add(h.at, h.emblem ? 'nation' : h.own ? 'plot mine' : 'plot', h.own === 'me' ? 'Your plot' : h.name, h.own ? 7 : h.emblem ? 6 : 4, `l:${h.id}`, h.emblem);
+      if (this.homes?.bed?.world === focus.id) add(this.homes.bed, 'bed', say('Home|bed'), 8, 'bed');
+      if (r > H * 0.3) for (const h of w.land) if (h.own || r > H * 3) add(h.at, h.emblem ? 'nation' : h.own ? 'plot mine' : 'plot', h.own === 'me' ? say('Your plot') : h.name, h.own ? 7 : h.emblem ? 6 : 4, `l:${h.id}`, h.emblem);
       if (r > H * 0.3) for (const p of w.places) if (p.kind !== 'planet') add(p, 'place', p.name, 5, `p:${p.id}`);
     }
     items.sort((a, b) => b.rank - a.rank);

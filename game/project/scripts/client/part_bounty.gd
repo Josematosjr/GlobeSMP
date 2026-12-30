@@ -130,10 +130,10 @@ func _open(to: VBoxContainer) -> void:
 		else: does = [Kit.label("This is you. Run.", 14, RED)]
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", Kit.box(Kit.CARD, 4, 11, Color(RED, 0.5)))
-		card.add_child(Kit.col([Kit.row([Kit.icon(Glyph.tex("skull"), 22), Kit.label(h.name, 17), Kit.space(), Kit.label(Kit.money(int(h.prize)), 17, Kit.WARM)], 9), Kit.label(about, 13, Kit.DIM), Kit.row(does, 6)], 7))
+		card.add_child(Kit.col([Kit.row([Kit.icon(Glyph.tex("skull"), 22), Kit.as_is(Kit.label(h.name, 17)), Kit.space(), Kit.label(Kit.money(int(h.prize)), 17, Kit.WARM)], 9), Kit.label(about, 13, Kit.DIM), Kit.row(does, 6)], 7))
 		to.add_child(card)
 	if board.open.is_empty(): to.add_child(Kit.label("Nobody is being hunted.", 14, Kit.DIM))
 	if not board.best.is_empty():
 		to.add_child(Kit.sized(Control.new(), 0, 4))
 		to.add_child(Kit.head("Best hunters", 14, RED))
-		for i in board.best.size(): to.add_child(Kit.row([Kit.label("%d" % (i + 1), 14, Kit.DIM), Kit.label(board.best[i].name, 15), Kit.space(), Kit.label("%d caught" % board.best[i].caught, 13, Kit.DIM)], 9))
+		for i in board.best.size(): to.add_child(Kit.row([Kit.label("%d" % (i + 1), 14, Kit.DIM), Kit.as_is(Kit.label(board.best[i].name, 15)), Kit.space(), Kit.label("%d caught" % board.best[i].caught, 13, Kit.DIM)], 9))

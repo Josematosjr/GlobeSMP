@@ -72,6 +72,17 @@ async function orbitPicture(sha) {
 // "basic_text" means Linux has no key store, and the text would be readable by anyone with the file.
 const canSeal = () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
 
+// ---- language ----
+/** The one the player chose here, otherwise the computer's when Globe speaks it. The game starts in it too, unless another is chosen there. */
+const LANGUAGES = ['en', 'es'], languageFile = () => path.join(app.getPath('userData'), 'language.json');
+let chosen = null;
+async function loadLanguage() { try { chosen = JSON.parse(await fs.readFile(languageFile(), 'utf8')).language; } catch { /* never chosen */ } }
+const language = () => [chosen, ...app.getPreferredSystemLanguages().map((l) => l.slice(0, 2))].find((l) => LANGUAGES.includes(l)) ?? 'en';
+async function setLanguage(to) {
+  if (!LANGUAGES.includes(to)) return;
+  chosen = to; await writeAtomic(languageFile(), JSON.stringify({ language: to }));
+}
+
 function describe(m) { return m && { version: m.version, build: m.build, notes: m.notes, released: m.released, split: canSplit(m) }; }
 
 async function checkForUpdate() {
@@ -159,7 +170,7 @@ function start(m, p, { env, simple, half, ports, ended }) {
   const started = Date.now();
   const child = spawn(game.exePath(m), [...(simple ? SIMPLE : []), ...(half ? halfArgs(half, ports) : [])], {
     cwd: game.versionDir(m), stdio: 'ignore', detached: true,
-    env: { ...env, GLOBE_LAUNCHED: '1', GLOBE_SERVER: p.address, GLOBE_SERVER_ID: p.server_id, GLOBE_PLAY_TOKEN: p.play_token,
+    env: { ...env, GLOBE_LAUNCHED: '1', GLOBE_LANG: language(), GLOBE_SERVER: p.address, GLOBE_SERVER_ID: p.server_id, GLOBE_PLAY_TOKEN: p.play_token,
       GLOBE_PLAYER_ID: p.player_id, GLOBE_PLAYER_NAME: p.username, GLOBE_BUILD: String(m.build) },
   });
   child.once('error', (e) => ended(`Globe couldn't start (${e.code ?? e.message}). Try repairing the files in Settings.`));
@@ -259,12 +270,13 @@ const text = (v, max = 300) => { if (typeof v !== 'string' || v.length > max) th
 const api = {
   start: async () => ({
     signedIn: account.signedIn, username: account.username, remembers: canSeal(), update, launcher: launcherReady && { version: launcherReady.version },
-    running: playing, version: app.getVersion(), testing, space,
+    running: playing, version: app.getVersion(), testing, space, language: language(),
   }),
   signIn: (u, p) => account.signIn(text(u), text(p)),
   register: (u, p) => account.register(text(u), text(p)),
   recover: (u, c, p) => account.recover(text(u), text(c), text(p)),
   signOut: async (everywhere) => { await account.signOut(everywhere === true); await keepSpace({ globe: null, ship: null }); },
+  setLanguage: (to) => setLanguage(text(to)),
   donatePage,
   welcome,
   news: () => account.request('GET', '/v1/news'),
@@ -328,7 +340,7 @@ app.whenReady().then(async () => {
 
   session.defaultSession.setSpellCheckerLanguages([]); // otherwise it fetches dictionaries from Google
   session.defaultSession.setSpellCheckerEnabled(false);
-  await loadSpace();
+  await Promise.all([loadSpace(), loadLanguage()]);
   const data = app.getPath('userData');
   const person = (file, onSignedOut) => new Account({
     file: path.join(data, file), baseUrl, onSignedOut,

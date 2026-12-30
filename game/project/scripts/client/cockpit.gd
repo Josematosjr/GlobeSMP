@@ -172,7 +172,7 @@ static func _around(h: Hull, k: Dictionary) -> void:
 
 # ------------------------------------------------------------------ what the screens show
 func _text(at: Vector2, t: String, s := 20, c := TEAL, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
-	_draw.draw_string(_draw.get_theme_default_font(), at, t, al, w, s, c)
+	_draw.draw_string(_draw.get_theme_default_font(), at, Words.say(t), al, w, s, c)
 
 func _screens() -> void:
 	var dim := Color(TEAL, 0.35)

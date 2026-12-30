@@ -58,10 +58,10 @@ static func _front(on: CanvasItem, r: Rect2, card: int) -> void:
 		for s in [-1.0, 1.0]: _mini(on, w, k, Vector2(31, 52) * s)
 
 static func _text(on: CanvasItem, f: Font, t: String, at: Vector2, size: int) -> void:
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var w := f.get_string_size(Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var p := at + Vector2(-w / 2, size * 0.36)
-	on.draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(4, size / 5), Color(0.02, 0.03, 0.1, 0.85))
-	on.draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
+	on.draw_string_outline(f, p, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(4, size / 5), Color(0.02, 0.03, 0.1, 0.85))
+	on.draw_string(f, p, Words.say(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
 
 static func _blob(on: CanvasItem, at: Vector2, r: float, col: Color, seed_: float, squash := 0.7) -> void:
 	var p := PackedVector2Array()

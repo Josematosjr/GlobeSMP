@@ -62,6 +62,7 @@ func build() -> void:
 	match tab:
 		"graphics": _graphics()
 		"screen":
+			_language()
 			if Split.number == 0: check("Full screen", "Off puts the game in a window.", "full")
 			check("Match the screen's speed", "Stops the picture from tearing and keeps the computer cooler.", "vsync")
 			slide("Field of view", "Higher shows more at the sides.", "fov", 60, 100, 1, func(x): return "%d" % int(x))
@@ -152,6 +153,16 @@ func _looks() -> void:
 		Controls.me.relook())
 	line("Controller button pictures", "Globe looks at your controller by itself. Change it if the pictures are wrong.", b)
 
+func _language() -> void:
+	var b: OptionButton = Kit.as_is(OptionButton.new())
+	b.focus_mode = Control.FOCUS_NONE
+	for q in Words.ALL: b.add_item(Words.ALL[q])
+	b.selected = Words.ALL.keys().find(Words.code)
+	b.item_selected.connect(func(i):
+		put("lang", Words.ALL.keys()[i])
+		Words.use(c.opt.lang))
+	line("Language", "Of all texts in the game. Players write in their own.", b)
+
 func action(name_: String, hint: String, what: String, f: Callable) -> void: line(name_, hint, Kit.button(what, f))
 
 # ------------------------------------------------------------------ changes
@@ -168,6 +179,7 @@ func set_level(q: String) -> void:
 
 func back() -> void:
 	c.restore_options(first)
+	Words.use(c.opt.lang)
 	build()
 
 ## Says what is chosen, and lets undo be pressed when there is something to undo.
